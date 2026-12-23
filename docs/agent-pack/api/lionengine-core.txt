@@ -48,6 +48,8 @@ final class Checks
   static int notNegative(int value, String name)
   static double notNegative(double value, String name)
   static double unit(double value, String name)
+interface Clock
+  long nanoTime()
 final class Configuration
   static final String COMMENT
   static final String FORMAT

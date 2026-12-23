@@ -3,8 +3,6 @@
 
 package com.b3dgs.lionengine.runtime
 
-interface Clock
-  long nanoTime()
 final class GameLoop implements LoopDriver
   GameLoop(LoopConfig config, Log log, UpdateCallback update, RenderCallback render)
   GameLoop(LoopConfig config, Clock clock, Log log, UpdateCallback update, RenderCallback render)

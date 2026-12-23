@@ -1,6 +1,7 @@
 # Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
 # Path, in the engine repository, of each class of the examples: '<folder>: <classes>'. Read one without a checkout at
 # https://raw.githubusercontent.com/b3dgs/lionengine/<pinned revision>/<folder>/<Class>.java
+lionengine-examples/src/main/java/com/b3dgs/lionengine/examples: DrawnEntries
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/audio: AdPlugExample, AdlMidiExample, AudioControlsExample, BeepExample, JavaSoundExample, LongSoundExample, MixdownExample, MixerGroupExample, OggVorbisExample, Sc68Example, ShortSoundExample, SoundCheck, SoundCheckDesktop, SoundFiles, SpatialSoundExample, VariantSetExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/camera: CameraBoundsExample, CameraExample, CameraFollowExample, CameraShakeExample, CameraZoomExample, GroundMap, PinchZoomExample, ZoomedViewExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/composition: CheckpointExample, HillsAssets, HillsCamera, HillsControl, HillsFiles, HillsHero, HillsSounds, LevelSceneAssets, LevelSceneExample, LevelSceneObjects, LevelSceneView, LevelSceneWorld, LevelStreamingExample, PlatformGameExample, SplitScreenExample, StreamingData, StreamingGame, StreamingMeasure, StreamingScene, Walker

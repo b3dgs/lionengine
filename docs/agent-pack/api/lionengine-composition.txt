@@ -67,36 +67,6 @@ record LaunchOptions(String title, WindowIcon icon, LogicalSize size, DisplayReq
   LaunchOptions withUpdateRate(int rate)
   LaunchOptions withStorage(String name)
   LaunchOptions withLog(Log target)
-final class LevelChange
-  static LevelOffset seamless(LevelExit exit, Level next, LevelOffset current)
-  static LevelOffset seamless(LevelExit exit, Level next)
-  LevelChange(World world, LevelObjects objects, CollisionSystem collision, String ground)
-  long[] change(LevelPreload next, long[] oldIds, LevelMaps old)
-  long[] change(LevelPreload next, long[] oldIds, LevelMaps old, LevelOffset offset)
-  boolean update()
-  int getReleasing()
-interface LevelObjectKind
-  long create(double x, double y)
-final class LevelObjects
-  static ValuesCheck check(Resources resources, TraitFactoryRegistry traits, Registry<?> kinds)
-  LevelObjects(Resources resources, TraitFactoryRegistry traits, Registry<? extends LevelObjectKind> kinds, World world)
-  long[] build(Level level)
-  long[] build(Level level, double offsetX, double offsetY)
-record LevelOffset(double x, double y)
-  static final LevelOffset ZERO
-final class LevelProgress
-  static final int NO_ORDER
-  LevelProgress(Level level, String entry)
-  LevelProgress(Level level, String entry, LevelOffset offset)
-  void update(Box box)
-  LevelCheckpoint getReached()
-  LevelExit getExit()
-  LevelCheckpoint getCheckpoint()
-  int getOrder()
-  void setOrder(int order)
-  LevelEntry getEntry()
-  double getRestartX()
-  double getRestartY()
 interface LoopHook
   default void beforeStep()
   default void afterStep()
@@ -158,3 +128,36 @@ final class WorldSceneBuilder
   WorldSceneBuilder onStep(UpdateCallback hook)
   WorldSceneBuilder layers(ViewRenderer renderer)
   WorldScene build()
+
+package com.b3dgs.lionengine.composition.level
+
+final class LevelChange
+  static LevelOffset seamless(LevelExit exit, Level next, LevelOffset current)
+  static LevelOffset seamless(LevelExit exit, Level next)
+  LevelChange(World world, LevelObjects objects, CollisionSystem collision, String ground)
+  long[] change(LevelPreload next, long[] oldIds, LevelMaps old)
+  long[] change(LevelPreload next, long[] oldIds, LevelMaps old, LevelOffset offset)
+  boolean update()
+  int getReleasing()
+interface LevelObjectKind
+  long create(double x, double y)
+final class LevelObjects
+  static ValuesCheck check(Resources resources, TraitFactoryRegistry traits, Registry<?> kinds)
+  LevelObjects(Resources resources, TraitFactoryRegistry traits, Registry<? extends LevelObjectKind> kinds, World world)
+  long[] build(Level level)
+  long[] build(Level level, double offsetX, double offsetY)
+record LevelOffset(double x, double y)
+  static final LevelOffset ZERO
+final class LevelProgress
+  static final int NO_ORDER
+  LevelProgress(Level level, String entry)
+  LevelProgress(Level level, String entry, LevelOffset offset)
+  void update(Box box)
+  LevelCheckpoint getReached()
+  LevelExit getExit()
+  LevelCheckpoint getCheckpoint()
+  int getOrder()
+  void setOrder(int order)
+  LevelEntry getEntry()
+  double getRestartX()
+  double getRestartY()

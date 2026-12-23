@@ -4,7 +4,7 @@
 package com.b3dgs.lionengine.edit.session
 
 final class EditorLink implements AutoCloseable
-  EditorLink(LinkListener listener, NetworkTime time)
+  EditorLink(LinkListener listener, Clock time)
   void connect(SessionWay way, NetAddress game, String code, String editorName)
   void connect(Transport transport, NetAddress game, String code, String editorName)
   void update()
@@ -21,7 +21,7 @@ final class EditorLink implements AutoCloseable
 final class GameSession implements AutoCloseable
   static final String NOTICE_ATTACH
   static final String NOTICE_ATTACHED
-  GameSession(LiveEditor editor, SessionConfig config, NetworkTime time, Log log)
+  GameSession(LiveEditor editor, SessionConfig config, Clock time, Log log)
   void start(List<Transport> transports)
   String getCode()
   boolean isStarted()

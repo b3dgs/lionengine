@@ -318,7 +318,7 @@ interface AttachmentListener
   default void onEnded(String reason)
 final class GameAttachment implements AutoCloseable
   static final String NO_FILE
-  GameAttachment(Workspace workspace, AttachmentListener listener, NetworkTime time)
+  GameAttachment(Workspace workspace, AttachmentListener listener, Clock time)
   void connect(SessionWay way, NetAddress game, String code, String editorName)
   void connect(Transport transport, NetAddress game, String code, String editorName)
   void update()

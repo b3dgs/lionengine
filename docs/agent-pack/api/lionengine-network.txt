@@ -36,7 +36,7 @@ final class ClientConfig
   byte[] getAuthData()
   double getTimeout()
 final class ConditionedTransport implements Transport
-  ConditionedTransport(Transport transport, NetworkConditions conditions, NetworkTime time)
+  ConditionedTransport(Transport transport, NetworkConditions conditions, Clock time)
   void send(NetWriter datagram, NetAddress target)
   NetAddress poll(NetReader into)
   NetAddress getLocalAddress()
@@ -75,7 +75,7 @@ final class Discovery implements AutoCloseable
   static final double HIGHEST_DURATION
   static final int MAX_SERVERS
   static final int MAX_TARGETS
-  Discovery(Transport transport, NetworkTime time)
+  Discovery(Transport transport, Clock time)
   void start()
   void start(double seconds)
   void broadcast(int port)
@@ -149,7 +149,7 @@ final class NetWriter
   void writeBytes(byte[] data, int offset, int length)
   void copyTo(byte[] target, int offset)
 final class NetworkClient implements AutoCloseable
-  NetworkClient(ClientConfig config, Transport transport, NetworkTime time)
+  NetworkClient(ClientConfig config, Transport transport, Clock time)
   void addConnectionListener(ConnectionListener listener)
   void removeConnectionListener(ConnectionListener listener)
   void addPlayerListener(PlayerListener listener)
@@ -187,7 +187,7 @@ final class NetworkException extends RuntimeException
   NetworkException(String message)
   NetworkException(String message, Throwable cause)
 final class NetworkServer implements AutoCloseable
-  NetworkServer(ServerConfig config, Transport transport, NetworkTime time)
+  NetworkServer(ServerConfig config, Transport transport, Clock time)
   void addTransport(Transport transport)
   void addHostTransport(Transport transport)
   PlayerList getPlayers()
@@ -220,8 +220,6 @@ final class NetworkServer implements AutoCloseable
   int getDrops(DropCause cause)
   void update()
   void close()
-interface NetworkTime
-  long nanoTime()
 final class PlayerInfo
   static final int SERVER_ID
   static final int MAX_PROPERTIES

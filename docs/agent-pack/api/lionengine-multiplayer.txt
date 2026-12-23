@@ -47,7 +47,7 @@ final class DynamicsCodecs
   static final ReplicatedTrait<RigidBody> RIGID_BODY
 final class Host implements AutoCloseable
   static final int MAX_JOIN_UPDATES
-  Host(ServerConfig config, String playerName, Transport transport, NetworkTime time, Platform platform)
+  Host(ServerConfig config, String playerName, Transport transport, Clock time, Platform platform)
   void attach(World serverWorld, ReplicationSchema serverSchema, World hostWorld, ReplicationSchema hostSchema)
   void detach()
   void update(double stepSeconds)
