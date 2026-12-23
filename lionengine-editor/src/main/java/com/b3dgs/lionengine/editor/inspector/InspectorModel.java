@@ -307,7 +307,7 @@ public final class InspectorModel
      */
     public String getInspector()
     {
-        return source.getInspector();
+        return source.getInspector(document);
     }
 
     /**
@@ -442,7 +442,7 @@ public final class InspectorModel
         else
         {
             final JsonValue created = values.createList(list.getParameter(), list.getPointer());
-            operations = created == null ? null : Edits.write(list.getPath(), source.getRoot(), created);
+            operations = created == null ? null : Edits.write(list.getPath(), source.getRoot(require()), created);
         }
         return operations == null ? null : post(list.getName(), operations);
     }
@@ -517,7 +517,7 @@ public final class InspectorModel
         final FieldPath entry = map.getPath().entry(key);
         final Values values = new Values(workspace.getRegistry(), prompt);
         final JsonValue value = values.create(map.getParameter().getElement(), entry.getPointer(), key);
-        return value == null ? null : post(map.getName(), Edits.write(entry, source.getRoot(), value));
+        return value == null ? null : post(map.getName(), Edits.write(entry, source.getRoot(require()), value));
     }
 
     /**
@@ -567,7 +567,9 @@ public final class InspectorModel
         checkIndex(form, forms.size());
         final Values values = new Values(workspace.getRegistry(), prompt);
         final JsonValue value = values.create(forms.get(form), union.getPointer(), null);
-        return value == null ? null : post(union.getName(), Edits.write(union.getPath(), source.getRoot(), value));
+        return value == null ? null
+                             : post(union.getName(),
+                                    Edits.write(union.getPath(), source.getRoot(require()), value));
     }
 
     /**
@@ -593,7 +595,7 @@ public final class InspectorModel
         OperationGroup recorded = null;
         if (alternative != row.getForm())
         {
-            final JsonObject root = source.getRoot();
+            final JsonObject root = source.getRoot(require());
             final List<Operation> operations = new ArrayList<>();
             for (int i = 0; i < group.getCount(); i++)
             {
@@ -651,7 +653,7 @@ public final class InspectorModel
             {
                 written = array ? value.asArray().get(0) : value;
             }
-            recorded = post(range.getName(), Edits.write(range.getPath(), source.getRoot(), written));
+            recorded = post(range.getName(), Edits.write(range.getPath(), source.getRoot(require()), written));
         }
         return recorded;
     }
@@ -684,7 +686,7 @@ public final class InspectorModel
         {
             throw new IllegalStateException("Row not changed by a value: " + row.getName());
         }
-        final List<Operation> operations = Edits.write(row.getPath(), source.getRoot(), round(row, value));
+        final List<Operation> operations = Edits.write(row.getPath(), source.getRoot(require()), round(row, value));
         return post(row.getName(), operations, merge);
     }
 
@@ -711,7 +713,7 @@ public final class InspectorModel
      */
     private OperationGroup post(String label, List<Operation> operations, boolean merge)
     {
-        final OperationGroup recorded = source.apply(new OperationGroup(operations, label), merge);
+        final OperationGroup recorded = source.apply(require(), new OperationGroup(operations, label), merge);
         build();
         return recorded;
     }
@@ -723,7 +725,7 @@ public final class InspectorModel
     {
         document = require();
         revision = document.getRevision();
-        rows = List.copyOf(source.build(basicOnly));
+        rows = List.copyOf(source.build(document, basicOnly));
     }
 
     /**

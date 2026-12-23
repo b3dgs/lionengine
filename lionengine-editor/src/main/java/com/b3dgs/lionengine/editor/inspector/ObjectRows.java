@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
+import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.FieldPath;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
@@ -123,9 +124,9 @@ final class ObjectRows implements RowSource
     }
 
     @Override
-    public List<InspectorRow> build(boolean basicOnly)
+    public List<InspectorRow> build(EditDocument document, boolean basicOnly)
     {
-        final LevelObject object = ValueChanges.find(workspace.getDocument(file).getRoot(), layer, index);
+        final LevelObject object = ValueChanges.find(document.getRoot(), layer, index);
         kind = object.file() == null ? object.id() : null;
         final JsonObject own = object.values() == null ? EMPTY : object.values();
         final JsonObject defined;
@@ -151,24 +152,24 @@ final class ObjectRows implements RowSource
     }
 
     @Override
-    public JsonObject getRoot()
+    public JsonObject getRoot(EditDocument document)
     {
         return root;
     }
 
     @Override
-    public String getInspector()
+    public String getInspector(EditDocument document)
     {
         return null;
     }
 
     @Override
-    public OperationGroup apply(OperationGroup group, boolean merge)
+    public OperationGroup apply(EditDocument document, OperationGroup group, boolean merge)
     {
         final JsonObject changed = ScratchDocument.apply(root, group);
         final ValueChanges changes = new ValueChanges(getObject(written, VALUES), kind);
         final List<Operation> operations = changes.compare(getObject(root, VALUES), getObject(changed, VALUES))
-                                                  .toOperations(workspace.getDocument(file).getRoot(), layer, index);
+                                                  .toOperations(document.getRoot(), layer, index);
         return operations.isEmpty() ? null
                                     : workspace.apply(file, new OperationGroup(operations, group.getLabel()), merge);
     }

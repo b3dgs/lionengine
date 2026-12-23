@@ -49,27 +49,26 @@ final class DocumentRows implements RowSource
     }
 
     @Override
-    public List<InspectorRow> build(boolean basicOnly)
+    public List<InspectorRow> build(EditDocument document, boolean basicOnly)
     {
-        final EditDocument document = workspace.getDocument(file);
         final RowBuilder builder = new RowBuilder(workspace.getRegistry(), document.getRoot(), basicOnly);
         return builder.build(document.getSchema());
     }
 
     @Override
-    public JsonObject getRoot()
+    public JsonObject getRoot(EditDocument document)
     {
-        return workspace.getDocument(file).getRoot();
+        return document.getRoot();
     }
 
     @Override
-    public String getInspector()
+    public String getInspector(EditDocument document)
     {
-        return workspace.getRegistry().getInspector(workspace.getDocument(file).getSchema());
+        return workspace.getRegistry().getInspector(document.getSchema());
     }
 
     @Override
-    public OperationGroup apply(OperationGroup group, boolean merge)
+    public OperationGroup apply(EditDocument document, OperationGroup group, boolean merge)
     {
         return workspace.apply(file, group, merge);
     }

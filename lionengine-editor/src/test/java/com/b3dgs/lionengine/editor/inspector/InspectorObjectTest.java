@@ -267,4 +267,22 @@ final class InspectorObjectTest
         assertThrows(IllegalStateException.class, () -> InspectorModel.ofObject(workspace, level, 0, -1));
         assertThrows(IllegalArgumentException.class, () -> InspectorModel.ofObject(workspace, crate, 0, 0));
     }
+
+    /**
+     * A change of an object whose level was closed is refused as a document no longer opened, a value that differs or
+     * not.
+     */
+    @Test
+    void testClosed()
+    {
+        final InspectorModel model = InspectorModel.ofObject(workspace, level, 0, 0);
+        final InspectorRow width = find(model.getRows(), COLLIDABLE + "width");
+        final Double other = Double.valueOf(2.5);
+        final Double same = Double.valueOf(1.0);
+        workspace.close(level);
+
+        assertThrows(IllegalStateException.class, () -> model.change(width, other));
+        assertThrows(IllegalStateException.class, () -> model.change(width, same));
+        assertNull(model.getInspector());
+    }
 }

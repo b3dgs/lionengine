@@ -19,42 +19,48 @@ package com.b3dgs.lionengine.editor.inspector;
 import java.util.List;
 
 import com.b3dgs.lionengine.JsonObject;
+import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.OperationGroup;
 
 /**
  * What an {@link InspectorModel} shows and changes (ADR-0480): the members of a document ({@link DocumentRows}), or the
- * values of an object placed in a level ({@link ObjectRows}).
+ * values of an object placed in a level ({@link ObjectRows}). The model gives each call the document opened at that
+ * time, so that a source never looks for a document that was closed.
  */
 interface RowSource
 {
     /**
      * Builds the rows at the current revision of the document.
      *
+     * @param document The document, opened (never {@code null}).
      * @param basicOnly {@code true} to show the basic members only.
      * @return The rows, in the order of their schema.
      */
-    List<InspectorRow> build(boolean basicOnly);
+    List<InspectorRow> build(EditDocument document, boolean basicOnly);
 
     /**
      * Returns the object the rows were read from, their pointers starting at it.
      *
-     * @return The root, at the revision of the last {@link #build(boolean)}.
+     * @param document The document, opened (never {@code null}).
+     * @return The root, at the revision of the last {@link #build(EditDocument, boolean)}.
      */
-    JsonObject getRoot();
+    JsonObject getRoot(EditDocument document);
 
     /**
      * Returns the inspector an extension registers for the whole source.
      *
+     * @param document The document the rows were built from, closed since or not (never {@code null}).
      * @return The name of the inspector, {@code null} if none.
      */
-    String getInspector();
+    String getInspector(EditDocument document);
 
     /**
      * Applies a change of the root through the workspace.
      *
+     * @param document The document, opened (never {@code null}).
      * @param group The change, its pointers starting at the root.
      * @param merge {@code true} to join the last step when the group continues it.
      * @return The group as recorded by the document, {@code null} if it changes nothing.
      */
-    OperationGroup apply(OperationGroup group, boolean merge);
+    OperationGroup apply(EditDocument document, OperationGroup group, boolean merge);
 }
