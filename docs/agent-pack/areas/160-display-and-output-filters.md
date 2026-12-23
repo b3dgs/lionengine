@@ -85,12 +85,12 @@ A `CustomFilter` returns `getVertexShader()` (a `.vert` `ResourceKey` reading `a
 
 ## Show the game through tuned shader filters in a desktop window drawn with OpenGL
 
-- Module: `platform-lwjgl`, `render-opengl`
-- Types: `LwjglPlatform`, `GlRenderBackend`, `FilterParameter`, `CustomFilter`
+- Module: `launcher-lwjgl`, `composition`, `render-api`
+- Types: `LwjglLauncher`, `LaunchOptions`, `GameContext`, `FilterParameter`, `CustomFilter`
 - Example: `CrtLwjgl`
 - Since: 11.0.0
 
-Register the filters and set their parameters on the `GlRenderBackend` before `platform.attach(renderer)` and the start, with the chain in the first `DisplayRequest`; shaders as resources read at the registration (`CrtExample.createResources()` serves them from the classes); the launch is written with `GameWiring`, because a launcher gives the renderer no shader files (`OQ-331`) (REQ-FILTER-005, REQ-FILTER-006, ADR-0124, ADR-0131)
+`options.withDisplay(options.display().withFilters(chain)).withShaders(resources)`, the resources holding the shader files (`CrtExample.createResources()` serves them from the classes), given to `LwjglLauncher.launch`; in the factory, register the filters and set their parameters on `context.getRenderer()`, which reads the shaders at the registration, before returning the scene. `GameActivity` does the same on Android; `AwtLauncher` ignores the files and draws the version of a filter for the CPU, if any. Without a launcher: `new GlRenderBackend(platform, resources)` (REQ-FILTER-005, REQ-FILTER-006, REQ-PLATFORM-006, ADR-0124, ADR-0131, ADR-0490)
 
 ## Run a custom filter of several passes
 
@@ -117,16 +117,16 @@ Return the passes from `CustomFilter.getPasses()` (and no fragment or vertex sha
 - Example: `LibretroExample`
 - Since: 11.0.0
 
-Once the filter is registered and the platform started, `backend.prepare(filter)` on the runtime thread (`LibretroExample.choose`): `true`, then `platform.apply(platform.getDisplayRequest().withFilters(chain))`; `false`, keep the filters of the player and show the option as not available: the backend does not implement the filter, or the driver refuses one of its shaders, which would end the loop at the next present; it compiles the shaders, so call it in a menu or a loading, not in play; the render targets of a preset with a very large pass can still fail; in a test, `RecordingBackend.refuse(filter)` (REQ-FILTER-003, ADR-0479)
+Once the filter is registered and the platform started, `backend.prepare(filter)` on the runtime thread (`LibretroExample.choose`): `true`, then `platform.apply(platform.getDisplayRequest().withFilters(chain))`; `false`, keep the filters of the player and show the option as not available: the backend does not implement the filter, or the driver refuses one of its shaders, which would end the loop at the next present, and whose error is then in the log of the platform, at `WARNING`, with the filter, its pass and the stage; it compiles the shaders, so call it in a menu or a loading, not in play; the render targets of a preset with a very large pass can still fail; in a test, `RecordingBackend.refuse(filter)` (REQ-FILTER-003, ADR-0479, ADR-0490)
 
 ## Show the game through a libretro preset in a desktop window drawn with OpenGL
 
-- Module: `platform-lwjgl`, `render-opengl`, `render-libretro`
-- Types: `LwjglPlatform`, `GlRenderBackend`, `LibretroShaders`
+- Module: `launcher-lwjgl`, `composition`, `render-libretro`
+- Types: `LwjglLauncher`, `LaunchOptions`, `GameContext`, `LibretroShaders`
 - Example: `LibretroLwjgl`
 - Since: 11.0.0
 
-Load and register the preset on the `GlRenderBackend`, created with the resources holding its files, before `platform.attach`, and put its filter in the first display request; the passes compile as GLSL 1.20 on the desktop and as GLSL ES 1.00 on Android (REQ-FILTER-007, REQ-FILTER-008, ADR-0135)
+Give the resources holding its files with `LaunchOptions.withShaders` and its filter in the display request of the options; in the factory, load the preset from `context.getOptions().shaders()` and register it on `context.getRenderer()`; the passes compile as GLSL 1.20 on the desktop and as GLSL ES 1.00 on Android (REQ-FILTER-007, REQ-FILTER-008, ADR-0135, ADR-0490)
 
 ## Draw an entry with a palette per line: its few colors replaced, line by line of the screen, by those of a table
 

@@ -5,3 +5,5 @@
 + REQ-DET-003 | Tests | `EighthTurnTest` (the sine and the cosine of an eighth of a turn have the bits of `StrictMath` over their whole range, their coefficients the words of fdlibm, nine reference values and the checksum of a walk) and `CoreTest.testEighthTurn` of `android/verification` (the same reference values and checksum on the device, ADR-0292)
 + REQ-DET-003 | ADR | ADR-0471
 + REQ-DET-003 | Tests | `AnglesTest.testBitsOfTurn` (the sine and the cosine of 200,000 angles over four turns against `StrictMath`, bit for bit, ADR-0471)
++ REQ-DET-003 | ADR | ADR-0488
++ REQ-DET-003 | Tests | `AnglesTest.testBitsOfEdges` and `testRefusalOfNotFinite` (the bits of the sine, the cosine and the reduced angle at the edges of a turn, the angles that are not finite refused, ADR-0488)

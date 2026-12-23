@@ -61,3 +61,7 @@
 + REQ-MAP-011 | ADR | ADR-0475
 + REQ-MAP-011 | Tests | `MapLayersTest` (the names and the maps in order, the lookup, the update and the close of every map, the refusals, ADR-0475)
 + REQ-MAP-015 | ADR | ADR-0475
++ REQ-MAP-009 | ADR | ADR-0489
++ REQ-MAP-021 | ADR | ADR-0489
++ REQ-MAP-009 | Tests | `PushOutRoundingTest.testOneWay`, `testOneWayTolerance` and `testAlongPlatform` (ADR-0489)
++ REQ-MAP-021 | Tests | `PushOutRoundingTest.testAlongSides`, and `testOneWay` and `testOneWayTolerance` for a sided top (ADR-0489)

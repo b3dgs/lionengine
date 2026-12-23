@@ -1,1 +1,0 @@
-open: | `OQ-330` | The four readers of the editor that still read the other files from the disk | Open, recommendation in its row | An agent or a person who edits a tileset and a level in one session |
