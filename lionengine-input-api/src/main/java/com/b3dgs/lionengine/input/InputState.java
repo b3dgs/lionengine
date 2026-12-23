@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.input;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Action state seen by the update steps, with per-step edges, analog values, pointer positions and device connections
  * (REQ-IN-001, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-006, REQ-IN-008, REQ-MP-001, ADR-0035, ADR-0040, ADR-0046,
@@ -150,22 +152,8 @@ public final class InputState
     private static final int PENDING_RELEASED = 1 << 4;
     /** Source of the codes and axes set without a device, after the device indices. */
     private static final int DIRECT = DEVICES;
-
-    /**
-     * Checks bindings.
-     *
-     * @param bindings The bindings.
-     * @return The bindings.
-     * @throws IllegalArgumentException If {@code null}.
-     */
-    private static Bindings check(Bindings bindings)
-    {
-        if (bindings == null)
-        {
-            throw new IllegalArgumentException("Bindings must not be null");
-        }
-        return bindings;
-    }
+    /** Name of the argument in the message of a check. */
+    private static final String BINDINGS_NAME = "Bindings";
 
     /** Sources that hold each code, by code, one bit per source: a device index or {@link #DIRECT} (pending state). */
     private final int[] heldBy = new int[InputCodes.LIMIT];
@@ -212,7 +200,7 @@ public final class InputState
      */
     public InputState(Bindings bindings)
     {
-        this.bindings = check(bindings);
+        this.bindings = Checks.notNull(bindings, BINDINGS_NAME);
         heldCount = new int[bindings.getIdLimit()];
         flags = new int[bindings.getIdLimit()];
         values = new double[bindings.getIdLimit()];
@@ -249,7 +237,7 @@ public final class InputState
      */
     public void setBindings(Bindings bindings)
     {
-        final Bindings next = check(bindings);
+        final Bindings next = Checks.notNull(bindings, BINDINGS_NAME);
         final int[] counts = countHeld(next);
         axisHolds.rebind(this.bindings, next, counts);
         if (areas != null)

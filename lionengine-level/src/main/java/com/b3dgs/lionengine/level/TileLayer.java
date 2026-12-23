@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.level;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileMarks;
@@ -76,7 +77,7 @@ public final class TileLayer implements LevelLayer
      */
     private static int[] pack(int count, int[] tiles, int[] orientations)
     {
-        LevelChecks.checkNotNull(tiles, "Tiles");
+        Checks.notNull(tiles, "Tiles");
         if (tiles.length != count || orientations != null && orientations.length != count)
         {
             throw new IllegalArgumentException("Cells of another count than the size of the layer: " + count);
@@ -211,7 +212,7 @@ public final class TileLayer implements LevelLayer
     TileLayer(String name, ResourceKey tileset, int width, int[] cells, int[] marks)
     {
         this.name = LevelChecks.checkName(name, "Name");
-        this.tileset = LevelChecks.checkNotNull(tileset, "Tileset");
+        this.tileset = Checks.notNull(tileset, "Tileset");
         this.width = width;
         height = cells.length / width;
         this.cells = cells;
@@ -274,7 +275,7 @@ public final class TileLayer implements LevelLayer
      */
     public static TileLayer of(String name, ResourceKey tileset, TileMap map)
     {
-        LevelChecks.checkNotNull(map, "Map");
+        Checks.notNull(map, "Map");
         final int width = map.getWidth();
         final int height = map.getHeight();
         final int[] cells = new int[width * height];
@@ -304,7 +305,7 @@ public final class TileLayer implements LevelLayer
      */
     public static TileLayer ofMarks(String name, ResourceKey tileset, TileMarks marks)
     {
-        LevelChecks.checkNotNull(marks, "Marks");
+        Checks.notNull(marks, "Marks");
         final TileLayer layer = of(name, tileset, marks.getMap());
         final int[] own = new int[layer.cells.length];
         for (int ty = 0; ty < layer.height; ty++)

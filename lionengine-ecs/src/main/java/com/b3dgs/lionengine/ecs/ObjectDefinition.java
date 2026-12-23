@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.ecs;
 
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.FormatHeader;
@@ -142,6 +143,10 @@ public final class ObjectDefinition
                                                                                      .map(Parameter.Type.REGISTRY_ID)
                                                                                      .description(TRAITS_DESCRIPTION)
                                                                                      .required();
+    /** Name of the argument in the message of a check. */
+    private static final String OBJECT_DEFINITION_ROOT_NAME = "Object definition root";
+    /** Name of the argument in the message of a check. */
+    private static final String TRAIT_FACTORY_REGISTRY_NAME = "Trait factory registry";
 
     static
     {
@@ -183,10 +188,8 @@ public final class ObjectDefinition
      */
     public static ObjectDefinition read(JsonValue root, TraitFactoryRegistry registry)
     {
-        if (root == null || registry == null)
-        {
-            throw new IllegalArgumentException("Object definition root and registry must not be null");
-        }
+        Checks.notNull(root, OBJECT_DEFINITION_ROOT_NAME);
+        Checks.notNull(registry, TRAIT_FACTORY_REGISTRY_NAME);
         final JsonObject object = root.asObject();
         final Configuration file = new Configuration(object);
         HEADER.read(file);
@@ -230,10 +233,9 @@ public final class ObjectDefinition
      */
     public static ObjectDefinition read(JsonValue root, TraitFactoryRegistry registry, JsonObject values)
     {
-        if (root == null || registry == null || values == null)
-        {
-            throw new IllegalArgumentException("Object definition root, registry and values must not be null");
-        }
+        Checks.notNull(root, OBJECT_DEFINITION_ROOT_NAME);
+        Checks.notNull(registry, TRAIT_FACTORY_REGISTRY_NAME);
+        Checks.notNull(values, "Object definition values");
         return read(overlay(root.asObject(), values), registry);
     }
 

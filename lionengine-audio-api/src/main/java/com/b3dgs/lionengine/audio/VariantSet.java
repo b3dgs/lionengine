@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.audio;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.RandomSource;
 
 /**
@@ -102,7 +103,7 @@ public final class VariantSet
     public static VariantSet random(long seed, ShortSound[] variants, double[] weights)
     {
         checkSounds(variants, NAME_VARIANT);
-        AudioChecks.checkNotNull(weights, "Weights");
+        Checks.notNull(weights, "Weights");
         if (weights.length != variants.length)
         {
             throw new IllegalArgumentException("Weights and variants differ in length: "
@@ -150,14 +151,14 @@ public final class VariantSet
      */
     private static void checkSounds(ShortSound[] sounds, String name)
     {
-        AudioChecks.checkNotNull(sounds, name + "s");
+        Checks.notNull(sounds, name + "s");
         if (sounds.length == 0)
         {
             throw new IllegalArgumentException(name + "s must not be empty");
         }
         for (int i = 0; i < sounds.length; i++)
         {
-            AudioChecks.checkNotNull(sounds[i], name + " " + i);
+            Checks.notNull(sounds[i], name + " " + i);
         }
     }
 

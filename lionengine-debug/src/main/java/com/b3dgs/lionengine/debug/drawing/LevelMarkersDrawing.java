@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.debug.drawing;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.TextStyle;
@@ -164,13 +165,10 @@ public final class LevelMarkersDrawing implements WorldDrawing
      */
     public LevelMarkersDrawing(Level level, double offsetX, double offsetY, Shapes shapes, BitmapFont font)
     {
-        DrawingChecks.checkNotNull(level, "Level");
-        DrawingChecks.checkNotNull(shapes, "Shapes");
-        DrawingChecks.checkNotNull(font, "Font");
-        if (!Double.isFinite(offsetX) || !Double.isFinite(offsetY))
-        {
-            throw new IllegalArgumentException("Offset not finite: " + offsetX + ", " + offsetY);
-        }
+        Checks.notNull(level, "Level");
+        Checks.notNull(shapes, "Shapes");
+        Checks.notNull(font, "Font");
+        Checks.finite(offsetX, offsetY, "Offset");
         this.offsetX = offsetX;
         this.offsetY = offsetY;
         this.shapes = shapes;

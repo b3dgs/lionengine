@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.input;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A local player: the devices assigned to it and its bindings, read through its own {@link InputState} (REQ-MP-001,
  * REQ-IN-007, ADR-0035, ADR-0099, ADR-0472).
@@ -86,10 +88,7 @@ public final class Player
      */
     public void assign(InputDevice device)
     {
-        if (device == null)
-        {
-            throw new IllegalArgumentException("Device must not be null");
-        }
+        Checks.notNull(device, "Device");
         device.attach(state);
         prune();
         if (indexOf(device) < 0)

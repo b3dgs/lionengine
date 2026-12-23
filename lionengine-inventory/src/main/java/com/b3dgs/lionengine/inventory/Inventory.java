@@ -22,6 +22,8 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A grid of cells holding items: placement, automatic add, stacks, sort and listeners (REQ-INV-002, REQ-INV-003,
  * REQ-INV-004, REQ-INV-005, REQ-INV-007, REQ-INV-010, ADR-0170).
@@ -89,6 +91,10 @@ public final class Inventory
     private static final String BY = " by ";
     /** Default order of the sort. */
     private static final Comparator<Item> DEFAULT_ORDER = Inventory::compareDefault;
+    /** Name of the argument in the message of a check. */
+    private static final String DEFINITION_NAME = "Definition";
+    /** Name of the argument in the message of a check. */
+    private static final String ITEM_NAME = "Item";
 
     /**
      * Checks the size of a grid.
@@ -136,34 +142,6 @@ public final class Inventory
             result = Integer.compare(second.getCount(), first.getCount());
         }
         return result;
-    }
-
-    /**
-     * Checks that an item is given.
-     *
-     * @param item The item.
-     * @throws IllegalArgumentException If the item is {@code null}.
-     */
-    private static void checkItem(Item item)
-    {
-        if (item == null)
-        {
-            throw new IllegalArgumentException("Item must not be null");
-        }
-    }
-
-    /**
-     * Checks that a definition is given.
-     *
-     * @param definition The definition.
-     * @throws IllegalArgumentException If the definition is {@code null}.
-     */
-    private static void checkDefinition(ItemDefinition definition)
-    {
-        if (definition == null)
-        {
-            throw new IllegalArgumentException("Definition must not be null");
-        }
     }
 
     /** Number of columns. */
@@ -214,10 +192,7 @@ public final class Inventory
         super();
 
         checkSize(columns, rows);
-        if (filter == null)
-        {
-            throw new IllegalArgumentException("Filter must not be null");
-        }
+        Checks.notNull(filter, "Filter");
         this.columns = columns;
         this.rows = rows;
         this.filter = filter;
@@ -289,7 +264,7 @@ public final class Inventory
      */
     public boolean accepts(ItemDefinition definition)
     {
-        checkDefinition(definition);
+        Checks.notNull(definition, DEFINITION_NAME);
         return filter == null || filter.accepts(definition);
     }
 
@@ -310,7 +285,7 @@ public final class Inventory
      */
     public boolean canPlace(Item item, int column, int row)
     {
-        checkItem(item);
+        Checks.notNull(item, ITEM_NAME);
         return (item.getInventory() == this || item.isNowhere()) && isAccepted(item) && fits(item, column, row);
     }
 
@@ -327,7 +302,7 @@ public final class Inventory
      */
     public boolean place(Item item, int column, int row)
     {
-        checkItem(item);
+        Checks.notNull(item, ITEM_NAME);
         final boolean placed = item.isNowhere() && isAccepted(item) && fits(item, column, row);
         if (placed)
         {
@@ -400,7 +375,7 @@ public final class Inventory
      */
     public Item exchange(Item held, int column, int row)
     {
-        checkItem(held);
+        Checks.notNull(held, ITEM_NAME);
         final Item kept;
         if (held.isNowhere() && isAccepted(held) && isExchangeable(held.getDefinition(), column, row))
         {
@@ -432,7 +407,7 @@ public final class Inventory
      */
     public int add(Item item)
     {
-        checkItem(item);
+        Checks.notNull(item, ITEM_NAME);
         int left = item.getCount();
         if (item.isNowhere() && isAccepted(item))
         {
@@ -461,7 +436,7 @@ public final class Inventory
      */
     public int merge(Item source, Item target)
     {
-        checkItem(source);
+        Checks.notNull(source, ITEM_NAME);
         checkHere(target);
         final Inventory owner = source.getInventory();
         if (owner != this && !source.isNowhere())
@@ -514,7 +489,7 @@ public final class Inventory
      */
     public int count(ItemDefinition definition)
     {
-        checkDefinition(definition);
+        Checks.notNull(definition, DEFINITION_NAME);
         long total = 0L;
         final int size = sorted.size();
         for (int i = 0; i < size; i++)
@@ -539,11 +514,8 @@ public final class Inventory
      */
     public boolean take(ItemDefinition definition, int count)
     {
-        checkDefinition(definition);
-        if (count < 1)
-        {
-            throw new IllegalArgumentException("Count taken below 1: " + count);
-        }
+        Checks.notNull(definition, DEFINITION_NAME);
+        Checks.positive(count, "Count taken");
         final boolean taken = count(definition) >= count;
         if (taken)
         {
@@ -593,10 +565,7 @@ public final class Inventory
      */
     public boolean sort(Comparator<Item> comparator)
     {
-        if (comparator == null)
-        {
-            throw new IllegalArgumentException("Comparator must not be null");
-        }
+        Checks.notNull(comparator, "Comparator");
         mergeStacks();
         final List<Item> order = new ArrayList<>(sorted);
         final boolean arranged;
@@ -672,7 +641,7 @@ public final class Inventory
      */
     private void checkHere(Item item)
     {
-        checkItem(item);
+        Checks.notNull(item, ITEM_NAME);
         if (item.getInventory() != this)
         {
             throw new IllegalArgumentException(NOT_HERE);

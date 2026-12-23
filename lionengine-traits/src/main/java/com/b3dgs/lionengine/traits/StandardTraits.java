@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitFactory;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitStorage;
@@ -56,10 +57,7 @@ public final class StandardTraits
      */
     public static void register(TraitFactoryRegistry registry)
     {
-        if (registry == null)
-        {
-            throw new IllegalArgumentException("Trait factory registry is null");
-        }
+        Checks.notNull(registry, "Trait factory registry");
         register(registry, Transformable.ID, Transformable.TYPE, Transformable.FACTORY);
         register(registry, Movable.ID, Movable.TYPE, Movable.FACTORY);
         register(registry, Gravity.ID, Gravity.TYPE, Gravity.FACTORY);

@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.graphics;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Line program: which row of a {@link RasterPalette} each line of the logical frame uses (ADR-0245, REQ-RASTER-003).
  *
@@ -51,23 +53,8 @@ public final class LineProgram
     /** Row of a line left with the source colors: no replacement row. */
     public static final int NO_ROW = 0;
 
-    /** Error message of a row that is negative. */
-    private static final String ERROR_ROW = "Row negative: ";
-
-    /**
-     * Checks that a count is positive, for the tables of this package.
-     *
-     * @param value The count.
-     * @param name The name of the count, for the message.
-     * @throws IllegalArgumentException If the count is not positive.
-     */
-    static void checkPositive(int value, String name)
-    {
-        if (value <= 0)
-        {
-            throw new IllegalArgumentException(name + " not positive: " + value);
-        }
-    }
+    /** Name of the argument in the message of a check. */
+    private static final String ROW_NAME = "Row";
 
     /**
      * Returns a line clipped to the lines of a table.
@@ -79,20 +66,6 @@ public final class LineProgram
     static int clip(long line, int lines)
     {
         return Math.clamp(line, 0, lines);
-    }
-
-    /**
-     * Checks a row.
-     *
-     * @param row The row.
-     * @throws IllegalArgumentException If the row is negative.
-     */
-    private static void checkRow(int row)
-    {
-        if (row < 0)
-        {
-            throw new IllegalArgumentException(ERROR_ROW + row);
-        }
     }
 
     /** Row of each line. */
@@ -110,7 +83,7 @@ public final class LineProgram
     {
         super();
 
-        checkPositive(lines, "Lines");
+        Checks.positive(lines, "Lines");
         rows = new int[lines];
     }
 
@@ -169,9 +142,9 @@ public final class LineProgram
      */
     public void bands(int startLine, int bandHeight, int firstRow, int rowCount)
     {
-        checkPositive(bandHeight, "Band height");
-        checkPositive(rowCount, "Row count");
-        checkRow(firstRow);
+        Checks.positive(bandHeight, "Band height");
+        Checks.positive(rowCount, "Row count");
+        Checks.notNegative(firstRow, ROW_NAME);
         if ((long) firstRow + rowCount - 1 > Integer.MAX_VALUE)
         {
             throw new IllegalArgumentException("Too many rows from " + firstRow + ": " + rowCount);
@@ -194,7 +167,7 @@ public final class LineProgram
      */
     public void split(int line, int row)
     {
-        checkRow(row);
+        Checks.notNegative(row, ROW_NAME);
         Arrays.fill(rows, clip((long) line - cameraY, rows.length), rows.length, row);
     }
 
@@ -221,7 +194,7 @@ public final class LineProgram
      */
     public void fill(int fromLine, int toLine, int row)
     {
-        checkRow(row);
+        Checks.notNegative(row, ROW_NAME);
         final int from = clip((long) fromLine - cameraY, rows.length);
         final int to = clip((long) toLine - cameraY, rows.length);
         if (from < to)
@@ -239,7 +212,7 @@ public final class LineProgram
      */
     public void set(int line, int row)
     {
-        checkRow(row);
+        Checks.notNegative(row, ROW_NAME);
         final long placed = (long) line - cameraY;
         if (placed >= 0 && placed < rows.length)
         {

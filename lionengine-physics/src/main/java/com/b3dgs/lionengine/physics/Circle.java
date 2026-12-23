@@ -17,6 +17,8 @@
 
 package com.b3dgs.lionengine.physics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A circle in world coordinates: a center and a radius, in meters (REQ-PHYS-002, ADR-0013, ADR-0210).
  *
@@ -50,12 +52,10 @@ package com.b3dgs.lionengine.physics;
  */
 public final class Circle
 {
-    /** Message of a {@code null} circle. */
-    private static final String NULL_CIRCLE = "Circle is null";
-    /** Message of a {@code null} box. */
-    private static final String NULL_BOX = "Box is null";
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
+    /** Name of the argument in the message of a check. */
+    private static final String CIRCLE_NAME = "Circle";
 
     /** Center horizontal coordinate, in meters. */
     private double x;
@@ -127,10 +127,7 @@ public final class Circle
      */
     public static boolean overlaps(double x, double y, double radius, Box box)
     {
-        if (box == null)
-        {
-            throw new IllegalArgumentException(NULL_BOX);
-        }
+        Checks.notNull(box, "Box");
         final double minX = box.getMinX();
         final double maxX = box.getMaxX();
         final double minY = box.getMinY();
@@ -152,14 +149,8 @@ public final class Circle
      */
     public void set(double x, double y, double radius)
     {
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Circle center is not finite: " + x + SEPARATOR + y);
-        }
-        if (radius < 0.0 || radius >= Double.POSITIVE_INFINITY || Double.isNaN(radius))
-        {
-            throw new IllegalArgumentException("Circle radius is negative or not finite: " + radius);
-        }
+        Checks.finite(x, y, "Circle center");
+        Checks.notNegative(radius, "Circle radius");
         this.x = x;
         this.y = y;
         this.radius = radius;
@@ -173,10 +164,7 @@ public final class Circle
      */
     public void set(Circle other)
     {
-        if (other == null)
-        {
-            throw new IllegalArgumentException(NULL_CIRCLE);
-        }
+        Checks.notNull(other, CIRCLE_NAME);
         x = other.x;
         y = other.y;
         radius = other.radius;
@@ -191,10 +179,7 @@ public final class Circle
      */
     public boolean overlaps(Circle other)
     {
-        if (other == null)
-        {
-            throw new IllegalArgumentException(NULL_CIRCLE);
-        }
+        Checks.notNull(other, CIRCLE_NAME);
         return overlaps(x, y, radius, other.x, other.y, other.radius);
     }
 

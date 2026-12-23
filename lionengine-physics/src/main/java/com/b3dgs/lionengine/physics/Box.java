@@ -17,6 +17,8 @@
 
 package com.b3dgs.lionengine.physics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * An axis-aligned box in world coordinates: a center, a full width and a full height, in meters (REQ-PHYS-001,
  * ADR-0013, ADR-0014, ADR-0021, ADR-0030, ADR-0034, ADR-0082).
@@ -46,10 +48,10 @@ public final class Box
 {
     /** Half of a size. */
     private static final double HALF = 0.5;
-    /** Message of a {@code null} box. */
-    private static final String NULL_BOX = "Box is null";
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
+    /** Name of the argument in the message of a check. */
+    private static final String BOX_NAME = "Box";
 
     /** Center horizontal coordinate, in meters. */
     private double x;
@@ -113,10 +115,7 @@ public final class Box
      */
     public void set(double x, double y, double width, double height)
     {
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Box center is not finite: " + x + SEPARATOR + y);
-        }
+        Checks.finite(x, y, "Box center");
         if (!isSize(width) || !isSize(height))
         {
             throw new IllegalArgumentException("Box size is negative or not finite: " + width + SEPARATOR + height);
@@ -152,10 +151,7 @@ public final class Box
      */
     public void set(Box other)
     {
-        if (other == null)
-        {
-            throw new IllegalArgumentException(NULL_BOX);
-        }
+        Checks.notNull(other, BOX_NAME);
         x = other.x;
         y = other.y;
         width = other.width;
@@ -172,10 +168,7 @@ public final class Box
      */
     public boolean overlaps(Box other)
     {
-        if (other == null)
-        {
-            throw new IllegalArgumentException(NULL_BOX);
-        }
+        Checks.notNull(other, BOX_NAME);
         return overlaps(getMinX(), getMaxX(), other.getMinX(), other.getMaxX())
                && overlaps(getMinY(), getMaxY(), other.getMinY(), other.getMaxY());
     }

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitFactory;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
@@ -137,10 +138,7 @@ public final class Movable
      */
     public void setVelocity(double velocityX, double velocityY)
     {
-        if (!Double.isFinite(velocityX) || !Double.isFinite(velocityY))
-        {
-            throw new IllegalArgumentException("Velocity is not finite: " + velocityX + ", " + velocityY);
-        }
+        Checks.finite(velocityX, velocityY, "Velocity");
         this.velocityX = velocityX;
         this.velocityY = velocityY;
     }

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.audio;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Emitter of sounds: the pan, the pitch and the optional position in the world that the voices played through it
  * follow while they play (ADR-0033, ADR-0213, REQ-AUDIO-014, REQ-AUDIO-015).
@@ -53,6 +55,9 @@ package com.b3dgs.lionengine.audio;
  */
 public final class SoundEmitter
 {
+    /** Name of the argument in the message of a check. */
+    private static final String COORDINATE_NAME = "Coordinate";
+
     /** The audio system of its last play, {@code null} before. */
     private Audio audio;
     /** The pan, when not positional. */
@@ -130,8 +135,8 @@ public final class SoundEmitter
      */
     public void setPosition(double x, double y)
     {
-        AudioChecks.checkCoordinate(x);
-        AudioChecks.checkCoordinate(y);
+        Checks.finite(x, COORDINATE_NAME);
+        Checks.finite(y, COORDINATE_NAME);
         this.x = x;
         this.y = y;
         positional = true;

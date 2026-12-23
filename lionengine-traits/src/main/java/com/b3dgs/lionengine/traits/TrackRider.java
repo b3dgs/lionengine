@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitFactory;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
@@ -139,10 +140,7 @@ public final class TrackRider
      */
     public void setGravity(double gravity)
     {
-        if (!Double.isFinite(gravity))
-        {
-            throw new IllegalArgumentException("Track gravity is not finite: " + gravity);
-        }
+        Checks.finite(gravity, "Track gravity");
         this.gravity = gravity;
     }
 
@@ -165,10 +163,7 @@ public final class TrackRider
      */
     public void setGripSpeed(double gripSpeed)
     {
-        if (!Double.isFinite(gripSpeed) || gripSpeed < 0.0)
-        {
-            throw new IllegalArgumentException("Grip speed is not finite and positive or zero: " + gripSpeed);
-        }
+        Checks.notNegative(gripSpeed, "Grip speed");
         this.gripSpeed = gripSpeed;
     }
 

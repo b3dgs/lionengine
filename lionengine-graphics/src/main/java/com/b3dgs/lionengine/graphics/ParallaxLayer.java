@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.camera.Projection;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
@@ -106,10 +107,7 @@ public final class ParallaxLayer
      */
     public ParallaxLayer(Image image)
     {
-        if (image == null)
-        {
-            throw new IllegalArgumentException("Image is null");
-        }
+        Checks.notNull(image, "Image");
         this.image = image;
     }
 
@@ -122,7 +120,7 @@ public final class ParallaxLayer
      */
     public void setFactor(double x, double y)
     {
-        checkFinite(x, y, "Factor");
+        Checks.finite(x, y, "Factor");
         factorX = x;
         factorY = y;
     }
@@ -136,7 +134,7 @@ public final class ParallaxLayer
      */
     public void setOffset(double x, double y)
     {
-        checkFinite(x, y, "Offset");
+        Checks.finite(x, y, "Offset");
         offsetX = x;
         offsetY = y;
     }
@@ -150,7 +148,7 @@ public final class ParallaxLayer
      */
     public void setDrift(double x, double y)
     {
-        checkFinite(x, y, "Drift");
+        Checks.finite(x, y, "Drift");
         driftSpeedX = x;
         driftSpeedY = y;
     }
@@ -225,10 +223,7 @@ public final class ParallaxLayer
      */
     public void update(double seconds)
     {
-        if (!Double.isFinite(seconds) || seconds < 0.0)
-        {
-            throw new IllegalArgumentException("Elapsed time not positive and finite: " + seconds);
-        }
+        Checks.notNegative(seconds, "Elapsed time");
         driftX = wrap(driftX + driftSpeedX * seconds, image.getWidth());
         driftY = wrap(driftY + driftSpeedY * seconds, image.getHeight());
     }
@@ -274,12 +269,9 @@ public final class ParallaxLayer
      */
     public void render(CommandBuffer commands, Projection projection, double distance)
     {
-        ImageCache.checkNotNull(commands, NAME_COMMANDS);
-        ImageCache.checkNotNull(projection, "Projection");
-        if (!(distance > 0.0 && Double.isFinite(distance)))
-        {
-            throw new IllegalArgumentException("Distance not positive and finite: " + distance);
-        }
+        Checks.notNull(commands, NAME_COMMANDS);
+        Checks.notNull(projection, "Projection");
+        Checks.positive(distance, "Distance");
         final int width = projection.getFrameWidth();
         final int height = projection.getFrameHeight();
         // The order of the projection: the offset of a point, times its scale, times the pixels per unit.
@@ -356,8 +348,8 @@ public final class ParallaxLayer
      */
     private static void checkBands(int[] lines, double[] factors)
     {
-        ImageCache.checkNotNull(lines, "Lines");
-        ImageCache.checkNotNull(factors, "Factors");
+        Checks.notNull(lines, "Lines");
+        Checks.notNull(factors, "Factors");
         if (lines.length != factors.length)
         {
             throw new IllegalArgumentException("Bands: " + lines.length + " with factors: " + factors.length);
@@ -383,15 +375,9 @@ public final class ParallaxLayer
      */
     private static void checkFrame(CommandBuffer commands, double scrollX, double scrollY, int width, int height)
     {
-        if (commands == null)
-        {
-            throw new IllegalArgumentException("Commands are null");
-        }
-        checkFinite(scrollX, scrollY, "Scroll");
-        if (width < 1 || height < 1)
-        {
-            throw new IllegalArgumentException("Frame size not positive: " + width + SEPARATOR + height);
-        }
+        Checks.notNull(commands, NAME_COMMANDS);
+        Checks.finite(scrollX, scrollY, "Scroll");
+        Checks.positive(width, height, "Frame size");
     }
 
     /**
@@ -424,21 +410,5 @@ public final class ParallaxLayer
     {
         final double wrapped = drift % size;
         return wrapped < 0.0 ? wrapped + size : wrapped;
-    }
-
-    /**
-     * Checks that two values are finite.
-     *
-     * @param x The first value.
-     * @param y The second value.
-     * @param name The name of the values, for the error.
-     * @throws IllegalArgumentException If a value is not finite.
-     */
-    private static void checkFinite(double x, double y, String name)
-    {
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException(name + " not finite: " + x + SEPARATOR + y);
-        }
     }
 }

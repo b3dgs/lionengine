@@ -17,6 +17,8 @@
 
 package com.b3dgs.lionengine.physics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Ray tests against boxes, circles and convex shapes, and sweeps of boxes and circles (REQ-PHYS-002, ADR-0210,
  * ADR-0476).
@@ -64,10 +66,8 @@ public final class Ray
 {
     /** No contact. */
     private static final double NONE = Double.POSITIVE_INFINITY;
-    /** Message of a {@code null} argument. */
-    private static final String NULL_ARGUMENT = "Shape or hit is null";
-    /** Separator of two values in a message. */
-    private static final String SEPARATOR = ", ";
+    /** Name of the argument in the message of a check. */
+    private static final String DISPLACEMENT_NAME = "Displacement";
 
     /**
      * Tests a ray against a box.
@@ -189,7 +189,7 @@ public final class Ray
     {
         check(moving, hit);
         check(target, hit);
-        checkDisplacement(dx, dy);
+        Checks.finite(dx, dy, DISPLACEMENT_NAME);
         final double minX = target.getMinX();
         final double maxX = target.getMaxX();
         final double minY = target.getMinY();
@@ -224,7 +224,7 @@ public final class Ray
     {
         check(moving, hit);
         check(target, hit);
-        checkDisplacement(dx, dy);
+        Checks.finite(dx, dy, DISPLACEMENT_NAME);
         final double x = target.getX();
         final double y = target.getY();
         final double radius = target.getRadius();
@@ -255,7 +255,7 @@ public final class Ray
     {
         check(moving, hit);
         check(target, hit);
-        checkDisplacement(dx, dy);
+        Checks.finite(dx, dy, DISPLACEMENT_NAME);
         final double x = moving.getX();
         final double y = moving.getY();
         final boolean inside = moving.overlaps(target);
@@ -284,7 +284,7 @@ public final class Ray
     {
         check(moving, hit);
         check(target, hit);
-        checkDisplacement(dx, dy);
+        Checks.finite(dx, dy, DISPLACEMENT_NAME);
         return circles(moving.getX(), moving.getY(), dx, dy, target, moving.getRadius(), hit);
     }
 
@@ -570,26 +570,8 @@ public final class Ray
      */
     private static void checkRay(double x, double y, double dx, double dy)
     {
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Origin is not finite: " + x + SEPARATOR + y);
-        }
-        checkDisplacement(dx, dy);
-    }
-
-    /**
-     * Checks a displacement.
-     *
-     * @param dx The displacement horizontal component.
-     * @param dy The displacement vertical component.
-     * @throws IllegalArgumentException If a value is not finite.
-     */
-    private static void checkDisplacement(double dx, double dy)
-    {
-        if (!Double.isFinite(dx) || !Double.isFinite(dy))
-        {
-            throw new IllegalArgumentException("Displacement is not finite: " + dx + SEPARATOR + dy);
-        }
+        Checks.finite(x, y, "Origin");
+        Checks.finite(dx, dy, DISPLACEMENT_NAME);
     }
 
     /**
@@ -601,10 +583,8 @@ public final class Ray
      */
     private static void check(Object shape, RayHit hit)
     {
-        if (shape == null || hit == null)
-        {
-            throw new IllegalArgumentException(NULL_ARGUMENT);
-        }
+        Checks.notNull(shape, "Shape");
+        Checks.notNull(hit, "Hit");
     }
 
     /**

@@ -21,6 +21,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The icon of a window: a width, a height and straight-alpha packed {@code 0xAARRGGBB} pixels, row by row from the top
  * left, copied when created (REQ-PLATFORM-003, ADR-0139).
@@ -81,10 +83,7 @@ public final class WindowIcon
     {
         super();
 
-        if (width <= 0 || height <= 0)
-        {
-            throw new IllegalArgumentException("Icon size not positive: " + width + " by " + height);
-        }
+        Checks.positive(width, height, "Icon size");
         final long size = (long) width * height;
         if (argb == null || argb.length < size)
         {

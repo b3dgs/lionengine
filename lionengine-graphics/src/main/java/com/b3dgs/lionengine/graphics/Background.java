@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.graphics;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceException;
 
@@ -104,8 +105,8 @@ public final class Background implements AutoCloseable
      */
     public Background(BackgroundDefinition definition, ImageCache cache)
     {
-        ImageCache.checkNotNull(definition, NAME_DEFINITION);
-        ImageCache.checkNotNull(cache, "Cache");
+        Checks.notNull(definition, NAME_DEFINITION);
+        Checks.notNull(cache, "Cache");
         final int parallaxCount = definition.getParallaxCount();
         final int planeCount = definition.getPerspectiveCount();
         images = new ArrayList<>(parallaxCount + planeCount);
@@ -139,10 +140,7 @@ public final class Background implements AutoCloseable
     public void update(double seconds)
     {
         checkOpen();
-        if (!Double.isFinite(seconds) || seconds < 0.0)
-        {
-            throw new IllegalArgumentException("Elapsed time not positive and finite: " + seconds);
-        }
+        Checks.notNegative(seconds, "Elapsed time");
         final int parallaxCount = parallax.size();
         for (int i = 0; i < parallaxCount; i++)
         {
@@ -171,15 +169,9 @@ public final class Background implements AutoCloseable
     public void render(CommandBuffer commands, double scrollX, double scrollY, int width, int height)
     {
         checkOpen();
-        ImageCache.checkNotNull(commands, "Commands");
-        if (!Double.isFinite(scrollX) || !Double.isFinite(scrollY))
-        {
-            throw new IllegalArgumentException("Scroll not finite: " + scrollX + SEPARATOR + scrollY);
-        }
-        if (width < 1 || height < 1)
-        {
-            throw new IllegalArgumentException("Frame size not positive: " + width + SEPARATOR + height);
-        }
+        Checks.notNull(commands, "Commands");
+        Checks.finite(scrollX, scrollY, "Scroll");
+        Checks.positive(width, height, "Frame size");
         lastScrollX = scrollX;
         final int parallaxCount = parallax.size();
         for (int i = 0; i < parallaxCount; i++)
@@ -210,7 +202,7 @@ public final class Background implements AutoCloseable
     public void checkDefinition(BackgroundDefinition next)
     {
         checkOpen();
-        ImageCache.checkNotNull(next, NAME_DEFINITION);
+        Checks.notNull(next, NAME_DEFINITION);
         if (next.getParallaxCount() != parallax.size() || next.getPerspectiveCount() != planes.size())
         {
             throw new IllegalArgumentException("Other layers: "

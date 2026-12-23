@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.graphics;
 import java.util.Arrays;
 
 import com.b3dgs.lionengine.Angles;
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.LineTable;
 
@@ -104,7 +105,7 @@ public final class LineScroll
     {
         super();
 
-        LineProgram.checkPositive(lines, "Lines");
+        Checks.positive(lines, "Lines");
         offsets = new int[lines];
         rows = new int[lines];
         table = new LineTable(lines);
@@ -218,7 +219,7 @@ public final class LineScroll
                                                + SEPARATOR
                                                + phase);
         }
-        LineProgram.checkPositive(linesPerStep, "Lines per step");
+        Checks.positive(linesPerStep, "Lines per step");
         final long start = (long) fromLine - cameraY;
         final int to = clip(toLine);
         for (int line = clip(fromLine); line < to; line++)
@@ -250,12 +251,9 @@ public final class LineScroll
      */
     public void steps(int fromLine, int toLine, int stripHeight, int strips, int amplitude, int step)
     {
-        LineProgram.checkPositive(stripHeight, "Strip height");
-        LineProgram.checkPositive(strips, "Strips");
-        if (amplitude < 0)
-        {
-            throw new IllegalArgumentException("Amplitude negative: " + amplitude);
-        }
+        Checks.positive(stripHeight, "Strip height");
+        Checks.positive(strips, "Strips");
+        Checks.notNegative(amplitude, "Amplitude");
         final long start = (long) fromLine - cameraY;
         final long period = 2L * amplitude;
         final int to = clip(toLine);
@@ -339,7 +337,7 @@ public final class LineScroll
      */
     public void render(CommandBuffer commands, int layer)
     {
-        ImageCache.checkNotNull(commands, "Commands");
+        Checks.notNull(commands, "Commands");
         for (int line = 0; line < offsets.length; line++)
         {
             final long start = -(long) offsets[line] * LineTable.ONE;

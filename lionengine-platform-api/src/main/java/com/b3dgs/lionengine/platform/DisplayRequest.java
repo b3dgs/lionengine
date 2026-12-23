@@ -22,6 +22,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
@@ -57,8 +58,6 @@ public record DisplayRequest(ScreenMode screenMode,
                              ScalingPolicy scalingPolicy,
                              List<OutputFilter> filters)
 {
-    /** Error message of an invalid request. */
-    private static final String ERROR_REQUEST = "Invalid display request";
     /** Error message of a chain of another shape. */
     private static final String ERROR_CHAIN = "Invalid filter chain, at most one scaling filter before the post "
                                               + "filters and no filter twice: ";
@@ -96,20 +95,16 @@ public record DisplayRequest(ScreenMode screenMode,
                           ScalingPolicy scalingPolicy,
                           List<OutputFilter> filters)
     {
-        if (screenMode == null || scalingPolicy == null || filters == null)
-        {
-            throw new IllegalArgumentException(ERROR_REQUEST);
-        }
+        Checks.notNull(screenMode, "Screen mode");
+        Checks.notNull(scalingPolicy, "Scaling policy");
+        Checks.notNull(filters, "Filters");
         final List<OutputFilter> copy = new ArrayList<>(filters.size());
         final Set<OutputFilter> seen = new HashSet<>();
         boolean scaling = false;
         boolean post = false;
         for (final OutputFilter filter : filters)
         {
-            if (filter == null)
-            {
-                throw new IllegalArgumentException(ERROR_REQUEST);
-            }
+            Checks.notNull(filter, "Filter");
             if (filter.kind() == FilterKind.SCALING && (scaling || post) || !seen.add(filter))
             {
                 throw new IllegalArgumentException(ERROR_CHAIN + filters);

@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.level;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.Parameter;
@@ -72,7 +73,7 @@ public final class LevelWriter
      */
     public byte[] write(Level level)
     {
-        LevelChecks.checkNotNull(level, "Level");
+        Checks.notNull(level, "Level");
         writer.reset();
         writer.beginObject();
         writer.name(Configuration.FORMAT).value(LevelReader.FORMAT);

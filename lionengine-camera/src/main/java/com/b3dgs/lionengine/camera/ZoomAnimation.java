@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.camera;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Easing;
 
 /**
@@ -69,18 +70,9 @@ final class ZoomAnimation
      */
     static void check(double target, double durationSeconds, Easing curve)
     {
-        if (!(target > 0.0 && Double.isFinite(target)))
-        {
-            throw new IllegalArgumentException("Zoom not positive and finite: " + target);
-        }
-        if (!(durationSeconds >= 0.0 && Double.isFinite(durationSeconds)))
-        {
-            throw new IllegalArgumentException("Zoom duration not zero or positive and finite: " + durationSeconds);
-        }
-        if (curve == null)
-        {
-            throw new IllegalArgumentException("Zoom curve null");
-        }
+        Checks.positive(target, "Zoom");
+        Checks.notNegative(durationSeconds, "Zoom duration");
+        Checks.notNull(curve, "Zoom curve");
         if (!curve.isMonotone())
         {
             throw new IllegalArgumentException("Zoom curve leaves the range of its endpoints: " + curve);

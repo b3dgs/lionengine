@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A distance joint: its two anchors keep a length, rigid, or as a spring of a frequency and a damping ratio
  * (REQ-DYN-004, ADR-0221, ADR-0239).
@@ -70,7 +72,7 @@ public final class DistanceJoint extends Joint
     DistanceJoint(Joints owner, long objectA, long objectB, double[] frame, double length)
     {
         super(owner, objectA, objectB, frame);
-        this.length = Checks.strictlyPositive(length, LENGTH_NAME);
+        this.length = Checks.positive(length, LENGTH_NAME);
     }
 
     /**
@@ -91,7 +93,7 @@ public final class DistanceJoint extends Joint
      */
     public void setLength(double length)
     {
-        this.length = Checks.strictlyPositive(length, LENGTH_NAME);
+        this.length = Checks.positive(length, LENGTH_NAME);
         changed();
     }
 
@@ -125,8 +127,8 @@ public final class DistanceJoint extends Joint
      */
     public void setSpring(double frequency, double dampingRatio)
     {
-        final double checkedFrequency = Checks.positive(frequency, "Frequency");
-        this.dampingRatio = Checks.positive(dampingRatio, "Damping ratio");
+        final double checkedFrequency = Checks.notNegative(frequency, "Frequency");
+        this.dampingRatio = Checks.notNegative(dampingRatio, "Damping ratio");
         this.frequency = checkedFrequency;
         changed();
     }

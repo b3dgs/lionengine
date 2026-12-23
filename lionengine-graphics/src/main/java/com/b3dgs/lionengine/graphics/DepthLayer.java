@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.camera.Projection;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
@@ -95,6 +96,8 @@ public final class DepthLayer
     private static final String SEPARATOR = ", ";
     /** Name of a sprite, for an error. */
     private static final String NAME_SPRITE = "Sprite";
+    /** Name of the argument in the message of a check. */
+    private static final String ALPHA_NAME = "Alpha";
 
     /** The projection. */
     private final Projection projection;
@@ -124,11 +127,8 @@ public final class DepthLayer
     {
         super();
 
-        ImageCache.checkNotNull(projection, "Projection");
-        if (capacity < 1)
-        {
-            throw new IllegalArgumentException("Capacity not positive: " + capacity);
-        }
+        Checks.notNull(projection, "Projection");
+        Checks.positive(capacity, "Capacity");
         this.projection = projection;
         order = new DepthOrder(capacity);
         objects = new DepthStore(capacity);
@@ -159,7 +159,7 @@ public final class DepthLayer
      */
     public int add(Sprite sprite, double x, double y, double z)
     {
-        ImageCache.checkNotNull(sprite, NAME_SPRITE);
+        Checks.notNull(sprite, NAME_SPRITE);
         checkPosition(x, y, z);
         final int capacity = objects.getCapacity();
         final int handle = objects.add(sprite, x, y, z);
@@ -289,7 +289,7 @@ public final class DepthLayer
     public void setSprite(int handle, Sprite sprite)
     {
         objects.check(handle);
-        ImageCache.checkNotNull(sprite, NAME_SPRITE);
+        Checks.notNull(sprite, NAME_SPRITE);
         objects.sprites[handle] = sprite;
     }
 
@@ -319,7 +319,7 @@ public final class DepthLayer
     public void setScale(int handle, double x, double y)
     {
         objects.check(handle);
-        checkFinite("Scale", x, y);
+        Checks.finite(x, y, "Scale");
         objects.scalesX[handle] = x;
         objects.scalesY[handle] = y;
     }
@@ -365,7 +365,7 @@ public final class DepthLayer
     public void setAnchor(int handle, double x, double y)
     {
         objects.check(handle);
-        checkFinite("Anchor", x, y);
+        Checks.finite(x, y, "Anchor");
         objects.anchorsX[handle] = x;
         objects.anchorsY[handle] = y;
     }
@@ -433,7 +433,7 @@ public final class DepthLayer
     public void setAlpha(int handle, double alpha)
     {
         objects.check(handle);
-        checkAlpha(alpha);
+        Checks.unit(alpha, ALPHA_NAME);
         objects.alphas[handle] = alpha;
     }
 
@@ -505,7 +505,7 @@ public final class DepthLayer
      */
     public void setMinimumSize(double pixels)
     {
-        checkNotNegative("Minimum size", pixels);
+        Checks.notNegative(pixels, "Minimum size");
         minimumSize = pixels;
     }
 
@@ -530,7 +530,7 @@ public final class DepthLayer
      */
     public void setScaleStep(double step)
     {
-        checkNotNegative("Scale step", step);
+        Checks.notNegative(step, "Scale step");
         scaleStep = step;
     }
 
@@ -565,7 +565,7 @@ public final class DepthLayer
                                                + SEPARATOR
                                                + end);
         }
-        checkAlpha(alpha);
+        Checks.unit(alpha, ALPHA_NAME);
         cue.set(start, end, tint, alpha);
     }
 
@@ -588,7 +588,7 @@ public final class DepthLayer
      */
     public void render(CommandBuffer commands)
     {
-        ImageCache.checkNotNull(commands, "Commands");
+        Checks.notNull(commands, "Commands");
         order.update(objects.sprites, objects.zs, objects.serials);
         drawn = 0;
         final int size = order.size();
@@ -808,51 +808,6 @@ public final class DepthLayer
         if (!(Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z)))
         {
             throw new IllegalArgumentException("Position not finite: " + x + SEPARATOR + y + SEPARATOR + z);
-        }
-    }
-
-    /**
-     * Checks that two values are finite.
-     *
-     * @param name The name of the values, for the error.
-     * @param x The first value.
-     * @param y The second value.
-     * @throws IllegalArgumentException If a value is not finite.
-     */
-    private static void checkFinite(String name, double x, double y)
-    {
-        if (!(Double.isFinite(x) && Double.isFinite(y)))
-        {
-            throw new IllegalArgumentException(name + " not finite: " + x + SEPARATOR + y);
-        }
-    }
-
-    /**
-     * Checks that a value is finite and not negative.
-     *
-     * @param name The name of the value, for the error.
-     * @param value The value.
-     * @throws IllegalArgumentException If the value is negative or not finite.
-     */
-    private static void checkNotNegative(String name, double value)
-    {
-        if (!(value >= 0.0 && Double.isFinite(value)))
-        {
-            throw new IllegalArgumentException(name + " negative or not finite: " + value);
-        }
-    }
-
-    /**
-     * Checks an alpha.
-     *
-     * @param alpha The alpha.
-     * @throws IllegalArgumentException If the alpha is outside [0, 1] or not a number.
-     */
-    private static void checkAlpha(double alpha)
-    {
-        if (!(alpha >= 0.0 && alpha <= 1.0))
-        {
-            throw new IllegalArgumentException("Alpha outside [0, 1]: " + alpha);
         }
     }
 }

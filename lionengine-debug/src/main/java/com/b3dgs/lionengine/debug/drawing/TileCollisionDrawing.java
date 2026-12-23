@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.debug.drawing;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.TextStyle;
@@ -142,9 +143,9 @@ public final class TileCollisionDrawing implements WorldDrawing
      */
     public TileCollisionDrawing(TileMap map, MarkQuery marks, Shapes shapes, BitmapFont font)
     {
-        DrawingChecks.checkNotNull(map, "Map");
-        DrawingChecks.checkNotNull(shapes, "Shapes");
-        DrawingChecks.checkNotNull(font, "Font");
+        Checks.notNull(map, "Map");
+        Checks.notNull(shapes, "Shapes");
+        Checks.notNull(font, "Font");
         this.map = map;
         this.markQuery = marks;
         this.shapes = shapes;
@@ -230,7 +231,7 @@ public final class TileCollisionDrawing implements WorldDrawing
      */
     public void setMarkNames(String[] names)
     {
-        DrawingChecks.checkNotNull(names, "Names");
+        Checks.notNull(names, "Names");
         for (int mark = 0; mark < MARK_COUNT; mark++)
         {
             markNames[mark] = mark < names.length ? names[mark] : null;

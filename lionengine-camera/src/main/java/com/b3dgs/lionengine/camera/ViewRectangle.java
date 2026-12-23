@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.camera;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The view rectangle of one frame: the area of the world the camera shows, in meters (REQ-CAM-001, ADR-0010, ADR-0014,
  * ADR-0029, ADR-0091).
@@ -53,10 +55,7 @@ public record ViewRectangle(double x, double y, double width, double height)
      */
     public ViewRectangle
     {
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("View edge not finite: " + x + SEPARATOR + y);
-        }
+        Checks.finite(x, y, "View edge");
         if (!isSize(width) || !isSize(height))
         {
             throw new IllegalArgumentException("View size not positive and finite: " + width + SEPARATOR + height);

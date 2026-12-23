@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.SlottedSystem;
 import com.b3dgs.lionengine.ecs.TraitStorage;
@@ -197,10 +198,7 @@ public final class DynamicsSystem implements SlottedSystem
      */
     public DynamicsSystem(World world, double cellSize, TraitStorage<?>[] excluded)
     {
-        if (world == null)
-        {
-            throw new IllegalArgumentException("World is null");
-        }
+        Checks.notNull(world, "World");
         this.world = world;
         transformables = world.getStorage(Transformable.TYPE);
         bodies = world.getStorage(RigidBody.TYPE);
@@ -297,10 +295,7 @@ public final class DynamicsSystem implements SlottedSystem
      */
     public void attach(CollisionSystem collision)
     {
-        if (collision == null)
-        {
-            throw new IllegalArgumentException("Collision system is null");
-        }
+        Checks.notNull(collision, "Collision system");
         if (coupling != null)
         {
             throw new IllegalStateException("Dynamics system already attached");

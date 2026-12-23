@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.platform;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.LoopDriver;
@@ -98,10 +99,9 @@ public abstract class AbstractPlatform implements Platform
     protected AbstractPlatform(DisplayState display, LogSink logSink)
     {
         super();
-        if (display == null || display.getResult() == null || logSink == null)
-        {
-            throw new IllegalArgumentException("A platform needs a display state with its request and a log sink");
-        }
+        Checks.notNull(display, "Display state");
+        Checks.notNull(display.getResult(), "Request of the display state");
+        Checks.notNull(logSink, "Log sink");
         this.display = display;
         this.logSink = logSink;
     }
@@ -116,10 +116,8 @@ public abstract class AbstractPlatform implements Platform
      */
     protected final void begin(LoopDriver loop, Inbox events)
     {
-        if (loop == null || events == null)
-        {
-            throw new IllegalArgumentException("Driver and inbox must not be null");
-        }
+        Checks.notNull(loop, "Driver");
+        Checks.notNull(events, "Inbox");
         checkNotStarted();
         inbox.set(events);
         driver.set(loop);
@@ -316,10 +314,7 @@ public abstract class AbstractPlatform implements Platform
     @Override
     public final void attach(RenderBackend backend)
     {
-        if (backend == null)
-        {
-            throw new IllegalArgumentException("Render backend must not be null");
-        }
+        Checks.notNull(backend, "Render backend");
         checkNotStarted();
         display.setBackend(backend);
     }
@@ -387,10 +382,7 @@ public abstract class AbstractPlatform implements Platform
     @Override
     public final void apply(DisplayRequest request)
     {
-        if (request == null)
-        {
-            throw new IllegalArgumentException("Display request must not be null");
-        }
+        Checks.notNull(request, "Display request");
         pending = request;
     }
 

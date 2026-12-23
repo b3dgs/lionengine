@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
@@ -63,7 +64,7 @@ public final class AnimatedSprite
     {
         super();
 
-        ImageCache.checkNotNull(sprite, "Sprite");
+        Checks.notNull(sprite, "Sprite");
         this.sprite = sprite;
     }
 
@@ -101,7 +102,7 @@ public final class AnimatedSprite
      */
     public void play(Animation animation)
     {
-        ImageCache.checkNotNull(animation, NAME_ANIMATION);
+        Checks.notNull(animation, NAME_ANIMATION);
         checkFrames(animation);
         animator.play(animation);
         sprite.setFrame(animator.getFrame());
@@ -119,7 +120,7 @@ public final class AnimatedSprite
      */
     public void replace(Animation animation)
     {
-        ImageCache.checkNotNull(animation, NAME_ANIMATION);
+        Checks.notNull(animation, NAME_ANIMATION);
         checkFrames(animation);
         animator.replace(animation);
         sprite.setFrame(animator.getFrame());

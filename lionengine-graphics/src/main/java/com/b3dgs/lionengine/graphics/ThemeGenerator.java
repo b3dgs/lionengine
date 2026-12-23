@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
@@ -61,21 +62,6 @@ public final class ThemeGenerator
     private static final String COLOR = "color";
     /** Member of a group and of a color: its stops. */
     private static final String STOPS = "stops";
-
-    /**
-     * Checks that a value is positive.
-     *
-     * @param value The value.
-     * @param name The name of the value, for the message.
-     * @throws IllegalArgumentException If it is not.
-     */
-    private static void checkPositive(int value, String name)
-    {
-        if (value < 1)
-        {
-            throw new IllegalArgumentException(name + " not positive: " + value);
-        }
-    }
 
     /**
      * Writes the stops of a gradient of two colors.
@@ -136,10 +122,7 @@ public final class ThemeGenerator
     {
         super();
 
-        if (!(contrast >= 0.0 && contrast <= 1.0))
-        {
-            throw new IllegalArgumentException("Contrast not in [0, 1]: " + contrast);
-        }
+        Checks.unit(contrast, "Contrast");
         if (colorDepth != ThemeSchema.DEPTH_FULL && colorDepth != ThemeSchema.DEPTH_LOW)
         {
             throw new IllegalArgumentException(ThemeLoader.ERROR_DEPTH + colorDepth);
@@ -174,10 +157,10 @@ public final class ThemeGenerator
      */
     public byte[] generate(ResourceKey palette, RasterPalette sources, int skyLines, int levelLines)
     {
-        ImageCache.checkNotNull(palette, "Palette");
-        ImageCache.checkNotNull(sources, "Sources");
-        checkPositive(skyLines, "Sky lines");
-        checkPositive(levelLines, "Level lines");
+        Checks.notNull(palette, "Palette");
+        Checks.notNull(sources, "Sources");
+        Checks.positive(skyLines, "Sky lines");
+        Checks.positive(levelLines, "Level lines");
         final JsonWriter json = new JsonWriter();
         json.beginObject();
         json.name("format").value(ThemeLoader.FORMAT);

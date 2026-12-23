@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.audio;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
@@ -105,15 +106,15 @@ public final class Playlist
     {
         super();
 
-        AudioChecks.checkNotNull(audio, "Audio");
-        AudioChecks.checkNotNull(tracks, "Tracks");
+        Checks.notNull(audio, "Audio");
+        Checks.notNull(tracks, "Tracks");
         if (tracks.length == 0)
         {
             throw new IllegalArgumentException("Playlist without track");
         }
         for (final LongSound sound : tracks)
         {
-            AudioChecks.checkNotNull(sound, "Track");
+            Checks.notNull(sound, "Track");
         }
         this.audio = audio;
         this.tracks = tracks.clone();

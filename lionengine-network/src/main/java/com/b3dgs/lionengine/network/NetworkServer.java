@@ -23,6 +23,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Server session: accepts or refuses the clients that join it, keeps their connections alive, keeps the player list
  * of every client identical to its own, relays their chat, exchanges game messages with them, ends them, and tells its
@@ -101,8 +103,6 @@ import java.util.Set;
  */
 public final class NetworkServer implements AutoCloseable
 {
-    /** Error message of a missing argument. */
-    private static final String ERROR_NULL = "Missing argument";
     /** Error message of a closed session. */
     private static final String ERROR_CLOSED = "Server closed";
     /** No text. */
@@ -145,10 +145,9 @@ public final class NetworkServer implements AutoCloseable
      */
     public NetworkServer(ServerConfig config, Transport transport, NetworkTime time)
     {
-        if (config == null || transport == null || time == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(config, "Configuration");
+        Checks.notNull(transport, "Transport");
+        Checks.notNull(time, "Time");
         this.config = config;
         this.time = time;
         connections = new Connections(config.getMaxPlayers());
@@ -577,10 +576,7 @@ public final class NetworkServer implements AutoCloseable
      */
     public int getDrops(DropCause cause)
     {
-        if (cause == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(cause, "Drop cause");
         return drops[cause.ordinal()];
     }
 

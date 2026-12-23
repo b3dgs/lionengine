@@ -17,6 +17,7 @@
 
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitFactory;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
@@ -283,10 +284,7 @@ public final class Collidable
      */
     public void setOffset(double offsetX, double offsetY)
     {
-        if (!Double.isFinite(offsetX) || !Double.isFinite(offsetY))
-        {
-            throw new IllegalArgumentException("Collidable offset is not finite: " + offsetX + SEPARATOR + offsetY);
-        }
+        Checks.finite(offsetX, offsetY, "Collidable offset");
         this.offsetX = offsetX;
         this.offsetY = offsetY;
     }
@@ -398,10 +396,7 @@ public final class Collidable
      */
     public void setRole(CollisionRole role)
     {
-        if (role == null)
-        {
-            throw new IllegalArgumentException("Collision role is null");
-        }
+        Checks.notNull(role, "Collision role");
         this.role = role;
     }
 

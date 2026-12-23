@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.ecs;
 import java.util.ArrayList;
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The traits of one type in one world: a sparse set of pooled instances (REQ-ECS-003, REQ-ECS-004, REQ-ECS-006,
  * REQ-ECS-012, REQ-ECS-013, ADR-0011, ADR-0030, ADR-0034, ADR-0075).
@@ -283,10 +285,7 @@ public final class TraitStorage<T>
      */
     public TraitReader<T> createReader(Query query)
     {
-        if (query == null)
-        {
-            throw new IllegalArgumentException("Query is null");
-        }
+        Checks.notNull(query, "Query");
         if (!world.owns(query))
         {
             throw new IllegalArgumentException("Query of another world");

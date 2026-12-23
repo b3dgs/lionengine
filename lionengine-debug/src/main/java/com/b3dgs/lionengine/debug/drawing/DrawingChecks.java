@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.debug.drawing;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
@@ -24,21 +25,6 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  */
 final class DrawingChecks
 {
-    /**
-     * Checks that an argument is not {@code null}.
-     *
-     * @param argument The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    static void checkNotNull(Object argument, String name)
-    {
-        if (argument == null)
-        {
-            throw new IllegalArgumentException(name + " must not be null");
-        }
-    }
-
     /**
      * Checks the arguments of {@link WorldDrawing#draw(CommandBuffer, ViewTransform, int, int, double)}.
      *
@@ -52,16 +38,10 @@ final class DrawingChecks
      */
     static void checkDraw(CommandBuffer commands, ViewTransform view, int frameWidth, int frameHeight, double alpha)
     {
-        checkNotNull(commands, "Commands");
-        checkNotNull(view, "View");
-        if (frameWidth <= 0 || frameHeight <= 0)
-        {
-            throw new IllegalArgumentException("Frame size not positive: " + frameWidth + " x " + frameHeight);
-        }
-        if (!(alpha >= 0.0 && alpha <= 1.0))
-        {
-            throw new IllegalArgumentException("Alpha outside [0, 1]: " + alpha);
-        }
+        Checks.notNull(commands, "Commands");
+        Checks.notNull(view, "View");
+        Checks.positive(frameWidth, frameHeight, "Frame size");
+        Checks.unit(alpha, "Alpha");
     }
 
     /**

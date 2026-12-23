@@ -22,6 +22,8 @@ import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Steps shared by the decoders of the codec modules, for the authors of an {@link AudioStreamDecoder}: the checks of a
  * track and of the settings, the reading of a whole file within a byte limit, and the decoding of a {@link PcmSource}
@@ -73,7 +75,7 @@ public final class PcmDecoding
      */
     public static DecoderSettings checkSettings(DecoderSettings settings)
     {
-        AudioChecks.checkNotNull(settings, "Settings");
+        Checks.notNull(settings, "Settings");
         return settings;
     }
 
@@ -90,7 +92,7 @@ public final class PcmDecoding
      */
     public static byte[] readFile(InputStream input, int maxBytes, String kind) throws IOException
     {
-        AudioChecks.checkNotNull(input, "Input");
+        Checks.notNull(input, "Input");
         final ByteArrayOutputStream output = new ByteArrayOutputStream();
         final byte[] buffer = new byte[READ_BUFFER];
         int read = input.read(buffer);

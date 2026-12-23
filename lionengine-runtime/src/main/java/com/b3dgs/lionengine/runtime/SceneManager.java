@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.runtime;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Keeps the stack of scenes: a base scene and the overlays pushed above it, changed at a frame boundary (ADR-0021,
  * ADR-0031, ADR-0059, REQ-SCENE-001, REQ-SCENE-002, REQ-SCENE-003).
@@ -70,8 +72,6 @@ public final class SceneManager implements UpdateCallback, RenderCallback
 {
     /** Initial capacity of the stack. */
     private static final int CAPACITY = 4;
-    /** Error message of a null scene. */
-    private static final String ERROR_NULL = "Scene must not be null";
     /** Error message of a scene already in the stack. */
     private static final String ERROR_IN_STACK = "Scene already in the stack: ";
 
@@ -241,10 +241,7 @@ public final class SceneManager implements UpdateCallback, RenderCallback
      */
     private void checkNew(Scene scene)
     {
-        if (scene == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(scene, "Scene");
         for (int i = 0; i < size; i++)
         {
             if (stack[i] == scene)

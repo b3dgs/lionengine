@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.ui;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A value widget holding one of {@code n} value texts, wrapping at both ends (REQ-UI-005, ADR-0198 decisions 6 and 7,
  * ADR-0207, ADR-0467).
@@ -78,14 +80,14 @@ public final class Choice extends Widget
     {
         super(id, label);
 
-        checkNotNull(values, NAME_VALUES);
+        Checks.notNull(values, NAME_VALUES);
         if (values.length == 0)
         {
             throw new IllegalArgumentException("Choice without value: " + id);
         }
         for (int i = 0; i < values.length; i++)
         {
-            checkNotNull(values[i], "Value");
+            Checks.notNull(values[i], "Value");
         }
         texts = Arrays.copyOf(values, values.length);
         source = null;
@@ -106,7 +108,7 @@ public final class Choice extends Widget
     {
         super(id, label);
 
-        checkNotNull(values, NAME_VALUES);
+        Checks.notNull(values, NAME_VALUES);
         texts = null;
         source = values;
         text = new StringBuilder(TEXT_CAPACITY);

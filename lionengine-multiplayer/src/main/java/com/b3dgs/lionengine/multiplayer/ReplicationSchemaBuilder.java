@@ -21,6 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.RegistryIds;
 import com.b3dgs.lionengine.input.Action;
 
@@ -75,10 +76,7 @@ public final class ReplicationSchemaBuilder
      */
     public ReplicationSchemaBuilder addTrait(ReplicatedTrait<?> trait)
     {
-        if (trait == null)
-        {
-            throw new IllegalArgumentException("Replicated trait is null");
-        }
+        Checks.notNull(trait, "Replicated trait");
         if (traits.size() == ReplicationSchema.MAX_TRAITS)
         {
             throw new IllegalArgumentException("More than " + ReplicationSchema.MAX_TRAITS + " replicated traits");

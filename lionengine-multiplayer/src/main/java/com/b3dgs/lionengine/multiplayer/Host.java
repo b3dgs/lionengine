@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.multiplayer;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.network.ClientConfig;
 import com.b3dgs.lionengine.network.LoopbackNetwork;
@@ -79,9 +80,6 @@ public final class Host implements AutoCloseable
 {
     /** The largest number of session updates the host's client takes to be accepted. */
     public static final int MAX_JOIN_UPDATES = 16;
-
-    /** Error message of a missing argument. */
-    private static final String ERROR_MISSING = "Missing configuration, player name, transport, time or platform";
 
     /**
      * Connects the host's client: updates both sessions until its player is in the list of both.
@@ -169,14 +167,11 @@ public final class Host implements AutoCloseable
      */
     public Host(ServerConfig config, String playerName, Transport transport, NetworkTime time, Platform platform)
     {
-        if (config == null || playerName == null || transport == null)
-        {
-            throw new IllegalArgumentException(ERROR_MISSING);
-        }
-        if (time == null || platform == null)
-        {
-            throw new IllegalArgumentException(ERROR_MISSING);
-        }
+        Checks.notNull(config, "Configuration");
+        Checks.notNull(playerName, "Player name");
+        Checks.notNull(transport, "Transport");
+        Checks.notNull(time, "Time");
+        Checks.notNull(platform, "Platform");
         server = new NetworkServer(config, transport, time);
         try
         {

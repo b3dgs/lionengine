@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.pathfinding;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The cost of a cheapest path from every cell of a grid to the nearest of one or more goal areas, and the next cell
  * along it, over the costs of a {@link CostGrid} (REQ-PATH-004, REQ-PATH-005, ADR-0272, ADR-0278).
@@ -61,9 +63,6 @@ public final class CostField
 {
     /** The next cell of a goal cell or of a cell not reached. */
     public static final int NONE = -1;
-
-    /** End of the message of a count under one. */
-    private static final String AT_LEAST_ONE = ", expected at least 1";
 
     /** Number of columns. */
     private final int width;
@@ -109,14 +108,8 @@ public final class CostField
         super();
 
         GridCells.checkSize(width, height);
-        if (moves == null)
-        {
-            throw new IllegalArgumentException("Moves must not be null");
-        }
-        if (maxSources < 1)
-        {
-            throw new IllegalArgumentException("Invalid most sources: " + maxSources + AT_LEAST_ONE);
-        }
+        Checks.notNull(moves, "Moves");
+        Checks.positive(maxSources, "Maximum sources");
         this.width = width;
         this.height = height;
         this.moves = moves;
@@ -211,10 +204,7 @@ public final class CostField
     {
         GridCells.checkGrid(grid, width, height);
         GridPathFinder.checkArea(area, width, height);
-        if (limit < 1)
-        {
-            throw new IllegalArgumentException("Invalid limit: " + limit + AT_LEAST_ONE);
-        }
+        Checks.positive(limit, "Limit");
         if (cells == null || cells.length < limit)
         {
             throw new IllegalArgumentException("Cells must hold at least " + limit + " cells");

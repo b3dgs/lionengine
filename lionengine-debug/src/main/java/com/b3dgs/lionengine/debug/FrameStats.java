@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.debug;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Frame times and simulation steps of the last frames, for a debug overlay (ADR-0215, REQ-DEBUG-001).
  *
@@ -96,10 +98,7 @@ public final class FrameStats
      */
     public void frame(double elapsedSeconds)
     {
-        if (!Double.isFinite(elapsedSeconds) || elapsedSeconds < 0.0)
-        {
-            throw new IllegalArgumentException("Elapsed time negative or not finite: " + elapsedSeconds);
-        }
+        Checks.notNegative(elapsedSeconds, "Elapsed time");
         seconds[next] = elapsedSeconds;
         steps[next] = pending;
         pending = 0;

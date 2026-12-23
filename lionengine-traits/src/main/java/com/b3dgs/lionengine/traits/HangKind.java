@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A kind of hanging line a {@link Hanger} catches: a rope, a climbing edge, declared by the game to its
  * {@link HangSystem} (REQ-STD-024, ADR-0426).
@@ -84,10 +86,7 @@ public record HangKind(int marks, boolean move, boolean climb, double height)
         {
             throw new IllegalArgumentException("Hang kind without marks");
         }
-        if (Double.isNaN(height) || height < 0.0 || height > TOP)
-        {
-            throw new IllegalArgumentException("Hang kind height not in [0, 1]: " + height);
-        }
+        Checks.unit(height, "Hang kind height");
     }
 
     /**

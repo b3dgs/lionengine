@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.dynamics;
 
 import com.b3dgs.lionengine.Angles;
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ListenerArrays;
 import com.b3dgs.lionengine.Sorts;
 import com.b3dgs.lionengine.ecs.TraitListener;

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitFactory;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
@@ -181,7 +182,7 @@ public final class Depth
      */
     public void setZ(double z)
     {
-        this.z = finite(z);
+        this.z = Checks.finite(z, "Depth");
     }
 
     /**
@@ -203,7 +204,7 @@ public final class Depth
      */
     public void setPreviousZ(double previousZ)
     {
-        this.previousZ = finite(previousZ);
+        this.previousZ = Checks.finite(previousZ, "Previous depth");
     }
 
     /**
@@ -236,8 +237,8 @@ public final class Depth
      */
     public void setAnchor(double anchorX, double anchorY)
     {
-        final double checkedX = finite(anchorX);
-        final double checkedY = finite(anchorY);
+        final double checkedX = Checks.finite(anchorX, "Anchor X");
+        final double checkedY = Checks.finite(anchorY, "Anchor Y");
         this.anchorX = checkedX;
         this.anchorY = checkedY;
     }
@@ -248,21 +249,5 @@ public final class Depth
     void capture()
     {
         previousZ = z;
-    }
-
-    /**
-     * Checks that a value is finite.
-     *
-     * @param value The value.
-     * @return The value.
-     * @throws IllegalArgumentException If the value is not a number or is infinite.
-     */
-    private static double finite(double value)
-    {
-        if (!Double.isFinite(value))
-        {
-            throw new IllegalArgumentException("Value not finite: " + value);
-        }
-        return value;
     }
 }

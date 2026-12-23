@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.graphics;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Color grading: a 4 by 5 matrix over the red, green, blue and alpha channels of a pixel plus an offset, as Android
  * {@code ColorMatrix} and SVG {@code feColorMatrix} (ADR-0026, ADR-0056, REQ-SPRITE-004).
@@ -73,10 +75,7 @@ public final class ColorMatrix
      */
     public static ColorMatrix saturation(double saturation)
     {
-        if (!Double.isFinite(saturation))
-        {
-            throw new IllegalArgumentException("Saturation not finite: " + saturation);
-        }
+        Checks.finite(saturation, "Saturation");
         final double gray = 1.0 - saturation;
         final double red = RED_WEIGHT * gray;
         final double green = GREEN_WEIGHT * gray;

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.audio.mixer;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.FadeListener;
 import com.b3dgs.lionengine.audio.PcmBuffer;
@@ -79,10 +80,7 @@ public abstract class MixedBackend implements AudioBackend
     {
         super();
 
-        if (threadName == null)
-        {
-            throw new IllegalArgumentException("Thread name must not be null");
-        }
+        Checks.notNull(threadName, "Thread name");
         this.mixer = mixer;
         this.output = output;
         this.threadName = threadName;

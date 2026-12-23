@@ -224,10 +224,7 @@ public enum Easing
      */
     public double apply(double t)
     {
-        if (!(t >= 0.0 && t <= 1.0))
-        {
-            throw new IllegalArgumentException("Easing fraction outside [0, 1]: " + t);
-        }
+        Checks.unit(t, "Easing fraction");
         if (Double.compare(t, 0.0) == 0 || Double.compare(t, 1.0) == 0)
         {
             return t;

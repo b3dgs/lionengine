@@ -242,10 +242,7 @@ public final class Alternatives
      */
     public int read(Configuration configuration)
     {
-        if (configuration == null)
-        {
-            throw new IllegalArgumentException("Configuration must not be null");
-        }
+        Checks.notNull(configuration, "Configuration");
         if (!declared)
         {
             throw new IllegalStateException("Alternatives not declared: " + name);

@@ -21,6 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ThreadConfinement;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
@@ -206,14 +207,8 @@ public final class UiScreen implements AutoCloseable
      */
     private static void checkRepeat(double delaySeconds, double intervalSeconds)
     {
-        if (!Double.isFinite(delaySeconds) || delaySeconds <= 0.0)
-        {
-            throw new IllegalArgumentException("Repeat delay not finite or not positive: " + delaySeconds);
-        }
-        if (!Double.isFinite(intervalSeconds) || intervalSeconds <= 0.0)
-        {
-            throw new IllegalArgumentException("Repeat interval not finite or not positive: " + intervalSeconds);
-        }
+        Checks.positive(delaySeconds, "Repeat delay");
+        Checks.positive(intervalSeconds, "Repeat interval");
     }
 
     /** The theme. */
@@ -267,9 +262,9 @@ public final class UiScreen implements AutoCloseable
     {
         super();
 
-        Widget.checkNotNull(theme, "Theme");
-        Widget.checkNotNull(cache, "Cache");
-        Widget.checkNotNull(textures, "Textures");
+        Checks.notNull(theme, "Theme");
+        Checks.notNull(cache, "Cache");
+        Checks.notNull(textures, "Textures");
         this.theme = theme;
         shapes = new Shapes(textures);
         try
@@ -364,10 +359,7 @@ public final class UiScreen implements AutoCloseable
     public void setTooltipDelay(double seconds)
     {
         checkOpen();
-        if (!Double.isFinite(seconds) || seconds <= 0.0)
-        {
-            throw new IllegalArgumentException("Tooltip delay not finite or not positive: " + seconds);
-        }
+        Checks.positive(seconds, "Tooltip delay");
         tooltips.setDelay(seconds);
     }
 
@@ -395,7 +387,7 @@ public final class UiScreen implements AutoCloseable
     public void setTooltipBounds(int x, int y, int width, int height)
     {
         checkOpen();
-        Widget.checkSize(width, height);
+        Checks.positive(width, height, "Size");
         tooltips.setBounds(x, y, width, height);
     }
 
@@ -416,7 +408,7 @@ public final class UiScreen implements AutoCloseable
     public void open(Page page)
     {
         checkOpen();
-        Widget.checkNotNull(page, "Page");
+        Checks.notNull(page, "Page");
         if (page.getScreen() != this)
         {
             throw new IllegalArgumentException("Page of another screen");
@@ -491,11 +483,8 @@ public final class UiScreen implements AutoCloseable
     public boolean update(UiInput input, double seconds)
     {
         checkOpen();
-        Widget.checkNotNull(input, "Input");
-        if (!Double.isFinite(seconds) || seconds < 0.0)
-        {
-            throw new IllegalArgumentException("Seconds not finite or negative: " + seconds);
-        }
+        Checks.notNull(input, "Input");
+        Checks.notNegative(seconds, "Seconds");
         confinement.check();
         final int moves = repeat.update(input, seconds);
         validateFocus();
@@ -542,7 +531,7 @@ public final class UiScreen implements AutoCloseable
     public void render(CommandBuffer commands, int layer)
     {
         checkOpen();
-        Widget.checkNotNull(commands, "Commands");
+        Checks.notNull(commands, "Commands");
         confinement.check();
         final int top = stack.size() - 1;
         if (top >= 0)

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
@@ -107,8 +108,8 @@ public final class ThemeLoader
     {
         super();
 
-        ImageCache.checkNotNull(resources, "Resources");
-        ImageCache.checkNotNull(reader, "Reader");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(reader, "Reader");
         this.resources = resources;
         this.reader = reader;
     }
@@ -126,7 +127,7 @@ public final class ThemeLoader
      */
     public ThemeDefinition load(ResourceKey key)
     {
-        ImageCache.checkNotNull(key, "Key");
+        Checks.notNull(key, "Key");
         final Configuration file = new Configuration(resources.readJson(key, reader).asObject());
         return read(file, new ThemeResources(resources, reader));
     }

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.platform;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * What the platform applied for a display request, field by field (ADR-0006, ADR-0018, ADR-0046, REQ-DISPLAY-002,
  * REQ-DISPLAY-008, REQ-FILTER-002).
@@ -46,9 +48,8 @@ public record EffectiveResult(DisplayRequest requested, DisplayRequest effective
      */
     public EffectiveResult
     {
-        if (requested == null || effective == null || reason == null)
-        {
-            throw new IllegalArgumentException("Invalid effective result");
-        }
+        Checks.notNull(requested, "Requested settings");
+        Checks.notNull(effective, "Effective settings");
+        Checks.notNull(reason, "Reason");
     }
 }

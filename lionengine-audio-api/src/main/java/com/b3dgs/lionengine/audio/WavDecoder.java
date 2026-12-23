@@ -20,6 +20,8 @@ import java.io.EOFException;
 import java.io.IOException;
 import java.io.InputStream;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Decoder of PCM WAV files, written by the project for every backend, entirely or by streaming (ADR-0027, ADR-0065,
  * ADR-0066, ADR-0068, REQ-AUDIO-002, REQ-AUDIO-003, REQ-AUDIO-006).
@@ -89,10 +91,7 @@ public final class WavDecoder implements AudioStreamDecoder
     {
         super();
 
-        if (maxFrames <= 0)
-        {
-            throw new IllegalArgumentException("Frame limit not positive: " + maxFrames);
-        }
+        Checks.positive(maxFrames, "Frame limit");
         this.maxFrames = maxFrames;
     }
 
@@ -147,10 +146,7 @@ public final class WavDecoder implements AudioStreamDecoder
      */
     private static WavSource openSource(InputStream input) throws IOException
     {
-        if (input == null)
-        {
-            throw new IllegalArgumentException("Input must not be null");
-        }
+        Checks.notNull(input, "Input");
         final WavInput wav = new WavInput(input);
         try
         {

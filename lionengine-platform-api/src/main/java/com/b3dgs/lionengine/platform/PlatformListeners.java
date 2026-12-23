@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.platform;
 import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicReference;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Close, focus and lifecycle listeners of a platform, told in the order they were added: the registration every
  * platform implementation shares (ADR-0060, ADR-0121, ADR-0146, ADR-0154,
@@ -113,10 +115,7 @@ public final class PlatformListeners
      */
     public void addClose(CloseListener listener)
     {
-        if (listener == null)
-        {
-            throw new IllegalArgumentException("Close listener must not be null");
-        }
+        Checks.notNull(listener, "Close listener");
         synchronized (lock)
         {
             close.set(added(close.get(), listener));
@@ -160,10 +159,7 @@ public final class PlatformListeners
      */
     public void addFocus(FocusListener listener)
     {
-        if (listener == null)
-        {
-            throw new IllegalArgumentException("Focus listener must not be null");
-        }
+        Checks.notNull(listener, "Focus listener");
         synchronized (lock)
         {
             focus.set(added(focus.get(), listener));
@@ -205,10 +201,7 @@ public final class PlatformListeners
      */
     public void addLifecycle(LifecycleListener listener)
     {
-        if (listener == null)
-        {
-            throw new IllegalArgumentException("Lifecycle listener must not be null");
-        }
+        Checks.notNull(listener, "Lifecycle listener");
         synchronized (lock)
         {
             lifecycle.set(added(lifecycle.get(), listener));

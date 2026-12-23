@@ -20,6 +20,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Finds servers and reads their information before joining one: on the local network by broadcast, or at known
  * addresses (REQ-NET-013, ADR-0039 section 11, ADR-0110).
@@ -79,8 +81,6 @@ public final class Discovery implements AutoCloseable
 
     /** Interval between two requests to a target, in nanoseconds: the one of a join attempt. */
     private static final long RESEND = Protocol.nanos(Protocol.RESEND_INTERVAL);
-    /** Error message of a missing argument. */
-    private static final String ERROR_NULL = "Missing argument";
 
     /** Targets of the search. */
     private final List<NetAddress> targets = new ArrayList<>();
@@ -140,10 +140,9 @@ public final class Discovery implements AutoCloseable
      */
     Discovery(Transport transport, NetworkTime time, TokenSource tokens)
     {
-        if (transport == null || time == null || tokens == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(transport, "Transport");
+        Checks.notNull(time, "Time");
+        Checks.notNull(tokens, "Tokens");
         this.transport = transport;
         this.time = time;
         this.tokens = tokens;
@@ -303,10 +302,7 @@ public final class Discovery implements AutoCloseable
      */
     public int getDrops(DropCause cause)
     {
-        if (cause == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(cause, "Drop cause");
         return drops[cause.ordinal()];
     }
 

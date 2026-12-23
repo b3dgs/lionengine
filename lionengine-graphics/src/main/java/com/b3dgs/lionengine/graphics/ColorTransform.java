@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
@@ -81,10 +82,7 @@ public final class ColorTransform
      */
     private static double checkUnit(double value, String name)
     {
-        if (Double.isNaN(value) || value < 0.0 || value > 1.0)
-        {
-            throw new IllegalArgumentException(name + " outside [0, 1]: " + value);
-        }
+        Checks.unit(value, name);
         return value + 0.0;
     }
 
@@ -165,7 +163,7 @@ public final class ColorTransform
      */
     public ColorTransform withMapping(ColorMapping colors)
     {
-        ImageCache.checkNotNull(colors, "Mapping");
+        Checks.notNull(colors, "Mapping");
         return new ColorTransform(colors, grading, maskColor, maskAmount, tint, alpha);
     }
 
@@ -178,7 +176,7 @@ public final class ColorTransform
      */
     public ColorTransform withGrading(ColorMatrix matrix)
     {
-        ImageCache.checkNotNull(matrix, "Grading");
+        Checks.notNull(matrix, "Grading");
         return new ColorTransform(mapping, matrix, maskColor, maskAmount, tint, alpha);
     }
 

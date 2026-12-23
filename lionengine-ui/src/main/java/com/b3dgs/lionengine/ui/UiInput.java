@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.ui;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The input of one update step of a {@link UiScreen}, filled by the game from its own actions and handed to {@link
  * UiScreen#update(UiInput, double)}, or to the inventory interface (REQ-UI-001, REQ-INV-013, ADR-0198 decision 2,
@@ -65,22 +67,8 @@ public final class UiInput
 
     /** Number of directions. */
     private static final int DIRECTIONS = Direction.values().length;
-
-    /**
-     * Checks a direction.
-     *
-     * @param direction The direction.
-     * @return The direction.
-     * @throws IllegalArgumentException If the direction is {@code null}.
-     */
-    private static Direction checkDirection(Direction direction)
-    {
-        if (direction == null)
-        {
-            throw new IllegalArgumentException("Direction must not be null");
-        }
-        return direction;
-    }
+    /** Name of the argument in the message of a check. */
+    private static final String DIRECTION_NAME = "Direction";
 
     /** The horizontal position of the pointer, in pixels of the logical frame. */
     private double pointerX;
@@ -131,10 +119,7 @@ public final class UiInput
      */
     public void setPointer(double x, double y, boolean inside, boolean hover)
     {
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Pointer position not finite: " + x + ", " + y);
-        }
+        Checks.finite(x, y, "Pointer position");
         pointerX = x;
         pointerY = y;
         pointerInside = inside;
@@ -276,7 +261,7 @@ public final class UiInput
      */
     public void setHeld(Direction direction, boolean down)
     {
-        held[checkDirection(direction).ordinal()] = down;
+        held[Checks.notNull(direction, DIRECTION_NAME).ordinal()] = down;
     }
 
     /**
@@ -288,7 +273,7 @@ public final class UiInput
      */
     public boolean isHeld(Direction direction)
     {
-        return held[checkDirection(direction).ordinal()];
+        return held[Checks.notNull(direction, DIRECTION_NAME).ordinal()];
     }
 
     /**

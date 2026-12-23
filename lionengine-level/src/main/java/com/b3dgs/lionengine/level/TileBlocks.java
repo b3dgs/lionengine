@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.level;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.tilemap.TileBlock;
 
@@ -51,10 +52,7 @@ public final class TileBlocks
     {
         super();
 
-        if (tileset == null)
-        {
-            throw new IllegalArgumentException("Tileset is null");
-        }
+        Checks.notNull(tileset, "Tileset");
         this.tileset = tileset;
     }
 
@@ -78,10 +76,7 @@ public final class TileBlocks
      */
     public void add(TileBlock block)
     {
-        if (block == null)
-        {
-            throw new IllegalArgumentException("Block is null");
-        }
+        Checks.notNull(block, "Block");
         if (find(block.getName()) != null)
         {
             throw new IllegalArgumentException("Block name given twice: " + block.getName());

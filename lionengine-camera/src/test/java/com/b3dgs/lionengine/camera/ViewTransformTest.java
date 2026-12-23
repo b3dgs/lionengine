@@ -133,7 +133,7 @@ final class ViewTransformTest
         final IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
                                                             () -> new ViewTransform(scale, 0.0, 0.0));
 
-        assertEquals("View scale not positive and finite: " + scale, error.getMessage());
+        assertEquals("View scale must be finite and positive: " + scale, error.getMessage());
     }
 
     /**
@@ -153,7 +153,7 @@ final class ViewTransformTest
         final IllegalArgumentException vertical = assertThrows(IllegalArgumentException.class,
                                                                () -> new ViewTransform(1.0, 0.0, offset));
 
-        assertEquals("View offset not finite: " + offset + ", 0.0", horizontal.getMessage());
-        assertEquals("View offset not finite: 0.0, " + offset, vertical.getMessage());
+        assertEquals("View offset must be finite: " + offset + ", 0.0", horizontal.getMessage());
+        assertEquals("View offset must be finite: 0.0, " + offset, vertical.getMessage());
     }
 }

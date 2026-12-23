@@ -27,6 +27,8 @@ import java.nio.channels.UnsupportedAddressTypeException;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Transport over one non-blocking UDP socket (REQ-NET-002, REQ-NET-013, REQ-NET-016, ADR-0039 sections 1 and 11,
  * ADR-0101, ADR-0110).
@@ -93,8 +95,6 @@ public final class UdpTransport implements Transport
     /** Datagrams one poll drops at most before it returns (ADR-0466). */
     static final int MAX_DROPS = 100;
 
-    /** Error message of a missing local address. */
-    private static final String ERROR_LOCAL = "Missing local address";
     /** Error message of a socket that cannot be opened. */
     private static final String ERROR_OPEN = "Cannot open a UDP socket";
     /** Error message of a socket that cannot be bound. */
@@ -168,10 +168,7 @@ public final class UdpTransport implements Transport
      */
     public static UdpTransport open(NetAddress local, int maxPayload)
     {
-        if (local == null)
-        {
-            throw new IllegalArgumentException(ERROR_LOCAL);
-        }
+        Checks.notNull(local, "Local address");
         TransportChecks.checkPort(local.getPort());
         TransportChecks.checkMaxPayload(maxPayload);
         return bind(local.getSocketAddress(), local.toString(), maxPayload, false);

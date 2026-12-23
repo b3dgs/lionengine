@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.tilemap;
 
 import java.util.Objects;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.SheetGrid;
@@ -90,7 +91,7 @@ public final class TilesetDefinition
      */
     public static TilesetDefinition of(Tileset tileset)
     {
-        TiledMapLoader.checkNotNull(tileset, NAME_TILESET);
+        Checks.notNull(tileset, NAME_TILESET);
         final SpriteSheet sheet = tileset.getSheet();
         final SheetGrid grid = new SheetGrid(sheet.getCellWidth(),
                                              sheet.getCellHeight(),
@@ -328,7 +329,7 @@ public final class TilesetDefinition
      */
     public void apply(Tileset target)
     {
-        TiledMapLoader.checkNotNull(target, NAME_TILESET);
+        Checks.notNull(target, NAME_TILESET);
         final int count = getTileCount();
         if (target.getTileCount() != count)
         {

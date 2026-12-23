@@ -26,21 +26,6 @@ final class AudioChecks
     static final int FIRST_TRACK = 1;
 
     /**
-     * Checks that an argument is not {@code null}.
-     *
-     * @param value The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + " must not be null");
-        }
-    }
-
-    /**
      * Checks a track for a sound of one track.
      *
      * @param track The track.
@@ -81,20 +66,6 @@ final class AudioChecks
         if (priority < Audio.MIN_PRIORITY || priority > Audio.MAX_PRIORITY)
         {
             throw new IllegalArgumentException("Priority outside 0 to 100: " + priority);
-        }
-    }
-
-    /**
-     * Checks a coordinate of the world.
-     *
-     * @param meters The coordinate, in meters.
-     * @throws IllegalArgumentException If it is NaN or infinite.
-     */
-    static void checkCoordinate(double meters)
-    {
-        if (!Double.isFinite(meters))
-        {
-            throw new IllegalArgumentException("Coordinate not finite: " + meters);
         }
     }
 

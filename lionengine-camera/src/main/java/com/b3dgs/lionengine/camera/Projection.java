@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.camera;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Projection of a world with depth onto the logical frame: gives a world point {@code (x, y, z)} its place and its
  * scale on screen by one law, so that ordinary 2D sprites and background layers are drawn in perspective
@@ -158,8 +160,8 @@ public final class Projection
      */
     private static double checkFrame(int width, int height, double viewWidth)
     {
-        CameraMath.checkFrameSize(width, height);
-        CameraMath.checkViewWidth(viewWidth);
+        Checks.positive(width, height, "Frame size");
+        Checks.positive(viewWidth, "View width");
         final double scale = width / viewWidth;
         if (!(CameraMath.isPositive(scale) && CameraMath.isPositive(viewWidth * DEFAULT_FAR_RATIO)))
         {
@@ -245,10 +247,7 @@ public final class Projection
      */
     public void setReferenceDepth(double depth)
     {
-        if (!CameraMath.isPositive(depth))
-        {
-            throw new IllegalArgumentException("Reference depth not positive and finite: " + depth);
-        }
+        Checks.positive(depth, "Reference depth");
         referenceDepth = depth;
     }
 
@@ -315,10 +314,7 @@ public final class Projection
      */
     public void setVanishingPoint(double x, double y)
     {
-        if (!(Double.isFinite(x) && Double.isFinite(y)))
-        {
-            throw new IllegalArgumentException("Vanishing point not finite: " + x + CameraMath.SEPARATOR + y);
-        }
+        Checks.finite(x, y, "Vanishing point");
         vanishingX = x;
         vanishingY = y;
         vanishingSet = true;
@@ -353,10 +349,7 @@ public final class Projection
      */
     public void setZoom(double zoom)
     {
-        if (!CameraMath.isPositive(zoom))
-        {
-            throw new IllegalArgumentException("Zoom not positive and finite: " + zoom);
-        }
+        Checks.positive(zoom, "Zoom");
         this.zoom = zoom;
     }
 
@@ -414,10 +407,7 @@ public final class Projection
      */
     public void setCamera(Camera camera, double alpha, double z)
     {
-        if (camera == null)
-        {
-            throw new IllegalArgumentException("Camera is null");
-        }
+        Checks.notNull(camera, "Camera");
         if (camera.getFrameWidth() != frameWidth || camera.getFrameHeight() != frameHeight)
         {
             throw new IllegalArgumentException("Camera of another frame: "
@@ -429,7 +419,7 @@ public final class Projection
                                                + CameraMath.SEPARATOR
                                                + frameHeight);
         }
-        CameraMath.checkAlpha(alpha);
+        Checks.unit(alpha, "Alpha");
         final double scale = camera.getFrameScale(alpha);
         final double x = camera.getFrameCenterX(alpha, true);
         final double y = camera.getFrameCenterY(alpha, true);

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.pathfinding;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A goal of {@link GridPathFinder#search(CostGrid, int, int, GoalArea, int, GridPath)}: a rectangle of cells, given by
  * its bottom-left cell and its size, and how it is reached (REQ-PATH-003, ADR-0272, ADR-0274).
@@ -54,13 +56,7 @@ public record GoalArea(int x, int y, int width, int height, GoalReach reach)
      */
     public GoalArea
     {
-        if (width < 1 || height < 1)
-        {
-            throw new IllegalArgumentException("Invalid area size: " + width + " by " + height);
-        }
-        if (reach == null)
-        {
-            throw new IllegalArgumentException("Reach must not be null");
-        }
+        Checks.positive(width, height, "Area size");
+        Checks.notNull(reach, "Reach");
     }
 }

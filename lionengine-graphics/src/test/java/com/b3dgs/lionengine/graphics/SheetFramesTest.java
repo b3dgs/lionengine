@@ -78,7 +78,7 @@ final class SheetFramesTest
                                                                                      offsetX,
                                                                                      offsetY));
 
-        assertEquals("Frame " + name + " negative: -1", exception.getMessage());
+        assertEquals("Frame " + name + " must not be negative: -1", exception.getMessage());
     }
 
     /**

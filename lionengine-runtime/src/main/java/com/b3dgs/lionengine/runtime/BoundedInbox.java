@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.runtime;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.InboxEvent;
 import com.b3dgs.lionengine.Log;
@@ -73,10 +74,7 @@ final class BoundedInbox implements Inbox
     @Override
     public boolean post(InboxEvent event)
     {
-        if (event == null)
-        {
-            throw new IllegalArgumentException("Event must not be null");
-        }
+        Checks.notNull(event, "Event");
         final boolean accepted;
         synchronized (lock)
         {

@@ -17,6 +17,8 @@
 
 package com.b3dgs.lionengine.physics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The contact of two shapes: a unit normal and at most two points with their depths and feature keys (REQ-PHYS-003,
  * ADR-0221, ADR-0224, ADR-0227).
@@ -69,9 +71,6 @@ public final class ContactManifold
     public static final int MAX_POINTS = 2;
     /** Margin by which the edge of {@code B} must penetrate less to be preferred to that of {@code A}, in meters. */
     public static final double FACE_TOLERANCE = 0.0005;
-
-    /** Message of a {@code null} shape. */
-    private static final String NULL_SHAPE = "Shape is null";
 
     /** Point horizontal coordinates, in meters. */
     private final double[] pointX = new double[MAX_POINTS];
@@ -369,9 +368,7 @@ public final class ContactManifold
      */
     private static void check(Object a, Object b)
     {
-        if (a == null || b == null)
-        {
-            throw new IllegalArgumentException(NULL_SHAPE);
-        }
+        Checks.notNull(a, "First shape");
+        Checks.notNull(b, "Second shape");
     }
 }

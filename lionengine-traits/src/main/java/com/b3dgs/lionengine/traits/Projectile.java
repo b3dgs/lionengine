@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitFactory;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
@@ -134,10 +135,7 @@ public final class Projectile
      */
     public void setSpeed(double speed)
     {
-        if (Double.isNaN(speed) || speed <= 0.0 || Double.isInfinite(speed))
-        {
-            throw new IllegalArgumentException("Speed not positive and finite: " + speed);
-        }
+        Checks.positive(speed, "Speed");
         this.speed = speed;
     }
 

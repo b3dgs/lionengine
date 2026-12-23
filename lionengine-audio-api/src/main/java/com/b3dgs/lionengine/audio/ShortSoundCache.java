@@ -21,6 +21,7 @@ import java.util.Map;
 
 import com.b3dgs.lionengine.AsyncHandle;
 import com.b3dgs.lionengine.AsyncLoading;
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.ThreadConfinement;
 import com.b3dgs.lionengine.WorkerPool;
@@ -160,8 +161,8 @@ public final class ShortSoundCache
     {
         super();
 
-        AudioChecks.checkNotNull(resources, "Resources");
-        AudioChecks.checkNotNull(decoders, "Decoders");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(decoders, "Decoders");
         if (maxBytes <= 0L)
         {
             throw new IllegalArgumentException(ERROR_MAX_BYTES + maxBytes);
@@ -188,7 +189,7 @@ public final class ShortSoundCache
     public ShortSound load(ResourceKey key)
     {
         thread.check();
-        AudioChecks.checkNotNull(key, NAME_KEY);
+        Checks.notNull(key, NAME_KEY);
         return new ShortSound(this, key, resolve(key));
     }
 
@@ -206,7 +207,7 @@ public final class ShortSoundCache
     public ShortSound loadLazily(ResourceKey key)
     {
         thread.check();
-        AudioChecks.checkNotNull(key, NAME_KEY);
+        Checks.notNull(key, NAME_KEY);
         decoders.get(key);
         return new ShortSound(this, key, entries.get(key));
     }
@@ -236,9 +237,9 @@ public final class ShortSoundCache
     public AsyncHandle<ShortSound> loadAsync(ResourceKey key, WorkerPool workers, Inbox inbox)
     {
         thread.check();
-        AudioChecks.checkNotNull(key, NAME_KEY);
-        AudioChecks.checkNotNull(workers, "Workers");
-        AudioChecks.checkNotNull(inbox, "Inbox");
+        Checks.notNull(key, NAME_KEY);
+        Checks.notNull(workers, "Workers");
+        Checks.notNull(inbox, "Inbox");
         final ShortSoundEntry entry = entries.get(key);
         final AsyncHandle<ShortSound> handle;
         if (entry != null)
@@ -289,7 +290,7 @@ public final class ShortSoundCache
     public boolean has(ResourceKey key)
     {
         thread.check();
-        AudioChecks.checkNotNull(key, NAME_KEY);
+        Checks.notNull(key, NAME_KEY);
         return entries.containsKey(key);
     }
 
@@ -326,7 +327,7 @@ public final class ShortSoundCache
     public void reload(ResourceKey key)
     {
         thread.check();
-        AudioChecks.checkNotNull(key, NAME_KEY);
+        Checks.notNull(key, NAME_KEY);
         final ShortSoundEntry entry = entries.get(key);
         if (entry == null)
         {

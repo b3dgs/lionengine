@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A widget activated by {@code confirm} while it is focused, which may open a page (REQ-UI-003, REQ-UI-005, ADR-0198
  * decisions 6 and 8, ADR-0477).
@@ -66,7 +68,7 @@ public final class Button extends Widget
     {
         super(id, label);
 
-        checkNotNull(page, "Page");
+        Checks.notNull(page, "Page");
         targetPage = page;
     }
 

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The side from which an object met another one, told from their boxes at the previous step: for example a fox
  * falling onto a monster comes from {@link #ABOVE} it, while running into it comes from its {@link #LEFT} or its
@@ -66,14 +68,11 @@ public enum ContactSide
                                  Collidable secondBox,
                                  double tolerance)
     {
-        if (first == null || firstBox == null || second == null || secondBox == null)
-        {
-            throw new IllegalArgumentException("Position or box is null");
-        }
-        if (!Double.isFinite(tolerance) || tolerance < 0.0)
-        {
-            throw new IllegalArgumentException("Tolerance not positive and finite: " + tolerance);
-        }
+        Checks.notNull(first, "First position");
+        Checks.notNull(firstBox, "First box");
+        Checks.notNull(second, "Second position");
+        Checks.notNull(secondBox, "Second box");
+        Checks.notNegative(tolerance, "Tolerance");
         final double firstY = first.getPreviousY() + firstBox.getOffsetY();
         final double secondY = second.getPreviousY() + secondBox.getOffsetY();
         final double firstHalfHeight = firstBox.getHeight() / 2.0;

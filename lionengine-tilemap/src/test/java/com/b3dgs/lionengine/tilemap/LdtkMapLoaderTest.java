@@ -917,9 +917,9 @@ final class LdtkMapLoaderTest
         final IllegalArgumentException noLevel = assertThrows(IllegalArgumentException.class,
                                                               () -> loader.load(group, PROJECT, null));
 
-        assertEquals("Group is null", noGroup.getMessage());
-        assertEquals("Key is null", noKey.getMessage());
-        assertEquals("Level is null", noLevel.getMessage());
+        assertEquals("Group must not be null", noGroup.getMessage());
+        assertEquals("Key must not be null", noKey.getMessage());
+        assertEquals("Level must not be null", noLevel.getMessage());
         group.release();
         assertThrows(IllegalStateException.class, () -> loader.load(group, PROJECT, LdtkJson.LEVEL));
         assertEquals(0, provider.getOpened());

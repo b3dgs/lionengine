@@ -165,7 +165,7 @@ final class TileMapRenderTest
         final IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
                                                                 () -> map.setRenderMargin(-1));
 
-        assertEquals("Render margin negative: -1", exception.getMessage());
+        assertEquals("Render margin must not be negative: -1", exception.getMessage());
         assertEquals(2, map.getRenderMargin());
         map.close();
     }
@@ -394,12 +394,12 @@ final class TileMapRenderTest
     {
         final TileMap map = filled(WIDTH, HEIGHT);
 
-        assertEquals("Commands is null",
+        assertEquals("Commands must not be null",
                      assertThrows(IllegalArgumentException.class, () -> map.render(null, 0, 0, 1, 1)).getMessage());
-        assertEquals("Render width not positive: 0",
+        assertEquals("Render width must be positive: 0",
                      assertThrows(IllegalArgumentException.class, () -> map.render(commands, 0, 0, 0, 1))
                              .getMessage());
-        assertEquals("Render height not positive: -1",
+        assertEquals("Render height must be positive: -1",
                      assertThrows(IllegalArgumentException.class, () -> map.render(commands, 0, 0, 1, -1))
                              .getMessage());
         assertEquals(0, commands.size());

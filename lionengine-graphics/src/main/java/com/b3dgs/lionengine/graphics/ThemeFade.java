@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
@@ -98,8 +99,8 @@ public final class ThemeFade implements ThemeView
      */
     public ThemeFade(Theme first, Theme second)
     {
-        ImageCache.checkNotNull(first, "First");
-        ImageCache.checkNotNull(second, "Second");
+        Checks.notNull(first, "First");
+        Checks.notNull(second, "Second");
         first.checkOpen();
         second.checkOpen();
         if (first.getLineCount() != second.getLineCount())
@@ -189,10 +190,7 @@ public final class ThemeFade implements ThemeView
     public void start(double seconds)
     {
         checkOpen();
-        if (!(seconds > 0.0 && Double.isFinite(seconds)))
-        {
-            throw new IllegalArgumentException("Duration not positive and finite: " + seconds);
-        }
+        Checks.positive(seconds, "Duration");
         duration = seconds;
         elapsed = 0.0;
         running = true;
@@ -210,7 +208,7 @@ public final class ThemeFade implements ThemeView
     public void update(double seconds)
     {
         checkOpen();
-        Theme.checkSeconds(seconds);
+        Checks.notNegative(seconds, "Elapsed time");
         first.update(seconds);
         second.update(seconds);
         if (running)
@@ -290,7 +288,7 @@ public final class ThemeFade implements ThemeView
     public void apply(LineProgram program, int cameraY)
     {
         checkOpen();
-        ImageCache.checkNotNull(program, "Program");
+        Checks.notNull(program, "Program");
         if (linePalette != null)
         {
             Theme.writeBands(program, cameraY, band, bandCount, 1 + step * bandCount);

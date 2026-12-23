@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
@@ -101,8 +102,8 @@ public final class AsepriteLoader
     {
         super();
 
-        ImageCache.checkNotNull(resources, "Resources");
-        ImageCache.checkNotNull(reader, "Reader");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(reader, "Reader");
         this.resources = resources;
         this.reader = reader;
     }
@@ -126,8 +127,8 @@ public final class AsepriteLoader
      */
     public SpriteSheet load(SheetGroup group, ResourceKey key)
     {
-        ImageCache.checkNotNull(group, "Group");
-        ImageCache.checkNotNull(key, "Key");
+        Checks.notNull(group, "Group");
+        Checks.notNull(key, "Key");
         group.checkUsable();
         final JsonObject root = resources.readJson(key, reader).asObject();
         final AsepriteDefinition definition = new AsepriteDefinition(key, root);

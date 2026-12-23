@@ -393,7 +393,7 @@ final class CameraFollowTest
 
         assertEquals("No follow lookup set",
                      assertThrows(IllegalStateException.class, () -> alone.start(HERO)).getMessage());
-        assertEquals("Follow lookup null",
+        assertEquals("Follow lookup must not be null",
                      assertThrows(IllegalArgumentException.class, () -> alone.setLookup(null)).getMessage());
 
         final Camera camera = create(new FakeFollowLookup());
@@ -407,7 +407,7 @@ final class CameraFollowTest
             -1.0, Double.NaN, Double.POSITIVE_INFINITY
         })
         {
-            assertEquals("Time constant not zero or positive and finite: " + value,
+            assertEquals("Time constant must be finite and not negative: " + value,
                          assertThrows(IllegalArgumentException.class,
                                       () -> follow.setTimeConstant(value)).getMessage());
         }
@@ -425,7 +425,7 @@ final class CameraFollowTest
             0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY
         })
         {
-            assertEquals("Step not positive and finite: " + value,
+            assertEquals("Step must be finite and positive: " + value,
                          assertThrows(IllegalArgumentException.class, () -> camera.update(value)).getMessage());
         }
 

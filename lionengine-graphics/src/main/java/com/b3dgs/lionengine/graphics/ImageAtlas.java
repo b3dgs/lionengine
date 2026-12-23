@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -128,7 +129,7 @@ public final class ImageAtlas
     public boolean has(ResourceKey key)
     {
         checkUsable();
-        ImageCache.checkNotNull(key, NAME_KEY);
+        Checks.notNull(key, NAME_KEY);
         return byKey.containsKey(key);
     }
 
@@ -144,7 +145,7 @@ public final class ImageAtlas
     public Image get(ResourceKey key)
     {
         checkUsable();
-        ImageCache.checkNotNull(key, NAME_KEY);
+        Checks.notNull(key, NAME_KEY);
         final Image image = byKey.get(key);
         if (image == null)
         {

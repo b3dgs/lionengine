@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.network;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * State of one connection between a client and a server, on either side: the peer and the transport that reaches it,
  * the session token, the sequence numbers, the acknowledgements, the times of the last packets, the measurements and
@@ -37,8 +39,6 @@ final class Connection
 {
     /** Keepalive interval, in nanoseconds. */
     private static final long KEEPALIVE = Protocol.nanos(Protocol.KEEPALIVE_INTERVAL);
-    /** Error message of a missing message. */
-    private static final String ERROR_MESSAGE = "Missing message";
     /** Error message of a reliable message too large. */
     private static final String ERROR_RELIABLE_SIZE = "Reliable message over "
                                                       + Protocol.MAX_RELIABLE_SIZE
@@ -47,6 +47,8 @@ final class Connection
     private static final String ERROR_UNRELIABLE_SIZE = "Unreliable message over the fragments of the connection: ";
     /** Error message of a stream out of range. */
     private static final String ERROR_STREAM = "Stream out of [0, 254]: ";
+    /** Name of the argument in the message of a check. */
+    private static final String MESSAGE_NAME = "Message";
 
     /** Sequence numbers and acknowledgements of the packets, in both directions. */
     private final PacketSequence packets = new PacketSequence();
@@ -170,10 +172,7 @@ final class Connection
      */
     void sendReliable(NetWriter message)
     {
-        if (message == null)
-        {
-            throw new IllegalArgumentException(ERROR_MESSAGE);
-        }
+        Checks.notNull(message, MESSAGE_NAME);
         if (message.getSize() > Protocol.MAX_RELIABLE_SIZE)
         {
             throw new IllegalArgumentException(ERROR_RELIABLE_SIZE + message.getSize());
@@ -196,10 +195,7 @@ final class Connection
      */
     void sendUnreliable(int stream, NetWriter message)
     {
-        if (message == null)
-        {
-            throw new IllegalArgumentException(ERROR_MESSAGE);
-        }
+        Checks.notNull(message, MESSAGE_NAME);
         if (stream < 0 || stream >= Protocol.GAME_STREAMS)
         {
             throw new IllegalArgumentException(ERROR_STREAM + stream);

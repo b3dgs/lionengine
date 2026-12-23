@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.BiFunction;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
@@ -97,12 +98,9 @@ final class SheetGroupEntry
                     double pivotY,
                     SheetContent content)
     {
-        ImageCache.checkNotNull(id, NAME_ID);
-        ImageCache.checkNotNull(image, "Image");
-        if (!Double.isFinite(pivotX) || !Double.isFinite(pivotY))
-        {
-            throw new IllegalArgumentException("Pivot not finite: " + pivotX + ", " + pivotY);
-        }
+        Checks.notNull(id, NAME_ID);
+        Checks.notNull(image, "Image");
+        Checks.finite(pivotX, pivotY, "Pivot");
         if (sheets.containsKey(id))
         {
             throw new IllegalStateException(ERROR_DUPLICATE + id);
@@ -141,7 +139,7 @@ final class SheetGroupEntry
      */
     SpriteSheet get(ResourceKey id)
     {
-        ImageCache.checkNotNull(id, NAME_ID);
+        Checks.notNull(id, NAME_ID);
         final SpriteSheet sheet = sheets.get(id);
         if (sheet == null)
         {
@@ -159,7 +157,7 @@ final class SheetGroupEntry
      */
     boolean has(ResourceKey id)
     {
-        ImageCache.checkNotNull(id, NAME_ID);
+        Checks.notNull(id, NAME_ID);
         return sheets.containsKey(id);
     }
 

@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.inventory.ui;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
@@ -71,27 +72,10 @@ public final class InventoryPanel implements AutoCloseable
     private static final int COUNT_CAPACITY = 10;
     /** Message of a use after the close. */
     private static final String ERROR_CLOSED = "Inventory panel is closed";
-    /** End of the message of a {@code null} argument. */
-    private static final String ERROR_NULL = " must not be null";
     /** Start of the message of an unknown grid area. */
     private static final String ERROR_GRID = "No grid area: ";
     /** Name of the commands, for the messages. */
     private static final String NAME_COMMANDS = "Commands";
-
-    /**
-     * Checks that an argument is not {@code null}.
-     *
-     * @param value The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    private static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + ERROR_NULL);
-        }
-    }
 
     /**
      * Checks that a list and its elements are not {@code null}.
@@ -101,11 +85,11 @@ public final class InventoryPanel implements AutoCloseable
      */
     private static void checkDefinitions(List<ItemDefinition> definitions)
     {
-        checkNotNull(definitions, "Definitions");
+        Checks.notNull(definitions, "Definitions");
         final int count = definitions.size();
         for (int i = 0; i < count; i++)
         {
-            checkNotNull(definitions.get(i), "Definition");
+            Checks.notNull(definitions.get(i), "Definition");
         }
     }
 
@@ -179,10 +163,10 @@ public final class InventoryPanel implements AutoCloseable
     {
         super();
 
-        checkNotNull(layout, "Layout");
-        checkNotNull(style, "Style");
+        Checks.notNull(layout, "Layout");
+        Checks.notNull(style, "Style");
         checkDefinitions(definitions);
-        checkNotNull(cache, "Cache");
+        Checks.notNull(cache, "Cache");
         this.layout = layout;
         this.style = style;
         inventories = new Inventory[layout.grids().size()];
@@ -274,7 +258,7 @@ public final class InventoryPanel implements AutoCloseable
     public void bind(String gridId, Inventory inventory)
     {
         checkOpen();
-        checkNotNull(inventory, "Inventory");
+        Checks.notNull(inventory, "Inventory");
         final int index = indexOf(gridId);
         final GridArea grid = layout.grids().get(index);
         final boolean fits = (long) inventory.getColumns() * grid.cellWidth() <= layout.width() - grid.x()
@@ -317,7 +301,7 @@ public final class InventoryPanel implements AutoCloseable
     public void bind(Equipment equipment)
     {
         checkOpen();
-        checkNotNull(equipment, "Equipment");
+        Checks.notNull(equipment, "Equipment");
         final List<PanelArea> slots = layout.slots();
         final int slotCount = slots.size();
         for (int i = 0; i < slotCount; i++)
@@ -355,7 +339,7 @@ public final class InventoryPanel implements AutoCloseable
     public void render(CommandBuffer commands, int layer)
     {
         checkOpen();
-        checkNotNull(commands, NAME_COMMANDS);
+        Checks.notNull(commands, NAME_COMMANDS);
         if (visible)
         {
             checkDrawable();
@@ -430,7 +414,7 @@ public final class InventoryPanel implements AutoCloseable
      */
     private int indexOf(String gridId)
     {
-        checkNotNull(gridId, "Grid id");
+        Checks.notNull(gridId, "Grid id");
         final List<GridArea> grids = layout.grids();
         final int gridCount = grids.size();
         int index = -1;

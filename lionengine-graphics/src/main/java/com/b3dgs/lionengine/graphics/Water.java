@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.graphics;
 
 import com.b3dgs.lionengine.Angles;
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
@@ -133,9 +134,9 @@ public final class Water implements AutoCloseable
      */
     public Water(WaterDefinition definition, int lines, Shapes shapes)
     {
-        ImageCache.checkNotNull(definition, NAME_DEFINITION);
-        LineProgram.checkPositive(lines, "Lines");
-        ImageCache.checkNotNull(shapes, "Shapes");
+        Checks.notNull(definition, NAME_DEFINITION);
+        Checks.positive(lines, "Lines");
+        Checks.notNull(shapes, "Shapes");
         this.definition = definition;
         this.lines = lines;
         this.shapes = shapes;
@@ -188,7 +189,7 @@ public final class Water implements AutoCloseable
     public void apply(LineProgram program, int deepRow, int firstRow, int count)
     {
         checkOpen();
-        ImageCache.checkNotNull(program, "Program");
+        Checks.notNull(program, "Program");
         checkRows(deepRow, firstRow, count);
         program.split(surface, deepRow);
         program.bands(surface, definition.band, firstRow, count);
@@ -210,8 +211,8 @@ public final class Water implements AutoCloseable
     public void render(CommandBuffer commands, int width)
     {
         checkOpen();
-        ImageCache.checkNotNull(commands, "Commands");
-        LineProgram.checkPositive(width, "Width");
+        Checks.notNull(commands, "Commands");
+        Checks.positive(width, "Width");
         scroll.clear();
         if (waterLine < lines)
         {
@@ -274,7 +275,7 @@ public final class Water implements AutoCloseable
     public void setDefinition(WaterDefinition next)
     {
         checkOpen();
-        ImageCache.checkNotNull(next, NAME_DEFINITION);
+        Checks.notNull(next, NAME_DEFINITION);
         definition = next;
     }
 

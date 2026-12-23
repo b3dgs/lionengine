@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.audio.mixer;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Mixing loop of the mixing thread of a backend (ADR-0070, ADR-0126): mixes a buffer, then writes it to the output,
  * until the mixer is closed or the output refuses a buffer.
@@ -47,10 +49,8 @@ public final class MixLoop implements Runnable
      */
     public MixLoop(SoftwareMixer mixer, MixOutput output)
     {
-        if (mixer == null || output == null)
-        {
-            throw new IllegalArgumentException("Mixer and output must not be null");
-        }
+        Checks.notNull(mixer, "Mixer");
+        Checks.notNull(output, "Output");
         this.mixer = mixer;
         this.output = output;
         bytes = new byte[mixer.getBufferBytes()];

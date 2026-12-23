@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.graphics;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.LineTable;
 import com.b3dgs.lionengine.render.WrapMode;
@@ -88,8 +89,6 @@ public final class PerspectiveLayer
     private static final String SEPARATOR = ", ";
     /** Name of a scroll, for the messages. */
     private static final String SCROLL = "Scroll";
-    /** Message of a value that is not finite, after its name. */
-    private static final String NOT_FINITE = " not finite: ";
     /** Half a pixel, the center of a pixel and of a row. */
     private static final double HALF = 0.5;
 
@@ -105,36 +104,6 @@ public final class PerspectiveLayer
     {
         final double wrapped = value - period * Math.floor(value / period);
         return wrapped >= 0.0 && wrapped < period ? wrapped : 0.0;
-    }
-
-    /**
-     * Checks that two values are finite.
-     *
-     * @param first The first value.
-     * @param second The second value.
-     * @param name The name of the values, for the message.
-     * @throws IllegalArgumentException If a value is not finite.
-     */
-    private static void checkFinite(double first, double second, String name)
-    {
-        if (!Double.isFinite(first) || !Double.isFinite(second))
-        {
-            throw new IllegalArgumentException(name + NOT_FINITE + first + SEPARATOR + second);
-        }
-    }
-
-    /**
-     * Checks that a scroll is finite.
-     *
-     * @param scrollX The scroll.
-     * @throws IllegalArgumentException If it is not finite.
-     */
-    private static void checkScroll(double scrollX)
-    {
-        if (!Double.isFinite(scrollX))
-        {
-            throw new IllegalArgumentException(SCROLL + NOT_FINITE + scrollX);
-        }
     }
 
     /** Image, kept loaded by the caller. */
@@ -186,7 +155,7 @@ public final class PerspectiveLayer
      */
     public PerspectiveLayer(Image image)
     {
-        ImageCache.checkNotNull(image, "Image");
+        Checks.notNull(image, "Image");
         this.image = image;
         table = new LineTable(image.getHeight());
         scales = new double[image.getHeight()];
@@ -236,7 +205,7 @@ public final class PerspectiveLayer
      */
     public void setScale(double top, double bottom, double scrollX)
     {
-        checkScroll(scrollX);
+        Checks.finite(scrollX, SCROLL);
         final double before = scaleBottom;
         setScale(top, bottom);
         keep(scrollX, nearFactor, before);
@@ -252,7 +221,7 @@ public final class PerspectiveLayer
      */
     public void setFactor(double near, double y)
     {
-        checkFinite(near, y, "Factors");
+        Checks.finite(near, y, "Factors");
         nearFactor = near;
         factorY = y;
     }
@@ -274,7 +243,7 @@ public final class PerspectiveLayer
      */
     public void setFactor(double near, double y, double scrollX)
     {
-        checkScroll(scrollX);
+        Checks.finite(scrollX, SCROLL);
         final double before = nearFactor;
         setFactor(near, y);
         keep(scrollX, before, scaleBottom);
@@ -289,7 +258,7 @@ public final class PerspectiveLayer
      */
     public void setOffset(double x, double y)
     {
-        checkFinite(x, y, "Offsets");
+        Checks.finite(x, y, "Offsets");
         offsetX = x;
         offsetY = y;
     }
@@ -303,7 +272,7 @@ public final class PerspectiveLayer
      */
     public void setDrift(double pixelsPerSecond)
     {
-        checkFinite(pixelsPerSecond, 0.0, "Drift");
+        Checks.finite(pixelsPerSecond, "Drift");
         driftSpeed = pixelsPerSecond;
     }
 
@@ -315,10 +284,7 @@ public final class PerspectiveLayer
      */
     public void update(double seconds)
     {
-        if (!Double.isFinite(seconds) || seconds < 0.0)
-        {
-            throw new IllegalArgumentException("Elapsed time not positive and finite: " + seconds);
-        }
+        Checks.notNegative(seconds, "Elapsed time");
         drift = wrap(drift - driftSpeed * seconds, image.getWidth() * scaleBottom);
     }
 
@@ -331,7 +297,7 @@ public final class PerspectiveLayer
      */
     public void setVanishingX(double x)
     {
-        checkFinite(x, 0.0, "Vanishing point");
+        Checks.finite(x, "Vanishing point");
         vanishingX = x;
         centered = false;
     }
@@ -344,7 +310,7 @@ public final class PerspectiveLayer
      */
     public void setOrientation(Orientation orientation)
     {
-        ImageCache.checkNotNull(orientation, "Orientation");
+        Checks.notNull(orientation, "Orientation");
         this.orientation = orientation;
     }
 
@@ -356,10 +322,7 @@ public final class PerspectiveLayer
      */
     public void setWidth(int pixels)
     {
-        if (pixels <= 0)
-        {
-            throw new IllegalArgumentException("Width not positive: " + pixels);
-        }
+        Checks.positive(pixels, "Width");
         width = pixels;
     }
 
@@ -394,12 +357,9 @@ public final class PerspectiveLayer
      */
     public void render(CommandBuffer commands, double scrollX, double scrollY, int width, int height)
     {
-        ImageCache.checkNotNull(commands, "Commands");
-        checkFinite(scrollX, scrollY, SCROLL);
-        if (width <= 0 || height <= 0)
-        {
-            throw new IllegalArgumentException("Frame size not positive: " + width + SEPARATOR + height);
-        }
+        Checks.notNull(commands, "Commands");
+        Checks.finite(scrollX, scrollY, SCROLL);
+        Checks.positive(width, height, "Frame size");
         final int planeWidth = this.width > 0 ? this.width : width;
         final int texels = image.getWidth();
         final int rows = image.getHeight();

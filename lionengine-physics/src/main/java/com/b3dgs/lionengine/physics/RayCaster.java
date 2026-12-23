@@ -17,6 +17,8 @@
 
 package com.b3dgs.lionengine.physics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Casts rays against the shapes of a {@link ShapeQuery}: the solid tiles of a map, its one-way platforms, or a game's
  * own shapes (REQ-PHYS-002, ADR-0210).
@@ -97,10 +99,7 @@ public final class RayCaster
     public RayCaster(double pieceLength)
     {
         super();
-        if (!(pieceLength > 0.0 && pieceLength < Double.POSITIVE_INFINITY))
-        {
-            throw new IllegalArgumentException("Piece length is not positive and finite: " + pieceLength);
-        }
+        Checks.positive(pieceLength, "Piece length");
         this.pieceLength = pieceLength;
     }
 
@@ -129,10 +128,9 @@ public final class RayCaster
      */
     public boolean cast(ShapeQuery query, double x, double y, double dx, double dy, RayHit hit, Box shape)
     {
-        if (query == null || hit == null || shape == null)
-        {
-            throw new IllegalArgumentException("Query, hit or shape is null");
-        }
+        Checks.notNull(query, "Query");
+        Checks.notNull(hit, "Hit");
+        Checks.notNull(shape, "Shape");
         checkRay(x, y, dx, dy);
         rayX = x;
         rayY = y;

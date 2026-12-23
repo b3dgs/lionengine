@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Circle;
 import com.b3dgs.lionengine.physics.ConvexShape;
@@ -113,10 +114,7 @@ final class BodyRayCaster
      */
     long cast(double x, double y, double dx, double dy, int mask, RayHit hit)
     {
-        if (hit == null)
-        {
-            throw new IllegalArgumentException("Hit is null");
-        }
+        Checks.notNull(hit, "Hit");
         Checks.finite(x, "Ray X");
         Checks.finite(y, "Ray Y");
         Checks.finite(dx, "Ray displacement X");

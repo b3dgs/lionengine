@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.inventory.ui;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A rectangle of a {@link PanelLayout} with an id: a slot area, where the item of the equipment slot of the same name
  * is drawn, or a button area, which the interface reports when it is pressed (REQ-INV-011, ADR-0171 decision 3).
@@ -52,7 +54,7 @@ public record PanelArea(String id, int x, int y, int width, int height)
     public PanelArea
     {
         PanelLayout.checkText(id, PanelLayout.NAME_ID);
-        PanelLayout.checkSize(width, "Width");
-        PanelLayout.checkSize(height, "Height");
+        Checks.positive(width, "Width");
+        Checks.positive(height, "Height");
     }
 }

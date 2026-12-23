@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.graphics.Animation;
@@ -74,7 +75,7 @@ public final class TilesetWriter
      */
     public byte[] write(TilesetDefinition definition)
     {
-        TiledMapLoader.checkNotNull(definition, "Definition");
+        Checks.notNull(definition, "Definition");
         writer.reset();
         writer.beginObject();
         writer.name(Configuration.FORMAT).value(TilesetLoader.FORMAT);

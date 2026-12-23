@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.debug;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.TextStyle;
@@ -117,21 +118,6 @@ public final class DebugOverlay
     private static final String GAP = "  ";
 
     /**
-     * Checks that an argument is not {@code null}.
-     *
-     * @param argument The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    private static void checkNotNull(Object argument, String name)
-    {
-        if (argument == null)
-        {
-            throw new IllegalArgumentException(name + " must not be null");
-        }
-    }
-
-    /**
      * Appends a positive value with one decimal.
      *
      * @param target The builder.
@@ -193,9 +179,9 @@ public final class DebugOverlay
      */
     public DebugOverlay(BitmapFont font, Shapes shapes, FrameStats stats, LogConsole console)
     {
-        checkNotNull(font, "Font");
-        checkNotNull(shapes, "Shapes");
-        checkNotNull(stats, "Stats");
+        Checks.notNull(font, "Font");
+        Checks.notNull(shapes, "Shapes");
+        Checks.notNull(stats, "Stats");
         this.font = font;
         this.shapes = shapes;
         this.stats = stats;
@@ -222,7 +208,7 @@ public final class DebugOverlay
      */
     public void addLine(DebugLine line)
     {
-        checkNotNull(line, "Line");
+        Checks.notNull(line, "Line");
         gameLines.add(line);
         statLines.add(new StringBuilder(STAT_COLUMNS));
     }
@@ -329,10 +315,7 @@ public final class DebugOverlay
      */
     public void setBudget(double seconds)
     {
-        if (!Double.isFinite(seconds) || seconds <= 0.0)
-        {
-            throw new IllegalArgumentException("Budget not positive and finite: " + seconds);
-        }
+        Checks.positive(seconds, "Budget");
         budget = seconds;
     }
 
@@ -356,8 +339,8 @@ public final class DebugOverlay
      */
     public void draw(CommandBuffer commands, RenderBackend backend)
     {
-        checkNotNull(commands, "Commands");
-        checkNotNull(backend, "Backend");
+        Checks.notNull(commands, "Commands");
+        Checks.notNull(backend, "Backend");
         if (visible)
         {
             writeStats(commands.size(), backend.getDrawCalls());

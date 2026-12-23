@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.level;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -52,9 +53,9 @@ public record LevelExit(String name, LevelArea area, ResourceKey level, String e
     public LevelExit
     {
         LevelChecks.checkName(name, "Name");
-        LevelChecks.checkNotNull(area, "Area");
-        LevelChecks.checkNotNull(level, "Level");
+        Checks.notNull(area, "Area");
+        Checks.notNull(level, "Level");
         LevelEntry.checkEntryName(entry, "Entry");
-        LevelChecks.checkNotNull(transition, "Transition");
+        Checks.notNull(transition, "Transition");
     }
 }

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitFactory;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
@@ -172,7 +173,7 @@ public final class Jumpable
      */
     public void setImpulse(double impulse)
     {
-        checkPositive(impulse, "Jump impulse");
+        Checks.notNegative(impulse, "Jump impulse");
         this.impulse = impulse;
     }
 
@@ -261,7 +262,7 @@ public final class Jumpable
      */
     public void setCoyoteTime(double coyoteTime)
     {
-        checkPositive(coyoteTime, "Coyote time");
+        Checks.notNegative(coyoteTime, "Coyote time");
         this.coyoteTime = coyoteTime;
     }
 
@@ -284,7 +285,7 @@ public final class Jumpable
      */
     public void setJumpBuffer(double jumpBuffer)
     {
-        checkPositive(jumpBuffer, "Jump buffer");
+        Checks.notNegative(jumpBuffer, "Jump buffer");
         this.jumpBuffer = jumpBuffer;
     }
 
@@ -307,10 +308,7 @@ public final class Jumpable
      */
     public void setCutFactor(double cutFactor)
     {
-        if (cutFactor < 0.0 || cutFactor > 1.0 || Double.isNaN(cutFactor))
-        {
-            throw new IllegalArgumentException("Cut factor is outside [0, 1]: " + cutFactor);
-        }
+        Checks.unit(cutFactor, "Cut factor");
         this.cutFactor = cutFactor;
     }
 
@@ -434,20 +432,5 @@ public final class Jumpable
         coyoteRemaining = 0.0;
         bufferRemaining = 0.0;
         cutPending = false;
-    }
-
-    /**
-     * Checks a value positive or zero and finite.
-     *
-     * @param value The value.
-     * @param name The value name, for the message.
-     * @throws IllegalArgumentException If the value is negative or not finite.
-     */
-    private static void checkPositive(double value, String name)
-    {
-        if (value < 0.0 || !Double.isFinite(value))
-        {
-            throw new IllegalArgumentException(name + " is negative or not finite: " + value);
-        }
     }
 }

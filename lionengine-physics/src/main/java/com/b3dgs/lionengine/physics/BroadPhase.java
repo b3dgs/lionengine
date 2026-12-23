@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.physics;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The uniform-grid broad phase: finds the overlapping pairs among a set of boxes (REQ-PHYS-001, REQ-STD-005,
  * ADR-0021, ADR-0030, ADR-0034, ADR-0082).
@@ -141,10 +143,7 @@ public final class BroadPhase
     public BroadPhase(double cellSize, int capacity)
     {
         super();
-        if (!(cellSize > 0.0 && cellSize < Double.POSITIVE_INFINITY))
-        {
-            throw new IllegalArgumentException("Cell size is not positive and finite: " + cellSize);
-        }
+        Checks.positive(cellSize, "Cell size");
         if (capacity < 1 || capacity > MAX_ENTRIES / ENTRIES_PER_BOX)
         {
             throw new IllegalArgumentException("Broad phase capacity out of range: " + capacity);
@@ -195,10 +194,7 @@ public final class BroadPhase
      */
     public int add(Box box)
     {
-        if (box == null)
-        {
-            throw new IllegalArgumentException("Box is null");
-        }
+        Checks.notNull(box, "Box");
         final int column0 = cell(box.getMinX());
         final int column1 = cell(box.getMaxX());
         final int row0 = cell(box.getMinY());
@@ -308,10 +304,8 @@ public final class BroadPhase
      */
     public int query(Box area, int[] results)
     {
-        if (area == null || results == null)
-        {
-            throw new IllegalArgumentException("Area or results are null");
-        }
+        Checks.notNull(area, "Area");
+        Checks.notNull(results, "Results");
         nextQuery();
         final int column0 = cell(area.getMinX());
         final int row0 = cell(area.getMinY());

@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.ecs;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Sorts;
 
 /**
@@ -144,10 +145,7 @@ public final class Query
      */
     public int copySortedIds(long[] buffer)
     {
-        if (buffer == null)
-        {
-            throw new IllegalArgumentException("ID buffer is null");
-        }
+        Checks.notNull(buffer, "ID buffer");
         if (buffer.length < count)
         {
             throw new IllegalArgumentException("ID buffer of length " + buffer.length + " for " + count + " IDs");

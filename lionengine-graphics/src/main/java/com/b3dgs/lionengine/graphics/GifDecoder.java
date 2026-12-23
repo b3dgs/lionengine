@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.graphics;
 import java.io.IOException;
 import java.io.InputStream;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Built-in pure-Java GIF decoder: the first image of a GIF file, with its palette and its transparency, the same pixels
  * on every platform (ADR-0026, ADR-0054, ADR-0120, REQ-SPRITE-009).
@@ -53,10 +55,6 @@ import java.io.InputStream;
  */
 public final class GifDecoder implements ImageDecoder
 {
-    /** Error message of a {@code null} stream. */
-    private static final String ERROR_INPUT = "Input must not be null";
-    /** Error message of an invalid pixel limit. */
-    private static final String ERROR_LIMIT = "Pixel limit not positive: ";
     /** Error message of a stream that is not a GIF image. */
     private static final String ERROR_SIGNATURE = "Not a GIF image";
     /** Error message of a file without image. */
@@ -298,20 +296,14 @@ public final class GifDecoder implements ImageDecoder
     {
         super();
 
-        if (maxPixels <= 0)
-        {
-            throw new IllegalArgumentException(ERROR_LIMIT + maxPixels);
-        }
+        Checks.positive(maxPixels, "Pixel limit");
         this.maxPixels = maxPixels;
     }
 
     @Override
     public PixelBuffer decode(InputStream input) throws IOException
     {
-        if (input == null)
-        {
-            throw new IllegalArgumentException(ERROR_INPUT);
-        }
+        Checks.notNull(input, "Input");
         final GifReader reader = new GifReader(input);
         readSignature(reader);
         final int width = reader.readShort();

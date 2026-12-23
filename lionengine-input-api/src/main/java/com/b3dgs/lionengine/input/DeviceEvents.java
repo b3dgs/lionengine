@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.input;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Inbox;
 
 /**
@@ -177,14 +178,9 @@ public final class DeviceEvents implements InputDevice
      */
     public DeviceEvents(Inbox inbox, int capacity, PointerConversion conversion, int index, boolean connected)
     {
-        if (inbox == null || conversion == null)
-        {
-            throw new IllegalArgumentException("Inbox and conversion must not be null");
-        }
-        if (capacity < 1)
-        {
-            throw new IllegalArgumentException("Capacity must be strictly positive: " + capacity);
-        }
+        Checks.notNull(inbox, "Inbox");
+        Checks.notNull(conversion, "Conversion");
+        Checks.positive(capacity, "Capacity");
         InputState.checkDevice(index);
         this.index = index;
         postedConnected = connected;
@@ -245,10 +241,7 @@ public final class DeviceEvents implements InputDevice
      */
     public boolean wheel(double notches)
     {
-        if (!Double.isFinite(notches))
-        {
-            throw new IllegalArgumentException("Wheel notches must be finite: " + notches);
-        }
+        Checks.finite(notches, "Wheel notches");
         boolean accepted = true;
         if (postedConnected)
         {
@@ -340,10 +333,7 @@ public final class DeviceEvents implements InputDevice
     public boolean move(int pointer, double deviceX, double deviceY)
     {
         InputState.checkPointer(pointer);
-        if (!Double.isFinite(deviceX) || !Double.isFinite(deviceY))
-        {
-            throw new IllegalArgumentException("Pointer position must be finite");
-        }
+        Checks.finite(deviceX, deviceY, "Pointer position");
         return postedConnected ? ring.send(moves[pointer], EventRing.MOVE, pointer, deviceX, deviceY) : ring.retry();
     }
 
@@ -548,10 +538,7 @@ public final class DeviceEvents implements InputDevice
     @Override
     public void attach(InputState state)
     {
-        if (state == null)
-        {
-            throw new IllegalArgumentException("State must not be null");
-        }
+        Checks.notNull(state, "State");
         route.attach(state);
     }
 

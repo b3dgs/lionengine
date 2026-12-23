@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.debug;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.LogSink;
 
@@ -136,10 +137,8 @@ public final class LogConsole implements LogSink
     @Override
     public void write(LogLevel level, CharSequence message, Throwable error)
     {
-        if (level == null || message == null)
-        {
-            throw new IllegalArgumentException("Level and message must not be null");
-        }
+        Checks.notNull(level, "Level");
+        Checks.notNull(message, "Message");
         keep(level, message, error);
         if (next != null)
         {
@@ -252,10 +251,7 @@ public final class LogConsole implements LogSink
      */
     public synchronized void appendLine(int index, StringBuilder target)
     {
-        if (target == null)
-        {
-            throw new IllegalArgumentException("Target must not be null");
-        }
+        Checks.notNull(target, "Target");
         final int slot = slot(index);
         target.append(lines[slot], 0, lengths[slot]);
     }

@@ -21,6 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonValue;
@@ -68,10 +69,7 @@ final class PanelReader
      */
     static PanelLayout read(JsonValue root)
     {
-        if (root == null)
-        {
-            throw new IllegalArgumentException("Root must not be null");
-        }
+        Checks.notNull(root, "Root");
         return read(new Configuration(root.asObject()));
     }
 

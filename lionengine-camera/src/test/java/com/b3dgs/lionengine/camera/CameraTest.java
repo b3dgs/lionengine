@@ -267,10 +267,10 @@ final class CameraTest
         final Camera camera = create();
         camera.setPosition(1.0, 2.0);
 
-        assertRefused(camera, () -> camera.setPosition(value, 0.0), "Camera position not finite: " + value + ", 0.0");
-        assertRefused(camera, () -> camera.setPosition(0.0, value), "Camera position not finite: 0.0, " + value);
-        assertRefused(camera, () -> camera.translate(value, 0.0), "Camera position not finite: " + value + ", 2.0");
-        assertRefused(camera, () -> camera.translate(0.0, value), "Camera position not finite: 1.0, " + value);
+        assertRefused(camera, () -> camera.setPosition(value, 0.0), "Camera position must be finite: " + value + ", 0.0");
+        assertRefused(camera, () -> camera.setPosition(0.0, value), "Camera position must be finite: 0.0, " + value);
+        assertRefused(camera, () -> camera.translate(value, 0.0), "Camera position must be finite: " + value + ", 2.0");
+        assertRefused(camera, () -> camera.translate(0.0, value), "Camera position must be finite: 1.0, " + value);
     }
 
     /**
@@ -284,10 +284,10 @@ final class CameraTest
 
         assertRefused(camera,
                       () -> camera.translate(Double.MAX_VALUE, 0.0),
-                      "Camera position not finite: Infinity, " + -Double.MAX_VALUE);
+                      "Camera position must be finite: Infinity, " + -Double.MAX_VALUE);
         assertRefused(camera,
                       () -> camera.translate(0.0, -Double.MAX_VALUE),
-                      "Camera position not finite: " + Double.MAX_VALUE + ", -Infinity");
+                      "Camera position must be finite: " + Double.MAX_VALUE + ", -Infinity");
     }
 
     /**
@@ -327,7 +327,7 @@ final class CameraTest
         final Camera camera = create();
         camera.setZoom(2.0);
 
-        assertRefused(camera, () -> camera.setZoom(zoom), "Zoom not positive and finite: " + zoom);
+        assertRefused(camera, () -> camera.setZoom(zoom), "Zoom must be finite and positive: " + zoom);
     }
 
     /**
@@ -410,13 +410,13 @@ final class CameraTest
         assertEquals(40.0, camera.getViewWidth());
         assertEquals(16.0, camera.getPixelsPerMeter());
 
-        assertRefused(camera, () -> camera.setFrameSize(0, 360), "Frame size not positive: 0, 360");
-        assertRefused(camera, () -> camera.setFrameSize(640, -1), "Frame size not positive: 640, -1");
-        assertRefused(camera, () -> camera.setViewWidth(0.0), "View width not positive and finite: 0.0");
+        assertRefused(camera, () -> camera.setFrameSize(0, 360), "Frame size must be positive: 0 x 360");
+        assertRefused(camera, () -> camera.setFrameSize(640, -1), "Frame size must be positive: 640 x -1");
+        assertRefused(camera, () -> camera.setViewWidth(0.0), "View width must be finite and positive: 0.0");
         assertRefused(camera,
                       () -> camera.setViewWidth(Double.POSITIVE_INFINITY),
-                      "View width not positive and finite: Infinity");
-        assertRefused(camera, () -> camera.setViewWidth(Double.NaN), "View width not positive and finite: NaN");
+                      "View width must be finite and positive: Infinity");
+        assertRefused(camera, () -> camera.setViewWidth(Double.NaN), "View width must be finite and positive: NaN");
         assertEquals(640, camera.getFrameWidth());
         assertEquals(360, camera.getFrameHeight());
         assertEquals(40.0, camera.getViewWidth());
@@ -437,10 +437,10 @@ final class CameraTest
         final IllegalArgumentException nan = assertThrows(IllegalArgumentException.class,
                                                           () -> new Camera(320, 240, Double.NaN));
 
-        assertEquals("Frame size not positive: 0, 240", width.getMessage());
-        assertEquals("Frame size not positive: 320, 0", height.getMessage());
-        assertEquals("View width not positive and finite: -20.0", view.getMessage());
-        assertEquals("View width not positive and finite: NaN", nan.getMessage());
+        assertEquals("Frame size must be positive: 0 x 240", width.getMessage());
+        assertEquals("Frame size must be positive: 320 x 0", height.getMessage());
+        assertEquals("View width must be finite and positive: -20.0", view.getMessage());
+        assertEquals("View width must be finite and positive: NaN", nan.getMessage());
     }
 
     /**
@@ -456,7 +456,7 @@ final class CameraTest
     void testRefusedAlpha(double alpha)
     {
         final Camera camera = create();
-        final String message = "Alpha outside [0, 1]: " + alpha;
+        final String message = "Alpha must be in [0, 1]: " + alpha;
 
         assertRefused(camera, () -> camera.getViewTransform(alpha), message);
         assertRefused(camera, () -> camera.getViewRectangle(alpha), message);

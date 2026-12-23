@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.inventory;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -79,10 +80,7 @@ public record ItemIcon(ResourceKey key, int x, int y, int width, int height)
      */
     public ItemIcon
     {
-        if (key == null)
-        {
-            throw new IllegalArgumentException("Icon key must not be null");
-        }
+        Checks.notNull(key, "Icon key");
         if (!isArea(x, y, width, height))
         {
             throw new IllegalArgumentException("Icon area not valid: " + x + SEPARATOR + y + SEPARATOR + width

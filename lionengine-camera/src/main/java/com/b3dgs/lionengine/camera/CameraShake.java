@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.camera;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The shake of a {@link Camera}: its amplitude, frequency, duration, elapsed steps, seed and the offset it gives to the
  * frames (REQ-CAM-006, ADR-0029, ADR-0034, ADR-0094). Package-private; the camera adds the offset to the frames.
@@ -113,18 +115,9 @@ final class CameraShake
      */
     static void check(double amplitudeMeters, double frequencyHz, double durationSeconds)
     {
-        if (!CameraMath.isPositive(amplitudeMeters))
-        {
-            throw new IllegalArgumentException("Shake amplitude not positive and finite: " + amplitudeMeters);
-        }
-        if (!CameraMath.isPositive(frequencyHz))
-        {
-            throw new IllegalArgumentException("Shake frequency not positive and finite: " + frequencyHz);
-        }
-        if (!CameraMath.isPositive(durationSeconds))
-        {
-            throw new IllegalArgumentException("Shake duration not positive and finite: " + durationSeconds);
-        }
+        Checks.positive(amplitudeMeters, "Shake amplitude");
+        Checks.positive(frequencyHz, "Shake frequency");
+        Checks.positive(durationSeconds, "Shake duration");
     }
 
     /**

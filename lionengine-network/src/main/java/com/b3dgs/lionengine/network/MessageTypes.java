@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.network;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Registered game message types of a configuration, in registration order, immutable (REQ-NET-011, ADR-0109).
  *
@@ -47,10 +49,7 @@ final class MessageTypes
      */
     static MessageTypes of(MessageType<?>... types)
     {
-        if (types == null)
-        {
-            throw new IllegalArgumentException("Missing message types");
-        }
+        Checks.notNull(types, "Message types");
         final MessageType<?>[] copy = types.clone();
         int reliable = 0;
         int unreliable = 0;

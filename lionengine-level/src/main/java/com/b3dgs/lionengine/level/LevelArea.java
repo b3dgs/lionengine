@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.level;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * An area of an object layer of a level: a rectangle by its bottom-left corner and its size, for the checkpoints and
  * the exits (REQ-EDIT-014, ADR-0428).
@@ -44,10 +46,10 @@ public record LevelArea(double x, double y, double width, double height)
      */
     public LevelArea
     {
-        LevelChecks.checkFinite(x, "X");
-        LevelChecks.checkFinite(y, "Y");
-        LevelChecks.checkFinite(width, "Width");
-        LevelChecks.checkFinite(height, "Height");
+        Checks.finite(x, "X");
+        Checks.finite(y, "Y");
+        Checks.finite(width, "Width");
+        Checks.finite(height, "Height");
         if (width <= 0.0 || height <= 0.0)
         {
             throw new IllegalArgumentException("Size of an area not positive: " + width + " x " + height);

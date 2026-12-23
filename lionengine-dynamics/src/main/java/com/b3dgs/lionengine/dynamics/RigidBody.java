@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitFactory;
 import com.b3dgs.lionengine.ecs.TraitType;
 import com.b3dgs.lionengine.physics.Circle;
@@ -91,6 +92,21 @@ import com.b3dgs.lionengine.traits.Collidable;
  */
 public final class RigidBody
 {
+    /**
+     * Checks that a dynamic body has a positive density.
+     *
+     * @param type The type.
+     * @param density The density.
+     * @throws IllegalArgumentException If the type is dynamic and the density {@code 0}.
+     */
+    private static void checkDensity(BodyType type, double density)
+    {
+        if (type == BodyType.DYNAMIC && density <= 0.0)
+        {
+            throw new IllegalArgumentException("Dynamic body of zero density");
+        }
+    }
+
     /** Default density, in kilograms per square meter. */
     public static final double DEFAULT_DENSITY = 1.0;
     /** Default friction. */
@@ -225,11 +241,8 @@ public final class RigidBody
      */
     public void setType(BodyType type)
     {
-        if (type == null)
-        {
-            throw new IllegalArgumentException("Body type is null");
-        }
-        Checks.dynamic(type, density);
+        Checks.notNull(type, "Body type");
+        checkDensity(type, density);
         bodyType = type;
         wake();
     }
@@ -243,15 +256,9 @@ public final class RigidBody
      */
     public void setShape(Circle shape)
     {
-        if (shape == null)
-        {
-            throw new IllegalArgumentException("Circle is null");
-        }
+        Checks.notNull(shape, "Circle");
         final double radius = shape.getRadius();
-        if (radius <= 0.0)
-        {
-            throw new IllegalArgumentException("Circle radius is not positive: " + radius);
-        }
+        Checks.positive(radius, "Circle radius");
         geometry.setCircle(radius);
         geometry.compute(density);
     }
@@ -335,8 +342,8 @@ public final class RigidBody
      */
     public void setDensity(double density)
     {
-        Checks.positive(density, "Density");
-        Checks.dynamic(bodyType, density);
+        Checks.notNegative(density, "Density");
+        checkDensity(bodyType, density);
         this.density = density;
         geometry.compute(density);
     }
@@ -477,8 +484,8 @@ public final class RigidBody
      */
     public void setDamping(double linear, double angular)
     {
-        Checks.positive(linear, "Linear damping");
-        angularDamping = Checks.positive(angular, "Angular damping");
+        Checks.notNegative(linear, "Linear damping");
+        angularDamping = Checks.notNegative(angular, "Angular damping");
         linearDamping = linear;
     }
 
@@ -542,7 +549,7 @@ public final class RigidBody
      */
     public void setFriction(double friction)
     {
-        this.friction = Checks.positive(friction, "Friction");
+        this.friction = Checks.notNegative(friction, "Friction");
     }
 
     /**
@@ -563,7 +570,7 @@ public final class RigidBody
      */
     public void setRestitution(double restitution)
     {
-        this.restitution = Checks.positive(restitution, "Restitution");
+        this.restitution = Checks.notNegative(restitution, "Restitution");
     }
 
     /**

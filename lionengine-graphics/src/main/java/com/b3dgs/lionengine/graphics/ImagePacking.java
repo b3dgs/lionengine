@@ -20,6 +20,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -65,7 +66,7 @@ final class ImagePacking
      */
     private static void check(List<ResourceKey> keys, int pageSize)
     {
-        ImageCache.checkNotNull(keys, "Keys");
+        Checks.notNull(keys, "Keys");
         if (pageSize < 1 || pageSize > ImageAtlas.MAX_PAGE_SIZE)
         {
             throw new IllegalArgumentException("Page size outside [1, " + ImageAtlas.MAX_PAGE_SIZE + "]: " + pageSize);
@@ -74,7 +75,7 @@ final class ImagePacking
         for (int i = 0; i < keys.size(); i++)
         {
             final ResourceKey key = keys.get(i);
-            ImageCache.checkNotNull(key, "Key");
+            Checks.notNull(key, "Key");
             if (!seen.add(key))
             {
                 throw new IllegalArgumentException("Key listed twice: " + key);

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.inventory.ui;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -59,8 +60,8 @@ public record GridArea(String id, int x, int y, int cellWidth, int cellHeight, R
     public GridArea
     {
         PanelLayout.checkText(id, PanelLayout.NAME_ID);
-        PanelLayout.checkSize(cellWidth, "Cell width");
-        PanelLayout.checkSize(cellHeight, "Cell height");
+        Checks.positive(cellWidth, "Cell width");
+        Checks.positive(cellHeight, "Cell height");
     }
 
     /**

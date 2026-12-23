@@ -21,6 +21,7 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ThreadConfinement;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -146,8 +147,8 @@ public final class AudioDecoders
     public void set(String extension, AudioStreamDecoder decoder)
     {
         thread.checkConfiguration();
-        AudioChecks.checkNotNull(extension, "Extension");
-        AudioChecks.checkNotNull(decoder, "Decoder");
+        Checks.notNull(extension, "Extension");
+        Checks.notNull(decoder, "Decoder");
         if (extension.isEmpty() || extension.indexOf(DOT) >= 0)
         {
             throw new IllegalArgumentException("Extension empty or with a dot: " + extension);

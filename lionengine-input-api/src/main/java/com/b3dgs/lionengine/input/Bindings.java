@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
@@ -127,6 +128,8 @@ public final class Bindings
 
     /** No action. */
     private static final int[] NONE = new int[0];
+    /** Name of the argument in the message of a check. */
+    private static final String ROOT_NAME = "Root";
 
     /**
      * Returns the schema of the root of a bindings definition file, the one its reader reads through.
@@ -156,10 +159,8 @@ public final class Bindings
      */
     public static Bindings read(JsonValue root, List<Action> actions)
     {
-        if (root == null || actions == null)
-        {
-            throw new IllegalArgumentException("Root and actions must not be null");
-        }
+        Checks.notNull(root, ROOT_NAME);
+        Checks.notNull(actions, "Actions");
         final JsonObject object = root.asObject();
         return read(new Configuration(object), actions, object);
     }
@@ -183,10 +184,8 @@ public final class Bindings
      */
     public static Bindings read(JsonValue root, Bindings defaults)
     {
-        if (root == null || defaults == null)
-        {
-            throw new IllegalArgumentException("Root and defaults must not be null");
-        }
+        Checks.notNull(root, ROOT_NAME);
+        Checks.notNull(defaults, "Defaults");
         final JsonObject object = root.asObject();
         return read(new Configuration(object), defaults.getActions(), object, defaults);
     }
@@ -502,10 +501,7 @@ public final class Bindings
      */
     public void write(JsonWriter writer)
     {
-        if (writer == null)
-        {
-            throw new IllegalArgumentException("Writer must not be null");
-        }
+        Checks.notNull(writer, "Writer");
         writer.beginObject().name(Configuration.FORMAT).value(FORMAT).name(Configuration.VERSION).value(VERSION);
         writer.name(ACTIONS).beginObject();
         for (int i = 0; i < declared.size(); i++)

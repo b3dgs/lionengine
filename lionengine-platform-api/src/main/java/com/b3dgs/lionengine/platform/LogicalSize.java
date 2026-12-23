@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.platform;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Size of the logical frame: the frame the game draws in, in logical pixels, scaled to the output surface with the
  * scaling policy of the display request (ADR-0451, REQ-DISPLAY-012).
@@ -40,9 +42,6 @@ public record LogicalSize(int width, int height)
      */
     public LogicalSize
     {
-        if (width <= 0 || height <= 0)
-        {
-            throw new IllegalArgumentException("Invalid logical size: " + width + 'x' + height);
-        }
+        Checks.positive(width, height, "Logical size");
     }
 }

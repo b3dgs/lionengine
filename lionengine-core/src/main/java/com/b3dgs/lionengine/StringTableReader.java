@@ -42,7 +42,7 @@ final class StringTableReader
      */
     static StringTable read(JsonValue root, PluralRule given)
     {
-        StringTable.checkNotNull(root, "Root");
+        Checks.notNull(root, "Root");
         final Configuration file = new Configuration(root.asObject());
         file.checkFormat(StringTable.FORMAT, StringTable.VERSION);
         final StringTableBuilder builder = createBuilder(file, given);

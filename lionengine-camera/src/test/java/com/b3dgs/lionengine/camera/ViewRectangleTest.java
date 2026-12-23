@@ -68,8 +68,8 @@ final class ViewRectangleTest
         final IllegalArgumentException bottom = assertThrows(IllegalArgumentException.class,
                                                              () -> new ViewRectangle(0.0, edge, 1.0, 1.0));
 
-        assertEquals("View edge not finite: " + edge + ", 0.0", left.getMessage());
-        assertEquals("View edge not finite: 0.0, " + edge, bottom.getMessage());
+        assertEquals("View edge must be finite: " + edge + ", 0.0", left.getMessage());
+        assertEquals("View edge must be finite: 0.0, " + edge, bottom.getMessage());
     }
 
     /**

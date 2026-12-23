@@ -20,6 +20,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The action states of one update step as plain values, to record and replay them (REQ-MP-001, ADR-0024, ADR-0035,
  * ADR-0038, ADR-0099).
@@ -67,16 +69,10 @@ public final class ActionFrame
      */
     public ActionFrame(List<Action> actions)
     {
-        if (actions == null)
-        {
-            throw new IllegalArgumentException("Actions must not be null");
-        }
+        Checks.notNull(actions, "Actions");
         for (final Action action : actions)
         {
-            if (action == null)
-            {
-                throw new IllegalArgumentException("Action must not be null");
-            }
+            Checks.notNull(action, "Action");
         }
         layout = List.copyOf(actions);
         int limit = 0;

@@ -539,22 +539,22 @@ final class CameraShakeTest
         camera.shake(AMPLITUDE, FREQUENCY, DURATION);
         run(camera, 2, STEP);
 
-        assertRefused(camera, () -> camera.shake(0.0, 1.0, 1.0), "Shake amplitude not positive and finite: 0.0");
-        assertRefused(camera, () -> camera.shake(-1.0, 1.0, 1.0), "Shake amplitude not positive and finite: -1.0");
+        assertRefused(camera, () -> camera.shake(0.0, 1.0, 1.0), "Shake amplitude must be finite and positive: 0.0");
+        assertRefused(camera, () -> camera.shake(-1.0, 1.0, 1.0), "Shake amplitude must be finite and positive: -1.0");
         assertRefused(camera,
                       () -> camera.shake(Double.NaN, 1.0, 1.0),
-                      "Shake amplitude not positive and finite: NaN");
+                      "Shake amplitude must be finite and positive: NaN");
         assertRefused(camera,
                       () -> camera.shake(Double.POSITIVE_INFINITY, 1.0, 1.0),
-                      "Shake amplitude not positive and finite: Infinity");
-        assertRefused(camera, () -> camera.shake(1.0, 0.0, 1.0), "Shake frequency not positive and finite: 0.0");
+                      "Shake amplitude must be finite and positive: Infinity");
+        assertRefused(camera, () -> camera.shake(1.0, 0.0, 1.0), "Shake frequency must be finite and positive: 0.0");
         assertRefused(camera,
                       () -> camera.shake(1.0, Double.NaN, 1.0),
-                      "Shake frequency not positive and finite: NaN");
-        assertRefused(camera, () -> camera.shake(1.0, 1.0, 0.0), "Shake duration not positive and finite: 0.0");
+                      "Shake frequency must be finite and positive: NaN");
+        assertRefused(camera, () -> camera.shake(1.0, 1.0, 0.0), "Shake duration must be finite and positive: 0.0");
         assertRefused(camera,
                       () -> camera.shake(1.0, 1.0, Double.POSITIVE_INFINITY),
-                      "Shake duration not positive and finite: Infinity");
-        assertRefused(camera, () -> camera.getViewTransform(1.5, false), "Alpha outside [0, 1]: 1.5");
+                      "Shake duration must be finite and positive: Infinity");
+        assertRefused(camera, () -> camera.getViewTransform(1.5, false), "Alpha must be in [0, 1]: 1.5");
     }
 }

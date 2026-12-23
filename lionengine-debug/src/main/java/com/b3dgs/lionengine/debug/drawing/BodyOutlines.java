@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.debug.drawing;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.Query;
@@ -91,10 +92,10 @@ public final class BodyOutlines implements WorldDrawing
                         TraitStorage<RigidBody> bodies,
                         Shapes shapes)
     {
-        DrawingChecks.checkNotNull(world, "World");
-        DrawingChecks.checkNotNull(transformables, "Transformables");
-        DrawingChecks.checkNotNull(bodies, "Bodies");
-        DrawingChecks.checkNotNull(shapes, "Shapes");
+        Checks.notNull(world, "World");
+        Checks.notNull(transformables, "Transformables");
+        Checks.notNull(bodies, "Bodies");
+        Checks.notNull(shapes, "Shapes");
         query = world.createQuery(transformables, bodies);
         this.transformables = transformables.createReader(query);
         this.bodies = bodies.createReader(query);

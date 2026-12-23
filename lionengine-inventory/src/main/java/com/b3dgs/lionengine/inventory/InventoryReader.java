@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.inventory;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonValue;
@@ -93,21 +94,6 @@ public final class InventoryReader
         return InventorySchema.SCHEMA;
     }
 
-    /**
-     * Checks that an argument is not {@code null}.
-     *
-     * @param value The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + " must not be null");
-        }
-    }
-
     /** The reader of the items. */
     private final SavedItemReader items;
 
@@ -121,7 +107,7 @@ public final class InventoryReader
     {
         super();
 
-        checkNotNull(catalog, "Catalog");
+        Checks.notNull(catalog, "Catalog");
         items = new SavedItemReader(catalog);
     }
 
@@ -138,8 +124,8 @@ public final class InventoryReader
      */
     public void read(JsonValue root, Inventory inventory)
     {
-        checkNotNull(root, ROOT);
-        checkNotNull(inventory, "Inventory");
+        Checks.notNull(root, ROOT);
+        Checks.notNull(inventory, "Inventory");
         if (!inventory.getItems().isEmpty())
         {
             throw new IllegalArgumentException("Inventory is not empty");
@@ -169,8 +155,8 @@ public final class InventoryReader
      */
     public void read(JsonValue root, Equipment equipment)
     {
-        checkNotNull(root, ROOT);
-        checkNotNull(equipment, "Equipment");
+        Checks.notNull(root, ROOT);
+        Checks.notNull(equipment, "Equipment");
         final Equipment loaded = equipment.createEmpty();
         final Configuration file = new Configuration(root.asObject());
         final List<SavedItem> saved = items.read(file);

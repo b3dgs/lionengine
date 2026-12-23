@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
@@ -84,8 +85,6 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  */
 public final class Sprite
 {
-    /** Error message of a value that is not finite. */
-    private static final String ERROR_NOT_FINITE = " not finite: ";
     /** Error message of a value that is not finite: separator. */
     private static final String ERROR_SEPARATOR = ", ";
     /** Name of the position, for the messages. */
@@ -98,22 +97,6 @@ public final class Sprite
     private static final String NAME_IMAGE = "Image";
     /** Separator of the width and the height of a size, for the messages. */
     private static final String SIZE_SEPARATOR = "x";
-
-    /**
-     * Checks that two values are finite.
-     *
-     * @param name The name of the values, for the message.
-     * @param first The first value.
-     * @param second The second value.
-     * @throws IllegalArgumentException If a value is not finite.
-     */
-    private static void checkFinite(String name, double first, double second)
-    {
-        if (!Double.isFinite(first) || !Double.isFinite(second))
-        {
-            throw new IllegalArgumentException(name + ERROR_NOT_FINITE + first + ERROR_SEPARATOR + second);
-        }
-    }
 
     /**
      * Checks that a normal map has the same place in its texture as the image it lights, so that the source rectangle
@@ -194,7 +177,7 @@ public final class Sprite
      */
     private static Image imageOf(SpriteSheet sheet)
     {
-        ImageCache.checkNotNull(sheet, NAME_SHEET);
+        Checks.notNull(sheet, NAME_SHEET);
         return sheet.getImage();
     }
 
@@ -244,7 +227,7 @@ public final class Sprite
     {
         super();
 
-        ImageCache.checkNotNull(image, NAME_IMAGE);
+        Checks.notNull(image, NAME_IMAGE);
         this.image = image;
         sheet = null;
         width = image.getWidth();
@@ -281,8 +264,8 @@ public final class Sprite
     {
         super();
 
-        ImageCache.checkNotNull(sheet, NAME_SHEET);
-        ImageCache.checkNotNull(image, NAME_IMAGE);
+        Checks.notNull(sheet, NAME_SHEET);
+        Checks.notNull(image, NAME_IMAGE);
         final Image own = sheet.getImage();
         if (own.isReleased())
         {
@@ -407,7 +390,7 @@ public final class Sprite
      */
     public void setPosition(double x, double y)
     {
-        checkFinite(NAME_POSITION, x, y);
+        Checks.finite(x, y, NAME_POSITION);
         this.x = x;
         this.y = y;
     }
@@ -441,7 +424,7 @@ public final class Sprite
      */
     public void setScale(double x, double y)
     {
-        checkFinite("Scale", x, y);
+        Checks.finite(x, y, "Scale");
         scaleX = x;
         scaleY = y;
     }
@@ -465,10 +448,7 @@ public final class Sprite
      */
     public void setRotation(double degrees)
     {
-        if (!Double.isFinite(degrees))
-        {
-            throw new IllegalArgumentException("Rotation" + ERROR_NOT_FINITE + degrees);
-        }
+        Checks.finite(degrees, "Rotation");
         rotation = degrees;
     }
 
@@ -501,7 +481,7 @@ public final class Sprite
      */
     public void setPivot(double x, double y)
     {
-        checkFinite("Pivot", x, y);
+        Checks.finite(x, y, "Pivot");
         pivotX = x;
         pivotY = y;
     }
@@ -544,10 +524,7 @@ public final class Sprite
      */
     public void setAlpha(double value)
     {
-        if (Double.isNaN(value) || value < 0.0 || value > 1.0)
-        {
-            throw new IllegalArgumentException("Alpha outside [0, 1]: " + value);
-        }
+        Checks.unit(value, "Alpha");
         alpha = value;
     }
 
@@ -703,8 +680,8 @@ public final class Sprite
      */
     public void render(CommandBuffer commands, double x, double y)
     {
-        ImageCache.checkNotNull(commands, "Commands");
-        checkFinite(NAME_POSITION, x, y);
+        Checks.notNull(commands, "Commands");
+        Checks.finite(x, y, NAME_POSITION);
         if (image.isReleased())
         {
             throw new IllegalStateException("Image released: " + image.getKey());

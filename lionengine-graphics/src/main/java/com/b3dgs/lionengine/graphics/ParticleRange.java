@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.RandomSource;
 
 /**
@@ -70,10 +71,7 @@ public record ParticleRange(double min, double max)
      */
     public double draw(RandomSource random)
     {
-        if (random == null)
-        {
-            throw new IllegalArgumentException("Random source is null");
-        }
+        Checks.notNull(random, "Random source");
         return min + (max - min) * random.nextDouble();
     }
 }

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.network;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Information of a server, received by a {@link Discovery}: what a game shows in a list of servers before joining one
  * (REQ-NET-013, ADR-0039 section 11, ADR-0110).
@@ -189,10 +191,7 @@ public final class ServerInfo
      */
     public boolean isCompatible(ClientConfig config)
     {
-        if (config == null)
-        {
-            throw new IllegalArgumentException("Missing configuration");
-        }
+        Checks.notNull(config, "Configuration");
         return protocolVersion == PacketCodec.PROTOCOL_VERSION
                && gameVersion == config.getGameVersion()
                && contentHash == config.getContentHash()

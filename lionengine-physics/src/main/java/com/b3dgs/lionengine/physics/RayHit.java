@@ -17,6 +17,8 @@
 
 package com.b3dgs.lionengine.physics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The first contact of a ray or a sweep with a shape (REQ-PHYS-002, ADR-0210).
  *
@@ -78,18 +80,9 @@ public final class RayHit
      */
     public void set(double fraction, double x, double y, double normalX, double normalY)
     {
-        if (!(fraction >= 0.0 && fraction <= 1.0))
-        {
-            throw new IllegalArgumentException("Fraction outside [0, 1]: " + fraction);
-        }
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Point is not finite: " + x + SEPARATOR + y);
-        }
-        if (!Double.isFinite(normalX) || !Double.isFinite(normalY))
-        {
-            throw new IllegalArgumentException("Normal is not finite: " + normalX + SEPARATOR + normalY);
-        }
+        Checks.unit(fraction, "Fraction");
+        Checks.finite(x, y, "Point");
+        Checks.finite(normalX, normalY, "Normal");
         this.fraction = fraction;
         this.x = x;
         this.y = y;
@@ -105,10 +98,7 @@ public final class RayHit
      */
     public void set(RayHit other)
     {
-        if (other == null)
-        {
-            throw new IllegalArgumentException("Hit is null");
-        }
+        Checks.notNull(other, "Hit");
         fraction = other.fraction;
         x = other.x;
         y = other.y;

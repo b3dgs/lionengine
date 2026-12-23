@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
@@ -78,23 +79,8 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  */
 public final class TextBox
 {
-    /** Separator of two values in a message. */
-    private static final String SEPARATOR = ", ";
-
-    /**
-     * Checks that a value is positive.
-     *
-     * @param value The value.
-     * @param name The name of the value, for the error.
-     * @throws IllegalArgumentException If below {@code 1}.
-     */
-    private static void checkPositive(int value, String name)
-    {
-        if (value < 1)
-        {
-            throw new IllegalArgumentException(name + " not positive: " + value);
-        }
-    }
+    /** Name of the argument in the message of a check. */
+    private static final String SIZE_NAME = "Size";
 
     /**
      * Checks a text and the index the layout starts at.
@@ -105,7 +91,7 @@ public final class TextBox
      */
     private static void checkText(CharSequence text, int start)
     {
-        ImageCache.checkNotNull(text, "Text");
+        Checks.notNull(text, "Text");
         if (start < 0 || start > text.length())
         {
             throw new IllegalArgumentException("Start outside 0 to " + text.length() + ": " + start);
@@ -148,9 +134,9 @@ public final class TextBox
      */
     public TextBox(BitmapFont font, int width, int height, int lineCapacity)
     {
-        ImageCache.checkNotNull(font, "Font");
-        checkSize(width, height);
-        checkPositive(lineCapacity, "Line capacity");
+        Checks.notNull(font, "Font");
+        Checks.positive(width, height, SIZE_NAME);
+        Checks.positive(lineCapacity, "Line capacity");
         this.font = font;
         this.width = width;
         this.height = height;
@@ -166,7 +152,7 @@ public final class TextBox
      */
     public void setSize(int width, int height)
     {
-        checkSize(width, height);
+        Checks.positive(width, height, SIZE_NAME);
         this.width = width;
         this.height = height;
     }
@@ -179,7 +165,7 @@ public final class TextBox
      */
     public void setAlign(TextAlign align)
     {
-        ImageCache.checkNotNull(align, "Align");
+        Checks.notNull(align, "Align");
         this.align = align;
     }
 
@@ -191,7 +177,7 @@ public final class TextBox
      */
     public void setVerticalAlign(VerticalAlign verticalAlign)
     {
-        ImageCache.checkNotNull(verticalAlign, "Vertical align");
+        Checks.notNull(verticalAlign, "Vertical align");
         this.verticalAlign = verticalAlign;
     }
 
@@ -203,10 +189,7 @@ public final class TextBox
      */
     public void setSpacing(int spacing)
     {
-        if (spacing < 0)
-        {
-            throw new IllegalArgumentException("Spacing below 0: " + spacing);
-        }
+        Checks.notNegative(spacing, "Spacing");
         this.spacing = spacing;
     }
 
@@ -268,12 +251,9 @@ public final class TextBox
      */
     public void draw(CommandBuffer commands, CharSequence text, int start, double x, double y)
     {
-        ImageCache.checkNotNull(commands, "Commands");
+        Checks.notNull(commands, "Commands");
         checkText(text, start);
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Position not finite: " + x + SEPARATOR + y);
-        }
+        Checks.finite(x, y, "Position");
         if (font.getSheet().getImage().isReleased())
         {
             throw new IllegalStateException("Image of the font released");
@@ -385,21 +365,6 @@ public final class TextBox
             case CENTER -> Math.floorDiv(width - lineWidth, 2);
             case RIGHT -> width - lineWidth;
         };
-    }
-
-    /**
-     * Checks a size of the box.
-     *
-     * @param width The width.
-     * @param height The height.
-     * @throws IllegalArgumentException If a size is not positive.
-     */
-    private static void checkSize(int width, int height)
-    {
-        if (width < 1 || height < 1)
-        {
-            throw new IllegalArgumentException("Size not positive: " + width + SEPARATOR + height);
-        }
     }
 
     /**

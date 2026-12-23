@@ -20,6 +20,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The tile maps of a loaded level, one per layer, with their names: what a level read by any loader of the engine
  * holds, whatever its file format ({@link TiledLayers#layers()}, {@link LdtkLevel#layers()}, {@code
@@ -62,8 +64,8 @@ public final class MapLayers
     {
         super();
 
-        TiledMapLoader.checkNotNull(names, "Names");
-        TiledMapLoader.checkNotNull(maps, "Maps");
+        Checks.notNull(names, "Names");
+        Checks.notNull(maps, "Maps");
         final int count = maps.size();
         if (names.size() != count)
         {
@@ -72,8 +74,8 @@ public final class MapLayers
         }
         for (int i = 0; i < count; i++)
         {
-            TiledMapLoader.checkNotNull(names.get(i), "Name of the layer " + i);
-            TiledMapLoader.checkNotNull(maps.get(i), "Map of the layer " + i);
+            Checks.notNull(names.get(i), "Name of the layer " + i);
+            Checks.notNull(maps.get(i), "Map of the layer " + i);
         }
         this.names = Collections.unmodifiableList(new ArrayList<>(names));
         this.maps = Collections.unmodifiableList(new ArrayList<>(maps));

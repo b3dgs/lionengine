@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.tilemap;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.IndexMap;
 import com.b3dgs.lionengine.graphics.LinePalette;
@@ -265,8 +266,8 @@ public final class TileMap implements TileShapes
     {
         super();
 
-        checkNotNull(group, "Sheet group");
-        checkNotNull(tileset, "Tileset");
+        Checks.notNull(group, "Sheet group");
+        Checks.notNull(tileset, "Tileset");
         TileCells.checkMapSize(width, height);
         if (!group.has(tileset))
         {
@@ -291,21 +292,6 @@ public final class TileMap implements TileShapes
         this.tileset = new Tileset(tileset, sheet, handle);
         queries = new TileQueries(cells, width, height, this.tileset);
         autoTiling = new TileAutoTiling(cells, width, height);
-    }
-
-    /**
-     * Checks that an argument is not {@code null}.
-     *
-     * @param value The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    private static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + " is null");
-        }
     }
 
     /**
@@ -665,10 +651,7 @@ public final class TileMap implements TileShapes
     public void setRenderMargin(int tiles)
     {
         checkOpen();
-        if (tiles < 0)
-        {
-            throw new IllegalArgumentException("Render margin negative: " + tiles);
-        }
+        Checks.notNegative(tiles, "Render margin");
         renderMargin = tiles;
     }
 
@@ -844,9 +827,9 @@ public final class TileMap implements TileShapes
     public void render(CommandBuffer commands, int x, int y, int width, int height)
     {
         checkOpen();
-        checkNotNull(commands, "Commands");
-        TileCells.checkPositive(width, "Render width");
-        TileCells.checkPositive(height, "Render height");
+        Checks.notNull(commands, "Commands");
+        Checks.positive(width, "Render width");
+        Checks.positive(height, "Render height");
         final int firstColumn = (int) TileCells.firstTile(x, tileWidth, renderMargin);
         final long lastColumn = TileCells.lastTile(x, width, tileWidth, renderMargin, this.width);
         final int firstRow = (int) TileCells.firstTile(y, tileHeight, renderMargin);

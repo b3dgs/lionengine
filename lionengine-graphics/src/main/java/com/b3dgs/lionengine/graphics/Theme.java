@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -49,8 +50,6 @@ public final class Theme implements ThemeView
 
     /** Error: a use after the close. */
     private static final String ERROR_CLOSED = "Theme is closed";
-    /** Separator of the parts of a message. */
-    private static final String SEPARATOR = ", ";
 
     /**
      * Checks the arguments of a rendering.
@@ -64,29 +63,9 @@ public final class Theme implements ThemeView
      */
     static void checkFrame(CommandBuffer commands, double scrollX, double scrollY, int width, int height)
     {
-        ImageCache.checkNotNull(commands, "Commands");
-        if (!Double.isFinite(scrollX) || !Double.isFinite(scrollY))
-        {
-            throw new IllegalArgumentException("Scroll not finite: " + scrollX + SEPARATOR + scrollY);
-        }
-        if (width < 1 || height < 1)
-        {
-            throw new IllegalArgumentException("Frame size not positive: " + width + SEPARATOR + height);
-        }
-    }
-
-    /**
-     * Checks an elapsed time.
-     *
-     * @param seconds The time.
-     * @throws IllegalArgumentException If the time is negative or not finite.
-     */
-    static void checkSeconds(double seconds)
-    {
-        if (!Double.isFinite(seconds) || seconds < 0.0)
-        {
-            throw new IllegalArgumentException("Elapsed time not positive and finite: " + seconds);
-        }
+        Checks.notNull(commands, "Commands");
+        Checks.finite(scrollX, scrollY, "Scroll");
+        Checks.positive(width, height, "Frame size");
     }
 
     /**
@@ -151,10 +130,10 @@ public final class Theme implements ThemeView
      */
     public Theme(ThemeDefinition definition, ImageCache cache, TextureStore textures, int lines)
     {
-        ImageCache.checkNotNull(definition, "Definition");
-        ImageCache.checkNotNull(cache, "Cache");
-        ImageCache.checkNotNull(textures, "Textures");
-        LineProgram.checkPositive(lines, "Lines");
+        Checks.notNull(definition, "Definition");
+        Checks.notNull(cache, "Cache");
+        Checks.notNull(textures, "Textures");
+        Checks.positive(lines, "Lines");
         this.definition = definition;
         this.textures = textures;
         this.lines = lines;
@@ -259,7 +238,7 @@ public final class Theme implements ThemeView
     public void update(double seconds)
     {
         checkOpen();
-        checkSeconds(seconds);
+        Checks.notNegative(seconds, "Elapsed time");
         if (background != null)
         {
             background.update(seconds);
@@ -304,7 +283,7 @@ public final class Theme implements ThemeView
     public void apply(LineProgram program, int cameraY)
     {
         checkOpen();
-        ImageCache.checkNotNull(program, "Program");
+        Checks.notNull(program, "Program");
         final ThemeGradation gradation = definition.getGradation();
         if (gradation != null)
         {

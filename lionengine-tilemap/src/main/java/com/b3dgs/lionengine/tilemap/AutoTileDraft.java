@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.tilemap;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * What an {@link AutoTileRules.Builder} holds before it builds a list: the rules, the ranges of tiles of the terrains,
  * their joins and the variants, each checked against what was added before it (REQ-MAP-006, REQ-MAP-018, ADR-0089,
@@ -89,10 +91,7 @@ final class AutoTileDraft
     {
         AutoTileRules.checkMask(neighbors, AutoTileRules.NEIGHBORS_NAME);
         AutoTileRules.checkMask(care, "Care");
-        if (tile < 0)
-        {
-            throw new IllegalArgumentException("Tile negative: " + tile);
-        }
+        Checks.notNegative(tile, "Tile");
     }
 
     /**

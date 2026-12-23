@@ -20,6 +20,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Named slots holding one item each, whatever its size in cells (REQ-INV-008, ADR-0170 decision 11, ADR-0176).
  *
@@ -51,20 +53,6 @@ import java.util.List;
  */
 public final class Equipment
 {
-    /**
-     * Checks that an item is given.
-     *
-     * @param item The item.
-     * @throws IllegalArgumentException If the item is {@code null}.
-     */
-    private static void checkItem(Item item)
-    {
-        if (item == null)
-        {
-            throw new IllegalArgumentException("Item must not be null");
-        }
-    }
-
     /** Names of the slots, in declaration order. */
     private final List<String> names = new ArrayList<>();
     /** Unmodifiable view of the names. */
@@ -303,10 +291,7 @@ public final class Equipment
      */
     private int indexOf(String slot)
     {
-        if (slot == null)
-        {
-            throw new IllegalArgumentException("Slot must not be null");
-        }
+        Checks.notNull(slot, "Slot");
         final int index = names.indexOf(slot);
         if (index < 0)
         {
@@ -325,7 +310,7 @@ public final class Equipment
      */
     private boolean isEquippable(int index, Item item)
     {
-        checkItem(item);
+        Checks.notNull(item, "Item");
         return item.isNowhere()
                && item.getCount() > 0
                && accepts.get(index).contains(item.getDefinition().getCategory());

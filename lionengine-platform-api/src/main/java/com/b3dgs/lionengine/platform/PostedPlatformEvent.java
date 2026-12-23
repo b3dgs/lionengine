@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.platform;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Immutable platform event that hands itself to a {@link PlatformEventHandler} when the inbox delivers it: the event
  * every platform posts from its own threads (ADR-0018, ADR-0040, ADR-0154, REQ-PLATFORM-002).
@@ -49,14 +51,8 @@ public final class PostedPlatformEvent implements PlatformEvent
      */
     public PostedPlatformEvent(PlatformEventHandler handler, Kind kind, int surfaceWidth, int surfaceHeight)
     {
-        if (handler == null)
-        {
-            throw new IllegalArgumentException("Handler must not be null");
-        }
-        if (kind == null)
-        {
-            throw new IllegalArgumentException("Kind must not be null");
-        }
+        Checks.notNull(handler, "Handler");
+        Checks.notNull(kind, "Kind");
         if (surfaceWidth < 0 || surfaceHeight < 0)
         {
             throw new IllegalArgumentException("Surface size must not be negative: " + surfaceWidth

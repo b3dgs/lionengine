@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A revolute joint: two bodies share an anchor point and turn about it, with optional lower and upper angles and a
  * motor (REQ-DYN-004, ADR-0016, ADR-0221, ADR-0239).
@@ -208,7 +210,7 @@ public final class RevoluteJoint extends Joint
     public void setMotor(double speed, double maxTorque)
     {
         final double checkedSpeed = Checks.finite(speed, "Motor speed");
-        this.maxTorque = Checks.positive(maxTorque, "Motor torque");
+        this.maxTorque = Checks.notNegative(maxTorque, "Motor torque");
         motorSpeed = checkedSpeed;
         motor = true;
         changed();

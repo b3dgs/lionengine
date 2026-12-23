@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.tilemap;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
@@ -123,8 +124,8 @@ public final class AutoTileRulesLoader
     {
         super();
 
-        TiledMapLoader.checkNotNull(resources, "Resources");
-        TiledMapLoader.checkNotNull(reader, "Reader");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(reader, "Reader");
         this.resources = resources;
         this.reader = reader;
     }
@@ -142,11 +143,8 @@ public final class AutoTileRulesLoader
      */
     public AutoTileRules load(ResourceKey key, int tileCount)
     {
-        TiledMapLoader.checkNotNull(key, "Key");
-        if (tileCount < 1)
-        {
-            throw new IllegalArgumentException("Tile count not positive: " + tileCount);
-        }
+        Checks.notNull(key, "Key");
+        Checks.positive(tileCount, "Tile count");
         return read(new Configuration(resources.readJson(key, reader).asObject()), tileCount);
     }
 

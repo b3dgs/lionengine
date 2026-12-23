@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.audio;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Settings shared by the decoders that emulate a sound chip, whose music has no sample rate of its own (ADR-0358,
  * ADR-0368, ADR-0369, ADR-0473, REQ-AUDIO-006). Immutable and thread-safe.
@@ -59,9 +61,6 @@ public record DecoderSettings(int sampleRate, int maxFrames)
             throw new IllegalArgumentException("Sample rate out of [" + MIN_SAMPLE_RATE + ", " + MAX_SAMPLE_RATE + "]: "
                                                + sampleRate);
         }
-        if (maxFrames <= 0)
-        {
-            throw new IllegalArgumentException("Frame limit not positive: " + maxFrames);
-        }
+        Checks.positive(maxFrames, "Frame limit");
     }
 }

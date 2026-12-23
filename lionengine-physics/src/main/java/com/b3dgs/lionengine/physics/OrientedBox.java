@@ -17,6 +17,8 @@
 
 package com.b3dgs.lionengine.physics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A box turned by an angle in world coordinates: a center, a half width, a half height and an angle (REQ-PHYS-003,
  * ADR-0013, ADR-0014, ADR-0016, ADR-0221, ADR-0224, ADR-0227).
@@ -105,10 +107,7 @@ public final class OrientedBox extends ConvexShape
      */
     public void set(OrientedBox other)
     {
-        if (other == null)
-        {
-            throw new IllegalArgumentException("Oriented box is null");
-        }
+        Checks.notNull(other, "Oriented box");
         halfWidth = other.halfWidth;
         halfHeight = other.halfHeight;
         copy(other);

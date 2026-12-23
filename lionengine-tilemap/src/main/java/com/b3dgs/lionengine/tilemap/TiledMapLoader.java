@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.tilemap;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
@@ -192,26 +193,11 @@ public final class TiledMapLoader
     {
         super();
 
-        checkNotNull(resources, "Resources");
-        checkNotNull(reader, "Reader");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(reader, "Reader");
         this.resources = resources;
         this.reader = reader;
         rulesLoader = new AutoTileRulesLoader(resources, reader);
-    }
-
-    /**
-     * Checks that an argument is not {@code null}.
-     *
-     * @param value The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + " is null");
-        }
     }
 
     /**
@@ -296,8 +282,8 @@ public final class TiledMapLoader
      */
     private static void checkArguments(SheetGroup group, ResourceKey key)
     {
-        checkNotNull(group, "Group");
-        checkNotNull(key, "Key");
+        Checks.notNull(group, "Group");
+        Checks.notNull(key, "Key");
         checkUsable(group);
     }
 

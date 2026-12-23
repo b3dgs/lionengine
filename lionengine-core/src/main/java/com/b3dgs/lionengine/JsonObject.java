@@ -101,10 +101,8 @@ public final class JsonObject extends JsonValue
      */
     public static JsonObject merge(JsonObject base, JsonObject over)
     {
-        if (base == null || over == null)
-        {
-            throw new IllegalArgumentException("Objects to merge must not be null");
-        }
+        Checks.notNull(base, "Base object");
+        Checks.notNull(over, "Merged object");
         final JsonObject merged = new JsonObject(base);
         final int count = base.size();
         for (int i = 0; i < count; i++)
@@ -171,10 +169,8 @@ public final class JsonObject extends JsonValue
      */
     public JsonObject with(String key, JsonValue value)
     {
-        if (key == null || value == null)
-        {
-            throw new IllegalArgumentException("Member name and value must not be null");
-        }
+        Checks.notNull(key, "Member name");
+        Checks.notNull(value, "Member value");
         final JsonObject result = new JsonObject(this);
         final int count = size();
         for (int i = 0; i < count; i++)

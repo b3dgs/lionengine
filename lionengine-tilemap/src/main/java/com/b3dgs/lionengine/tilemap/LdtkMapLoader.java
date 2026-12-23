@@ -21,6 +21,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
@@ -140,8 +141,8 @@ public final class LdtkMapLoader
     {
         super();
 
-        TiledMapLoader.checkNotNull(resources, "Resources");
-        TiledMapLoader.checkNotNull(reader, "Reader");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(reader, "Reader");
         this.resources = resources;
         this.reader = reader;
     }
@@ -166,9 +167,9 @@ public final class LdtkMapLoader
      */
     public LdtkLevel load(SheetGroup group, ResourceKey key, String level)
     {
-        TiledMapLoader.checkNotNull(group, "Group");
-        TiledMapLoader.checkNotNull(key, "Key");
-        TiledMapLoader.checkNotNull(level, "Level");
+        Checks.notNull(group, "Group");
+        Checks.notNull(key, "Key");
+        Checks.notNull(level, "Level");
         TiledMapLoader.checkUsable(group);
         final LdtkProject project = new LdtkProject(key, read(key));
         final Configuration found = readLevel(project, project.findLevel(level));

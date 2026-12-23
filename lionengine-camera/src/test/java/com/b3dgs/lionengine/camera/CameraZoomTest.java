@@ -486,10 +486,10 @@ final class CameraZoomTest
         camera.zoomTo(2.0, 1.0);
         run(camera, 3, STEP);
 
-        assertRefused(camera, () -> camera.zoomTo(target, 1.0), "Zoom not positive and finite: " + target);
+        assertRefused(camera, () -> camera.zoomTo(target, 1.0), "Zoom must be finite and positive: " + target);
         assertRefused(camera,
                       () -> camera.zoomTo(target, 1.0, Easing.LINEAR, 0.0, 0.0),
-                      "Zoom not positive and finite: " + target);
+                      "Zoom must be finite and positive: " + target);
     }
 
     /**
@@ -530,7 +530,7 @@ final class CameraZoomTest
 
         assertRefused(camera,
                       () -> camera.zoomTo(2.0, duration),
-                      "Zoom duration not zero or positive and finite: " + duration);
+                      "Zoom duration must be finite and not negative: " + duration);
     }
 
     /**
@@ -543,13 +543,13 @@ final class CameraZoomTest
         camera.zoomTo(3.0, 1.0, Easing.QUAD_OUT, 1.0, 1.0);
         run(camera, 2, STEP);
 
-        assertRefused(camera, () -> camera.zoomTo(2.0, 1.0, null), "Zoom curve null");
+        assertRefused(camera, () -> camera.zoomTo(2.0, 1.0, null), "Zoom curve must not be null");
         assertRefused(camera,
                       () -> camera.zoomTo(2.0, 1.0, Easing.LINEAR, Double.NaN, 0.0),
-                      "Zoom anchor not finite: NaN, 0.0");
+                      "Zoom anchor must be finite: NaN, 0.0");
         assertRefused(camera,
                       () -> camera.zoomTo(2.0, 1.0, Easing.LINEAR, 0.0, Double.POSITIVE_INFINITY),
-                      "Zoom anchor not finite: 0.0, Infinity");
+                      "Zoom anchor must be finite: 0.0, Infinity");
     }
 
     /**
@@ -566,7 +566,7 @@ final class CameraZoomTest
 
         assertRefused(camera,
                       () -> camera.zoomTo(Camera.DEFAULT_ZOOM_MIN, 0.0, Easing.LINEAR, -1.0E308, 0.0),
-                      "Camera position not finite: Infinity, 0.0");
+                      "Camera position must be finite: Infinity, 0.0");
 
         camera.setPosition(0.0, 0.0);
         camera.capture();
@@ -574,7 +574,7 @@ final class CameraZoomTest
 
         assertRefused(camera,
                       () -> camera.zoomTo(Camera.DEFAULT_ZOOM_MIN, 0.0, Easing.LINEAR, 0.0, 0.0),
-                      "Camera position not finite: Infinity, 0.0");
+                      "Camera position must be finite: Infinity, 0.0");
 
         camera.zoomTo(Camera.DEFAULT_ZOOM_MIN, 1.0, Easing.LINEAR, 0.0, 0.0);
 

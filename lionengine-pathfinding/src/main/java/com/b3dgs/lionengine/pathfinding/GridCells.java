@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.pathfinding;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * What the searches of the package share about the cells of a grid: the order of the moves, the wrap-around of an axis
  * and the checks of a size and of a grid (REQ-PATH-001, REQ-PATH-002, ADR-0141, ADR-0230, ADR-0462).
@@ -101,10 +103,7 @@ final class GridCells
      */
     static void checkGrid(PathGrid grid, int width, int height)
     {
-        if (grid == null)
-        {
-            throw new IllegalArgumentException("Grid must not be null");
-        }
+        Checks.notNull(grid, "Grid");
         if (grid.getWidth() != width || grid.getHeight() != height)
         {
             throw new IllegalArgumentException("Grid is " + grid.getWidth() + BY + grid.getHeight() + ", expected "

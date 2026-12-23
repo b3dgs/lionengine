@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.graphics;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
@@ -103,20 +104,6 @@ public final class BitmapFont
     private static final String ERROR_NEGATIVE = "Metric below 0 for character ";
 
     /**
-     * Checks a scale.
-     *
-     * @param scale The scale.
-     * @throws IllegalArgumentException If not positive.
-     */
-    static void checkScale(int scale)
-    {
-        if (scale < 1)
-        {
-            throw new IllegalArgumentException("Scale not positive: " + scale);
-        }
-    }
-
-    /**
      * Checks the characters of a font.
      *
      * @param characters The characters.
@@ -124,7 +111,7 @@ public final class BitmapFont
      */
     private static void checkCharacters(String characters)
     {
-        ImageCache.checkNotNull(characters, "Characters");
+        Checks.notNull(characters, "Characters");
         if (characters.isEmpty())
         {
             throw new IllegalArgumentException("No character");
@@ -229,7 +216,7 @@ public final class BitmapFont
      */
     public BitmapFont(SpriteSheet sheet, String characters, int advance)
     {
-        ImageCache.checkNotNull(sheet, SHEET_NAME);
+        Checks.notNull(sheet, SHEET_NAME);
         if (!sheet.isGrid())
         {
             throw new IllegalArgumentException("Frame sheet not a font grid: " + sheet.getId());
@@ -240,10 +227,7 @@ public final class BitmapFont
             throw new IllegalArgumentException("Characters must be 1 to " + sheet.getCellCount() + ", not "
                                                + characters.length());
         }
-        if (advance < 1)
-        {
-            throw new IllegalArgumentException("Advance not positive: " + advance);
-        }
+        Checks.positive(advance, "Advance");
         this.sheet = sheet;
         lineHeight = sheet.getCellHeight();
         glyphs = createGlyphs(characters);
@@ -270,14 +254,11 @@ public final class BitmapFont
      */
     BitmapFont(SpriteSheet sheet, int lineHeight, String characters, int[] metrics, int[] kerning)
     {
-        ImageCache.checkNotNull(sheet, SHEET_NAME);
+        Checks.notNull(sheet, SHEET_NAME);
         checkCharacters(characters);
-        ImageCache.checkNotNull(metrics, "Metrics");
-        ImageCache.checkNotNull(kerning, "Kerning");
-        if (lineHeight < 1)
-        {
-            throw new IllegalArgumentException("Line height not positive: " + lineHeight);
-        }
+        Checks.notNull(metrics, "Metrics");
+        Checks.notNull(kerning, "Kerning");
+        Checks.positive(lineHeight, "Line height");
         if (metrics.length != characters.length() * GLYPH_METRICS || kerning.length % KERNING != 0)
         {
             throw new IllegalArgumentException("Metrics or kerning of a wrong length: " + metrics.length + " and "
@@ -536,8 +517,8 @@ public final class BitmapFont
      */
     public int getWidth(CharSequence text, int scale)
     {
-        ImageCache.checkNotNull(text, "Text");
-        checkScale(scale);
+        Checks.notNull(text, "Text");
+        Checks.positive(scale, "Scale");
         return measure(text, 0, text.length()) * scale;
     }
 
@@ -555,12 +536,9 @@ public final class BitmapFont
      */
     public void draw(CommandBuffer commands, CharSequence text, double x, double y, TextStyle style)
     {
-        ImageCache.checkNotNull(commands, "Commands");
-        ImageCache.checkNotNull(style, "Style");
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Position not finite: " + x + ", " + y);
-        }
+        Checks.notNull(commands, "Commands");
+        Checks.notNull(style, "Style");
+        Checks.finite(x, y, "Position");
         final int scale = style.getScale();
         final int width = getWidth(text, scale);
         final double left = switch (style.getAlign())

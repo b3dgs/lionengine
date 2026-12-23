@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.TextAlign;
 
 /**
@@ -125,10 +126,7 @@ public final class Stepper extends Widget
         {
             throw new IllegalArgumentException("Bounds not valid: " + min + " / " + max);
         }
-        if (!Double.isFinite(step) || step <= 0.0)
-        {
-            throw new IllegalArgumentException("Step not finite or not above 0: " + step);
-        }
+        Checks.positive(step, "Step");
         this.min = min;
         this.max = max;
         this.step = step;

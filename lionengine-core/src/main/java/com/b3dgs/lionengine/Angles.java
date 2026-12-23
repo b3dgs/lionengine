@@ -98,10 +98,7 @@ public final class Angles
      */
     public static double normalize(double degrees)
     {
-        if (!Double.isFinite(degrees))
-        {
-            throw new IllegalArgumentException("Angle not finite: " + degrees);
-        }
+        Checks.finite(degrees, "Angle");
         final double angle = reduce(degrees);
         // An angle just under zero, a tiny negative one, rounds to the whole turn; a negative zero is zero.
         return angle > 0.0 && angle < TURN ? angle : 0.0;

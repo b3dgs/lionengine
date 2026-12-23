@@ -20,6 +20,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionFrame;
 import com.b3dgs.lionengine.input.ActionKind;
@@ -55,6 +56,8 @@ public final class InputFrame
     public static final int NO_TICK = -1;
     /** The scale of the quantization: {@code 1.0} is {@code 32767}. */
     public static final int SCALE = 32_767;
+    /** Name of the argument in the message of a check. */
+    private static final String ACTION_FRAME_NAME = "Action frame";
 
     /**
      * Quantizes an analog value: {@code rint(value * 32767)}, rounding half to even, so that {@code -v} gives
@@ -167,7 +170,7 @@ public final class InputFrame
     public void set(int frameTick, ActionFrame frame)
     {
         checkTick(frameTick);
-        checkFrame(frame);
+        Checks.notNull(frame, ACTION_FRAME_NAME);
         Arrays.fill(scratch, (byte) 0);
         for (int i = 0; i < layout.getDigitalCount(); i++)
         {
@@ -203,7 +206,7 @@ public final class InputFrame
      */
     public void decode(ActionFrame frame)
     {
-        checkFrame(frame);
+        Checks.notNull(frame, ACTION_FRAME_NAME);
         for (int i = 0; i < layout.getDigitalCount(); i++)
         {
             frame.isDown(layout.getDigital(i));
@@ -418,20 +421,6 @@ public final class InputFrame
         if (frameTick < NO_TICK)
         {
             throw new IllegalArgumentException("Tick below " + NO_TICK + ": " + frameTick);
-        }
-    }
-
-    /**
-     * Checks that an action frame is given.
-     *
-     * @param frame The action frame.
-     * @throws IllegalArgumentException If {@code null}.
-     */
-    private static void checkFrame(ActionFrame frame)
-    {
-        if (frame == null)
-        {
-            throw new IllegalArgumentException("Action frame must not be null");
         }
     }
 

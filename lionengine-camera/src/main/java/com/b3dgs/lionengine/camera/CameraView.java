@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.camera;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * View of a {@link Camera} read as primitives: the scale, the offsets and the rectangle of a frame, each a
  * {@code double}, without a value per call (REQ-CAM-001, REQ-CAM-007, ADR-0156).
@@ -47,6 +49,8 @@ public final class CameraView
 {
     /** Half of a size. */
     private static final double HALF = 0.5;
+    /** Name of the argument in the message of a check. */
+    private static final String ALPHA_NAME = "Alpha";
 
     /** The camera. */
     private final Camera camera;
@@ -73,7 +77,7 @@ public final class CameraView
      */
     public double getScale(double alpha)
     {
-        CameraMath.checkAlpha(alpha);
+        Checks.unit(alpha, ALPHA_NAME);
         return camera.getFrameScale(alpha);
     }
 
@@ -87,7 +91,7 @@ public final class CameraView
      */
     public double getOffsetX(double alpha)
     {
-        CameraMath.checkAlpha(alpha);
+        Checks.unit(alpha, ALPHA_NAME);
         return camera.getFrameWidth() * HALF - camera.getFrameCenterX(alpha, true) * camera.getFrameScale(alpha);
     }
 
@@ -101,7 +105,7 @@ public final class CameraView
      */
     public double getOffsetY(double alpha)
     {
-        CameraMath.checkAlpha(alpha);
+        Checks.unit(alpha, ALPHA_NAME);
         return camera.getFrameHeight() * HALF + camera.getFrameCenterY(alpha, true) * camera.getFrameScale(alpha);
     }
 
@@ -116,7 +120,7 @@ public final class CameraView
      */
     public double getPickingOffsetX(double alpha)
     {
-        CameraMath.checkAlpha(alpha);
+        Checks.unit(alpha, ALPHA_NAME);
         return camera.getFrameWidth() * HALF - camera.getFrameCenterX(alpha, false) * camera.getFrameScale(alpha);
     }
 
@@ -131,7 +135,7 @@ public final class CameraView
      */
     public double getPickingOffsetY(double alpha)
     {
-        CameraMath.checkAlpha(alpha);
+        Checks.unit(alpha, ALPHA_NAME);
         return camera.getFrameHeight() * HALF + camera.getFrameCenterY(alpha, false) * camera.getFrameScale(alpha);
     }
 
@@ -145,7 +149,7 @@ public final class CameraView
      */
     public double getLeft(double alpha)
     {
-        CameraMath.checkAlpha(alpha);
+        Checks.unit(alpha, ALPHA_NAME);
         final double width = camera.getFrameWidth() / camera.getFrameScale(alpha);
         return camera.getFrameCenterX(alpha, true) - width * HALF;
     }
@@ -160,7 +164,7 @@ public final class CameraView
      */
     public double getBottom(double alpha)
     {
-        CameraMath.checkAlpha(alpha);
+        Checks.unit(alpha, ALPHA_NAME);
         final double height = camera.getFrameHeight() / camera.getFrameScale(alpha);
         return camera.getFrameCenterY(alpha, true) - height * HALF;
     }
@@ -176,7 +180,7 @@ public final class CameraView
      */
     public double getWidth(double alpha)
     {
-        CameraMath.checkAlpha(alpha);
+        Checks.unit(alpha, ALPHA_NAME);
         return camera.getFrameWidth() / camera.getFrameScale(alpha);
     }
 
@@ -190,7 +194,7 @@ public final class CameraView
      */
     public double getHeight(double alpha)
     {
-        CameraMath.checkAlpha(alpha);
+        Checks.unit(alpha, ALPHA_NAME);
         return camera.getFrameHeight() / camera.getFrameScale(alpha);
     }
 

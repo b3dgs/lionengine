@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.audio;
 import java.io.IOException;
 import java.io.InputStream;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ThreadConfinement;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -115,8 +116,8 @@ public final class LongSoundLoader
     {
         super();
 
-        AudioChecks.checkNotNull(resources, "Resources");
-        AudioChecks.checkNotNull(decoders, "Decoders");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(decoders, "Decoders");
         this.resources = resources;
         this.decoders = decoders;
     }
@@ -366,7 +367,7 @@ public final class LongSoundLoader
     private LongSound create(ResourceKey key, int track, int count, int size)
     {
         thread.check();
-        AudioChecks.checkNotNull(key, "Key");
+        Checks.notNull(key, "Key");
         AudioChecks.checkTrack(track);
         return new LongSound(this, key, decoders.get(key), track, count, size);
     }

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.input;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Checks of the arguments of a rumble, the same for a device and for a player (REQ-IN-007, ADR-0202, ADR-0472).
  */
@@ -32,29 +34,14 @@ final class RumbleChecks
      */
     static void check(double low, double high, double seconds)
     {
-        checkIntensity(low, "Low");
-        checkIntensity(high, "High");
+        Checks.unit(low, "Low rumble intensity");
+        Checks.unit(high, "High rumble intensity");
         if (!(seconds > 0.0 && seconds <= InputDevice.MAX_RUMBLE_SECONDS))
         {
             throw new IllegalArgumentException("Rumble seconds must be in (0, "
                                                + InputDevice.MAX_RUMBLE_SECONDS
                                                + "]: "
                                                + seconds);
-        }
-    }
-
-    /**
-     * Checks a rumble intensity.
-     *
-     * @param intensity The intensity.
-     * @param motor The name of the motor, for the message.
-     * @throws IllegalArgumentException If the intensity is outside {@code [0, 1]} (NaN included).
-     */
-    private static void checkIntensity(double intensity, String motor)
-    {
-        if (!(intensity >= 0.0 && intensity <= 1.0))
-        {
-            throw new IllegalArgumentException(motor + " rumble intensity must be in [0, 1]: " + intensity);
         }
     }
 

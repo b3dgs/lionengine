@@ -17,6 +17,8 @@
 
 package com.b3dgs.lionengine.physics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A convex polygon of 3 to 8 vertices placed in world coordinates by a position and an angle (REQ-PHYS-003, ADR-0013,
  * ADR-0014, ADR-0016, ADR-0221, ADR-0224, ADR-0227).
@@ -52,9 +54,6 @@ public final class ConvexPolygon extends ConvexShape
     public static final int MIN_VERTICES = 3;
     /** Most vertices of a polygon. */
     public static final int MAX_VERTICES = Hull.MAX_VERTICES;
-
-    /** Message of a {@code null} polygon. */
-    private static final String NULL_POLYGON = "Convex polygon is null";
 
     /**
      * Creates a polygon at {@code (0, 0)} with an angle of {@code 0}.
@@ -92,10 +91,7 @@ public final class ConvexPolygon extends ConvexShape
      */
     public void set(ConvexPolygon other)
     {
-        if (other == null)
-        {
-            throw new IllegalArgumentException(NULL_POLYGON);
-        }
+        Checks.notNull(other, "Convex polygon");
         copy(other);
     }
 
@@ -130,10 +126,7 @@ public final class ConvexPolygon extends ConvexShape
      */
     private static void checkVertices(double[] coordinates)
     {
-        if (coordinates == null)
-        {
-            throw new IllegalArgumentException("Polygon coordinates are null");
-        }
+        Checks.notNull(coordinates, "Polygon coordinates");
         final int length = coordinates.length;
         if (length % 2 != 0 || length < MIN_VERTICES * 2 || length > MAX_VERTICES * 2)
         {

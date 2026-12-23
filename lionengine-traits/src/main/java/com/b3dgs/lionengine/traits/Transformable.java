@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitFactory;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitType;
@@ -87,9 +88,6 @@ public final class Transformable
             trait.previousY = 0.0;
         }
     };
-
-    /** Separator of two values in a message. */
-    private static final String SEPARATOR = ", ";
 
     /**
      * The factory of the registry id {@code lionengine:transformable} for object definition files
@@ -208,10 +206,7 @@ public final class Transformable
      */
     public void setPosition(double x, double y)
     {
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Position is not finite: " + x + SEPARATOR + y);
-        }
+        Checks.finite(x, y, "Position");
         this.x = x;
         this.y = y;
     }
@@ -279,10 +274,7 @@ public final class Transformable
      */
     public void setPreviousPosition(double previousX, double previousY)
     {
-        if (!Double.isFinite(previousX) || !Double.isFinite(previousY))
-        {
-            throw new IllegalArgumentException("Previous position is not finite: " + previousX + SEPARATOR + previousY);
-        }
+        Checks.finite(previousX, previousY, "Previous position");
         this.previousX = previousX;
         this.previousY = previousY;
     }

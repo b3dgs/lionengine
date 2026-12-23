@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.platform;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 
 /**
@@ -129,10 +130,7 @@ public record PresentationGeometry(int x, int y, int width, int height, double s
                                     int surfaceWidth,
                                     int surfaceHeight)
     {
-        if (policy == null)
-        {
-            throw new IllegalArgumentException("Scaling policy must not be null");
-        }
+        Checks.notNull(policy, "Scaling policy");
         if (logicalWidth <= 0 || logicalHeight <= 0 || surfaceWidth < 0 || surfaceHeight < 0)
         {
             throw new IllegalArgumentException("Invalid scaling of " + logicalWidth + 'x' + logicalHeight + " to "

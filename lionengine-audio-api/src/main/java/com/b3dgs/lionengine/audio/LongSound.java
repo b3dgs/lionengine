@@ -20,6 +20,7 @@ import java.io.IOException;
 
 import com.b3dgs.lionengine.AsyncHandle;
 import com.b3dgs.lionengine.AsyncLoading;
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -465,8 +466,8 @@ public final class LongSound
     public AsyncHandle<LongSound> prepareAsync(WorkerPool workers, Inbox inbox)
     {
         loader.checkThread();
-        AudioChecks.checkNotNull(workers, "Workers");
-        AudioChecks.checkNotNull(inbox, "Inbox");
+        Checks.notNull(workers, "Workers");
+        Checks.notNull(inbox, "Inbox");
         checkNotReleased();
         final AsyncHandle<LongSound> handle;
         if (isPrepared())

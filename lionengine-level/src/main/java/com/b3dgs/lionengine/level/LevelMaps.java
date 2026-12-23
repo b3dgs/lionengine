@@ -21,6 +21,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -94,9 +95,9 @@ public final class LevelMaps
      */
     public static LevelMaps create(Level level, SheetGroup group, Resources resources)
     {
-        LevelChecks.checkNotNull(level, "Level");
-        LevelChecks.checkNotNull(group, "Group");
-        LevelChecks.checkNotNull(resources, "Resources");
+        Checks.notNull(level, "Level");
+        Checks.notNull(group, "Group");
+        Checks.notNull(resources, "Resources");
         final List<TileLayer> layers = level.getTileLayers();
         final LevelTilesets tilesets = new LevelTilesets(new TilesetLoader(resources));
         final List<ResourceKey> keys = new ArrayList<>();

@@ -22,6 +22,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The default {@link ItemDescriber}: the name in the quality color, the attributes in the order and colors of the
  * catalog, then the description lines in the description color (REQ-INV-009, ADR-0170 decision 13, ADR-0174), each
@@ -80,10 +82,8 @@ final class CatalogDescriber implements ItemDescriber
     {
         super();
 
-        if (catalog == null || texts == null)
-        {
-            throw new IllegalArgumentException("Catalog and texts must not be null");
-        }
+        Checks.notNull(catalog, "Catalog");
+        Checks.notNull(texts, "Texts");
         this.catalog = catalog;
         this.texts = texts;
     }
@@ -133,10 +133,7 @@ final class CatalogDescriber implements ItemDescriber
     @Override
     public List<DescriptionLine> describe(Item item)
     {
-        if (item == null)
-        {
-            throw new IllegalArgumentException("Item must not be null");
-        }
+        Checks.notNull(item, "Item");
         final ItemDefinition definition = item.getDefinition();
         final ItemQuality quality = catalog.getQuality(definition.getQuality());
         checkAttributes(definition);

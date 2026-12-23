@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.TraitType;
 import com.b3dgs.lionengine.ecs.World;
@@ -48,10 +49,7 @@ final class Storages
      */
     static <T> TraitStorage<T> getRequired(World world, TraitType<T> type)
     {
-        if (world == null)
-        {
-            throw new IllegalArgumentException("World is null");
-        }
+        Checks.notNull(world, "World");
         return world.getStorage(type);
     }
 

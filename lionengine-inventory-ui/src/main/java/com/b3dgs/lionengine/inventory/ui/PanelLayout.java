@@ -20,6 +20,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Schema;
@@ -101,12 +102,8 @@ public record PanelLayout(int width,
     /** Error start: an id given twice. */
     static final String ERROR_DUPLICATE = "Area id given twice: ";
 
-    /** End of the message of a value that is {@code null}. */
-    private static final String ERROR_NULL = " must not be null";
     /** End of the message of an empty text. */
     private static final String ERROR_EMPTY = " must not be empty";
-    /** End of the message of a size below {@code 1}. */
-    private static final String ERROR_SIZE = " below 1: ";
     /** End of the message of a list holding {@code null}. */
     private static final String ERROR_NULL_ELEMENT = " must not hold null";
 
@@ -149,28 +146,10 @@ public record PanelLayout(int width,
      */
     static void checkText(String value, String name)
     {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + ERROR_NULL);
-        }
+        Checks.notNull(value, name);
         if (value.isEmpty())
         {
             throw new IllegalArgumentException(name + ERROR_EMPTY);
-        }
-    }
-
-    /**
-     * Checks that a size is at least {@code 1}.
-     *
-     * @param value The size, in pixels.
-     * @param name The name of the size, for the message.
-     * @throws IllegalArgumentException If the size is below {@code 1}.
-     */
-    static void checkSize(int value, String name)
-    {
-        if (value < 1)
-        {
-            throw new IllegalArgumentException(name + ERROR_SIZE + value);
         }
     }
 
@@ -200,10 +179,7 @@ public record PanelLayout(int width,
      */
     private static void checkList(List<?> list, String name)
     {
-        if (list == null)
-        {
-            throw new IllegalArgumentException(name + ERROR_NULL);
-        }
+        Checks.notNull(list, name);
         final int count = list.size();
         for (int i = 0; i < count; i++)
         {
@@ -303,8 +279,8 @@ public record PanelLayout(int width,
      */
     public PanelLayout
     {
-        checkSize(width, "Panel width");
-        checkSize(height, "Panel height");
+        Checks.positive(width, "Panel width");
+        Checks.positive(height, "Panel height");
         checkList(grids, "Grids");
         checkList(slots, "Slots");
         checkList(buttons, "Buttons");

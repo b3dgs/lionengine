@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.multiplayer;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.network.ClientConfig;
@@ -74,8 +75,10 @@ public final class ReplicationSchema
     private static final int KIND_DIGITAL_ACTION = 4;
     /** Kind byte of an analog action in the hash. */
     private static final int KIND_ANALOG_ACTION = 5;
-    /** Error message of a missing argument. */
-    private static final String ERROR_NULL = "Missing configuration or game message types";
+    /** Name of the argument in the message of a check. */
+    private static final String CONFIGURATION_NAME = "Configuration";
+    /** Name of the argument in the message of a check. */
+    private static final String GAME_MESSAGE_TYPES_NAME = "Game message types";
 
     /** The replicated traits, by rank. */
     private final ReplicatedTrait<?>[] traits;
@@ -149,10 +152,8 @@ public final class ReplicationSchema
      */
     public ServerConfig configure(ServerConfig config, MessageType<?>... gameTypes)
     {
-        if (config == null || gameTypes == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(config, CONFIGURATION_NAME);
+        Checks.notNull(gameTypes, GAME_MESSAGE_TYPES_NAME);
         return config.withExtraContentHash(hash).withMessageTypes(withSnapshot(gameTypes));
     }
 
@@ -169,10 +170,8 @@ public final class ReplicationSchema
      */
     public ClientConfig configure(ClientConfig config, MessageType<?>... gameTypes)
     {
-        if (config == null || gameTypes == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(config, CONFIGURATION_NAME);
+        Checks.notNull(gameTypes, GAME_MESSAGE_TYPES_NAME);
         return config.withExtraContentHash(hash).withMessageTypes(withSnapshot(gameTypes));
     }
 

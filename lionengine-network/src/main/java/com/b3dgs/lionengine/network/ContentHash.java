@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.network;
 
 import java.nio.charset.StandardCharsets;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * 32-bit FNV-1a hash fed value by value, for what a server and its clients must share: the content hash a server
  * compares at the join ({@link ServerConfig#getContentHash()}, REQ-NET-005, REQ-NET-011, ADR-0039 sections 4 and 8,
@@ -102,10 +104,7 @@ public final class ContentHash
      */
     public void addText(String text)
     {
-        if (text == null)
-        {
-            throw new IllegalArgumentException("Missing text");
-        }
+        Checks.notNull(text, "Text");
         for (final byte value : text.getBytes(StandardCharsets.UTF_8))
         {
             addByte(value);

@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.network;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Argument and state checks shared by the transports, and the closing of the transports of a session (REQ-NET-002,
  * ADR-0039 section 1, ADR-0101, ADR-0108).
@@ -28,8 +30,6 @@ final class TransportChecks
     private static final String ERROR_PORT = "Port neither 0 nor in [1024, 65535]: ";
     /** Error message of an invalid maximum payload. */
     private static final String ERROR_PAYLOAD = "Maximum payload out of [512, 1472]: ";
-    /** Error message of a missing datagram. */
-    private static final String ERROR_DATAGRAM = "Missing datagram";
     /** Error message of a missing or invalid destination. */
     private static final String ERROR_TARGET = "Missing destination, or port 0: ";
     /** Error message of a datagram larger than the maximum payload. */
@@ -83,10 +83,7 @@ final class TransportChecks
      */
     static void checkSend(NetWriter datagram, NetAddress target, int maxPayload, boolean closed)
     {
-        if (datagram == null)
-        {
-            throw new IllegalArgumentException(ERROR_DATAGRAM);
-        }
+        Checks.notNull(datagram, "Datagram");
         if (target == null || target.getPort() == UdpTransport.EPHEMERAL_PORT)
         {
             throw new IllegalArgumentException(ERROR_TARGET + target);

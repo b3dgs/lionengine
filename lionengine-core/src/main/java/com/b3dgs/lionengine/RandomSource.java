@@ -183,10 +183,7 @@ public final class RandomSource
      */
     public int nextInt(int bound)
     {
-        if (bound <= 0)
-        {
-            throw new IllegalArgumentException("Bound must be positive: " + bound);
-        }
+        Checks.positive(bound, "Bound");
         return (int) nextBounded(bound);
     }
 

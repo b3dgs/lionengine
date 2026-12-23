@@ -25,6 +25,8 @@ import java.nio.channels.UnsupportedAddressTypeException;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Transport whose datagrams travel over TCP connections, for the links that carry TCP only, such as a device reached
  * through {@code adb forward} (REQ-NET-018, ADR-0400).
@@ -77,8 +79,6 @@ public final class StreamTransport implements Transport
     /** Connections open at once at most, accepted and opened. */
     public static final int MAX_CONNECTIONS = 64;
 
-    /** Error message of a missing local address. */
-    private static final String ERROR_LOCAL = "Missing local address";
     /** Error message of a socket that cannot be opened. */
     private static final String ERROR_OPEN = "Cannot open a TCP socket";
     /** Error message of a socket that cannot be bound. */
@@ -120,10 +120,7 @@ public final class StreamTransport implements Transport
      */
     public static StreamTransport open(NetAddress local, int maxPayload)
     {
-        if (local == null)
-        {
-            throw new IllegalArgumentException(ERROR_LOCAL);
-        }
+        Checks.notNull(local, "Local address");
         TransportChecks.checkPort(local.getPort());
         TransportChecks.checkMaxPayload(maxPayload);
         return bind(local.getSocketAddress(), local.toString(), maxPayload);

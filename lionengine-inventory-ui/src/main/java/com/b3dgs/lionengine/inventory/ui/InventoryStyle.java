@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.inventory.ui;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ui.UiTheme;
 
 /**
@@ -78,10 +79,7 @@ public final class InventoryStyle
     {
         super();
 
-        if (theme == null)
-        {
-            throw new IllegalArgumentException("Theme must not be null");
-        }
+        Checks.notNull(theme, "Theme");
         this.theme = theme;
         this.acceptColor = acceptColor;
         this.refuseColor = refuseColor;

@@ -20,6 +20,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The immutable definition of a kind of item: what every item of that kind shares (REQ-INV-001, ADR-0170).
  *
@@ -377,10 +379,7 @@ public final class ItemDefinition
      */
     int indexOf(String attribute)
     {
-        if (attribute == null)
-        {
-            throw new IllegalArgumentException("Attribute id must not be null");
-        }
+        Checks.notNull(attribute, "Attribute id");
         final int count = attributeIds.size();
         int found = NONE;
         for (int i = 0; i < count && found == NONE; i++)

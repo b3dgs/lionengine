@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.level;
 
 import java.util.Objects;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.RegistryIds;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -81,8 +82,8 @@ public record LevelObject(ResourceKey file, String id, String name, double x, do
         {
             LevelChecks.checkName(name, "Name");
         }
-        LevelChecks.checkFinite(x, "x");
-        LevelChecks.checkFinite(y, "y");
+        Checks.finite(x, "X");
+        Checks.finite(y, "Y");
         if (values == null)
         {
             values = JsonContent.EMPTY;

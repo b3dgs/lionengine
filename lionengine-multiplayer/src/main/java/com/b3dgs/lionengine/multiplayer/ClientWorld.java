@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.multiplayer;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.ecs.TraitStorage;
@@ -313,18 +314,11 @@ public final class ClientWorld implements AutoCloseable
      */
     public ClientWorld(World world, NetworkClient client, ReplicationSchema schema, int epoch, Log log)
     {
-        if (world == null || client == null || schema == null)
-        {
-            throw new IllegalArgumentException("Missing world, client or schema");
-        }
-        if (log == null)
-        {
-            throw new IllegalArgumentException("Missing log");
-        }
-        if (epoch < 0)
-        {
-            throw new IllegalArgumentException("World epoch is negative: " + epoch);
-        }
+        Checks.notNull(world, "World");
+        Checks.notNull(client, "Client");
+        Checks.notNull(schema, "Schema");
+        Checks.notNull(log, "Log");
+        Checks.notNegative(epoch, "World epoch");
         if (client.getConfig().getExtraContentHash() != schema.hash())
         {
             throw new IllegalArgumentException("Client configuration not made by the configure method of the schema");

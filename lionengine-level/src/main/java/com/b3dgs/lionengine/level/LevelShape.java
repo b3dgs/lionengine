@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.level;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A named shape of an object layer of a level: a point, a rectangle, a polygon or a polyline, for the triggers, the
  * areas and the patrols of a game (ADR-0380).
@@ -65,12 +67,12 @@ public record LevelShape(String name, LevelShape.Kind kind, List<Double> coordin
     public LevelShape
     {
         LevelChecks.checkName(name, "Name");
-        LevelChecks.checkNotNull(kind, "Kind");
+        Checks.notNull(kind, "Kind");
         coordinates = LevelChecks.copy(coordinates, "Coordinates");
         final int count = coordinates.size();
         for (int i = 0; i < count; i++)
         {
-            LevelChecks.checkFinite(coordinates.get(i).doubleValue(), "Coordinate");
+            Checks.finite(coordinates.get(i).doubleValue(), "Coordinate");
         }
         if (!kind.fits(count))
         {

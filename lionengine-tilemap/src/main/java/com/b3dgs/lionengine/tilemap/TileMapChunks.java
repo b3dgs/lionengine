@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.tilemap;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.IndexMap;
 import com.b3dgs.lionengine.graphics.LinePalette;
@@ -215,16 +216,10 @@ public final class TileMapChunks
      */
     public static TileMapChunks create(TileMap map, TextureStore textures, int chunkTiles, int maxChunks)
     {
-        if (map == null || textures == null)
-        {
-            throw new IllegalArgumentException("Map or texture store is null");
-        }
-        if (chunkTiles < 1 || maxChunks < 1)
-        {
-            throw new IllegalArgumentException("Chunk size or count not positive: " + chunkTiles
-                                               + SEPARATOR
-                                               + maxChunks);
-        }
+        Checks.notNull(map, "Map");
+        Checks.notNull(textures, "Texture store");
+        Checks.positive(chunkTiles, "Chunk size");
+        Checks.positive(maxChunks, "Chunk count");
         final long area = (long) chunkTiles * map.getTileWidth() * chunkTiles * map.getTileHeight();
         if (area > Integer.MAX_VALUE)
         {

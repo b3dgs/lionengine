@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -49,7 +50,7 @@ public record NineSlice(ResourceKey key, int left, int top, int right, int botto
      */
     public NineSlice
     {
-        Widget.checkNotNull(key, "Key");
+        Checks.notNull(key, "Key");
         if (left < 0 || top < 0 || right < 0 || bottom < 0)
         {
             throw new IllegalArgumentException("Border negative: " + left + '/' + top + '/' + right + '/' + bottom);

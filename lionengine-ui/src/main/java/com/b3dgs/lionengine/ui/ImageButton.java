@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.TextAlign;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
@@ -88,7 +89,7 @@ public final class ImageButton extends Widget
     {
         super(id, label);
 
-        checkNotNull(page, "Page");
+        Checks.notNull(page, "Page");
         targetPage = page;
     }
 
@@ -150,7 +151,7 @@ public final class ImageButton extends Widget
      */
     public void setHint(CharSequence hint)
     {
-        checkNotNull(hint, "Hint");
+        Checks.notNull(hint, "Hint");
         this.hint = hint;
     }
 

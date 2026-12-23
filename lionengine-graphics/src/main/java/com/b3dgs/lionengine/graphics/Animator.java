@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Plays an {@link Animation}: the state machine of play, pause, resume and stop, and the frame advance of each loop
  * mode, driven by the simulation update step (ADR-0026, ADR-0058, REQ-ANIM-002, REQ-ANIM-003, REQ-SPR-002).
@@ -89,7 +91,7 @@ public final class Animator
      */
     public void play(Animation played)
     {
-        ImageCache.checkNotNull(played, NAME_ANIMATION);
+        Checks.notNull(played, NAME_ANIMATION);
         animation = played;
         rewind();
         state = AnimatorState.PLAYING;
@@ -107,7 +109,7 @@ public final class Animator
      */
     public void replace(Animation replaced)
     {
-        ImageCache.checkNotNull(replaced, NAME_ANIMATION);
+        Checks.notNull(replaced, NAME_ANIMATION);
         if (animation == null)
         {
             throw new IllegalStateException(ERROR_STATE + "without animation, cannot replace");

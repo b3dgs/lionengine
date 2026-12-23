@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.ui;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 
 /**
@@ -138,10 +139,7 @@ public final class UiTheme
      */
     private static int indexOf(WidgetState state)
     {
-        if (state == null)
-        {
-            throw new IllegalArgumentException("State must not be null");
-        }
+        Checks.notNull(state, "State");
         return state.ordinal();
     }
 
@@ -197,10 +195,7 @@ public final class UiTheme
     {
         super();
 
-        if (font == null)
-        {
-            throw new IllegalArgumentException("Font must not be null");
-        }
+        Checks.notNull(font, "Font");
         this.font = font;
         textColors = new int[]
         {
@@ -273,10 +268,7 @@ public final class UiTheme
      */
     public UiTheme withScale(int scale)
     {
-        if (scale < 1)
-        {
-            throw new IllegalArgumentException("Scale below 1: " + scale);
-        }
+        Checks.positive(scale, "Scale");
         final UiTheme theme = new UiTheme(this);
         theme.scale = scale;
         return theme;
@@ -301,10 +293,7 @@ public final class UiTheme
      */
     public UiTheme withPadding(int pixels)
     {
-        if (pixels < 0)
-        {
-            throw new IllegalArgumentException("Padding negative: " + pixels);
-        }
+        Checks.notNegative(pixels, "Padding");
         final UiTheme theme = new UiTheme(this);
         theme.padding = pixels;
         return theme;
@@ -455,10 +444,7 @@ public final class UiTheme
      */
     public UiTheme withKnobWidth(int pixels)
     {
-        if (pixels < 1)
-        {
-            throw new IllegalArgumentException("Knob width below 1: " + pixels);
-        }
+        Checks.positive(pixels, "Knob width");
         final UiTheme theme = new UiTheme(this);
         theme.knobWidth = pixels;
         return theme;
@@ -511,7 +497,7 @@ public final class UiTheme
     public UiTheme withImage(WidgetState state, NineSlice image)
     {
         final int index = indexOf(state);
-        Widget.checkNotNull(image, NAME_IMAGE);
+        Checks.notNull(image, NAME_IMAGE);
         final UiTheme theme = new UiTheme(this);
         theme.images[index] = image;
         return theme;
@@ -608,7 +594,7 @@ public final class UiTheme
      */
     public UiTheme withTooltipImage(NineSlice image)
     {
-        Widget.checkNotNull(image, NAME_IMAGE);
+        Checks.notNull(image, NAME_IMAGE);
         final UiTheme theme = new UiTheme(this);
         theme.tooltipImage = image;
         return theme;
@@ -657,7 +643,7 @@ public final class UiTheme
      */
     public UiTheme withFrameImage(NineSlice image)
     {
-        Widget.checkNotNull(image, NAME_IMAGE);
+        Checks.notNull(image, NAME_IMAGE);
         final UiTheme theme = new UiTheme(this);
         theme.frameImage = image;
         return theme;

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.multiplayer;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
@@ -189,10 +190,7 @@ public final class ServerWorld implements AutoCloseable
     public ServerWorld(World world, NetworkServer server, ReplicationSchema schema, int epoch)
     {
         checkArguments(world, server, schema);
-        if (epoch < 0)
-        {
-            throw new IllegalArgumentException("World epoch is negative: " + epoch);
-        }
+        Checks.notNegative(epoch, "World epoch");
         if (server.getConfig().getExtraContentHash() != schema.hash())
         {
             throw new IllegalArgumentException("Server configuration not made by the configure method of the schema");
@@ -485,10 +483,7 @@ public final class ServerWorld implements AutoCloseable
     private int checkReplication(String typeId, int ownerId)
     {
         checkOpen();
-        if (ownerId < 0)
-        {
-            throw new IllegalArgumentException("Owner player id is negative: " + ownerId);
-        }
+        Checks.notNegative(ownerId, "Owner player id");
         if (nextNetworkId == Integer.MAX_VALUE)
         {
             throw new IllegalStateException("Network ids exhausted");
@@ -563,10 +558,9 @@ public final class ServerWorld implements AutoCloseable
      */
     private static void checkArguments(World world, NetworkServer server, ReplicationSchema schema)
     {
-        if (world == null || server == null || schema == null)
-        {
-            throw new IllegalArgumentException("Missing world, server or schema");
-        }
+        Checks.notNull(world, "World");
+        Checks.notNull(server, "Server");
+        Checks.notNull(schema, "Schema");
     }
 
     /**

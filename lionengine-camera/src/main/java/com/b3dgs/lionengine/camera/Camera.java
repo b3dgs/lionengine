@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.camera;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Easing;
 
 /**
@@ -132,8 +133,14 @@ public final class Camera
     private static final double HALF = 0.5;
     /** Separator of two values in a message. */
     private static final String SEPARATOR = CameraMath.SEPARATOR;
-    /** Message of a position that is not finite. */
-    private static final String POSITION_NOT_FINITE = "Camera position not finite: ";
+    /** Name of the argument in the message of a check. */
+    private static final String FRAME_SIZE_NAME = "Frame size";
+    /** Name of the argument in the message of a check. */
+    private static final String VIEW_WIDTH_NAME = "View width";
+    /** Name of the argument in the message of a check. */
+    private static final String CAMERA_POSITION_NAME = "Camera position";
+    /** Name of the argument in the message of a check. */
+    private static final String ALPHA_NAME = "Alpha";
 
     /** Width of the logical frame, in pixels. */
     private int frameWidth;
@@ -179,8 +186,8 @@ public final class Camera
     public Camera(int frameWidth, int frameHeight, double viewWidth)
     {
         super();
-        CameraMath.checkFrameSize(frameWidth, frameHeight);
-        CameraMath.checkViewWidth(viewWidth);
+        Checks.positive(frameWidth, frameHeight, FRAME_SIZE_NAME);
+        Checks.positive(viewWidth, VIEW_WIDTH_NAME);
         this.frameWidth = frameWidth;
         this.frameHeight = frameHeight;
         this.viewWidth = viewWidth;
@@ -274,10 +281,7 @@ public final class Camera
             final double ratio = zoom / newZoom;
             final double newPreviousX = movePrevious ? pivotX + (previousX - pivotX) * ratio : previousX;
             final double newPreviousY = movePrevious ? pivotY + (previousY - pivotY) * ratio : previousY;
-            if (!Double.isFinite(newPreviousX) || !Double.isFinite(newPreviousY))
-            {
-                throw new IllegalArgumentException(POSITION_NOT_FINITE + newPreviousX + SEPARATOR + newPreviousY);
-            }
+            Checks.finite(newPreviousX, newPreviousY, CAMERA_POSITION_NAME);
             setPosition(pivotX + (x - pivotX) * ratio, pivotY + (y - pivotY) * ratio);
             previousX = newPreviousX;
             previousY = newPreviousY;
@@ -324,7 +328,7 @@ public final class Camera
      */
     public void setFrameSize(int width, int height)
     {
-        CameraMath.checkFrameSize(width, height);
+        Checks.positive(width, height, FRAME_SIZE_NAME);
         frameWidth = width;
         frameHeight = height;
     }
@@ -357,7 +361,7 @@ public final class Camera
      */
     public void setViewWidth(double width)
     {
-        CameraMath.checkViewWidth(width);
+        Checks.positive(width, VIEW_WIDTH_NAME);
         viewWidth = width;
     }
 
@@ -381,10 +385,7 @@ public final class Camera
      */
     public void setPosition(double x, double y)
     {
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException(POSITION_NOT_FINITE + x + SEPARATOR + y);
-        }
+        Checks.finite(x, y, CAMERA_POSITION_NAME);
         this.x = x;
         this.y = y;
     }
@@ -574,10 +575,7 @@ public final class Camera
      */
     public void update(double stepSeconds)
     {
-        if (!CameraMath.isPositive(stepSeconds))
-        {
-            throw new IllegalArgumentException("Step not positive and finite: " + stepSeconds);
-        }
+        Checks.positive(stepSeconds, "Step");
         final double viewMetersWidth = viewWidth / zoom;
         if (follow.step(x, y, viewMetersWidth, viewMetersWidth * frameHeight / frameWidth, stepSeconds))
         {
@@ -624,10 +622,7 @@ public final class Camera
      */
     public void setZoom(double zoom)
     {
-        if (!CameraMath.isPositive(zoom))
-        {
-            throw new IllegalArgumentException("Zoom not positive and finite: " + zoom);
-        }
+        Checks.positive(zoom, "Zoom");
         this.zoom = Math.clamp(zoom, zoomMin, zoomMax);
         previousZoom = this.zoom;
         animation.stop();
@@ -688,10 +683,7 @@ public final class Camera
     public void zoomTo(double target, double durationSeconds, Easing curve, double anchorX, double anchorY)
     {
         ZoomAnimation.check(target, durationSeconds, curve);
-        if (!Double.isFinite(anchorX) || !Double.isFinite(anchorY))
-        {
-            throw new IllegalArgumentException("Zoom anchor not finite: " + anchorX + SEPARATOR + anchorY);
-        }
+        Checks.finite(anchorX, anchorY, "Zoom anchor");
         request(target, durationSeconds, curve, true, anchorX, anchorY);
     }
 
@@ -886,7 +878,7 @@ public final class Camera
      */
     public ViewTransform getViewTransform(double alpha, boolean includeShake)
     {
-        CameraMath.checkAlpha(alpha);
+        Checks.unit(alpha, ALPHA_NAME);
         final double scale = getFrameScale(alpha);
         return new ViewTransform(scale,
                                  frameWidth * HALF - getFrameCenterX(alpha, includeShake) * scale,
@@ -904,7 +896,7 @@ public final class Camera
      */
     public ViewRectangle getViewRectangle(double alpha)
     {
-        CameraMath.checkAlpha(alpha);
+        Checks.unit(alpha, ALPHA_NAME);
         final double scale = getFrameScale(alpha);
         final double width = frameWidth / scale;
         final double height = frameHeight / scale;
@@ -929,7 +921,7 @@ public final class Camera
      */
     public int getPixelX(double alpha)
     {
-        CameraMath.checkAlpha(alpha);
+        Checks.unit(alpha, ALPHA_NAME);
         return (int) Math.floor(getFrameCenterX(alpha, true) * getFrameScale(alpha) - frameWidth * HALF);
     }
 
@@ -944,7 +936,7 @@ public final class Camera
      */
     public int getPixelY(double alpha)
     {
-        CameraMath.checkAlpha(alpha);
+        Checks.unit(alpha, ALPHA_NAME);
         return (int) Math.floor(getFrameCenterY(alpha, true) * getFrameScale(alpha) - frameHeight * HALF);
     }
 }

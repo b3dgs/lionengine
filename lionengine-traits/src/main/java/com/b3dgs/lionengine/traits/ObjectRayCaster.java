@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BroadPhase;
@@ -107,10 +108,7 @@ final class ObjectRayCaster
      */
     long cast(double x, double y, double dx, double dy, int mask, RayHit hit)
     {
-        if (hit == null)
-        {
-            throw new IllegalArgumentException("Hit is null");
-        }
+        Checks.notNull(hit, "Hit");
         checkRay(x, y, dx, dy);
         rayX = x;
         rayY = y;

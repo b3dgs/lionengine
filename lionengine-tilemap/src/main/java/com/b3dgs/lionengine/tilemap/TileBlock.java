@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.tilemap;
 import java.util.Arrays;
 import java.util.Objects;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.physics.TileSides;
 
 /**
@@ -117,10 +118,7 @@ public final class TileBlock
      */
     private static void checkMap(TileMap map, TileMarks marks)
     {
-        if (map == null)
-        {
-            throw new IllegalArgumentException("Map is null");
-        }
+        Checks.notNull(map, "Map");
         if (map.isClosed())
         {
             throw new IllegalStateException(TileMap.ERROR_CLOSED);
@@ -400,10 +398,7 @@ public final class TileBlock
      */
     public boolean meets(int side, TileBlock other)
     {
-        if (other == null)
-        {
-            throw new IllegalArgumentException("Other block is null");
-        }
+        Checks.notNull(other, "Other block");
         final String own = getSide(side);
         return own != null && own.equals(other.getSide(opposite(side)));
     }

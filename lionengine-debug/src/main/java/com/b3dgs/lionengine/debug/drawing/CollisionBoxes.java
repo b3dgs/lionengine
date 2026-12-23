@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.debug.drawing;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.camera.ViewTransform;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitReader;
@@ -92,10 +93,10 @@ public final class CollisionBoxes implements WorldDrawing
                           TraitStorage<Collidable> collidables,
                           Shapes shapes)
     {
-        DrawingChecks.checkNotNull(world, "World");
-        DrawingChecks.checkNotNull(transformables, "Transformables");
-        DrawingChecks.checkNotNull(collidables, "Collidables");
-        DrawingChecks.checkNotNull(shapes, "Shapes");
+        Checks.notNull(world, "World");
+        Checks.notNull(transformables, "Transformables");
+        Checks.notNull(collidables, "Collidables");
+        Checks.notNull(shapes, "Shapes");
         query = world.createQuery(transformables, collidables);
         this.transformables = transformables.createReader(query);
         this.collidables = collidables.createReader(query);

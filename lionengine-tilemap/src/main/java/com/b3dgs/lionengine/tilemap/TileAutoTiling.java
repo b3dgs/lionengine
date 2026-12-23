@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The auto-tiling of a {@link TileMap}: the neighbor mask of a cell, and the visits of
  * {@link TileMap#destroy(int, int)}, {@link TileMap#autoTile(int, int, int, int)} and
@@ -127,10 +129,7 @@ final class TileAutoTiling
      */
     void checkArea(int tx, int ty, int areaWidth, int areaHeight)
     {
-        if (areaWidth < 1 || areaHeight < 1)
-        {
-            throw new IllegalArgumentException("Area size not positive: " + areaWidth + TIMES + areaHeight);
-        }
+        Checks.positive(areaWidth, areaHeight, "Area size");
         final boolean outsideX = (long) tx + areaWidth <= 0L || tx >= width;
         final boolean outsideY = (long) ty + areaHeight <= 0L || ty >= height;
         if (outsideX || outsideY)

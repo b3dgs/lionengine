@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.MarkQuery;
 
@@ -70,10 +71,7 @@ public final class TileMarks implements MarkQuery
     {
         super();
 
-        if (map == null)
-        {
-            throw new IllegalArgumentException("Map is null");
-        }
+        Checks.notNull(map, "Map");
         this.map = map;
         width = map.getWidth();
         height = map.getHeight();

@@ -20,6 +20,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Builds {@link Bindings} in code: declares the actions and binds input codes to them (REQ-IN-001, REQ-IN-004,
  * ADR-0035, ADR-0096, ADR-0098, ADR-0465, ADR-0472).
@@ -82,10 +84,7 @@ public final class BindingsBuilder
      */
     public BindingsBuilder(Bindings source)
     {
-        if (source == null)
-        {
-            throw new IllegalArgumentException("Source must not be null");
-        }
+        Checks.notNull(source, "Source");
         final List<Action> declared = source.getActions();
         for (int i = 0; i < declared.size(); i++)
         {
@@ -104,10 +103,7 @@ public final class BindingsBuilder
      */
     public BindingsBuilder declare(Action action)
     {
-        if (action == null)
-        {
-            throw new IllegalArgumentException("Action must not be null");
-        }
+        Checks.notNull(action, "Action");
         final int id = action.id();
         final Action declared = actions[id];
         if (declared == null)
@@ -337,10 +333,7 @@ public final class BindingsBuilder
      */
     private BindingsBuilder bindAll(Action action, int sign, int[] list)
     {
-        if (list == null)
-        {
-            throw new IllegalArgumentException("Codes must not be null");
-        }
+        Checks.notNull(list, "Codes");
         declare(action);
         for (int i = 0; i < list.length; i++)
         {

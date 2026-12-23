@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.ecs;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.RandomSource;
 
 /**
@@ -182,10 +183,7 @@ public final class World
      */
     World(WorldConfig config, int maxGeneration)
     {
-        if (config == null)
-        {
-            throw new IllegalArgumentException("World configuration is null");
-        }
+        Checks.notNull(config, "World configuration");
         objects = new ObjectTable(config.objectCapacity(), maxGeneration);
         commands = new StructuralCommands(config.objectCapacity());
         masks = new TraitMasks(config.objectCapacity());
@@ -333,10 +331,7 @@ public final class World
         {
             throw new IllegalArgumentException("Query include set is null or empty");
         }
-        if (exclude == null)
-        {
-            throw new IllegalArgumentException("Query exclude set is null");
-        }
+        Checks.notNull(exclude, "Query exclude set");
         return queries.create(this, include, exclude, objects.getCapacity());
     }
 
@@ -512,10 +507,7 @@ public final class World
      */
     public void update(double stepSeconds)
     {
-        if (Double.isNaN(stepSeconds) || Double.isInfinite(stepSeconds) || stepSeconds <= 0.0)
-        {
-            throw new IllegalArgumentException("Step not positive and finite: " + stepSeconds);
-        }
+        Checks.positive(stepSeconds, "Step");
         checkIdle();
         phase = UPDATING;
         boolean done = false;
@@ -564,10 +556,7 @@ public final class World
      */
     public void addSystem(SlottedSystem system)
     {
-        if (system == null)
-        {
-            throw new IllegalArgumentException("System is null");
-        }
+        Checks.notNull(system, "System");
         addSystem(system, system.getSlot());
     }
 

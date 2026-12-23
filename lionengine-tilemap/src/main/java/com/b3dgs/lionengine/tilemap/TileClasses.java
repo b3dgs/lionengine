@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.physics.TileSides;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
@@ -156,10 +157,7 @@ public final class TileClasses
     {
         super();
 
-        if (tileset == null)
-        {
-            throw new IllegalArgumentException("Tileset is null");
-        }
+        Checks.notNull(tileset, "Tileset");
         tilesetId = tileset.getId();
         tileCount = tileset.getTileCount();
         if ((long) tileCount * TileOrientation.COUNT > Integer.MAX_VALUE)
@@ -348,10 +346,7 @@ public final class TileClasses
      */
     void checkMap(TileMap map)
     {
-        if (map == null)
-        {
-            throw new IllegalArgumentException("Map is null");
-        }
+        Checks.notNull(map, "Map");
         if (!isOf(map))
         {
             throw new IllegalArgumentException("Map of another tileset: "

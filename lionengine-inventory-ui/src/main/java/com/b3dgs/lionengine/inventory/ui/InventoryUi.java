@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.inventory.Equipment;
@@ -135,25 +136,8 @@ public final class InventoryUi implements AutoCloseable
 
     /** Message of a use after the close. */
     private static final String ERROR_CLOSED = "Inventory screen is closed";
-    /** End of the message of a {@code null} argument. */
-    private static final String ERROR_NULL = " must not be null";
     /** Name of a panel, for the messages. */
     private static final String NAME_PANEL = "Panel";
-
-    /**
-     * Checks that an argument is not {@code null}.
-     *
-     * @param value The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    private static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + ERROR_NULL);
-        }
-    }
 
     /** The panels, in drawing order. */
     private final List<InventoryPanel> ordered = new ArrayList<>();
@@ -216,11 +200,11 @@ public final class InventoryUi implements AutoCloseable
     {
         super();
 
-        checkNotNull(style, "Style");
-        checkNotNull(catalog, "Catalog");
-        checkNotNull(listener, "Listener");
-        checkNotNull(cache, "Cache");
-        checkNotNull(textures, "Textures");
+        Checks.notNull(style, "Style");
+        Checks.notNull(catalog, "Catalog");
+        Checks.notNull(listener, "Listener");
+        Checks.notNull(cache, "Cache");
+        Checks.notNull(textures, "Textures");
         this.style = style;
         this.listener = listener;
         describer = ItemDescriber.createDefault(catalog);
@@ -235,7 +219,7 @@ public final class InventoryUi implements AutoCloseable
      */
     public void add(InventoryPanel panel)
     {
-        checkNotNull(panel, NAME_PANEL);
+        Checks.notNull(panel, NAME_PANEL);
         if (indexOf(panel) >= 0)
         {
             throw new IllegalArgumentException("Panel already added");
@@ -251,7 +235,7 @@ public final class InventoryUi implements AutoCloseable
      */
     public void remove(InventoryPanel panel)
     {
-        checkNotNull(panel, NAME_PANEL);
+        Checks.notNull(panel, NAME_PANEL);
         final int index = indexOf(panel);
         if (index < 0)
         {
@@ -305,7 +289,7 @@ public final class InventoryUi implements AutoCloseable
      */
     public void setDescriber(ItemDescriber describer)
     {
-        checkNotNull(describer, "Describer");
+        Checks.notNull(describer, "Describer");
         this.describer = describer;
     }
 
@@ -369,7 +353,7 @@ public final class InventoryUi implements AutoCloseable
     public boolean update(UiInput input, boolean splitHeld)
     {
         checkOpen();
-        checkNotNull(input, "Input");
+        Checks.notNull(input, "Input");
         pointerX = input.getPointerX();
         pointerY = input.getPointerY();
         pointerInside = input.isPointerInside();
@@ -424,11 +408,8 @@ public final class InventoryUi implements AutoCloseable
     public void render(CommandBuffer commands, int width, int height, int layer)
     {
         checkOpen();
-        checkNotNull(commands, "Commands");
-        if (width < 1 || height < 1)
-        {
-            throw new IllegalArgumentException("Frame size not positive: " + width + " x " + height);
-        }
+        Checks.notNull(commands, "Commands");
+        Checks.positive(width, height, "Frame size");
         final Item item = held.get();
         Image icon = null;
         if (item != null && pointerInside)

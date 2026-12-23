@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.graphics;
 import java.io.IOException;
 import java.io.InputStream;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Built-in pure-Java PNG decoder, identical on every platform and in headless tests (ADR-0026, ADR-0033,
  * REQ-SPRITE-009).
@@ -58,14 +60,10 @@ public final class PngDecoder implements ImageDecoder
      */
     public static final int DEFAULT_MAX_PIXELS = 89_478_485;
 
-    /** Error message of a {@code null} stream. */
-    private static final String ERROR_INPUT = "Input must not be null";
     /** Error message of an animated image. */
     private static final String ERROR_ANIMATED = "Animated PNG (APNG) not supported";
     /** Error message of a critical chunk out of place or unknown. */
     private static final String ERROR_CRITICAL = "PNG chunk unexpected: ";
-    /** Error message of an invalid pixel limit. */
-    private static final String ERROR_LIMIT = "Pixel limit not positive: ";
 
     /**
      * Reads the chunks before the image data: palette, transparency, and skipped ancillary chunks.
@@ -186,20 +184,14 @@ public final class PngDecoder implements ImageDecoder
     {
         super();
 
-        if (maxPixels <= 0)
-        {
-            throw new IllegalArgumentException(ERROR_LIMIT + maxPixels);
-        }
+        Checks.positive(maxPixels, "Pixel limit");
         this.maxPixels = maxPixels;
     }
 
     @Override
     public PixelBuffer decode(InputStream input) throws IOException
     {
-        if (input == null)
-        {
-            throw new IllegalArgumentException(ERROR_INPUT);
-        }
+        Checks.notNull(input, "Input");
         final PngChunks chunks = new PngChunks(input);
         chunks.readSignature();
         final PngHeader header = PngHeader.read(chunks, maxPixels);

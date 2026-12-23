@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A value widget holding a boolean, shown by one of two value texts (REQ-UI-005, ADR-0198 decisions 6 and 7,
  * ADR-0207).
@@ -58,8 +60,8 @@ public final class Toggle extends Widget
     {
         super(id, label);
 
-        checkNotNull(offText, "Off text");
-        checkNotNull(onText, "On text");
+        Checks.notNull(offText, "Off text");
+        Checks.notNull(onText, "On text");
         this.offText = offText;
         this.onText = onText;
         setValueText(offText);

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
@@ -77,9 +78,9 @@ public final class TooltipBox implements AutoCloseable
     {
         super();
 
-        Widget.checkNotNull(theme, "Theme");
-        Widget.checkNotNull(cache, "Cache");
-        Widget.checkNotNull(shapes, "Shapes");
+        Checks.notNull(theme, "Theme");
+        Checks.notNull(cache, "Cache");
+        Checks.notNull(shapes, "Shapes");
         this.theme = theme;
         this.shapes = shapes;
         if (theme.getTooltipImage() != null)
@@ -97,7 +98,7 @@ public final class TooltipBox implements AutoCloseable
      */
     public int getWidth(TooltipLines lines)
     {
-        Widget.checkNotNull(lines, LINES);
+        Checks.notNull(lines, LINES);
         final BitmapFont font = theme.getFont();
         final int scale = theme.getScale();
         final int count = lines.size();
@@ -118,7 +119,7 @@ public final class TooltipBox implements AutoCloseable
      */
     public int getHeight(TooltipLines lines)
     {
-        Widget.checkNotNull(lines, LINES);
+        Checks.notNull(lines, LINES);
         return lines.size() * getLineHeight() + 2 * theme.getPadding();
     }
 
@@ -140,7 +141,7 @@ public final class TooltipBox implements AutoCloseable
         {
             throw new IllegalStateException("Tooltip box is closed");
         }
-        Widget.checkNotNull(commands, "Commands");
+        Checks.notNull(commands, "Commands");
         final int width = getWidth(lines);
         final int height = getHeight(lines);
         if (image != null)

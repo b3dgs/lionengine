@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.input;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Base of the device an input adapter gives the game: every {@link InputDevice} method answered by the
  * {@link DeviceEvents} the adapter posts to, without its posting methods (REQ-IN-002, ADR-0097, ADR-0465).
@@ -42,10 +44,7 @@ public abstract class AdapterDevice implements InputDevice
      */
     protected AdapterDevice(DeviceEvents events)
     {
-        if (events == null)
-        {
-            throw new IllegalArgumentException("Events must not be null");
-        }
+        Checks.notNull(events, "Events");
         this.events = events;
     }
 

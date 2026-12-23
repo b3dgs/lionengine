@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.tilemap;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -81,21 +82,6 @@ final class TileCells
     }
 
     /**
-     * Checks that a size is positive.
-     *
-     * @param value The size.
-     * @param name The name of the size, for the message.
-     * @throws IllegalArgumentException If the size is not positive.
-     */
-    static void checkPositive(int value, String name)
-    {
-        if (value < 1)
-        {
-            throw new IllegalArgumentException(name + " not positive: " + value);
-        }
-    }
-
-    /**
      * Checks the size of a map.
      *
      * @param width The width in tiles.
@@ -105,10 +91,7 @@ final class TileCells
      */
     static void checkMapSize(int width, int height)
     {
-        if (width < 1 || height < 1)
-        {
-            throw new IllegalArgumentException("Map size not positive: " + width + TIMES + height);
-        }
+        Checks.positive(width, height, "Map size");
         if (!isMapSize(width, height, 1))
         {
             throw new IllegalArgumentException(ERROR_CELLS + width + TIMES + height);

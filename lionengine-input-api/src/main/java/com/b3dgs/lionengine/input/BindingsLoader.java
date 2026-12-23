@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.input;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -45,21 +46,6 @@ import com.b3dgs.lionengine.resources.Resources;
  */
 public final class BindingsLoader
 {
-    /**
-     * Checks that an argument is not {@code null}.
-     *
-     * @param value The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    private static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + " must not be null");
-        }
-    }
-
     /** The resources of the definition files. */
     private final Resources resources;
     /** The JSON reader, with its limits. */
@@ -87,8 +73,8 @@ public final class BindingsLoader
     {
         super();
 
-        checkNotNull(resources, "Resources");
-        checkNotNull(reader, "Reader");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(reader, "Reader");
         this.resources = resources;
         this.reader = reader;
     }
@@ -106,8 +92,8 @@ public final class BindingsLoader
      */
     public Bindings load(ResourceKey key, List<Action> actions)
     {
-        checkNotNull(key, "Key");
-        checkNotNull(actions, "Actions");
+        Checks.notNull(key, "Key");
+        Checks.notNull(actions, "Actions");
         return Bindings.read(resources.readJson(key, reader), actions);
     }
 }

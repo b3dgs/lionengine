@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.inventory;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.JsonWriter;
 
@@ -66,7 +67,7 @@ public final class InventoryWriter
     {
         super();
 
-        InventoryReader.checkNotNull(catalog, "Catalog");
+        Checks.notNull(catalog, "Catalog");
         this.catalog = catalog;
     }
 
@@ -82,8 +83,8 @@ public final class InventoryWriter
      */
     public void write(JsonWriter writer, Inventory inventory)
     {
-        InventoryReader.checkNotNull(writer, WRITER);
-        InventoryReader.checkNotNull(inventory, "Inventory");
+        Checks.notNull(writer, WRITER);
+        Checks.notNull(inventory, "Inventory");
         checkItems(inventory);
         begin(writer);
         writeCells(writer, inventory);
@@ -102,8 +103,8 @@ public final class InventoryWriter
      */
     public void write(JsonWriter writer, Equipment equipment)
     {
-        InventoryReader.checkNotNull(writer, WRITER);
-        InventoryReader.checkNotNull(equipment, "Equipment");
+        Checks.notNull(writer, WRITER);
+        Checks.notNull(equipment, "Equipment");
         final List<String> slots = equipment.getSlots();
         final int count = slots.size();
         for (int i = 0; i < count; i++)

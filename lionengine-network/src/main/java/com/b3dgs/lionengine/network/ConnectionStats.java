@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.network;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Measurements of one connection, read at any time without allocation (REQ-NET-012, ADR-0039 section 10, ADR-0103,
  * ADR-0106).
@@ -154,10 +156,7 @@ public final class ConnectionStats
      */
     public int getDrops(DropCause cause)
     {
-        if (cause == null)
-        {
-            throw new IllegalArgumentException("Missing drop cause");
-        }
+        Checks.notNull(cause, "Drop cause");
         return drops[cause.ordinal()];
     }
 

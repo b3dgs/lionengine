@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputState;
 
@@ -96,8 +97,8 @@ public record UiActions(Action up, Action down, Action left, Action right, Actio
      */
     public void fill(InputState state, UiInput input, boolean hover)
     {
-        Widget.checkNotNull(state, "State");
-        Widget.checkNotNull(input, "Input");
+        Checks.notNull(state, "State");
+        Checks.notNull(input, "Input");
         input.clearShortcuts();
         input.setScroll(0);
         input.setSecondaryPressed(false);

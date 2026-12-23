@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.camera;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The view transform of one frame: the plain value that converts world positions in meters to pixels of the logical
  * frame and back (REQ-CAM-007, REQ-CAM-009, ADR-0014, ADR-0029, ADR-0034, ADR-0091).
@@ -53,14 +55,8 @@ public record ViewTransform(double scale, double offsetX, double offsetY)
      */
     public ViewTransform
     {
-        if (scale <= 0.0 || !Double.isFinite(scale))
-        {
-            throw new IllegalArgumentException("View scale not positive and finite: " + scale);
-        }
-        if (!Double.isFinite(offsetX) || !Double.isFinite(offsetY))
-        {
-            throw new IllegalArgumentException("View offset not finite: " + offsetX + ", " + offsetY);
-        }
+        Checks.positive(scale, "View scale");
+        Checks.finite(offsetX, offsetY, "View offset");
     }
 
     /**

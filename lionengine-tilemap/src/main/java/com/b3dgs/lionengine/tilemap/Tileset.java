@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.tilemap;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
@@ -266,10 +267,7 @@ public final class Tileset
     void setAutoTileRules(AutoTileRules rules, ResourceKey key)
     {
         checkOpen();
-        if (rules == null)
-        {
-            throw new IllegalArgumentException("Auto-tiling rules are null");
-        }
+        Checks.notNull(rules, "Auto-tiling rules");
         final int count = sheet.getCellCount();
         if (rules.getMaxTile() >= count)
         {
@@ -313,10 +311,7 @@ public final class Tileset
     {
         checkOpen();
         checkTile(tile);
-        if (collision == null)
-        {
-            throw new IllegalArgumentException("Tile collision is null");
-        }
+        Checks.notNull(collision, "Tile collision");
         if (collision == TileCollision.SLOPE)
         {
             throw new IllegalArgumentException("Slope tile set without its heights: " + tile);

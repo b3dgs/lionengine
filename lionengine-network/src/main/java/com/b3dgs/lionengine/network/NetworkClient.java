@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.network;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Client session: joins a server, keeps the connection alive, holds the player list of the server, chats, exchanges
  * game messages with the server and leaves it (REQ-NET-001, REQ-NET-003, REQ-NET-004, REQ-NET-005, REQ-NET-006,
@@ -77,8 +79,6 @@ public final class NetworkClient implements AutoCloseable
 {
     /** Interval between two connect requests, in nanoseconds. */
     private static final long RESEND = Protocol.nanos(Protocol.RESEND_INTERVAL);
-    /** Error message of a missing argument. */
-    private static final String ERROR_NULL = "Missing argument";
     /** No text. */
     private static final String NO_TEXT = "";
     /** Player id of the server, sender of every message a client receives. */
@@ -144,10 +144,10 @@ public final class NetworkClient implements AutoCloseable
      */
     NetworkClient(ClientConfig config, Transport transport, NetworkTime time, TokenSource tokens)
     {
-        if (config == null || transport == null || time == null || tokens == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(config, "Configuration");
+        Checks.notNull(transport, "Transport");
+        Checks.notNull(time, "Time");
+        Checks.notNull(tokens, "Tokens");
         this.config = config;
         this.transport = transport;
         this.time = time;
@@ -423,10 +423,7 @@ public final class NetworkClient implements AutoCloseable
     public void disconnect(DisconnectReason reason)
     {
         checkOpen();
-        if (reason == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
+        Checks.notNull(reason, "Reason");
         if (state == ConnectionState.CONNECTED)
         {
             leave(reason, time.nanoTime());
