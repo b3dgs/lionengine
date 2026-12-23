@@ -26,11 +26,11 @@ import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.Player;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.PointerCapture;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.showcase.MenuInput;
-import com.b3dgs.lionengine.showcase.Rumbles;
 import com.b3dgs.lionengine.showcase.nebula.Tuning;
 
 /**
@@ -112,8 +112,6 @@ final class Controls
 
     /** Input of the keyboard, the pointer and the gamepad. */
     private final MenuInput input = new MenuInput(bindings());
-    /** Rumble of the devices of the player. */
-    private final Rumbles rumbles = new Rumbles();
     /** The capture of the mouse, {@code null} where the platform has none. */
     private final PointerCapture capture;
     /** The presented frame of the platform, which converts the motion of the mouse to pixels of the frame. */
@@ -265,13 +263,13 @@ final class Controls
     }
 
     /**
-     * Returns the rumble of the devices of the player.
+     * Returns the player, for its rumble and its devices.
      *
-     * @return The rumble.
+     * @return The player.
      */
-    Rumbles getRumbles()
+    Player getPlayer()
     {
-        return rumbles;
+        return input.getPlayer();
     }
 
     /**

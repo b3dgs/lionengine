@@ -31,7 +31,6 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.ecs.Query;
-import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
@@ -414,16 +413,16 @@ final class PinchTest
     @Test
     void testNotTouch()
     {
-        final TouchPad pad = new TouchPad();
-        final InputState state = new InputState(new BindingsBuilder().build());
+        final InputState state = new InputState(Controls.bindings(new Settings()));
+        final TouchPad pad = new TouchPad(state);
         pad.setPinchable(true);
         state.setPointer(1, 100.0, FINGER_Y, true);
         state.setPointer(2, 200.0, FINGER_Y, true);
         state.advance();
-        pad.update(state);
+        pad.update();
         state.setPointer(2, 300.0, FINGER_Y, true);
         state.advance();
-        pad.update(state);
+        pad.update();
 
         assertFalse(pad.isPinching());
         assertEquals(1.0, pad.getPinchScale());

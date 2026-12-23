@@ -187,7 +187,7 @@ final class PlayScene implements Scene
         if (game.getControls().wasPause() && (state == StageState.PLAYING || state == StageState.READY))
         {
             paused = !paused;
-            game.getControls().getRumbles().stop();
+            game.getControls().getPlayer().stopRumble();
         }
     }
 
@@ -230,11 +230,11 @@ final class PlayScene implements Scene
         if ((events & Stage.EVENT_DIE) != 0)
         {
             camera.getFollow().stop();
-            game.getControls().getRumbles().rumble(DIE_LOW, DIE_HIGH, DIE_SECONDS);
+            game.getControls().getPlayer().rumble(DIE_LOW, DIE_HIGH, DIE_SECONDS);
         }
         else if ((events & Stage.EVENT_HURT) != 0)
         {
-            game.getControls().getRumbles().rumble(HURT_LOW, HURT_HIGH, HURT_SECONDS);
+            game.getControls().getPlayer().rumble(HURT_LOW, HURT_HIGH, HURT_SECONDS);
         }
         if ((events & Stage.EVENT_OVER) != 0)
         {
@@ -298,7 +298,7 @@ final class PlayScene implements Scene
     public void exit()
     {
         game.setCursorVisible(true);
-        game.getControls().getRumbles().stop();
+        game.getControls().getPlayer().stopRumble();
         if (editing != null)
         {
             editing.exit();

@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.input.awt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -113,6 +114,22 @@ final class AwtInputTest
         assertEquals(0, input.getIndex());
         assertTrue(input.isConnected());
         assertEquals(0L, input.getDroppedCount());
+    }
+
+    /**
+     * A letter key prints its letter; AWT does not tell what the others print.
+     */
+    @Test
+    void testKeyCharacter()
+    {
+        final AwtInput input = new AwtInput(AwtInputFixtures.platform(canvas), new InboxSpy());
+
+        assertEquals("A", input.getKeyCharacter(Key.A));
+        assertEquals("W", input.getKeyCharacter(Key.W));
+        assertEquals("Z", input.getKeyCharacter(Key.Z));
+        assertNull(input.getKeyCharacter(Key.DIGIT_1));
+        assertNull(input.getKeyCharacter(Key.COMMA));
+        assertNull(input.getKeyCharacter(Key.SPACE));
     }
 
     /**

@@ -50,7 +50,7 @@ final class GlfwInputWheelTest extends WheelDeviceContract
     protected InputDevice createDevice(Inbox inbox)
     {
         final GlfwInputFixtures.Hook hook = new GlfwInputFixtures.Hook();
-        final GlfwInput input = new GlfwInput(GlfwInputFixtures.platform(), inbox, hook);
+        final GlfwInput input = new GlfwInput(GlfwInputFixtures.platform(), inbox, hook, GlfwInputFixtures.NAMES);
         listeners.put(input, hook.getListener());
         return input;
     }

@@ -19,9 +19,7 @@ package com.b3dgs.lionengine.showcase;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.glfw.GlfwInput;
 import com.b3dgs.lionengine.input.sdl.SdlGamepads;
@@ -37,9 +35,6 @@ import com.b3dgs.lionengine.resources.SaveStore;
  */
 final class LwjglDesktop
 {
-    /** Message logged without the gamepad natives. */
-    private static final String NO_GAMEPADS = "No gamepad support, the game plays without gamepads:";
-
     /**
      * Opens the window and runs a game until it ends, on the calling thread, which must be the main thread.
      *
@@ -70,44 +65,14 @@ final class LwjglDesktop
         final GlfwInput input = new GlfwInput(platform, game.getInbox());
         input.attach(game.getInput());
         game.attachBuiltIn(input);
-        final SdlGamepads gamepads = openGamepads(platform, game.getInbox(), log);
-        try
+        try (SdlGamepads gamepads = SdlGamepads.openOrNone(platform, game.getInbox(), log))
         {
-            if (gamepads != null)
+            if (gamepads.getGamepadCount() > 0)
             {
                 game.attachGamepads(slots(gamepads));
             }
             DesktopLauncher.play(game, store, log);
         }
-        finally
-        {
-            if (gamepads != null)
-            {
-                gamepads.close();
-            }
-        }
-    }
-
-    /**
-     * Opens the gamepads beside the window.
-     *
-     * @param platform The platform, told the focus changes.
-     * @param inbox The inbox of the loop.
-     * @param log The log of the game.
-     * @return The gamepads, {@code null} where SDL cannot start.
-     */
-    private static SdlGamepads openGamepads(LwjglPlatform platform, Inbox inbox, Log log)
-    {
-        SdlGamepads gamepads = null;
-        try
-        {
-            gamepads = new SdlGamepads(platform, inbox);
-        }
-        catch (final IllegalStateException exception)
-        {
-            log.log(LogLevel.WARNING, NO_GAMEPADS, exception);
-        }
-        return gamepads;
     }
 
     /**

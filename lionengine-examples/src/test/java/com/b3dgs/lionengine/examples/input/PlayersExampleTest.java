@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.input.FakeDevice;
 import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
+import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.Player;
 import com.b3dgs.lionengine.runtime.ControllableClock;
@@ -64,6 +65,7 @@ final class PlayersExampleTest
         assertEquals(1, result.second().getJumps());
         assertEquals(-25.0 * PlayersExample.SPEED / 60.0, result.second().getX(), TOLERANCE);
         assertEquals(2, result.plugs());
+        assertEquals(40, result.gamepadSteps());
         assertEquals(result.first().getJumps(), result.replay().getJumps());
         assertEquals(Double.doubleToLongBits(result.first().getX()), Double.doubleToLongBits(result.replay().getX()));
     }
@@ -142,5 +144,21 @@ final class PlayersExampleTest
         assertEquals(1, plugs[0]);
         assertFalse(gamepad.isConnected());
         assertTrue(second.isAssigned(gamepad));
+    }
+
+    /**
+     * The right trigger of player 2 jumps past its threshold, as the button.
+     */
+    @Test
+    void testTrigger()
+    {
+        final InputState state = new InputState(PlayersExample.GAMEPAD);
+        state.setAxis(GamepadAxis.RIGHT_TRIGGER, PlayersExample.TRIGGER / 2.0);
+        state.advance();
+        assertFalse(state.isDown(PlayersExample.JUMP));
+
+        state.setAxis(GamepadAxis.RIGHT_TRIGGER, 1.0);
+        state.advance();
+        assertTrue(state.wasPressed(PlayersExample.JUMP));
     }
 }

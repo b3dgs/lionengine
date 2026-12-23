@@ -30,14 +30,14 @@ import com.b3dgs.lionengine.showcase.TouchButtons;
  * The touch play of the hunt (ADR-0184): the virtual buttons and the finger that aims.
  *
  * <p>
- * The buttons ({@link TouchButtons}): a pad of four strips at the bottom left whose corners overlap, a finger on a
- * corner walking along a diagonal; a run button at the bottom right, beside the button of the bag; a pause button at
- * the top left, under the gauges; and, while the backpack is open, an information button and a split button under it,
- * left of the backpack, which switch the inspect mode and the split of a stack of the inventory screen and are drawn
- * brighter while their mode is on. A finger that touched down on
- * a button stays a finger of the buttons until it is lifted, wherever it slides. The finger that aims is the first
- * other finger on the frame: it swings toward the world and handles the inventory screen ({@link TouchGesture}).
- * Nothing works until {@link #enable()}. Runtime thread only.
+ * The buttons ({@link TouchButtons}) hold the actions of {@link Controls}: a pad of four strips at the bottom left
+ * whose corners overlap, a finger on a corner walking along a diagonal; a run button at the bottom right, beside the
+ * button of the bag; a pause button at the top left, under the gauges; and, while the backpack is open, an information
+ * button and a split button under it, left of the backpack, which switch the inspect mode and the split of a stack of
+ * the inventory screen and are drawn brighter while their mode is on. A finger that touched down on a button stays a
+ * finger of the buttons until it is lifted, wherever it slides. The finger that aims is the first other finger on the
+ * frame: it swings toward the world and handles the inventory screen ({@link TouchGesture}). Nothing works until {@link
+ * #enable()}. Runtime thread only.
  * </p>
  *
  * <p>
@@ -98,28 +98,16 @@ final class TouchPad
     private static final int SPLIT_WIDTH = INFO_WIDTH;
     /** Height of the split button, in pixels. */
     private static final int SPLIT_HEIGHT = INFO_HEIGHT;
-    /** Number of buttons always shown. */
-    private static final int FIXED_BUTTONS = 6;
     /** Opacity of the mark of the inspect mode, over the information button. */
     private static final float MARK = 0.35F;
 
-    /** The buttons always shown. */
-    private final TouchButtons buttons = new TouchButtons(FIXED_BUTTONS);
-    /** The information and split buttons, shown while the backpack is open. */
-    private final TouchButtons info = new TouchButtons(2);
-    /** Strip walking left. */
-    private final int left;
-    /** Strip walking right. */
-    private final int right;
-    /** Strip walking up. */
-    private final int up;
-    /** Strip walking down. */
-    private final int down;
+    /** The input state of the touches. */
+    private final InputState state;
+    /** The buttons, those of the information and of the split shown while the backpack is open. */
+    private final TouchButtons buttons;
     /** Run button. */
     private final int run;
-    /** Pause button. */
-    private final int pause;
-    /** Split button, in the group of the information button. */
+    /** Split button. */
     private final int split;
     /** Information button. */
     private final int inspect;
@@ -137,7 +125,7 @@ final class TouchPad
     private final PinchGesture pinch = new PinchGesture();
     /** {@code true} while the hunt lets the fingers pinch. */
     private boolean pinchable;
-    /** {@code true} while the information button is shown. */
+    /** {@code true} while the information and split buttons are shown. */
     private boolean infoShown;
     /** The pointer of the finger that aims, {@code -1} for none. */
     private int aim = -1;
@@ -150,17 +138,22 @@ final class TouchPad
 
     /**
      * Creates the buttons, disabled.
+     *
+     * @param state The input state of the touches, with the bindings of {@link Controls}.
      */
-    TouchPad()
+    TouchPad(InputState state)
     {
-        left = buttons.add("<", PAD_LEFT, PAD_TOP, STRIP, PAD);
-        right = buttons.add(">", (double) PAD_LEFT + PAD - STRIP, PAD_TOP, STRIP, PAD);
-        up = buttons.add("^", PAD_LEFT, PAD_TOP, PAD, STRIP);
-        down = buttons.add("V", PAD_LEFT, (double) PAD_TOP + PAD - STRIP, PAD, STRIP);
-        run = buttons.add(KEY_RUN, RUN_LEFT, RUN_TOP, RUN_WIDTH, RUN_HEIGHT);
-        pause = buttons.add("II", PAUSE_LEFT, PAUSE_TOP, PAUSE_SIDE, PAUSE_SIDE);
-        inspect = info.add(KEY_INFO, INFO_LEFT, INFO_TOP, INFO_WIDTH, INFO_HEIGHT);
-        split = info.add(KEY_SPLIT, SPLIT_LEFT, SPLIT_TOP, SPLIT_WIDTH, SPLIT_HEIGHT);
+        this.state = state;
+        buttons = new TouchButtons(state);
+        buttons.addNegative("<", Controls.MOVE_X, PAD_LEFT, PAD_TOP, STRIP, PAD);
+        buttons.add(">", Controls.MOVE_X, (double) PAD_LEFT + PAD - STRIP, PAD_TOP, STRIP, PAD);
+        buttons.add("^", Controls.MOVE_Y, PAD_LEFT, PAD_TOP, PAD, STRIP);
+        buttons.addNegative("V", Controls.MOVE_Y, PAD_LEFT, (double) PAD_TOP + PAD - STRIP, PAD, STRIP);
+        run = buttons.add(KEY_RUN, Controls.RUN, RUN_LEFT, RUN_TOP, RUN_WIDTH, RUN_HEIGHT);
+        buttons.add("II", Controls.PAUSE, PAUSE_LEFT, PAUSE_TOP, PAUSE_SIDE, PAUSE_SIDE);
+        inspect = buttons.add(KEY_INFO, Controls.INSPECT, INFO_LEFT, INFO_TOP, INFO_WIDTH, INFO_HEIGHT);
+        split = buttons.add(KEY_SPLIT, Controls.SPLIT_MODE, SPLIT_LEFT, SPLIT_TOP, SPLIT_WIDTH, SPLIT_HEIGHT);
+        setInfoShown(false);
     }
 
     /**
@@ -168,8 +161,7 @@ final class TouchPad
      */
     void enable()
     {
-        buttons.enable();
-        info.enable();
+        buttons.setEnabled(true);
     }
 
     /**
@@ -180,8 +172,8 @@ final class TouchPad
     void translate(GameStrings strings)
     {
         buttons.setLabel(run, strings.get(KEY_RUN));
-        info.setLabel(inspect, strings.get(KEY_INFO));
-        info.setLabel(split, strings.get(KEY_SPLIT));
+        buttons.setLabel(inspect, strings.get(KEY_INFO));
+        buttons.setLabel(split, strings.get(KEY_SPLIT));
     }
 
     /**
@@ -195,26 +187,24 @@ final class TouchPad
     }
 
     /**
-     * Shows or hides the information button.
+     * Shows or hides the information and split buttons.
      *
      * @param shown {@code true} while the backpack is open.
      */
     void setInfoShown(boolean shown)
     {
         infoShown = shown;
+        buttons.setShown(inspect, shown);
+        buttons.setShown(split, shown);
     }
 
     /**
      * Reads the fingers of the step; called once per update step, after the input state advanced.
-     *
-     * @param state The input state of the touches.
      */
-    void update(InputState state)
+    void update()
     {
-        buttons.update(state);
-        info.update(state);
-        readFingers(state);
-        updatePinch(state);
+        readFingers();
+        updatePinch();
         final int found = findAim();
         aim = found;
         aimPressed = found >= 0 && arrived[found];
@@ -228,10 +218,8 @@ final class TouchPad
     /**
      * Reads which fingers are on the frame, which touched down at this step and where, and forgets the pinch of the
      * fingers lifted.
-     *
-     * @param state The input state of the touches.
      */
-    private void readFingers(InputState state)
+    private void readFingers()
     {
         for (int pointer = 0; pointer < InputState.POINTERS; pointer++)
         {
@@ -269,10 +257,8 @@ final class TouchPad
 
     /**
      * Follows the pinch while the hunt lets it, and marks its fingers; forgets it otherwise.
-     *
-     * @param state The input state of the touches.
      */
-    private void updatePinch(InputState state)
+    private void updatePinch()
     {
         if (pinchable && isEnabled())
         {
@@ -291,7 +277,7 @@ final class TouchPad
 
     /**
      * Lets the fingers pinch or not: only while the hunt runs, not paused, the backpack closed. Read at the next
-     * {@link #update(InputState)}.
+     * {@link #update()}.
      *
      * @param allowed {@code true} to let two free fingers pinch.
      */
@@ -331,68 +317,7 @@ final class TouchPad
     {
         final boolean column = x >= PAD_LEFT && x <= PAD_LEFT + PAD;
         final boolean pad = column && y >= PAD_TOP && y <= PAD_TOP + PAD;
-        return pad || buttons.isOnButton(x, y) || infoShown && info.isOnButton(x, y);
-    }
-
-    /**
-     * Returns the horizontal walk of the pad.
-     *
-     * @return {@code -1} (left), {@code 0} or {@code 1} (right).
-     */
-    double getMoveX()
-    {
-        return axis(right, left);
-    }
-
-    /**
-     * Returns the vertical walk of the pad.
-     *
-     * @return {@code -1} (down), {@code 0} or {@code 1} (up).
-     */
-    double getMoveY()
-    {
-        return axis(up, down);
-    }
-
-    /**
-     * Returns the walk along an axis.
-     *
-     * @param positive The strip of the positive direction.
-     * @param negative The strip of the negative direction.
-     * @return The walk, from {@code -1} to {@code 1}.
-     */
-    private double axis(int positive, int negative)
-    {
-        double value = 0.0;
-        if (buttons.isDown(positive))
-        {
-            value += 1.0;
-        }
-        if (buttons.isDown(negative))
-        {
-            value -= 1.0;
-        }
-        return value;
-    }
-
-    /**
-     * Tells whether the run button is held.
-     *
-     * @return {@code true} while held.
-     */
-    boolean isRun()
-    {
-        return buttons.isDown(run);
-    }
-
-    /**
-     * Tells whether the pause button was pressed at this step.
-     *
-     * @return {@code true} if pressed.
-     */
-    boolean wasPause()
-    {
-        return buttons.wasPressed(pause);
+        return pad || buttons.isOnButton(x, y);
     }
 
     /**
@@ -402,7 +327,7 @@ final class TouchPad
      */
     boolean wasInfo()
     {
-        return infoShown && info.wasPressed(inspect);
+        return infoShown && state.wasPressed(Controls.INSPECT);
     }
 
     /**
@@ -412,7 +337,7 @@ final class TouchPad
      */
     boolean wasSplit()
     {
-        return infoShown && info.wasPressed(split);
+        return infoShown && state.wasPressed(Controls.SPLIT_MODE);
     }
 
     /**
@@ -467,10 +392,6 @@ final class TouchPad
     void render(CommandBuffer commands, Image white, GameText text, boolean inspect, boolean splitting)
     {
         buttons.render(commands, white, text, LAYER);
-        if (infoShown)
-        {
-            info.render(commands, white, text, LAYER);
-        }
         if (infoShown && isEnabled())
         {
             if (inspect)

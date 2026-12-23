@@ -292,15 +292,15 @@ final class RumbleTest
         assertInstanceOf(MenuScene.class, game.getScenes().getActive());
         choose(Options.RUMBLE);
         assertEquals("ON", Options.RUMBLE.getValue(game));
-        assertTrue(game.getRumbles().isEnabled());
-        game.getRumbles().rumble(0.5, 0.5, 1.0);
+        assertTrue(game.getPlayer().isRumbleEnabled());
+        game.getPlayer().rumble(0.5, 0.5, 1.0);
         assertEquals(1, builtIn.getRumbleCount());
         assertEquals(0.5, builtIn.getRumbleLow());
 
         tap(Key.RIGHT);
 
         assertFalse(game.getSettings().isRumble());
-        assertFalse(game.getRumbles().isEnabled());
+        assertFalse(game.getPlayer().isRumbleEnabled());
         assertEquals("OFF", Options.RUMBLE.getValue(game));
         assertEquals(0.0, builtIn.getRumbleLow());
         assertEquals(0.0, pad.getRumbleLow());
@@ -321,9 +321,9 @@ final class RumbleTest
     {
         choose(Options.RUMBLE);
         tap(Key.ENTER);
-        assertFalse(game.getRumbles().isEnabled());
+        assertFalse(game.getPlayer().isRumbleEnabled());
         tap(Key.ENTER);
-        assertTrue(game.getRumbles().isEnabled());
+        assertTrue(game.getPlayer().isRumbleEnabled());
 
         choose(Options.PLAY);
         hit(play());
@@ -346,6 +346,6 @@ final class RumbleTest
 
         start();
         assertFalse(game.getSettings().isRumble());
-        assertFalse(game.getRumbles().isEnabled());
+        assertFalse(game.getPlayer().isRumbleEnabled());
     }
 }

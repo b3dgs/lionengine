@@ -122,7 +122,7 @@ final class GlfwCodesTest
     }
 
     /**
-     * Each GLFW key token maps to the engine key at its position, the left and right modifiers apart.
+     * Each GLFW key token maps to the engine key at its position and back, the left and right modifiers apart.
      *
      * @param key The GLFW key token.
      * @param name The engine code name.
@@ -132,6 +132,18 @@ final class GlfwCodesTest
     void testKey(int key, String name)
     {
         assertEquals(InputCodes.getCode(name), GlfwCodes.key(key));
+        assertEquals(key, GlfwCodes.token(InputCodes.getCode(name)));
+    }
+
+    /**
+     * A code that GLFW has no key for gives no token.
+     */
+    @Test
+    void testNoToken()
+    {
+        assertEquals(GlfwCodes.NONE, GlfwCodes.token(Key.BACK));
+        assertEquals(GlfwCodes.NONE, GlfwCodes.token(PointerButton.LEFT));
+        assertEquals(GlfwCodes.NONE, GlfwCodes.token(GlfwCodes.NONE));
     }
 
     /**

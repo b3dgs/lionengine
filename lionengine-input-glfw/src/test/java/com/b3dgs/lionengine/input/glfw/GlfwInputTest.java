@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.input.glfw;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -86,7 +87,7 @@ final class GlfwInputTest
      */
     private LwjglInputListener attach()
     {
-        final GlfwInput input = new GlfwInput(GlfwInputFixtures.platform(), inbox, hook);
+        final GlfwInput input = new GlfwInput(GlfwInputFixtures.platform(), inbox, hook, GlfwInputFixtures.NAMES);
         input.attach(state);
         return hook.getListener();
     }
@@ -109,11 +110,12 @@ final class GlfwInputTest
     {
         final HeadlessPlatform platform = GlfwInputFixtures.platform();
         assertThrows(IllegalArgumentException.class, () -> new GlfwInput(null, inbox));
-        assertThrows(IllegalArgumentException.class, () -> new GlfwInput(null, inbox, hook));
-        assertThrows(IllegalArgumentException.class, () -> new GlfwInput(platform, null, hook));
+        assertThrows(IllegalArgumentException.class, () -> new GlfwInput(null, inbox, hook, GlfwInputFixtures.NAMES));
+        assertThrows(IllegalArgumentException.class,
+                     () -> new GlfwInput(platform, null, hook, GlfwInputFixtures.NAMES));
         assertEquals(0, hook.getAdded());
 
-        final GlfwInput input = new GlfwInput(platform, inbox, hook);
+        final GlfwInput input = new GlfwInput(platform, inbox, hook, GlfwInputFixtures.NAMES);
         assertEquals(1, hook.getAdded());
         assertFalse(input.isAttached());
         assertEquals(0, input.getIndex());
@@ -123,6 +125,28 @@ final class GlfwInputTest
         assertTrue(input.isAttachedTo(state));
         input.detach();
         assertFalse(input.isAttached());
+    }
+
+    /**
+     * A key gives what it types under the layout, a letter in upper case; a character without a single upper case and a
+     * name of several characters are kept; the keypad, a key without character and a code that is no key give nothing.
+     */
+    @Test
+    void testKeyCharacter()
+    {
+        final GlfwInput input = new GlfwInput(GlfwInputFixtures.platform(), inbox, hook, GlfwInputFixtures.NAMES);
+
+        assertEquals("Z", input.getKeyCharacter(Key.W));
+        assertEquals("&", input.getKeyCharacter(Key.DIGIT_1));
+        assertEquals(String.valueOf((char) 0xC9), input.getKeyCharacter(Key.DIGIT_2));
+        assertEquals(String.valueOf((char) 0xDF), input.getKeyCharacter(Key.MINUS));
+        assertEquals("^^", input.getKeyCharacter(Key.GRAVE));
+        assertNull(input.getKeyCharacter(Key.NUMPAD_1));
+        assertNull(input.getKeyCharacter(Key.COMMA));
+        assertNull(input.getKeyCharacter(Key.SPACE));
+        assertNull(input.getKeyCharacter(Key.BACK));
+        assertNull(input.getKeyCharacter(PointerButton.LEFT));
+        assertThrows(IllegalArgumentException.class, () -> input.getKeyCharacter(InputState.NO_CODE));
     }
 
     /**
@@ -218,7 +242,8 @@ final class GlfwInputTest
     {
         final GlfwInput input = new GlfwInput(GlfwInputFixtures.platform(ScalingPolicy.INTEGER, 640, 480),
                                               inbox,
-                                              hook);
+                                              hook,
+                                              GlfwInputFixtures.NAMES);
         input.attach(state);
         final LwjglInputListener listener = hook.getListener();
 
@@ -288,7 +313,7 @@ final class GlfwInputTest
     void testDropped()
     {
         final InboxSpy full = new InboxSpy(1);
-        final GlfwInput input = new GlfwInput(GlfwInputFixtures.platform(), full, hook);
+        final GlfwInput input = new GlfwInput(GlfwInputFixtures.platform(), full, hook, GlfwInputFixtures.NAMES);
 
         hook.getListener().onKey(GLFW.GLFW_KEY_A, true);
         hook.getListener().onKey(GLFW.GLFW_KEY_B, true);
@@ -311,7 +336,7 @@ final class GlfwInputTest
         {
             // No rendering in this test.
         }).getInbox();
-        final GlfwInput input = new GlfwInput(GlfwInputFixtures.platform(), loopInbox, hook);
+        final GlfwInput input = new GlfwInput(GlfwInputFixtures.platform(), loopInbox, hook, GlfwInputFixtures.NAMES);
         input.attach(state);
         final LwjglInputListener listener = hook.getListener();
         final int[] pressed = new int[1];

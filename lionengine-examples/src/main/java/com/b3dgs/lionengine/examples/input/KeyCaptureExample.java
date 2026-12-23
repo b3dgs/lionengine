@@ -22,12 +22,14 @@ import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.InputCodes;
+import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 
 /**
  * A settings menu that binds the key a player presses, then saves the bindings and loads them again: key capture with
- * {@link InputState#getPressedCode()} (REQ-IN-001, REQ-IN-006, ADR-0111, ADR-0465).
+ * {@link InputState#getPressedCode()} and {@link InputState#getPushedAxis()} (REQ-IN-001, REQ-IN-006, ADR-0111,
+ * ADR-0465, ADR-0472).
  *
  * <p>
  * The menu waits for {@code ENTER} ("change the jump key"), then captures: the next step that reports a pressed code
@@ -37,6 +39,12 @@ import com.b3dgs.lionengine.input.Key;
  * that read it, so it is never captured; {@code ESCAPE} cancels. While capturing, the menu ignores its actions. The
  * update step calls {@link #update()} after {@link InputState#advance()}; nothing is allocated except when the
  * bindings are built again.
+ * </p>
+ *
+ * <p>
+ * A trigger or a stick is captured like a button, a stick with the half the player pushes. The menu shows what the key
+ * prints on the keyboard of the player ({@link InputDevice#getKeyCharacter(int)}), the name of the code where the
+ * keyboard does not tell it ({@link #getJumpLabel(InputDevice)}).
  * </p>
  *
  * <p>
@@ -55,6 +63,9 @@ public final class KeyCaptureExample
 
     /** Bindings of a new player. */
     public static final Bindings DEFAULTS = new BindingsBuilder().bind(JUMP, Key.SPACE).bind(CHANGE, Key.ENTER).build();
+
+    /** End of the label of the negative half of a stick. */
+    private static final String NEGATIVE = " -";
 
     /** The input of the player. */
     private final InputState input = new InputState(DEFAULTS);
@@ -81,20 +92,34 @@ public final class KeyCaptureExample
         }
         else if (code != InputState.NO_CODE)
         {
-            capture(code);
+            capture(code, 1);
+        }
+        else if (input.getPushedAxis() != InputState.NO_CODE)
+        {
+            capture(input.getPushedAxis(), input.getPushedSign());
         }
     }
 
     /**
-     * Binds the jump to a key, unless it is {@code ESCAPE}, and ends the capture.
+     * Binds the jump to a key, a button or the half of an axis, unless it is {@code ESCAPE}, and ends the capture.
      *
-     * @param code The key pressed.
+     * @param code The code pressed or pushed.
+     * @param sign The half of an axis, {@code 1} for a button.
      */
-    private void capture(int code)
+    private void capture(int code, int sign)
     {
         if (code != Key.ESCAPE)
         {
-            input.setBindings(new BindingsBuilder(input.getBindings()).clear(JUMP).bind(JUMP, code).build());
+            final BindingsBuilder builder = new BindingsBuilder(input.getBindings()).clear(JUMP);
+            if (sign < 0)
+            {
+                builder.bindNegative(JUMP, code);
+            }
+            else
+            {
+                builder.bind(JUMP, code);
+            }
+            input.setBindings(builder.build());
         }
         capturing = false;
     }
@@ -127,6 +152,24 @@ public final class KeyCaptureExample
     public String getJumpKeyName()
     {
         return InputCodes.getName(input.getBindings().getCodes(JUMP)[0]);
+    }
+
+    /**
+     * Returns the text of the jump key in the menu. Asked when the menu opens or the key changes, not at each frame.
+     *
+     * @param keyboard The keyboard of the player.
+     * @return What the key prints, such as {@code Z}, its name otherwise, such as {@code SPACE} or {@code LEFT_Y -}.
+     */
+    public String getJumpLabel(InputDevice keyboard)
+    {
+        final int code = input.getBindings().getCodes(JUMP)[0];
+        String label = keyboard.getKeyCharacter(code);
+        if (label == null)
+        {
+            final String name = InputCodes.getShortName(code);
+            label = input.getBindings().getSign(JUMP, code) < 0 ? name + NEGATIVE : name;
+        }
+        return label;
     }
 
     /**

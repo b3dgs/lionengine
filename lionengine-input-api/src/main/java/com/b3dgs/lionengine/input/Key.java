@@ -36,7 +36,8 @@ package com.b3dgs.lionengine.input;
  * layout maps the keys again; the AWT adapter gives the key that types the letter, since AWT tells no position. So one
  * bindings file can put a group such as W, A, S, D on different keys from one platform to another, and the keys a
  * player chose do not always carry over: a game lets its player change the keys, and prefers keys that do not depend on
- * the layout, such as the arrows, for its defaults.
+ * the layout, such as the arrows, for its defaults. A key menu prints what a key types for its player with
+ * {@link InputDevice#getKeyCharacter(int)}, where the adapter knows it (ADR-0472).
  * </p>
  *
  * @since 11.0.0

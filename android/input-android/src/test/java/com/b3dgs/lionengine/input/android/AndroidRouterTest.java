@@ -182,6 +182,31 @@ final class AndroidRouterTest
     }
 
     /**
+     * The trigger keys are read from a gamepad without trigger axes only: from another one, and from a keyboard, they
+     * are passed on.
+     */
+    @Test
+    void testTriggerKeys()
+    {
+        final AndroidGamepads slots = new AndroidGamepads(inbox, MotorSource.NONE, id -> id != GAMEPAD);
+        final AndroidRouter routing = new AndroidRouter(keys, slots);
+        final InputState pad = AndroidFixtures.state();
+        slots.getDevice(0).attach(pad);
+
+        assertTrue(routing.key(KeyEvent.KEYCODE_BUTTON_R2, true, GAMEPAD, true, 0));
+        inbox.deliverAll();
+        pad.advance();
+        assertEquals(1.0, pad.getValue(AndroidFixtures.THROTTLE));
+        assertTrue(routing.key(KeyEvent.KEYCODE_BUTTON_R2, true, GAMEPAD, false, 0));
+        inbox.deliverAll();
+        pad.advance();
+        assertEquals(0.0, pad.getValue(AndroidFixtures.THROTTLE));
+
+        assertFalse(routing.key(KeyEvent.KEYCODE_BUTTON_R2, true, GAMEPAD + 1, true, 0));
+        assertFalse(routing.key(KeyEvent.KEYCODE_BUTTON_R2, false, GAMEPAD, true, 0));
+    }
+
+    /**
      * The back key goes to the built-in device, also from a gamepad.
      */
     @Test

@@ -31,6 +31,7 @@ import org.lwjgl.sdl.SDLGamepad;
 
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.InboxSpy;
+import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.platform.FocusListener;
 import com.b3dgs.lionengine.platform.Platform;
@@ -235,6 +236,40 @@ final class SdlGamepadsTest
         assertEquals("Gamepads unavailable: SDL natives not loaded: libSDL3", natives.getMessage());
         assertSame(linkage, natives.getCause().getCause());
         assertEquals(List.of("init"), missing.getCalls());
+    }
+
+    /**
+     * Without SDL the factory gives no slot, logs the cause and never starts its thread; closing it does nothing. With
+     * SDL it gives the default slots and logs nothing.
+     */
+    @Test
+    void testOpenOrNone()
+    {
+        final List<Throwable> warnings = new ArrayList<>();
+        final Log log = new Log((level, message, error) -> warnings.add(error));
+        final List<FocusListener> listeners = new ArrayList<>();
+        final Platform platform = platform(listeners);
+        final Inbox inbox = new InboxSpy();
+        final IllegalStateException failure = new IllegalStateException("No SDL");
+        sdl.fail(failure);
+
+        final SdlGamepads none = SdlGamepads.openOrNone(platform, inbox, log, sdl);
+        assertEquals(0, none.getGamepadCount());
+        assertEquals(0L, none.getDroppedCount());
+        assertThrows(IllegalArgumentException.class, () -> none.getGamepad(0));
+        assertTrue(listeners.isEmpty());
+        none.close();
+        assertEquals(List.of("init"), sdl.getCalls());
+        assertEquals(1, warnings.size());
+        assertSame(failure, warnings.get(0).getCause());
+
+        try (SdlGamepads gamepads = SdlGamepads.openOrNone(platform, inbox, log, new FakeSdl()))
+        {
+            assertEquals(SdlGamepads.DEFAULT_SLOTS, gamepads.getGamepadCount());
+            assertEquals(1, warnings.size());
+        }
+        assertThrows(IllegalArgumentException.class, () -> SdlGamepads.openOrNone(platform, inbox, null));
+        assertThrows(IllegalArgumentException.class, () -> SdlGamepads.openOrNone(null, inbox, log));
     }
 
     /**

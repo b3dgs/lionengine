@@ -50,6 +50,7 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  * ({@link GamepadSquare}), which moves the square and logs each gamepad plugged in or out. Plug a gamepad in or out
  * while it runs: the marks at the top light up for the connected devices, keyboard first, then slots {@code 1} to
  * {@code 4}. Close the window to stop; the gamepads are closed after.
+ * Where SDL cannot start, the square is played with the keyboard alone ({@link SdlGamepads#openOrNone}).
  * </p>
  *
  * @since 11.0.0
@@ -77,7 +78,7 @@ public final class GamepadDesktop
      *
      * @param log The log of the game, at level {@link LogLevel#INFO} or finer to see the hot-plug.
      * @return The game.
-     * @throws IllegalStateException If the environment has no display, or SDL cannot read the gamepads.
+     * @throws IllegalStateException If the environment has no display.
      */
     public static Game create(Log log)
     {
@@ -187,7 +188,6 @@ public final class GamepadDesktop
          * @param log The log of the game.
          * @return The game.
          * @throws IllegalArgumentException If the platform has no {@link AwtSurface}.
-         * @throws IllegalStateException If SDL cannot read the gamepads.
          */
         static Game wire(Platform platform, RenderBackend backend, Clock clock, Log log)
         {
@@ -196,7 +196,7 @@ public final class GamepadDesktop
             final SceneManager scenes = new SceneManager();
             final GameLoop loop = createLoop(clock, log, state, scenes, commands, backend);
             final AwtInput keyboard = new AwtInput(platform, loop.getInbox());
-            final SdlGamepads gamepads = new SdlGamepads(platform, loop.getInbox());
+            final SdlGamepads gamepads = SdlGamepads.openOrNone(platform, loop.getInbox(), log);
             final GamepadSquare square = new GamepadSquare(backend.getTextureStore(),
                                                            commands,
                                                            state,

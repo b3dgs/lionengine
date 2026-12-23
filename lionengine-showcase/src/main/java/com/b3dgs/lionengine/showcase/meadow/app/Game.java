@@ -189,18 +189,18 @@ public final class Game extends ShowcaseGame
     }
 
     /**
-     * Adds the built-in device to the rumble: on Android, the vibrator of the phone.
+     * Assigns the built-in device to the player, which rumbles it: on Android, the vibrator of the phone.
      *
      * @param device The built-in device.
      */
     @Override
     public void attachBuiltIn(InputDevice device)
     {
-        controls.getRumbles().add(device);
+        controls.getPlayer().assign(device);
     }
 
     /**
-     * Attaches the first gamepad slot to the player: its left stick or its D-pad runs, its button {@code A} jumps, and
+     * Assigns the first gamepad slot to the player: its left stick or its D-pad runs, its button {@code A} jumps, and
      * it drives the menu; a gamepad plugged in later simply starts to play, and hides the virtual buttons
      * while connected. The slot also rumbles (ADR-0202).
      *
@@ -211,9 +211,7 @@ public final class Game extends ShowcaseGame
     {
         if (!slots.isEmpty())
         {
-            slots.get(0).attach(getInput());
-            controls.setGamepad(slots.get(0));
-            controls.getRumbles().add(slots.get(0));
+            controls.getPlayer().assign(slots.get(0));
         }
     }
 
@@ -363,7 +361,7 @@ public final class Game extends ShowcaseGame
      */
     void applyRumble()
     {
-        controls.getRumbles().setEnabled(settings.isRumble());
+        controls.getPlayer().setRumble(settings.isRumble());
     }
 
     /**

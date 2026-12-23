@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.InputCodes;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.Player;
 
 /**
  * The input of a game: one {@link InputState} for the keyboard and the mouse, the motion of the mouse pointer for a
@@ -45,7 +46,9 @@ public final class MenuInput
     /** The mouse pointer. */
     private static final int MOUSE = 0;
 
-    /** Action state of the keyboard and the mouse. */
+    /** The player: its devices, their rumble and their action state. */
+    private final Player player;
+    /** Action state of the player. */
     private final InputState state;
     /** {@code true} while a key is captured. */
     private boolean capturing;
@@ -63,7 +66,8 @@ public final class MenuInput
      */
     public MenuInput(Bindings bindings)
     {
-        state = new InputState(bindings);
+        player = new Player(bindings);
+        state = player.getState();
     }
 
     /**
@@ -199,6 +203,16 @@ public final class MenuInput
     public double getPointerY()
     {
         return pointerY;
+    }
+
+    /**
+     * Returns the player: the devices assigned to it play and rumble (ADR-0472).
+     *
+     * @return The player, its state being {@link #getState()}.
+     */
+    public Player getPlayer()
+    {
+        return player;
     }
 
     /**

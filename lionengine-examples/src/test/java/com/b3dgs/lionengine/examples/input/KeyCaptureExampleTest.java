@@ -22,6 +22,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.InboxSpy;
+import com.b3dgs.lionengine.input.AdapterDevice;
+import com.b3dgs.lionengine.input.DeviceEvents;
+import com.b3dgs.lionengine.input.GamepadAxis;
+import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 
@@ -69,6 +74,72 @@ final class KeyCaptureExampleTest
         input.press(Key.W);
         step(menu);
         assertTrue(input.wasPressed(KeyCaptureExample.JUMP));
+    }
+
+    /**
+     * A trigger, then the upper half of a stick, are captured and jump, and are shown by their name; a key is shown by
+     * what it prints when the keyboard tells it.
+     */
+    @Test
+    void testCaptureAxis()
+    {
+        final KeyCaptureExample menu = new KeyCaptureExample();
+        final InputState input = menu.getInput();
+        final InputDevice keyboard = new Keyboard();
+        assertEquals("SPACE", menu.getJumpLabel(keyboard));
+
+        capture(menu, () -> input.setAxis(GamepadAxis.RIGHT_TRIGGER, 1.0));
+        assertEquals("RIGHT_TRIGGER", menu.getJumpLabel(keyboard));
+
+        capture(menu, () -> input.setAxis(GamepadAxis.LEFT_Y, -1.0));
+        assertEquals("LEFT_Y -", menu.getJumpLabel(keyboard));
+        input.setAxis(GamepadAxis.LEFT_Y, 1.0);
+        step(menu);
+        assertFalse(input.isDown(KeyCaptureExample.JUMP));
+        input.setAxis(GamepadAxis.LEFT_Y, -1.0);
+        step(menu);
+        assertTrue(input.wasPressed(KeyCaptureExample.JUMP));
+
+        capture(menu, () -> input.press(Key.W));
+        assertEquals("Z", menu.getJumpLabel(keyboard));
+    }
+
+    /**
+     * Starts the capture and gives what the player presses or pushes.
+     *
+     * @param menu The menu.
+     * @param player What the player does.
+     */
+    private static void capture(KeyCaptureExample menu, Runnable player)
+    {
+        menu.getInput().press(Key.ENTER);
+        step(menu);
+        menu.getInput().release(Key.ENTER);
+        step(menu);
+        assertTrue(menu.isCapturing());
+        player.run();
+        step(menu);
+        assertFalse(menu.isCapturing());
+    }
+
+    /**
+     * Keyboard of a French layout.
+     */
+    private static final class Keyboard extends AdapterDevice
+    {
+        /**
+         * Creates the keyboard.
+         */
+        Keyboard()
+        {
+            super(new DeviceEvents(new InboxSpy()));
+        }
+
+        @Override
+        public String getKeyCharacter(int code)
+        {
+            return code == Key.W ? "Z" : null;
+        }
     }
 
     /**

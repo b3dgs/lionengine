@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.input.InputState;
 /**
  * Test the gamepad slots on the JVM: one device per slot after the built-in device, the lowest free slot kept by a
  * gamepad while it stays connected, the connection and disconnection edges, the buttons, axes and hat, the focus loss
- * and the drops (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0098, ADR-0099, ADR-0122).
+ * and the drops (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0098, ADR-0099, ADR-0122, ADR-0472).
  */
 final class AndroidGamepadsTest
 {
@@ -227,6 +227,62 @@ final class AndroidGamepadsTest
         gamepads.hat(SECOND, 0.0, 1.0);
         step();
         assertTrue(state.wasPressed(AndroidFixtures.DOWN_PAD));
+    }
+
+    /**
+     * A gamepad without trigger axes gives its trigger keys as the ends of the triggers, and the events of its sticks
+     * do not release them; the keys of a gamepad with trigger axes are passed on.
+     */
+    @Test
+    void testTriggerKeys()
+    {
+        final AndroidGamepads keysOnly = new AndroidGamepads(inbox, MotorSource.NONE, id -> id != FIRST);
+        final InputState second = AndroidFixtures.state();
+        keysOnly.getDevice(0).attach(state);
+        keysOnly.getDevice(1).attach(second);
+
+        assertTrue(keysOnly.triggerKey(FIRST, GamepadAxis.RIGHT_TRIGGER, true));
+        keysOnly.trigger(FIRST, GamepadAxis.RIGHT_TRIGGER, 0.0);
+        step();
+        assertEquals(1.0, state.getValue(AndroidFixtures.THROTTLE));
+        assertTrue(keysOnly.triggerKey(FIRST, GamepadAxis.RIGHT_TRIGGER, false));
+        step();
+        assertEquals(0.0, state.getValue(AndroidFixtures.THROTTLE));
+
+        keysOnly.trigger(SECOND, GamepadAxis.RIGHT_TRIGGER, 0.5);
+        assertFalse(keysOnly.triggerKey(SECOND, GamepadAxis.RIGHT_TRIGGER, true));
+        inbox.deliverAll();
+        second.advance();
+        assertEquals(0.5, second.getValue(AndroidFixtures.THROTTLE));
+    }
+
+    /**
+     * A disconnection dropped because the inbox was full is posted again without an event of its slot, once; nothing is
+     * posted when nothing was dropped.
+     */
+    @Test
+    void testRecover()
+    {
+        final InboxSpy small = new InboxSpy(1);
+        final AndroidGamepads slots = new AndroidGamepads(small);
+        slots.getDevice(0).attach(state);
+        slots.connect(FIRST);
+        small.deliverAll();
+        slots.button(FIRST, GamepadButton.A, true);
+        slots.disconnect(FIRST);
+        small.deliverAll();
+        assertTrue(slots.getDevice(0).isConnected());
+
+        slots.recover();
+        assertEquals(1, small.getPendingCount());
+        small.deliverAll();
+        assertFalse(slots.getDevice(0).isConnected());
+        state.advance();
+        assertTrue(state.wasDisconnected(1));
+        assertFalse(state.isDown(AndroidFixtures.FIRE));
+
+        slots.recover();
+        assertEquals(0, small.getPendingCount());
     }
 
     /**

@@ -255,13 +255,13 @@ final class RumbleTest
     {
         final MenuScene menu = chooseRumble();
         assertEquals("ON", menu.getValue(RUMBLE_ROW));
-        game.getControls().getRumbles().rumble(0.5, 0.5, 1.0);
+        game.getControls().getPlayer().rumble(0.5, 0.5, 1.0);
         assertEquals(0.5, builtIn.getRumbleLow());
 
         tap(Key.RIGHT);
 
         assertFalse(game.getSettings().isRumble());
-        assertFalse(game.getControls().getRumbles().isEnabled());
+        assertFalse(game.getControls().getPlayer().isRumbleEnabled());
         assertEquals("OFF", menu.getValue(RUMBLE_ROW));
         assertEquals(0.0, builtIn.getRumbleLow());
 
@@ -286,6 +286,6 @@ final class RumbleTest
 
         start();
         assertFalse(game.getSettings().isRumble());
-        assertFalse(game.getControls().getRumbles().isEnabled());
+        assertFalse(game.getControls().getPlayer().isRumbleEnabled());
     }
 }

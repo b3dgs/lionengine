@@ -21,15 +21,17 @@ import java.awt.Canvas;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.input.AdapterDevice;
 import com.b3dgs.lionengine.input.DeviceEvents;
+import com.b3dgs.lionengine.input.InputCodes;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 
 /**
  * Keyboard, mouse buttons, mouse wheel and mouse position of the AWT platform, as one {@link InputDevice} (REQ-IN-002,
  * REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-009, ADR-0033, ADR-0035, ADR-0040, ADR-0046, ADR-0097, ADR-0098, ADR-0099,
- * ADR-0351).
+ * ADR-0351, ADR-0472).
  *
  * <p>
  * Created with the platform, which must have the {@link AwtSurface} capability ({@code platform-awt}), and the inbox of
@@ -54,7 +56,8 @@ import com.b3dgs.lionengine.platform.awt.AwtSurface;
  * key, so {@link com.b3dgs.lionengine.input.Key#A} is the key that types {@code A} on any layout, while the GLFW and
  * Android adapters give the key at the position of {@code A} on a US keyboard. On a US layout they agree; on another
  * one the same bindings file can put a group such as W, A, S, D on other keys, so a game lets its player change the
- * keys.
+ * keys. {@link #getKeyCharacter(int)} gives the letter of a letter key, which is what the key prints, and nothing for
+ * the others: AWT does not tell the layout (ADR-0472).
  * </p>
  *
  * <p>
@@ -126,5 +129,19 @@ public final class AwtInput extends AdapterDevice
         canvas.addMouseMotionListener(listener);
         canvas.addMouseWheelListener(listener);
         canvas.addFocusListener(listener);
+    }
+
+    /**
+     * Returns the letter of a letter key, which AWT names by what it types, {@code null} for the other codes.
+     *
+     * @param code The input code of a key.
+     * @return The letter, in upper case, {@code null} if the code is not a letter.
+     * @throws IllegalArgumentException If the code is not defined.
+     */
+    @Override
+    public String getKeyCharacter(int code)
+    {
+        final String name = InputCodes.getShortName(code);
+        return code >= Key.A && code <= Key.Z ? name : null;
     }
 }

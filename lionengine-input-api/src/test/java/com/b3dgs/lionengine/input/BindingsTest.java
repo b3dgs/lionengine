@@ -116,8 +116,15 @@ final class BindingsTest
         "KEY_W"|"key_w"|Unknown input code name: key_w|6:27, $.actions.jump[1], jump
         "KEY_W"|"KEY_SPACE"|Code bound twice to the action: KEY_SPACE|6:27, $.actions.jump[1], jump
         "KEY_W"|12|Expected a string or an object, found an integer|6:27, $.actions.jump[1], jump
-        "KEY_W"|"-KEY_W"|A digital action takes the sign 1 only: jump|6:27, $.actions.jump[1], jump
-        "KEY_W"|"GAMEPAD_AXIS_LEFT_X"|Axes can be bound to analog actions only: jump|6:27, $.actions.jump[1], jump
+        "KEY_W"|"-KEY_W"|A button of a digital action takes the sign 1 only: jump|6:27, $.actions.jump[1], jump
+        "KEY_W"|"-GAMEPAD_AXIS_LEFT_TRIGGER"|A trigger has no negative half: GAMEPAD_AXIS_LEFT_TRIGGER|6:27, $.actions.jump[1], jump
+        "KEY_W"|"GAMEPAD_AXIS_LEFT_X", "-GAMEPAD_AXIS_LEFT_X"|Code bound twice to the action: GAMEPAD_AXIS_LEFT_X|6:50, $.actions.jump[2], jump
+        "KEY_W"|{"code": "KEY_W", "threshold": 0.5}|Threshold applies to axes only: KEY_W|6:27, $.actions.jump[1], jump
+        "KEY_W"|{"code": "GAMEPAD_AXIS_LEFT_X", "threshold": 0}|Threshold must be in (0, 1]: 0.0|6:27, $.actions.jump[1], jump
+        "KEY_W"|{"code": "GAMEPAD_AXIS_LEFT_X", "threshold": 1.5}|Above the maximum 1.0: 1.5|6:72, $.actions.jump[1].threshold, threshold
+        "KEY_W"|{"code": "GAMEPAD_AXIS_LEFT_X", "deadZone": 0.5}|Dead zone applies to analog actions only: jump|6:27, $.actions.jump[1], jump
+        "KEY_W"|{"code": "GAMEPAD_AXIS_LEFT_X", "deadZone": 0.5, "threshold": 0.5}|A binding object takes either a dead zone or a threshold|6:27, $.actions.jump[1], jump
+        "move": []|"move": [{"code": "GAMEPAD_AXIS_LEFT_X", "threshold": 0.5}]|Threshold applies to digital actions only: move|8:14, $.actions.move[0], move
         "move": []|"move": ["-KEY_Q_"]|Unknown input code name: KEY_Q_|8:14, $.actions.move[0], move
         "move": []|"move": ["KEY_A", "-KEY_A"]|Code bound twice to the action: KEY_A|8:23, $.actions.move[1], move
         "move": []|"move": [{"code": "KEY_A", "deadZone": 0.1}]|Dead zone applies to axes only: KEY_A|8:14, $.actions.move[0], move
@@ -126,7 +133,7 @@ final class BindingsTest
         "move": []|"move": [{"code": "GAMEPAD_AXIS_LEFT_X", "deadZone": 1.5}]|Above the maximum 1.0: 1.5|8:58, $.actions.move[0].deadZone, deadZone
         "move": []|"move": [{"code": "", "deadZone": 0.2}]|Shorter than the minimum length 1: 0|8:23, $.actions.move[0].code, code
         "KEY_W"|""|Shorter than the minimum length 1: 0|6:27, $.actions.jump[1], jump
-        "move": []|"move": [{"code": "GAMEPAD_AXIS_LEFT_X"}]|Missing value|8:14, $.actions.move[0], deadZone
+        "move": []|"move": [{"code": "GAMEPAD_AXIS_LEFT_X"}]|A binding object takes either a dead zone or a threshold|8:14, $.actions.move[0], move
         "move": []|"move": [{"deadZone": 0.2}]|Missing value|8:14, $.actions.move[0], code
         "move": []|"move": [{"code": 3, "deadZone": 0.2}]|Expected a string, found an integer|8:23, $.actions.move[0].code, code
         "move": []|"move": [{"code": "GAMEPAD_AXIS_LEFT_X", "deadZone": 0.2, "x": 1}]|Unknown field|8:68, $.actions.move[0].x, x
@@ -169,7 +176,33 @@ final class BindingsTest
         assertArrayEquals(new double[]
         {
             Bindings.DEFAULT_DEAD_ZONE, Bindings.DEFAULT_DEAD_ZONE, Bindings.DEFAULT_DEAD_ZONE, 0.25, 0.0
-        }, bindings.deadZonesOf(id));
+        }, bindings.limitsOf(id));
+    }
+
+    /**
+     * Axes on a digital action: the half of a stick from the sign prefix, a threshold in a binding object, the default
+     * threshold otherwise.
+     */
+    @Test
+    void testReadThreshold()
+    {
+        final Bindings bindings = read(FILE.replace("\"KEY_W\"", """
+            "-GAMEPAD_AXIS_LEFT_Y", { "code": "GAMEPAD_AXIS_RIGHT_TRIGGER", "threshold": 0.7 },
+            { "code": "-GAMEPAD_AXIS_RIGHT_X", "threshold": 1 }"""));
+        final int id = JUMP.id();
+
+        assertArrayEquals(new int[]
+        {
+            Key.SPACE, GamepadAxis.LEFT_Y, GamepadAxis.RIGHT_TRIGGER, GamepadAxis.RIGHT_X, GamepadButton.A
+        }, bindings.getCodes(JUMP));
+        assertArrayEquals(new int[]
+        {
+            1, -1, 1, -1, 1
+        }, bindings.signsOf(id));
+        assertArrayEquals(new double[]
+        {
+            Bindings.DEFAULT_THRESHOLD, Bindings.DEFAULT_THRESHOLD, 0.7, 1.0, Bindings.DEFAULT_THRESHOLD
+        }, bindings.limitsOf(id));
     }
 
     /**

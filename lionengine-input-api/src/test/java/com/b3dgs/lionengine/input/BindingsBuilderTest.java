@@ -141,7 +141,7 @@ final class BindingsBuilderTest
     }
 
     /**
-     * Invalid bindings are refused: unknown code, repeated code, an axis or a sign -1 on a digital action, a sign
+     * Invalid bindings are refused: unknown code, repeated code, a sign -1 of a button on a digital action, a sign
      * other than -1 or 1, a dead zone on a button or outside [0, 1).
      */
     @Test
@@ -153,9 +153,6 @@ final class BindingsBuilderTest
                                                                () -> builder.bind(JUMP, Key.SPACE));
         assertEquals(Bindings.ERROR_DUPLICATE + "KEY_SPACE", repeated.getMessage());
         assertThrows(IllegalArgumentException.class, () -> builder.bind(JUMP, 0));
-        final IllegalArgumentException axis = assertThrows(IllegalArgumentException.class,
-                                                           () -> builder.bind(JUMP, GamepadAxis.LEFT_X));
-        assertEquals(Bindings.ERROR_AXIS_DIGITAL + "jump", axis.getMessage());
         final IllegalArgumentException negative = assertThrows(IllegalArgumentException.class,
                                                                () -> builder.bindNegative(JUMP, Key.A));
         assertEquals(Bindings.ERROR_SIGN_DIGITAL + "jump", negative.getMessage());
@@ -171,13 +168,74 @@ final class BindingsBuilderTest
         assertThrows(IllegalArgumentException.class, () -> builder.bindAxis(MOVE, GamepadAxis.LEFT_X, 1, -0.1));
         assertThrows(IllegalArgumentException.class, () -> builder.bindAxis(MOVE, GamepadAxis.LEFT_X, 1, Double.NaN));
         assertThrows(IllegalArgumentException.class, () -> builder.bindAxis(MOVE, GamepadAxis.LEFT_X, 2, 0.1));
-        assertThrows(IllegalArgumentException.class, () -> builder.bindAxis(JUMP, GamepadAxis.LEFT_X, 1, 0.1));
         assertThrows(IllegalArgumentException.class, () -> builder.bindAxis(MOVE, 0, 1, 0.1));
         builder.bindAxis(MOVE, GamepadAxis.LEFT_X, -1, 0.0);
         final IllegalArgumentException twice = assertThrows(IllegalArgumentException.class,
                                                             () -> builder.bind(MOVE, GamepadAxis.LEFT_X));
         assertEquals(Bindings.ERROR_DUPLICATE + "GAMEPAD_AXIS_LEFT_X", twice.getMessage());
         assertThrows(IllegalArgumentException.class, () -> builder.bind(null, Key.A));
+    }
+
+    /**
+     * An axis on a digital action takes the half of its sign and a threshold, the default one or its own.
+     */
+    @Test
+    void testBindThreshold()
+    {
+        final Bindings bindings = new BindingsBuilder().bind(JUMP, GamepadAxis.RIGHT_TRIGGER)
+                                                       .bindNegative(JUMP, GamepadAxis.LEFT_Y)
+                                                       .bindThreshold(JUMP, GamepadAxis.RIGHT_X, -1, 1.0)
+                                                       .build();
+
+        assertArrayEquals(new int[]
+        {
+            1, -1, -1
+        }, bindings.signsOf(JUMP.id()));
+        assertArrayEquals(new double[]
+        {
+            Bindings.DEFAULT_THRESHOLD, Bindings.DEFAULT_THRESHOLD, 1.0
+        }, bindings.limitsOf(JUMP.id()));
+    }
+
+    /**
+     * Invalid axes of a digital action are refused: a dead zone, the negative half of a trigger, a threshold on a
+     * button, on an analog action or outside (0, 1], both halves of one axis.
+     */
+    @Test
+    void testInvalidThreshold()
+    {
+        final BindingsBuilder builder = new BindingsBuilder().bind(JUMP, GamepadAxis.LEFT_X);
+
+        final IllegalArgumentException zone = assertThrows(IllegalArgumentException.class,
+                                                           () -> builder.bindAxis(JUMP, GamepadAxis.LEFT_Y, 1, 0.1));
+        assertEquals(Bindings.ERROR_DEAD_ZONE_DIGITAL + "jump", zone.getMessage());
+        final IllegalArgumentException half = assertThrows(IllegalArgumentException.class,
+                                                           () -> builder.bindNegative(JUMP, GamepadAxis.LEFT_TRIGGER));
+        assertEquals(Bindings.ERROR_SIGN_TRIGGER + "GAMEPAD_AXIS_LEFT_TRIGGER", half.getMessage());
+        final IllegalArgumentException button = assertThrows(IllegalArgumentException.class,
+                                                             () -> builder.bindThreshold(JUMP, Key.A, 1, 0.5));
+        assertEquals(Bindings.ERROR_THRESHOLD_BUTTON + "KEY_A", button.getMessage());
+        final IllegalArgumentException analog = assertThrows(IllegalArgumentException.class,
+                                                             () -> builder.bindThreshold(MOVE,
+                                                                                         GamepadAxis.LEFT_Y,
+                                                                                         1,
+                                                                                         0.5));
+        assertEquals(Bindings.ERROR_THRESHOLD_ANALOG + "move", analog.getMessage());
+        for (final double threshold : new double[]
+        {
+            0.0, -0.1, 1.1, Double.NaN
+        })
+        {
+            final IllegalArgumentException range = assertThrows(IllegalArgumentException.class,
+                                                                () -> builder.bindThreshold(JUMP,
+                                                                                            GamepadAxis.LEFT_Y,
+                                                                                            1,
+                                                                                            threshold));
+            assertEquals(Bindings.ERROR_THRESHOLD + threshold, range.getMessage());
+        }
+        final IllegalArgumentException twice = assertThrows(IllegalArgumentException.class,
+                                                            () -> builder.bindNegative(JUMP, GamepadAxis.LEFT_X));
+        assertEquals(Bindings.ERROR_DUPLICATE + "GAMEPAD_AXIS_LEFT_X", twice.getMessage());
     }
 
     /**

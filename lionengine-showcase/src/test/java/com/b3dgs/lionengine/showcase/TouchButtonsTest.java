@@ -18,31 +18,41 @@ package com.b3dgs.lionengine.showcase;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.InputState;
 
 /**
- * Test {@link TouchButtons}: the buttons held by any finger, the press edge, several fingers, the edges of a button
- * and the disabled state (ADR-0145).
+ * Test {@link TouchButtons}: the actions held by a finger on a button, the disabled state, one button hidden and the
+ * places on a button (ADR-0145, ADR-0472). What the areas do of several fingers is tested by {@code input-api}.
  */
 final class TouchButtonsTest
 {
     /** Side of the buttons. */
     private static final double SIDE = 64.0;
+    /** Middle of a button from its edges. */
+    private static final double MIDDLE = SIDE / 2.0;
+    /** Left edge of the jump button. */
+    private static final double JUMP_X = 200.0;
+    /** Walk. */
+    private static final Action MOVE = Action.analog(0, "move");
+    /** Jump. */
+    private static final Action JUMP = Action.digital(1, "jump");
 
     /** The touches. */
-    private final InputState state = new InputState(new BindingsBuilder().build());
+    private final InputState state = new InputState(new BindingsBuilder().declare(MOVE).declare(JUMP).build());
     /** The buttons. */
-    private final TouchButtons buttons = new TouchButtons(2);
+    private final TouchButtons buttons = new TouchButtons(state);
     /** A button on the left. */
-    private final int left = buttons.add("<", 0.0, 0.0, SIDE, SIDE);
-    /** A button on the right. */
-    private final int right = buttons.add(">", 100.0, 0.0, SIDE, SIDE);
+    private final int left = buttons.addNegative("<", MOVE, 0.0, 0.0, SIDE, SIDE);
+    /** A button on its right. */
+    private final int right = buttons.add(">", MOVE, SIDE, 0.0, SIDE, SIDE);
+    /** The jump button. */
+    private final int jump = buttons.add("JUMP", JUMP, JUMP_X, 0.0, SIDE, SIDE);
 
     /**
      * Creates the test.
@@ -53,90 +63,68 @@ final class TouchButtonsTest
     }
 
     /**
-     * Sets a pointer and runs one step.
+     * Puts a finger on the row of the buttons and runs one step.
      *
      * @param pointer The pointer.
      * @param x The horizontal position.
-     * @param y The vertical position.
-     * @param inside {@code true} while the finger touches.
      */
-    private void touch(int pointer, double x, double y, boolean inside)
+    private void touch(int pointer, double x)
     {
-        state.setPointer(pointer, x, y, inside);
+        state.setPointer(pointer, x, MIDDLE, true);
         state.advance();
-        buttons.update(state);
     }
 
     /**
-     * The buttons are numbered in the order of addition and refuse one beyond the capacity.
-     */
-    @Test
-    void testAdd()
-    {
-        assertEquals(0, left);
-        assertEquals(1, right);
-        assertThrows(IllegalStateException.class, () -> buttons.add("X", 0.0, 0.0, 1.0, 1.0));
-    }
-
-    /**
-     * Disabled, a finger on a button does nothing, as the desktop mouse.
+     * The buttons are numbered in the order of addition; disabled, a finger on one does nothing, as the desktop mouse.
      */
     @Test
     void testDisabled()
     {
+        assertEquals(0, left);
+        assertEquals(1, right);
         assertFalse(buttons.isEnabled());
 
-        touch(0, SIDE / 2.0, SIDE / 2.0, true);
+        touch(0, JUMP_X + MIDDLE);
 
-        assertFalse(buttons.isDown(left));
-        assertFalse(buttons.wasPressed(left));
+        assertFalse(state.isDown(JUMP));
+        assertFalse(buttons.isOnButton(JUMP_X, 0.0));
     }
 
     /**
-     * A finger holds a button while it touches it, pressed in the first step only; a finger outside the frame or off
-     * every button holds nothing.
+     * A finger holds the action of its button, pressed in the first step only.
      */
     @Test
     void testHold()
     {
-        buttons.enable();
+        buttons.setEnabled(true);
         assertTrue(buttons.isEnabled());
 
-        touch(0, SIDE / 2.0, SIDE / 2.0, true);
-        assertTrue(buttons.isDown(left));
-        assertTrue(buttons.wasPressed(left));
-        assertFalse(buttons.isDown(right));
-
-        touch(0, SIDE, SIDE, true);
-        assertTrue(buttons.isDown(left));
-        assertFalse(buttons.wasPressed(left));
-
-        touch(0, SIDE + 1.0, SIDE / 2.0, true);
-        assertFalse(buttons.isDown(left));
-
-        touch(0, SIDE / 2.0, SIDE / 2.0, false);
-        assertFalse(buttons.isDown(left));
-        assertFalse(buttons.wasPressed(left));
+        touch(0, JUMP_X + MIDDLE);
+        assertTrue(state.wasPressed(JUMP));
+        touch(1, MIDDLE);
+        assertFalse(state.wasPressed(JUMP));
+        assertTrue(state.isDown(JUMP));
+        assertEquals(-1.0, state.getValue(MOVE));
+        touch(1, SIDE + MIDDLE);
+        assertEquals(1.0, state.getValue(MOVE));
+        assertTrue(buttons.isOnButton(MIDDLE, MIDDLE));
+        assertFalse(buttons.isOnButton(MIDDLE, SIDE + 1.0));
     }
 
     /**
-     * Two fingers hold two buttons at once; the second finger alone keeps its button held.
+     * A button hidden holds nothing and is no place of a button.
      */
     @Test
-    void testFingers()
+    void testShown()
     {
-        buttons.enable();
-        state.setPointer(0, SIDE / 2.0, SIDE / 2.0, true);
-        touch(InputState.POINTERS - 1, 100.0 + SIDE / 2.0, SIDE / 2.0, true);
+        buttons.setEnabled(true);
+        buttons.setShown(jump, false);
+        touch(0, JUMP_X + MIDDLE);
+        assertFalse(state.isDown(JUMP));
+        assertFalse(buttons.isOnButton(JUMP_X + MIDDLE, MIDDLE));
 
-        assertTrue(buttons.isDown(left));
-        assertTrue(buttons.isDown(right));
-        assertTrue(buttons.wasPressed(right));
-
-        touch(0, SIDE / 2.0, SIDE / 2.0, false);
-
-        assertFalse(buttons.isDown(left));
-        assertTrue(buttons.isDown(right));
-        assertFalse(buttons.wasPressed(right));
+        buttons.setShown(jump, true);
+        touch(0, JUMP_X + MIDDLE);
+        assertTrue(state.wasPressed(JUMP));
     }
 }

@@ -70,6 +70,27 @@ final class PointerPositions
     }
 
     /**
+     * Tells whether a pointer inside the presented frame is in a rectangle (pending state).
+     *
+     * @param left The left edge, included.
+     * @param top The top edge, included.
+     * @param right The right edge, excluded.
+     * @param bottom The bottom edge, excluded.
+     * @return {@code true} if a pointer is in it.
+     */
+    boolean isTouched(double left, double top, double right, double bottom)
+    {
+        boolean touched = false;
+        for (int pointer = 0; pointer < InputState.POINTERS && !touched; pointer++)
+        {
+            final boolean column = pendingX[pointer] >= left && pendingX[pointer] < right;
+            final boolean row = pendingY[pointer] >= top && pendingY[pointer] < bottom;
+            touched = pendingInside[pointer] && column && row;
+        }
+        return touched;
+    }
+
+    /**
      * Takes the pending positions as those of the step.
      */
     void advance()

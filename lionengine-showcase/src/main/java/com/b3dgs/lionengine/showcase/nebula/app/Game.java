@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.Player;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PointerCapture;
 import com.b3dgs.lionengine.render.RenderBackend;
@@ -31,7 +32,6 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.showcase.GameSounds;
-import com.b3dgs.lionengine.showcase.Rumbles;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
 import com.b3dgs.lionengine.showcase.nebula.Stage;
 import com.b3dgs.lionengine.showcase.nebula.Tuning;
@@ -212,18 +212,18 @@ public final class Game extends ShowcaseGame
     }
 
     /**
-     * Adds the built-in device to the rumble: on Android, the vibrator of the phone.
+     * Assigns the built-in device to the player, which rumbles it: on Android, the vibrator of the phone.
      *
      * @param device The built-in device.
      */
     @Override
     public void attachBuiltIn(InputDevice device)
     {
-        controls.getRumbles().add(device);
+        controls.getPlayer().assign(device);
     }
 
     /**
-     * Attaches the first gamepad slot to the player: its left stick or its pad moves the moth, its button {@code A}
+     * Assigns the first gamepad slot to the player: its left stick or its pad moves the moth, its button {@code A}
      * fires, and it drives the menu; a gamepad plugged in later simply starts to play (ADR-0138). The slot also
      * rumbles.
      *
@@ -234,8 +234,7 @@ public final class Game extends ShowcaseGame
     {
         if (!slots.isEmpty())
         {
-            slots.get(0).attach(getInput());
-            controls.getRumbles().add(slots.get(0));
+            controls.getPlayer().assign(slots.get(0));
         }
     }
 
@@ -268,17 +267,17 @@ public final class Game extends ShowcaseGame
      */
     void applyRumble()
     {
-        controls.getRumbles().setEnabled(settings.isRumble());
+        controls.getPlayer().setRumble(settings.isRumble());
     }
 
     /**
-     * Returns the rumble.
+     * Returns the player, for its rumble and its devices.
      *
-     * @return The rumble.
+     * @return The player.
      */
-    Rumbles getRumbles()
+    Player getPlayer()
     {
-        return controls.getRumbles();
+        return controls.getPlayer();
     }
 
     /**

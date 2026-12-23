@@ -292,8 +292,9 @@ final class TouchEditTest
     void testGesture()
     {
         final InputState state = new InputState(Controls.bindings(new Settings()));
-        final TouchButtons buttons = new TouchButtons(1);
-        buttons.add("<", 0.0, 0.0, 64.0, 64.0);
+        final TouchButtons buttons = new TouchButtons(state);
+        buttons.setEnabled(true);
+        buttons.add("<", Controls.RUN_LEFT, 0.0, 0.0, 64.0, 64.0);
         final EditGesture gesture = new EditGesture();
 
         assertTrue(buttons.isOnButton(32.0, 32.0));

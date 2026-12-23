@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.input.InputState;
 
 /**
  * Gamepad slots: one engine device per slot, each kept by a plugged gamepad for as long as it stays connected
- * (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0098, ADR-0099, ADR-0122, ADR-0465).
+ * (REQ-IN-002, REQ-IN-004, REQ-IN-005, ADR-0098, ADR-0099, ADR-0122, ADR-0465, ADR-0472).
  *
  * <p>
  * There are {@link #SLOTS} slots, one per device index after the built-in device: slot {@code s} is the device of
@@ -41,6 +41,12 @@ import com.b3dgs.lionengine.input.InputState;
  * the left or up button, above {@code 0.5} the right or down button, the other released. The hat posts only when its
  * direction changes: a gamepad whose D-pad sends keys keeps its hat at rest, and moving a stick, which gives the hat
  * too, does not release the direction held as a key (ADR-0465).
+ * </p>
+ *
+ * <p>
+ * Triggers (ADR-0472): a gamepad with an axis for its triggers gives their values, its trigger keys are not read; one
+ * without, as the {@link TriggerSource} tells when it takes its slot, gives {@code 1} while a trigger key is down and
+ * {@code 0} otherwise, so that the same binding plays on both.
  * </p>
  *
  * <p>
@@ -77,32 +83,38 @@ final class AndroidGamepads
     private final int[] hatX = new int[SLOTS];
     /** Vertical direction last posted by the hat of each slot: {@code -1} up, {@code 0} none, {@code 1} down. */
     private final int[] hatY = new int[SLOTS];
+    /** Whether the gamepad of each slot sends its triggers as keys only. */
+    private final boolean[] triggerKeys = new boolean[SLOTS];
     /** Motors of the gamepad of each slot, {@link Motors#NONE} when free. */
     private final AtomicReferenceArray<Motors> motors = new AtomicReferenceArray<>(SLOTS);
     /** Source of the motors. */
     private final MotorSource source;
+    /** Source of the kind of the triggers. */
+    private final TriggerSource triggers;
     /** Whether the window has the input focus. */
     private final AtomicBoolean focused = new AtomicBoolean(true);
 
     /**
-     * Creates the slots, disconnected and detached.
+     * Creates the slots, disconnected and detached, of gamepads without motors and with axes for their triggers.
      *
      * @param inbox The inbox of the loop.
      */
     AndroidGamepads(Inbox inbox)
     {
-        this(inbox, MotorSource.NONE);
+        this(inbox, MotorSource.NONE, id -> true);
     }
 
     /**
-     * Creates the slots, disconnected and detached, with the motors of a source.
+     * Creates the slots, disconnected and detached, with the motors and the triggers of sources.
      *
      * @param inbox The inbox of the loop.
      * @param source The source of the motors of the gamepads.
+     * @param triggers The source of the kind of their triggers.
      */
-    AndroidGamepads(Inbox inbox, MotorSource source)
+    AndroidGamepads(Inbox inbox, MotorSource source, TriggerSource triggers)
     {
         this.source = source;
+        this.triggers = triggers;
         Arrays.fill(ids, FREE);
         for (int slot = 0; slot < SLOTS; slot++)
         {
@@ -145,6 +157,7 @@ final class AndroidGamepads
             {
                 ids[slot] = id;
                 restHat(slot);
+                triggerKeys[slot] = !triggers.hasAxes(id);
                 motors.set(slot, source.getGamepad(id));
                 events[slot].connect();
             }
@@ -216,6 +229,66 @@ final class AndroidGamepads
         if (slot != FREE)
         {
             events[slot].axis(axis, value);
+        }
+    }
+
+    /**
+     * Sets the raw value a joystick event gives a trigger, connecting its gamepad first. Nothing for a gamepad that
+     * sends its triggers as keys: its events always give {@code 0}, which would release the key.
+     *
+     * @param id The Android device id.
+     * @param axis The engine code of the trigger.
+     * @param value The raw value.
+     */
+    void trigger(int id, int axis, double value)
+    {
+        final int slot = connect(id);
+        if (slot != FREE && !triggerKeys[slot])
+        {
+            events[slot].axis(axis, value);
+        }
+    }
+
+    /**
+     * Sets a trigger of a gamepad that sends its triggers as keys only, connecting it first: {@code 1} while the key is
+     * down. Nothing for a gamepad with an axis for its triggers, not even its connection.
+     *
+     * @param id The Android device id.
+     * @param axis The engine code of the trigger.
+     * @param down {@code true} for a press, {@code false} for a release.
+     * @return {@code true} if the key is read, {@code false} to pass it on.
+     */
+    boolean triggerKey(int id, int axis, boolean down)
+    {
+        final int known = slotOf(id);
+        final boolean keysOnly = known == FREE ? !triggers.hasAxes(id) : triggerKeys[known];
+        final int slot = keysOnly ? connect(id) : FREE;
+        final boolean read = slot != FREE;
+        if (read)
+        {
+            events[slot].axis(axis, down ? 1.0 : 0.0);
+        }
+        return read;
+    }
+
+    /**
+     * Posts again what the slots could not post because too many events waited, such as the disconnection of a gamepad
+     * unplugged. Called at every event of the window, a key or a touch included, so that a slot does not wait for the
+     * next gamepad (ADR-0472).
+     */
+    void recover()
+    {
+        for (int slot = 0; slot < SLOTS; slot++)
+        {
+            // Nothing is posted when nothing was dropped: the slot is already told as it is.
+            if (ids[slot] == FREE)
+            {
+                events[slot].disconnect();
+            }
+            else
+            {
+                events[slot].connect();
+            }
         }
     }
 

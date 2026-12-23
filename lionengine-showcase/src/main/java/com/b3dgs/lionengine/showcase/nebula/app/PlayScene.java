@@ -133,7 +133,7 @@ final class PlayScene implements Scene
         {
             paused = !paused;
             controls.setCaptured(!paused);
-            game.getRumbles().stop();
+            game.getPlayer().stopRumble();
         }
         camera.capture();
         if (paused)
@@ -165,13 +165,13 @@ final class PlayScene implements Scene
             camera.zoomTo(OVER_ZOOM, OVER_SLOW_TIME, Easing.QUAD_OUT, moth.getX(), moth.getY());
             flash.flash(WHITE, OVER_SLOW_TIME, 1.0);
             slowDown(OVER_SLOW, OVER_SLOW_TIME);
-            game.getRumbles().rumble(LOST_LOW, LOST_HIGH, LOST_SECONDS);
+            game.getPlayer().rumble(LOST_LOW, LOST_HIGH, LOST_SECONDS);
         }
         else if ((events & Stage.EVENT_HURT) != 0)
         {
             flash.flash(WHITE, SHAKE_TIME, FLASH_ALPHA);
             slowDown(HURT_SLOW, HURT_SLOW_TIME);
-            game.getRumbles().rumble(HURT_LOW, HURT_HIGH, HURT_SECONDS);
+            game.getPlayer().rumble(HURT_LOW, HURT_HIGH, HURT_SECONDS);
         }
         if ((events & Stage.EVENT_HURT) != 0)
         {
@@ -221,7 +221,7 @@ final class PlayScene implements Scene
     {
         game.getControls().setCaptured(false);
         game.setCursorVisible(true);
-        game.getRumbles().stop();
+        game.getPlayer().stopRumble();
         slow = 0.0;
         game.setTimeScale(1.0);
     }

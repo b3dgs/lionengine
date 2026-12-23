@@ -27,6 +27,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.JsonWriter;
@@ -74,7 +75,7 @@ final class BindingsEditTest
     }
 
     /**
-     * Checks that two tables bind an action to the same codes, signs and dead zones.
+     * Checks that two tables bind an action to the same codes, signs, dead zones and thresholds.
      *
      * @param expected The expected table.
      * @param actual The actual table.
@@ -84,7 +85,7 @@ final class BindingsEditTest
     {
         assertArrayEquals(expected.getCodes(action), actual.getCodes(action), action.name());
         assertArrayEquals(expected.signsOf(action.id()), actual.signsOf(action.id()), action.name());
-        assertArrayEquals(expected.deadZonesOf(action.id()), actual.deadZonesOf(action.id()), action.name());
+        assertArrayEquals(expected.limitsOf(action.id()), actual.limitsOf(action.id()), action.name());
     }
 
     /**
@@ -155,7 +156,7 @@ final class BindingsEditTest
         assertArrayEquals(new double[]
         {
             Bindings.DEFAULT_DEAD_ZONE, Bindings.DEFAULT_DEAD_ZONE, DEAD_ZONE, 0.0
-        }, bindings.deadZonesOf(MOVE.id()));
+        }, bindings.limitsOf(MOVE.id()));
         assertTrue(bindings.contains(JUMP));
         assertEquals(0, bindings.getCodes(JUMP).length);
 
@@ -179,6 +180,23 @@ final class BindingsEditTest
     }
 
     /**
+     * The sign of a code tells the half of an axis or the side of a button, and nothing of a code bound elsewhere; an
+     * unknown code and an undeclared action are refused.
+     */
+    @Test
+    void testSign()
+    {
+        final Bindings bindings = new BindingsBuilder(DEFAULTS).bindNegative(JUMP, GamepadAxis.LEFT_Y).build();
+
+        assertEquals(-1, bindings.getSign(JUMP, GamepadAxis.LEFT_Y));
+        assertEquals(-1, bindings.getSign(MOVE, Key.LEFT));
+        assertEquals(1, bindings.getSign(MOVE, Key.RIGHT));
+        assertEquals(0, bindings.getSign(JUMP, Key.LEFT));
+        assertThrows(IllegalArgumentException.class, () -> bindings.getSign(JUMP, InputState.NO_CODE));
+        assertThrows(IllegalArgumentException.class, () -> bindings.getSign(null, Key.LEFT));
+    }
+
+    /**
      * A table written is read back equal, with its signs and its dead zones, an unbound action included.
      */
     @Test
@@ -190,6 +208,27 @@ final class BindingsEditTest
         assertSameBindings(DEFAULTS, Bindings.read(root, new BindingsBuilder(DEFAULTS).clear(MOVE).build()));
         assertEquals("-KEY_LEFT", root.asObject().get("actions").asObject().get("move").asArray().get(0).asString());
         assertThrows(IllegalArgumentException.class, () -> DEFAULTS.write(null));
+    }
+
+    /**
+     * The axes of a digital action are written with their half and, when it is not the default one, their threshold,
+     * and read back equal; a builder that starts from the table keeps them.
+     */
+    @Test
+    void testWriteThreshold()
+    {
+        final Bindings bindings = new BindingsBuilder().bind(JUMP, Key.SPACE, GamepadAxis.RIGHT_TRIGGER)
+                                                       .bindNegative(JUMP, GamepadAxis.LEFT_Y)
+                                                       .bindThreshold(JUMP, GamepadAxis.RIGHT_X, -1, 0.75)
+                                                       .build();
+        final JsonValue root = write(bindings);
+
+        assertSameBindings(bindings, Bindings.read(root, bindings.getActions()));
+        assertSameBindings(bindings, new BindingsBuilder(bindings).build());
+        final JsonArray codes = root.asObject().get("actions").asObject().get("jump").asArray();
+        assertEquals("GAMEPAD_AXIS_RIGHT_TRIGGER", codes.get(1).asString());
+        assertEquals("-GAMEPAD_AXIS_LEFT_Y", codes.get(2).asString());
+        assertEquals(0.75, codes.get(3).asObject().get("threshold").asDouble());
     }
 
     /**

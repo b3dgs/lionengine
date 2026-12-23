@@ -27,13 +27,14 @@ import com.b3dgs.lionengine.platform.CloseListener;
  * built-in device, the gamepad buttons, axes and hat to the gamepad slots, the focus loss to every device (which also
  * stops every rumble, the vibrator of the phone included), and the close request of the back key vetoed while the
  * state of the built-in device binds {@link Key#BACK} (REQ-IN-002, REQ-IN-005, REQ-IN-007, ADR-0097, ADR-0099,
- * ADR-0122, ADR-0202).
+ * ADR-0122, ADR-0202, ADR-0472).
  *
  * <p>
- * Key routing: the back key always goes to the built-in device as {@link Key#BACK}, whatever device sent it; a key
- * from a gamepad (its source has the gamepad class) goes to the slot of that gamepad by the gamepad table of
- * {@link AndroidCodes}, any other key to the built-in device by the keyboard table. A repeated key down is not a press.
- * A key with an engine code is consumed, any other is passed on, so the system keeps its keys (volume, media).
+ * Key routing: the back key always goes to the built-in device as {@link Key#BACK}, whatever device sent it; a key from
+ * a gamepad (its source has the gamepad class) goes to the slot of that gamepad by the gamepad table of {@link
+ * AndroidCodes}, a trigger key to its trigger when that gamepad has no axis for it, any other key to the built-in
+ * device by the keyboard table. A repeated key down is not a press. A key with an engine code is consumed, any other is
+ * passed on, so the system keeps its keys (volume, media).
  * </p>
  *
  * <p>
@@ -92,6 +93,23 @@ final class AndroidRouter implements CloseListener
      * @return {@code true} if the key has an engine code (consumed), {@code false} to pass it on.
      */
     boolean key(int keyCode, boolean gamepad, int id, boolean down, int repeat)
+    {
+        final int trigger = gamepad ? AndroidCodes.trigger(keyCode) : AndroidCodes.NONE;
+        return trigger == AndroidCodes.NONE ? button(keyCode, gamepad, id, down, repeat)
+                                            : gamepads.triggerKey(id, trigger, down);
+    }
+
+    /**
+     * Routes a key that is not the trigger of a gamepad.
+     *
+     * @param keyCode The Android key code.
+     * @param gamepad {@code true} if the source of the key has the gamepad class.
+     * @param id The Android device id of the source.
+     * @param down {@code true} for a key down, {@code false} for a key up.
+     * @param repeat The repeat count of a key down, {@code 0} for the first one.
+     * @return {@code true} if the key has an engine code.
+     */
+    private boolean button(int keyCode, boolean gamepad, int id, boolean down, int repeat)
     {
         final boolean toGamepad = gamepad && AndroidCodes.key(keyCode) != Key.BACK;
         final int code = toGamepad ? AndroidCodes.button(keyCode) : AndroidCodes.key(keyCode);

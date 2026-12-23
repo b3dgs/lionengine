@@ -23,12 +23,11 @@ import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
-import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.Player;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.MenuInput;
-import com.b3dgs.lionengine.showcase.Rumbles;
 import com.b3dgs.lionengine.showcase.TouchButtons;
 
 /**
@@ -78,12 +77,10 @@ final class Controls
     static final Action PAUSE = new Action(Settings.KEY_COUNT + 6, "pause", ActionKind.DIGITAL);
     /** Left mouse button: choice in the menu. */
     static final Action CLICK = new Action(Settings.KEY_COUNT + 7, "click", ActionKind.DIGITAL);
-    /** Run with the left stick of a gamepad: {@code -1} left to {@code 1} right. */
-    static final Action STICK = new Action(Settings.KEY_COUNT + 8, "stick", ActionKind.ANALOG);
     /** Shows and hides the debug overlay of a development build (ADR-0215); bound whatever the build. */
-    static final Action DEBUG = new Action(Settings.KEY_COUNT + 9, "debug", ActionKind.DIGITAL);
+    static final Action DEBUG = new Action(Settings.KEY_COUNT + 8, "debug", ActionKind.DIGITAL);
     /** Opens and closes the in-game editor of a development build (in-game-editor.md); bound whatever the build. */
-    static final Action EDIT = new Action(Settings.KEY_COUNT + 10, "edit", ActionKind.DIGITAL);
+    static final Action EDIT = new Action(Settings.KEY_COUNT + 9, "edit", ActionKind.DIGITAL);
 
     /** Side of a move or jump button, in pixels. */
     private static final int BUTTON = 64;
@@ -93,8 +90,8 @@ final class Controls
     private static final int MARGIN = 12;
     /** Top of the pause button, under the band of the display, in pixels. */
     private static final int PAUSE_TOP = 32;
-    /** Number of virtual buttons. */
-    private static final int BUTTONS = 4;
+    /** Share of the range of the left stick from which the fox runs. */
+    private static final double STICK_THRESHOLD = 0.15;
     /** Key of the text of the button jumping, its label until {@link #translate(GameStrings)}. */
     private static final String KEY_JUMP = "touch.jump";
 
@@ -109,12 +106,15 @@ final class Controls
         final BindingsBuilder builder = new BindingsBuilder();
         builder.bind(RUN_LEFT, settings.getKeys().get(Settings.LEFT), GamepadButton.DPAD_LEFT)
                .bind(RUN_RIGHT, settings.getKeys().get(Settings.RIGHT), GamepadButton.DPAD_RIGHT)
-               .bind(STICK, GamepadAxis.LEFT_X)
+               .bindThreshold(RUN_LEFT, GamepadAxis.LEFT_X, -1, STICK_THRESHOLD)
+               .bindThreshold(RUN_RIGHT, GamepadAxis.LEFT_X, 1, STICK_THRESHOLD)
                .bind(JUMP, settings.getKeys().get(Settings.JUMP), Key.UP, GamepadButton.A);
         builder.bind(UP, Key.UP, GamepadButton.DPAD_UP)
-               .bind(DOWN, Key.DOWN, GamepadButton.DPAD_DOWN)
+               .bindNegative(UP, GamepadAxis.LEFT_Y)
+               .bind(DOWN, Key.DOWN, GamepadButton.DPAD_DOWN, GamepadAxis.LEFT_Y)
                .bind(LEFT, Key.LEFT, GamepadButton.DPAD_LEFT)
-               .bind(RIGHT, Key.RIGHT, GamepadButton.DPAD_RIGHT);
+               .bindNegative(LEFT, GamepadAxis.LEFT_X)
+               .bind(RIGHT, Key.RIGHT, GamepadButton.DPAD_RIGHT, GamepadAxis.LEFT_X);
         return builder.bind(CONFIRM, Key.ENTER, GamepadButton.A)
                       .bind(BACK, Key.ESCAPE, Key.BACK, GamepadButton.B)
                       .bind(PAUSE, Key.P, GamepadButton.START)
@@ -126,20 +126,10 @@ final class Controls
 
     /** Input of the keyboard and the mouse. */
     private final MenuInput input;
-    /** Rumble of the device of the player. */
-    private final Rumbles rumbles = new Rumbles();
-    /** Gamepad of the first slot, {@code null} without gamepads. */
-    private InputDevice gamepad;
     /** Virtual buttons, enabled when played by touch. */
-    private final TouchButtons touch = new TouchButtons(BUTTONS);
-    /** Button running left. */
-    private final int touchLeft;
-    /** Button running right. */
-    private final int touchRight;
+    private final TouchButtons touch;
     /** Button jumping. */
     private final int touchJump;
-    /** Button pausing. */
-    private final int touchPause;
 
     /**
      * Creates the input of the game.
@@ -149,32 +139,23 @@ final class Controls
     Controls(Settings settings)
     {
         input = new MenuInput(bindings(settings));
+        touch = new TouchButtons(input.getState());
         final int bottom = Game.HEIGHT - MARGIN - BUTTON;
-        touchLeft = touch.add("<", MARGIN, bottom, BUTTON, BUTTON);
-        touchRight = touch.add(">", 2.0 * MARGIN + BUTTON, bottom, BUTTON, BUTTON);
-        touchJump = touch.add(KEY_JUMP, (double) Game.WIDTH - MARGIN - BUTTON, bottom, BUTTON, BUTTON);
+        touch.add("<", RUN_LEFT, MARGIN, bottom, BUTTON, BUTTON);
+        touch.add(">", RUN_RIGHT, 2.0 * MARGIN + BUTTON, bottom, BUTTON, BUTTON);
+        touchJump = touch.add(KEY_JUMP, JUMP, (double) Game.WIDTH - MARGIN - BUTTON, bottom, BUTTON, BUTTON);
         final double pauseLeft = (double) Game.WIDTH - MARGIN - PAUSE_BUTTON;
-        touchPause = touch.add("II", pauseLeft, PAUSE_TOP, PAUSE_BUTTON, PAUSE_BUTTON);
-    }
-
-    /**
-     * Sets the gamepad that plays.
-     *
-     * @param gamepad The gamepad of the first slot.
-     */
-    void setGamepad(InputDevice gamepad)
-    {
-        this.gamepad = gamepad;
+        touch.add("II", PAUSE, pauseLeft, PAUSE_TOP, PAUSE_BUTTON, PAUSE_BUTTON);
     }
 
     /**
      * Tells whether the gamepad that plays is connected.
      *
-     * @return {@code true} if a gamepad is set and connected.
+     * @return {@code true} if a gamepad slot is assigned to the player and its gamepad connected.
      */
     boolean isGamepadConnected()
     {
-        return gamepad != null && gamepad.isConnected();
+        return input.getPlayer().isGamepadConnected();
     }
 
     /**
@@ -182,7 +163,7 @@ final class Controls
      */
     void enableTouch()
     {
-        touch.enable();
+        touch.setEnabled(true);
     }
 
     /**
@@ -206,12 +187,11 @@ final class Controls
     }
 
     /**
-     * Advances the input state and reads the virtual buttons, once per update step.
+     * Advances the input state, the virtual buttons included, once per update step.
      */
     void advance()
     {
         input.advance();
-        touch.update(input.getState());
     }
 
     /**
@@ -231,9 +211,8 @@ final class Controls
      */
     int getMove()
     {
-        final double stick = input.getState().getValue(STICK);
-        final boolean left = input.getState().isDown(RUN_LEFT) || touch.isDown(touchLeft) || stick < 0.0;
-        final boolean right = input.getState().isDown(RUN_RIGHT) || touch.isDown(touchRight) || stick > 0.0;
+        final boolean left = input.getState().isDown(RUN_LEFT);
+        final boolean right = input.getState().isDown(RUN_RIGHT);
         if (left == right)
         {
             return 0;
@@ -248,7 +227,7 @@ final class Controls
      */
     boolean isJump()
     {
-        return input.getState().isDown(JUMP) || touch.isDown(touchJump);
+        return input.getState().isDown(JUMP);
     }
 
     /**
@@ -258,7 +237,7 @@ final class Controls
      */
     boolean wasPause()
     {
-        return input.wasPressed(PAUSE) || touch.wasPressed(touchPause);
+        return input.wasPressed(PAUSE);
     }
 
     /**
@@ -302,13 +281,13 @@ final class Controls
     }
 
     /**
-     * Returns the rumble of the devices of the player.
+     * Returns the player, for its rumble and its devices.
      *
-     * @return The rumble.
+     * @return The player.
      */
-    Rumbles getRumbles()
+    Player getPlayer()
     {
-        return rumbles;
+        return input.getPlayer();
     }
 
     /**

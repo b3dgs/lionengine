@@ -72,7 +72,7 @@ public final class GamepadLwjgl
      *
      * @param log The log of the game, which tells the gamepads plugged in and out at the information level.
      * @return The game, to close once it ran.
-     * @throws IllegalStateException If GLFW or SDL cannot start.
+     * @throws IllegalStateException If GLFW cannot start.
      */
     public static Game create(Log log)
     {
@@ -144,7 +144,6 @@ public final class GamepadLwjgl
          * @param clock The clock of the loop.
          * @param log The log of the game.
          * @return The game.
-         * @throws IllegalStateException If SDL cannot start.
          */
         static Game wire(Platform platform, RenderBackend backend, Clock clock, Log log)
         {
@@ -152,7 +151,7 @@ public final class GamepadLwjgl
             final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, COMMANDS);
             final SceneManager scenes = new SceneManager();
             final GameLoop loop = GamepadDesktop.createLoop(clock, log, state, scenes, commands, backend);
-            final SdlGamepads gamepads = new SdlGamepads(platform, loop.getInbox());
+            final SdlGamepads gamepads = SdlGamepads.openOrNone(platform, loop.getInbox(), log);
             final GamepadSquare square = new GamepadSquare(backend.getTextureStore(),
                                                            commands,
                                                            state,

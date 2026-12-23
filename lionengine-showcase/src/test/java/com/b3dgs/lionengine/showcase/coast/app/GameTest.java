@@ -317,7 +317,7 @@ final class GameTest
         assertEquals("ON", menu.getValue(5));
         tap(Key.RIGHT);
         assertFalse(game.getSettings().isRumble());
-        assertFalse(game.getRumbles().isEnabled());
+        assertFalse(game.getPlayer().isRumbleEnabled());
         assertEquals("OFF", menu.getValue(5));
     }
 

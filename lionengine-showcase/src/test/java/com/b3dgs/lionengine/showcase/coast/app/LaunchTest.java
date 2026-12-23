@@ -250,13 +250,13 @@ final class LaunchTest
             failure.set("The CRT is not offered in the menu");
             return;
         }
-        if (!running.getControls().hasGamepad())
+        if (running.getPlayer().getDevices().stream().noneMatch(device -> device.getIndex() > 0))
         {
             return;
         }
         try (VirtualGamepad pad = new VirtualGamepad(NAME))
         {
-            if (!await(() -> running.getControls().isGamepadConnected()))
+            if (!await(() -> running.getPlayer().isGamepadConnected()))
             {
                 failure.set("The gamepad never connected");
                 return;

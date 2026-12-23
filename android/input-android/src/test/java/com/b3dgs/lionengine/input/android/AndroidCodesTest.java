@@ -29,6 +29,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import android.view.KeyEvent;
 
+import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputCodes;
 import com.b3dgs.lionengine.input.Key;
@@ -185,6 +186,18 @@ final class AndroidCodesTest
     {
         assertEquals(AndroidCodes.NONE, AndroidCodes.key(keyCode));
         assertEquals(AndroidCodes.NONE, AndroidCodes.button(keyCode));
+    }
+
+    /**
+     * The trigger keys give the trigger axes, and are no buttons.
+     */
+    @Test
+    void testTriggers()
+    {
+        assertEquals(GamepadAxis.LEFT_TRIGGER, AndroidCodes.trigger(KeyEvent.KEYCODE_BUTTON_L2));
+        assertEquals(GamepadAxis.RIGHT_TRIGGER, AndroidCodes.trigger(KeyEvent.KEYCODE_BUTTON_R2));
+        assertEquals(AndroidCodes.NONE, AndroidCodes.trigger(KeyEvent.KEYCODE_BUTTON_L1));
+        assertEquals(AndroidCodes.NONE, AndroidCodes.button(KeyEvent.KEYCODE_BUTTON_L2));
     }
 
     /**

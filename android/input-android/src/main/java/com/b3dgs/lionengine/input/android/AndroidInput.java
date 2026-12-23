@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.platform.android.AndroidPlatform;
 /**
  * Keys, touches and gamepads of the Android platform: the keys and touches as one {@link InputDevice}, and one device
  * per gamepad slot (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-007, ADR-0035, ADR-0040, ADR-0046, ADR-0097,
- * ADR-0098, ADR-0099, ADR-0122, ADR-0202, ADR-0351, ADR-0465).
+ * ADR-0098, ADR-0099, ADR-0122, ADR-0202, ADR-0351, ADR-0465, ADR-0472).
  *
  * <p>
  * Created with the platform and the inbox of the loop, on the main thread, in the {@code onCreate} of the activity,
@@ -77,8 +77,8 @@ import com.b3dgs.lionengine.platform.android.AndroidPlatform;
  * and, when it is unplugged, {@link InputState#wasDisconnected(int)} after the release of what it held. Its buttons are
  * the {@link GamepadButton} at the same position of the standard layout, its sticks, triggers and hat the {@link
  * GamepadAxis} and the D-pad, which is also read from the directional keys of the gamepads that send them. The triggers
- * are read from their axes only: a gamepad that sends its triggers as keys ({@code BUTTON_L2} and {@code BUTTON_R2})
- * without the axes has none here (ADR-0465).
+ * are read from their axes; a gamepad that has none and sends its triggers as keys ({@code BUTTON_L2} and {@code
+ * BUTTON_R2}) gives {@code 1} while the key is down and {@code 0} otherwise (ADR-0472).
  * </p>
  *
  * <p>
@@ -125,7 +125,8 @@ public final class AndroidInput extends AdapterDevice implements Gamepads
         }
         final MotorSource motors = new AndroidMotorSource(platform.getView().getContext());
         final DeviceEvents events = new DeviceEvents(inbox, new AndroidPointer(platform));
-        return new AndroidRouter(events, new AndroidGamepads(inbox, motors), motors.getPhone());
+        final AndroidGamepads gamepads = new AndroidGamepads(inbox, motors, AndroidListener::hasTriggerAxes);
+        return new AndroidRouter(events, gamepads, motors.getPhone());
     }
 
     /** Routing of the Android events. */

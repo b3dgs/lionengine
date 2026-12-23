@@ -30,15 +30,16 @@ import com.b3dgs.lionengine.Schema;
 
 /**
  * Binding table: the input codes bound to each action (REQ-IN-001, REQ-IN-004, ADR-0035, ADR-0096, ADR-0098,
- * ADR-0465).
+ * ADR-0465, ADR-0472).
  *
  * <p>
  * Built in code with {@link BindingsBuilder}, or read from a definition file with {@link #read(JsonValue, List)}; the
  * table a player changed is saved with {@link #write(JsonWriter)} and read again over the default one with {@link
- * #read(JsonValue, Bindings)}. A digital action is down when any of its codes is down. An analog action takes the value
- * of largest magnitude among its bindings: a button gives its sign while held, an axis its value after the dead zone,
- * times its sign. Several codes per action and several actions per code are allowed. Immutable, so one table can serve
- * several {@link InputState}s; rebinding is a new table given to {@link InputState#setBindings(Bindings)}.
+ * #read(JsonValue, Bindings)}. A digital action is down when any of its codes is down, an axis being down while it is
+ * pushed to the half given by its sign as far as its threshold. An analog action takes the value of largest magnitude
+ * among its bindings: a button gives its sign while held, an axis its value after the dead zone, times its sign.
+ * Several codes per action and several actions per code are allowed. Immutable, so one table can serve several {@link
+ * InputState}s; rebinding is a new table given to {@link InputState#setBindings(Bindings)}.
  * </p>
  *
  * <p>
@@ -51,7 +52,8 @@ import com.b3dgs.lionengine.Schema;
  *   "version": 1,
  *   "actions": {
  *     "jump": ["KEY_SPACE", "GAMEPAD_A"],
- *     "fire": ["POINTER_LEFT"],
+ *     "fire": ["POINTER_LEFT", { "code": "GAMEPAD_AXIS_RIGHT_TRIGGER", "threshold": 0.7 }],
+ *     "menu_up": ["KEY_UP", "-GAMEPAD_AXIS_LEFT_Y"],
  *     "move_x": ["-KEY_LEFT", "KEY_RIGHT", "GAMEPAD_AXIS_LEFT_X"],
  *     "move_y": ["-KEY_UP", "KEY_DOWN", { "code": "GAMEPAD_AXIS_LEFT_Y", "deadZone": 0.2 }],
  *     "pause": []
@@ -61,12 +63,15 @@ import com.b3dgs.lionengine.Schema;
  *
  * <p>
  * {@value #ACTIONS} has one member per action the game declares, named by {@link Action#name()}: an array of code names
- * ({@link InputCodes}), empty for an unbound action. A leading {@code -} gives the sign {@code -1} to a binding of an
- * analog action. An axis takes {@link #DEFAULT_DEAD_ZONE}, or the dead zone of an object {@code {"code": name,
- * "deadZone": value}} with both members required. A missing action, an unknown action or code name, a code given twice
- * for one action, an axis or a sign {@code -} on a digital action, a dead zone on a button or outside {@code [0, 1)},
- * an unknown field and a wrong header are refused with a {@link DefinitionException} giving the file, line, column,
- * JSON path and, where it applies, the action name.
+ * ({@link InputCodes}), empty for an unbound action. A leading {@code -} gives the sign {@code -1}: to a binding of an
+ * analog action, or to a stick axis of a digital one, which takes its negative half. An axis of an analog action takes
+ * {@link #DEFAULT_DEAD_ZONE}, or the dead zone of an object {@code {"code": name, "deadZone": value}}; an axis of a
+ * digital action takes {@link #DEFAULT_THRESHOLD}, or the threshold of an object {@code {"code": name, "threshold":
+ * value}}. An object takes one of the two. A missing action, an unknown action or code name, a code given twice for one
+ * action, a sign {@code -} on a button or a trigger of a digital action, a dead zone or a threshold on a button, on an
+ * action of the other kind or out of its range ({@code [0, 1)} and {@code (0, 1]}), an unknown field and a wrong header
+ * are refused with a {@link DefinitionException} giving the file, line, column, JSON path and, where it applies, the
+ * action name.
  * </p>
  *
  * @since 11.0.0
@@ -83,23 +88,37 @@ public final class Bindings
     public static final String CODE = "code";
     /** Member holding the dead zone of a binding object. */
     public static final String DEAD_ZONE = "deadZone";
-    /** Dead zone of an axis binding that states none (ADR-0035). */
+    /** Member holding the threshold of a binding object. */
+    public static final String THRESHOLD = "threshold";
+    /** Dead zone of an axis bound to an analog action that states none (ADR-0035). */
     public static final double DEFAULT_DEAD_ZONE = 0.15;
-    /** Prefix of a code name bound with the sign {@code -1}. */
+    /** Threshold of an axis bound to a digital action that states none (ADR-0472). */
+    public static final double DEFAULT_THRESHOLD = 0.5;
+    /** Prefix of a code name bound with the sign {@code -1}: a value inverted, or the negative half of an axis. */
     public static final String NEGATIVE = "-";
 
     /** Error start: code bound twice to one action. */
     static final String ERROR_DUPLICATE = "Code bound twice to the action: ";
-    /** Error start: axis bound to a digital action. */
-    static final String ERROR_AXIS_DIGITAL = "Axes can be bound to analog actions only: ";
-    /** Error start: sign -1 on a digital action. */
-    static final String ERROR_SIGN_DIGITAL = "A digital action takes the sign 1 only: ";
+    /** Error start: sign -1 of a button on a digital action. */
+    static final String ERROR_SIGN_DIGITAL = "A button of a digital action takes the sign 1 only: ";
+    /** Error start: negative half of a trigger on a digital action. */
+    static final String ERROR_SIGN_TRIGGER = "A trigger has no negative half: ";
     /** Error start: invalid sign. */
     static final String ERROR_SIGN = "Sign must be -1 or 1: ";
     /** Error start: dead zone on a button. */
     static final String ERROR_DEAD_ZONE_BUTTON = "Dead zone applies to axes only: ";
     /** Error start: dead zone out of range. */
     static final String ERROR_DEAD_ZONE = "Dead zone must be in [0, 1): ";
+    /** Error start: dead zone on a digital action. */
+    static final String ERROR_DEAD_ZONE_DIGITAL = "Dead zone applies to analog actions only: ";
+    /** Error start: threshold on a button. */
+    static final String ERROR_THRESHOLD_BUTTON = "Threshold applies to axes only: ";
+    /** Error start: threshold out of range. */
+    static final String ERROR_THRESHOLD = "Threshold must be in (0, 1]: ";
+    /** Error start: threshold on an analog action. */
+    static final String ERROR_THRESHOLD_ANALOG = "Threshold applies to digital actions only: ";
+    /** Error: a binding object with both a dead zone and a threshold, or none. */
+    static final String ERROR_OBJECT = "A binding object takes either a dead zone or a threshold";
 
     /** Error: an action of the file the game does not declare. */
     private static final String ERROR_UNKNOWN = "Action not declared by the game";
@@ -256,12 +275,7 @@ public final class Bindings
             final Object value = bindings.get(i);
             if (value instanceof final Configuration binding)
             {
-                final String name = BindingsSchema.CODE.read(binding);
-                final double deadZone = BindingsSchema.DEAD_ZONE.readDouble(binding);
-                final int code = getCode(name, locator, i);
-                locator.check(BindingsBuilder.checkDeadZone(code, deadZone), i);
-                locator.check(builder.checkBinding(action, code, getSign(name)), i);
-                builder.bindAxis(action, code, getSign(name), deadZone);
+                readObject(builder, action, binding, locator, i);
             }
             else
             {
@@ -270,6 +284,45 @@ public final class Bindings
                 locator.check(builder.checkBinding(action, code, getSign(name)), i);
                 builder.bindCode(action, code, getSign(name));
             }
+        }
+    }
+
+    /**
+     * Reads one binding object of an action: its code name, and its dead zone or its threshold.
+     *
+     * @param builder The builder, with the action declared.
+     * @param action The action.
+     * @param binding The binding object.
+     * @param locator The locator of the errors of the action.
+     * @param index The index of the binding in the action.
+     * @throws DefinitionException If the binding is invalid.
+     */
+    private static void readObject(BindingsBuilder builder,
+                                   Action action,
+                                   Configuration binding,
+                                   Locator locator,
+                                   int index)
+    {
+        final String name = BindingsSchema.CODE.read(binding);
+        final Double deadZone = BindingsSchema.DEAD_ZONE.read(binding);
+        final Double threshold = BindingsSchema.THRESHOLD.read(binding);
+        final int code = getCode(name, locator, index);
+        final int sign = getSign(name);
+        if (deadZone != null && threshold == null)
+        {
+            locator.check(BindingsBuilder.checkDeadZone(action, code, deadZone.doubleValue()), index);
+            locator.check(builder.checkBinding(action, code, sign), index);
+            builder.bindAxis(action, code, sign, deadZone.doubleValue());
+        }
+        else if (threshold != null && deadZone == null)
+        {
+            locator.check(BindingsBuilder.checkThreshold(action, code, threshold.doubleValue()), index);
+            locator.check(builder.checkBinding(action, code, sign), index);
+            builder.bindThreshold(action, code, sign, threshold.doubleValue());
+        }
+        else
+        {
+            locator.check(ERROR_OBJECT, index);
         }
     }
 
@@ -312,8 +365,11 @@ public final class Bindings
     private final int[][] codesById;
     /** Sign of each code of each declared action, by id, parallel to {@link #codesById}. */
     private final int[][] signsById;
-    /** Dead zone of each code of each declared action, by id, parallel to {@link #codesById}. */
-    private final double[][] deadZonesById;
+    /**
+     * Limit of each code of each declared action, by id, parallel to {@link #codesById}: the dead zone of an axis for
+     * an analog action, its threshold for a digital one.
+     */
+    private final double[][] limitsById;
     /** Ids of the actions bound to each code, by code. */
     private final int[][] idsByCode = new int[InputCodes.LIMIT][];
 
@@ -324,15 +380,15 @@ public final class Bindings
      * @param byId The actions by id, owned by these bindings.
      * @param codesById The codes of each action by id, owned by these bindings.
      * @param signsById The sign of each code of each action by id, owned by these bindings.
-     * @param deadZonesById The dead zone of each code of each action by id, owned by these bindings.
+     * @param limitsById The dead zone or threshold of each code of each action by id, owned by these bindings.
      */
-    Bindings(List<Action> actions, Action[] byId, int[][] codesById, int[][] signsById, double[][] deadZonesById)
+    Bindings(List<Action> actions, Action[] byId, int[][] codesById, int[][] signsById, double[][] limitsById)
     {
         declared = actions;
         this.byId = byId;
         this.codesById = codesById;
         this.signsById = signsById;
-        this.deadZonesById = deadZonesById;
+        this.limitsById = limitsById;
         final int[] counts = new int[InputCodes.LIMIT];
         for (int id = 0; id < byId.length; id++)
         {
@@ -393,6 +449,26 @@ public final class Bindings
     }
 
     /**
+     * Returns the sign of a code bound to an action, the {@code -} of a bindings file, for example to tell a player
+     * which half of a stick holds an action.
+     *
+     * @param action The declared action.
+     * @param code The input code, such as {@link GamepadAxis#LEFT_Y}.
+     * @return {@code 1} or {@code -1}, {@code 0} if the code is not bound to the action.
+     * @throws IllegalArgumentException If the action is not declared here, or the code not defined.
+     */
+    public int getSign(Action action, int code)
+    {
+        if (!contains(action))
+        {
+            throw new IllegalArgumentException(InputState.ERROR_UNDECLARED + action);
+        }
+        InputCodes.checkCode(code);
+        final int index = indexOf(action.id(), code);
+        return index < 0 ? 0 : signsById[action.id()][index];
+    }
+
+    /**
      * Returns the actions bound to a code, for example to warn a player who gives one key to two actions.
      *
      * @param code The input code, such as {@link Key#SPACE}.
@@ -414,7 +490,7 @@ public final class Bindings
     /**
      * Writes these bindings as a bindings definition file, which {@link #read(JsonValue, List)} and
      * {@link #read(JsonValue, Bindings)} read back to the same table: the actions in declaration order, each with its
-     * codes in binding order, their sign, and their dead zone when it is not {@link #DEFAULT_DEAD_ZONE}.
+     * codes in binding order, their sign, and their dead zone or threshold when it is not the default one.
      *
      * <p>
      * Writes one object where the writer expects a value: a whole document, or the value of a member of a larger one.
@@ -446,7 +522,8 @@ public final class Bindings
     }
 
     /**
-     * Writes one binding: its code name with its sign, in an object with its dead zone when it is not the default one.
+     * Writes one binding: its code name with its sign, in an object with its dead zone or
+     * threshold when it is not the default one.
      *
      * @param writer The writer.
      * @param id The action id.
@@ -456,15 +533,27 @@ public final class Bindings
     {
         final String name = InputCodes.getName(codesById[id][index]);
         final String signed = signsById[id][index] < 0 ? NEGATIVE + name : name;
-        final double deadZone = deadZonesById[id][index];
-        if (Double.compare(deadZone, DEFAULT_DEAD_ZONE) == 0)
+        final double limit = limitsById[id][index];
+        if (Double.compare(limit, getDefaultLimit(byId[id])) == 0)
         {
             writer.value(signed);
         }
         else
         {
-            writer.beginObject().name(CODE).value(signed).name(DEAD_ZONE).value(deadZone).endObject();
+            final String member = isDigital(id) ? THRESHOLD : DEAD_ZONE;
+            writer.beginObject().name(CODE).value(signed).name(member).value(limit).endObject();
         }
+    }
+
+    /**
+     * Returns the limit of a binding that states none.
+     *
+     * @param action The action.
+     * @return The default threshold for a digital action, the default dead zone for an analog one.
+     */
+    static double getDefaultLimit(Action action)
+    {
+        return action.kind() == ActionKind.DIGITAL ? DEFAULT_THRESHOLD : DEFAULT_DEAD_ZONE;
     }
 
     /**
@@ -486,6 +575,38 @@ public final class Bindings
     Action getAction(int id)
     {
         return byId[id];
+    }
+
+    /**
+     * Tells whether a declared action is digital.
+     *
+     * @param id The id of a declared action.
+     * @return {@code true} if digital, {@code false} if analog.
+     */
+    boolean isDigital(int id)
+    {
+        return byId[id].kind() == ActionKind.DIGITAL;
+    }
+
+    /**
+     * Finds a code in the bindings of a declared action.
+     *
+     * @param id The id of a declared action.
+     * @param code The code.
+     * @return The index of the binding in the action, {@code -1} if the code is not bound to it.
+     */
+    int indexOf(int id, int code)
+    {
+        final int[] codes = codesById[id];
+        int found = -1;
+        for (int i = 0; i < codes.length && found < 0; i++)
+        {
+            if (codes[i] == code)
+            {
+                found = i;
+            }
+        }
+        return found;
     }
 
     /**
@@ -511,15 +632,15 @@ public final class Bindings
     }
 
     /**
-     * Returns the dead zones of the codes of a declared action, without copy.
+     * Returns the limits of the codes of a declared action, without copy: the dead zone of an axis for an analog
+     * action, its threshold for a digital one.
      *
      * @param id The id of a declared action.
-     * @return The dead zones, parallel to {@link #codesOf(int)}, {@link #DEFAULT_DEAD_ZONE} for a button (shared, never
-     *         modified).
+     * @return The limits, parallel to {@link #codesOf(int)}, the default one for a button (shared, never modified).
      */
-    double[] deadZonesOf(int id)
+    double[] limitsOf(int id)
     {
-        return deadZonesById[id];
+        return limitsById[id];
     }
 
     /**

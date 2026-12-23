@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.input.glfw;
 import java.util.List;
 import java.util.function.Consumer;
 
+import org.lwjgl.glfw.GLFW;
+
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.ManualLoopDriver;
@@ -42,6 +44,19 @@ final class GlfwInputFixtures
     static final LogSink SINK = (level, message, error) ->
     {
         // Nothing to write.
+    };
+
+    /** Names of the keys of a French layout, for a few keys; none for the others. */
+    static final KeyNames NAMES = token -> switch (token)
+    {
+        case GLFW.GLFW_KEY_W -> "z";
+        case GLFW.GLFW_KEY_1 -> "&";
+        case GLFW.GLFW_KEY_2 -> String.valueOf((char) 0xE9);
+        case GLFW.GLFW_KEY_MINUS -> String.valueOf((char) 0xDF);
+        case GLFW.GLFW_KEY_GRAVE_ACCENT -> "^^";
+        case GLFW.GLFW_KEY_KP_1 -> "1";
+        case GLFW.GLFW_KEY_COMMA -> "";
+        default -> null;
     };
 
     /**

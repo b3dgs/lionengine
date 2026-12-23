@@ -21,11 +21,12 @@ package com.b3dgs.lionengine.input;
  *
  * <p>
  * Codes are engine-defined {@code int} constants in the gamepad axis range {@code [0x0400, 0x04FF]} of the flat code
- * space of {@link InputCodes}. A stick gives two axes in {@code [-1, 1]}: X positive to the right, Y positive
- * downward (the screen convention of the logical frame); a trigger gives one axis in {@code [0, 1]}, {@code 0} at rest.
- * Axes are bound to analog actions only, with a radial dead zone per binding (default
- * {@link Bindings#DEFAULT_DEAD_ZONE}). In a bindings file an axis is named {@code GAMEPAD_AXIS_} followed by the
- * constant name, for example {@code GAMEPAD_AXIS_LEFT_X}.
+ * space of {@link InputCodes}. A stick gives two axes in {@code [-1, 1]}: X positive to the right, Y positive downward
+ * (the screen convention of the logical frame); a trigger gives one axis in {@code [0, 1]}, {@code 0} at rest. An axis
+ * bound to an analog action takes a radial dead zone per binding (default {@link Bindings#DEFAULT_DEAD_ZONE}); bound to
+ * a digital action it holds it from a threshold on (default {@link Bindings#DEFAULT_THRESHOLD}, ADR-0472). In a
+ * bindings file an axis is named {@code GAMEPAD_AXIS_} followed by the constant name, for example {@code
+ * GAMEPAD_AXIS_LEFT_X}.
  * </p>
  *
  * @since 11.0.0

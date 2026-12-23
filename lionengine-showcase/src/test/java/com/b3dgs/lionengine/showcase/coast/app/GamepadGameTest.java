@@ -212,7 +212,7 @@ final class GamepadGameTest
         first.connect();
         second.connect();
         frames(1);
-        game.getRumbles().rumble(0.5, 0.25, 1.0);
+        game.getPlayer().rumble(0.5, 0.25, 1.0);
         assertEquals(1, builtIn.getRumbleCount());
         assertEquals(0.5, first.getRumbleLow());
         assertEquals(0, second.getRumbleCount());
@@ -220,13 +220,13 @@ final class GamepadGameTest
         game.getSettings().toggleRumble();
         game.applyRumble();
         assertEquals(0.0, first.getRumbleLow());
-        game.getRumbles().rumble(0.5, 0.25, 1.0);
+        game.getPlayer().rumble(0.5, 0.25, 1.0);
         assertEquals(1, first.getRumbleCount());
         game.saveSettings();
         assertTrue(saves.get(NAME).contains("\"rumble\""));
         game.close();
 
         start();
-        assertFalse(game.getRumbles().isEnabled());
+        assertFalse(game.getPlayer().isRumbleEnabled());
     }
 }
