@@ -56,17 +56,10 @@ final class ThemeImages implements AutoCloseable
     {
         super();
 
-        final WidgetState[] states = WidgetState.values();
-        final int scale = theme.getScale();
         boolean loaded = false;
         try
         {
-            for (int i = 0; i < states.length; i++)
-            {
-                images[i] = acquire(cache, theme.getImage(states[i]), scale);
-            }
-            tooltip = new TooltipBox(theme, cache, shapes);
-            images[FRAME] = acquire(cache, theme.getFrameImage(), scale);
+            load(theme, cache, shapes);
             loaded = true;
         }
         finally
@@ -76,6 +69,25 @@ final class ThemeImages implements AutoCloseable
                 release();
             }
         }
+    }
+
+    /**
+     * Acquires the image of each state, the box of the tooltips, then the image of the frame of a page.
+     *
+     * @param theme The theme.
+     * @param cache The image cache of the game.
+     * @param shapes The shapes of the screen.
+     */
+    private void load(UiTheme theme, ImageCache cache, Shapes shapes)
+    {
+        final WidgetState[] states = WidgetState.values();
+        final int scale = theme.getScale();
+        for (int i = 0; i < states.length; i++)
+        {
+            images[i] = acquire(cache, theme.getImage(states[i]), scale);
+        }
+        tooltip = new TooltipBox(theme, cache, shapes);
+        images[FRAME] = acquire(cache, theme.getFrameImage(), scale);
     }
 
     /**

@@ -60,6 +60,8 @@ public final class ScreenPadExample
 
     /** The input state of the game. */
     private final InputState input;
+    /** The touch areas of the input state, which hold the jump button. */
+    private final TouchAreas areas;
     /** The area of the jump button. */
     private final int button;
 
@@ -72,7 +74,7 @@ public final class ScreenPadExample
     public ScreenPadExample(InputState input)
     {
         this.input = input;
-        final TouchAreas areas = input.getTouchAreas();
+        areas = input.getTouchAreas();
         button = areas.add(PlayersExample.JUMP, BUTTON_X, BUTTON_Y, BUTTON_SIZE, BUTTON_SIZE);
         areas.setEnabled(true);
     }
@@ -84,7 +86,7 @@ public final class ScreenPadExample
      */
     public boolean isButtonHeld()
     {
-        return input.getTouchAreas().isHeld(button);
+        return areas.isHeld(button);
     }
 
     /**
