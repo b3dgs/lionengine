@@ -23,6 +23,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelWriter;
@@ -82,10 +83,9 @@ public final class PictureImporter
      */
     private static void check(File picture, File tileset, File folder) throws NoSuchFileException
     {
-        if (picture == null || tileset == null || folder == null)
-        {
-            throw new IllegalArgumentException("Picture, tileset and folder must not be null");
-        }
+        Checks.notNull(picture, "Picture");
+        Checks.notNull(tileset, "Tileset");
+        Checks.notNull(folder, "Folder");
         if (!picture.getName().toLowerCase(Locale.ROOT).endsWith(PNG))
         {
             throw new IllegalArgumentException("Not a picture (" + PNG + "): " + picture);
@@ -118,10 +118,7 @@ public final class PictureImporter
     {
         super();
 
-        if (registry == null)
-        {
-            throw new IllegalArgumentException("Registry must not be null");
-        }
+        Checks.notNull(registry, "Registry");
         this.registry = registry;
     }
 
@@ -148,10 +145,7 @@ public final class PictureImporter
     public PictureReport importPicture(File picture, File tileset, Options options, File folder) throws IOException
     {
         check(picture, tileset, folder);
-        if (options == null)
-        {
-            throw new IllegalArgumentException("Options must not be null");
-        }
+        Checks.notNull(options, "Options");
         final Path root = folder.getAbsoluteFile().toPath().normalize();
         final File source = tileset.getAbsoluteFile().toPath().normalize().toFile();
         final File fallback = source.toPath().startsWith(root) ? root.toFile() : source.getParentFile();
@@ -199,10 +193,7 @@ public final class PictureImporter
          */
         public Options
         {
-            if (tileSize <= 0.0 || !Double.isFinite(tileSize))
-            {
-                throw new IllegalArgumentException("Tile size must be positive and finite: " + tileSize);
-            }
+            Checks.positive(tileSize, "Tile size");
             if (tolerance < 0 || tolerance > MAX_TOLERANCE)
             {
                 throw new IllegalArgumentException("Tolerance must be from 0 to " + MAX_TOLERANCE + ": " + tolerance);

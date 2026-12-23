@@ -21,6 +21,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The values of the probes of a game in one state of a play (playtest-bots.md, ADR-0420, ADR-0469): a
  * {@link PlaytestRun} writes the value of each probe its {@link PlaytestGame} declares, by the method of its type
@@ -59,10 +61,7 @@ public final class PlaytestValues
     {
         super();
 
-        if (probes == null)
-        {
-            throw new IllegalArgumentException("Probes must not be null");
-        }
+        Checks.notNull(probes, "Probes");
         for (final PlaytestProbe probe : probes)
         {
             if (probe == null || this.probes.put(probe.name(), probe) != null)

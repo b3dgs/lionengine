@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.composition;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
@@ -59,10 +60,8 @@ public final class Views
      */
     public static Views split(SplitLayout layout, int frameWidth, int frameHeight, List<Camera> cameras)
     {
-        if (layout == null || cameras == null)
-        {
-            throw new IllegalArgumentException("Layout and cameras must not be null");
-        }
+        Checks.notNull(layout, "Layout");
+        Checks.notNull(cameras, "Cameras");
         if (cameras.size() != layout.getViewCount())
         {
             throw new IllegalArgumentException("Expected " + layout.getViewCount() + " cameras: " + cameras.size());

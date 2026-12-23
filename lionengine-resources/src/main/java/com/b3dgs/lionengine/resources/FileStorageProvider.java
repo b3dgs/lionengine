@@ -26,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.RegistryIds;
 
 /**
@@ -218,7 +219,7 @@ public final class FileStorageProvider implements ResourceProvider
      */
     private static void checkKey(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, "Key");
         if (key.path().endsWith(TEMPORARY_SUFFIX))
         {
             throw new IllegalArgumentException("Key of a temporary file: " + key.path());
@@ -251,10 +252,7 @@ public final class FileStorageProvider implements ResourceProvider
      */
     public FileStorageProvider(File root)
     {
-        if (root == null)
-        {
-            throw new IllegalArgumentException("Root must not be null");
-        }
+        Checks.notNull(root, "Root");
         try
         {
             Files.createDirectories(root.toPath());

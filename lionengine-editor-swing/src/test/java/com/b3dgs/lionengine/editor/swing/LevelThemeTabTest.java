@@ -50,6 +50,7 @@ import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.LevelThemePreview;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.scenery.ThemeColors;
 import com.b3dgs.lionengine.scenery.ThemeLoader;
 
 /**
@@ -282,8 +283,8 @@ final class LevelThemeTabTest
         assertNull(grid.getToolTipText(new MouseEvent(grid, 0, 0L, 0, 5000, 5000, 0, false)));
 
         tab(day).setFade(0);
-        assertEquals(0x224488, LevelThemeGrid.quantize(0x1C3C8D, 4));
-        assertEquals(0x1C3C8D, LevelThemeGrid.quantize(0x1C3C8D, 8));
+        assertEquals(0x224488, ThemeColors.quantize(0x1C3C8D, 4));
+        assertEquals(0x1C3C8D, ThemeColors.quantize(0x1C3C8D, 8));
     }
 
     /**

@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.edit.live;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
@@ -128,8 +129,12 @@ public final class LiveEditor
      */
     public static final String STRING_OBJECT = "edit.object.";
 
-    /** Message of a missing group. */
-    private static final String ERROR_GROUP = "Group must not be null";
+    /** Name of the argument in the message of a check. */
+    private static final String KEY_NAME = "Key";
+    /** Name of the argument in the message of a check. */
+    private static final String GROUP_NAME = "Group";
+    /** Name of the argument in the message of a check. */
+    private static final String VIEW_NAME = "View";
 
     /**
      * Tells whether a value is a slowdown of the world.
@@ -166,10 +171,7 @@ public final class LiveEditor
     public LiveEditor(Inbox inbox, Resources resources, List<EditFormat> formats, SaveStore store, Log log)
     {
         this(inbox, new LiveChanges(resources, formats, log), store);
-        if (store == null)
-        {
-            throw new IllegalArgumentException("Store must not be null");
-        }
+        Checks.notNull(store, "Store");
     }
 
     /**
@@ -200,10 +202,7 @@ public final class LiveEditor
      */
     private LiveEditor(Inbox inbox, LiveChanges changes, SaveStore store)
     {
-        if (inbox == null)
-        {
-            throw new IllegalArgumentException("Inbox must not be null");
-        }
+        Checks.notNull(inbox, "Inbox");
         this.inbox = inbox;
         this.store = store;
         this.changes = changes;
@@ -230,10 +229,8 @@ public final class LiveEditor
      */
     public void register(String format, LiveReloader reloader)
     {
-        if (format == null || reloader == null)
-        {
-            throw new IllegalArgumentException("Format and reloader must not be null");
-        }
+        Checks.notNull(format, "Format");
+        Checks.notNull(reloader, "Reloader");
         changes.register(format, reloader);
     }
 
@@ -250,7 +247,7 @@ public final class LiveEditor
      */
     public EditDocument getDocument(ResourceKey key)
     {
-        Documents.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         return changes.getDocument(key);
     }
 
@@ -312,11 +309,8 @@ public final class LiveEditor
      */
     public boolean post(ResourceKey key, OperationGroup group, boolean merge)
     {
-        Documents.checkKey(key);
-        if (group == null)
-        {
-            throw new IllegalArgumentException(ERROR_GROUP);
-        }
+        Checks.notNull(key, KEY_NAME);
+        Checks.notNull(group, GROUP_NAME);
         return !changes.isClosed() && inbox.post(() -> changes.apply(key, group, merge));
     }
 
@@ -329,7 +323,7 @@ public final class LiveEditor
      */
     public boolean postUndo(ResourceKey key)
     {
-        Documents.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         return !changes.isClosed() && inbox.post(() -> changes.takeBack(key, true));
     }
 
@@ -342,7 +336,7 @@ public final class LiveEditor
      */
     public boolean postRedo(ResourceKey key)
     {
-        Documents.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         return !changes.isClosed() && inbox.post(() -> changes.takeBack(key, false));
     }
 
@@ -358,10 +352,7 @@ public final class LiveEditor
      */
     public boolean postRemote(JournalGroup group)
     {
-        if (group == null)
-        {
-            throw new IllegalArgumentException(ERROR_GROUP);
-        }
+        Checks.notNull(group, GROUP_NAME);
         final ResourceKey key = new ResourceKey(group.getDocument());
         return !changes.isClosed() && changes.getPlayer() == null && inbox.post(() -> changes.applyRemote(key, group));
     }
@@ -426,10 +417,7 @@ public final class LiveEditor
      */
     public void setNotice(String text)
     {
-        if (text == null)
-        {
-            throw new IllegalArgumentException("Notice must not be null");
-        }
+        Checks.notNull(text, "Notice");
         changes.getState().setNotice(text);
     }
 
@@ -611,14 +599,11 @@ public final class LiveEditor
                               int width,
                               int height)
     {
-        if (theme == null || cache == null || textures == null)
-        {
-            throw new IllegalArgumentException("Theme, cache and textures must not be null");
-        }
-        if (objects == null || frontEnd == null)
-        {
-            throw new IllegalArgumentException("Objects and front-end must not be null");
-        }
+        Checks.notNull(theme, "Theme");
+        Checks.notNull(cache, "Cache");
+        Checks.notNull(textures, "Textures");
+        Checks.notNull(objects, "Objects");
+        Checks.notNull(frontEnd, "Front-end");
         changes.checkOpen();
         if (ui != null)
         {
@@ -682,10 +667,8 @@ public final class LiveEditor
      */
     public boolean update(UiInput input, CameraView view, double seconds)
     {
-        if (input == null || view == null)
-        {
-            throw new IllegalArgumentException("Input and view must not be null");
-        }
+        Checks.notNull(input, "Input");
+        Checks.notNull(view, VIEW_NAME);
         return ui != null && ui.update(input, view, seconds);
     }
 
@@ -703,10 +686,8 @@ public final class LiveEditor
      */
     public void render(CommandBuffer commands, CameraView view, int layer)
     {
-        if (commands == null || view == null)
-        {
-            throw new IllegalArgumentException("Commands and view must not be null");
-        }
+        Checks.notNull(commands, "Commands");
+        Checks.notNull(view, VIEW_NAME);
         if (ui != null)
         {
             ui.render(commands, view, layer);

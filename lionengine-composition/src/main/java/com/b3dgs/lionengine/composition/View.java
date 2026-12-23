@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.composition;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -53,6 +54,9 @@ import com.b3dgs.lionengine.render.Viewport;
  */
 public final class View
 {
+    /** Name of the argument in the message of a check. */
+    private static final String VIEWPORT_NAME = "Viewport";
+
     /** Camera of the view. */
     private final Camera camera;
     /** Values of the view given to the renderer. */
@@ -69,11 +73,8 @@ public final class View
      */
     public View(Camera camera, Viewport viewport)
     {
-        if (camera == null)
-        {
-            throw new IllegalArgumentException("Camera must not be null");
-        }
-        checkViewport(viewport);
+        Checks.notNull(camera, "Camera");
+        Checks.notNull(viewport, VIEWPORT_NAME);
         this.camera = camera;
         this.viewport = viewport;
         camera.setFrameSize(viewport.width(), viewport.height());
@@ -107,7 +108,7 @@ public final class View
      */
     public void setViewport(Viewport viewport)
     {
-        checkViewport(viewport);
+        Checks.notNull(viewport, VIEWPORT_NAME);
         this.viewport = viewport;
         camera.setFrameSize(viewport.width(), viewport.height());
     }
@@ -154,23 +155,7 @@ public final class View
      */
     static void checkRender(CommandBuffer commands, ViewRenderer renderer)
     {
-        if (commands == null || renderer == null)
-        {
-            throw new IllegalArgumentException("Commands and renderer must not be null");
-        }
-    }
-
-    /**
-     * Checks a viewport.
-     *
-     * @param viewport The viewport.
-     * @throws IllegalArgumentException If {@code viewport} is {@code null}.
-     */
-    private static void checkViewport(Viewport viewport)
-    {
-        if (viewport == null)
-        {
-            throw new IllegalArgumentException("Viewport must not be null");
-        }
+        Checks.notNull(commands, "Commands");
+        Checks.notNull(renderer, "Renderer");
     }
 }

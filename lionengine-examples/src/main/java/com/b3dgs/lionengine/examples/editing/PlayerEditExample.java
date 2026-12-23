@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.examples.editing;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.InboxEvent;
 import com.b3dgs.lionengine.Log;
@@ -123,10 +124,7 @@ public final class PlayerEditExample
         @Override
         public boolean post(InboxEvent event)
         {
-            if (event == null)
-            {
-                throw new IllegalArgumentException("Event must not be null");
-            }
+            Checks.notNull(event, "Event");
             events.add(event);
             return true;
         }

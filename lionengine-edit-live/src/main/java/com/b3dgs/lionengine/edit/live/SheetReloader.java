@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.graphics.AnimatedSprite;
@@ -78,10 +79,7 @@ public final class SheetReloader implements LiveReloader
      */
     public SheetReloader(Resources resources)
     {
-        if (resources == null)
-        {
-            throw new IllegalArgumentException("Resources must not be null");
-        }
+        Checks.notNull(resources, "Resources");
         this.resources = resources;
     }
 
@@ -96,10 +94,7 @@ public final class SheetReloader implements LiveReloader
      */
     public void add(ResourceKey key, SpriteSheet sheet, AnimatedSprite sprite)
     {
-        if (sheet == null)
-        {
-            throw new IllegalArgumentException("Sheet must not be null");
-        }
+        Checks.notNull(sheet, "Sheet");
         final SpriteSheet known = sheets.get(key);
         if (known != null && known != sheet)
         {

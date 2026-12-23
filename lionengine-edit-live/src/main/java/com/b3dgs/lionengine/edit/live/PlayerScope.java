@@ -26,6 +26,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Operation;
@@ -91,10 +92,7 @@ public final class PlayerScope
     public void allowFile(ResourceKey file)
     {
         checkOpen();
-        if (file == null)
-        {
-            throw new IllegalArgumentException("File must not be null");
-        }
+        Checks.notNull(file, "File");
         if (levels.containsKey(file))
         {
             throw new IllegalArgumentException("Already a level of the scope: " + file);
@@ -123,10 +121,10 @@ public final class PlayerScope
                            Registry<?> kinds)
     {
         checkOpen();
-        if (level == null || definitions == null || operations == null || kinds == null)
-        {
-            throw new IllegalArgumentException("Level, definitions, operations and kinds must not be null");
-        }
+        Checks.notNull(level, "Level");
+        Checks.notNull(definitions, "Definitions");
+        Checks.notNull(operations, "Operations");
+        Checks.notNull(kinds, "Kinds");
         if (definitions.stream().anyMatch(Objects::isNull) || operations.stream().anyMatch(Objects::isNull))
         {
             throw new IllegalArgumentException("Definitions and operations must not hold null");
@@ -151,10 +149,8 @@ public final class PlayerScope
     public void addPlayerLevel(ResourceKey key, ResourceKey template)
     {
         checkOpen();
-        if (key == null || template == null)
-        {
-            throw new IllegalArgumentException("Key and template must not be null");
-        }
+        Checks.notNull(key, "Key");
+        Checks.notNull(template, "Template");
         if (key.equals(template) || playerLevels.containsKey(key) || playerLevels.containsKey(template))
         {
             throw new IllegalArgumentException("Not a new player level over a shipped level: " + key);
@@ -272,10 +268,8 @@ public final class PlayerScope
      */
     public void check(EditDocument document, OperationGroup group)
     {
-        if (document == null || group == null)
-        {
-            throw new IllegalArgumentException("Document and group must not be null");
-        }
+        Checks.notNull(document, "Document");
+        Checks.notNull(group, "Group");
         final ResourceKey key = document.getKey();
         final LevelScope level = levels.get(key);
         if (level != null)

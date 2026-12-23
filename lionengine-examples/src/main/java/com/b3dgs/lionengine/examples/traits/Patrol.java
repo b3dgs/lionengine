@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
@@ -145,10 +146,7 @@ public final class Patrol
      */
     public void setSpeed(double speed)
     {
-        if (speed < 0.0 || !Double.isFinite(speed))
-        {
-            throw new IllegalArgumentException("Speed is negative or not finite: " + speed);
-        }
+        Checks.notNegative(speed, "Speed");
         this.speed = speed;
     }
 

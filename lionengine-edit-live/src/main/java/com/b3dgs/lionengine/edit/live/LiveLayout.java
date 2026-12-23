@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.edit.live;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ui.Label;
 import com.b3dgs.lionengine.ui.Page;
 
@@ -75,10 +76,7 @@ final class LiveLayout
      */
     LiveLayout(LiveFrontEnd frontEnd, int width, int height, int buttons)
     {
-        if (width < 1 || height < 1)
-        {
-            throw new IllegalArgumentException("Frame size below 1: " + width + " x " + height);
-        }
+        Checks.positive(width, height, "Frame size");
         touch = frontEnd == LiveFrontEnd.TOUCH;
         this.width = width;
         final int lines = lineOf(buttons, LiveEditor.BUTTON_WIDTH) <= width ? 1 : 2;

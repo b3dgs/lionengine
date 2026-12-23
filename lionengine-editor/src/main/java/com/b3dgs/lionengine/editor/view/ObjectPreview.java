@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor.view;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraView;
@@ -168,14 +169,11 @@ public final class ObjectPreview implements ViewScene
                          int logicalWidth,
                          int logicalHeight)
     {
-        if (document == null || registry == null || resources == null || textures == null)
-        {
-            throw new IllegalArgumentException("Document, registry, resources and textures must not be null");
-        }
-        if (logicalWidth < 1 || logicalHeight < 1)
-        {
-            throw new IllegalArgumentException("Logical frame not positive: " + logicalWidth + 'x' + logicalHeight);
-        }
+        Checks.notNull(document, "Document");
+        Checks.notNull(registry, "Registry");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(textures, "Textures");
+        Checks.positive(logicalWidth, logicalHeight, "Logical frame");
         if (!ObjectDefinition.FORMAT.equals(document.getFormat()))
         {
             throw new IllegalArgumentException("Not an object file: " + document.getFormat());

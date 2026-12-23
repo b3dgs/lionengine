@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.editor;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * A value of a game a playtest script reads (playtest-bots.md decision 3, ADR-0420): declared by the
  * {@link PlaytestGame}, read after each step, compared by the expectations of a script and listed in its report.
@@ -146,11 +148,10 @@ public record PlaytestProbe(String name, PlaytestProbe.Type type, String unit, S
      */
     private static void check(String name, Type type, String unit, String description)
     {
-        final boolean text = name == null || unit == null;
-        if (text || type == null || description == null)
-        {
-            throw new IllegalArgumentException("Probe name, type, unit and description must not be null");
-        }
+        Checks.notNull(name, "Probe name");
+        Checks.notNull(type, "Probe type");
+        Checks.notNull(unit, "Probe unit");
+        Checks.notNull(description, "Probe description");
     }
 
     /**

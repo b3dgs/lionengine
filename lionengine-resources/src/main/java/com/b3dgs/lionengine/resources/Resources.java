@@ -22,6 +22,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
@@ -50,6 +51,8 @@ public final class Resources
 {
     /** Size of the read buffer of {@link #readBytes(ResourceKey, int)}, in bytes. */
     private static final int BUFFER_SIZE = 4096;
+    /** Name of the argument in the message of a check. */
+    private static final String KEY_NAME = "Key";
 
     /** Providers, in lookup order. */
     private final ResourceProvider[] providers;
@@ -62,17 +65,11 @@ public final class Resources
      */
     public Resources(ResourceProvider... providers)
     {
-        if (providers == null)
-        {
-            throw new IllegalArgumentException("Providers must not be null");
-        }
+        Checks.notNull(providers, "Providers");
         this.providers = providers.clone();
         for (final ResourceProvider provider : this.providers)
         {
-            if (provider == null)
-            {
-                throw new IllegalArgumentException("Provider must not be null");
-            }
+            Checks.notNull(provider, "Provider");
         }
     }
 
@@ -85,7 +82,7 @@ public final class Resources
      */
     public boolean exists(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         for (final ResourceProvider provider : providers)
         {
             if (provider.has(key))
@@ -107,7 +104,7 @@ public final class Resources
      */
     public InputStream open(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         for (final ResourceProvider provider : providers)
         {
             if (provider.has(key))
@@ -140,11 +137,8 @@ public final class Resources
      */
     public byte[] readBytes(ResourceKey key, int limit)
     {
-        KeySpace.checkKey(key);
-        if (limit < 0)
-        {
-            throw new IllegalArgumentException("Limit must not be negative: " + limit);
-        }
+        Checks.notNull(key, KEY_NAME);
+        Checks.notNegative(limit, "Limit");
         final ByteArrayOutputStream output = new ByteArrayOutputStream();
         final byte[] buffer = new byte[BUFFER_SIZE];
         try (InputStream input = open(key))
@@ -189,11 +183,8 @@ public final class Resources
      */
     public JsonValue readJson(ResourceKey key, JsonReader reader)
     {
-        KeySpace.checkKey(key);
-        if (reader == null)
-        {
-            throw new IllegalArgumentException("Reader must not be null");
-        }
+        Checks.notNull(key, KEY_NAME);
+        Checks.notNull(reader, "Reader");
         return reader.read(readBytes(key, reader.getMaxDocumentSize()), key.path());
     }
 
@@ -231,7 +222,7 @@ public final class Resources
      */
     public OutputStream openWrite(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         return getWritable(key.path()).openWrite(key);
     }
 
@@ -252,10 +243,7 @@ public final class Resources
      */
     public List<ResourceKey> list(String folder)
     {
-        if (folder == null)
-        {
-            throw new IllegalArgumentException("Folder must not be null");
-        }
+        Checks.notNull(folder, "Folder");
         return getWritable(folder).list(folder);
     }
 
@@ -276,7 +264,7 @@ public final class Resources
      */
     public boolean delete(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         return getWritable(key.path()).delete(key);
     }
 

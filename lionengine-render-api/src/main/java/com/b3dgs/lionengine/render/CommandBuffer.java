@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.render;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Render commands of one frame, in preallocated parallel primitive arrays (ADR-0026, ADR-0031, ADR-0033, ADR-0196,
  * ADR-0209, ADR-0245, ADR-0256, ADR-0351, REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-016,
@@ -144,7 +146,7 @@ public final class CommandBuffer
     public CommandBuffer(int logicalWidth, int logicalHeight, int capacity)
     {
         viewports = new CommandViewports(logicalWidth, logicalHeight);
-        CommandChecks.positive(capacity, "Capacity");
+        Checks.positive(capacity, "Capacity");
         entries.allocate(capacity);
         lines.allocate(capacity);
         order.allocate(capacity);
@@ -270,8 +272,8 @@ public final class CommandBuffer
      */
     public CommandBuffer add(int texture, int x, int y, int width, int height)
     {
-        CommandChecks.positive(width, "Source width");
-        CommandChecks.positive(height, "Source height");
+        Checks.positive(width, "Source width");
+        Checks.positive(height, "Source height");
         if (size == entries.textures.length)
         {
             entries.allocate(size * GROWTH);
@@ -389,10 +391,7 @@ public final class CommandBuffer
      */
     public CommandBuffer alpha(float alpha)
     {
-        if (Float.isNaN(alpha) || alpha < 0.0F || alpha > 1.0F)
-        {
-            throw new IllegalArgumentException("Alpha outside [0, 1]: " + alpha);
-        }
+        Checks.unit(alpha, "Alpha");
         entries.alphas[CommandChecks.last(size)] = alpha;
         return this;
     }
@@ -421,10 +420,7 @@ public final class CommandBuffer
      */
     public CommandBuffer blend(BlendMode mode)
     {
-        if (mode == null)
-        {
-            throw new IllegalArgumentException("Blend mode must not be null");
-        }
+        Checks.notNull(mode, "Blend mode");
         entries.blends[CommandChecks.last(size)] = (byte) mode.ordinal();
         return this;
     }
@@ -503,9 +499,9 @@ public final class CommandBuffer
      */
     public CommandBuffer lines(LineTable table, int width, WrapMode wrap)
     {
-        CommandChecks.given(table, NAME_TABLE);
-        CommandChecks.given(wrap, "Wrap mode");
-        CommandChecks.positive(width, "Line width");
+        Checks.notNull(table, NAME_TABLE);
+        Checks.notNull(wrap, "Wrap mode");
+        Checks.positive(width, "Line width");
         lines.set(CommandChecks.last(size), table, width, wrap);
         return this;
     }
@@ -571,14 +567,8 @@ public final class CommandBuffer
      */
     public CommandBuffer light(float x, float y, float radius, int color, float intensity)
     {
-        if (Float.isNaN(radius) || radius <= 0.0F || Float.isInfinite(radius))
-        {
-            throw new IllegalArgumentException("Radius not finite and positive: " + radius);
-        }
-        if (Float.isNaN(intensity) || intensity < 0.0F || Float.isInfinite(intensity))
-        {
-            throw new IllegalArgumentException("Intensity not finite and not negative: " + intensity);
-        }
+        Checks.positive(radius, "Radius");
+        Checks.notNegative(intensity, "Intensity");
         stages.addLight(x, y, radius, color & RGB, intensity);
         return this;
     }
@@ -598,10 +588,7 @@ public final class CommandBuffer
      */
     public CommandBuffer lightHeight(float height)
     {
-        if (Float.isNaN(height) || height < 0.0F || Float.isInfinite(height))
-        {
-            throw new IllegalArgumentException("Height not finite and not negative: " + height);
-        }
+        Checks.notNegative(height, "Height");
         stages.setLightHeight(height);
         return this;
     }
@@ -631,7 +618,7 @@ public final class CommandBuffer
      */
     public void lineScroll(int layer, LineTable table)
     {
-        CommandChecks.given(table, NAME_TABLE);
+        Checks.notNull(table, NAME_TABLE);
         if (table.getLineCount() < viewports.getFrameHeight())
         {
             throw new IllegalArgumentException("Line table of " + table.getLineCount()
@@ -663,7 +650,7 @@ public final class CommandBuffer
      */
     public void readStage(int rank, RenderStage target)
     {
-        CommandChecks.given(target, NAME_TARGET);
+        Checks.notNull(target, NAME_TARGET);
         final int stage = stages.get(rank);
         stages.read(stage, target);
         final int viewport = stages.getViewport(stage);
@@ -705,7 +692,7 @@ public final class CommandBuffer
      */
     public void readEntry(int entry, RenderCommand target)
     {
-        CommandChecks.given(target, NAME_TARGET);
+        Checks.notNull(target, NAME_TARGET);
         CommandChecks.entry(entry, size);
         copy(entry, target);
     }
@@ -723,7 +710,7 @@ public final class CommandBuffer
      */
     public void read(int rank, RenderCommand target)
     {
-        CommandChecks.given(target, NAME_TARGET);
+        Checks.notNull(target, NAME_TARGET);
         CommandChecks.entry(rank, size);
         copy(order.get(entries.layers, size, rank), target);
     }

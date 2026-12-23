@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.render;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Viewports of a {@link CommandBuffer}: the whole logical frame first, then each viewport set since the last clear,
  * and the one the next entries and stages take, each with its zoom (ADR-0351).
@@ -68,8 +70,8 @@ final class CommandViewports
      */
     void resize(int width, int height)
     {
-        CommandChecks.positive(width, "Logical width");
-        CommandChecks.positive(height, "Logical height");
+        Checks.positive(width, "Logical width");
+        Checks.positive(height, "Logical height");
         values[WIDTH] = width;
         values[HEIGHT] = height;
         clear();
@@ -92,7 +94,7 @@ final class CommandViewports
      */
     void set(Viewport viewport)
     {
-        CommandChecks.given(viewport, "Viewport");
+        Checks.notNull(viewport, "Viewport");
         if ((count + 1) * FIELDS > values.length)
         {
             values = Arrays.copyOf(values, values.length * GROWTH);

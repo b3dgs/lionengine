@@ -25,6 +25,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Writable provider that keeps its resources in memory, for temporary storage, generated content and the tests of a
  * storage (ADR-0032, ADR-0189, REQ-RES-002, REQ-RES-006, REQ-SAVE-002).
@@ -45,6 +47,9 @@ import java.util.Map;
  */
 public final class MemoryProvider implements ResourceProvider
 {
+    /** Name of the argument in the message of a check. */
+    private static final String KEY_NAME = "Key";
+
     /** Guards the content. */
     private final Object lock = new Object();
     /** Content by key, never modified once stored. */
@@ -66,7 +71,7 @@ public final class MemoryProvider implements ResourceProvider
     @Override
     public boolean has(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         synchronized (lock)
         {
             return contents.containsKey(key);
@@ -81,7 +86,7 @@ public final class MemoryProvider implements ResourceProvider
     @Override
     public InputStream open(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         final byte[] data;
         synchronized (lock)
         {
@@ -118,7 +123,7 @@ public final class MemoryProvider implements ResourceProvider
     @Override
     public OutputStream openWrite(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         return new StoredOutput(key);
     }
 
@@ -159,7 +164,7 @@ public final class MemoryProvider implements ResourceProvider
     @Override
     public boolean delete(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         synchronized (lock)
         {
             return contents.remove(key) != null;

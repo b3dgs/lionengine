@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.traits;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.SlottedSystem;
 import com.b3dgs.lionengine.ecs.TraitReader;
@@ -93,10 +94,7 @@ public final class PatrolSystem implements SlottedSystem
      */
     public PatrolSystem(World world, TraitStorage<?>[] excluded)
     {
-        if (world == null)
-        {
-            throw new IllegalArgumentException("World is null");
-        }
+        Checks.notNull(world, "World");
         // The storages come from the world, which names the trait in its error when a type is not registered.
         final TraitStorage<Transformable> transformableStorage = world.getStorage(Transformable.TYPE);
         final TraitStorage<Movable> movableStorage = world.getStorage(Movable.TYPE);

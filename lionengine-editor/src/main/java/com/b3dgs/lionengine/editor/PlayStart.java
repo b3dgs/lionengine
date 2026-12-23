@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
@@ -48,13 +49,8 @@ public record PlayStart(ResourceKey level, Resources resources, double x, double
      */
     public PlayStart
     {
-        if (level == null || resources == null)
-        {
-            throw new IllegalArgumentException("Level and resources must not be null");
-        }
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Position not finite: " + x + ", " + y);
-        }
+        Checks.notNull(level, "Level");
+        Checks.notNull(resources, "Resources");
+        Checks.finite(x, y, "Position");
     }
 }

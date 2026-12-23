@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.render;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Drawn primitives: lines, rectangles and circles written into a {@link CommandBuffer} as entries of a texture of one
  * white pixel, tinted with a color (ADR-0197, REQ-SPRITE-015).
@@ -150,10 +152,7 @@ public final class Shapes implements AutoCloseable
     {
         super();
 
-        if (textures == null)
-        {
-            throw new IllegalArgumentException("Texture store is null");
-        }
+        Checks.notNull(textures, "Texture store");
         this.textures = textures;
         texture = textures.create(1, 1, new int[]
         {
@@ -182,10 +181,7 @@ public final class Shapes implements AutoCloseable
      */
     public Shapes width(float pixels)
     {
-        if (!(pixels > 0.0F && Float.isFinite(pixels)))
-        {
-            throw new IllegalArgumentException("Width not finite and positive: " + pixels);
-        }
+        Checks.positive(pixels, "Width");
         width = pixels;
         return this;
     }
@@ -211,10 +207,7 @@ public final class Shapes implements AutoCloseable
      */
     public Shapes blend(BlendMode mode)
     {
-        if (mode == null)
-        {
-            throw new IllegalArgumentException("Blend mode must not be null");
-        }
+        Checks.notNull(mode, "Blend mode");
         blend = mode;
         return this;
     }
@@ -514,9 +507,6 @@ public final class Shapes implements AutoCloseable
         {
             throw new IllegalStateException(ERROR_CLOSED);
         }
-        if (commands == null)
-        {
-            throw new IllegalArgumentException("Commands are null");
-        }
+        Checks.notNull(commands, "Commands");
     }
 }

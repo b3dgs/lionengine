@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.composition;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
@@ -189,10 +190,8 @@ public final class GameWiring
                       Clock clock,
                       Log log)
     {
-        if (platform == null || backend == null)
-        {
-            throw new IllegalArgumentException("Platform and backend must not be null");
-        }
+        Checks.notNull(platform, "Platform");
+        Checks.notNull(backend, "Backend");
         final CommandBuffer buffer = new CommandBuffer(platform.getLogicalWidth(),
                                                        platform.getLogicalHeight(),
                                                        commandCapacity);
@@ -279,10 +278,7 @@ public final class GameWiring
      */
     public void start(Scene first)
     {
-        if (first == null)
-        {
-            throw new IllegalArgumentException("First scene must not be null");
-        }
+        Checks.notNull(first, "First scene");
         checkNotStarted();
         if (!scenes.switchTo(first))
         {

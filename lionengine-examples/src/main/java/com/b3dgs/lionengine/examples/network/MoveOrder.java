@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.examples.network;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * An order of a strategy game: move units to a target, in a formation, now or after the current orders.
  *
@@ -42,10 +44,8 @@ public record MoveOrder(List<Integer> units, double targetX, double targetY, Str
      */
     public MoveOrder
     {
-        if (units == null || formation == null)
-        {
-            throw new IllegalArgumentException("Missing units or formation");
-        }
+        Checks.notNull(units, "Units");
+        Checks.notNull(formation, "Formation");
         units = List.copyOf(units);
     }
 }

@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.edit.live;
 import java.util.Arrays;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -71,21 +72,8 @@ public final class LiveObjects
     private static final String SEPARATOR = ", ";
     /** Initial capacity of the arrays. */
     private static final int CAPACITY = 16;
-
-    /**
-     * Checks that a coordinate is finite.
-     *
-     * @param x The horizontal coordinate.
-     * @param y The vertical coordinate.
-     * @throws IllegalArgumentException If one is not finite.
-     */
-    private static void checkPosition(double x, double y)
-    {
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Position not finite: " + x + SEPARATOR + y);
-        }
-    }
+    /** Name of the argument in the message of a check. */
+    private static final String POSITION_NAME = "Position";
 
     /** The registry of the traits, {@code null} if none. */
     private final TraitFactoryRegistry traits;
@@ -151,10 +139,8 @@ public final class LiveObjects
      */
     public void setLevel(ResourceKey key, List<LevelObject> definitions)
     {
-        if (key == null || definitions == null)
-        {
-            throw new IllegalArgumentException("Key and definitions must not be null");
-        }
+        Checks.notNull(key, "Key");
+        Checks.notNull(definitions, "Definitions");
         for (int i = 0; i < definitions.size(); i++)
         {
             if (definitions.get(i) == null)
@@ -235,7 +221,7 @@ public final class LiveObjects
     public void move(int index, double x, double y)
     {
         checkIndex(index);
-        checkPosition(x, y);
+        Checks.finite(x, y, POSITION_NAME);
         xs[index] = x;
         ys[index] = y;
     }
@@ -386,11 +372,8 @@ public final class LiveObjects
      */
     private int add(ResourceKey file, long id, double x, double y, double width, double height, boolean effect)
     {
-        if (file == null)
-        {
-            throw new IllegalArgumentException("File must not be null");
-        }
-        checkPosition(x, y);
+        Checks.notNull(file, "File");
+        Checks.finite(x, y, POSITION_NAME);
         if (count == files.length)
         {
             grow();

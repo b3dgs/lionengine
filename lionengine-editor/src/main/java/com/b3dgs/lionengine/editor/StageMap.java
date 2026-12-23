@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
@@ -86,10 +87,7 @@ public final class StageMap
      */
     public static StageMap of(Workspace workspace)
     {
-        if (workspace == null)
-        {
-            throw new IllegalArgumentException("Workspace must not be null");
-        }
+        Checks.notNull(workspace, "Workspace");
         final Map<String, Read> levels = new TreeMap<>();
         for (final ProjectFile data : workspace.getFiles())
         {

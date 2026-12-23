@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.render.opengl;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
@@ -139,10 +140,8 @@ public final class GlRenderBackend implements RenderBackend
      */
     public GlRenderBackend(Platform platform, Resources resources)
     {
-        if (platform == null || resources == null)
-        {
-            throw new IllegalArgumentException("Platform and resources must not be null");
-        }
+        Checks.notNull(platform, "Platform");
+        Checks.notNull(resources, "Resources");
         final GlContext glContext = platform.getCapability(GlContext.class);
         if (glContext == null)
         {
@@ -273,10 +272,7 @@ public final class GlRenderBackend implements RenderBackend
     @Override
     public void present(CommandBuffer commands)
     {
-        if (commands == null)
-        {
-            throw new IllegalArgumentException("Commands must not be null");
-        }
+        Checks.notNull(commands, "Commands");
         followLogicalSize(commands.getGuard());
         final int current = context.getGeneration();
         final int surfaceWidth = platform.getSurfaceWidth();

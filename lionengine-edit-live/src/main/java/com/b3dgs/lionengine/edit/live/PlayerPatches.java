@@ -23,6 +23,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.EditFormat;
@@ -87,6 +88,8 @@ public final class PlayerPatches
     private static final String ANOTHER_DOCUMENT = "Another document: ";
     /** The prefix of the reason of a group out of scope on a changed document. */
     private static final String BASE_DIFFERS = "the base differs and ";
+    /** Name of the argument in the message of a check. */
+    private static final String KEY_NAME = "Key";
 
     /**
      * Returns the key of the patch of a document in the save store.
@@ -97,7 +100,7 @@ public final class PlayerPatches
      */
     public static ResourceKey getPatchKey(ResourceKey key)
     {
-        checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         return new ResourceKey(PATCH_FOLDER + key.path());
     }
 
@@ -141,10 +144,10 @@ public final class PlayerPatches
      */
     public PlayerPatches(SaveStore store, Resources shipped, List<EditFormat> formats, PlayerScope scope)
     {
-        if (store == null || shipped == null || formats == null || scope == null)
-        {
-            throw new IllegalArgumentException("Store, resources, formats and scope must not be null");
-        }
+        Checks.notNull(store, "Store");
+        Checks.notNull(shipped, "Resources");
+        Checks.notNull(formats, "Formats");
+        Checks.notNull(scope, "Scope");
         if (!scope.isClosed())
         {
             throw new IllegalArgumentException("Scope not closed");
@@ -183,7 +186,7 @@ public final class PlayerPatches
      */
     public synchronized boolean isPatched(ResourceKey key)
     {
-        checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         return scope.isAllowed(key) && (scope.getTemplate(key) != null || hasPatch(key));
     }
 
@@ -398,20 +401,6 @@ public final class PlayerPatches
             reason = message(refusal);
         }
         return reason;
-    }
-
-    /**
-     * Checks a key.
-     *
-     * @param key The key.
-     * @throws IllegalArgumentException If {@code null}.
-     */
-    private static void checkKey(ResourceKey key)
-    {
-        if (key == null)
-        {
-            throw new IllegalArgumentException("Key must not be null");
-        }
     }
 
     /**

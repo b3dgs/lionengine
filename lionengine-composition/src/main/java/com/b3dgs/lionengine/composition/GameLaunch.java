@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.composition;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
@@ -75,21 +76,6 @@ public final class GameLaunch implements AutoCloseable
             {
                 appearance.setIcon(icon);
             }
-        }
-    }
-
-    /**
-     * Checks an argument.
-     *
-     * @param value The argument.
-     * @param name Its name.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    private static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + " must not be null");
         }
     }
 
@@ -172,7 +158,7 @@ public final class GameLaunch implements AutoCloseable
      */
     public void setDevice(InputDevice device)
     {
-        checkNotNull(device, "Device");
+        Checks.notNull(device, "Device");
         context.setDevice(device);
     }
 
@@ -184,7 +170,7 @@ public final class GameLaunch implements AutoCloseable
      */
     public void setGamepads(Gamepads gamepads)
     {
-        checkNotNull(gamepads, "Gamepads");
+        Checks.notNull(gamepads, "Gamepads");
         context.setGamepads(gamepads);
     }
 
@@ -196,7 +182,7 @@ public final class GameLaunch implements AutoCloseable
      */
     public void setAudioBackend(AudioBackend backend)
     {
-        checkNotNull(backend, "Audio backend");
+        Checks.notNull(backend, "Audio backend");
         context.setAudioBackend(backend);
     }
 
@@ -210,7 +196,7 @@ public final class GameLaunch implements AutoCloseable
      */
     public void openStorage(StorageOpener opener)
     {
-        checkNotNull(opener, "Opener");
+        Checks.notNull(opener, "Opener");
         final LaunchOptions options = context.getOptions();
         final String name = options.storage();
         if (name != null)
@@ -231,7 +217,7 @@ public final class GameLaunch implements AutoCloseable
      */
     public void start(GameFactory factory)
     {
-        checkNotNull(factory, "Factory");
+        Checks.notNull(factory, "Factory");
         final GameWiring wiring = context.getWiring();
         final Scene first = factory.create(context);
         if (first == null)

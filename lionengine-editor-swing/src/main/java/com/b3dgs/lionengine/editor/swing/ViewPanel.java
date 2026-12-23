@@ -27,6 +27,7 @@ import java.awt.image.DataBufferInt;
 import javax.swing.JComponent;
 import javax.swing.UIManager;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.editor.EditorRegistry;
@@ -99,10 +100,8 @@ final class ViewPanel extends JComponent
      */
     ViewPanel(EditorRegistry registry, ViewSceneFactory factory, Clock clock, Log log)
     {
-        if (registry == null || log == null)
-        {
-            throw new IllegalArgumentException("Registry and log must not be null");
-        }
+        Checks.notNull(registry, "Registry");
+        Checks.notNull(log, "Log");
         logicalWidth = registry.getLogicalWidth();
         logicalHeight = registry.getLogicalHeight();
         platform = new ViewPlatform(logicalWidth, logicalHeight, log.getSink());

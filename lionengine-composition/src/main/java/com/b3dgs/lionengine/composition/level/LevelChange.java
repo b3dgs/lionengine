@@ -20,6 +20,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 
 import com.b3dgs.lionengine.AsyncState;
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelEntry;
@@ -71,8 +72,8 @@ public final class LevelChange
 {
     /** Error: the preload is not ready. */
     private static final String ERROR_NOT_READY = "Level preload not ready: ";
-    /** Error: an argument is missing. */
-    private static final String ERROR_NULL = " must not be null";
+    /** Name of the argument in the message of a check. */
+    private static final String OFFSET_NAME = "Offset";
 
     /**
      * Returns the offset that puts the entry of a level on the exit of the level played: the position of the area of
@@ -88,10 +89,9 @@ public final class LevelChange
      */
     public static LevelOffset seamless(LevelExit exit, Level next, LevelOffset current)
     {
-        if (exit == null || next == null || current == null)
-        {
-            throw new IllegalArgumentException("Exit, level and offset" + ERROR_NULL);
-        }
+        Checks.notNull(exit, "Exit");
+        Checks.notNull(next, "Level");
+        Checks.notNull(current, OFFSET_NAME);
         final LevelEntry entry = findEntry(next, exit.entry());
         return new LevelOffset(exit.area().x() + current.x() - entry.x(), exit.area().y() + current.y() - entry.y());
     }
@@ -156,10 +156,10 @@ public final class LevelChange
     {
         super();
 
-        if (world == null || objects == null || collision == null || ground == null)
-        {
-            throw new IllegalArgumentException("World, objects, collision and ground layer" + ERROR_NULL);
-        }
+        Checks.notNull(world, "World");
+        Checks.notNull(objects, "Objects");
+        Checks.notNull(collision, "Collision");
+        Checks.notNull(ground, "Ground layer");
         this.world = world;
         this.objects = objects;
         this.collision = collision;
@@ -204,10 +204,8 @@ public final class LevelChange
      */
     public long[] change(LevelPreload next, long[] oldIds, LevelMaps old, LevelOffset offset)
     {
-        if (next == null || offset == null)
-        {
-            throw new IllegalArgumentException("Preload and offset" + ERROR_NULL);
-        }
+        Checks.notNull(next, "Preload");
+        Checks.notNull(offset, OFFSET_NAME);
         if (next.getState() != AsyncState.READY)
         {
             throw new IllegalStateException(ERROR_NOT_READY + next.getState());

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.composition.level;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelArea;
 import com.b3dgs.lionengine.level.LevelCheckpoint;
@@ -113,10 +114,9 @@ public final class LevelProgress
      */
     public LevelProgress(Level level, String entry, LevelOffset offset)
     {
-        if (level == null || entry == null || offset == null)
-        {
-            throw new IllegalArgumentException("Level, entry and offset must not be null");
-        }
+        Checks.notNull(level, "Level");
+        Checks.notNull(entry, "Entry");
+        Checks.notNull(offset, "Offset");
         this.offset = offset;
         this.entry = level.findEntry(entry);
         if (this.entry == null)
@@ -161,10 +161,7 @@ public final class LevelProgress
      */
     public void update(Box box)
     {
-        if (box == null)
-        {
-            throw new IllegalArgumentException("Box must not be null");
-        }
+        Checks.notNull(box, "Box");
         reached = findReached(box);
         if (reached != null)
         {

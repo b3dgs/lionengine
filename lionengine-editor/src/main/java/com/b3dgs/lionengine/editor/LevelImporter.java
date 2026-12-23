@@ -21,6 +21,7 @@ import java.io.IOException;
 import java.nio.file.NoSuchFileException;
 import java.util.Locale;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -104,10 +105,7 @@ public final class LevelImporter
     {
         super();
 
-        if (registry == null)
-        {
-            throw new IllegalArgumentException("Registry must not be null");
-        }
+        Checks.notNull(registry, "Registry");
         this.registry = registry;
     }
 
@@ -188,14 +186,9 @@ public final class LevelImporter
      */
     private static boolean check(File source, String level, double tileSize, File folder) throws NoSuchFileException
     {
-        if (source == null || folder == null)
-        {
-            throw new IllegalArgumentException("Source and folder must not be null");
-        }
-        if (tileSize <= 0.0 || !Double.isFinite(tileSize))
-        {
-            throw new IllegalArgumentException("Tile size must be positive and finite: " + tileSize);
-        }
+        Checks.notNull(source, "Source");
+        Checks.notNull(folder, "Folder");
+        Checks.positive(tileSize, "Tile size");
         final String name = source.getName().toLowerCase(Locale.ROOT);
         final boolean ldtk = name.endsWith(LDTK);
         if (!ldtk && !name.endsWith(TILED))

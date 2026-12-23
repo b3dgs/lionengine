@@ -20,6 +20,7 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.JsonPointer;
@@ -163,10 +164,7 @@ final class TileEdits
      */
     private static LevelEdits.Cell check(LevelEdits.Cell cell, TileLayer layer)
     {
-        if (cell == null)
-        {
-            throw new IllegalArgumentException("Cell must not be null");
-        }
+        Checks.notNull(cell, "Cell");
         if (cell.tx() < 0 || cell.tx() >= layer.width() || cell.ty() < 0 || cell.ty() >= layer.height())
         {
             throw new IllegalArgumentException(ERROR_CELL + cell.tx() + ", " + cell.ty());

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.composition;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.RegistryIds;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -118,14 +119,11 @@ public record LaunchOptions(String title,
      */
     public LaunchOptions
     {
-        if (title == null || size == null || display == null)
-        {
-            throw new IllegalArgumentException("Title, logical size and display request must not be null");
-        }
-        if (loop == null || log == null)
-        {
-            throw new IllegalArgumentException("Loop configuration and log must not be null");
-        }
+        Checks.notNull(title, "Title");
+        Checks.notNull(size, "Logical size");
+        Checks.notNull(display, "Display request");
+        Checks.notNull(loop, "Loop configuration");
+        Checks.notNull(log, "Log");
         checkStorage(storage);
     }
 

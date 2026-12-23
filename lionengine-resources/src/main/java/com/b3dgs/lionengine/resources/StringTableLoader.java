@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.resources;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.PluralRule;
@@ -54,21 +55,6 @@ public final class StringTableLoader
     /** Extension of the strings file of a language. */
     private static final String EXTENSION = ".json";
 
-    /**
-     * Checks that an argument is not {@code null}.
-     *
-     * @param value The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    private static void checkNotNull(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + " must not be null");
-        }
-    }
-
     /** The resources of the strings files. */
     private final Resources resources;
     /** The JSON reader, with its limits. */
@@ -96,8 +82,8 @@ public final class StringTableLoader
     {
         super();
 
-        checkNotNull(resources, "Resources");
-        checkNotNull(reader, "Reader");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(reader, "Reader");
         this.resources = resources;
         this.reader = reader;
     }
@@ -114,7 +100,7 @@ public final class StringTableLoader
      */
     public StringTable load(ResourceKey key)
     {
-        checkNotNull(key, KEY);
+        Checks.notNull(key, KEY);
         return StringTable.read(resources.readJson(key, reader));
     }
 
@@ -131,8 +117,8 @@ public final class StringTableLoader
      */
     public StringTable load(ResourceKey key, PluralRule rule)
     {
-        checkNotNull(key, KEY);
-        checkNotNull(rule, "Rule");
+        Checks.notNull(key, KEY);
+        Checks.notNull(rule, "Rule");
         return StringTable.read(resources.readJson(key, reader), rule);
     }
 
@@ -163,8 +149,8 @@ public final class StringTableLoader
      */
     public StringTable load(String folder, String reference, String language)
     {
-        checkNotNull(reference, "Reference");
-        checkNotNull(language, "Language");
+        Checks.notNull(reference, "Reference");
+        Checks.notNull(language, "Language");
         final String prefix = KeySpace.toPrefix(folder);
         final ResourceKey file = new ResourceKey(prefix + language + EXTENSION);
         final StringTable fallback = load(new ResourceKey(prefix + reference + EXTENSION));

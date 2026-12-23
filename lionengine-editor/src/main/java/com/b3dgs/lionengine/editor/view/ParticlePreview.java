@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.editor.view;
 
 import java.io.ByteArrayInputStream;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -127,14 +128,9 @@ public final class ParticlePreview implements ViewScene
      */
     public ParticlePreview(EditDocument document, TextureStore textures, int logicalWidth, int logicalHeight)
     {
-        if (document == null || textures == null)
-        {
-            throw new IllegalArgumentException("Document and textures must not be null");
-        }
-        if (logicalWidth < 1 || logicalHeight < 1)
-        {
-            throw new IllegalArgumentException("Logical frame not positive: " + logicalWidth + 'x' + logicalHeight);
-        }
+        Checks.notNull(document, "Document");
+        Checks.notNull(textures, "Textures");
+        Checks.positive(logicalWidth, logicalHeight, "Logical frame");
         if (!ParticleLoader.FORMAT.equals(document.getFormat()))
         {
             throw new IllegalArgumentException("Not a particle file: " + document.getFormat());

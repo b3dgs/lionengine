@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.editor.view.LevelThemePreview;
 import com.b3dgs.lionengine.graphics.Argb;
 import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.RasterPalette;
+import com.b3dgs.lionengine.scenery.ThemeColors;
 
 /**
  * The grid of the colors of a level theme (REQ-RASTER-007, ADR-0441): a row of swatches for the stops of its sky, then
@@ -54,44 +55,8 @@ final class LevelThemeGrid extends JComponent
     private static final int SWATCH = 18;
     /** The gap between two swatches, in AWT units. */
     private static final int GAP = 3;
-    /** The bits per component of a theme file by default. */
-    private static final int FULL_DEPTH = 8;
-    /** The bits per component of a theme file that quantizes its colors. */
-    private static final int LOW_DEPTH = 4;
-    /** The distance between two levels of a component at 4 bits. */
-    private static final int LEVEL = 17;
-    /** Half of a level, rounded down. */
-    private static final int HALF_LEVEL = 8;
-    /** The mask of a component. */
-    private static final int COMPONENT = 0xFF;
-    /** The size of a component in bits. */
-    private static final int COMPONENT_BITS = 8;
-    /** The number of components of a color. */
-    private static final int COMPONENTS = 3;
     /** The length of the text of a color: {@code #} and six digits. */
     private static final int COLOR_LENGTH = 7;
-
-    /**
-     * Quantizes a color to a color depth, as the loader does.
-     *
-     * @param rgb The color, {@code 0xRRGGBB}.
-     * @param depth The bits per component of the theme, {@code 8} or {@code 4}.
-     * @return The color: each component rounded to the nearest multiple of {@code 17} at {@code 4}, kept else.
-     */
-    static int quantize(int rgb, int depth)
-    {
-        int result = rgb;
-        if (depth == LOW_DEPTH)
-        {
-            result = 0;
-            for (int i = 0; i < COMPONENTS; i++)
-            {
-                final int shift = i * COMPONENT_BITS;
-                result |= ((rgb >>> shift & COMPONENT) + HALF_LEVEL) / LEVEL * LEVEL << shift;
-            }
-        }
-        return result;
-    }
 
     /**
      * Reads the colors of the stops of the sky of a document, quantized to the color depth of the document.
@@ -102,7 +67,8 @@ final class LevelThemeGrid extends JComponent
     static int[] readSky(JsonObject root)
     {
         final JsonValue bits = root.get("colorDepth");
-        final int depth = bits != null && bits.getKind() == JsonValue.Kind.LONG ? bits.asInt() : FULL_DEPTH;
+        final boolean declared = bits != null && bits.getKind() == JsonValue.Kind.LONG;
+        final int depth = declared ? bits.asInt() : ThemeColors.DEPTH_FULL;
         int[] colors = new int[0];
         final JsonValue sky = root.get("sky");
         final JsonValue stops = sky != null && sky.getKind() == JsonValue.Kind.OBJECT ? sky.asObject().get("stops")
@@ -113,7 +79,7 @@ final class LevelThemeGrid extends JComponent
             colors = new int[array.size()];
             for (int i = 0; i < colors.length; i++)
             {
-                colors[i] = quantize(readColor(array.get(i)), depth);
+                colors[i] = ThemeColors.quantize(readColor(array.get(i)), depth);
             }
         }
         return colors;

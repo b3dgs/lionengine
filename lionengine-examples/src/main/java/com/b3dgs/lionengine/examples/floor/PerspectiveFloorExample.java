@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.floor;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
@@ -245,10 +246,7 @@ public final class PerspectiveFloorExample
      */
     public void update(InputState input, double stepSeconds)
     {
-        if (!Double.isFinite(stepSeconds) || stepSeconds <= 0.0)
-        {
-            throw new IllegalArgumentException("Step not finite and positive: " + stepSeconds);
-        }
+        Checks.positive(stepSeconds, "Step");
         previousScroll = scroll;
         final double direction = FloorKeys.axis(input, FloorKeys.LEFT, FloorKeys.RIGHT);
         final double speed = Double.compare(direction, 0.0) == 0 ? AUTO_SPEED : direction * SCROLL_SPEED;

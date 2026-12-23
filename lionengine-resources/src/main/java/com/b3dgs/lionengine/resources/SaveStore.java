@@ -24,6 +24,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 
@@ -120,10 +121,7 @@ public final class SaveStore
      */
     public static SaveStore openOrOff(File folder, Log log)
     {
-        if (log == null)
-        {
-            throw new IllegalArgumentException("Log must not be null");
-        }
+        Checks.notNull(log, "Log");
         SaveStore store;
         try
         {
@@ -147,7 +145,7 @@ public final class SaveStore
      */
     private static void checkKey(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, "Key");
         if (key.path().endsWith(BACKUP_SUFFIX))
         {
             throw new IllegalArgumentException("Key of a backup: " + key.path());
@@ -269,10 +267,7 @@ public final class SaveStore
     public void write(ResourceKey key, byte[] data)
     {
         checkKey(key);
-        if (data == null)
-        {
-            throw new IllegalArgumentException("Data must not be null");
-        }
+        Checks.notNull(data, "Data");
         if (data.length > readLimit)
         {
             throw new IllegalArgumentException("Data longer than the read limit of " + readLimit + " bytes: "
@@ -312,10 +307,7 @@ public final class SaveStore
     public <T> T read(ResourceKey key, SaveDecoder<T> decoder)
     {
         checkKey(key);
-        if (decoder == null)
-        {
-            throw new IllegalArgumentException("Decoder must not be null");
-        }
+        Checks.notNull(decoder, "Decoder");
         lastReadFromBackup = false;
         refused.remove(key);
         RuntimeException failure = null;
@@ -389,10 +381,7 @@ public final class SaveStore
      */
     public List<ResourceKey> list(String folder)
     {
-        if (folder == null)
-        {
-            throw new IllegalArgumentException("Folder must not be null");
-        }
+        Checks.notNull(folder, "Folder");
         final List<ResourceKey> stored = provider.list(folder);
         final Set<String> paths = new HashSet<>();
         for (int i = 0; i < stored.size(); i++)

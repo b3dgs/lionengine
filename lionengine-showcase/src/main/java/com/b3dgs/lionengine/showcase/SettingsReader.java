@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase;
 import java.util.HashSet;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
@@ -211,10 +212,7 @@ public final class SettingsReader
      */
     public String getText(String name, String defaultValue, int maxLength)
     {
-        if (maxLength < 1)
-        {
-            throw new IllegalArgumentException("Length below 1: " + maxLength);
-        }
+        Checks.positive(maxLength, "Length");
         String result = defaultValue;
         final String text = getString(name);
         if (text != null)

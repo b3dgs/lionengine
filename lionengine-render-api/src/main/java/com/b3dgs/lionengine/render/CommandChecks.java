@@ -22,21 +22,6 @@ package com.b3dgs.lionengine.render;
 final class CommandChecks
 {
     /**
-     * Checks that a size is positive.
-     *
-     * @param value The size.
-     * @param name The name of the size, for the message.
-     * @throws IllegalArgumentException If the size is not positive.
-     */
-    static void positive(int value, String name)
-    {
-        if (value <= 0)
-        {
-            throw new IllegalArgumentException(name + " not positive: " + value);
-        }
-    }
-
-    /**
      * Returns the last entry of a buffer.
      *
      * @param size The number of entries.
@@ -64,21 +49,6 @@ final class CommandChecks
         if (index < 0 || index >= size)
         {
             throw new IndexOutOfBoundsException("Entry " + index + " outside [0, " + size + ')');
-        }
-    }
-
-    /**
-     * Checks that an argument is given.
-     *
-     * @param value The argument.
-     * @param name The name of the argument, for the message.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    static void given(Object value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + " must not be null");
         }
     }
 

@@ -26,6 +26,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.Schema;
@@ -289,10 +290,7 @@ public final class EditorRegistry
      */
     public void addRoot(Class<?> game)
     {
-        if (game == null)
-        {
-            throw new IllegalArgumentException("Game class must not be null");
-        }
+        Checks.notNull(game, "Game class");
         addRoot(game.getPackageName().replace('.', '/'));
     }
 
@@ -315,10 +313,7 @@ public final class EditorRegistry
      */
     public void addAction(Action action)
     {
-        if (action == null)
-        {
-            throw new IllegalArgumentException("Action must not be null");
-        }
+        Checks.notNull(action, "Action");
         final int count = actionList.size();
         for (int i = 0; i < count; i++)
         {
@@ -340,10 +335,7 @@ public final class EditorRegistry
      */
     public void addActions(List<Action> declared)
     {
-        if (declared == null)
-        {
-            throw new IllegalArgumentException("Actions must not be null");
-        }
+        Checks.notNull(declared, "Actions");
         for (final Action action : declared)
         {
             addAction(action);
@@ -372,14 +364,8 @@ public final class EditorRegistry
      */
     public void addTileCount(ResourceKey rules, int tileCount)
     {
-        if (rules == null)
-        {
-            throw new IllegalArgumentException("Rules key must not be null");
-        }
-        if (tileCount < 1)
-        {
-            throw new IllegalArgumentException("Tile count not positive: " + tileCount);
-        }
+        Checks.notNull(rules, "Rules key");
+        Checks.positive(tileCount, "Tile count");
         if (tileCounts.containsKey(rules))
         {
             throw new IllegalArgumentException("Tile count already registered: " + rules);
@@ -528,10 +514,7 @@ public final class EditorRegistry
      */
     public void addInspector(Schema schema, String inspector)
     {
-        if (schema == null)
-        {
-            throw new IllegalArgumentException("Schema must not be null");
-        }
+        Checks.notNull(schema, "Schema");
         checkInspector(inspector);
         if (schemaInspectors.containsKey(schema))
         {
@@ -553,10 +536,7 @@ public final class EditorRegistry
      */
     public void addInspector(Parameter.Type type, String inspector)
     {
-        if (type == null)
-        {
-            throw new IllegalArgumentException("Type must not be null");
-        }
+        Checks.notNull(type, "Type");
         checkInspector(inspector);
         if (typeInspectors.containsKey(type))
         {
@@ -600,10 +580,7 @@ public final class EditorRegistry
      */
     public void setLogicalFrame(int width, int height)
     {
-        if (width < 1 || height < 1)
-        {
-            throw new IllegalArgumentException("Logical frame size not positive: " + width + 'x' + height);
-        }
+        Checks.positive(width, height, "Logical frame size");
         logicalWidth = width;
         logicalHeight = height;
     }
@@ -641,10 +618,7 @@ public final class EditorRegistry
      */
     public void setPixelsPerMeter(double pixelsPerMeter)
     {
-        if (!Double.isFinite(pixelsPerMeter) || pixelsPerMeter <= 0.0)
-        {
-            throw new IllegalArgumentException("Pixels per meter not positive and finite: " + pixelsPerMeter);
-        }
+        Checks.positive(pixelsPerMeter, "Pixels per meter");
         this.pixelsPerMeter = pixelsPerMeter;
     }
 
@@ -670,10 +644,7 @@ public final class EditorRegistry
      */
     public void setPictures(EditorPictures pictures)
     {
-        if (pictures == null)
-        {
-            throw new IllegalArgumentException("Pictures must not be null");
-        }
+        Checks.notNull(pictures, "Pictures");
         this.pictures = pictures;
     }
 
@@ -699,10 +670,7 @@ public final class EditorRegistry
      */
     public void setPlaytest(PlaytestGame playtest)
     {
-        if (playtest == null)
-        {
-            throw new IllegalArgumentException("Playtest must not be null");
-        }
+        Checks.notNull(playtest, "Playtest");
         this.playtest = playtest;
     }
 
@@ -733,10 +701,7 @@ public final class EditorRegistry
      */
     public void addObjectSprite(ResourceKey object, ResourceKey sheet, String animation)
     {
-        if (object == null)
-        {
-            throw new IllegalArgumentException("Object key must not be null");
-        }
+        Checks.notNull(object, "Object key");
         if (objectSprites.containsKey(object))
         {
             throw new IllegalArgumentException("Object sprite already registered: " + object);

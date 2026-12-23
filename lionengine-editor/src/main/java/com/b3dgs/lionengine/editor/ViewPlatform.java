@@ -20,6 +20,7 @@ import java.awt.Canvas;
 import java.util.EnumSet;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.LoopDriver;
@@ -168,10 +169,7 @@ public final class ViewPlatform extends AbstractPlatform
     @Override
     public LogicalSize setLogicalSize(LogicalSize size)
     {
-        if (size == null)
-        {
-            throw new IllegalArgumentException("Logical size must not be null");
-        }
+        Checks.notNull(size, "Logical size");
         return new LogicalSize(getLogicalWidth(), getLogicalHeight());
     }
 }

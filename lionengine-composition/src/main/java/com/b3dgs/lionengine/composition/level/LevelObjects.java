@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonValue;
@@ -125,10 +126,9 @@ public final class LevelObjects
      */
     private static void checkNotNull(Resources resources, TraitFactoryRegistry traits, Registry<?> kinds)
     {
-        if (resources == null || traits == null || kinds == null)
-        {
-            throw new IllegalArgumentException("Resources, trait factories and object kinds must not be null");
-        }
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(traits, "Trait factories");
+        Checks.notNull(kinds, "Object kinds");
     }
 
     /** The resources of the object files. */
@@ -163,10 +163,7 @@ public final class LevelObjects
         super();
 
         checkNotNull(resources, traits, kinds);
-        if (world == null)
-        {
-            throw new IllegalArgumentException("World must not be null");
-        }
+        Checks.notNull(world, "World");
         transformables = traits.getStorage(Transformable.TYPE);
         if (transformables == null)
         {
@@ -221,14 +218,8 @@ public final class LevelObjects
      */
     public long[] build(Level level, double offsetX, double offsetY)
     {
-        if (level == null)
-        {
-            throw new IllegalArgumentException("Level must not be null");
-        }
-        if (!Double.isFinite(offsetX) || !Double.isFinite(offsetY))
-        {
-            throw new IllegalArgumentException("Offset not finite: " + offsetX + ", " + offsetY);
-        }
+        Checks.notNull(level, "Level");
+        Checks.finite(offsetX, offsetY, "Offset");
         final List<LevelObject> objects = level.getObjects();
         final int count = objects.size();
         final ObjectDefinition[] definitions = new ObjectDefinition[count];

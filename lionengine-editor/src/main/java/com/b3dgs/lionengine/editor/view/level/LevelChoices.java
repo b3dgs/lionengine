@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.editor.view.level;
 import java.util.function.IntSupplier;
 import java.util.function.Supplier;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.level.LevelObject;
 
 /**
@@ -51,10 +52,10 @@ public record LevelChoices(TileChoices tiles,
      */
     public LevelChoices
     {
-        final boolean palettes = tiles != null && classes != null && blocks != null;
-        if (!palettes || mark == null || definition == null)
-        {
-            throw new IllegalArgumentException("Choices must not be null");
-        }
+        Checks.notNull(tiles, "Tiles");
+        Checks.notNull(classes, "Classes");
+        Checks.notNull(blocks, "Blocks");
+        Checks.notNull(mark, "Mark");
+        Checks.notNull(definition, "Definition");
     }
 }

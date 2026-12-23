@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.edit;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * One group of a {@link Journal}: a recorded group with the document it applied to, and the revision and the hash of
  * that document before it applied (ADR-0332 decision 5, REQ-EDIT-007, ADR-0345).
@@ -65,14 +67,8 @@ public final class JournalGroup
         {
             throw new IllegalArgumentException("Base must be given");
         }
-        if (group == null)
-        {
-            throw new IllegalArgumentException("Group must not be null");
-        }
-        if (revision < 0)
-        {
-            throw new IllegalArgumentException("Revision must not be negative: " + revision);
-        }
+        Checks.notNull(group, "Group");
+        Checks.notNegative(revision, "Revision");
         this.document = document;
         this.revision = revision;
         this.base = base;

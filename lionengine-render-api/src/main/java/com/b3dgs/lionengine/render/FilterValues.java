@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.render;
 import java.util.Arrays;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Current values of the parameters an output filter declares, as a render backend keeps them (ADR-0131,
  * REQ-FILTER-005).
@@ -53,10 +55,7 @@ public final class FilterValues
      */
     public FilterValues(List<FilterParameter> parameters)
     {
-        if (parameters == null)
-        {
-            throw new IllegalArgumentException("Parameters must not be null");
-        }
+        Checks.notNull(parameters, "Parameters");
         for (int i = 0; i < parameters.size(); i++)
         {
             if (parameters.get(i) == null)

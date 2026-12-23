@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor.view;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.editor.ViewScene;
@@ -109,14 +110,11 @@ public final class EngineView
                       Clock clock,
                       Log log)
     {
-        if (backend == null || factory == null || clock == null || log == null)
-        {
-            throw new IllegalArgumentException("Backend, factory, clock and log must not be null");
-        }
-        if (logicalWidth < 1 || logicalHeight < 1)
-        {
-            throw new IllegalArgumentException("Logical frame not positive: " + logicalWidth + 'x' + logicalHeight);
-        }
+        Checks.notNull(backend, "Backend");
+        Checks.notNull(factory, "Factory");
+        Checks.notNull(clock, "Clock");
+        Checks.notNull(log, "Log");
+        Checks.positive(logicalWidth, logicalHeight, "Logical frame");
         scene = factory.create(backend);
         if (scene == null)
         {

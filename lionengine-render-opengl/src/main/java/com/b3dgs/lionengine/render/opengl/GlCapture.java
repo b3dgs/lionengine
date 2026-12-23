@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.render.opengl;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.FrameSource;
 
 /**
@@ -123,10 +124,8 @@ final class GlCapture
      */
     private void check(GlContext context, FrameSource source, int[] target)
     {
-        if (source == null || target == null)
-        {
-            throw new IllegalArgumentException("Source and target must not be null");
-        }
+        Checks.notNull(source, "Source");
+        Checks.notNull(target, "Target");
         if (!presented)
         {
             throw new IllegalStateException("No frame presented to capture");

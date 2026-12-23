@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor.view;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
@@ -150,14 +151,11 @@ public final class LevelThemePreview implements ViewScene
     {
         super();
 
-        if (document == null || registry == null || resources == null || textures == null)
-        {
-            throw new IllegalArgumentException("Document, registry, resources and textures must not be null");
-        }
-        if (logicalWidth < 1 || logicalHeight < 1)
-        {
-            throw new IllegalArgumentException("Logical frame not positive: " + logicalWidth + 'x' + logicalHeight);
-        }
+        Checks.notNull(document, "Document");
+        Checks.notNull(registry, "Registry");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(textures, "Textures");
+        Checks.positive(logicalWidth, logicalHeight, "Logical frame");
         if (!ThemeLoader.FORMAT.equals(document.getFormat()))
         {
             throw new IllegalArgumentException("Not a theme file: " + document.getFormat());
@@ -268,10 +266,7 @@ public final class LevelThemePreview implements ViewScene
     public void setWeight(double next)
     {
         checkOpen();
-        if (!(next >= FIRST && next <= SECOND))
-        {
-            throw new IllegalArgumentException("Weight not in [0, 1]: " + next);
-        }
+        Checks.unit(next, "Weight");
         weight = next;
         if (built.getFade() != null)
         {

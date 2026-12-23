@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.composition;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.graphics.Sprite;
@@ -132,10 +133,10 @@ public final class DepthObjects
     {
         super();
 
-        this.world = notNull(world, "World");
-        this.transformables = notNull(transformables, "Transformable storage");
-        this.depths = notNull(depths, "Depth storage");
-        this.layer = notNull(layer, "Depth layer");
+        this.world = Checks.notNull(world, "World");
+        this.transformables = Checks.notNull(transformables, "Transformable storage");
+        this.depths = Checks.notNull(depths, "Depth storage");
+        this.layer = Checks.notNull(layer, "Depth layer");
         final int capacity = layer.getCapacity();
         ids = new long[capacity];
         handles = new int[capacity];
@@ -161,7 +162,7 @@ public final class DepthObjects
         {
             throw new IllegalArgumentException("Not an object ID: " + objectId);
         }
-        notNull(sprite, "Sprite");
+        Checks.notNull(sprite, "Sprite");
         final int found = Arrays.binarySearch(ids, 0, count, objectId);
         final int handle;
         if (found >= 0)
@@ -271,10 +272,7 @@ public final class DepthObjects
      */
     public void update(double alpha)
     {
-        if (Double.isNaN(alpha) || alpha < 0.0 || alpha > 1.0)
-        {
-            throw new IllegalArgumentException("Alpha outside [0, 1]: " + alpha);
-        }
+        Checks.unit(alpha, "Alpha");
         int gone = 0;
         try
         {
@@ -430,23 +428,5 @@ public final class DepthObjects
         handles[rank] = handle;
         states[rank] = HIDDEN;
         count++;
-    }
-
-    /**
-     * Checks that an argument is not {@code null}.
-     *
-     * @param <T> The type of the argument.
-     * @param argument The argument.
-     * @param name The name of the argument in the message.
-     * @return The argument.
-     * @throws IllegalArgumentException If the argument is {@code null}.
-     */
-    private static <T> T notNull(T argument, String name)
-    {
-        if (argument == null)
-        {
-            throw new IllegalArgumentException(name + " is null");
-        }
-        return argument;
     }
 }

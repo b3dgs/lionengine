@@ -21,6 +21,8 @@ import java.io.InputStream;
 import java.util.HashMap;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Provider of the streams registered by the application, such as downloaded content (ADR-0032, REQ-RES-002).
  *
@@ -34,6 +36,9 @@ import java.util.Map;
  */
 public final class StreamProvider implements ResourceProvider
 {
+    /** Name of the argument in the message of a check. */
+    private static final String KEY_NAME = "Key";
+
     /** Guards the suppliers. */
     private final Object lock = new Object();
     /** Suppliers by key. */
@@ -56,11 +61,8 @@ public final class StreamProvider implements ResourceProvider
      */
     public void register(ResourceKey key, StreamSupplier supplier)
     {
-        KeySpace.checkKey(key);
-        if (supplier == null)
-        {
-            throw new IllegalArgumentException("Supplier must not be null");
-        }
+        Checks.notNull(key, KEY_NAME);
+        Checks.notNull(supplier, "Supplier");
         synchronized (lock)
         {
             suppliers.put(key, supplier);
@@ -75,7 +77,7 @@ public final class StreamProvider implements ResourceProvider
     @Override
     public boolean has(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         synchronized (lock)
         {
             return suppliers.containsKey(key);
@@ -95,7 +97,7 @@ public final class StreamProvider implements ResourceProvider
     @Override
     public InputStream open(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         final StreamSupplier supplier;
         synchronized (lock)
         {

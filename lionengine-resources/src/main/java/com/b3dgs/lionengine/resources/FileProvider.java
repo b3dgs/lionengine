@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.resources;
 import java.io.File;
 import java.io.InputStream;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Read-only provider of the files under a root directory, for desktop games (ADR-0007, ADR-0032, REQ-RES-002,
  * REQ-RES-006).
@@ -41,6 +43,9 @@ import java.io.InputStream;
  */
 public final class FileProvider implements ResourceProvider
 {
+    /** Name of the argument in the message of a check. */
+    private static final String KEY_NAME = "Key";
+
     /** Files under the root. */
     private final FileRoot files;
 
@@ -77,7 +82,7 @@ public final class FileProvider implements ResourceProvider
     @Override
     public boolean has(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         return files.find(key) != null;
     }
 
@@ -91,7 +96,7 @@ public final class FileProvider implements ResourceProvider
     @Override
     public InputStream open(ResourceKey key)
     {
-        KeySpace.checkKey(key);
+        Checks.notNull(key, KEY_NAME);
         return files.open(key);
     }
 }

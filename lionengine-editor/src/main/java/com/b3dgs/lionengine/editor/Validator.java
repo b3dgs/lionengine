@@ -20,6 +20,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
@@ -60,10 +61,7 @@ public final class Validator
      */
     public Validator(EditorRegistry registry)
     {
-        if (registry == null)
-        {
-            throw new IllegalArgumentException("Registry must not be null");
-        }
+        Checks.notNull(registry, "Registry");
         this.registry = registry;
     }
 
@@ -80,10 +78,7 @@ public final class Validator
      */
     public ProjectFile check(File file) throws IOException
     {
-        if (file == null)
-        {
-            throw new IllegalArgumentException("File must not be null");
-        }
+        Checks.notNull(file, "File");
         return check(file, null, Files.readAllBytes(file.toPath()));
     }
 

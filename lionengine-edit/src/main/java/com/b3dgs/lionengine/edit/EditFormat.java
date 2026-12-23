@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.edit;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Schema;
 
 /**
@@ -56,9 +57,7 @@ public record EditFormat(String name, Schema schema, DocumentCheck check)
      */
     public EditFormat
     {
-        if (name == null || check == null)
-        {
-            throw new IllegalArgumentException("Name and check must not be null");
-        }
+        Checks.notNull(name, "Name");
+        Checks.notNull(check, "Check");
     }
 }

@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
@@ -46,20 +47,6 @@ import com.b3dgs.lionengine.resources.Resources;
  */
 final class Documents
 {
-    /**
-     * Checks a key.
-     *
-     * @param key The key.
-     * @throws IllegalArgumentException If {@code null}.
-     */
-    static void checkKey(ResourceKey key)
-    {
-        if (key == null)
-        {
-            throw new IllegalArgumentException("Key must not be null");
-        }
-    }
-
     /** Prefix of the refusal of a remote group skipped by the replay rule. */
     static final String NOT_APPLIED = "Group not applied: ";
 
@@ -87,10 +74,8 @@ final class Documents
      */
     Documents(Resources resources, List<EditFormat> formats)
     {
-        if (resources == null || formats == null)
-        {
-            throw new IllegalArgumentException("Resources and formats must not be null");
-        }
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(formats, "Formats");
         this.resources = resources;
         player = null;
         for (int i = 0; i < formats.size(); i++)
@@ -112,10 +97,8 @@ final class Documents
      */
     Documents(PlayerPatches patches, StringTable strings)
     {
-        if (patches == null || strings == null)
-        {
-            throw new IllegalArgumentException("Patches and strings must not be null");
-        }
+        Checks.notNull(patches, "Patches");
+        Checks.notNull(strings, "Strings");
         resources = null;
         player = new PlayerEdits(patches, strings);
     }

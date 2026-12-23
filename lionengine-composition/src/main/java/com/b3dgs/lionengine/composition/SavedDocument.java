@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.composition;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.platform.LifecycleListener;
@@ -77,6 +78,8 @@ public final class SavedDocument<T> implements LifecycleListener
     static final String FROM_BACKUP = "File read from its backup: ";
     /** Warning start: the file could not be written. */
     static final String NOT_SAVED = "File not saved: ";
+    /** Name of the argument in the message of a check. */
+    private static final String VALUE_NAME = "Value";
 
     /**
      * Reads a file, or gives the defaults with a warning.
@@ -175,15 +178,15 @@ public final class SavedDocument<T> implements LifecycleListener
      */
     public SavedDocument(SaveStore store, ResourceKey key, SaveCodec<T> codec, T defaults, Log log)
     {
-        if (store == null || key == null || codec == null || log == null)
-        {
-            throw new IllegalArgumentException("Store, key, codec and log must not be null");
-        }
+        Checks.notNull(store, "Store");
+        Checks.notNull(key, "Key");
+        Checks.notNull(codec, "Codec");
+        Checks.notNull(log, "Log");
         if (key.path().endsWith(SaveStore.BACKUP_SUFFIX))
         {
             throw new IllegalArgumentException("Key of a backup: " + key.path());
         }
-        checkValue(defaults);
+        Checks.notNull(defaults, VALUE_NAME);
         this.store = store;
         this.key = key;
         this.codec = codec;
@@ -210,7 +213,7 @@ public final class SavedDocument<T> implements LifecycleListener
      */
     public void set(T newValue)
     {
-        checkValue(newValue);
+        Checks.notNull(newValue, VALUE_NAME);
         value = newValue;
     }
 
@@ -258,10 +261,7 @@ public final class SavedDocument<T> implements LifecycleListener
      */
     public void attach(Platform target)
     {
-        if (target == null)
-        {
-            throw new IllegalArgumentException("Platform must not be null");
-        }
+        Checks.notNull(target, "Platform");
         if (platform != null)
         {
             throw new IllegalStateException("Document already attached: " + key.path());
@@ -294,20 +294,6 @@ public final class SavedDocument<T> implements LifecycleListener
         if (!foreground)
         {
             save();
-        }
-    }
-
-    /**
-     * Checks a value.
-     *
-     * @param checked The value.
-     * @throws IllegalArgumentException If the value is {@code null}.
-     */
-    private static void checkValue(Object checked)
-    {
-        if (checked == null)
-        {
-            throw new IllegalArgumentException("Value must not be null");
         }
     }
 }

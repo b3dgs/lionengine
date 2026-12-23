@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.render;
 import java.util.Collections;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Tunable value of an output filter: a named {@code float} with a default value and a range, declared by the filter
  * and set by the game through {@link RenderBackend#setParameter(OutputFilter, String, float)} (ADR-0131,
@@ -86,10 +88,7 @@ public record FilterParameter(String name, float defaultValue, float minimum, fl
      */
     public static List<FilterParameter> standard(OutputFilter filter)
     {
-        if (filter == null)
-        {
-            throw new IllegalArgumentException("Filter must not be null");
-        }
+        Checks.notNull(filter, "Filter");
         if (OutputFilter.CRT.equals(filter))
         {
             return CRT;

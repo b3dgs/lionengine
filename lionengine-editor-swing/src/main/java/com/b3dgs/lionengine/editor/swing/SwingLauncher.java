@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
@@ -118,16 +119,11 @@ public final class SwingLauncher
      */
     static void checkInspectors(Map<String, CustomInspector> inspectors)
     {
-        if (inspectors == null)
-        {
-            throw new IllegalArgumentException("Inspectors must not be null");
-        }
+        Checks.notNull(inspectors, "Inspectors");
         for (final Map.Entry<String, CustomInspector> entry : inspectors.entrySet())
         {
-            if (entry.getKey() == null || entry.getValue() == null)
-            {
-                throw new IllegalArgumentException("Inspector must not be null");
-            }
+            Checks.notNull(entry.getKey(), "Inspector name");
+            Checks.notNull(entry.getValue(), "Inspector");
         }
     }
 
@@ -141,17 +137,11 @@ public final class SwingLauncher
      */
     static boolean isWindow(String[] args, boolean headless)
     {
-        if (args == null)
-        {
-            throw new IllegalArgumentException("Arguments must not be null");
-        }
+        Checks.notNull(args, "Arguments");
         boolean folders = true;
         for (final String arg : args)
         {
-            if (arg == null)
-            {
-                throw new IllegalArgumentException("Argument must not be null");
-            }
+            Checks.notNull(arg, "Argument");
             folders = folders && new File(arg).isDirectory();
         }
         return !headless && folders;
@@ -183,10 +173,7 @@ public final class SwingLauncher
      */
     static EditorExtension[] withPictures(EditorExtension... extensions)
     {
-        if (extensions == null)
-        {
-            throw new IllegalArgumentException("Extensions must not be null");
-        }
+        Checks.notNull(extensions, "Extensions");
         final EditorExtension[] all = new EditorExtension[extensions.length + 1];
         all[0] = new ViewPictures();
         System.arraycopy(extensions, 0, all, 1, extensions.length);

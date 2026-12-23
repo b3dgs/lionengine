@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.render;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Rectangle of the logical frame that clips and offsets the following render commands, with the zoom they are drawn at
  * (ADR-0021, ADR-0031, ADR-0351, REQ-SPRITE-018).
@@ -69,10 +71,7 @@ public record Viewport(int x, int y, int width, int height, float zoom)
      */
     public Viewport
     {
-        if (width <= 0 || height <= 0)
-        {
-            throw new IllegalArgumentException("Invalid viewport size: " + width + 'x' + height);
-        }
+        Checks.positive(width, height, "Viewport size");
         if (x > Integer.MAX_VALUE - width || y > Integer.MAX_VALUE - height)
         {
             throw new IllegalArgumentException("Viewport beyond the largest coordinate: "
@@ -84,10 +83,7 @@ public record Viewport(int x, int y, int width, int height, float zoom)
                                                + 'x'
                                                + height);
         }
-        if (!Float.isFinite(zoom) || zoom <= 0.0F)
-        {
-            throw new IllegalArgumentException("Viewport zoom not finite and positive: " + zoom);
-        }
+        Checks.positive(zoom, "Viewport zoom");
     }
 
     /**

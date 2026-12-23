@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.edit.session;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.Journal;
@@ -78,10 +79,8 @@ public final class EditorLink implements AutoCloseable
      */
     public EditorLink(LinkListener listener, Clock time)
     {
-        if (listener == null || time == null)
-        {
-            throw new IllegalArgumentException("Listener and time must not be null");
-        }
+        Checks.notNull(listener, "Listener");
+        Checks.notNull(time, "Time");
         this.listener = listener;
         this.time = time;
     }
@@ -100,10 +99,7 @@ public final class EditorLink implements AutoCloseable
      */
     public void connect(SessionWay way, NetAddress game, String code, String editorName)
     {
-        if (way == null)
-        {
-            throw new IllegalArgumentException("Way must not be null");
-        }
+        Checks.notNull(way, "Way");
         checkIdle();
         final ClientConfig config = SessionProtocol.clientConfig(game, editorName, code);
         join(way.openEditor(), config);
@@ -123,10 +119,7 @@ public final class EditorLink implements AutoCloseable
      */
     public void connect(Transport transport, NetAddress game, String code, String editorName)
     {
-        if (transport == null)
-        {
-            throw new IllegalArgumentException("Transport must not be null");
-        }
+        Checks.notNull(transport, "Transport");
         checkIdle();
         ClientConfig config = null;
         try
@@ -229,10 +222,7 @@ public final class EditorLink implements AutoCloseable
      */
     public int send(JournalGroup group)
     {
-        if (group == null)
-        {
-            throw new IllegalArgumentException("Group must not be null");
-        }
+        Checks.notNull(group, "Group");
         checkAttached();
         if (!sender.add(Part.GROUP, numbers + 1, Groups.toBytes(group)))
         {

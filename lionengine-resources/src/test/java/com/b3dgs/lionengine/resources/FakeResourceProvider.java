@@ -28,6 +28,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Provider held in memory that counts its streams, for the tests of {@link Resources} and of the modules that read
  * resources (ADR-0045, REQ-RES-003, REQ-RES-006).
@@ -183,7 +185,7 @@ public final class FakeResourceProvider implements ResourceProvider
         {
             throw new IllegalStateException(READ_ONLY);
         }
-        KeySpace.checkKey(key);
+        Checks.notNull(key, "Key");
         synchronized (lock)
         {
             if (writeFailures.contains(key))
@@ -242,7 +244,7 @@ public final class FakeResourceProvider implements ResourceProvider
         {
             throw new IllegalStateException(READ_ONLY);
         }
-        KeySpace.checkKey(key);
+        Checks.notNull(key, "Key");
         synchronized (lock)
         {
             final boolean failed = failures.remove(key);

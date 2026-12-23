@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Journal;
@@ -102,10 +103,8 @@ public final class GameAttachment implements AutoCloseable
      */
     public GameAttachment(Workspace workspace, AttachmentListener listener, Clock time)
     {
-        if (workspace == null || listener == null)
-        {
-            throw new IllegalArgumentException("Workspace and listener must not be null");
-        }
+        Checks.notNull(workspace, "Workspace");
+        Checks.notNull(listener, "Listener");
         this.workspace = workspace;
         this.listener = listener;
         link = new EditorLink(new GameEvents(this), time);

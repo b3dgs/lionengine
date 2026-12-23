@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.composition;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.ecs.World;
@@ -57,24 +58,6 @@ public final class WorldSceneBuilder
         // No layer beyond the background and the tile map.
     };
 
-    /**
-     * Checks that an argument is not {@code null}.
-     *
-     * @param <T> The argument type.
-     * @param value The argument.
-     * @param name The argument name.
-     * @return The argument.
-     * @throws IllegalArgumentException If {@code value} is {@code null}.
-     */
-    private static <T> T checkNotNull(T value, String name)
-    {
-        if (value == null)
-        {
-            throw new IllegalArgumentException(name + " must not be null");
-        }
-        return value;
-    }
-
     /** The command buffer of the frame. */
     private final CommandBuffer commands;
     /** The world. */
@@ -112,9 +95,9 @@ public final class WorldSceneBuilder
     {
         super();
 
-        this.commands = checkNotNull(commands, "Commands");
-        this.world = checkNotNull(world, "World");
-        this.views = checkNotNull(views, "Views");
+        this.commands = Checks.notNull(commands, "Commands");
+        this.world = Checks.notNull(world, "World");
+        this.views = Checks.notNull(views, "Views");
     }
 
     /**
@@ -128,7 +111,7 @@ public final class WorldSceneBuilder
      */
     private static CollisionSystem checkCollision(CollisionSystem collision)
     {
-        if (checkNotNull(collision, "Collision system").getTileQuery() == null)
+        if (Checks.notNull(collision, "Collision system").getTileQuery() == null)
         {
             throw new IllegalStateException("Movable not registered in the world of the collision system");
         }
@@ -144,7 +127,7 @@ public final class WorldSceneBuilder
      */
     public WorldSceneBuilder tileMap(TileMap map)
     {
-        this.map = checkNotNull(map, TILE_MAP);
+        this.map = Checks.notNull(map, TILE_MAP);
         level = null;
         collision = null;
         return this;
@@ -164,7 +147,7 @@ public final class WorldSceneBuilder
      */
     public WorldSceneBuilder tileMap(TileMap map, CollisionSystem collision)
     {
-        checkNotNull(map, TILE_MAP);
+        Checks.notNull(map, TILE_MAP);
         this.collision = checkCollision(collision);
         this.map = map;
         level = null;
@@ -187,7 +170,7 @@ public final class WorldSceneBuilder
      */
     public WorldSceneBuilder level(LevelMaps maps, String groundLayer, CollisionSystem collision)
     {
-        checkNotNull(maps, "Level maps").getLayers().getMap(checkNotNull(groundLayer, "Ground layer"));
+        Checks.notNull(maps, "Level maps").getLayers().getMap(Checks.notNull(groundLayer, "Ground layer"));
         this.collision = checkCollision(collision);
         level = maps;
         ground = groundLayer;
@@ -205,7 +188,7 @@ public final class WorldSceneBuilder
      */
     public WorldSceneBuilder background(ParallaxLayer layer)
     {
-        checkNotNull(layer, "Background layer");
+        Checks.notNull(layer, "Background layer");
         for (final ParallaxLayer added : background)
         {
             if (added == layer)
@@ -227,8 +210,8 @@ public final class WorldSceneBuilder
      */
     public WorldSceneBuilder music(Audio audio, LongSound music)
     {
-        this.audio = checkNotNull(audio, "Audio");
-        this.music = checkNotNull(music, "Music");
+        this.audio = Checks.notNull(audio, "Audio");
+        this.music = Checks.notNull(music, "Music");
         return this;
     }
 
@@ -243,7 +226,7 @@ public final class WorldSceneBuilder
      */
     public WorldSceneBuilder onStep(UpdateCallback hook)
     {
-        step = checkNotNull(hook, "Step hook");
+        step = Checks.notNull(hook, "Step hook");
         return this;
     }
 
@@ -257,7 +240,7 @@ public final class WorldSceneBuilder
      */
     public WorldSceneBuilder layers(ViewRenderer renderer)
     {
-        layers = checkNotNull(renderer, "Layer renderer");
+        layers = Checks.notNull(renderer, "Layer renderer");
         return this;
     }
 

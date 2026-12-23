@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.render;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -104,10 +105,7 @@ public record FilterPass(Format format,
      */
     public static List<FilterPass> check(CustomFilter filter)
     {
-        if (filter == null)
-        {
-            throw new IllegalArgumentException("Filter must not be null");
-        }
+        Checks.notNull(filter, "Filter");
         final List<FilterPass> passes = filter.getPasses();
         if (passes == null)
         {

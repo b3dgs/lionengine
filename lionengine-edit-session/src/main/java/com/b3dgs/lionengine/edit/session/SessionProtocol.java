@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.edit.session;
 
 import java.nio.charset.StandardCharsets;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.network.ClientConfig;
 import com.b3dgs.lionengine.network.NetAddress;
@@ -91,10 +92,7 @@ public final class SessionProtocol
      */
     static ClientConfig clientConfig(NetAddress game, String editorName, String code)
     {
-        if (code == null)
-        {
-            throw new IllegalArgumentException("Code must not be null");
-        }
+        Checks.notNull(code, "Code");
         final byte[] data = code.getBytes(StandardCharsets.US_ASCII);
         return new ClientConfig(game, editorName, GAME_ID, VERSION).withMessageTypes(SessionMessages.TYPES)
                                                                    .withAuthData(data);

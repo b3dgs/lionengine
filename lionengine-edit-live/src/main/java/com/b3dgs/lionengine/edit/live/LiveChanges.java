@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.StringTable;
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -90,10 +91,7 @@ final class LiveChanges
      */
     private LiveChanges(Documents documents, Log log)
     {
-        if (log == null)
-        {
-            throw new IllegalArgumentException("Log must not be null");
-        }
+        Checks.notNull(log, "Log");
         this.documents = documents;
         state = new ControlsState(log);
     }

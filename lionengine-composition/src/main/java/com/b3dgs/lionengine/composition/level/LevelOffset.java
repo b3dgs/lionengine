@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.composition.level;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Where a level is placed in the world: the offset of its origin, in meters (REQ-SCENE-009, ADR-0443).
  *
@@ -37,9 +39,6 @@ public record LevelOffset(double x, double y)
      */
     public LevelOffset
     {
-        if (!Double.isFinite(x) || !Double.isFinite(y))
-        {
-            throw new IllegalArgumentException("Offset not finite: " + x + ", " + y);
-        }
+        Checks.finite(x, y, "Offset");
     }
 }

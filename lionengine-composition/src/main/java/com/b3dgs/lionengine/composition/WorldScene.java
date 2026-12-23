@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.composition;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.camera.Camera;
@@ -214,10 +215,8 @@ public final class WorldScene implements Scene
      */
     public void setLevel(LevelMaps level, String ground)
     {
-        if (level == null || ground == null)
-        {
-            throw new IllegalArgumentException("Level maps and ground layer must not be null");
-        }
+        Checks.notNull(level, "Level maps");
+        Checks.notNull(ground, "Ground layer");
         maps.setLevel(level, ground);
     }
 

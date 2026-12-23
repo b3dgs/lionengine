@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.edit;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.JsonValue;
 
 /**
@@ -85,10 +86,7 @@ public final class JsonPointer
      */
     public static JsonPointer parse(String text)
     {
-        if (text == null)
-        {
-            throw new IllegalArgumentException("Pointer must not be null");
-        }
+        Checks.notNull(text, "Pointer");
         final String error = validate(text);
         if (error != null)
         {
@@ -427,10 +425,7 @@ public final class JsonPointer
      */
     public JsonPointer child(String token)
     {
-        if (token == null)
-        {
-            throw new IllegalArgumentException("Token must not be null");
-        }
+        Checks.notNull(token, "Token");
         final List<String> longer = new ArrayList<>(tokens.size() + 1);
         longer.addAll(tokens);
         longer.add(token);
@@ -446,10 +441,7 @@ public final class JsonPointer
      */
     public JsonPointer child(int index)
     {
-        if (index < 0)
-        {
-            throw new IllegalArgumentException("Index must not be negative: " + index);
-        }
+        Checks.notNegative(index, "Index");
         return child(Integer.toString(index));
     }
 
@@ -463,10 +455,7 @@ public final class JsonPointer
      */
     public JsonValue find(JsonValue root)
     {
-        if (root == null)
-        {
-            throw new IllegalArgumentException("Root must not be null");
-        }
+        Checks.notNull(root, "Root");
         JsonValue value = root;
         final int count = tokens.size();
         for (int i = 0; value != null && i < count; i++)

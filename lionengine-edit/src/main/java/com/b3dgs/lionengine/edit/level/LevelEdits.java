@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.edit.level;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
@@ -141,23 +142,8 @@ public final class LevelEdits
     private static final String IN = " in layer ";
     /** Error start: an index without element. */
     private static final String ERROR_PLACE = "No element at index ";
-    /** Error of an argument {@code null}. */
-    private static final String ERROR_NULL = "Marker must not be null";
-
-    /**
-     * Checks a position.
-     *
-     * @param value The coordinate.
-     * @param name The name of the coordinate.
-     * @throws IllegalArgumentException If the coordinate is not finite.
-     */
-    private static void checkFinite(double value, String name)
-    {
-        if (!Double.isFinite(value))
-        {
-            throw new IllegalArgumentException("Coordinate not finite: " + name + " = " + value);
-        }
-    }
+    /** Name of the argument in the message of a check. */
+    private static final String MARKER_NAME = "Marker";
 
     /** The root of the document. */
     private final JsonObject root;
@@ -174,10 +160,7 @@ public final class LevelEdits
      */
     public LevelEdits(JsonObject root)
     {
-        if (root == null)
-        {
-            throw new IllegalArgumentException("Root must not be null");
-        }
+        Checks.notNull(root, "Root");
         this.root = root;
         level = LevelJson.read(root);
     }
@@ -224,10 +207,7 @@ public final class LevelEdits
      */
     public OperationGroup setCells(int layer, List<Cell> cells, List<Mark> marks)
     {
-        if (marks == null)
-        {
-            throw new IllegalArgumentException("Marks must not be null");
-        }
+        Checks.notNull(marks, "Marks");
         final TileLayer tiles = layer(layer, TileLayer.class);
         final OperationGroup set = TileEdits.setCells(root, layer, tiles, cells, SET_CELLS_AND_MARKS);
         OperationGroup group = set;
@@ -267,10 +247,7 @@ public final class LevelEdits
     public OperationGroup addObject(int layer, LevelObject object)
     {
         layer(layer, ObjectLayer.class);
-        if (object == null)
-        {
-            throw new IllegalArgumentException("Object must not be null");
-        }
+        Checks.notNull(object, "Object");
         final GroupBuilder builder = new GroupBuilder(root);
         builder.test(GroupBuilder.layer(layer, NAME));
         builder.add(GroupBuilder.layer(layer, LevelJson.OBJECTS).child(JsonPointer.END), LevelJson.object(object));
@@ -305,8 +282,7 @@ public final class LevelEdits
     public OperationGroup moveObject(int layer, int object, double x, double y)
     {
         final JsonPointer pointer = objectPointer(layer, object);
-        checkFinite(x, X);
-        checkFinite(y, Y);
+        Checks.finite(x, y, "Position");
         final GroupBuilder builder = new GroupBuilder(root);
         builder.replace(pointer.child(X), x);
         builder.replace(pointer.child(Y), y);
@@ -331,10 +307,7 @@ public final class LevelEdits
      */
     public OperationGroup setValue(int layer, int object, String path, JsonValue value)
     {
-        if (value == null)
-        {
-            throw new IllegalArgumentException("Value must not be null");
-        }
+        Checks.notNull(value, "Value");
         final JsonPointer pointer = objectPointer(layer, object);
         return ValueEdits.set(root, pointer, path, value, SET_VALUE);
     }
@@ -368,10 +341,7 @@ public final class LevelEdits
     public OperationGroup addShape(int layer, LevelShape shape)
     {
         layer(layer, ObjectLayer.class);
-        if (shape == null)
-        {
-            throw new IllegalArgumentException("Shape must not be null");
-        }
+        Checks.notNull(shape, "Shape");
         return PlaceEdits.add(root, layer, LevelJson.SHAPES, LevelJson.writtenShapes(shape), ADD_SHAPE);
     }
 
@@ -446,10 +416,7 @@ public final class LevelEdits
         {
             throw new IllegalArgumentException(ERROR_LAYER + index);
         }
-        if (layer == null)
-        {
-            throw new IllegalArgumentException("Layer must not be null");
-        }
+        Checks.notNull(layer, "Layer");
         checkName(layer.name(), -1);
         if (layer instanceof final TileLayer tiles
             && (tiles.width() != level.width() || tiles.height() != level.height()))
@@ -562,7 +529,7 @@ public final class LevelEdits
     public OperationGroup addEntry(int layer, LevelEntry entry)
     {
         layer(layer, ObjectLayer.class);
-        PlaceEdits.checkEntry(level, checkNotNull(entry).name(), null);
+        PlaceEdits.checkEntry(level, Checks.notNull(entry, MARKER_NAME).name(), null);
         return PlaceEdits.add(root, layer, PlaceEdits.ENTRIES, LevelJson.writtenEntries(entry), ADD_ENTRY);
     }
 
@@ -580,7 +547,7 @@ public final class LevelEdits
     {
         final List<LevelEntry> entries = layer(layer, ObjectLayer.class).entries();
         checkIndex(index, entries.size(), layer);
-        PlaceEdits.checkEntry(level, checkNotNull(entry).name(), entries.get(index));
+        PlaceEdits.checkEntry(level, Checks.notNull(entry, MARKER_NAME).name(), entries.get(index));
         return PlaceEdits.set(root,
                               layer,
                               PlaceEdits.ENTRIES,
@@ -618,7 +585,7 @@ public final class LevelEdits
     public OperationGroup addCheckpoint(int layer, LevelCheckpoint checkpoint)
     {
         layer(layer, ObjectLayer.class);
-        PlaceEdits.checkOrder(level, checkNotNull(checkpoint).order(), null);
+        PlaceEdits.checkOrder(level, Checks.notNull(checkpoint, MARKER_NAME).order(), null);
         return PlaceEdits.add(root,
                               layer,
                               PlaceEdits.CHECKPOINTS,
@@ -640,7 +607,7 @@ public final class LevelEdits
     {
         final List<LevelCheckpoint> checkpoints = layer(layer, ObjectLayer.class).checkpoints();
         checkIndex(index, checkpoints.size(), layer);
-        PlaceEdits.checkOrder(level, checkNotNull(checkpoint).order(), checkpoints.get(index));
+        PlaceEdits.checkOrder(level, Checks.notNull(checkpoint, MARKER_NAME).order(), checkpoints.get(index));
         return PlaceEdits.set(root,
                               layer,
                               PlaceEdits.CHECKPOINTS,
@@ -679,7 +646,11 @@ public final class LevelEdits
     public OperationGroup addExit(int layer, LevelExit exit)
     {
         layer(layer, ObjectLayer.class);
-        return PlaceEdits.add(root, layer, PlaceEdits.EXITS, LevelJson.writtenExits(checkNotNull(exit)), ADD_EXIT);
+        return PlaceEdits.add(root,
+                              layer,
+                              PlaceEdits.EXITS,
+                              LevelJson.writtenExits(Checks.notNull(exit, MARKER_NAME)),
+                              ADD_EXIT);
     }
 
     /**
@@ -700,7 +671,7 @@ public final class LevelEdits
                               PlaceEdits.EXITS,
                               index,
                               LevelJson.writtenExits(exits.get(index)),
-                              LevelJson.writtenExits(checkNotNull(exit)),
+                              LevelJson.writtenExits(Checks.notNull(exit, MARKER_NAME)),
                               SET_EXIT);
     }
 
@@ -717,23 +688,6 @@ public final class LevelEdits
         final int count = layer(layer, ObjectLayer.class).exits().size();
         checkIndex(index, count, layer);
         return PlaceEdits.remove(root, layer, PlaceEdits.EXITS, index, count, REMOVE_EXIT);
-    }
-
-    /**
-     * Checks a marker.
-     *
-     * @param <T> The type of the marker.
-     * @param marker The marker.
-     * @return The marker.
-     * @throws IllegalArgumentException If {@code null}.
-     */
-    private static <T> T checkNotNull(T marker)
-    {
-        if (marker == null)
-        {
-            throw new IllegalArgumentException(ERROR_NULL);
-        }
-        return marker;
     }
 
     /**

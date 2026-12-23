@@ -25,6 +25,7 @@ import java.awt.image.BufferStrategy;
 import java.awt.image.BufferedImage;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
@@ -109,10 +110,7 @@ public final class AwtRenderBackend implements RenderBackend
      */
     public AwtRenderBackend(Platform platform)
     {
-        if (platform == null)
-        {
-            throw new IllegalArgumentException("Platform must not be null");
-        }
+        Checks.notNull(platform, "Platform");
         final AwtSurface surface = platform.getCapability(AwtSurface.class);
         if (surface == null)
         {
@@ -232,10 +230,7 @@ public final class AwtRenderBackend implements RenderBackend
     @Override
     public void present(CommandBuffer commands)
     {
-        if (commands == null)
-        {
-            throw new IllegalArgumentException("Commands must not be null");
-        }
+        Checks.notNull(commands, "Commands");
         final int width = platform.getLogicalWidth();
         final int height = platform.getLogicalHeight();
         final int guard = commands.getGuard();

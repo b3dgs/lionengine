@@ -26,6 +26,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.edit.JournalGroup;
@@ -100,10 +101,7 @@ public final class Workspace
      */
     private static File normalize(File file)
     {
-        if (file == null)
-        {
-            throw new IllegalArgumentException("File must not be null");
-        }
+        Checks.notNull(file, "File");
         return file.getAbsoluteFile().toPath().normalize().toFile();
     }
 
@@ -741,10 +739,7 @@ public final class Workspace
      */
     public void addListener(WorkspaceListener listener)
     {
-        if (listener == null)
-        {
-            throw new IllegalArgumentException("Listener must not be null");
-        }
+        Checks.notNull(listener, "Listener");
         listeners.add(listener);
     }
 

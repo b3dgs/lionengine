@@ -26,6 +26,8 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Test the default methods of {@link ResourceProvider}: a provider of two methods is a complete read-only provider
  * (REQ-RES-006, ADR-0457).
@@ -61,14 +63,14 @@ final class ResourceProviderTest extends ResourceProviderContract
         @Override
         public boolean has(ResourceKey key)
         {
-            KeySpace.checkKey(key);
+            Checks.notNull(key, "Key");
             return content.containsKey(key);
         }
 
         @Override
         public InputStream open(ResourceKey key)
         {
-            KeySpace.checkKey(key);
+            Checks.notNull(key, "Key");
             final byte[] data = content.get(key);
             if (data == null)
             {

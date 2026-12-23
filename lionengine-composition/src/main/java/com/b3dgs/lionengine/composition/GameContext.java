@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.composition;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
@@ -98,10 +99,7 @@ public final class GameContext
     public GameContext(LaunchOptions options, Platform platform, RenderBackend renderer, Clock clock)
     {
         super();
-        if (options == null)
-        {
-            throw new IllegalArgumentException("Options must not be null");
-        }
+        Checks.notNull(options, "Options");
         this.options = options;
         this.platform = platform;
         this.renderer = renderer;
@@ -190,10 +188,7 @@ public final class GameContext
      */
     public void onClose(Runnable release)
     {
-        if (release == null)
-        {
-            throw new IllegalArgumentException("Release must not be null");
-        }
+        Checks.notNull(release, "Release");
         releases.add(release);
     }
 

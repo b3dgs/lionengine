@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.edit.level;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.edit.JsonPointer;
@@ -163,10 +164,7 @@ final class MarkEdits
      */
     private static LevelEdits.Mark check(LevelEdits.Mark mark, TileLayer layer)
     {
-        if (mark == null)
-        {
-            throw new IllegalArgumentException("Marks must not be null");
-        }
+        Checks.notNull(mark, "Mark");
         if (mark.tx() < 0 || mark.tx() >= layer.width() || mark.ty() < 0 || mark.ty() >= layer.height())
         {
             throw new IllegalArgumentException("Cell outside the layer: " + mark.tx() + ", " + mark.ty());

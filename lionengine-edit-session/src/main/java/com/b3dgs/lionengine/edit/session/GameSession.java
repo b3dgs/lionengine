@@ -23,6 +23,7 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Log;
@@ -141,10 +142,10 @@ public final class GameSession implements AutoCloseable
      */
     public GameSession(LiveEditor editor, SessionConfig config, Clock time, Log log)
     {
-        if (editor == null || config == null || time == null || log == null)
-        {
-            throw new IllegalArgumentException("Editor, configuration, time and log must not be null");
-        }
+        Checks.notNull(editor, "Editor");
+        Checks.notNull(config, "Configuration");
+        Checks.notNull(time, "Time");
+        Checks.notNull(log, "Log");
         if (editor.getProfile() == EditProfile.PLAYER)
         {
             throw new IllegalArgumentException("The editor of a player takes no remote group");

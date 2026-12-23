@@ -21,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.edit.level.LevelEdits;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.level.Level;
@@ -77,10 +78,7 @@ public final class LevelBrush implements AutoCloseable
     {
         super();
 
-        if (resources == null)
-        {
-            throw new IllegalArgumentException("Resources must not be null");
-        }
+        Checks.notNull(resources, "Resources");
         this.resources = resources;
         group = SheetReader.group(resources);
     }
@@ -307,10 +305,7 @@ public final class LevelBrush implements AutoCloseable
      */
     private LevelMaps create(Level level)
     {
-        if (level == null)
-        {
-            throw new IllegalArgumentException("Level must not be null");
-        }
+        Checks.notNull(level, "Level");
         return LevelMaps.create(level, group, resources);
     }
 

@@ -21,6 +21,7 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.editor.LevelDrawing;
@@ -292,10 +293,7 @@ final class GameDrawings implements LevelPen
     @Override
     public void text(String text, double x, double y)
     {
-        if (text == null)
-        {
-            throw new IllegalArgumentException("Text must not be null");
-        }
+        Checks.notNull(text, "Text");
         if (isDrawing())
         {
             graphics.drawString(text, toX(x), toY(y));
@@ -305,10 +303,7 @@ final class GameDrawings implements LevelPen
     @Override
     public void sprite(ObjectSprite sprite, int frame, double x, double y, boolean mirror)
     {
-        if (sprite == null)
-        {
-            throw new IllegalArgumentException("Sprite must not be null");
-        }
+        Checks.notNull(sprite, "Sprite");
         if (graphics == null)
         {
             throw new IllegalStateException(OUTSIDE);

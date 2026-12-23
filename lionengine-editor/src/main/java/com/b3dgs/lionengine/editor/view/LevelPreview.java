@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.composition.level.LevelObjects;
 import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
@@ -178,14 +179,11 @@ public final class LevelPreview implements ViewScene
                         int logicalWidth,
                         int logicalHeight)
     {
-        if (document == null || registry == null || resources == null || textures == null)
-        {
-            throw new IllegalArgumentException("Document, registry, resources and textures must not be null");
-        }
-        if (logicalWidth < 1 || logicalHeight < 1)
-        {
-            throw new IllegalArgumentException("Logical frame not positive: " + logicalWidth + 'x' + logicalHeight);
-        }
+        Checks.notNull(document, "Document");
+        Checks.notNull(registry, "Registry");
+        Checks.notNull(resources, "Resources");
+        Checks.notNull(textures, "Textures");
+        Checks.positive(logicalWidth, logicalHeight, "Logical frame");
         if (!LevelReader.FORMAT.equals(document.getFormat()))
         {
             throw new IllegalArgumentException("Not a level file: " + document.getFormat());
@@ -375,10 +373,7 @@ public final class LevelPreview implements ViewScene
     public void setLayerVisible(String name, boolean visible)
     {
         checkOpen();
-        if (name == null)
-        {
-            throw new IllegalArgumentException("Layer name must not be null");
-        }
+        Checks.notNull(name, "Layer name");
         layersVisible.put(name, Boolean.valueOf(visible));
     }
 

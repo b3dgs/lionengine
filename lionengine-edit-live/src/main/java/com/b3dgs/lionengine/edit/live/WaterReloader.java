@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.edit.live;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -69,10 +70,7 @@ public final class WaterReloader implements LiveReloader
      */
     public WaterReloader(Resources resources)
     {
-        if (resources == null)
-        {
-            throw new IllegalArgumentException("Resources must not be null");
-        }
+        Checks.notNull(resources, "Resources");
         this.resources = resources;
     }
 
