@@ -16,25 +16,17 @@
  */
 package com.b3dgs.lionengine.examples.render;
 
-import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.platform.DisplayRequest;
-import com.b3dgs.lionengine.platform.ScreenMode;
-import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
-import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
-import com.b3dgs.lionengine.runtime.GameLoop;
-import com.b3dgs.lionengine.runtime.LoopConfig;
-import com.b3dgs.lionengine.runtime.SceneManager;
+import com.b3dgs.lionengine.launcher.lwjgl.LwjglLauncher;
 
 /**
  * Shows {@link MovingRectangle} in a desktop window drawn with OpenGL, with the LWJGL platform and the OpenGL renderer
- * (REQ-PLATFORM-001, REQ-FE-002, REQ-DOC-001, ADR-0124).
+ * (REQ-PLATFORM-001, REQ-FE-002, REQ-DOC-001, ADR-0124, ADR-0487).
  *
  * <p>
- * The scene of {@code MovingRectangleDesktop} unchanged, on other desktop modules: the {@link LwjglPlatform} owns a
- * GLFW window with an OpenGL 2.1 context and runs the loop on the thread that starts it, and the
- * {@link GlRenderBackend} presents the logical frame of 320 by 240 pixels, scaled to the window with {@code FIT}
- * scaling. Resize the window to see the scaling; close it to stop the game.
+ * The game of {@link MovingRectangleDesktop} unchanged, its options and its scene, launched by {@link LwjglLauncher}: a
+ * GLFW window with an OpenGL 2.1 context, the loop on the thread that launches the game, and the logical frame of 320
+ * by 240 pixels scaled to the window with {@code FIT} scaling. Resize the window to see the scaling; close it to stop
+ * the game.
  * </p>
  *
  * <p>
@@ -49,13 +41,16 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  */
 public final class MovingRectangleLwjgl
 {
-    /** Logical frame width in pixels. */
-    public static final int WIDTH = 320;
-    /** Logical frame height in pixels. */
-    public static final int HEIGHT = 240;
-
-    /** Initial capacity of the command buffer. */
-    private static final int COMMANDS = 16;
+    /**
+     * Opens the window and runs the game on the calling thread until the window is closed.
+     *
+     * @param args Unused.
+     */
+    // CHECKSTYLE IGNORE LINE: UncommentedMain
+    public static void main(String[] args)
+    {
+        LwjglLauncher.launch(MovingRectangleDesktop.createOptions(), MovingRectangleDesktop::createScene);
+    }
 
     /**
      * Private constructor.
@@ -63,83 +58,5 @@ public final class MovingRectangleLwjgl
     private MovingRectangleLwjgl()
     {
         throw new UnsupportedOperationException();
-    }
-
-    /**
-     * Creates the game on the calling thread, which must be the main thread: a platform with its renderer attached,
-     * the scene and the loop, ready to run on that thread.
-     *
-     * @param log The log of the game.
-     * @return The game.
-     * @throws IllegalStateException If GLFW cannot start (no display, natives missing, on macOS a JVM without
-     *             {@code -XstartOnFirstThread}).
-     */
-    public static Game create(Log log)
-    {
-        final LwjglPlatform platform = new LwjglPlatform(WIDTH,
-                                                         HEIGHT,
-                                                         DisplayRequest.of(ScreenMode.WINDOWED),
-                                                         log.getSink());
-        final GlRenderBackend renderer = new GlRenderBackend(platform);
-        platform.attach(renderer);
-        ExampleWindow.apply(platform);
-        return Game.wire(platform, renderer, log);
-    }
-
-    /**
-     * Opens the window and runs the game until the window is closed.
-     *
-     * @param args Unused.
-     */
-    // CHECKSTYLE IGNORE LINE: UncommentedMain
-    public static void main(String[] args)
-    {
-        create(new Log()).run();
-    }
-
-    /**
-     * The game of the example, ready to run.
-     *
-     * @param platform The LWJGL platform, with the renderer attached.
-     * @param loop The game loop.
-     * @param scenes The scenes, the square being active once the loop has started.
-     * @param square The scene of the square.
-     * @since 11.0.0
-     */
-    public record Game(LwjglPlatform platform, GameLoop loop, SceneManager scenes, MovingRectangle square)
-    {
-        /**
-         * Wires the game on the platform and its renderer: the scene draws into a command buffer that the render
-         * callback clears, fills and presents each frame.
-         *
-         * @param platform The LWJGL platform.
-         * @param renderer The renderer attached to the platform.
-         * @param log The log of the game.
-         * @return The game.
-         */
-        static Game wire(LwjglPlatform platform, GlRenderBackend renderer, Log log)
-        {
-            final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, COMMANDS);
-            final SceneManager scenes = new SceneManager();
-            final MovingRectangle square = new MovingRectangle(renderer.getTextureStore(), commands, WIDTH, HEIGHT);
-            scenes.switchTo(square);
-            final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, log, scenes, (alpha, delta) ->
-            {
-                commands.clear();
-                scenes.render(alpha, delta);
-                renderer.present(commands);
-            });
-            return new Game(platform, loop, scenes, square);
-        }
-
-        /**
-         * Opens the window and runs the loop on the calling thread until the window is closed, then exits the scene,
-         * which releases its texture; the context is gone by then, so the release only forgets it.
-         */
-        public void run()
-        {
-            platform.start(loop, loop.getInbox());
-            scenes.clear();
-        }
     }
 }

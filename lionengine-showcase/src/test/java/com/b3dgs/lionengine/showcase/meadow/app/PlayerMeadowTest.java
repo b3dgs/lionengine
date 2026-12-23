@@ -43,6 +43,7 @@ import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.SettingsFixture;
 import com.b3dgs.lionengine.showcase.meadow.Level;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
@@ -127,7 +128,7 @@ final class PlayerMeadowTest
                                         saves.getLog().getSink());
         final RecordingBackend renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = FoxHop.create(platform, renderer, () -> now[0], saves.getLog(), false, false);
+        game = FoxHop.create(GameContexts.create(platform, renderer, () -> now[0], saves.getLog()), false, false);
         if (storage)
         {
             game.keepSettings(saves.getStore());

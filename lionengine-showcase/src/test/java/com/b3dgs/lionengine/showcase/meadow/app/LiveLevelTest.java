@@ -40,6 +40,7 @@ import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.SettingsFixture;
 import com.b3dgs.lionengine.showcase.meadow.Kind;
 import com.b3dgs.lionengine.showcase.meadow.Level;
@@ -132,7 +133,9 @@ final class LiveLevelTest
                                         saves.getLog().getSink());
         final RecordingBackend renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = FoxHop.create(platform, renderer, () -> now[0], saves.getLog(), true, FoxHop.isDevelopment(true, false));
+        game = FoxHop.create(GameContexts.create(platform, renderer, () -> now[0], saves.getLog()),
+                             true,
+                             FoxHop.isDevelopment(true, false));
         game.keepSettings(saves.getStore());
         game.start();
         frames(2);

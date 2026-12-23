@@ -39,6 +39,7 @@ import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.reef.Direction;
 import com.b3dgs.lionengine.showcase.reef.Round;
 import com.b3dgs.lionengine.showcase.reef.RoundState;
@@ -103,7 +104,9 @@ final class TouchGameTest
                                         new Log().getSink());
         renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), SEED);
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()),
+                           Assets.createResources(),
+                           SEED);
         audio = new FakeAudioBackend(game.getInbox());
         game.attach(audio);
         pad = new FakeDevice(game.getInbox(), new InputState(new BindingsBuilder().build()), 1, false);

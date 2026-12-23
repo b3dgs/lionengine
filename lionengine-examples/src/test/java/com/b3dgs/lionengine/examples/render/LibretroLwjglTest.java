@@ -75,7 +75,7 @@ final class LibretroLwjglTest
      *
      * @return The game.
      */
-    private static MovingRectangleLwjgl.Game create()
+    private static CrtLwjgl.Game create()
     {
         try
         {
@@ -95,7 +95,7 @@ final class LibretroLwjglTest
     @Test
     void testRun() throws InterruptedException
     {
-        final MovingRectangleLwjgl.Game game = create();
+        final CrtLwjgl.Game game = create();
         final Thread watcher = new Thread(() ->
         {
             final long end = System.nanoTime() + TIMEOUT;
@@ -103,7 +103,7 @@ final class LibretroLwjglTest
             {
                 LockSupport.parkNanos(RETRY_NANOS);
             }
-            game.loop().stop();
+            game.wiring().getLoop().stop();
         });
         watcher.start();
 
@@ -111,7 +111,7 @@ final class LibretroLwjglTest
         watcher.join();
 
         final EffectiveResult result = game.platform().getEffectiveResult();
-        assertEquals(LoopState.STOPPED, game.loop().getState());
+        assertEquals(LoopState.STOPPED, game.wiring().getLoop().getState());
         assertTrue(game.square().getX() >= DISTANCE);
         assertEquals(LibretroExample.CHAIN, result.effective().filters());
         assertFalse(result.degraded(), result::reason);
@@ -126,8 +126,8 @@ final class LibretroLwjglTest
     {
         try
         {
-            return new LwjglPlatform(MovingRectangleLwjgl.WIDTH,
-                                     MovingRectangleLwjgl.HEIGHT,
+            return new LwjglPlatform(MovingRectangleDesktop.WIDTH,
+                                     MovingRectangleDesktop.HEIGHT,
                                      DisplayRequest.of(ScreenMode.WINDOWED),
                                      new Log().getSink());
         }
@@ -184,7 +184,7 @@ final class LibretroLwjglTest
         final Resources resources = LibretroExample.createResources();
         final GlRenderBackend glowing = new GlRenderBackend(platform, resources);
         LibretroExample.register(glowing, resources);
-        final CommandBuffer commands = new CommandBuffer(MovingRectangleLwjgl.WIDTH, MovingRectangleLwjgl.HEIGHT, 1);
+        final CommandBuffer commands = new CommandBuffer(MovingRectangleDesktop.WIDTH, MovingRectangleDesktop.HEIGHT, 1);
         final List<Boolean> answers = new ArrayList<>();
         final GameLoop[] loop = new GameLoop[1];
         loop[0] = new GameLoop(LoopConfig.DEFAULT, new Log(), step ->

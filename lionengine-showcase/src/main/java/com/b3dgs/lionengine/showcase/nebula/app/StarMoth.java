@@ -51,10 +51,7 @@ public final class StarMoth
     public static void main(String... arguments)
     {
         DesktopLauncher.launch(arguments,
-                               Game.WIDTH,
-                               Game.HEIGHT,
-                               TITLE,
-                               GameIcon.load(Game.class),
-                               (platform, renderer, log) -> Game.create(platform, renderer, System::nanoTime, log));
+                               DesktopLauncher.createOptions(TITLE, Game.WIDTH, Game.HEIGHT, GameIcon.load(Game.class)),
+                               Game::create);
     }
 }

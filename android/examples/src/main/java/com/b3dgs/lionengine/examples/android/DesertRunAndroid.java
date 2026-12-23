@@ -16,24 +16,19 @@
  */
 package com.b3dgs.lionengine.examples.android;
 
-import android.app.Activity;
-import android.os.Bundle;
-
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.examples.graphics.DesertRun;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.android.BitmapFactoryDecoder;
+import com.b3dgs.lionengine.launcher.android.GameActivity;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.android.AndroidLogSink;
-import com.b3dgs.lionengine.platform.android.AndroidPlatform;
-import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.android.AssetProvider;
-import com.b3dgs.lionengine.runtime.GameLoop;
-import com.b3dgs.lionengine.runtime.LoopConfig;
-import com.b3dgs.lionengine.runtime.SceneManager;
+import com.b3dgs.lionengine.runtime.Scene;
 
 /**
  * Shows {@link DesertRun} on an Android device: a JPEG backdrop and a PNG sprite sheet read from the assets of the
@@ -46,22 +41,16 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  * {@link DesertRun#FOLDER}. Only the wiring differs: an {@link AssetProvider} rooted at that folder serves the images
  * under the same keys as the desktop files, and the image cache decodes the JPEG with the {@link BitmapFactoryDecoder}
  * registered for {@code jpg}, with the pixel limit of the game, the PNG sheet with the built-in decoder. The rest is
- * the wiring of {@code MovingRectangleAndroid}: the platform created in {@code onCreate}, the renderer attached, the
- * loop started on the GL thread, the scene cleared in {@code onDestroy}, which releases the images.
+ * the launch of {@code MovingRectangleAndroid}, by {@link GameActivity}, which leaves the scene in {@code onDestroy}:
+ * the scene then releases the images.
  * </p>
  *
  * @since 11.0.0
  */
-public final class DesertRunAndroid extends Activity
+public final class DesertRunAndroid extends GameActivity
 {
     /** Largest pixel count of an image decoded by the platform: 1024 by 1024. */
     public static final int MAX_PIXELS = 1024 * 1024;
-
-    /** Initial capacity of the command buffer. */
-    private static final int COMMANDS = 16;
-
-    /** The scenes, the desert being active once the loop has started. */
-    private SceneManager scenes;
 
     /**
      * Creates the activity.
@@ -71,50 +60,20 @@ public final class DesertRunAndroid extends Activity
         super();
     }
 
-    /**
-     * Creates the platform, its renderer, the image cache over the assets, the scene and the loop, and starts the
-     * game.
-     *
-     * @param state The saved state, unused: the game starts again.
-     */
     @Override
-    protected void onCreate(Bundle state)
+    protected LaunchOptions createOptions()
     {
-        super.onCreate(state);
-        final Log log = new Log(new AndroidLogSink());
-        final AndroidPlatform platform = new AndroidPlatform(this,
-                                                             DesertRun.WIDTH,
-                                                             DesertRun.HEIGHT,
-                                                             DisplayRequest.of(ScreenMode.FULL_WINDOW),
-                                                             log.getSink());
-        final Resources resources = new Resources(new AssetProvider(getAssets(), DesertRun.FOLDER));
-        final GlRenderBackend backend = new GlRenderBackend(platform, resources);
-        platform.attach(backend);
-        final ImageCache cache = new ImageCache(resources, backend.getTextureStore());
-        cache.setDecoder("jpg", new BitmapFactoryDecoder(MAX_PIXELS));
-        final CommandBuffer commands = new CommandBuffer(DesertRun.WIDTH, DesertRun.HEIGHT, COMMANDS);
-        final SceneManager manager = new SceneManager();
-        manager.switchTo(new DesertRun(cache, commands));
-        final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, log, manager, (alpha, delta) ->
-        {
-            commands.clear();
-            manager.render(alpha, delta);
-            backend.present(commands);
-        });
-        scenes = manager;
-        platform.start(loop, loop.getInbox());
+        return LaunchOptions.of("LionEngine - desert", DesertRun.WIDTH, DesertRun.HEIGHT)
+                            .withDisplay(DisplayRequest.of(ScreenMode.FULL_WINDOW))
+                            .withLog(new Log(new AndroidLogSink()));
     }
 
-    /**
-     * Exits the scene once the activity finishes, which releases its images; the platform stopped the loop before.
-     */
     @Override
-    protected void onDestroy()
+    public Scene create(GameContext context)
     {
-        super.onDestroy();
-        if (isFinishing())
-        {
-            scenes.clear();
-        }
+        final Resources resources = new Resources(new AssetProvider(getAssets(), DesertRun.FOLDER));
+        final ImageCache cache = new ImageCache(resources, context.getRenderer().getTextureStore());
+        cache.setDecoder("jpg", new BitmapFactoryDecoder(MAX_PIXELS));
+        return new DesertRun(cache, context.getWiring().getCommands());
     }
 }

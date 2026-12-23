@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.examples.debug;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.composition.GameWiring;
+import com.b3dgs.lionengine.composition.LoopHook;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -27,7 +29,6 @@ import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.runtime.Clock;
-import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
@@ -42,6 +43,9 @@ public final class DebugOverlayDesktop
 {
     /** Shows and hides the overlay. */
     public static final Action TOGGLE = DebugKeys.TOGGLE;
+
+    /** Initial capacity of the command buffer. */
+    private static final int COMMANDS = 512;
 
     /**
      * Private constructor.
@@ -65,7 +69,6 @@ public final class DebugOverlayDesktop
                                                      DisplayRequest.of(ScreenMode.WINDOWED),
                                                      log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
-        platform.attach(backend);
         return Game.wire(platform, backend, System::nanoTime, log);
     }
 
@@ -86,17 +89,21 @@ public final class DebugOverlayDesktop
      * The game of the example, ready to run.
      *
      * @param platform The platform, with the {@link com.b3dgs.lionengine.platform.awt.AwtSurface} capability.
-     * @param loop The game loop.
+     * @param wiring The loop wiring, which runs the scene.
      * @param example The example, both callbacks of the loop.
      * @param font The font of the overlay.
      * @param input The state of the keyboard, to press {@code F3} on in a test.
      * @since 11.0.0
      */
-    public record Game(Platform platform, GameLoop loop, DebugOverlayExample example, DebugFont font, InputState input)
+    public record Game(Platform platform,
+                       GameWiring wiring,
+                       DebugOverlayExample example,
+                       DebugFont font,
+                       InputState input)
     {
         /**
-         * Wires the game: the font, the example with the allocation counter of the JDK, the keyboard, and an update
-         * that toggles the overlay on {@code F3}.
+         * Wires the game: the font, the example with the allocation counter of the JDK, the keyboard, and a loop
+         * hook that toggles the overlay on {@code F3}.
          *
          * @param platform The platform, not started, with an AWT surface.
          * @param backend The renderer attached to the platform.
@@ -106,21 +113,28 @@ public final class DebugOverlayDesktop
          */
         static Game wire(Platform platform, RenderBackend backend, Clock clock, Log log)
         {
+            final GameWiring wiring = new GameWiring(platform, backend, COMMANDS, LoopConfig.DEFAULT, clock, log);
             final DebugFont font = DebugFont.load(backend.getTextureStore());
-            final DebugOverlayExample example = new DebugOverlayExample(backend, font.font(), log);
+            final DebugOverlayExample example = new DebugOverlayExample(backend,
+                                                                        wiring.getCommands(),
+                                                                        font.font(),
+                                                                        log);
             example.getOverlay().setAllocationCounter(new JdkAllocationCounter());
             final InputState input = DebugKeys.createInput();
-            final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, clock, log, step ->
+            wiring.addInput(input);
+            wiring.setLoopHook(new LoopHook()
             {
-                input.advance();
-                if (input.wasPressed(TOGGLE))
+                @Override
+                public void afterStep()
                 {
-                    example.getOverlay().setVisible(!example.getOverlay().isVisible());
+                    if (input.wasPressed(TOGGLE))
+                    {
+                        example.getOverlay().setVisible(!example.getOverlay().isVisible());
+                    }
                 }
-                example.update(step);
-            }, example);
-            DebugKeys.attach(platform, loop.getInbox(), input);
-            return new Game(platform, loop, example, font, input);
+            });
+            DebugKeys.attach(platform, wiring.getInbox(), input);
+            return new Game(platform, wiring, example, font, input);
         }
 
         /**
@@ -128,7 +142,7 @@ public final class DebugOverlayDesktop
          */
         public void run()
         {
-            platform.start(loop, loop.getInbox());
+            wiring.start(example);
             close();
         }
 
@@ -137,7 +151,7 @@ public final class DebugOverlayDesktop
          */
         public void close()
         {
-            example.close();
+            wiring.close();
             font.release();
         }
     }

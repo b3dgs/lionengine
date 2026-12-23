@@ -17,16 +17,15 @@
 package com.b3dgs.lionengine.examples.floor;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.glfw.GlfwInput;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
-import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.runtime.Clock;
-import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
@@ -70,7 +69,6 @@ public final class PerspectiveFloorLwjgl
                                                          DisplayRequest.of(ScreenMode.WINDOWED),
                                                          log.getSink());
         final GlRenderBackend backend = new GlRenderBackend(platform);
-        platform.attach(backend);
         return Game.wire(platform, backend, System::nanoTime, log);
     }
 
@@ -89,21 +87,21 @@ public final class PerspectiveFloorLwjgl
      * The scene in a window drawn with OpenGL, ready to run on the main thread.
      *
      * @param platform The LWJGL platform, with the renderer attached.
-     * @param loop The game loop.
+     * @param wiring The loop wiring, which runs the scene.
      * @param scene The scene.
      * @param input The state of the keyboard, advanced once per step.
      * @param font The font of the game, released by {@link #close()}.
      * @since 11.0.0
      */
     public record Game(LwjglPlatform platform,
-                       GameLoop loop,
+                       GameWiring wiring,
                        PerspectiveFloorExample scene,
                        InputState input,
                        FloorFont font)
     {
         /**
          * Wires the game on the platform and its renderer: the font, the image cache and the scene on the texture
-         * store of the renderer, the GLFW keyboard attached to the input state, and the loop.
+         * store of the renderer, the GLFW keyboard attached to the input state, and the loop wiring.
          *
          * @param platform The LWJGL platform, not started.
          * @param backend The renderer attached to the platform.
@@ -113,26 +111,20 @@ public final class PerspectiveFloorLwjgl
          */
         static Game wire(LwjglPlatform platform, GlRenderBackend backend, Clock clock, Log log)
         {
+            final GameWiring wiring = new GameWiring(platform,
+                                                     backend,
+                                                     PerspectiveFloorDesktop.COMMANDS,
+                                                     LoopConfig.DEFAULT,
+                                                     clock,
+                                                     log);
             final TextureStore textures = backend.getTextureStore();
             final FloorFont font = FloorFont.load(textures);
             final PerspectiveFloorExample scene = new PerspectiveFloorExample(FloorArt.createCache(textures),
                                                                               font.font());
             final InputState input = new InputState(FloorKeys.createBindings());
-            final CommandBuffer commands = new CommandBuffer(PerspectiveFloorExample.WIDTH,
-                                                             PerspectiveFloorExample.HEIGHT,
-                                                             PerspectiveFloorDesktop.COMMANDS);
-            final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, clock, log, step ->
-            {
-                input.advance();
-                scene.update(input, step);
-            }, (alpha, delta) ->
-            {
-                commands.clear();
-                scene.render(commands, alpha);
-                backend.present(commands);
-            });
-            new GlfwInput(platform, loop.getInbox()).attach(input);
-            return new Game(platform, loop, scene, input, font);
+            wiring.addInput(input);
+            new GlfwInput(platform, wiring.getInbox()).attach(input);
+            return new Game(platform, wiring, scene, input, font);
         }
 
         /**
@@ -141,15 +133,16 @@ public final class PerspectiveFloorLwjgl
          */
         public void run()
         {
-            platform.start(loop, loop.getInbox());
+            wiring.start(new FloorScene(scene, input, wiring.getCommands()));
             close();
         }
 
         /**
-         * Closes the scene, which releases its images, then releases the font.
+         * Leaves the wiring and closes the scene, which releases its images, then releases the font.
          */
         public void close()
         {
+            wiring.close();
             scene.close();
             font.release();
         }

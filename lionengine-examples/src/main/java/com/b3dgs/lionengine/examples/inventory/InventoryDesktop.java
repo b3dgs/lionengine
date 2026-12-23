@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.examples.inventory;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.awt.AwtInput;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -24,15 +25,12 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
-import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Clock;
-import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
-import com.b3dgs.lionengine.runtime.SceneManager;
 
 /**
  * Plays the {@link InventoryScene} in a desktop window with the mouse and the keyboard: an inventory screen with a
@@ -76,7 +74,6 @@ public final class InventoryDesktop
                                                      DisplayRequest.of(ScreenMode.WINDOWED),
                                                      log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
-        platform.attach(backend);
         return Game.wire(platform, backend, System::nanoTime, log);
     }
 
@@ -95,18 +92,17 @@ public final class InventoryDesktop
      * The game of the example, ready to run.
      *
      * @param platform The platform, with the {@link AwtSurface} capability and the renderer attached.
-     * @param loop The game loop.
-     * @param scenes The scenes, the inventory screen being active once the loop has started.
+     * @param wiring The loop wiring, which runs the scene.
      * @param screen The scene of the inventory screen.
      * @param input The keyboard and mouse, attached to the input state of the scene.
      * @since 11.0.0
      */
-    public record Game(Platform platform, GameLoop loop, SceneManager scenes, InventoryScene screen, AwtInput input)
+    public record Game(Platform platform, GameWiring wiring, InventoryScene screen, AwtInput input)
     {
         /**
          * Wires the game on a platform with the {@link AwtSurface} capability and its renderer: the input state of the
-         * bindings of the scene, the keyboard and mouse attached to it, the scene drawing into a command buffer that
-         * the render callback clears, fills and presents each frame.
+         * bindings of the scene, the keyboard and mouse attached to it, the wiring running the loop, whose render
+         * callback clears the command buffer, has the scene fill it and presents it each frame.
          *
          * @param platform The platform, not started, with the renderer attached.
          * @param backend The renderer attached to the platform.
@@ -117,26 +113,18 @@ public final class InventoryDesktop
          */
         static Game wire(Platform platform, RenderBackend backend, Clock clock, Log log)
         {
+            final GameWiring wiring = new GameWiring(platform, backend, COMMANDS, LoopConfig.DEFAULT, clock, log);
             final InputState state = new InputState(InventorySetup.bindings());
-            final CommandBuffer commands = new CommandBuffer(InventoryScene.WIDTH, InventoryScene.HEIGHT, COMMANDS);
             final Resources resources = InventorySetup.createResources();
             final TextureStore textures = backend.getTextureStore();
             final InventoryScene screen = new InventoryScene(state,
                                                              resources,
                                                              InventorySetup.createCache(resources, textures),
                                                              textures,
-                                                             commands);
-            final SceneManager scenes = new SceneManager();
-            scenes.switchTo(screen);
-            final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, clock, log, scenes, (alpha, delta) ->
-            {
-                commands.clear();
-                scenes.render(alpha, delta);
-                backend.present(commands);
-            });
-            final AwtInput input = new AwtInput(platform, loop.getInbox());
+                                                             wiring.getCommands());
+            final AwtInput input = new AwtInput(platform, wiring.getInbox());
             input.attach(state);
-            return new Game(platform, loop, scenes, screen, input);
+            return new Game(platform, wiring, screen, input);
         }
 
         /**
@@ -145,8 +133,8 @@ public final class InventoryDesktop
          */
         public void run()
         {
-            platform.start(loop, loop.getInbox());
-            scenes.clear();
+            wiring.start(screen);
+            wiring.close();
         }
     }
 }

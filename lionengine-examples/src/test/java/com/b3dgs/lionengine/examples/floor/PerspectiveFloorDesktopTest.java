@@ -133,6 +133,6 @@ final class PerspectiveFloorDesktopTest
     {
         final PerspectiveFloorDesktop.Game game = PerspectiveFloorDesktop.create(new Log());
 
-        run(game.scene(), game.loop(), game::run);
+        run(game.scene(), game.wiring().getLoop(), game::run);
     }
 }

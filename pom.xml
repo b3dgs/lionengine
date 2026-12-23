@@ -50,6 +50,8 @@
         <module>lionengine-input-sdl</module>
         <module>lionengine-input-glfw</module>
         <module>lionengine-audio-javasound</module>
+        <module>lionengine-launcher-awt</module>
+        <module>lionengine-launcher-lwjgl</module>
         <module>lionengine-audio-codec-ogg</module>
         <module>lionengine-audio-codec-sc68</module>
         <module>lionengine-audio-codec-adplug</module>

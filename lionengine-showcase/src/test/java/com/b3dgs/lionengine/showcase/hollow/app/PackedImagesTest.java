@@ -36,6 +36,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.hollow.Bag;
 import com.b3dgs.lionengine.showcase.hollow.Kind;
 import com.b3dgs.lionengine.showcase.hollow.Phase;
@@ -127,7 +128,9 @@ final class PackedImagesTest
                                         new Log().getSink());
         platform.setDisplayModes(List.of(MODE));
         platform.attach(renderer);
-        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), SEED);
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()),
+                           Assets.createResources(),
+                           SEED);
         game.start();
         frames(2);
     }

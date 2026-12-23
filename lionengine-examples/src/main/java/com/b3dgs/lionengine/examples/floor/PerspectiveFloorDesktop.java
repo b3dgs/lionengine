@@ -17,18 +17,17 @@
 package com.b3dgs.lionengine.examples.floor;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.awt.AwtInput;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
-import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.runtime.Clock;
-import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
@@ -38,8 +37,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * <p>
  * A window of {@value PerspectiveFloorExample#WIDTH} by {@value PerspectiveFloorExample#HEIGHT} pixels scaled with
  * {@code FIT}, the font of the graphics examples, the image cache of {@link FloorArt}, the keys of {@link FloorKeys},
- * and a loop that advances the input state and steps the scene, then clears the command buffer, lets the scene fill
- * it and presents it. The scene scrolls by itself; close the window to stop.
+ * and the loop wiring that advances the input state and steps the scene, then clears the command buffer, lets the
+ * scene fill it and presents it. The scene scrolls by itself; close the window to stop.
  * </p>
  *
  * @since 11.0.0
@@ -72,7 +71,6 @@ public final class PerspectiveFloorDesktop
                                                      DisplayRequest.of(ScreenMode.WINDOWED),
                                                      log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
-        platform.attach(backend);
         return Game.wire(platform, backend, System::nanoTime, log);
     }
 
@@ -91,14 +89,14 @@ public final class PerspectiveFloorDesktop
      * The scene in a desktop window, ready to run.
      *
      * @param platform The platform, with the renderer attached.
-     * @param loop The game loop.
+     * @param wiring The loop wiring, which runs the scene.
      * @param scene The scene.
      * @param input The state of the keyboard, advanced once per step.
      * @param font The font of the game, released by {@link #close()}.
      * @since 11.0.0
      */
     public record Game(Platform platform,
-                       GameLoop loop,
+                       GameWiring wiring,
                        PerspectiveFloorExample scene,
                        InputState input,
                        FloorFont font)
@@ -115,26 +113,15 @@ public final class PerspectiveFloorDesktop
          */
         static Game wire(Platform platform, RenderBackend backend, Clock clock, Log log)
         {
+            final GameWiring wiring = new GameWiring(platform, backend, COMMANDS, LoopConfig.DEFAULT, clock, log);
             final TextureStore textures = backend.getTextureStore();
             final FloorFont font = FloorFont.load(textures);
             final PerspectiveFloorExample scene = new PerspectiveFloorExample(FloorArt.createCache(textures),
                                                                               font.font());
             final InputState input = new InputState(FloorKeys.createBindings());
-            final CommandBuffer commands = new CommandBuffer(PerspectiveFloorExample.WIDTH,
-                                                             PerspectiveFloorExample.HEIGHT,
-                                                             COMMANDS);
-            final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, clock, log, step ->
-            {
-                input.advance();
-                scene.update(input, step);
-            }, (alpha, delta) ->
-            {
-                commands.clear();
-                scene.render(commands, alpha);
-                backend.present(commands);
-            });
-            new AwtInput(platform, loop.getInbox()).attach(input);
-            return new Game(platform, loop, scene, input, font);
+            wiring.addInput(input);
+            new AwtInput(platform, wiring.getInbox()).attach(input);
+            return new Game(platform, wiring, scene, input, font);
         }
 
         /**
@@ -143,15 +130,16 @@ public final class PerspectiveFloorDesktop
          */
         public void run()
         {
-            platform.start(loop, loop.getInbox());
+            wiring.start(new FloorScene(scene, input, wiring.getCommands()));
             close();
         }
 
         /**
-         * Closes the scene, which releases its images, then releases the font.
+         * Leaves the wiring and closes the scene, which releases its images, then releases the font.
          */
         public void close()
         {
+            wiring.close();
             scene.close();
             font.release();
         }

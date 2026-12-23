@@ -42,6 +42,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.StageKind;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.meadow.Actors;
 import com.b3dgs.lionengine.showcase.meadow.Effects;
 import com.b3dgs.lionengine.showcase.meadow.Level;
@@ -127,7 +128,7 @@ final class RasterTest
                                         new Log().getSink());
         renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = Game.create(platform, renderer, () -> now[0], new Log());
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()));
         game.start();
         frames(2);
     }

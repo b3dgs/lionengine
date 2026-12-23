@@ -48,6 +48,7 @@ import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.showcase.hollow.Bag;
 import com.b3dgs.lionengine.showcase.hollow.Battle;
@@ -189,7 +190,9 @@ final class GameTest
         // A test plays up to twenty minutes of the game: every frame kept is over a gigabyte (ADR-0394, ADR-0396).
         renderer.keepLastFrames(1);
         platform = platform(renderer);
-        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), SEED);
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()),
+                           Assets.createResources(),
+                           SEED);
         game.enableCrt();
         audio = new FakeAudioBackend(game.getInbox());
         game.attach(audio);
@@ -712,7 +715,7 @@ final class GameTest
     {
         final RecordingBackend backend = new RecordingBackend();
         final HeadlessPlatform other = platform(backend);
-        final Game plain = Game.create(other, backend, () -> now[0], new Log());
+        final Game plain = Game.create(GameContexts.create(other, backend, () -> now[0], new Log()));
         plain.start();
         other.iterate();
         final MenuScene menu = assertInstanceOf(MenuScene.class, plain.getScenes().getActive());
@@ -957,7 +960,7 @@ final class GameTest
 
         final RecordingBackend backend = new RecordingBackend();
         final HeadlessPlatform other = platform(backend);
-        final Game second = Game.create(other, backend, () -> now[0], new Log());
+        final Game second = Game.create(GameContexts.create(other, backend, () -> now[0], new Log()));
         second.start();
         other.iterate();
         second.getInput().press(Key.ESCAPE);
@@ -974,7 +977,7 @@ final class GameTest
     void testRunGame()
     {
         final RecordingBackend backend = new RecordingBackend();
-        final Game second = Game.create(platform(backend), backend, () -> now[0], new Log());
+        final Game second = Game.create(GameContexts.create(platform(backend), backend, () -> now[0], new Log()));
         final int texture = second.getAssets().getWhite().getTexture();
 
         second.run();

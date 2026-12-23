@@ -47,6 +47,7 @@ import com.b3dgs.lionengine.render.LineTable;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.showcase.DesktopLauncher;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.SettingsFixture;
 import com.b3dgs.lionengine.showcase.meadow.Actors;
 import com.b3dgs.lionengine.showcase.meadow.Level;
@@ -189,10 +190,7 @@ final class LiveEditTest
                                         saves.getLog().getSink());
         renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = FoxHop.create(platform,
-                             renderer,
-                             () -> now[0],
-                             saves.getLog(),
+        game = FoxHop.create(GameContexts.create(platform, renderer, () -> now[0], saves.getLog()),
                              debug,
                              FoxHop.isDevelopment(debug, packaged));
         game.keepSettings(saves.getStore());

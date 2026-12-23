@@ -21,6 +21,7 @@ import java.util.Map;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
@@ -28,12 +29,10 @@ import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.NetworkTime;
 import com.b3dgs.lionengine.platform.HardwareKeyboard;
 import com.b3dgs.lionengine.platform.Platform;
-import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
-import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
 
 /**
@@ -70,8 +69,6 @@ public final class Game extends ShowcaseGame
 
     /** Name of the game: its package, the folder of its settings file. */
     private static final String NAME = "bog";
-    /** Capacity of the command buffer, the busiest frame of the game (ADR-0272, "Presentation and camera"). */
-    private static final int COMMANDS = 6144;
 
     /**
      * Returns the actions the game declares, those of its default bindings: the editor launcher of the game gives them
@@ -104,57 +101,43 @@ public final class Game extends ShowcaseGame
     /**
      * Creates the game with its packaged resources.
      *
-     * @param platform The platform.
-     * @param renderer The renderer.
-     * @param clock The clock, which also seeds the random maps.
-     * @param log The log.
+     * @param context What the launcher gives the game, its wiring not started.
      * @return The game.
      * @throws IllegalArgumentException If an argument is {@code null}.
      * @since 11.0.0
      */
-    public static Game create(Platform platform, RenderBackend renderer, Clock clock, Log log)
+    public static Game create(GameContext context)
     {
-        return create(platform, renderer, Assets.createResources(), clock, log);
+        return create(context, Assets.createResources());
     }
 
     /**
      * Creates the game.
      *
-     * @param platform The platform.
-     * @param renderer The renderer.
+     * @param context What the launcher gives the game, its wiring not started.
      * @param resources The resources.
-     * @param clock The clock, which also seeds the random maps.
-     * @param log The log.
      * @return The game.
      * @throws IllegalArgumentException If an argument is {@code null}.
      * @since 11.0.0
      */
-    public static Game create(Platform platform, RenderBackend renderer, Resources resources, Clock clock, Log log)
+    public static Game create(GameContext context, Resources resources)
     {
-        return create(platform, renderer, resources, clock, log, clock.nanoTime());
+        return create(context, resources, context.getClock().nanoTime());
     }
 
     /**
      * Creates the game with a seed, so that a test plays the same matches each time.
      *
-     * @param platform The platform.
-     * @param renderer The renderer.
+     * @param context What the launcher gives the game, its wiring not started.
      * @param resources The resources.
-     * @param clock The clock.
-     * @param log The log.
      * @param seed The seed of the matches: a match takes it plus the count of matches played.
      * @return The game.
      * @throws IllegalArgumentException If an argument is {@code null}.
      * @since 11.0.0
      */
-    public static Game create(Platform platform,
-                              RenderBackend renderer,
-                              Resources resources,
-                              Clock clock,
-                              Log log,
-                              long seed)
+    public static Game create(GameContext context, Resources resources, long seed)
     {
-        final Game game = new Game(platform, renderer, resources, clock, log);
+        final Game game = new Game(context, resources);
         game.seed = seed;
         game.menu = new MenuScene(game);
         game.play = new PlayScene(game, seed);
@@ -193,20 +176,17 @@ public final class Game extends ShowcaseGame
     /**
      * Creates the game.
      *
-     * @param platform The platform.
-     * @param renderer The renderer.
+     * @param context What the launcher gives the game, its wiring not started.
      * @param resources The resources.
-     * @param clock The clock.
-     * @param log The log.
      */
-    private Game(Platform platform, RenderBackend renderer, Resources resources, Clock clock, Log log)
+    private Game(GameContext context, Resources resources)
     {
-        super(platform, renderer, resources, COMMANDS, clock, log);
-        this.log = log;
-        this.platform = platform;
+        super(context, resources);
+        log = context.getOptions().log();
+        platform = context.getPlatform();
         lan = Lan.udp(log);
-        time = clock::nanoTime;
-        assets = new Assets(resources, renderer.getTextureStore());
+        time = context.getClock()::nanoTime;
+        assets = new Assets(resources, getTextures());
         sounds = new Soundboard(resources);
         pointer = new Pointer(platform);
         controls.setKeyboard(platform.getCapability(HardwareKeyboard.class));

@@ -104,7 +104,7 @@ final class RasterEffectsDesktopTest
             }
             finally
             {
-                game.loop().stop();
+                game.wiring().getLoop().stop();
             }
         }, "watcher");
         watcher.start();
@@ -113,7 +113,7 @@ final class RasterEffectsDesktopTest
         watcher.join();
 
         assertNull(failure.get(), () -> String.valueOf(failure.get()));
-        assertEquals(LoopState.STOPPED, game.loop().getState());
+        assertEquals(LoopState.STOPPED, game.wiring().getLoop().getState());
         assertTrue(game.scene().getStep() >= STEPS);
     }
 

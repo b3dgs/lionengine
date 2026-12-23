@@ -13,6 +13,8 @@
  *   whose plain-Java parts are tested on the JVM by its unit tests (JUnit 6 at the version of the aggregator, ADR-0050);
  * - audio-android: the Android library module of the audio backend over an AudioTrack with the shared software mixer
  *   (ADR-0126), whose plain-Java parts are tested on the JVM by its unit tests as well;
+ * - launcher-android: the Android library module of the activity a game extends to be launched with everything it needs
+ *   (ADR-0487), over the five modules above but graphics-android;
  * - verification: an application that depends on the installed shared modules and on the Android modules, so that D8
  *   (debug) and R8 (release) process them; its instrumentation tests run on an API 26 emulator;
  * - examples: an application running the engine examples on a device with the Android platform (ADR-0114);
@@ -104,6 +106,7 @@ include(
     ":graphics-android",
     ":input-android",
     ":audio-android",
+    ":launcher-android",
     ":verification",
     ":examples",
     ":showcase",

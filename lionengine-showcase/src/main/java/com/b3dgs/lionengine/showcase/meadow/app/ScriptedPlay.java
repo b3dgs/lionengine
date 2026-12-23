@@ -19,12 +19,14 @@ package com.b3dgs.lionengine.showcase.meadow.app;
 import java.util.List;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.input.ActionFrame;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.showcase.meadow.Actors;
 import com.b3dgs.lionengine.showcase.meadow.Level;
@@ -108,7 +110,8 @@ public final class ScriptedPlay implements AutoCloseable
         final Resources files = new Resources(new ReadOnlyFiles(resources),
                                               new ClassPathProvider(ScriptedPlay.class.getClassLoader(),
                                                                     PackagedResources.COMMON));
-        return new ScriptedPlay(Game.create(platform, renderer, files, () -> 0L, log), renderer);
+        final GameContext context = GameContexts.create(platform, renderer, () -> 0L, log);
+        return new ScriptedPlay(Game.create(context, files), renderer);
     }
 
     /** The game, its images, sounds and controls. */

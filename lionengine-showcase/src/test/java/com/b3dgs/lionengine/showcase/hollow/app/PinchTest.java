@@ -37,6 +37,7 @@ import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.hollow.Phase;
 import com.b3dgs.lionengine.showcase.hollow.Stage;
 import com.b3dgs.lionengine.showcase.hollow.Tuning;
@@ -106,7 +107,9 @@ final class PinchTest
         platform.setDisplayModes(List.of(MODE));
         final RecordingBackend renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log(), SEED);
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()),
+                           Assets.createResources(),
+                           SEED);
         audio = new FakeAudioBackend(game.getInbox());
         game.attach(audio);
         game.enableTouch();

@@ -54,7 +54,7 @@ final class CrtLwjglTest
      *
      * @return The game.
      */
-    private static MovingRectangleLwjgl.Game create()
+    private static CrtLwjgl.Game create()
     {
         try
         {
@@ -74,7 +74,7 @@ final class CrtLwjglTest
     @Test
     void testRun() throws InterruptedException
     {
-        final MovingRectangleLwjgl.Game game = create();
+        final CrtLwjgl.Game game = create();
         final Thread watcher = new Thread(() ->
         {
             final long end = System.nanoTime() + TIMEOUT;
@@ -82,7 +82,7 @@ final class CrtLwjglTest
             {
                 LockSupport.parkNanos(RETRY_NANOS);
             }
-            game.loop().stop();
+            game.wiring().getLoop().stop();
         });
         watcher.start();
 
@@ -90,7 +90,7 @@ final class CrtLwjglTest
         watcher.join();
 
         final EffectiveResult result = game.platform().getEffectiveResult();
-        assertEquals(LoopState.STOPPED, game.loop().getState());
+        assertEquals(LoopState.STOPPED, game.wiring().getLoop().getState());
         assertTrue(game.square().getX() >= DISTANCE);
         assertEquals(List.of(CrtExample.INTERLACE, OutputFilter.CRT), result.effective().filters());
         assertFalse(result.degraded(), result::reason);

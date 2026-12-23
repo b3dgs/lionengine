@@ -39,6 +39,7 @@ import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.Language;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -104,7 +105,7 @@ final class TouchGameTest
                                         new Log().getSink());
         renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log());
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()), Assets.createResources());
         game.attach(new FakeAudioBackend(game.getInbox()));
         pad = new FakeDevice(game.getInbox(), new InputState(new BindingsBuilder().build()), 1, false);
         game.attachGamepads(List.<InputDevice>of(pad));

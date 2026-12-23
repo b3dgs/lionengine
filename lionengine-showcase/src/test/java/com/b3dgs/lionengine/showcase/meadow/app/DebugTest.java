@@ -37,6 +37,7 @@ import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.meadow.Tuning;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
@@ -102,7 +103,7 @@ final class DebugTest
         renderer = new RecordingBackend();
         platform.attach(renderer);
         log.setLevel(LogLevel.INFO);
-        game = FoxHop.create(platform, renderer, () -> now[0], log, debug, false);
+        game = FoxHop.create(GameContexts.create(platform, renderer, () -> now[0], log), debug, false);
         game.start();
         frames(2);
         tap(Key.ENTER);

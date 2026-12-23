@@ -17,16 +17,13 @@
 package com.b3dgs.lionengine.showcase.colonnade;
 
 import com.b3dgs.lionengine.Inbox;
-import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.input.InputState;
-import com.b3dgs.lionengine.platform.Platform;
-import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.runtime.Clock;
-import com.b3dgs.lionengine.runtime.LoopConfig;
+import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.FrameTimes;
 import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.showcase.Showcase;
@@ -52,21 +49,15 @@ public final class Game implements Showcase
     /** Logical frame height in pixels. */
     public static final int HEIGHT = 360;
 
-    /** Initial capacity of the render commands, above the busiest frame: every object and the scenery. */
-    private static final int COMMANDS = 256;
-
     /**
      * Creates the demo on a platform, with its files read from the class path.
      *
-     * @param platform The platform, not started; the demo attaches the render backend to it.
-     * @param renderer The render backend.
-     * @param clock The clock of the loop.
-     * @param log The log of the demo.
+     * @param context What the launcher gives the game, its wiring not started.
      * @return The demo.
      */
-    public static Game create(Platform platform, RenderBackend renderer, Clock clock, Log log)
+    public static Game create(GameContext context)
     {
-        return new Game(platform, renderer, PackagedResources.create(Game.class), clock, log);
+        return new Game(context, PackagedResources.create(Game.class));
     }
 
     /** The loop wiring. */
@@ -83,21 +74,18 @@ public final class Game implements Showcase
     /**
      * Creates the demo and loads its images.
      *
-     * @param platform The platform.
-     * @param renderer The render backend of the platform.
+     * @param context What the launcher gives the game, its wiring not started.
      * @param resources The resources serving the files of the demo under their keys.
-     * @param clock The clock of the loop.
-     * @param log The log of the demo.
      */
-    private Game(Platform platform, RenderBackend renderer, Resources resources, Clock clock, Log log)
+    private Game(GameContext context, Resources resources)
     {
         super();
 
-        wiring = new GameWiring(platform, renderer, COMMANDS, LoopConfig.DEFAULT, clock, log);
+        wiring = context.getWiring();
         wiring.addInput(input);
-        frames = new FrameTimes(clock, FrameTimes.DEFAULT_CAPACITY);
+        frames = new FrameTimes(context.getClock(), FrameTimes.DEFAULT_CAPACITY);
         wiring.setLoopHook(frames);
-        art = new Art(new ImageCache(resources, renderer.getTextureStore()));
+        art = new Art(new ImageCache(resources, context.getRenderer().getTextureStore()));
         scene = new WalkScene(art, input, wiring.getCommands(), this::quit);
     }
 
@@ -141,6 +129,12 @@ public final class Game implements Showcase
     public FrameTimes getFrameTimes()
     {
         return frames;
+    }
+
+    @Override
+    public Scene getFirstScene()
+    {
+        return scene;
     }
 
     @Override

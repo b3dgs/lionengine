@@ -37,6 +37,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.meadow.Actors;
 import com.b3dgs.lionengine.showcase.meadow.Stage;
 import com.b3dgs.lionengine.showcase.meadow.StageState;
@@ -107,7 +108,7 @@ final class TouchGameTest
         platform.setDisplayModes(List.of(MODE));
         renderer = new RecordingBackend();
         platform.attach(renderer);
-        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], new Log());
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()), Assets.createResources());
         audio = new FakeAudioBackend(game.getInbox());
         game.attach(audio);
         game.enableTouch();

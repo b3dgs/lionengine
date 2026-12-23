@@ -126,7 +126,7 @@ final class GamepadDesktopTest
     private static void step(GamepadDesktop.Game game, ControllableClock clock)
     {
         clock.advance(STEP_NANOS);
-        game.loop().iterate();
+        game.wiring().getLoop().iterate();
     }
 
     /**
@@ -210,7 +210,7 @@ final class GamepadDesktopTest
         final ControllableClock clock = new ControllableClock();
         try (GamepadDesktop.Game game = GamepadDesktop.Game.wire(platform, backend, clock, log))
         {
-            platform.start(game.loop(), game.loop().getInbox());
+            game.wiring().start(game.square());
             final GamepadSquare square = game.square();
             assertTrue(game.keyboard().isAttached());
             assertEquals(4, game.gamepads().getGamepadCount());
@@ -311,7 +311,7 @@ final class GamepadDesktopTest
                 thread.join(TimeUnit.NANOSECONDS.toMillis(TIMEOUT));
             }
             assertFalse(thread.isAlive());
-            assertEquals(LoopState.STOPPED, game.loop().getState());
+            assertEquals(LoopState.STOPPED, game.wiring().getLoop().getState());
         }
     }
 

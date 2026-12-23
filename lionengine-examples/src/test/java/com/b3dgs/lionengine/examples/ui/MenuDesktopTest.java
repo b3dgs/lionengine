@@ -152,7 +152,7 @@ final class MenuDesktopTest
     private void step()
     {
         clock.advance(STEP_NANOS);
-        game.loop().iterate();
+        game.wiring().getLoop().iterate();
     }
 
     /**
@@ -289,7 +289,8 @@ final class MenuDesktopTest
         platform.attach(backend);
         game = MenuDesktop.Game.wire(platform, backend, clock, log);
         assertTrue(game.input().isAttached());
-        game.loop().iterate();
+        game.wiring().start(game.scene());
+        game.wiring().getLoop().iterate();
 
         final MenuDemoScene scene = game.scene();
         final UiScreen menus = scene.getMenus();
@@ -331,10 +332,10 @@ final class MenuDesktopTest
         assertFalse(scene.isPlaying());
 
         click(CENTER, QUIT_Y);
-        assertEquals(LoopState.STOPPED, game.loop().getState());
+        assertEquals(LoopState.STOPPED, game.wiring().getLoop().getState());
         assertTrue(backend.isAlive(backdrop));
         assertTrue(backend.isAlive(framed));
-        game.scenes().clear();
+        game.wiring().getScenes().clear();
         assertFalse(backend.isAlive(backdrop));
         assertFalse(backend.isAlive(framed));
     }
@@ -397,8 +398,8 @@ final class MenuDesktopTest
         }
 
         assertFalse(thread.isAlive());
-        assertEquals(LoopState.STOPPED, window.loop().getState());
-        assertNull(window.scenes().getActive());
+        assertEquals(LoopState.STOPPED, window.wiring().getLoop().getState());
+        assertNull(window.wiring().getScenes().getActive());
         int gold = 0;
         for (final int pixel : pixels)
         {

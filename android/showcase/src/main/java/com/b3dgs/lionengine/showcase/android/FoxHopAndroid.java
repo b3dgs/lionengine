@@ -22,8 +22,7 @@ import android.content.pm.PackageManager.NameNotFoundException;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
-import com.b3dgs.lionengine.platform.Platform;
-import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.Showcase;
 import com.b3dgs.lionengine.showcase.meadow.app.DevelopmentBuild;
@@ -61,21 +60,19 @@ public final class FoxHopAndroid extends ShowcaseActivity
     }
 
     @Override
-    protected Showcase create(Platform platform, RenderBackend renderer, Resources resources, Log log)
+    protected Showcase createGame(GameContext context, Resources resources)
     {
+        final Log log = context.getOptions().log();
         final Game game;
         if (isDevelopment(log))
         {
-            game = DevelopmentBuild.createEditing(platform,
-                                                  renderer,
+            game = DevelopmentBuild.createEditing(context,
                                                   resources,
-                                                  System::nanoTime,
-                                                  log,
-                                                  EditorSessions.create(System::nanoTime, log));
+                                                  EditorSessions.create(context.getClock()::nanoTime, log));
         }
         else
         {
-            game = DevelopmentBuild.create(platform, renderer, resources, System::nanoTime, log);
+            game = DevelopmentBuild.create(context, resources);
         }
         return game;
     }

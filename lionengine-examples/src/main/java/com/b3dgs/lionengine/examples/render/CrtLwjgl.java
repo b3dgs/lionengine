@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.examples.render;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
@@ -28,10 +29,11 @@ import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
  * renderer (REQ-FILTER-005, REQ-FILTER-006, REQ-DOC-001, ADR-0124, ADR-0131).
  *
  * <p>
- * The game of {@link MovingRectangleLwjgl}, with the interlace registered and the CRT tuned before the platform starts,
- * and the chain {@link CrtExample#CHAIN} in the first display request. The shaders of the interlace are read from the
- * classes through {@link CrtExample#createResources()}. Launch it as {@link MovingRectangleLwjgl}: on the main thread,
- * and on macOS with the JVM option {@code -XstartOnFirstThread}.
+ * The game of {@link MovingRectangleDesktop}, with the interlace registered and the CRT tuned before the platform
+ * starts, and the chain {@link CrtExample#CHAIN} in the first display request. The shaders of the interlace are read
+ * from the classes through {@link CrtExample#createResources()}: the renderer needs them at its creation, so the game
+ * writes its launch itself, with {@link GameWiring}. Launch it as {@link MovingRectangleLwjgl}: on the main thread, and
+ * on macOS with the JVM option {@code -XstartOnFirstThread}.
  * </p>
  *
  * @since 11.0.0
@@ -56,17 +58,16 @@ public final class CrtLwjgl
      * @throws IllegalStateException If GLFW cannot start (no display, natives missing, on macOS a JVM without
      *             {@code -XstartOnFirstThread}).
      */
-    public static MovingRectangleLwjgl.Game create(Log log)
+    public static Game create(Log log)
     {
-        final LwjglPlatform platform = new LwjglPlatform(MovingRectangleLwjgl.WIDTH,
-                                                         MovingRectangleLwjgl.HEIGHT,
+        final LwjglPlatform platform = new LwjglPlatform(MovingRectangleDesktop.WIDTH,
+                                                         MovingRectangleDesktop.HEIGHT,
                                                          DisplayRequest.of(ScreenMode.WINDOWED)
                                                                        .withFilters(CrtExample.CHAIN),
                                                          log.getSink());
         final GlRenderBackend renderer = new GlRenderBackend(platform, CrtExample.createResources());
         CrtExample.register(renderer);
-        platform.attach(renderer);
-        return MovingRectangleLwjgl.Game.wire(platform, renderer, log);
+        return Game.wire(platform, renderer, log);
     }
 
     /**
@@ -78,5 +79,48 @@ public final class CrtLwjgl
     public static void main(String[] args)
     {
         create(new Log()).run();
+    }
+
+    /**
+     * The square through filters in a window drawn with OpenGL, ready to run on the main thread.
+     *
+     * @param platform The LWJGL platform, with the renderer attached.
+     * @param wiring The loop wiring, which runs the scene.
+     * @param square The scene of the square.
+     * @since 11.0.0
+     */
+    public record Game(LwjglPlatform platform, GameWiring wiring, MovingRectangle square)
+    {
+        /** Initial capacity of the command buffer. */
+        private static final int COMMANDS = 16;
+
+        /**
+         * Wires the game on the platform and its renderer, for this example and {@link LibretroLwjgl}: the scene draws
+         * into the command buffer of the loop wiring.
+         *
+         * @param platform The LWJGL platform, not started.
+         * @param renderer The renderer of the platform, its filters registered.
+         * @param log The log of the game.
+         * @return The game.
+         */
+        static Game wire(LwjglPlatform platform, GlRenderBackend renderer, Log log)
+        {
+            final GameWiring wiring = new GameWiring(platform, renderer, COMMANDS, log);
+            final MovingRectangle square = new MovingRectangle(renderer.getTextureStore(),
+                                                               wiring.getCommands(),
+                                                               MovingRectangleDesktop.WIDTH,
+                                                               MovingRectangleDesktop.HEIGHT);
+            return new Game(platform, wiring, square);
+        }
+
+        /**
+         * Opens the window and runs the loop on the calling thread until the window is closed, then exits the scene,
+         * which releases its texture.
+         */
+        public void run()
+        {
+            wiring.start(square);
+            wiring.close();
+        }
     }
 }

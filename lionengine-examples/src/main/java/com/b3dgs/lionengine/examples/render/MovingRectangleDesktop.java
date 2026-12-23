@@ -16,25 +16,20 @@
  */
 package com.b3dgs.lionengine.examples.render;
 
-import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.platform.DisplayRequest;
-import com.b3dgs.lionengine.platform.ScreenMode;
-import com.b3dgs.lionengine.platform.awt.AwtPlatform;
-import com.b3dgs.lionengine.render.CommandBuffer;
-import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
-import com.b3dgs.lionengine.runtime.GameLoop;
-import com.b3dgs.lionengine.runtime.LoopConfig;
-import com.b3dgs.lionengine.runtime.SceneManager;
+import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.composition.LaunchOptions;
+import com.b3dgs.lionengine.launcher.awt.AwtLauncher;
+import com.b3dgs.lionengine.runtime.Scene;
 
 /**
- * Shows {@link MovingRectangle} in a desktop window, with the AWT platform and renderer (REQ-PLATFORM-001, REQ-FE-003,
- * REQ-DOC-001).
+ * Shows {@link MovingRectangle} in a desktop window, with the AWT platform and renderer: the shortest game, launched by
+ * {@link AwtLauncher} (REQ-PLATFORM-001, REQ-FE-003, REQ-DOC-001, ADR-0487).
  *
  * <p>
- * The wiring is the one of {@code MovingRectangleTest}, with the desktop modules instead of the headless ones: the
- * {@link AwtPlatform} owns the window and runs the loop on its own thread, and the {@link AwtRenderBackend} presents
- * the logical frame of 320 by 240 pixels, scaled to the window with {@code FIT} scaling. Resize the window to see the
- * scaling; close it to stop the game.
+ * The game gives its options and the factory of its first scene; the launcher opens the window, runs the loop and
+ * releases everything once the window is closed. The scene presents a logical frame of 320 by 240 pixels, scaled to the
+ * window with {@code FIT} scaling. {@link MovingRectangleLwjgl} launches the same options and factory with OpenGL.
+ * Resize the window to see the scaling; close it to stop the game.
  * </p>
  *
  * @since 11.0.0
@@ -46,36 +41,7 @@ public final class MovingRectangleDesktop
     /** Logical frame height in pixels. */
     public static final int HEIGHT = 240;
 
-    /** Initial capacity of the command buffer. */
-    private static final int COMMANDS = 16;
-
-    /**
-     * Private constructor.
-     */
-    private MovingRectangleDesktop()
-    {
-        throw new UnsupportedOperationException();
-    }
-
-    /**
-     * Creates the game: a platform with its renderer attached, the scene and the loop, ready to run.
-     *
-     * @param log The log of the game.
-     * @return The game.
-     * @throws IllegalStateException If the environment has no display.
-     */
-    public static Game create(Log log)
-    {
-        final AwtPlatform platform = new AwtPlatform(WIDTH,
-                                                     HEIGHT,
-                                                     DisplayRequest.of(ScreenMode.WINDOWED),
-                                                     log.getSink());
-        final AwtRenderBackend backend = new AwtRenderBackend(platform);
-        platform.attach(backend);
-        ExampleWindow.apply(platform);
-        return Game.wire(platform, backend, log);
-    }
-
+    // #region hello-launcher
     /**
      * Opens the window and runs the game until the window is closed.
      *
@@ -84,52 +50,39 @@ public final class MovingRectangleDesktop
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String[] args)
     {
-        create(new Log()).run();
+        AwtLauncher.launch(createOptions(), MovingRectangleDesktop::createScene);
     }
 
     /**
-     * The game of the example, ready to run.
+     * Creates the options of the game: its title, its logical frame and its icon, the usual ones for the rest.
      *
-     * @param platform The desktop platform, with the renderer attached.
-     * @param loop The game loop.
-     * @param scenes The scenes, the square being active once the loop has started.
-     * @param square The scene of the square.
-     * @since 11.0.0
+     * @return The options.
      */
-    public record Game(AwtPlatform platform, GameLoop loop, SceneManager scenes, MovingRectangle square)
+    public static LaunchOptions createOptions()
     {
-        /**
-         * Wires the game on a platform and its renderer, as {@code MovingRectangleTest} does on the headless ones: the
-         * scene draws into a command buffer that the render callback clears, fills and presents each frame.
-         *
-         * @param platform The desktop platform.
-         * @param backend The renderer attached to the platform.
-         * @param log The log of the game.
-         * @return The game.
-         */
-        private static Game wire(AwtPlatform platform, AwtRenderBackend backend, Log log)
-        {
-            final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, COMMANDS);
-            final MovingRectangle square = new MovingRectangle(backend.getTextureStore(), commands, WIDTH, HEIGHT);
-            final SceneManager scenes = new SceneManager();
-            scenes.switchTo(square);
-            final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, log, scenes, (alpha, delta) ->
-            {
-                commands.clear();
-                scenes.render(alpha, delta);
-                backend.present(commands);
-            });
-            return new Game(platform, loop, scenes, square);
-        }
+        return LaunchOptions.of(ExampleWindow.TITLE, WIDTH, HEIGHT).withIcon(ExampleWindow.createIcon());
+    }
 
-        /**
-         * Opens the window, runs the loop until the window is closed, then exits the scene, which releases its
-         * texture. The scene is cleared on the calling thread once the runtime thread has ended.
-         */
-        public void run()
-        {
-            platform.start(loop, loop.getInbox());
-            scenes.clear();
-        }
+    /**
+     * Creates the first scene of the game, the same on every front-end.
+     *
+     * @param context What the launcher gives the game.
+     * @return The scene.
+     */
+    public static Scene createScene(GameContext context)
+    {
+        return new MovingRectangle(context.getRenderer().getTextureStore(),
+                                   context.getWiring().getCommands(),
+                                   WIDTH,
+                                   HEIGHT);
+    }
+    // #endregion hello-launcher
+
+    /**
+     * Private constructor.
+     */
+    private MovingRectangleDesktop()
+    {
+        throw new UnsupportedOperationException();
     }
 }

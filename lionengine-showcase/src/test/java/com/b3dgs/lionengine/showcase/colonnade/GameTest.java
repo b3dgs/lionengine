@@ -31,6 +31,7 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.SilentAudioBackend;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -74,7 +75,7 @@ final class GameTest
                                         DisplayOptions.initialRequest(Game.WIDTH, Game.HEIGHT),
                                         new Log().getSink());
         renderer = new RecordingBackend();
-        game = Game.create(platform, renderer, () -> now[0], new Log());
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()));
         game.attach(new SilentAudioBackend());
         game.start();
         frames(2);

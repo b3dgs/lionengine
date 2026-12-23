@@ -23,15 +23,12 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.javasound.JavaSoundBackend;
+import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
-import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
-import com.b3dgs.lionengine.runtime.GameLoop;
-import com.b3dgs.lionengine.runtime.LoopConfig;
-import com.b3dgs.lionengine.runtime.SceneManager;
 
 /**
  * Plays {@link SoundCheck} in a desktop window: a looping OGG Vorbis music and a WAV chime read from the files packaged
@@ -100,7 +97,6 @@ public final class SoundCheckDesktop
                                                      DisplayRequest.of(ScreenMode.WINDOWED),
                                                      log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
-        platform.attach(backend);
         return Game.wire(platform, backend, log, audio);
     }
 
@@ -108,18 +104,17 @@ public final class SoundCheckDesktop
      * The game of the example, ready to run.
      *
      * @param platform The desktop platform, with the renderer attached.
-     * @param loop The game loop.
-     * @param scenes The scenes, the sound check being active once the loop has started.
+     * @param wiring The loop wiring, which runs the scene.
      * @param scene The scene of the sound check.
      * @param audio The audio backend, closed by {@link #run()}.
      * @since 11.0.0
      */
-    public record Game(AwtPlatform platform, GameLoop loop, SceneManager scenes, SoundCheck scene, AudioBackend audio)
+    public record Game(AwtPlatform platform, GameWiring wiring, SoundCheck scene, AudioBackend audio)
     {
         /**
-         * Wires the game on a platform and its renderer: the scene draws into a command buffer that the render
-         * callback clears, fills and presents each frame, and plays on the audio backend opened on the inbox of the
-         * loop.
+         * Wires the game on a platform and its renderer: the wiring runs the loop, whose render callback clears the
+         * command buffer, has the scene fill it and presents it each frame; the scene plays on the audio backend opened
+         * on the inbox of the loop, paused while the application is in the background.
          *
          * @param platform The desktop platform.
          * @param backend The renderer attached to the platform.
@@ -129,21 +124,15 @@ public final class SoundCheckDesktop
          */
         static Game wire(AwtPlatform platform, RenderBackend backend, Log log, Function<Inbox, AudioBackend> opener)
         {
-            final CommandBuffer commands = new CommandBuffer(SoundCheck.WIDTH, SoundCheck.HEIGHT, COMMANDS);
-            final SceneManager scenes = new SceneManager();
-            final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, log, scenes, (alpha, delta) ->
-            {
-                commands.clear();
-                scenes.render(alpha, delta);
-                backend.present(commands);
-            });
-            final AudioBackend audio = opener.apply(loop.getInbox());
-            final SoundCheck scene = new SoundCheck(new Audio(audio),
+            final GameWiring wiring = new GameWiring(platform, backend, COMMANDS, log);
+            final AudioBackend audio = opener.apply(wiring.getInbox());
+            final Audio sounds = new Audio(audio);
+            wiring.attachAudio(sounds);
+            final SoundCheck scene = new SoundCheck(sounds,
                                                     SoundFiles.createResources(),
                                                     backend.getTextureStore(),
-                                                    commands);
-            scenes.switchTo(scene);
-            return new Game(platform, loop, scenes, scene, audio);
+                                                    wiring.getCommands());
+            return new Game(platform, wiring, scene, audio);
         }
 
         /**
@@ -153,8 +142,8 @@ public final class SoundCheckDesktop
          */
         public void run()
         {
-            platform.start(loop, loop.getInbox());
-            scenes.clear();
+            wiring.start(scene);
+            wiring.close();
             audio.close();
         }
     }

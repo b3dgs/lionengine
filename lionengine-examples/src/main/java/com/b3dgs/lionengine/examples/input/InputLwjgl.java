@@ -20,16 +20,16 @@ import java.nio.charset.StandardCharsets;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.glfw.GlfwInput;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
-import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.runtime.Clock;
-import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
+import com.b3dgs.lionengine.runtime.Scene;
 
 /**
  * Plays the {@link Hero} of {@link InputExample} with the keyboard and mouse of a window drawn with OpenGL: the GLFW
@@ -37,8 +37,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  *
  * <p>
  * The game of {@link InputDesktop}, its bindings, hero and log unchanged, wired on the {@link LwjglPlatform} instead
- * of the AWT one: create the platform and attach its renderer, create the {@link GameLoop}, then the {@link GlfwInput}
- * of the platform with the loop's inbox, before the start, and attach it to the game's {@link InputState}. GLFW calls
+ * of the AWT one: create the platform and its renderer, create the {@link GameWiring}, then the {@link GlfwInput} of
+ * the platform with the loop's inbox, before the start, and attach it to the game's {@link InputState}. GLFW calls
  * the adapter on the loop thread while the platform handles the window events, at the start of each frame; the adapter
  * maps the keys (by position) and the mouse buttons to engine codes and posts them, with the mouse position in device
  * pixels, to the inbox, whose delivery applies them to the state at the start of the iteration of that frame. The
@@ -57,9 +57,6 @@ public final class InputLwjgl
     public static final int WIDTH = InputDesktop.WIDTH;
     /** Logical frame height in pixels. */
     public static final int HEIGHT = InputDesktop.HEIGHT;
-
-    /** Initial capacity of the command buffer: no command is drawn. */
-    private static final int COMMANDS = 1;
 
     /**
      * Private constructor.
@@ -84,7 +81,6 @@ public final class InputLwjgl
                                                          DisplayRequest.of(ScreenMode.WINDOWED),
                                                          log.getSink());
         final GlRenderBackend backend = new GlRenderBackend(platform);
-        platform.attach(backend);
         return Game.wire(platform, backend, System::nanoTime, log);
     }
 
@@ -103,16 +99,17 @@ public final class InputLwjgl
      * The game of the example, ready to run.
      *
      * @param platform The platform, with the renderer attached.
-     * @param loop The game loop.
+     * @param wiring The loop wiring, which runs the scene.
      * @param input The keyboard and mouse, attached to the hero's input state.
      * @param hero The hero.
+     * @param scene The scene that runs the hero.
      * @since 11.0.0
      */
-    public record Game(LwjglPlatform platform, GameLoop loop, GlfwInput input, Hero hero)
+    public record Game(LwjglPlatform platform, GameWiring wiring, GlfwInput input, Hero hero, Scene scene)
     {
         /**
          * Wires the game on the platform: the input state of the bindings of {@link InputExample}, the hero, the loop
-         * presenting an empty frame, and the keyboard and mouse attached to the state.
+         * wiring presenting an empty frame, and the keyboard and mouse attached to the state.
          *
          * @param platform The platform, not started.
          * @param backend The renderer attached to the platform.
@@ -125,15 +122,15 @@ public final class InputLwjgl
             final byte[] bindings = InputExample.BINDINGS.getBytes(StandardCharsets.UTF_8);
             final InputState state = new InputState(InputExample.load(bindings, "bindings.json"));
             final Hero hero = new Hero(state);
-            final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, COMMANDS);
-            final GameLoop loop = new GameLoop(LoopConfig.DEFAULT,
-                                               clock,
-                                               log,
-                                               new InputDesktop.Reporter(hero, log),
-                                               (alpha, delta) -> backend.present(commands));
-            final GlfwInput input = new GlfwInput(platform, loop.getInbox());
+            final GameWiring wiring = new GameWiring(platform,
+                                                     backend,
+                                                     InputDesktop.COMMANDS,
+                                                     LoopConfig.DEFAULT,
+                                                     clock,
+                                                     log);
+            final GlfwInput input = new GlfwInput(platform, wiring.getInbox());
             input.attach(state);
-            return new Game(platform, loop, input, hero);
+            return new Game(platform, wiring, input, hero, new InputDesktop.Reporter(hero, log));
         }
 
         /**
@@ -141,7 +138,8 @@ public final class InputLwjgl
          */
         public void run()
         {
-            platform.start(loop, loop.getInbox());
+            wiring.start(scene);
+            wiring.close();
         }
     }
 }

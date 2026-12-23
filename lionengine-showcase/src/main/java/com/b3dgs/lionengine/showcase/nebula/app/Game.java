@@ -18,19 +18,17 @@ package com.b3dgs.lionengine.showcase.nebula.app;
 
 import java.util.List;
 
-import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
+import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Player;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.PointerCapture;
-import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
-import com.b3dgs.lionengine.runtime.Clock;
 import com.b3dgs.lionengine.showcase.GameSounds;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
 import com.b3dgs.lionengine.showcase.nebula.Stage;
@@ -63,8 +61,6 @@ public final class Game extends ShowcaseGame
 
     /** Name of the game: its package, the folder of its settings file. */
     private static final String NAME = "nebula";
-    /** Initial capacity of the render commands, above the busiest frame. */
-    private static final int COMMANDS = 1024;
     /** Events with a sound, by priority. */
     private static final int[] EVENTS =
     {
@@ -107,57 +103,39 @@ public final class Game extends ShowcaseGame
     /**
      * Creates the game on a platform, with its menu active once the loop starts and its waves drawn from the time.
      *
-     * @param platform The platform, not started; the game attaches the render backend to it.
-     * @param renderer The render backend.
-     * @param clock The clock of the loop.
-     * @param log The log of the game.
+     * @param context What the launcher gives the game, its wiring not started.
      * @return The game.
      */
-    public static Game create(Platform platform, RenderBackend renderer, Clock clock, Log log)
+    public static Game create(GameContext context)
     {
-        return create(platform, renderer, Assets.createResources(), clock, log);
+        return create(context, Assets.createResources());
     }
 
     /**
      * Creates the game on a platform with its files read from given resources, with its menu active once the loop
      * starts and its waves drawn from the time: on Android, the assets of the application (ADR-0145).
      *
-     * @param platform The platform, not started; the game attaches the render backend to it.
-     * @param renderer The render backend.
+     * @param context What the launcher gives the game, its wiring not started.
      * @param resources The resources serving the game files under their keys, such as {@code fonts/proportional.fnt}.
-     * @param clock The clock of the loop.
-     * @param log The log of the game.
      * @return The game.
      */
-    public static Game create(Platform platform,
-                              RenderBackend renderer,
-                              Resources resources,
-                              Clock clock,
-                              Log log)
+    public static Game create(GameContext context, Resources resources)
     {
-        return create(platform, renderer, resources, clock, log, clock.nanoTime());
+        return create(context, resources, context.getClock().nanoTime());
     }
 
     /**
      * Creates the game on a platform with its files read from given resources and the seed of its waves, with its menu
      * active once the loop starts: the same seed gives the same flights.
      *
-     * @param platform The platform, not started; the game attaches the render backend to it.
-     * @param renderer The render backend.
+     * @param context What the launcher gives the game, its wiring not started.
      * @param resources The resources serving the game files under their keys, such as {@code fonts/proportional.fnt}.
-     * @param clock The clock of the loop.
-     * @param log The log of the game.
      * @param seed The seed of the waves.
      * @return The game.
      */
-    public static Game create(Platform platform,
-                              RenderBackend renderer,
-                              Resources resources,
-                              Clock clock,
-                              Log log,
-                              long seed)
+    public static Game create(GameContext context, Resources resources, long seed)
     {
-        final Game game = new Game(platform, renderer, resources, clock, log);
+        final Game game = new Game(context, resources);
         game.open(game.controls::advance, new MenuScene(game), new PlayScene(game, seed));
         return game;
     }
@@ -180,18 +158,16 @@ public final class Game extends ShowcaseGame
     /**
      * Creates the game and loads the images.
      *
-     * @param platform The platform.
-     * @param renderer The render backend of the platform.
+     * @param context What the launcher gives the game, its wiring not started.
      * @param resources The resources of the files.
-     * @param clock The clock of the loop.
-     * @param log The log of the game.
      */
-    private Game(Platform platform, RenderBackend renderer, Resources resources, Clock clock, Log log)
+    private Game(GameContext context, Resources resources)
     {
-        super(platform, renderer, resources, COMMANDS, clock, log);
+        super(context, resources);
+        final Platform platform = context.getPlatform();
         controls = new Controls(platform.getCapability(PointerCapture.class), platform::getPresentationGeometry);
-        assets = new Assets(resources, renderer.getTextureStore());
-        particles = Particles.create(resources, renderer.getTextureStore());
+        assets = new Assets(resources, getTextures());
+        particles = Particles.create(resources, getTextures());
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
         setFont(assets.getFont(), Layers.TEXT);
         backdrop = new Backdrop(assets, getCommands());

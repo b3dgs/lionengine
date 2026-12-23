@@ -21,6 +21,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.awt.AwtInput;
@@ -30,23 +31,20 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
-import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.runtime.Clock;
-import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
-import com.b3dgs.lionengine.runtime.SceneManager;
 
 /**
  * Moves a square with the keyboard or any gamepad in a desktop window, showing the gamepad slots and their hot-plug
  * (REQ-IN-002, REQ-IN-004, REQ-IN-005, REQ-DOC-001, ADR-0099, ADR-0121).
  *
  * <p>
- * The wiring of the gamepads: create the {@link AwtPlatform}, its renderer and the {@link GameLoop}, then, before the
+ * The wiring of the gamepads: create the {@link AwtPlatform}, its renderer and the {@link GameWiring}, then, before the
  * start, the {@link AwtInput} of the platform and the {@link SdlGamepads} with the loop's inbox, and attach the
  * keyboard and every gamepad slot to the game's {@link InputState}: one player, any device. The gamepad adapter reads
- * SDL on a thread of its own and posts to the inbox; the update callback advances the state, then the scene
+ * SDL on a thread of its own and posts to the inbox; the wiring advances the state, then the scene
  * ({@link GamepadSquare}), which moves the square and logs each gamepad plugged in or out. Plug a gamepad in or out
  * while it runs: the marks at the top light up for the connected devices, keyboard first, then slots {@code 1} to
  * {@code 4}. Close the window to stop; the gamepads are closed after.
@@ -87,7 +85,6 @@ public final class GamepadDesktop
                                                      DisplayRequest.of(ScreenMode.WINDOWED),
                                                      log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
-        platform.attach(backend);
         return Game.wire(platform, backend, System::nanoTime, log);
     }
 
@@ -103,37 +100,6 @@ public final class GamepadDesktop
         {
             game.run();
         }
-    }
-
-    /**
-     * Creates the loop of the game: the update callback advances the state then the scene, the render callback draws
-     * the scene and presents it.
-     *
-     * @param clock The clock of the loop.
-     * @param log The log of the game.
-     * @param state The input state of the square.
-     * @param scenes The scenes.
-     * @param commands The commands of the frame.
-     * @param backend The renderer.
-     * @return The loop.
-     */
-    static GameLoop createLoop(Clock clock,
-                               Log log,
-                               InputState state,
-                               SceneManager scenes,
-                               CommandBuffer commands,
-                               RenderBackend backend)
-    {
-        return new GameLoop(LoopConfig.DEFAULT, clock, log, step ->
-        {
-            state.advance();
-            scenes.update(step);
-        }, (alpha, delta) ->
-        {
-            commands.clear();
-            scenes.render(alpha, delta);
-            backend.present(commands);
-        });
     }
 
     /**
@@ -163,24 +129,23 @@ public final class GamepadDesktop
      * The game of the example, ready to run.
      *
      * @param platform The platform, with the {@link AwtSurface} capability.
-     * @param loop The game loop.
+     * @param wiring The loop wiring, which runs the scene.
      * @param keyboard The keyboard and mouse, attached to the state of the square.
      * @param gamepads The gamepad slots, attached to the state of the square.
-     * @param scenes The scenes, running the square.
      * @param square The scene of the square.
      * @since 11.0.0
      */
     public record Game(Platform platform,
-                       GameLoop loop,
+                       GameWiring wiring,
                        AwtInput keyboard,
                        SdlGamepads gamepads,
-                       SceneManager scenes,
                        GamepadSquare square)
         implements AutoCloseable
     {
         /**
          * Wires the game on a platform with the {@link AwtSurface} capability and its renderer: the input state of
-         * {@link GamepadSquare#BINDINGS}, the keyboard and the gamepad slots attached to it, the scene and the loop.
+         * {@link GamepadSquare#BINDINGS}, the keyboard and the gamepad slots attached to it, the scene and the loop
+         * wiring.
          *
          * @param platform The platform, not started.
          * @param backend The renderer attached to the platform.
@@ -192,30 +157,28 @@ public final class GamepadDesktop
         static Game wire(Platform platform, RenderBackend backend, Clock clock, Log log)
         {
             final InputState state = new InputState(GamepadSquare.BINDINGS);
-            final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, COMMANDS);
-            final SceneManager scenes = new SceneManager();
-            final GameLoop loop = createLoop(clock, log, state, scenes, commands, backend);
-            final AwtInput keyboard = new AwtInput(platform, loop.getInbox());
-            final SdlGamepads gamepads = SdlGamepads.openOrNone(platform, loop.getInbox(), log);
+            final GameWiring wiring = new GameWiring(platform, backend, COMMANDS, LoopConfig.DEFAULT, clock, log);
+            wiring.addInput(state);
+            final AwtInput keyboard = new AwtInput(platform, wiring.getInbox());
+            final SdlGamepads gamepads = SdlGamepads.openOrNone(platform, wiring.getInbox(), log);
             final GamepadSquare square = new GamepadSquare(backend.getTextureStore(),
-                                                           commands,
+                                                           wiring.getCommands(),
                                                            state,
                                                            attach(state, keyboard, gamepads),
                                                            log,
                                                            WIDTH,
                                                            HEIGHT);
-            scenes.switchTo(square);
-            return new Game(platform, loop, keyboard, gamepads, scenes, square);
+            return new Game(platform, wiring, keyboard, gamepads, square);
         }
 
         /**
          * Opens the window, runs the loop until the window is closed, then exits the scene, which releases its
-         * textures. The scene is cleared on the calling thread once the runtime thread has ended.
+         * textures. The scene is left on the calling thread once the runtime thread has ended.
          */
         public void run()
         {
-            platform.start(loop, loop.getInbox());
-            scenes.clear();
+            wiring.start(square);
+            wiring.close();
         }
 
         /**

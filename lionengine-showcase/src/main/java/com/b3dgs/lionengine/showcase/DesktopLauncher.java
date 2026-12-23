@@ -16,16 +16,12 @@
  */
 package com.b3dgs.lionengine.showcase;
 
-import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.LogLevel;
-import com.b3dgs.lionengine.audio.AudioBackend;
-import com.b3dgs.lionengine.audio.javasound.JavaSoundBackend;
-import com.b3dgs.lionengine.platform.Platform;
-import com.b3dgs.lionengine.platform.WindowAppearance;
+import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.composition.GameFactory;
+import com.b3dgs.lionengine.composition.LaunchOptions;
+import com.b3dgs.lionengine.launcher.awt.AwtLauncher;
+import com.b3dgs.lionengine.launcher.lwjgl.LwjglLauncher;
 import com.b3dgs.lionengine.platform.WindowIcon;
-import com.b3dgs.lionengine.render.RenderBackend;
-import com.b3dgs.lionengine.resources.FileStorageProvider;
-import com.b3dgs.lionengine.resources.SaveStore;
 
 /**
  * Runs a game of the showcase on the desktop: a window, the keyboard and the mouse, and Java Sound, on the AWT platform
@@ -33,28 +29,26 @@ import com.b3dgs.lionengine.resources.SaveStore;
  * ADR-0112, ADR-0138).
  *
  * <p>
- * The wiring of a desktop game: create the platform with the logical frame size and the first display request (a
- * full window over the desktop, {@link DisplayOptions#desktopRequest(int, int)}, which the settings file of the game
- * replaces when it holds a choice), give the window the title and
- * the icon of the game ({@link GameIcon}, ADR-0187), attach its render backend, create the game,
- * attach the input of the platform to its input state, and open Java Sound on the loop's inbox; without a sound device
- * the game plays silently. The game then runs until the window is closed or the player quits.
+ * {@link AwtLauncher} and {@link LwjglLauncher} own the launch: the window with the title and the icon of the game
+ * ({@link GameIcon}, ADR-0187), its renderer, the devices, Java Sound, silent without a sound device, and the close
+ * (ADR-0487). This class chooses between them from the launch arguments, gives them the options every game shares (a
+ * full window over the desktop, which the settings file of the game replaces when it holds a choice), and has
+ * {@link ShowcaseSetup} give the game what the launcher opened. The game then runs until the window is closed or the
+ * player quits.
  * </p>
  *
  * <p>
- * The settings of the game are kept between two runs in the per-user data folder of the game id
- * {@value #GAME_ID} ({@code FileStorageProvider.forUserData}), through one {@link SaveStore}: the game reads them
- * before it starts and saves them when the player leaves a page of its menu after a change and when the window loses
- * the application focus (REQ-SAVE-006, ADR-0193). A folder that cannot be created is logged, and the game then keeps
- * its settings in memory for the session.
+ * The settings of the game are kept between two runs in the per-user data folder {@link ShowcaseSetup#STORAGE}: the
+ * game reads them before it starts and saves them when the player leaves a page of its menu after a change and when the
+ * window loses the application focus (REQ-SAVE-006, ADR-0193). A folder that cannot be created is logged, and the game
+ * then keeps its settings in memory for the session.
  * </p>
  *
  * <p>
- * On the AWT platform ({@value #AWT_ARGUMENT}, the default) the window is drawn by Java 2D, with the keyboard and the
- * mouse of AWT. On the LWJGL platform the window is a GLFW window drawn with OpenGL, with the keyboard and the mouse of
- * GLFW and the gamepads of SDL ({@link Showcase#attachGamepads(java.util.List)}, hot-plug included); a machine
- * without the SDL natives plays without gamepads. Both platforms offer the standard CRT in the settings of the games
- * ({@link Showcase#enableCrt()}), on the GPU on LWJGL and on the CPU on AWT. The LWJGL
+ * On the AWT platform ({@value #AWT_ARGUMENT}, the default) the window is drawn by Java 2D; on the LWJGL platform it is
+ * a GLFW window drawn with OpenGL. Both read the gamepads of SDL ({@link Showcase#attachGamepads(java.util.List)},
+ * hot-plug included), a machine without the SDL natives playing without gamepads, and both offer the standard CRT in
+ * the settings of the games ({@link Showcase#enableCrt()}), on the GPU on LWJGL and on the CPU on AWT. The LWJGL
  * platform runs the loop on the thread that starts the game, the main thread: on macOS, launch with the JVM option
  * {@code -XstartOnFirstThread}.
  * </p>
@@ -75,81 +69,48 @@ public final class DesktopLauncher
      */
     public static final String PACKAGE_PROPERTY = "jpackage.app-path";
 
-    /** Game id of the showcase, the name of its folder of per-user data. */
-    public static final String GAME_ID = "lionengine-showcase";
-
-    /** Message logged when the per-user folder is not available. */
-    private static final String NO_SAVES = "No folder for the settings, the game keeps them in memory:";
     /** Error start: unknown launch argument. */
     private static final String ERROR_ARGUMENT = "Unknown launch argument, expected --awt, --lwjgl or --debug: ";
+
+    /**
+     * Creates the options of a game on the desktop: a full window over the desktop
+     * ({@link DisplayOptions#desktopRequest(int, int)}), its settings in the per-user data folder of the showcase
+     * ({@link ShowcaseSetup#STORAGE}).
+     *
+     * @param title The title of the window, the name of the game.
+     * @param width The logical frame width, in pixels.
+     * @param height The logical frame height, in pixels.
+     * @param icon The icon of the window, {@link GameIcon#load(Class)}.
+     * @return The options.
+     */
+    public static LaunchOptions createOptions(String title, int width, int height, WindowIcon icon)
+    {
+        return LaunchOptions.of(title, width, height)
+                            .withIcon(icon)
+                            .withDisplay(DisplayOptions.desktopRequest(width, height))
+                            .withStorage(ShowcaseSetup.STORAGE);
+    }
 
     /**
      * Opens the window and runs a game on the platform the arguments choose.
      *
      * @param arguments The launch arguments: {@value #AWT_ARGUMENT} (the default, also without any argument) or
      *            {@value #LWJGL_ARGUMENT}, and {@value #DEBUG_ARGUMENT} for a development build.
-     * @param width The logical frame width, in pixels.
-     * @param height The logical frame height, in pixels.
-     * @param title The title of the window, the name of the game.
-     * @param icon The icon of the window, {@link GameIcon#load(Class)}.
+     * @param options The options of the game, {@link #createOptions(String, int, int, WindowIcon)}.
      * @param factory The creation of the game.
      * @throws IllegalArgumentException If an argument is none of the three.
      * @throws IllegalStateException If the environment has no display, or on LWJGL no OpenGL or GLFW.
      */
-    public static void launch(String[] arguments, int width, int height, String title, WindowIcon icon, Factory factory)
+    public static void launch(String[] arguments, LaunchOptions options, Factory factory)
     {
-        launch(arguments, width, height, title, icon, openSettings(new Log()), factory);
-    }
-
-    /**
-     * Opens the window and runs a game on the platform the arguments choose, keeping its settings in a given store
-     * instead of the per-user data folder.
-     *
-     * @param arguments The launch arguments: {@value #AWT_ARGUMENT} (the default, also without any argument) or
-     *            {@value #LWJGL_ARGUMENT}, and {@value #DEBUG_ARGUMENT} for a development build.
-     * @param width The logical frame width, in pixels.
-     * @param height The logical frame height, in pixels.
-     * @param title The title of the window, the name of the game.
-     * @param icon The icon of the window, {@link GameIcon#load(Class)}.
-     * @param store The store of the saves the settings of the game are kept in, {@code null} to keep none.
-     * @param factory The creation of the game.
-     * @throws IllegalArgumentException If an argument is none of the three.
-     * @throws IllegalStateException If the environment has no display, or on LWJGL no OpenGL or GLFW.
-     */
-    public static void launch(String[] arguments,
-                              int width,
-                              int height,
-                              String title,
-                              WindowIcon icon,
-                              SaveStore store,
-                              Factory factory)
-    {
-        final boolean lwjgl = isLwjgl(arguments);
-        final Log log = new Log();
-        if (lwjgl)
+        final GameFactory game = context -> ShowcaseSetup.prepare(factory.create(context), context);
+        if (isLwjgl(arguments))
         {
-            LwjglDesktop.run(width, height, title, icon, factory, store, log);
+            LwjglLauncher.launch(options, game);
         }
         else
         {
-            AwtDesktop.run(width, height, title, icon, factory, store, log);
-        }
-    }
-
-    /**
-     * Gives the window of a platform the title and the icon of the game, before the platform starts.
-     *
-     * @param platform The platform, with the window appearance capability on the desktop.
-     * @param title The title of the game.
-     * @param icon The icon of the game.
-     */
-    static void setAppearance(Platform platform, String title, WindowIcon icon)
-    {
-        final WindowAppearance appearance = platform.getCapability(WindowAppearance.class);
-        if (appearance != null)
-        {
-            appearance.setTitle(title);
-            appearance.setIcon(icon);
+            AwtLauncher.launch(options, game);
         }
     }
 
@@ -175,53 +136,6 @@ public final class DesktopLauncher
             }
         }
         return lwjgl;
-    }
-
-    /**
-     * Offers the CRT in the settings of the game, opens the sound output, runs the game until it ends and closes the
-     * sound output.
-     *
-     * @param game The game, its input attached.
-     * @param store The store of the saves, {@code null} to keep none.
-     * @param log The log of the game.
-     */
-    static void play(Showcase game, SaveStore store, Log log)
-    {
-        if (store != null)
-        {
-            game.keepSettings(store);
-        }
-        game.enableCrt();
-        final AudioBackend audio = JavaSoundBackend.openOrSilent(game.getInbox(), log);
-        game.attach(audio);
-        try
-        {
-            game.run();
-        }
-        finally
-        {
-            audio.close();
-        }
-    }
-
-    /**
-     * Opens the store of the settings in the per-user data folder of the showcase.
-     *
-     * @param log The log, given the warning.
-     * @return The store, {@code null} if the folder cannot be created.
-     */
-    private static SaveStore openSettings(Log log)
-    {
-        SaveStore store = null;
-        try
-        {
-            store = new SaveStore(FileStorageProvider.forUserData(GAME_ID));
-        }
-        catch (final IllegalArgumentException exception)
-        {
-            log.log(LogLevel.WARNING, NO_SAVES, exception);
-        }
-        return store;
     }
 
     /**
@@ -262,7 +176,7 @@ public final class DesktopLauncher
     }
 
     /**
-     * Creates a game on a platform.
+     * Creates a game for the launcher of a platform.
      *
      * @since 11.0.0
      */
@@ -272,11 +186,9 @@ public final class DesktopLauncher
         /**
          * Creates the game.
          *
-         * @param platform The platform, not started; the game attaches the render backend to it.
-         * @param renderer The render backend of the platform.
-         * @param log The log of the game.
+         * @param context What the launcher gives the game, its wiring not started.
          * @return The game.
          */
-        Showcase create(Platform platform, RenderBackend renderer, Log log);
+        Showcase create(GameContext context);
     }
 }

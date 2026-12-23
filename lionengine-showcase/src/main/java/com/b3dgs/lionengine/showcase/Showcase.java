@@ -23,15 +23,16 @@ import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.resources.SaveStore;
+import com.b3dgs.lionengine.runtime.Scene;
 
 /**
  * A game of the showcase, as its launcher sees it: the input state to attach the devices to, the inbox of the loop,
  * the audio backend, and its run (ADR-0104, ADR-0112).
  *
  * <p>
- * Use: attach the input devices to {@link #getInput()} and the audio backend with {@link #attach(AudioBackend)}, then
- * {@link #run()}. On the desktop the run returns when the window is closed or the player quits; on the headless
- * platform a test calls {@link #start()}, runs the frames, then {@link #close()}.
+ * Use: {@link ShowcaseSetup} attaches what a launcher gives, the input devices to {@link #getInput()}, the saves and
+ * the audio backend, then the launcher runs {@link #getFirstScene()}. On the headless platform a test attaches its
+ * fakes, calls {@link #start()}, runs the frames, then {@link #close()}.
  * </p>
  *
  * @since 11.0.0
@@ -123,12 +124,20 @@ public interface Showcase
     FrameTimes getFrameTimes();
 
     /**
-     * Starts the platform with the loop.
+     * Returns the first scene of the game, which its launcher starts with.
+     *
+     * @return The scene.
+     */
+    Scene getFirstScene();
+
+    /**
+     * Starts the platform with the loop and the first scene, for a test: a launcher starts them itself.
      */
     void start();
 
     /**
-     * Exits the active scene and releases the images and sounds; called once, after the loop has ended.
+     * Exits the active scene, if the launcher did not, and releases the images and sounds; called once, after the loop
+     * has ended.
      */
     void close();
 

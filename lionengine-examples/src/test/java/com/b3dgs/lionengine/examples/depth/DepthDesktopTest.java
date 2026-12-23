@@ -262,7 +262,7 @@ final class DepthDesktopTest
         }
 
         assertNull(failure.get(), () -> String.valueOf(failure.get()));
-        assertEquals(LoopState.STOPPED, game.loop().getState());
+        assertEquals(LoopState.STOPPED, game.wiring().getLoop().getState());
         assertTrue(reached.test(game.play()));
         EventQueue.invokeAndWait(() -> assertFalse(canvas.isDisplayable()));
     }

@@ -33,6 +33,7 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.Language;
 import com.b3dgs.lionengine.showcase.SettingsFixture;
 import com.b3dgs.lionengine.showcase.bog.Faction;
@@ -94,7 +95,9 @@ final class SettingsSaveTest
         platform.setDisplayModes(List.of(SMALL, LARGE));
         final RecordingBackend renderer = new RecordingBackend(OutputFilter.CRT);
         platform.attach(renderer);
-        game = Game.create(platform, renderer, Assets.createResources(), () -> now[0], saves.getLog(), Harness.SEED);
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], saves.getLog()),
+                           Assets.createResources(),
+                           Harness.SEED);
         game.keepSettings(saves.getStore());
         game.enableCrt();
         game.attach(new FakeAudioBackend(game.getInbox()));

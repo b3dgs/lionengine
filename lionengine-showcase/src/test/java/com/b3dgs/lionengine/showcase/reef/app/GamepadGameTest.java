@@ -37,6 +37,7 @@ import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.reef.Direction;
 import com.b3dgs.lionengine.showcase.reef.Round;
 import com.b3dgs.lionengine.showcase.reef.RoundState;
@@ -85,7 +86,7 @@ final class GamepadGameTest
                                         new Log().getSink());
         renderer = new RecordingBackend(OutputFilter.CRT);
         platform.attach(renderer);
-        game = Game.create(platform, renderer, () -> now[0], new Log(), SEED);
+        game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()), SEED);
         audio = new FakeAudioBackend(game.getInbox());
         game.attach(audio);
         final InputState idle = new InputState(new BindingsBuilder().build());

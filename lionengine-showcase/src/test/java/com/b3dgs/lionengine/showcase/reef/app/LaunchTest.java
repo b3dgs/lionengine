@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
@@ -31,7 +32,8 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.sdl.VirtualGamepad;
 import com.b3dgs.lionengine.platform.Platform;
@@ -39,14 +41,13 @@ import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
-import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.showcase.DesktopLauncher;
 import com.b3dgs.lionengine.showcase.GameIcon;
 import com.b3dgs.lionengine.showcase.MenuOption;
 
 /**
  * Launches the game through the {@link DesktopLauncher} in a real window, once on each desktop platform: the platform
- * the launch argument chooses, the CRT offered on both and the gamepads on LWJGL only, a virtual gamepad starting a game
+ * the launch argument chooses, the CRT and the gamepads offered on both, a virtual gamepad starting a game
  * (REQ-DOC-001, REQ-IN-005, REQ-FILTER-001, ADR-0138).
  *
  * <p>
@@ -78,23 +79,46 @@ final class LaunchTest
     private final AtomicReference<Platform> platform = new AtomicReference<>();
     /** The game. */
     private final AtomicReference<Game> game = new AtomicReference<>();
+    /** The number of gamepad slots the launcher gave, {@code 0} where SDL does not run. */
+    private final AtomicInteger slots = new AtomicInteger();
     /** What the watcher saw, {@code null} while all went well. */
     private final AtomicReference<String> failure = new AtomicReference<>();
 
     /**
+     * Creates the options of the game without its saves.
+     *
+     * @return The options.
+     */
+    private static LaunchOptions options()
+    {
+        return DesktopLauncher.createOptions(PearlPuff.TITLE, Game.WIDTH, Game.HEIGHT, ICON).withStorage(null);
+    }
+
+    /**
      * Creates the game on the platform of the launcher.
      *
-     * @param given The platform.
-     * @param renderer The renderer.
-     * @param log The log.
+     * @param context What the launcher gives the game.
      * @return The game.
      */
-    private Game create(Platform given, RenderBackend renderer, Log log)
+    private Game create(GameContext context)
     {
-        platform.set(given);
-        final Game created = Game.create(given, renderer, System::nanoTime, log, 1L);
+        platform.set(context.getPlatform());
+        slots.set(context.getGamepads().getGamepadCount());
+        final Game created = Game.create(context, 1L);
         game.set(created);
         return created;
+    }
+
+    /**
+     * Tells whether a game offers a seat to the gamepads exactly where its launcher has slots.
+     *
+     * @param started The game.
+     * @return {@code true} if it does.
+     */
+    private boolean hasSeats(Game started)
+    {
+        final boolean offered = !started.getControls().getSeats().getLabel(started.getStrings()).isEmpty();
+        return offered == (slots.get() > 0);
     }
 
     /**
@@ -171,7 +195,8 @@ final class LaunchTest
     }
 
     /**
-     * Without argument the AWT platform runs the game: the CRT setting (on the CPU) is offered, and there is no gamepad seat.
+     * Without argument the AWT platform runs the game: the CRT setting (on the CPU) is offered, and the gamepad seats
+     * where SDL runs (ADR-0487).
      *
      * @throws InterruptedException If interrupted.
      */
@@ -181,21 +206,14 @@ final class LaunchTest
         final Thread watcher = watch(() ->
         {
             final Game started = game.get();
-            if (!started.getDisplay().hasCrt()
-                || !started.getControls().getSeats().getLabel(started.getStrings()).isEmpty())
+            if (!started.getDisplay().hasCrt() || !hasSeats(started))
             {
-                failure.set("The AWT platform lacks the CRT or offers gamepads");
+                failure.set("The AWT platform lacks the CRT or the gamepads");
             }
         });
         try
         {
-            DesktopLauncher.launch(new String[0],
-                                   Game.WIDTH,
-                                   Game.HEIGHT,
-                                   PearlPuff.TITLE,
-                                   ICON,
-                                   null,
-                                   this::create);
+            DesktopLauncher.launch(new String[0], options(), this::create);
         }
         catch (final IllegalStateException exception)
         {
@@ -225,7 +243,7 @@ final class LaunchTest
             DesktopLauncher.launch(new String[]
             {
                 DesktopLauncher.LWJGL_ARGUMENT
-            }, Game.WIDTH, Game.HEIGHT, PearlPuff.TITLE, ICON, null, this::create);
+            }, options(), this::create);
         }
         catch (final IllegalStateException exception)
         {
@@ -324,7 +342,7 @@ final class LaunchTest
                      () -> DesktopLauncher.launch(new String[]
                      {
                          "--vulkan"
-                     }, Game.WIDTH, Game.HEIGHT, PearlPuff.TITLE, ICON, null, this::create));
+                     }, options(), this::create));
 
         assertNull(game.get());
         assertNull(platform.get());

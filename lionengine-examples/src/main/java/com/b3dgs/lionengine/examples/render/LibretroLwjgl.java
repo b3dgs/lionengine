@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * (REQ-FILTER-007, REQ-FILTER-008, REQ-DOC-001, ADR-0124, ADR-0135).
  *
  * <p>
- * The game of {@link MovingRectangleLwjgl}, with the glow loaded and registered before the platform starts, and the
+ * The game of {@link MovingRectangleDesktop}, with the glow loaded and registered before the platform starts, and the
  * chain {@link LibretroExample#CHAIN} in the first display request. The preset and its shader files are read from the
  * classes through {@link LibretroExample#createResources()}, by the loader and by the renderer. Launch it as
  * {@link MovingRectangleLwjgl}: on the main thread, and on macOS with the JVM option {@code -XstartOnFirstThread}.
@@ -56,18 +56,17 @@ public final class LibretroLwjgl
      * @throws IllegalStateException If GLFW cannot start (no display, natives missing, on macOS a JVM without
      *             {@code -XstartOnFirstThread}).
      */
-    public static MovingRectangleLwjgl.Game create(Log log)
+    public static CrtLwjgl.Game create(Log log)
     {
-        final LwjglPlatform platform = new LwjglPlatform(MovingRectangleLwjgl.WIDTH,
-                                                         MovingRectangleLwjgl.HEIGHT,
+        final LwjglPlatform platform = new LwjglPlatform(MovingRectangleDesktop.WIDTH,
+                                                         MovingRectangleDesktop.HEIGHT,
                                                          DisplayRequest.of(ScreenMode.WINDOWED)
                                                                        .withFilters(LibretroExample.CHAIN),
                                                          log.getSink());
         final Resources resources = LibretroExample.createResources();
         final GlRenderBackend renderer = new GlRenderBackend(platform, resources);
         LibretroExample.register(renderer, resources);
-        platform.attach(renderer);
-        return MovingRectangleLwjgl.Game.wire(platform, renderer, log);
+        return CrtLwjgl.Game.wire(platform, renderer, log);
     }
 
     /**

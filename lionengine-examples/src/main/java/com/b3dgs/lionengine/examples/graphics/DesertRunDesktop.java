@@ -17,15 +17,12 @@
 package com.b3dgs.lionengine.examples.graphics;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
-import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
-import com.b3dgs.lionengine.runtime.GameLoop;
-import com.b3dgs.lionengine.runtime.LoopConfig;
-import com.b3dgs.lionengine.runtime.SceneManager;
 
 /**
  * Shows {@link DesertRun} in a desktop window: a JPEG backdrop and a PNG sprite sheet read from the files packaged with
@@ -68,7 +65,6 @@ public final class DesertRunDesktop
                                                      DisplayRequest.of(ScreenMode.WINDOWED),
                                                      log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
-        platform.attach(backend);
         return Game.wire(platform, backend, log);
     }
 
@@ -87,16 +83,16 @@ public final class DesertRunDesktop
      * The game of the example, ready to run.
      *
      * @param platform The desktop platform, with the renderer attached.
-     * @param loop The game loop.
-     * @param scenes The scenes, the desert being active once the loop has started.
+     * @param wiring The loop wiring, which runs the scene.
      * @param desert The scene of the desert.
      * @since 11.0.0
      */
-    public record Game(AwtPlatform platform, GameLoop loop, SceneManager scenes, DesertRun desert)
+    public record Game(AwtPlatform platform, GameWiring wiring, DesertRun desert)
     {
+        // #region hello-wiring
         /**
-         * Wires the game on a platform and its renderer: the scene draws into a command buffer that the render
-         * callback clears, fills and presents each frame.
+         * Wires the game on a platform and its renderer: the wiring runs the loop, whose render callback clears the
+         * command buffer, has the scene fill it and presents it each frame.
          *
          * @param platform The desktop platform.
          * @param backend The renderer attached to the platform.
@@ -105,27 +101,21 @@ public final class DesertRunDesktop
          */
         private static Game wire(AwtPlatform platform, RenderBackend backend, Log log)
         {
-            final CommandBuffer commands = new CommandBuffer(DesertRun.WIDTH, DesertRun.HEIGHT, COMMANDS);
-            final DesertRun desert = new DesertRun(DesertFiles.createCache(backend.getTextureStore()), commands);
-            final SceneManager scenes = new SceneManager();
-            scenes.switchTo(desert);
-            final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, log, scenes, (alpha, delta) ->
-            {
-                commands.clear();
-                scenes.render(alpha, delta);
-                backend.present(commands);
-            });
-            return new Game(platform, loop, scenes, desert);
+            final GameWiring wiring = new GameWiring(platform, backend, COMMANDS, log);
+            final DesertRun desert = new DesertRun(DesertFiles.createCache(backend.getTextureStore()),
+                                                   wiring.getCommands());
+            return new Game(platform, wiring, desert);
         }
 
         /**
          * Opens the window, runs the loop until the window is closed, then exits the scene, which releases its images.
-         * The scene is cleared on the calling thread once the runtime thread has ended.
+         * The scene is left on the calling thread once the runtime thread has ended.
          */
         public void run()
         {
-            platform.start(loop, loop.getInbox());
-            scenes.clear();
+            wiring.start(desert);
+            wiring.close();
         }
+        // #endregion hello-wiring
     }
 }

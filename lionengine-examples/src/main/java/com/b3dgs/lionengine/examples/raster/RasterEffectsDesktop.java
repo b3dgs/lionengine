@@ -17,17 +17,16 @@
 package com.b3dgs.lionengine.examples.raster;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
-import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Clock;
-import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
@@ -35,8 +34,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * (REQ-RASTER-001 to REQ-RASTER-004, REQ-DOC-001, ADR-0245, ADR-0249).
  *
  * <p>
- * A window of {@value RasterEffectsExample#WIDTH} by {@value RasterEffectsExample#HEIGHT} pixels scaled with
- * {@code FIT}, and a loop that steps the scene, then clears the command buffer, lets the scene fill it and presents
+ * A window of {@value RasterEffectsExample#WIDTH} by {@value RasterEffectsExample#HEIGHT} pixels scaled with {@code
+ * FIT}, and the loop wiring that steps the scene, then clears the command buffer, lets the scene fill it and presents
  * it. The scene plays by itself. Close the window to stop.
  * </p>
  *
@@ -70,7 +69,6 @@ public final class RasterEffectsDesktop
                                                      DisplayRequest.of(ScreenMode.WINDOWED),
                                                      log.getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
-        platform.attach(backend);
         return Game.wire(platform, backend, System::nanoTime, log);
     }
 
@@ -89,15 +87,15 @@ public final class RasterEffectsDesktop
      * The scene in a desktop window, ready to run.
      *
      * @param platform The platform, with the renderer attached.
-     * @param loop The game loop.
+     * @param wiring The loop wiring, which runs the scene.
      * @param scene The scene.
      * @since 11.0.0
      */
-    public record Game(Platform platform, GameLoop loop, RasterEffectsExample scene)
+    public record Game(Platform platform, GameWiring wiring, RasterEffectsExample scene)
     {
         /**
          * Wires the game on a platform and its renderer: the image cache of the game and the scene on the texture store
-         * of the renderer, and the loop.
+         * of the renderer, and the loop wiring.
          *
          * @param platform The platform, not started.
          * @param backend The renderer attached to the platform.
@@ -107,22 +105,11 @@ public final class RasterEffectsDesktop
          */
         static Game wire(Platform platform, RenderBackend backend, Clock clock, Log log)
         {
+            final GameWiring wiring = new GameWiring(platform, backend, COMMANDS, LoopConfig.DEFAULT, clock, log);
             final Resources resources = RasterArt.createResources();
             final ImageCache cache = new ImageCache(resources, backend.getTextureStore());
             final RasterEffectsExample scene = new RasterEffectsExample(resources, cache, backend.getTextureStore());
-            final CommandBuffer commands = new CommandBuffer(RasterEffectsExample.WIDTH,
-                                                             RasterEffectsExample.HEIGHT,
-                                                             COMMANDS);
-            final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, clock, log, step ->
-            {
-                scene.update();
-            }, (alpha, delta) ->
-            {
-                commands.clear();
-                scene.render(commands);
-                backend.present(commands);
-            });
-            return new Game(platform, loop, scene);
+            return new Game(platform, wiring, scene);
         }
 
         /**
@@ -131,15 +118,16 @@ public final class RasterEffectsDesktop
          */
         public void run()
         {
-            platform.start(loop, loop.getInbox());
+            wiring.start(new RasterScene(scene, wiring.getCommands()));
             close();
         }
 
         /**
-         * Closes the scene, which releases its images, its index maps and its line palettes.
+         * Leaves the wiring and closes the scene, which releases its images, its index maps and its line palettes.
          */
         public void close()
         {
+            wiring.close();
             scene.close();
         }
     }

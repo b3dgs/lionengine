@@ -30,14 +30,14 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.platform.awt.AwtPlatform;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
-import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.showcase.DesktopLauncher;
 import com.b3dgs.lionengine.showcase.GameIcon;
 
@@ -69,17 +69,26 @@ final class LaunchTest
     private final AtomicReference<String> failure = new AtomicReference<>();
 
     /**
+     * Creates the options of the game without its saves.
+     *
+     * @return The options.
+     */
+    private static LaunchOptions options()
+    {
+        return DesktopLauncher.createOptions(GrimHollow.TITLE, Game.WIDTH, Game.HEIGHT, ICON).withStorage(null);
+    }
+
+    /**
      * Creates the game on the platform of the launcher.
      *
-     * @param given The platform.
-     * @param renderer The renderer.
-     * @param log The log.
+     * @param context What the launcher gives the game.
      * @return The game.
      */
-    private Game create(Platform given, RenderBackend renderer, Log log)
+    private Game create(GameContext context)
     {
-        platform.set(given);
-        final Game created = Game.create(given, renderer, Assets.createResources(), System::nanoTime, log, 1L);
+        platform.set(context.getPlatform());
+        final Game created = Game.create(context, Assets.createResources(),
+                                         1L);
         game.set(created);
         return created;
     }
@@ -176,13 +185,7 @@ final class LaunchTest
         final Thread watcher = watch();
         try
         {
-            DesktopLauncher.launch(new String[0],
-                                   Game.WIDTH,
-                                   Game.HEIGHT,
-                                   GrimHollow.TITLE,
-                                   ICON,
-                                   null,
-                                   this::create);
+            DesktopLauncher.launch(new String[0], options(), this::create);
         }
         catch (final IllegalStateException exception)
         {
@@ -211,7 +214,7 @@ final class LaunchTest
             DesktopLauncher.launch(new String[]
             {
                 DesktopLauncher.LWJGL_ARGUMENT
-            }, Game.WIDTH, Game.HEIGHT, GrimHollow.TITLE, ICON, null, this::create);
+            }, options(), this::create);
         }
         catch (final IllegalStateException exception)
         {

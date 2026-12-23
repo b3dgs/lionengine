@@ -157,9 +157,9 @@ final class DesertRunDesktopTest
             closer.join();
         }
 
-        assertEquals(LoopState.STOPPED, game.loop().getState());
+        assertEquals(LoopState.STOPPED, game.wiring().getLoop().getState());
         assertTrue(game.desert().getX() >= DesertRun.START + DISTANCE);
-        assertNull(game.scenes().getActive());
+        assertNull(game.wiring().getScenes().getActive());
         EventQueue.invokeAndWait(() -> assertFalse(canvas.isDisplayable()));
     }
 }

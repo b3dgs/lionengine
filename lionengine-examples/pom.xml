@@ -358,6 +358,17 @@
             <artifactId>lionengine-input-glfw</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- ADR-0487: the launchers of the desktop, for the shortest examples of a game in a window. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-launcher-awt</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-launcher-lwjgl</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-network</artifactId>
