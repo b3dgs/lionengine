@@ -233,7 +233,7 @@ final class Shapes implements AutoCloseable
   BlendMode getBlend()
   int getTexture()
   void line(CommandBuffer commands, float x1, float y1, float x2, float y2)
-  void fillRectangle(CommandBuffer commands, float x, float y, float rectangleWidth, float rectangleHeight)
+  CommandBuffer fillRectangle(CommandBuffer commands, float x, float y, float rectangleWidth, float rectangleHeight)
   void rectangle(CommandBuffer commands, float x, float y, float rectangleWidth, float rectangleHeight)
   void fillCircle(CommandBuffer commands, float x, float y, float radius)
   void circle(CommandBuffer commands, float x, float y, float radius)

@@ -190,6 +190,12 @@ final class StageMap
     boolean isRefused()
   record Edge(String from, int layer, int index, String exit, String to, String entry, Transition transition)
   record Issue(String level, String message)
+final class ThemeGenerator
+  static final double DEFAULT_CONTRAST
+  static final int MAX_SHIFT_PERCENT
+  ThemeGenerator(int skyTop, int skyHorizon, int light, int shade)
+  ThemeGenerator(int skyTop, int skyHorizon, int light, int shade, double contrast, int colorDepth)
+  byte[] generate(ResourceKey palette, RasterPalette sources, int skyLines, int levelLines)
 final class Validator
   Validator(EditorRegistry registry)
   ProjectFile check(File file)throws IOException

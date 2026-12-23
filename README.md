@@ -141,7 +141,7 @@ Maven modules (`lionengine-<name>`), plus the Android library modules built by G
 |---|---|---|
 | Foundation | `core`, `runtime`, `resources` | Units, data files, logging, random; game loop and scenes; file access by key (folders, ZIP archives, memory, packaged files), saves |
 | Contracts | `platform-api`, `render-api`, `audio-api`, `input-api` | What a platform, a renderer, an audio output and an input device must provide |
-| Media | `graphics`, `audio-mixer`, `audio-codec-ogg`, `audio-codec-sc68`, `audio-codec-adplug`, `audio-codec-adlmidi`, `render-libretro` | Images, sprites, animations, text; software mixer; OGG Vorbis; Atari ST and Amiga music (sc68); AdLib music (AdPlug); MIDI music on an emulated OPL3 chip (libADLMIDI); libretro shader files |
+| Media | `graphics`, `scenery` (optional), `audio-mixer`, `audio-codec-ogg`, `audio-codec-sc68`, `audio-codec-adplug`, `audio-codec-adlmidi`, `render-libretro` | Images, sprites, animations, text; backgrounds, parallax, water, themes and depth layers of a level; software mixer; OGG Vorbis; Atari ST and Amiga music (sc68); AdLib music (AdPlug); MIDI music on an emulated OPL3 chip (libADLMIDI); libretro shader files |
 | World | `ecs`, `traits`, `physics`, `tilemap`, `camera`, `pathfinding`, `composition` (optional), `level`, `dynamics` (optional) | Objects and behaviors, collision, rigid bodies, tile maps, camera, path finding |
 | Online | `network`, `multiplayer` | Transport, sessions and messages; world replication and prediction |
 | Gameplay | `inventory`, `inventory-ui`, `ui` | Grid inventory: items of several cells, stacks, an item catalog file, colored descriptions, sort, pockets, equipment slots; inventory panels read from a layout file and drawn, items picked and placed with the pointer; menus of pages of widgets played with the keys or a gamepad |
@@ -160,7 +160,7 @@ Boundaries and allowed dependencies: [`docs/architecture/modules.md`](docs/archi
 | Build, checkstyle, tests, Javadoc | `mvn -B verify` |
 | One module and what it needs | `mvn -B -pl lionengine-<module> -am verify` |
 | With the tests that open windows | `mvn -B verify -Pplatform-tests` (Linux without a display: `xvfb-run -a mvn -B verify -Pplatform-tests`) |
-| Benchmarks with their time budgets | `mvn -B -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics,lionengine-multiplayer -am verify -Pbenchmark` |
+| Benchmarks with their time budgets | `mvn -B -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics,lionengine-multiplayer,lionengine-scenery -am verify -Pbenchmark` |
 | Structural checks | `python3 -I scripts/check-modules.py`, `python3 -I scripts/check-api-index.py` (after the build), `python3 -I scripts/check-provenance.py`, `python3 -I scripts/check-docs.py` |
 | Android/DEX verification | [`docs/android-compatibility.md`](docs/android-compatibility.md), section "Android verification job" |
 

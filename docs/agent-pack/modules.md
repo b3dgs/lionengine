@@ -14,19 +14,19 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
 | `lionengine-audio-javasound` | Desktop audio backend on Java Sound | `lionengine-audio-api`, `lionengine-audio-mixer` | compile |
 | `lionengine-audio-mixer` | Software mixer shared by the audio backends | `lionengine-audio-api` | compile |
 | `lionengine-camera` | Camera | `lionengine-core` | compile |
-| `lionengine-composition` | Optional ready-made scene composition | `lionengine-runtime`, `lionengine-ecs`, `lionengine-traits`, `lionengine-physics`, `lionengine-camera`, `lionengine-graphics`, `lionengine-tilemap`, `lionengine-resources`, `lionengine-level`, `lionengine-audio-api`, `lionengine-input-api`, `lionengine-platform-api`, `lionengine-render-api` | compile |
+| `lionengine-composition` | Optional ready-made scene composition | `lionengine-runtime`, `lionengine-ecs`, `lionengine-traits`, `lionengine-physics`, `lionengine-camera`, `lionengine-graphics`, `lionengine-scenery`, `lionengine-tilemap`, `lionengine-resources`, `lionengine-level`, `lionengine-audio-api`, `lionengine-input-api`, `lionengine-platform-api`, `lionengine-render-api` | compile |
 | `lionengine-core` | Engine core | none | compile |
 | `lionengine-debug` | Debug overlay: frame times, draw calls, memory, collision boxes, log console | `lionengine-core`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-ecs`, `lionengine-traits`, `lionengine-camera`, `lionengine-dynamics`, `lionengine-physics`, `lionengine-tilemap`, `lionengine-level` | compile |
 | `lionengine-dynamics` | Rigid-body dynamics: bodies, contacts and the impulse solver (optional) | `lionengine-traits`, `lionengine-ecs`, `lionengine-physics`, `lionengine-core` | compile |
 | `lionengine-ecs` | The object model | `lionengine-core` | compile |
 | `lionengine-edit` | Headless edit documents: JSON Pointers, JSON Patch operations, canonical bytes | `lionengine-core`, `lionengine-resources`, `lionengine-level` | compile |
 | `lionengine-edit-live` | In-game editor: edit documents changed between two steps of a running game,
-        live reloaders | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-ecs`, `lionengine-camera`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-ui`, `lionengine-level` | compile |
+        live reloaders | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-ecs`, `lionengine-camera`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-scenery`, `lionengine-ui`, `lionengine-level` | compile |
 | `lionengine-edit-session` | Session of the desktop editor attached to a running game in a development build: the protocol, the
         game side over the in-game editor and the editor side | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-edit-live`, `lionengine-network` | compile |
-| `lionengine-editor` | Headless engine editor: extension registry, command line (schema, validate) | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-ecs`, `lionengine-traits`, `lionengine-dynamics`, `lionengine-graphics`, `lionengine-render-api`, `lionengine-render-awt`, `lionengine-platform-api`, `lionengine-platform-awt`, `lionengine-graphics-imageio`, `lionengine-input-api`, `lionengine-tilemap`, `lionengine-inventory`, `lionengine-inventory-ui`, `lionengine-runtime`, `lionengine-edit-live`, `lionengine-edit-session`, `lionengine-network`, `lionengine-camera`, `lionengine-debug`, `lionengine-level`, `lionengine-composition` | editor launcher |
+| `lionengine-editor` | Headless engine editor: extension registry, command line (schema, validate) | `lionengine-core`, `lionengine-resources`, `lionengine-edit`, `lionengine-ecs`, `lionengine-traits`, `lionengine-dynamics`, `lionengine-graphics`, `lionengine-scenery`, `lionengine-render-api`, `lionengine-render-awt`, `lionengine-platform-api`, `lionengine-platform-awt`, `lionengine-graphics-imageio`, `lionengine-input-api`, `lionengine-tilemap`, `lionengine-inventory`, `lionengine-inventory-ui`, `lionengine-runtime`, `lionengine-edit-live`, `lionengine-edit-session`, `lionengine-network`, `lionengine-camera`, `lionengine-debug`, `lionengine-level`, `lionengine-composition` | editor launcher |
 | `lionengine-editor-swing` | Desktop editor on Swing and FlatLaf: the window over the editor workspace | `lionengine-editor`, `lionengine-edit-session`, `lionengine-network`, `lionengine-platform-awt`, `lionengine-render-awt` | editor launcher |
-| `lionengine-graphics` | Graphics | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-camera` | compile |
+| `lionengine-graphics` | Graphics | `lionengine-core`, `lionengine-resources`, `lionengine-render-api` | compile |
 | `lionengine-graphics-imageio` | Optional desktop image decoder on ImageIO, registered explicitly | `lionengine-graphics` | compile |
 | `lionengine-input-api` | Input contracts | `lionengine-core`, `lionengine-resources` | compile |
 | `lionengine-input-awt` | AWT input adapter | `lionengine-input-api`, `lionengine-platform-api`, `lionengine-platform-awt` | compile |
@@ -50,6 +50,7 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
 | `lionengine-render-opengl` | OpenGL ES 2.0 renderer over a binding given by the platform | `lionengine-render-api`, `lionengine-platform-api`, `lionengine-resources` | compile |
 | `lionengine-resources` | Resources | `lionengine-core` | compile |
 | `lionengine-runtime` | Runtime | `lionengine-core` | compile |
+| `lionengine-scenery` | Scenery of a level: backgrounds, parallax, perspective floors, depth layers, waters and themes | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-camera` | compile |
 | `lionengine-test-support` | Headless application kit for tests | `lionengine-core`, `lionengine-runtime`, `lionengine-platform-api`, `lionengine-render-api` | test |
 | `lionengine-tilemap` | Tile maps | `lionengine-core`, `lionengine-resources`, `lionengine-graphics`, `lionengine-render-api`, `lionengine-physics` | compile |
 | `lionengine-traits` | Standard traits and systems | `lionengine-ecs`, `lionengine-physics`, `lionengine-core` | compile |
