@@ -37,8 +37,8 @@ import com.b3dgs.lionengine.showcase.bog.Fixtures;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 
 /**
- * Tests of the cursor of the game (ADR-0272, "Cursor"; ADR-0277): the shape by context and its hot spot, the system
- * cursor hidden where the platform offers it, the cursor drawn inside the frame only and only then.
+ * Tests of the cursor of the game (real-time-strategy.md, "Display"; ADR-0277): the shape by context and its hot spot,
+ * the system cursor hidden where the platform offers it, the cursor drawn inside the frame only and only then.
  */
 final class PointerTest
 {

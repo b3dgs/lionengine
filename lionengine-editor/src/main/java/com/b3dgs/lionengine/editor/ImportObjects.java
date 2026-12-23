@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.level.ObjectLayer;
 
 /**
  * Turns the objects of a Tiled map or the entities of an LDtk level into the object layer of an imported level
- * (level-format.md decisions 14 to 16).
+ * (level-format.md, "Import of Tiled and LDtk").
  *
  * <p>
  * An object takes the first entry of the import table of the game ({@link LevelData#getImports()}, in their

@@ -31,9 +31,9 @@ import org.junit.jupiter.params.provider.EnumSource;
 import com.b3dgs.lionengine.ecs.Query;
 
 /**
- * Tests the computer player (ADR-0272, "Computer player", ADR-0287): its build order at each level, its placement, an
- * attack and its timing, the defense, a town hall rebuilt, no resource but the rules' ones, and a hard computer
- * beating an easy one.
+ * Tests the computer player (real-time-strategy.md, "The computer player", ADR-0287): its build order at each level,
+ * its placement, an attack and its timing, the defense, a town hall rebuilt, no resource but the rules' ones, and a
+ * hard computer beating an easy one.
  */
 final class RivalTest
 {

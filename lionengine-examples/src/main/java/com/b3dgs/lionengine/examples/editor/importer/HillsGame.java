@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.editor.LevelImport;
 /**
  * The editor extension of the game of {@link LevelImportExample}, as its launcher gives it: the resource root of its
  * files ({@value #ROOT}), its object kind {@value #RUNNER} with the schema of its values, and its import table, the
- * Tiled objects of type {@value #PLAYER} imported as runners (level-format.md decision 15, ADR-0386).
+ * Tiled objects of type {@value #PLAYER} imported as runners (level-format.md, "Import of Tiled and LDtk", ADR-0386).
  *
  * @since 11.0.0
  */

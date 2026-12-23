@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.level.ObjectLayer;
 
 /**
- * What lies under a point of a level (level-format.md "The level tab", decision 22, ADR-0391): the object or the shape
+ * What lies under a point of a level (level-format.md, "Level tab", ADR-0391): the object or the shape
  * a click of the select tool picks, and the point of a shape a drag moves. Positions in meters from the origin of the
  * level, Y up.
  *

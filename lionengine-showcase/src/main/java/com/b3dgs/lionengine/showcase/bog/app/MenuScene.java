@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.ui.UiActions;
 
 /**
  * The menu, over the picture of the marsh at dusk: play, the options and quit, chosen with the arrows, the D-pad of a
- * gamepad or the mouse (ADR-0272, "Menus, options and settings"; {@link ShowcaseMenu}).
+ * gamepad or the mouse (real-time-strategy.md, "Menus and settings"; {@link ShowcaseMenu}).
  *
  * <p>
  * The main page holds the settings of a match above play, after one empty row: the faction of the player, the computer

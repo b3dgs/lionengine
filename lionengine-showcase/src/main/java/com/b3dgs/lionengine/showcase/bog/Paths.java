@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.traits.Movable;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The path requests of the units (slot {@value #SLOT}), in one queue (ADR-0272, "Movement and group moves"): each step
+ * The path requests of the units (slot {@value #SLOT}), in one queue (real-time-strategy.md, "Moves"): each step
  * the searches share a budget of {@value #BUDGET} closed cells, a search started with what is left of it and continued
  * at the next step when it runs out (REQ-PATH-003, ADR-0274). A search goes to the cell of the destination with eight
  * moves that cut no corner, or to the cells beside a tree, a mine or a site (ADR-0284), or to the closest reachable

@@ -43,7 +43,7 @@ import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.level.ObjectLayer;
 
 /**
- * Test the objects and the shapes of the level tab without display (level-format.md "The level tab", decision 22,
+ * Test the objects and the shapes of the level tab without display (level-format.md, "Level tab",
  * ADR-0391): select and move an object, a shape and a point of a shape, each move one group; place the definition of
  * the palette and remove it; draw a point, a rectangle, a polygon and a polyline, the polygon read back by the engine;
  * the overlay of the shapes, the markers and the selection.

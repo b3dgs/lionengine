@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.showcase.bog.Level;
 
 /**
- * Tests of the camera and its scroll (ADR-0272, "Presentation and camera"): {@value Scroll#SPEED} m/s by the keys and
+ * Tests of the camera and its scroll (real-time-strategy.md, "Display"): {@value Scroll#SPEED} m/s by the keys and
  * at the edges of the frame, the direction of an edge, the bounds of the map, a point centered; the lens that turns
  * the frame into the world.
  */

@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.composition.level;
 
 /**
- * An object kind of a game, placed in its levels by a registry id (REQ-EDIT-008, ADR-0333, ADR-0383, decision 12 of
- * the level format): what the factory registered under the id in the {@link com.b3dgs.lionengine.Registry} of the
+ * An object kind of a game, placed in its levels by a registry id (REQ-EDIT-008, ADR-0333, ADR-0383, level-format.md,
+ * "Objects in a world"): what the factory registered under the id in the {@link com.b3dgs.lionengine.Registry} of the
  * object kinds of the game returns, from the values of a placed object, for {@link LevelObjects} to create it at the
  * position of the object.
  *

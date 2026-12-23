@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 /**
- * The phases of a computer player (ADR-0272, "Computer player", ADR-0287 decision 6), the states of its
- * {@link com.b3dgs.lionengine.StateMachine}.
+ * The phases of a computer player (real-time-strategy.md, "The computer player", ADR-0287 decision 6), the states of
+ * its {@link com.b3dgs.lionengine.StateMachine}.
  */
 enum Phase
 {

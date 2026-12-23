@@ -22,7 +22,7 @@ import java.util.Map;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 
 /**
- * The result of a run of a playtest script (playtest-bots.md decision 3, ADR-0420), written as its report by
+ * The result of a run of a playtest script (playtest-bots.md, "The run", ADR-0420), written as its report by
  * {@link PlaytestReport}. Immutable.
  *
  * @param rate The update rate of the game, in steps per second.

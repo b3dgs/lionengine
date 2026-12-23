@@ -35,10 +35,11 @@ import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * The files of the import tests (level-format.md batch 7): a test game under its resource root {@value #ROOT}, an image
- * of two tiles of {@value #CELL} pixels, the Tiled tileset {@value #TILESET} over it, an object file
- * {@value #CRATE} of engine traits and Tiled maps of three by two cells written from their layers; its extension, with
- * object kinds and an import table; and the copy of the source files of the examples and the showcase games.
+ * The files of the import tests (level-format.md, "Import of Tiled and LDtk"): a test game under its resource root
+ * {@value #ROOT}, an image of two tiles of {@value #CELL} pixels, the Tiled tileset {@value #TILESET} over it, an
+ * object file {@value #CRATE} of engine traits and Tiled maps of three by two cells written from their layers; its
+ * extension, with object kinds and an import table; and the copy of the source files of the examples and the showcase
+ * games.
  */
 final class ImportFixture
 {

@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.AllocationMeasure;
 /**
  * Allocation measure of the steady step: {@link World#update(double)}, the dispatch of the systems, the flush and the
  * delivery of the events allocate nothing once the capacities fit the busiest step (REQ-ECS-007, REQ-ECS-008,
- * REQ-ECS-012, ADR-0011, ADR-0018, ADR-0034, ADR-0077; the benchmark of REQ-ECS-009 is batch 6).
+ * REQ-ECS-012, ADR-0011, ADR-0018, ADR-0034, ADR-0077; the benchmark of REQ-ECS-009 is in {@code traits}).
  *
  * <p>
  * Measured with the per-thread allocation counter of the JVM, in steady state by {@link AllocationMeasure}; the

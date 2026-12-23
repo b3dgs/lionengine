@@ -27,9 +27,9 @@ import org.junit.runner.RunWith;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
 /**
- * Java language features compiled at level 21 and dexed for API 26 (ADR-0044, docs/android-compatibility.md): the
- * features verified by the owner, kept as a regression check of the toolchain, and the default, static and private
- * interface methods, which D8 desugars below API 24 and which were not verified before.
+ * Java language features compiled at level 21 and dexed for API 26 (ADR-0044, docs/android-compatibility.md): a
+ * regression check of the toolchain, with the default, static and private interface methods, which D8 desugars below
+ * API 24.
  */
 @RunWith(AndroidJUnit4.class)
 public final class LanguageProbeTest

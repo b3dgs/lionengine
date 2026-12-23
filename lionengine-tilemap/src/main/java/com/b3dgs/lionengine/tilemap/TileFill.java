@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.physics.TileSides;
 
 /**
  * Fills cells of a map with values whose every pair of neighbors was seen in the maps an adjacency learnt
- * (REQ-MAP-024, owner decision 1 A, ADR-0434).
+ * (REQ-MAP-024, ADR-0434).
  *
  * <p>
  * <b>The cells to fill</b> are the cells of a rectangle of the map whose class ({@link TileClasses}) is not

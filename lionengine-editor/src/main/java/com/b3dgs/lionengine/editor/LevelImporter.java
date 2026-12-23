@@ -32,8 +32,8 @@ import com.b3dgs.lionengine.tilemap.TiledMapLoader;
 
 /**
  * Imports a Tiled map or a level of an LDtk project into the level format of the engine, once (REQ-EDIT-008,
- * REQ-EDIT-010, ADR-0333 decision 3, level-format.md, "The importers and the command import", decisions 14 to 18):
- * the importer of the command {@code import} and of the menu of the window.
+ * REQ-EDIT-010, ADR-0333 decision 3, level-format.md, "Import of Tiled and LDtk"): the importer of the command
+ * {@code import} and of the menu of the window.
  *
  * <p>
  * The source is read by the loader of the engine, {@link TiledMapLoader#loadLayers(SheetGroup, ResourceKey)} for a

@@ -38,12 +38,13 @@ import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.level.TileLayer;
 
 /**
- * The groups of the gestures on a level document ({@code lionengine.level}, ADR-0382, decision 24 of the level
- * format), shared by the in-game editor and the desktop level tab: set cells of a tile layer, resize the level, add,
- * remove and move an object or a shape, set and reset a value of an object, add, remove, move and rename a layer; set
- * the marks of cells of a tile layer, add, change (a move included) and remove an entry, a checkpoint or an exit
- * (REQ-EDIT-015, ADR-0436). The groups change only the parts they name: every other part of the level (the entries,
- * the checkpoints and the exits of a layer whose objects change, the marks of a layer whose cells change) is kept.
+ * The groups of the gestures on a level document ({@code lionengine.level}, ADR-0382, level-format.md, "Operations of a
+ * level document"), shared by the in-game editor and the desktop level tab: set cells of a tile layer, resize the
+ * level, add, remove and move an object or a shape, set and reset a value of an object, add, remove, move and rename a
+ * layer; set the marks of cells of a tile layer, add, change (a move included) and remove an entry, a checkpoint or an
+ * exit (REQ-EDIT-015, ADR-0436). The groups change only the parts they name: every other part of the level (the
+ * entries, the checkpoints and the exits of a layer whose objects change, the marks of a layer whose cells change) is
+ * kept.
  *
  * <p>
  * Built over the root of a level document at one revision ({@link EditDocument#getRoot()}), whose model it reads with

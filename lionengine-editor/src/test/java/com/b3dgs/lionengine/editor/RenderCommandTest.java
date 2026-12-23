@@ -45,9 +45,9 @@ import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 
 /**
- * Test of the command {@code render} (editor-agents.md decision 1, ADR-0414): a level of the examples drawn at its
- * whole size with the pixels of the view of the window, an object, a sprite sheet and a particle file after steps,
- * and each exit code with nothing written.
+ * Test of the command {@code render} (editor-agents.md, "The command render", ADR-0414): a level of the examples drawn
+ * at its whole size with the pixels of the view of the window, an object, a sprite sheet and a particle file after
+ * steps, and each exit code with nothing written.
  */
 final class RenderCommandTest
 {

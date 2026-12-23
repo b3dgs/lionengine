@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.pathfinding.CostField;
 import com.b3dgs.lionengine.pathfinding.GridMoves;
 
 /**
- * The checks of a map (ADR-0272, "Map and layers", "Random map"): the two starts reach each other, every mine has a
+ * The checks of a map (real-time-strategy.md, "Maps"): the two starts reach each other, every mine has a
  * free cell beside it reached from both starts, each start has a mine {@value #MINE_NEAR} to {@value #MINE_FAR} cells
  * from its town hall and at least {@value #TREES_MIN} trees within {@value #TREES_REACH} cells, one of them with a free
  * side reached from it, and no free cell is out of reach of both starts.

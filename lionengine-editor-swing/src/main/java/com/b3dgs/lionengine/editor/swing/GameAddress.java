@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.edit.session.SessionWay;
 
 /**
  * Where and how the window attaches to a game: the address and port of its session, the way, the pairing code it shows
- * (editor-attachment.md decision 11, ADR-0404).
+ * (editor-attachment.md, "In the window", ADR-0404).
  *
  * @param host The address of the game, an IP literal (never {@code null}).
  * @param port The port of its session, from 1 to 65535.

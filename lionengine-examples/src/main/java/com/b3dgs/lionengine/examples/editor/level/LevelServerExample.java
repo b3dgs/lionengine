@@ -26,8 +26,8 @@ import com.b3dgs.lionengine.editor.view.ViewPictures;
 
 /**
  * The agent server of the editor: an agent reads and changes the data files of a project through the tools of the
- * Model Context Protocol, with the checks and the undo of a person in the window (editor-agents.md decisions 2 to 5,
- * REQ-EDIT-010, ADR-0415, ADR-0416).
+ * Model Context Protocol, with the checks and the undo of a person in the window (editor-agents.md, "The protocol of
+ * serve", "The tools" and "Reading and changing", REQ-EDIT-010, ADR-0415, ADR-0416).
  *
  * <p>
  * {@code serve <folder>...} reads JSON-RPC 2.0 messages, one per line, on its standard input and writes one answer per

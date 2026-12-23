@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelReader;
 
 /**
- * The values of an object placed in a level (level-format.md decision 8, ADR-0391, ADR-0480), as the rows of an
+ * The values of an object placed in a level (level-format.md, "Objects", ADR-0391, ADR-0480), as the rows of an
  * inspector: those of its {@code values} over those of its definition, merged as the game merges them
  * ({@link JsonObject#merge(JsonObject, JsonObject)}).
  *

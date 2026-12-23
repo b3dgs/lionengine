@@ -207,7 +207,7 @@ final class LevelAssistantTest
 
     /**
      * Test the assistant while the tileset as edited refuses the level: the refusal shown, no tile offered, then the
-     * tiles offered again once the edit is undone (OQ-330, ADR-0491).
+     * tiles offered again once the edit is undone (ADR-0491).
      *
      * @param temp The copy of the project.
      * @throws IOException If a file cannot be copied.

@@ -27,8 +27,7 @@ import com.b3dgs.lionengine.ecs.World;
  * standard systems at their slots, with a spawner keeping the population constant.
  *
  * <p>
- * It replaces the stand-in scene of the {@code ecs} tests (ADR-0079, decision 1; owner answer of 2026-11-28 recorded by
- * ADR-0081): each step runs five systems, as a game using these traits would register them:
+ * Each step runs five systems, as a game using these traits would register them:
  * </p>
  * <ul>
  * <li>{@link TransformCaptureSystem} (slot {@link Integer#MIN_VALUE}) captures the previous positions;</li>

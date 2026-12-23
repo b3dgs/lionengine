@@ -37,8 +37,7 @@ import com.b3dgs.lionengine.graphics.ParticleLoader;
 
 /**
  * Tests of the rows of a page over the schema of the particles ({@link PageBuilder#expand}, {@link FieldPath}): the names and pointers of the members and items below a member, the value read, the
- * operation of a new value written where the document holds it, or at the first level it does not (ADR-0354, nested
- * parameters of 2026-12-11).
+ * operation of a new value written where the document holds it, or at the first level it does not (ADR-0354).
  */
 final class PageRowsTest
 {

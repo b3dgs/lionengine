@@ -311,8 +311,8 @@ final class AwtFrame
      * nodes for it. With a call per blend case here and a call per tint case in {@code drawSource}, a compiled
      * version of this method held the calls of Java2D four times and passed that limit, so that a copy kept its
      * rectangles and its entries allocated at each frame (ADR-0253 decision 12). With one call it holds them twice,
-     * once for each of the two pipes of Java2D. Since ADR-0302 a game draws here only the entries whose scale or
-     * rotation is not finite; the one call is kept for the Java2D drawing of the comparison tests and benchmarks
+     * once for each of the two pipes of Java2D. A game draws here only the entries whose scale or rotation is not
+     * finite (ADR-0302); the one call is kept for the Java2D drawing of the comparison tests and benchmarks
      * ({@link #setEntryLoop(boolean)}).
      * </p>
      *

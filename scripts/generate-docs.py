@@ -14,14 +14,17 @@ A generated region of a document sits between the lines
 and is never edited by hand: edit its sources, then run this script. Every document with regions carries the merge
 driver merge=lionengine-docs in .gitattributes (scripts/merge-docs.py); the check fails otherwise, and on any
 merge=union. Regions and their sources:
-  docs/features/README.md   feature-pages, batch-status, next-batch: the batch-status block at the end of each
-                            feature page of docs/features/;
+  docs/features/README.md   feature-pages, remaining-work: the lines "- State:", "- Modules:" and "- Requirements:" at
+                            the head of each feature page of docs/features/, and the batch-status block at its end,
+                            which gives its order (ADR-0497);
   docs/engine-features.md   area-states, area-summary: the area-state line under each area heading of the same file;
   docs/decisions/README.md  accepted-decisions, proposed-decisions, supersession-map: one file per decision,
                             docs/decisions/index/NNNN.txt (its "index:" and "supersession:" lines), and the Status line
                             of the ADR, which places it in the accepted or the proposed list;
-  docs/open-questions.md    resolution-log: the "resolution:" lines of docs/decisions/index/NNNN.txt; open-now: one
-                            file per open question, docs/open-questions/OQ-NNN.txt (its "open:" line);
+  docs/open-questions.md    open-now: one file per open question, docs/open-questions/OQ-NNN.txt (its "open:" line).
+                            The "resolution:" lines of docs/decisions/index/NNNN.txt are checked and rendered nowhere: a
+                            closed question is found there by its number, and one closed without a record in the last
+                            table of the document;
   docs/api-index.md         index-by-task: one file per module part, docs/api-index/NNN-<part>.txt, holding its rows,
                             concatenated in file name order;
   docs/traceability.md      matrix: one file per requirement area, docs/traceability/NNN-<AREA>.txt, holding the rows of
@@ -94,17 +97,29 @@ def region_markers(name, sources):
             f"<!-- generated:end {name} -->")
 
 
-# --- docs/features/README.md: the batch-status block of each feature page ---------------------------------------
+# --- docs/features/README.md: the head and the batch-status block of each feature page (ADR-0497) ----------------
 
 BLOCK_START = "<!-- batch-status"
-BLOCK_KEYS = ("order", "phase", "modules", "requirements", "batches", "done", "remaining", "next-rank")
-BLOCK_REQUIRED = ("order", "phase", "modules", "requirements", "batches", "done", "remaining")
-FEATURES_SOURCES = "the batch-status blocks at the end of the feature pages"
+BLOCK_KEYS = ("order", "next-rank")
+HEAD_LINE = re.compile(r"^- (State|Modules|Requirements): *(.*)$")
+PAGE_STATE = re.compile(r"Available|Specified|In progress: \S.*")
+FEATURES_SOURCES = "the head and the batch-status block of each feature page"
 
 
-def batch_status_block(path, where):
-    """Return the fields of the batch-status block of a feature page."""
-    lines = read(path).splitlines()
+def feature_page_names(root):
+    """Return the file names of the feature pages, in name order."""
+    return sorted(name for name in os.listdir(os.path.join(root, "docs", "features"))
+                  if name.endswith(".md") and name != "README.md")
+
+
+def check_table_cell(value, where):
+    if "|" in value.replace("\\|", ""):
+        raise SourceError(f"{where} holds a '|', which would split its table cell")
+
+
+def batch_status_block(text, where, keys, optional=("next-rank",)):
+    """Return the fields of the batch-status block of a feature page: every key but the optional ones is required."""
+    lines = text.splitlines()
     starts = [i for i, line in enumerate(lines) if line.startswith(BLOCK_START)]
     if len(starts) != 1:
         raise SourceError(f"{where}: one batch-status block expected, found {len(starts)}")
@@ -113,16 +128,15 @@ def batch_status_block(path, where):
         end = lines.index("-->", start)
     except ValueError:
         raise SourceError(f"{where}: the batch-status block has no closing line '-->'") from None
-    fields = keyed_lines("\n".join(lines[start + 1:end]), BLOCK_KEYS, where)
+    fields = keyed_lines("\n".join(lines[start + 1:end]), keys, f"{where}, batch-status block")
     block = {}
     for key, values in fields.items():
         if len(values) > 1:
             raise SourceError(f"{where}: batch-status key {key} given {len(values)} times")
         if values:
-            if "|" in values[0].replace("\\|", ""):
-                raise SourceError(f"{where}: batch-status {key} holds a '|', which would split its table cell")
+            check_table_cell(values[0], f"{where}: batch-status {key}")
             block[key] = values[0]
-        elif key in BLOCK_REQUIRED:
+        elif key not in optional:
             raise SourceError(f"{where}: batch-status key {key} missing")
     for key in ("order", "next-rank"):
         if key in block and not block[key].isdigit():
@@ -130,32 +144,47 @@ def batch_status_block(path, where):
     return block
 
 
+def feature_page(text, where):
+    """Return the fields of a feature page: state, modules and requirements from its head, order from its block."""
+    fields = {}
+    for line in text.splitlines():
+        if line.startswith("## "):
+            break
+        match = HEAD_LINE.match(line)
+        if match:
+            key = match.group(1).lower()
+            if key in fields:
+                raise SourceError(f"{where}: two lines '- {match.group(1)}:' in the head of the page")
+            check_table_cell(match.group(2), f"{where}: the line '- {match.group(1)}:'")
+            fields[key] = match.group(2).strip()
+    for key in ("State", "Modules", "Requirements"):
+        if not fields.get(key.lower()):
+            raise SourceError(f"{where}: no line '- {key}: ...' in the head of the page")
+    if not PAGE_STATE.fullmatch(fields["state"]):
+        raise SourceError(f"{where}: the state is 'Available', 'Specified' or 'In progress: <what is missing>', got: "
+                          f"{fields['state'][:80]}")
+    fields.update(batch_status_block(text, where, BLOCK_KEYS))
+    if "next-rank" in fields and fields["state"] == "Available":
+        raise SourceError(f"{where}: a next-rank on an Available page, which has nothing left to do")
+    return fields
+
+
 def features_readme(root):
-    folder = os.path.join(root, "docs", "features")
     pages = []
-    for name in sorted(os.listdir(folder)):
-        if name.endswith(".md") and name != "README.md":
-            path = os.path.join(folder, name)
-            pages.append((name, batch_status_block(path, rel(root, path))))
+    for name in feature_page_names(root):
+        text = read(os.path.join(root, "docs", "features", name))
+        fields = feature_page(text, f"docs/features/{name}")
+        pages.append((name, fields))
     pages.sort(key=lambda page: (int(page[1]["order"]), page[0]))
-    link = lambda name: f"[`{name}`]({name})"
-    index = ["| Phase | Page | Modules | Requirements |", "|---|---|---|---|"]
-    status = ["| Phase | Page | Batches | Done | Remaining |", "|---|---|---|---|---|"]
-    for name, block in pages:
-        index.append(f"| {block['phase']} | {link(name)} | {block['modules']} | {block['requirements']} |")
-        status.append(f"| {block['phase']} | {link(name)} | {block['batches']} | {block['done']} "
-                      f"| {block['remaining']} |")
-    ranked = sorted((int(block["next-rank"]), int(block["order"]), name, block)
-                    for name, block in pages if "next-rank" in block)
-    following = ["Next batch, by rank (the pages whose `batch-status` block has a `next-rank`, with their "
-                 "\"Remaining\" cell):"]
-    for _, _, name, block in ranked:
-        following += ["", f"- {link(name)}: {block['remaining']}"]
-    if not ranked:
-        following += ["", "- none: no page has a `next-rank`; the owner chooses the next batch."]
+    index = ["| Page | State | Modules | Requirements |", "|---|---|---|---|"]
+    index += [f"| [`{name}`]({name}) | {fields['state'].split(':')[0]} | {fields['modules']} "
+              f"| {fields['requirements']} |" for name, fields in pages]
+    # The pages with a rank come first, by rank, then the others in the order of the table.
+    unfinished = sorted((page for page in pages if page[1]["state"] != "Available"),
+                        key=lambda page: ("next-rank" not in page[1], int(page[1].get("next-rank", 0))))
+    left = [f"- [`{name}`]({name}): {fields['state']}" for name, fields in unfinished]
     return {"feature-pages": (index, FEATURES_SOURCES),
-            "batch-status": (status, FEATURES_SOURCES),
-            "next-batch": (following, FEATURES_SOURCES)}
+            "remaining-work": (left or ["None: every page is *Available*."], FEATURES_SOURCES)}
 
 
 # --- docs/engine-features.md: the area-state line under each area heading ---------------------------------------
@@ -191,7 +220,7 @@ def engine_features(root):
     return {"area-summary": (summary, AREAS_SOURCES), "area-states": (table, AREAS_SOURCES)}
 
 
-# --- docs/decisions/README.md and the resolution log: one index file per decision --------------------------------
+# --- docs/decisions/README.md: one index file per decision ----------------------------------------------------------
 
 ADR_FILE = re.compile(r"^(\d{4})-.+\.md$")
 ADR_STATUS = re.compile(r"^- Status: ([A-Z]+)", re.M)
@@ -302,15 +331,36 @@ def decisions_readme(root):
             "supersession-map": (supersessions, DECISIONS_SOURCES)}
 
 
-# --- docs/open-questions.md: the resolution log and one file per open question -----------------------------------
+# --- docs/open-questions.md: one file per open question ------------------------------------------------------------
 
 OQ_FILE = re.compile(r"^OQ-(\d{3,})\.txt$")
+OQ_NUMBER = re.compile(r"OQ-(\d{3,})")
+OQ_RANGE = re.compile(r"OQ-(\d{3,}) to OQ-(\d{3,})")
+# A row of the last table of open-questions.md: a number used, and closed by no decision record.
+OQ_CLOSED_ROW = re.compile(r"^\| (OQ-\d{3,}) \|", re.M)
+
+
+def question_identifiers(text):
+    """Return the identifiers a text names, the ranges "OQ-001 to OQ-008" spelled out."""
+    found = {"OQ-" + number for number in OQ_NUMBER.findall(text)}
+    for first, last in OQ_RANGE.findall(text):
+        found.update(f"OQ-{number:03d}" for number in range(int(first), int(last) + 1))
+    return found
+
+
+def question_numbers(root):
+    """Return (open, closed): the identifiers of the open questions, and those the "resolution:" lines of the decisions
+    name or the last table of open-questions.md holds. A number of either set is never given again."""
+    folder = os.path.join(root, "docs", "open-questions")
+    opened = {"OQ-" + match.group(1) for match in map(OQ_FILE.match, os.listdir(folder)) if match}
+    closed = set(OQ_CLOSED_ROW.findall(read(os.path.join(root, "docs", "open-questions.md"))))
+    for _, _, _, fields in decision_entries(root):
+        for line in fields["resolution"]:
+            closed |= question_identifiers(line)
+    return opened, closed - opened
 
 
 def open_questions(root):
-    log = ["| Decision | Resolved | Follow-ups opened | Issue |", "|---|---|---|---|"]
-    for _, _, _, fields in decision_entries(root):
-        log += fields["resolution"]
     folder = os.path.join(root, "docs", "open-questions")
     questions = []
     for name in os.listdir(folder):
@@ -331,8 +381,7 @@ def open_questions(root):
             raise SourceError(f"{where}: the open line starts with '| `OQ-{number}` | ', got: {line[:80]}")
         check_cells(line, 4, where)
         rows.append(line)
-    return {"resolution-log": (log, "the resolution lines of docs/decisions/index/NNNN.txt"),
-            "open-now": (rows, "the files docs/open-questions/OQ-NNN.txt")}
+    return {"open-now": (rows, "the files docs/open-questions/OQ-NNN.txt")}
 
 
 # --- docs/api-index.md: one file per module part ------------------------------------------------------------------

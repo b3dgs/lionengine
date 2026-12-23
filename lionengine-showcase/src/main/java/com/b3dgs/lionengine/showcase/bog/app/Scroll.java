@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.showcase.bog.Level;
 
 /**
- * The scroll of the view (ADR-0272, "Presentation and camera"): the camera moves at {@value #SPEED} m/s by the keys of
+ * The scroll of the view (real-time-strategy.md, "Display"): the camera moves at {@value #SPEED} m/s by the keys of
  * the scroll and while the pointer is inside the frame within {@value #EDGE} pixels of one of its edges, bounded by the
  * map; a point may also center it. The direction of an edge scroll gives the scroll arrow of the cursor. Played by
  * touch, the edges do not scroll and a finger drags the view instead ({@link #drag(double, double)}, ADR-0290).

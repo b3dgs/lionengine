@@ -37,8 +37,8 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.traits.Collidable;
 
 /**
- * The preview of an object definition file in the desktop editor, headless (object-editors.md "The object definition
- * editor", REQ-EDIT-006, REQ-EDIT-012, ADR-0373).
+ * The preview of an object definition file in the desktop editor, headless (object-editors.md, "The object preview",
+ * REQ-EDIT-006, REQ-EDIT-012, ADR-0373).
  *
  * <p>
  * The extension of a game gives the editor the sprite it draws its object files with: here the object file

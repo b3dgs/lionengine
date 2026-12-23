@@ -26,9 +26,10 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.JsonWriter;
 
 /**
- * The agent server of the editor (editor-agents.md decision 2, ADR-0415): the Model Context Protocol over the standard
- * input and output, JSON-RPC 2.0 messages one per line of UTF-8 text (the stdio transport). It reads one line, answers
- * it, then reads the next, until the end of its input; nothing but messages is written on the standard output.
+ * The agent server of the editor (editor-agents.md, "The protocol of serve", ADR-0415): the Model Context Protocol over
+ * the standard input and output, JSON-RPC 2.0 messages one per line of UTF-8 text (the stdio transport). It reads one
+ * line, answers it, then reads the next, until the end of its input; nothing but messages is written on the standard
+ * output.
  *
  * <p>
  * Served: {@code initialize} (protocol version {@value #PROTOCOL_VERSION}, the server {@value #NAME} with the version

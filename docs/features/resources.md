@@ -1,85 +1,98 @@
-# Feature: resources and providers
+# Resources and providers
 
-**Status: VALIDATED**
+Any game data opened by a logical key, whatever its origin: a folder, a ZIP archive, the class path, the memory, the Android assets or a stream of the application. Every module that loads content follows the same rules of key, release and error.
 
-- Owner: project owner
-- Roadmap phase: Phase 1 (`resources` and its providers), then the ZIP archives; `resources-android` in Phase 4
-- Affected modules: `resources`, `resources-android`, `examples` (suites in the `resources` test JAR, ADR-0045)
+- State: Available
+- Modules: `resources`, `resources-android`, `examples`
 - Requirements: `REQ-RES-001` to `REQ-RES-007`, `REQ-RT-003`, `REQ-RT-005`
-- Applicable ADRs: [`ADR-0005`](../decisions/0005-common-convention-for-modules-handling-resources.md), [`ADR-0007`](../decisions/0007-resource-convention-keys-release-and-errors.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0019`](../decisions/0019-loading-resource-policy-and-memory.md), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md)
-- Open questions involved: none
+- Decision records (the reasons, opened by number): ADR-0005, ADR-0007, ADR-0018, ADR-0019, ADR-0032, ADR-0045, ADR-0055, ADR-0116, ADR-0140, ADR-0163, ADR-0212, ADR-0457, ADR-0471
 
-## Objective
+## What it does
 
-Open any game data by a logical key, whatever its origin, with explicit ownership, and give every consuming module the same key, release and error rules.
+- Finds a resource in an ordered list of providers: a mod folder can override the files of a data archive.
+- Reads the files packaged with a game without listing them.
+- Tells a missing resource from one that cannot be read.
+- Gives the modules that decode content (images, sounds) one convention for their caches.
 
-## Out of scope
+Writing the files of a game (settings, saves) is in [`save-data.md`](save-data.md).
 
-Decoding and decoded caches (they belong to `graphics`, audio, `tilemap`); file watching and hot reload (ADR-0019).
+## Rules
 
-## Expected behavior
+### Keys
 
-- **`ResourceKey`:** created from a string and normalized: `/` separator (a `\` is rejected, not converted), case-sensitive, no leading `/`, no empty segment, no `.` or `..` segment, not empty. Invalid input throws `IllegalArgumentException`. Two keys are equal when their normalized strings are equal.
-- **`Resources`:** the application builds it with an ordered list of `ResourceProvider`s. `open(key)` asks each provider in order and returns an `InputStream` from the first that has the key; the caller owns and closes the stream. `exists(key)` never throws for a missing key. `readBytes(key, limit)` reads a whole resource and closes its stream: the resource whole when it has at most `limit` bytes, otherwise its first `limit + 1` bytes, so that the caller refuses it with the error of its format (ADR-0163); every whole-file reader of the engine uses it. `ResourceKey.getExtension()` is the end of the last segment after its last dot, case kept, empty without one (ADR-0163).
-- **Writing:** `openWrite(key)` is allowed only on a provider declared writable (`MemoryProvider`, `FileStorageProvider`, [`save-data.md`](save-data.md)); otherwise it throws `IllegalStateException`. Writing happens on the runtime thread only.
-- **Application streams:** the application can register a stream supplier under a key in `resources` (for example downloaded content); it behaves like a provider placed where the application inserts it.
-- **Errors:** missing everywhere → `ResourceException` with reason `MISSING`; present but unreadable (I/O error, permission) → reason `INACCESSIBLE`; both carry the key and the cause. Decoding errors are the consuming module's exceptions (`ImageDecodingException`, `AudioDecodingException`); invalid definition files, tile maps included, raise the `core` `DefinitionException` (ADR-0088).
-- **Providers:** in `resources` (ADR-0457), `FileProvider` maps keys under a configured root directory and never escapes it, `ArchiveProvider` reads a ZIP archive through `java.util.zip`, `MemoryProvider` stores byte arrays (writable), `FileStorageProvider` holds the files a game writes (writable, [`save-data.md`](save-data.md)), `ClassPathProvider` reads the class path and `StreamProvider` the application streams; in `resources-android`, `AssetProvider` reads Android assets. A read-only provider writes `has` and `open`: every other method refuses by default.
-- **Consuming modules' caches** (the cache convention suite of the `resources` test JAR, ADR-0045): key = (resource key, module discriminator); reference counted; `release` idempotent; no automatic eviction; development reload of a cached key; operations on the runtime thread only, checked: the thread of the first operation owns the cache (ADR-0055); decoded data immutable.
+- A `ResourceKey` is a path with `/` as separator, case-sensitive, not empty, without a leading `/`, a `\`, an empty segment nor a `.` or `..` segment. Anything else is an `IllegalArgumentException`, `Invalid resource key: <path>`; nothing is converted.
+- Two keys are equal when their paths are; they are ordered by path. `getExtension()` is the end of the last segment after its last dot, case kept, empty without one.
+- `ResourceKey.read(configuration, parameter)` reads a key from a definition file: a key refused is a `DefinitionException` at its place in the file, an absent optional member gives `null`.
 
-## Envisaged APIs / contracts
+### Lookup
 
-Canonical names (ADR-0037): `ResourceKey`, `ResourceProvider`, `Resources`, `ResourceException` with `Reason`; signatures written by the batch. `ResourceKey`, `ResourceProvider` and `ResourceException` are declared by the contract skeleton (ADR-0049, [`contract-skeleton.md`](contract-skeleton.md)); the batches below write `Resources`, the providers and the suites.
+- `new Resources(providers...)` keeps the order given. `exists(key)` never throws for a missing key; `open(key)` returns a new stream of the first provider that has the key, which the caller closes.
+- When that provider cannot read the key, `open` fails: it never falls back to the next provider, so a broken override is not hidden.
+- `readBytes(key, limit)` reads a whole resource, or its first `limit + 1` bytes when it is longer, so that the caller refuses it with the error of its format. Every whole-file reader of the engine uses it. `readJson(key, reader)` reads a JSON document within the limit of the reader.
+- `openWrite`, `list` and `delete` go to the first writable provider, else an `IllegalStateException`.
 
-## Batches (order)
+### Errors
 
-1. `ResourceKey`, `ResourceException`, `ResourceProvider`, `Resources` with ordered lookup; `MemoryProvider`; provider contract suite (`REQ-RES-001`, `REQ-RES-003`, `REQ-RES-005`, `REQ-RES-006`).
-2. `FileProvider`; application streams (`REQ-RES-002`).
-3. Cache convention contract suite for consuming modules (`REQ-RES-004`, `REQ-RT-003`, `REQ-RT-005`).
-4. ZIP archives (done, 2026-12-06, [ADR-0212](../decisions/0212-zip-archive-resource-provider.md): `ArchiveProvider`, example `ArchiveExample`); `resources-android` with [`android-frontend.md`](android-frontend.md) batch 2 (done, 2026-12-01, ADR-0116: `AssetProvider`).
-5. `ClassPathProvider` in `resources` ([ADR-0140](../decisions/0140-class-path-resource-provider.md), `REQ-RES-007`), done 2026-12-01; the showcase games and `DesertRunDesktop` read their packaged files through it.
+- A resource no provider has: `ResourceException` with the reason `MISSING`. One that a provider has and cannot read: `INACCESSIBLE`. Both carry the key; the cause is the I/O error, if any.
+- Invalid content is the error of the module that decodes it, for example `ImageDecodingException`, or `DefinitionException` for a definition file.
+- A `null` argument is an `IllegalArgumentException`.
 
-## Lifecycle and concurrency
+### Providers
 
-Providers are thread-safe for reading (loading workers read through them); writing and cache operations run on the runtime thread.
+A folder is never a resource, and a key never leaves the root of its provider.
 
-## Units and Android/DEX compatibility
+| Provider | Reads | Rules of its own |
+|---|---|---|
+| `FileProvider(root)` | the files under a folder | the folder must exist; the case of each segment is exact on every system; a file that resolves outside the root through a link is `INACCESSIBLE` |
+| `ArchiveProvider(archive, root)` | the entries of a ZIP archive under a root folder, `""` for its root | names exact, in UTF-8; open until `close()`, which closes its streams, after which `has` and `open` throw an `IllegalStateException`; an absent archive is an `IllegalArgumentException`, one that cannot be opened an `UncheckedIOException`, a damaged entry fails when it is read |
+| `ClassPathProvider(loader, root)` or `(anchor)` | the class path under a root folder, or under the package of a class | the case is that of the file system when the class path is a folder |
+| `MemoryProvider()` | byte arrays in memory, writable | a stream already open keeps its content when the key is written again |
+| `StreamProvider()` | the streams of `StreamSupplier`s registered by key | an `IOException` or a `null` stream is `INACCESSIBLE`; a new registration replaces the one of its key |
+| `FileStorageProvider(root)` | the files a game writes, writable | [`save-data.md`](save-data.md) |
+| `AssetProvider(assets, root)` of `resources-android` | the assets of an Android application | at the asset root, the assets of the Android framework show too: a game packages its files under a folder of its own |
 
-No units. `java.io` streams and `java.util.zip`; `java.nio.file` in the file storage provider (API 26, the minimum); `FileProvider` is used on desktop, Android reads its assets with `resources-android`.
+A read-only provider implements `has` and `open`; its other calls refuse with an `IllegalStateException` by default.
 
-## Dependencies
+### Caches of the modules that decode
 
-`resources` on `core`; `resources-android` on `resources`.
+A cache keys on the resource key and a discriminator of its module, counts its references, and removes a content at its last release. It evicts nothing by itself. A release is idempotent. A failed load caches nothing and leaves no stream open. A development reload of a cached key gives the new content to every handle; a failed one changes nothing. The thread of the first operation owns the cache: a call from another thread is an `IllegalStateException` (ADR-0055). The decoded content is immutable.
+
+## API
+
+Signatures: [`lionengine-resources.txt`](../agent-pack/api/lionengine-resources.txt).
+
+| Type | Role | Example |
+|---|---|---|
+| `ResourceKey`, `Resources`, `ResourceException` | key, ordered lookup, error | `ResourcesExample` |
+| `ResourceProvider` | an origin; a game may write its own | `ResourcesExample` |
+| `ArchiveProvider` | a ZIP archive | `ArchiveExample` |
+| `ClassPathProvider` | the files packaged with a game | `DesertRunDesktop` |
+| `AssetProvider` (`resources-android`) | the Android assets | `DesertRunAndroid` |
+
+## Lifecycle and threads
+
+- `has` and `open` are thread-safe: the loading workers read through the providers. Writing, deleting and the operations of the caches run on the runtime thread.
+- Only `ArchiveProvider` holds a resource: the application closes it once nothing reads through it.
+
+## Platforms
+
+`resources` is the same on the desktop and on Android; a game reads its assets with `AssetProvider` on Android, and usually with `ClassPathProvider` or `FileProvider` on the desktop.
+
+## Editor impact
+
+None: a provider has no data file and no parameter schema. A key of a definition file is a `resourceKey` parameter of its schema.
 
 ## Tests
 
-- Unit tests: key normalization and every rejection; provider order and override; read-only refusal; error reasons; directory escape refused.
-- Contract suites (`resources` test JAR, ADR-0045): provider suite run by every provider; cache convention suite run by every consuming module.
-- Concurrency test: parallel reads from two threads on each provider.
+- `ResourceProviderContract` and `WritableProviderContract`, in the test JAR, run by every provider; `CacheConventionContract`, in the same JAR, run by the image cache and the short sound cache.
+- `ResourceKeyTest`, `ResourcesTest`, `ResourceProviderTest`, `ResourceExceptionTest` and one test per provider.
+- `FakeResourceProvider`, in the test JAR: writable or not, unreadable keys, the streams opened and not closed.
+- On an Android device or emulator: `ResourcesTest` and `AssetProviderTest` of `android/verification`, commands in [`android-compatibility.md`](../android-compatibility.md), "Android verification job".
 
-## State (2026-12-06)
+## Not done
 
-All batches are implemented. Batch 4 for the ZIP archives (2026-12-06, [ADR-0212](../decisions/0212-zip-archive-resource-provider.md), done by a cloud agent at the owner's request although it was reserved for a local agent): `ArchiveProvider(archive, root)`, read-only and `AutoCloseable`, opens the ZIP file with `java.util.zip.ZipFile` and keeps it open until the application closes it, which also closes the streams still open; the key `k` reads the entry `root/k` (`""` for the archive root, the root validated like a key); entry names exact and UTF-8, directory entries and implied folders not resources (a name that is also a directory entry `name/` is a folder, since `ZipFile.getEntry` of Android 8 gives a directory entry the name without its `/`); a `null` or absent archive `IllegalArgumentException`, an unreadable archive or one `ZipFile` refuses `UncheckedIOException`; after the close `has` and `open` throw `IllegalStateException`; a damaged entry fails at read with an `IOException`. Tests: `ArchiveProviderTest` binds the provider suite under a root with directory entries and entries of the same names outside it; the device test `ResourcesTest.testArchiveProvider` runs it on API 26; example `ArchiveExample`, a mod folder overriding the files of a data archive. Batches 1 to 3 are implemented, with the example `ResourcesExample` (memory provider overriding a file provider) and its API-index row; of batch 4, `resources-android` is done with [`android-frontend.md`](android-frontend.md) batch 2 ([ADR-0116](../decisions/0116-android-asset-provider-and-bitmapfactory-decoder.md): `AssetProvider(assets, root)`, read-only, keys under a root folder of the assets, `has` by opening and closing, the cases of the provider suite replicated in the device test `AssetProviderTest`, example `DesertRunAndroid`), and `resources-archive` by batch 4 above. Batch 3 (2026-11-25, with [`sprite-sheet.md`](sprite-sheet.md) batch 2): the abstract `CacheConventionContract<H>` of the `resources` test JAR, where `H` is the handle type of the cache. A consuming module binds it by creating its cache over the `Resources` the suite gives (a `FakeResourceProvider` inside), naming keys it can decode, giving two valid contents and an invalid one with its decoding exception, and acquiring, releasing and comparing handles. It checks that equal keys share content decoded once, different keys do not, the content stays until its last release and is decoded again after, a second release of a handle has no effect, nothing is evicted (64 keys), missing and unreadable keys raise the `ResourceException` of the key, invalid content raises the decoding exception, and none of these errors leaves anything cached or a stream open. Since ADR-0055 it also checks the development reload (every handle sees the new content; a failed reload and a key not cached change nothing) and the runtime-thread check (an acquisition, a release, a reload or a count on another thread than the first user throws an `IllegalStateException` and changes nothing), through two more hooks: reload a key, and tell whether a handle gives a given content. Keys with a discriminator and the immutability of the decoded content are checked by each module with its own types. First binding: `ImageCacheConventionTest` (`graphics`). Names and details chosen by the batches, within this page, ADR-0007 and ADR-0032:
-- `Resources` takes its providers as constructor arguments, in lookup order (copied). `exists` and `open` look the key up in each provider in turn; when the provider that has the key cannot read it, `open` reports `INACCESSIBLE` and does not fall back to the next provider, so a broken override is never hidden. `openWrite` writes to the first writable provider, `IllegalStateException` when there is none; `isWritable()` tells whether one exists. A `null` key or provider is an `IllegalArgumentException`, as in every provider.
-- `ResourceProvider.openWrite` now states that the written content is readable once the stream is closed.
-- Application streams: `StreamProvider` (read-only, thread-safe) holds `StreamSupplier` callbacks registered by key (`register` replaces a previous one); an `IOException` or a `null` stream from the supplier is `INACCESSIBLE`. The application places the provider in the list where its content must win.
-- `ClassPathProvider` (`resources`, read-only, thread-safe, ADR-0140): built from a `ClassLoader` and a root folder (a key-like path or the empty string; null and malformed roots are `IllegalArgumentException`), it reads the class-path resource `root/key`. A folder is not a resource (`has` is `false`, `open` is `MISSING`): a directory of a folder class path, or a directory entry of a JAR. The case is exact in a JAR and the file system's on a folder class path. `isWritable()` is `false`, `openWrite` throws `IllegalStateException`. Tests: `ClassPathProviderTest` binds the provider suite over a JAR and tests a folder, roots, refusals and read-only. The showcase `PackagedResources` no longer lists any file (one call building the provider rooted at the package of a class, kept because a game class creating the provider itself exceeds the checkstyle coupling limit) and `DesertFiles` of the example `DesertRunDesktop` no longer lists its files.
-- `MemoryProvider` (writable): content stored at the first close of the write stream, never modified afterwards, so a stream already opened keeps its content; bytes written after the close are ignored.
-- `FileProvider` (read-only, desktop): the root must be an existing directory and is kept canonical (`getRoot()`). A key matches a file only when every segment has the exact case of the name listed by its directory, so keys stay case-sensitive on case-insensitive filesystems; directories are not resources. A file that resolves outside the root through a symbolic link is present (`has` is `true`) but `open` refuses it as `INACCESSIBLE`; an unreadable file is `INACCESSIBLE` too. Writable file storage (save games) is not part of these batches.
-- Test fixtures (ADR-0045) in the `resources` test JAR: the abstract `ResourceProviderContract` suite (content, missing keys, directories, case, new stream per open, double close, writing according to `isWritable()`, two threads reading in parallel), bound by `StreamProvider`, `MemoryProvider`, `FileProvider` and the fixture itself; and `FakeResourceProvider` (writable or not, unreadable keys, counts of opened and unclosed streams) for the tests of `Resources` and of the modules that read resources.
+- File watching and hot reload in the background: a cache reloads a key when the game asks (ADR-0019).
 
-2026-12-22, review ([ADR-0457](../decisions/0457-provider-modules-merged-into-resources.md)): the modules `resources-file`, `resources-memory` and `resources-archive` are merged into `resources`, one package; `isWritable()` and `openWrite(key)` refuse by default; `ResourceKey` is ordered by its path; `Resources.readJson(key, reader)`; `ClassPathProvider(Class)`, rooted at the package of a class; `ResourceKey.read(configuration, parameter)`, the key a member of a file gives, its error located ([ADR-0471](../decisions/0471-shared-helpers-adopted-and-the-file-header-declared-once.md)). Tests: `ResourceProviderTest`, `ResourceKeyTest.testOrder` and `testRead`, `ResourcesTest.testReadJson`, `ClassPathProviderTest.testAnchor`.
-
-## Acceptance criteria
-
-- [x] Requirements covered; complete Javadoc; headless example (memory provider overriding a file provider; `ArchiveExample` for the archive); API-index entry.
-
-<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+<!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 60
-phase: 1
-modules: `resources`, `resources-android`
-requirements: REQ-RES-*
-batches: 5
-done: 1 and 2 (2026-11-24), 3 (2026-11-25), 4 (2026-12-01, ADR-0116: `resources-android`; 2026-12-06, ADR-0212: `ArchiveProvider`), 5 (2026-12-01, ADR-0140)
-remaining: none
 -->

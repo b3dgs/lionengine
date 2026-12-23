@@ -24,11 +24,11 @@ import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * A skirmish of the balance test (ADR-0272, "Combat"; ADR-0286): two armies of equal value in gold and wood, placed
- * in two blocks of rows of 4 units in an open field of grass, close combat in front, each block 8 to 11 m from the
- * middle and shifted up to 3 m across, each position shaken up to 0.45 m, all by the seed; each army is sent to the
- * other's front by an attack-move; the army left standing wins. The west block is the goblins' for an even seed and the
- * skeletons' for an odd one, so that no faction keeps a side of the field.
+ * A skirmish of the balance test (real-time-strategy.md, "Sides, units and buildings"; ADR-0286): two armies of equal
+ * value in gold and wood, placed in two blocks of rows of 4 units in an open field of grass, close combat in front,
+ * each block 8 to 11 m from the middle and shifted up to 3 m across, each position shaken up to 0.45 m, all by the
+ * seed; each army is sent to the other's front by an attack-move; the army left standing wins. The west block is the
+ * goblins' for an even seed and the skeletons' for an odd one, so that no faction keeps a side of the field.
  */
 final class Skirmish implements AutoCloseable
 {

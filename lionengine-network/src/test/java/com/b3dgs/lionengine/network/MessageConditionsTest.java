@@ -28,11 +28,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
- * Test the game messages and the chat of a server and three clients under the conditions of the integration test of
- * the feature page (latency 0.1 s, jitter 0.02 s, loss 0.1, duplication 0.05, reordering 0.05), three fixed seeds:
- * every reliable message arrives once and in order both ways (sent to one player, to everyone, relayed to everyone but
- * its sender, fragmented or not), every unreliable message that arrives is newer than the last one of its type, and
- * every peer shows the same chat in the same order (REQ-NET-010, REQ-NET-011, ADR-0039 sections 7 and 8, ADR-0109).
+ * Test the game messages and the chat of a server and three clients under the conditions of the integration tests
+ * (latency 0.1 s, jitter 0.02 s, loss 0.1, duplication 0.05, reordering 0.05), three fixed seeds: every reliable
+ * message arrives once and in order both ways (sent to one player, to everyone, relayed to everyone but its sender,
+ * fragmented or not), every unreliable message that arrives is newer than the last one of its type, and every peer
+ * shows the same chat in the same order (REQ-NET-010, REQ-NET-011, ADR-0039 sections 7 and 8, ADR-0109).
  */
 final class MessageConditionsTest
 {

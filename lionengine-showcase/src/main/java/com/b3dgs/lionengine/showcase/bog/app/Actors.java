@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.showcase.bog.Unit;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Draws what stands on the map (ADR-0272, "Presentation and camera", "Combat"; ADR-0286), only what the player sees
+ * Draws what stands on the map (real-time-strategy.md, "Display" and "Combat"; ADR-0286), only what the player sees
  * ({@link Picking#isSeen(Match, int, long)}): the buildings, the mines, the units and the bodies sorted from the
  * farthest (top) to the nearest by the {@code y} of their base, then the shots.
  *

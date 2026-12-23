@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * The object kinds the level places by registry id, with the schemas of their values (level-format.md decision 27,
+ * The object kinds the level places by registry id, with the schemas of their values (level-format.md, "Objects",
  * ADR-0390): the monsters, {@value #MONSTER}, whose value {@value #KIND} is the name of a {@link Kind}, a choice of
  * {@code hedgehog}, {@code beetle}, {@code bee} and {@code bat}, which a player may change in their meadow. The
  * builder of the objects of the level ({@link com.b3dgs.lionengine.composition.level.LevelObjects}) reads the values of

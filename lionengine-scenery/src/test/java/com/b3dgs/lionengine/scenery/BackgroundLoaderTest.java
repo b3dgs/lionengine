@@ -43,7 +43,7 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Tests of {@link BackgroundLoader}: a file with every member gives every value, a missing member the default of the
- * setter of its layer, the background of Fox Hop of the feature page is read, and each mistake of the format (a
+ * setter of its layer, a background as that of Fox Hop is read, and each mistake of the format (a
  * value out of its range, an unknown member, a name missing or given twice, a {@code follow} with {@code factor.x} or
  * naming no plane, a missing image) is reported with its file, line, JSON path and field (REQ-EDIT-002, REQ-DEF-001,
  * REQ-DEF-002, ADR-0032, ADR-0355).
@@ -369,7 +369,7 @@ final class BackgroundLoaderTest
     }
 
     /**
-     * The background of Fox Hop written in the feature page is read: the far trees follow the far edge of the plain,
+     * A background as that of Fox Hop is read: the far trees follow the far edge of the plain,
      * which moves at {@code 0.8 * 0.5 / 2.0 = 0.2} of the scroll, without a horizontal factor of their own.
      */
     @Test

@@ -26,11 +26,11 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.showcase.bog.Events;
 
 /**
- * The sounds of the world (ADR-0272, "Sounds"; ADR-0213, ADR-0284), batch 2: a stroke on a tree, a tree
- * felled, gold and wood dropped at the hall, a worker into the mine, a hammer stroke, a construction complete, a
- * training complete, a mine caved in, a building placed; batch 4 (ADR-0286): the cleaver and the sword of a blow, the
- * whirl of a sling, the bow of an arrow, hits on flesh, on bone and on a building, a goblin's death, a skeleton falling
- * apart, a building falling.
+ * The sounds of the world (real-time-strategy.md, "Sounds and music"; ADR-0213, ADR-0284): a stroke on a tree,
+ * a tree felled, gold and wood dropped at the hall, a worker into the mine, a hammer stroke, a construction complete, a
+ * training complete, a mine caved in, a building placed; in a fight (ADR-0286), the cleaver and the sword of a blow,
+ * the whirl of a sling, the bow of an arrow, hits on flesh, on bone and on a building, a goblin's death, a skeleton
+ * falling apart, a building falling.
  *
  * <p>
  * Each is positional: an emitter of its own placed where its event happened, the listener at the middle of the view,

@@ -44,9 +44,9 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * Round trip of every data file of the module {@code lionengine-showcase} of a registered format, each game folder with
  * the editor launcher of its game and the other folders with the engine only: opened as an edit document with the edit
- * format of the registry, saved, and checked (REQ-EDIT-003, REQ-EDIT-001, ADR-0330 decision 9, edit-documents.md
- * batch 4). The auto-tiling rules files, which are not named {@code *.json}, are included. The repository files are
- * only read.
+ * format of the registry, saved, and checked (REQ-EDIT-003, REQ-EDIT-001, ADR-0330 decision 9, edit-documents.md,
+ * "Saving and the round trip"). The auto-tiling rules files, which are not named {@code *.json}, are included. The
+ * repository files are only read.
  */
 final class ShowcaseRoundTripTest
 {

@@ -39,10 +39,10 @@ import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.view.ViewPictures;
 
 /**
- * An agent changes the meadow of Fox Hop through the agent server of its editor launcher (editor-agents.md batch 3,
- * REQ-EDIT-010, ADR-0416), over a fake standard input and output, on a copy of the data of the game: the objects of
- * the level listed, a hedgehog moved with the checks of the engine reader, the picture of the edited level drawn, the
- * level saved and read back by the command {@code validate}.
+ * An agent changes the meadow of Fox Hop through the agent server of its editor launcher (editor-agents.md, "Reading
+ * and changing", REQ-EDIT-010, ADR-0416), over a fake standard input and output, on a copy of the data of the game: the
+ * objects of the level listed, a hedgehog moved with the checks of the engine reader, the picture of the edited level
+ * drawn, the level saved and read back by the command {@code validate}.
  */
 final class FoxHopServeTest
 {

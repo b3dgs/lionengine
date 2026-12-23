@@ -30,9 +30,9 @@ import com.b3dgs.lionengine.network.UdpTransport;
 import com.b3dgs.lionengine.showcase.bog.Wire;
 
 /**
- * The search of the games of the local network for the page {@code JOIN} (ADR-0272, "Network play"; ADR-0288): a
- * {@link Discovery} on a transport allowed to broadcast, started again every {@value #PERIOD} s; the games of the last
- * search ended are listed, those of this game, its version and its content, joinable and not full, at most
+ * The search of the games of the local network for the page {@code JOIN} (real-time-strategy.md, "Network play";
+ * ADR-0288): a {@link Discovery} on a transport allowed to broadcast, started again every {@value #PERIOD} s; the games
+ * of the last search ended are listed, those of this game, its version and its content, joinable and not full, at most
  * {@value #SHOWN}.
  */
 final class Search implements AutoCloseable

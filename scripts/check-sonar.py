@@ -10,7 +10,7 @@ does not have (same rule, file and message; the line is ignored, since it moves 
 as "rule file:line message". Exit code 0 when none remains, 1 when some remain or a step fails.
 
 SonarCloud computes "new code only" for real pull requests, so a check before any push is a branch analysis
-compared with the open issues of main. It does not replace the quality gate of the CI "sonar" job, which also
+compared with the open issues of main. It does not replace the quality gate of the CI job "linux", which also
 checks the coverage of the new code.
 
 The analysis branch is short-lived: SonarCloud reports its issues only on the lines its commits changed since their

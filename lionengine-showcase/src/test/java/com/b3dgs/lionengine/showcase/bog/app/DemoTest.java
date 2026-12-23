@@ -43,10 +43,10 @@ import com.b3dgs.lionengine.showcase.bog.Unit;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Tests the demo of the menu (ADR-0272, "Demo", ADR-0287, ADR-0314): a random battle of two computer players with the
- * fog off and the resources of both sides, the same state after two runs of five minutes with one seed (the next
- * battles included), the camera following the battle, any key or click back to the menu, the next battle once one is
- * over, the next match after the end of one.
+ * Tests the demo of the menu (real-time-strategy.md, "The demo", ADR-0287, ADR-0314): a random battle of two computer
+ * players with the fog off and the resources of both sides, the same state after two runs of five minutes with one seed
+ * (the next battles included), the camera following the battle, any key or click back to the menu, the next battle once
+ * one is over, the next match after the end of one.
  */
 final class DemoTest
 {

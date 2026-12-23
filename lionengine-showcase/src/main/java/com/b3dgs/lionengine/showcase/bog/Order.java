@@ -19,9 +19,9 @@ package com.b3dgs.lionengine.showcase.bog;
 import java.util.Arrays;
 
 /**
- * An order of a side, the one path of every change to the world (ADR-0272, "Rules of the game batches"): the player,
- * the computer and a distant player give the same orders, applied at a step and checked there. One small object per
- * order given, the only allocation of the rules at a step.
+ * An order of a side, the one path of every change to the world (real-time-strategy.md, "World, steps and orders"): the
+ * player, the computer and a distant player give the same orders, applied at a step and checked there. One small object
+ * per order given, the only allocation of the rules at a step.
  *
  * <p>
  * An order names its units (none for the orders of a building), a point or a cell, and what it acts on: a mine or a

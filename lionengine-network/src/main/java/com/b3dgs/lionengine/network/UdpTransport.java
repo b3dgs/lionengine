@@ -65,10 +65,10 @@ import com.b3dgs.lionengine.Checks;
  * <p>
  * Allocation: sending and polling allocate nothing on the engine side; the sender of a received datagram is looked up
  * in a cache of the last {@value #SENDER_CACHE} senders, cleared when full, so that a known sender gives the same
- * {@link NetAddress} instance. What the JDK allocates for a received sender address is measured in the batch that
- * introduced this class (ADR-0101): nothing for a sender that is the same as the previous one on the desktop JDK,
- * whose channel keeps its last sender address. Runtime thread; not thread-safe. Network calls must not run on the
- * Android main thread, and the game declares {@code android.permission.INTERNET}.
+ * {@link NetAddress} instance. The address of a received sender is allocated by the JDK (ADR-0101), but on the desktop
+ * JDK for a sender that is the same as the previous one, whose address its channel keeps. Runtime thread; not
+ * thread-safe. Network calls must not run on the Android main thread, and the game declares
+ * {@code android.permission.INTERNET}.
  * </p>
  *
  * @since 11.0.0

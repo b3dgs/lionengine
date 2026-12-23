@@ -46,9 +46,9 @@ import com.b3dgs.lionengine.input.Action;
 /**
  * Runs the command {@code validate} over every data file of the module {@code lionengine-showcase}, each game folder
  * with the editor launcher of its game and the other folders with the engine only, as the CI will (REQ-EDIT-001,
- * REQ-EDIT-010, REQ-EDIT-012, ADR-0342, editor-command-line.md batch 3): no file has an error. The auto-tiling rules
- * files, which are not named {@code *.json}, are named on the command line, and a bindings file of the actions of each
- * game is written, the games keeping their bindings in code.
+ * REQ-EDIT-010, REQ-EDIT-012, ADR-0342, editor-command-line.md, "validate"): no file has an error. The auto-tiling
+ * rules files, which are not named {@code *.json}, are named on the command line, and a bindings file of the actions of
+ * each game is written, the games keeping their bindings in code.
  *
  * <p>
  * The test runs in the folder of this module, beside the one of the showcase in the repository.
@@ -209,9 +209,9 @@ final class ShowcaseDataTest
     }
 
     /**
-     * Test the level of Fox Hop with its launcher (level-format.md decision 27, ADR-0390): the level file validated
-     * alone with its tileset file and the object files of its bodies, and a copy whose first monster has a kind the
-     * game does not have refused at that value, with the object kinds the launcher gives.
+     * Test the level of Fox Hop with its launcher (level-format.md, "Reading and writing", ADR-0390): the level file
+     * validated alone with its tileset file and the object files of its bodies, and a copy whose first monster has a
+     * kind the game does not have refused at that value, with the object kinds the launcher gives.
      *
      * @param temp The folder of the copy of the files of the game.
      * @throws IOException If a file cannot be copied.

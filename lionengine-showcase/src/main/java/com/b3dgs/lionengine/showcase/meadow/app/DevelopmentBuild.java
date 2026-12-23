@@ -24,9 +24,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * Fox Hop as a development build on Android (REQ-EDIT-004, REQ-EDIT-005, in-game-editor.md, batch 7): the decision of
- * the application, the creation of the game with its in-game editor with the touch front-end, and what the device
- * tests of the editor read in the game.
+ * Fox Hop as a development build on Android (REQ-EDIT-004, REQ-EDIT-005, in-game-editor.md, "Development and release
+ * builds"): the decision of the application, the creation of the game with its in-game editor with the touch front-end,
+ * and what the device tests of the editor read in the game.
  *
  * <p>
  * An application is a development build when it was built with the Gradle property {@code showcase.develop=true},
@@ -78,7 +78,7 @@ public final class DevelopmentBuild
      * @param context What the launcher gives the game, its wiring not started.
      * @param resources The resources serving the game files under their keys.
      * @param attach The session of the desktop editor, started with the in-game editor, {@code null} for none
-     *            (editor-attachment.md batch 7, ADR-0407).
+     *            (editor-attachment.md, "In the game", ADR-0407).
      * @return The game.
      */
     public static Game createEditing(GameContext context, Resources resources, EditorAttach attach)

@@ -24,8 +24,8 @@ import java.util.Map;
 
 /**
  * The arguments of a command of the command line: its paths in order and its options, each a name starting with
- * {@code --} followed by its value, given once, before, between or after the paths (editor-command-line.md,
- * "Syntax").
+ * {@code --} followed by its value, given once, before, between or after the paths (editor-command-line.md, "Commands
+ * and exit codes").
  */
 final class CommandArguments
 {

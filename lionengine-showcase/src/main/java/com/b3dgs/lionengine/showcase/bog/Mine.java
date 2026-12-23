@@ -21,10 +21,10 @@ import com.b3dgs.lionengine.pathfinding.GoalArea;
 import com.b3dgs.lionengine.pathfinding.GoalReach;
 
 /**
- * The trait of a gold mine, neutral (ADR-0272, "Units and buildings"): the gold left in it and the bottom-left cell
- * of its footprint of {@value #SIZE} by {@value #SIZE} cells, which blocks the paths, and the workers inside
- * (ADR-0272, "Economy"): a mine with workers inside is drawn lit; a mine with no gold left has caved in, drawn caved,
- * and keeps its footprint.
+ * The trait of a gold mine, neutral (real-time-strategy.md, "Sides, units and buildings"): the gold left in it and the
+ * bottom-left cell of its footprint of {@value #SIZE} by {@value #SIZE} cells, which blocks the paths, and the workers
+ * inside (real-time-strategy.md, "Economy"): a mine with workers inside is drawn lit; a mine with no gold left has
+ * caved in, drawn caved, and keeps its footprint.
  *
  * @since 11.0.0
  */

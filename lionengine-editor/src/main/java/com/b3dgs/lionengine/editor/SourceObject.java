@@ -22,7 +22,7 @@ import java.util.Set;
 
 /**
  * An object of a Tiled map or an entity of an LDtk level, as the loader of the engine gives it, for an importer
- * (level-format.md decision 14): a {@link com.b3dgs.lionengine.tilemap.TiledObject} or a
+ * (level-format.md, "Import of Tiled and LDtk"): a {@link com.b3dgs.lionengine.tilemap.TiledObject} or a
  * {@link com.b3dgs.lionengine.tilemap.LdtkEntity}.
  *
  * <p>

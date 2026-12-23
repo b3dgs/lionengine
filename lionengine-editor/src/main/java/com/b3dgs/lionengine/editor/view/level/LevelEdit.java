@@ -34,8 +34,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * One gesture of the level tab (level-format.md decision 22, ADR-0389): the group it makes from the groups of the level
- * document at its current revision ({@link LevelEdits}), applied through the workspace by the tab, one undo step.
+ * One gesture of the level tab (level-format.md, "Level tab", ADR-0389): the group it makes from the groups of the
+ * level document at its current revision ({@link LevelEdits}), applied through the workspace by the tab, one undo step.
  *
  * @since 11.0.0
  */

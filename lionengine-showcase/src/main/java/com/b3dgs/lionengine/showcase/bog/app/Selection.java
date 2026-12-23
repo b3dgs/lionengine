@@ -24,8 +24,8 @@ import com.b3dgs.lionengine.showcase.bog.Match;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The selection of the player (ADR-0272, "Selection"): the view's, it changes nothing in the world and gives no order
- * by itself.
+ * The selection of the player (real-time-strategy.md, "Selection and orders"): the view's, it changes nothing in the
+ * world and gives no order by itself.
  *
  * <p>
  * A left click selects the unit under the pointer (within {@value Picking#PICK_RADIUS} m of the middle of its body),

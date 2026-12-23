@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.pathfinding.SearchResult;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The moves of the units (ADR-0272, "Movement and group moves"): the destination of each unit of a move order, its
+ * The moves of the units (real-time-strategy.md, "Moves"): the destination of each unit of a move order, its
  * path request ({@link Paths}) and the steering that follows the paths ({@link Steer}).
  *
  * <p>

@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.editor.view.SheetPreview;
 import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
- * The tab of a sprite sheet file (object-editors.md "The sprite sheet editor", decisions 7, 11 and 14, ADR-0374): its
+ * The tab of a sprite sheet file (object-editors.md, "The sheet tab" and "The tabs", ADR-0374): its
  * inspector, and beside it the list of the animations of the sheet ({@link AnimationList}) and a view of the engine
  * running the {@link SheetPreview} of the document, with the {@link SheetOverlay} of its cells over it, under the bar
  * of its {@link SheetControls}, above the refusal of the last reload or click.

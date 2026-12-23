@@ -20,15 +20,15 @@ import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.pathfinding.CostField;
 
 /**
- * Where a computer player places its buildings (ADR-0272, "Computer player", ADR-0287 decision 9): the first
- * footprint met on squares of cells around a middle cell, from {@value #NEAREST} to {@value #FARTHEST} cells away, each
- * square walked from its bottom-left cell counter-clockwise, the cell met being the bottom-left cell of the footprint.
- * A footprint is taken when the side may build there ({@link Sites#canBuild(Kind, int, int, int)}: free ground, no
- * other building, away from the mines, explored) and the ring of cells around it is inside the map, free ground and
- * outside the footprint of a building planned, so that its workers are never walled in, and reached from its town halls
- * along its field home when it has one (a footprint across the water of a random map is never chosen), and outside the
- * lane of its gold, the box spanned by its first town hall and its mine, which its workers walk all the time (a
- * footprint there waits for them to leave it until its order is cancelled). Reusable: no allocation.
+ * Where a computer player places its buildings (real-time-strategy.md, "The computer player", ADR-0287 decision 9): the
+ * first footprint met on squares of cells around a middle cell, from {@value #NEAREST} to {@value #FARTHEST} cells
+ * away, each square walked from its bottom-left cell counter-clockwise, the cell met being the bottom-left cell of the
+ * footprint. A footprint is taken when the side may build there ({@link Sites#canBuild(Kind, int, int, int)}: free
+ * ground, no other building, away from the mines, explored) and the ring of cells around it is inside the map, free
+ * ground and outside the footprint of a building planned, so that its workers are never walled in, and reached from its
+ * town halls along its field home when it has one (a footprint across the water of a random map is never chosen), and
+ * outside the lane of its gold, the box spanned by its first town hall and its mine, which its workers walk all the
+ * time (a footprint there waits for them to leave it until its order is cancelled). Reusable: no allocation.
  */
 final class Placer
 {

@@ -36,7 +36,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Test the {@link EditorMenus} without a display (desktop-editor.md batch 4, decision 16, ADR-0363): the keys, the
+ * Test the {@link EditorMenus} without a display (desktop-editor.md, "The window" and "Tests", ADR-0363): the keys, the
  * items enabled from the shell, the items run, the recent projects, the theme and the panels.
  */
 final class EditorMenusTest

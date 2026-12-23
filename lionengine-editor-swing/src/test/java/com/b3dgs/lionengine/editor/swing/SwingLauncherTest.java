@@ -41,7 +41,7 @@ import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorLauncher;
 
 /**
- * Test the {@link SwingLauncher} (desktop-editor.md decision 12, ADR-0363): the arguments that open the window, and a
+ * Test the {@link SwingLauncher} (desktop-editor.md, "Launcher", ADR-0363): the arguments that open the window, and a
  * command run as the command line runs it, with its exit code, in a process of its own.
  */
 final class SwingLauncherTest

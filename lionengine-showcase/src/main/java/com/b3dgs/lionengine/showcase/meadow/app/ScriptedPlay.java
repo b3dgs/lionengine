@@ -34,10 +34,10 @@ import com.b3dgs.lionengine.showcase.meadow.Stage;
 import com.b3dgs.lionengine.showcase.meadow.StageState;
 
 /**
- * The play of the meadow stepped by a script instead of a player (playtest-bots.md batch 3, ADR-0422): the play scene
- * as the game starts it after its menu, with the lives and health of the default settings, updated one fixed step of
- * {@code 1/60} s at a time with the actions of a recorded frame, read through its values, drawn on demand. The editor
- * of Fox Hop gives it to the command {@code playtest} as its playtest hook.
+ * The play of the meadow stepped by a script instead of a player (playtest-bots.md, "Fox Hop's meadow", ADR-0422): the
+ * play scene as the game starts it after its menu, with the lives and health of the default settings, updated one fixed
+ * step of {@code 1/60} s at a time with the actions of a recorded frame, read through its values, drawn on demand. The
+ * editor of Fox Hop gives it to the command {@code playtest} as its playtest hook.
  *
  * <p>
  * The rules of the meadow draw no random number: the same frames give the same values. Its particles have their own

@@ -34,8 +34,8 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Test the play of the meadow stepped by a script (playtest-bots.md batch 3, ADR-0422): its level only, its values
- * after the steps of a frame, its events, its picture.
+ * Test the play of the meadow stepped by a script (playtest-bots.md, "Fox Hop's meadow", ADR-0422): its level only, its
+ * values after the steps of a frame, its events, its picture.
  */
 final class ScriptedPlayTest
 {

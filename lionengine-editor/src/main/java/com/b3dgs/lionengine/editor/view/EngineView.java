@@ -27,10 +27,10 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.runtime.LoopState;
 
 /**
- * The loop of a view of the engine in the desktop editor, headless (desktop-editor.md "Views of the engine", decisions
- * 2 and 14, ADR-0334 decision 2, ADR-0364): a {@link GameLoop} at the default update rate whose update steps the
- * {@link ViewScene} of the view and whose render writes its frame into a {@link CommandBuffer} of the logical frame,
- * presents it with the render backend of the view and tells the {@link FrameListener}.
+ * The loop of a view of the engine in the desktop editor, headless (desktop-editor.md, "Views of the engine" and
+ * "Lifecycle and threads", ADR-0334 decision 2, ADR-0364): a {@link GameLoop} at the default update rate whose update
+ * steps the {@link ViewScene} of the view and whose render writes its frame into a {@link CommandBuffer} of the logical
+ * frame, presents it with the render backend of the view and tells the {@link FrameListener}.
  *
  * <p>
  * The platform of the view runs the loop: it is started with {@code platform.start(view.getLoop(),

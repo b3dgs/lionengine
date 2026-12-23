@@ -29,11 +29,11 @@ import com.b3dgs.lionengine.editor.view.EngineView;
 import com.b3dgs.lionengine.editor.view.ObjectPreview;
 
 /**
- * The controls of the preview of an object file (object-editors.md decisions 8 and 14, ADR-0375): those of every view
- * ({@link ViewControls}: play and pause, one step, the time scale, the zoom, the background color), with the toggles
- * of the shapes and of the sprite between the time scale and the zoom; and, below the list of the traits, the sprite
- * drawn and the button choosing it, disabled when the launcher gives it. The toggles are the editor's own state for the
- * life of the tab, never written in the object file. Thread: the Swing event thread.
+ * The controls of the preview of an object file (object-editors.md, "The object tab" and "The tabs", ADR-0375): those
+ * of every view ({@link ViewControls}: play and pause, one step, the time scale, the zoom, the background color), with
+ * the toggles of the shapes and of the sprite between the time scale and the zoom; and, below the list of the traits,
+ * the sprite drawn and the button choosing it, disabled when the launcher gives it. The toggles are the editor's own
+ * state for the life of the tab, never written in the object file. Thread: the Swing event thread.
  */
 final class ObjectControls
 {

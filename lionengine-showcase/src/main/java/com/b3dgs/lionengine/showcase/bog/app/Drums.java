@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.showcase.bog.app;
 
 /**
- * When the battle layer of the music sounds (ADR-0272, "Music"; ADR-0286): it starts with the march at gain
- * {@code 0}; while a fight is seen (a blow or a shot whose place is in the view) it fades to {@code 1} in
+ * When the battle layer of the music sounds (real-time-strategy.md, "Sounds and music"; ADR-0286): it starts with the
+ * march at gain {@code 0}; while a fight is seen (a blow or a shot whose place is in the view) it fades to {@code 1} in
  * {@value #FADE_IN} s; {@value #CALM} s after the last one it fades to {@code 0} in {@value #FADE_OUT} s. The view
  * tells it at each step whether it saw a fight; it tells the sound board which fade to start.
  */

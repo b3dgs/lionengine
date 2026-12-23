@@ -25,10 +25,11 @@ import javax.swing.JButton;
 import javax.swing.JSpinner;
 
 /**
- * The gesture of a spinner arrow held (decision 7): a press on an arrow of the spinner holds the gesture of the
- * inspector, so that the values of its repeats are merged into one undo step, and the release ends it. Installed on
- * the arrows of the look and feel, and again when the look and feel changes them (a theme changed). The release ends
- * the gesture after the events of the release, so that the value an arrow posts on its release joins it.
+ * The gesture of a spinner arrow held (desktop-editor.md, "Widgets by kind"): a press on an arrow of the spinner holds
+ * the gesture of the inspector, so that the values of its repeats are merged into one undo step, and the release ends
+ * it. Installed on the arrows of the look and feel, and again when the look and feel changes them (a theme changed).
+ * The release ends the gesture after the events of the release, so that the value an arrow posts on its release joins
+ * it.
  */
 final class SpinnerGesture extends MouseAdapter
 {

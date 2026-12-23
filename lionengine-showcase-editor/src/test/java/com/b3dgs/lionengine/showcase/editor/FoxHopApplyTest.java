@@ -48,7 +48,7 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * The journal of the in-game editor of Fox Hop applied to the files of the game by the command {@code apply} of its
- * editor launcher, on a copy of its resources (REQ-EDIT-004, REQ-EDIT-007, in-game-editor.md, batch 6): the files the
+ * editor launcher, on a copy of its resources (REQ-EDIT-004, REQ-EDIT-007, in-game-editor.md, "Fox Hop"): the files the
  * journal changed are the documents of the editor, byte for byte, and the others stay as they were.
  *
  * <p>

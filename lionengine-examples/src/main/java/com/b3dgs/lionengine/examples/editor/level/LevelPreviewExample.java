@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * The view of a level file in the desktop editor, headless (level-format.md "The level view", decisions 19 to 21,
+ * The view of a level file in the desktop editor, headless (level-format.md, "Level view",
  * REQ-EDIT-006, REQ-EDIT-012, ADR-0387).
  *
  * <p>

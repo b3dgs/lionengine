@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * Tests the check of {@link LevelObjects}: the values of the objects of a level checked by the reader over the
  * registries of the game, each refused value located in the level file, creating nothing (REQ-EDIT-008, ADR-0383,
- * decision 9 of the level format).
+ * level-format.md, "Objects").
  */
 final class LevelObjectsCheckTest
 {

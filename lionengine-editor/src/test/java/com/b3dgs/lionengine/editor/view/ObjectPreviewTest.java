@@ -61,11 +61,10 @@ import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Test of the {@link ObjectPreview} (object-editors.md "The object definition editor", decisions 2 to 6, 8 to 10,
- * ADR-0373): the object files of the examples, each in a world of its own; the sprite of the hero at its position with
- * the outline of its box; an object without position at the origin, its file unchanged; a rigid body outlined; the
- * object rebuilt after each change of its document, a removed trait gone; two previews apart; the sprite chosen; the
- * controls.
+ * Test of the {@link ObjectPreview} (object-editors.md, "The object preview", ADR-0373): the object files of the
+ * examples, each in a world of its own; the sprite of the hero at its position with the outline of its box; an object
+ * without position at the origin, its file unchanged; a rigid body outlined; the object rebuilt after each change of
+ * its document, a removed trait gone; two previews apart; the sprite chosen; the controls.
  */
 final class ObjectPreviewTest
 {

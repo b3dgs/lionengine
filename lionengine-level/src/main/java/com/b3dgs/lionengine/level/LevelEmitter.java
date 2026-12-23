@@ -20,8 +20,9 @@ import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * A particle emitter of a level (ADR-0380, decision 10 of the level format): the key of a particle file
- * ({@code lionengine.particles}) and the position of the emitter; the game loads the file with the loader it uses.
+ * A particle emitter of a level (ADR-0380, level-format.md, "Shapes, places, properties and references"): the key of a
+ * particle file ({@code lionengine.particles}) and the position of the emitter; the game loads the file with the loader
+ * it uses.
  *
  * <p>
  * Units: meters from the origin of the level, the bottom-left corner of its cell {@code (0, 0)}, Y up. Immutable: any

@@ -62,7 +62,7 @@ import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Test of the {@link LevelPreview} (level-format.md "The level view", decisions 19 to 21, ADR-0387) on the meadow level
+ * Test of the {@link LevelPreview} (level-format.md, "Level view", ADR-0387) on the meadow level
  * of the examples: its maps, its objects of files built in a world of the view, its markers, its frame; a painted cell
  * seen at the next frame in the same map, an object of a removed record gone at the next frame, two views apart; the
  * maps created again for another size; the refusals that leave the view as it was; the steps; the zoom and the

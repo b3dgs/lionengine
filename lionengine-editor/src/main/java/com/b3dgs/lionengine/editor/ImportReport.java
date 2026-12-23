@@ -22,8 +22,8 @@ import java.util.List;
 import com.b3dgs.lionengine.Checks;
 
 /**
- * What an import of a level did (level-format.md decision 18, {@link LevelImporter}): the level file, the files it
- * wrote and the lines left to review.
+ * What an import of a level did (level-format.md, "Import of Tiled and LDtk", {@link LevelImporter}): the level file,
+ * the files it wrote and the lines left to review.
  *
  * @param level The level file in the folder: written, or already there with the same bytes.
  * @param written The files written, the tileset files first in the order of the tile layers, then the level; a file

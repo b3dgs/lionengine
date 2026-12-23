@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.ui.UiScreen;
 import com.b3dgs.lionengine.ui.Widget;
 
 /**
- * Builds the pages of a file of the inspector from the schemas (ADR-0354, nested parameters and pages of 2026-12-11).
+ * Builds the pages of a file of the inspector from the schemas (ADR-0354).
  *
  * <p>
  * The page of a file holds its header label (the key), then for an object definition one button per trait opening

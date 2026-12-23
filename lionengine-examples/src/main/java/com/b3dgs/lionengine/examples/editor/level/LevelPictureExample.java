@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.editor.view.ViewPictures;
 
 /**
  * The picture of a level drawn by the command {@code render} of the editor, without a window and without a display
- * (editor-agents.md decision 1, REQ-EDIT-010, REQ-EDIT-006, ADR-0414).
+ * (editor-agents.md, "The command render", REQ-EDIT-010, REQ-EDIT-006, ADR-0414).
  *
  * <p>
  * A launcher gives the registry the pictures of the views of the engine ({@link ViewPictures}, which the launcher of

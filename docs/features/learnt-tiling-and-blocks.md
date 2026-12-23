@@ -1,102 +1,93 @@
-# Feature: tiling learnt from maps, and blocks of tiles
+# Tiling learnt from maps, and blocks of tiles
 
-**Status: VALIDATED** (written on 2026-12-17 from the needs of a game whose levels are drawn from a large tileset without rules: learn from the existing maps which tiles go side by side, fill a drawn shape with them so that every pair of neighbours was seen somewhere, the same result for the same seed, and say where nothing fits; and keep groups of tiles cut from the maps as blocks with named sides). The auto-tiling of today shapes a terrain from rules written by hand ([ADR-0089](../decisions/0089-tile-map-auto-tiling-destroy-and-tile-changed-listener.md), [ADR-0275](../decisions/0275-tile-map-extensions-batch-8-auto-tiling-of-an-area-and-placement.md), [ADR-0318](../decisions/0318-terrain-transitions-in-the-auto-tiling-rules-and-the-bog-and-bone-ground.md)); this page learns the pairs instead. The choices are decided in "Decisions of the owner" (validated by the owner on 2026-12-17, answer "Accept all A": option A of every decision).
+The engine learns from finished maps which tiles stand side by side, fills a drawn shape with tiles whose every pair of neighbours was seen, and keeps groups of tiles cut from the maps as blocks with named sides. It needs no rule written by hand, which the auto-tiling of [`tile-map.md`](tile-map.md) does.
 
-- Owner: project owner
-- Roadmap phase: 6 (the first games; [`../roadmap.md`](../roadmap.md))
-- Affected modules: `tilemap`, `level` (the blocks file, since [ADR-0462](../decisions/0462-map-loaders-hardened-level-lookups-and-loader.md)), `examples`
-- Requirements: `REQ-MAP-024` (the tiling learnt), `REQ-MAP-025` (blocks); kept: `REQ-MAP-002`, `REQ-MAP-007`, `REQ-MAP-012`, `REQ-MAP-021` to `REQ-MAP-023`, `REQ-DET-001`
-- Applicable ADRs: [ADR-0089](../decisions/0089-tile-map-auto-tiling-destroy-and-tile-changed-listener.md) and [ADR-0275](../decisions/0275-tile-map-extensions-batch-8-auto-tiling-of-an-area-and-placement.md) (the change path of a cell, the listener, the order of the visits), [ADR-0229](../decisions/0229-tile-map-orientations-animated-tiles-slopes-and-ldtk.md) (orientations), [ADR-0078](../decisions/0078-ecs-world-random-source-seed-and-reseeding.md) (a seeded random source), [ADR-0380](../decisions/0380-level-module-and-the-level-file.md) (the encoding of rows of cells), [ADR-0024](../decisions/0024-determinism-performance-budgets-and-desktop-support.md) (determinism)
-- Open questions involved: none
-- Editor impact: a new engine format `lionengine.blocks` with its schema (exported by `schema`, checked by `validate`, round tripped); the brush and the blocks palette of the level tab use this page in [`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md)
+- State: Available
+- Modules: `tilemap`, `level` (the blocks file)
+- Requirements: `REQ-MAP-024`, `REQ-MAP-025`
+- Decision records (the reasons, opened by number): ADR-0078, ADR-0089, ADR-0229, ADR-0275, ADR-0380, ADR-0424, ADR-0434, ADR-0462
 
-## Objective
+## What it does
 
-A level designer draws a shape, the ground, a slope, a hole, a ceiling, and the tiles are found: from the maps already drawn with the tileset, the engine knows which tile may stand right of and above which other, and fills the shape with tiles whose collision is the one drawn and whose every pair of neighbours, inside the shape and on its border, was seen in those maps. The same shape, maps and seed always give the same tiles; the cells where nothing fits are named. And groups of tiles cut from the maps (a tree, a bridge, the corner of a castle) are kept as blocks, put with one click, whose sides carry names that tell which blocks meet.
+- A level designer draws the ground, a slope, a hole or a ceiling as a collision; the engine finds the tiles, the same for the same map, shape and seed, and names the cells where nothing fits.
+- A tree, a bridge or the corner of a castle is put with one call, and its named sides tell which blocks meet.
+- The editor uses both: the brush and the blocks palette of [`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md).
 
-## Out of scope
+## Rules
 
-Pairs seen along a diagonal, or patterns larger than two cells (a pattern of 3 by 3, the "overlapping" form of wave function collapse); learning from pictures rather than maps; a tile chosen for its look beyond the pairs seen; the random levels made of blocks and checked by jumps (a later page); turned or mirrored blocks; the editor's brush and palette ([`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md)).
+### Values and classes
 
-## Expected behavior
+- A value is a tile with its orientation, `tile * 8 + orientation`, or empty, `-1` (`TileClasses.EMPTY_VALUE`).
+- The class of a value is its collision with the orientation applied: the `TileCollision`, the two heights of a slope, the solid sides, and the marks of its tile. A horizontal flip swaps the heights and the sides; the other flips change nothing.
+- The class `0` (`TileClasses.EMPTY`) is the empty value and every tile of collision `EMPTY` without sides nor marks. The other classes are numbered in the order of their first value.
+- `TileClasses` is a snapshot of the tileset: a collision changed later needs a new one.
 
-### Values, classes and pairs
+### Learning
 
-- **A value** is what a cell holds: a tile with its orientation, or empty. Two cells with the same tile and another orientation hold two values.
-- **The class of a value** is its collision as the collision sees it, its orientation applied: empty; full; one-way; sided with its solid sides; slope with its two heights (each, a sided slope with its sides); the marks of its tile ([`tile-sides-and-steep-slopes.md`](tile-sides-and-steep-slopes.md)). Two values of one class are interchangeable for the collision. The classes of a tileset are numbered by the engine in a fixed order (empty first, then in the order of the first value of each class by tile then orientation).
-- **Learning** (a starting point: `TileAdjacency`): from one or more maps of one tileset (another tileset refused), every pair of neighbours of a row (the left value, the right value) and of a column (the lower value, the upper value) is counted; a neighbour outside a map counts nothing. Learning is additive (a second map adds its counts); the pairs and their counts are read back, for the assistant of an editor.
+- `TileAdjacency.learn(map)` counts the pairs of neighbours of a map: `HORIZONTAL` (left, right) and `VERTICAL` (lower, upper), empty values included. A neighbour outside the map counts nothing. The counts of several maps add up and stop at the largest `int`.
+- A map of another tileset, by its id and its tile count, is refused.
+- The pairs are read back in the order first seen, with their counts; `getSeen(value)` is the number of cells of the learnt maps with this value.
 
-### Filling a shape (`REQ-MAP-024`)
+### Filling a shape
 
-- **Inputs.** A map of the tileset learnt; the cells to fill (a rectangle of the map and a mask of its cells, or every cell of the rectangle); for each cell to fill, the class it must have or any class; the adjacency; a seed. Cells outside the cells to fill are never changed; they constrain their neighbours inside.
-- **The fill.** Each cell to fill takes a value of its class such that every pair with its four neighbours, inside or outside, was seen. The batch implements a constraint propagation: the candidates of each cell are the values of its class seen at least once; a candidate without a seen partner among the candidates of a neighbour (or with the fixed neighbour outside) is removed; the cell with the fewest candidates is decided next (ties: the lowest row, then the lowest column, from the bottom-left), its value drawn among its candidates with a weight of its count, by the seeded random source of `core` ([ADR-0078](../decisions/0078-ecs-world-random-source-seed-and-reseeding.md)); a contradiction (a cell left with no candidate) undoes the last choices, up to a bound the batch sets and records (a starting point: ten times the cells to fill).
-- **Where nothing fits.** A cell left without a seen value, once the bound is reached, takes the value of its class with the fewest unseen pairs with its decided neighbours (ties: the larger count, then the seeded order), and is reported with its unseen pairs (decision 1). A class no value has (a class drawn that the tileset lacks) leaves its cells unchanged and reports them.
-- **The result** (a starting point: `TileFillResult`): the cells changed, the cells reported, for each its unseen pairs. The same map, cells, classes, adjacency and seed give the same values and the same report on every platform.
-- **Effects.** Every change goes through the path of `set`: the collision at once, the chunks baked again, the tile-changed listener told of each real change in the order of the visit (rows from the bottom, each from the left), as `autoTile` does ([ADR-0275](../decisions/0275-tile-map-extensions-batch-8-auto-tiling-of-an-area-and-placement.md)); a change from the listener refused.
-- **Refusals.** A rectangle outside the map, a mask of another size, a class out of range, a map of another tileset, a closed map: `IllegalArgumentException`, `IndexOutOfBoundsException` or `IllegalStateException` as `autoTile`, nothing changed.
-- **Cost.** An editor operation, not a per-frame one: it may allocate its working arrays per call. The time of a fill of 32 by 32 cells is measured and recorded in the ADR (no budget).
-- **Measured on the showcase** (the acceptance of the page): the batch learns each tile layer of the levels of the showcase that have one tileset per layer (Fox Hop's meadow, Grim Hollow's hollow, Bog and Bone's crossing and barrows), erases ten rectangles of 8 by 8 cells at fixed places, fills them with the classes of the erased cells and the seed `1`, and records in its ADR the share of cells reported and the share of cells equal to the original (a probe of the batch, not a kept test: `tilemap` does not read the showcase).
+- `TileFill.fill(map, tx, ty, width, height, cellClasses, seed)`: one entry per cell of the rectangle, rows from the bottom: a class, `TileFill.ANY` (`-1`, any class) or `TileFill.KEEP` (`-2`, the cell stays and constrains its neighbours). The cells outside are never changed and constrain the fill.
+- The candidates of a cell are the values of its class seen at least once. One without a seen pair among the candidates of a neighbour, or with a fixed neighbour, is removed. The cell with the fewest candidates, from two on, is decided next, on a tie the lowest row then the lowest column. Its value is drawn with the weight of its seen count by the `RandomSource` of `core`.
+- A contradiction undoes the last choices, at most `10` times the cells to fill (`TileFill.BOUND`; `getUndone()`).
+- Where nothing fits within the bound, the fill starts again in a relaxed pass that undoes nothing (`isRelaxed()`): it decides the cells that have candidates in the same way, then gives the first cell without a candidate the value of its class with the fewest unseen pairs; on a tie the value seen most, then a draw of the same source. A shape is always filled.
+- The result names the cells changed, and the cells reported with the sides (`TileSides`) where the pair was never seen. A cell whose class has no seen value is left as it is and reported as unfilled.
+- The same map, cells, classes, adjacency and seed give the same tiles and the same report on every platform.
+- The cells are written through `TileMap.set`, rows from the bottom, each from the left: the collision, the chunks and the tile-changed listener follow as for any change, one call per real change. A fill asked by the listener is refused with an `IllegalStateException`.
+- Refusals, with nothing changed: a rectangle outside the map, `IndexOutOfBoundsException`; a size not positive, classes missing, of another length or out of range, a map of another tileset, `IllegalArgumentException`; a closed map, `IllegalStateException`.
 
-### Blocks (`REQ-MAP-025`)
+### Blocks
 
-- **A block** (a starting point: `TileBlock`) is a rectangle of values cut from a map (a name, its width and height, its values row by row from the bottom, empty values included) with its own marks per cell when cut with marks, and a name per side (`left`, `right`, `top`, `bottom`, each optional): two blocks meet on two sides of the same name.
-- **Cut and put.** A block is cut from a map (and its marks) at a rectangle, and put into a map at a cell: every cell of the rectangle takes the value of the block, empty included, and the own marks of the block when the map has marks; through the path of `set` (one notification per real change, in the order of the visit); a rectangle outside the map refused.
-- **A blocks file** `"format": "lionengine.blocks"`, version `1`, read and written by `level` (by `tilemap` until [ADR-0462](../decisions/0462-map-loaders-hardened-level-lookups-and-loader.md)) with the errors of `REQ-DEF-002`: the key of its tileset file (`tileset`), and `blocks`, a list of blocks, each `name` (unique, `1` to `64` characters), `rows` in the encoding of the level file (`.` empty, the tile then the letters `d`, `h`, `v` of its orientation, [ADR-0380](../decisions/0380-level-module-and-the-level-file.md)), `marks` rows (optional, as the marks of a tile layer) and `sides` (optional, a member per named side). A tile outside the tileset, rows of unequal lengths, a duplicate name: refused at their place. The encoding of a row is the one of the level file, by the one encoder of `level` (`TileRows`).
+- A `TileBlock` is immutable: a name of 1 to 64 characters, a size, its values rows from the bottom, its own marks when one is set, and an optional name per side.
+- `TileBlock.cut` reads a rectangle of a map, with the marks of a `TileMarks` when one is given. `withSide(side, name)` gives a copy with a side named, or cleared by `null`.
+- `meets(side, other)` is true when the side and the facing one of the other block have the same name: right meets left, top meets bottom.
+- `put(map, marks, tx, ty)` checks every tile and orientation first, then writes every cell of the rectangle, the empty ones included, through `TileMap.set`. With a `TileMarks` it writes the own marks too, none for a block without marks.
+- A cut and a put refuse a rectangle that is not inside the map (`IndexOutOfBoundsException`), marks of another map (`IllegalArgumentException`) and a closed map (`IllegalStateException`), with nothing changed.
+- `TileBlocks` holds the blocks of one tileset in order; a name given twice is refused, `find` gives `null` for an unknown name.
 
-## Envisaged APIs / contracts
+## API
 
-Starting points, in `tilemap`: `TileAdjacency` (`learn(map)`, `getCount(...)`), `TileClasses` (the classes of a tileset), `TileFill` (`fill(map, area, mask, classes, adjacency, seed, result)`), `TileFillResult`, `TileBlock`; in `level` (ADR-0462), `TileBlocks` with `TileBlocksLoader` and `TileBlocksWriter` (`FORMAT`, `VERSION`, `getSchema()`). `TileMap` gains no method (the work in helpers, as `TileAutoTiling`).
+Signatures: [`lionengine-tilemap.txt`](../agent-pack/api/lionengine-tilemap.txt), [`lionengine-level.txt`](../agent-pack/api/lionengine-level.txt). Example: `LearntTilingExample`, a map learnt, a hole filled, a block put.
 
-## Batches (order)
+| Type | Module | Role |
+|---|---|---|
+| `TileClasses`, `TileAdjacency` | `tilemap` | the classes of a tileset, the pairs seen |
+| `TileFill`, `TileFillResult` | `tilemap` | the fill and its report |
+| `TileBlock` | `tilemap` | a block, cut and put |
+| `TileBlocks`, `TileBlocksLoader`, `TileBlocksWriter` | `level` | the blocks of a tileset and their file |
 
-1. **Tiling learnt and blocks** (`REQ-MAP-024`, `REQ-MAP-025`). Depends on [`tile-sides-and-steep-slopes.md`](tile-sides-and-steep-slopes.md) batch 1 (sides and marks in the classes) and, in the order of the dispatch, on [`projectiles-checkpoints-and-exits.md`](projectiles-checkpoints-and-exits.md). Files to read: this page; `tilemap` `TileAutoTiling`, `TileMap` (`set`, `autoTile`, the listener), `TileOrientation`, `TilesetLoader` and `TilesetWriter` (the shape of a format of `tilemap`), `TileMarks`; `core` `RandomSource`; `level` `TileRows` (the encoding of rows); the example `AutoTileAreaExample`. Acceptance: the tests below; the measure of the showcase recorded; the example `LearntTilingExample` (a map learnt, a hole filled, a block put). Model: Opus, effort high.
+## Files and formats
 
-## Lifecycle and concurrency
+`lionengine.blocks`, version 1:
 
-Runtime thread for the map operations (they change the map); learning reads maps on the same thread. An adjacency and a block own nothing to close.
+- `tileset`, the resource key of the tileset file, required; `blocks`, a list, empty by default.
+- A block has `name`, `rows` from the bottom, and optionally `marks`, as many rows as `rows`, and `sides` (`left`, `right`, `top`, `bottom`, each optional).
+- A row is written as in a level file ([`level-format.md`](level-format.md)): cells separated by one space, `.` for an empty one, else the tile followed by the letters `d`, `h`, `v` of its flips. A row of marks has `.` or the mask in lower-case hexadecimal.
+- `TileBlocksLoader` reads the tileset file to check the tiles, without loading its image. A tile outside the tileset, rows of unequal lengths, a diagonal flip on tiles that are not square and a name given twice are a `DefinitionException` at their place, as is an unknown member.
 
-## Units and Android/DEX compatibility
+## Lifecycle and threads
 
-Cells. No new Java API or dependency; `tilemap` is built and tested by the Android verification job.
+- Runtime thread for what changes a map. An adjacency, a fill and a block own nothing to close.
+- The fill is an operation of an editor or of a load, not of a frame: it allocates its working arrays at each call. A fill of 32 by 32 cells takes 0.2 to 10 ms on the maps of the showcase (ADR-0434).
 
-## Dependencies
+## Editor impact
 
-`tilemap` on `core` (the random source); `level` on `tilemap`, and on `physics` for the names of the sides of a blocks file (ADR-0462); no new module.
+`lionengine.blocks` is registered by `EngineExtension` with its schema: exported by `schema`, checked by `validate`, round tripped. The level tab has a brush and a palette of blocks.
 
 ## Tests
 
-- Unit tests: the classes of a tileset (orientation applied to slopes and sides); learning (counts, additivity, another tileset refused); each refusal of a fill and of a blocks file; a block cut, put and read back; the blocks file written then read again.
-- Integration tests: a map learnt, a part erased then filled: every pair of neighbours of the filled cells, inside and on the border, was seen in the source; the same seed twice gives the same map and report, another seed may differ; a class the tileset lacks reported; a shape where nothing fits reported with its unseen pairs; the cells outside never changed; the listener told of each change in order.
+- `TileClassesTest`, `TileAdjacencyTest`, `TileFillTest`, `TileFillSearchTest`, `TileBlockTest`: every pair of a filled shape was seen, the same seed gives the same map, what does not fit is reported, the refusals.
+- `TileBlocksTest`, `TileBlocksLoaderTest`, `TileBlocksSchemaContractTest`: the file, its refusals and its round trip.
+- `TileMapTest` of the Android verification job: the classes, the learning, the fill and the blocks on a device.
 
-## Decisions of the owner
+## Not done
 
-Asked in one round on 2026-12-17 and answered the same day by the owner, "Accept all A": option A of each decision below is decided.
+- Only pairs of neighbours are learnt: no diagonal, no pattern larger than two cells, nothing from a picture.
+- A block is neither turned nor mirrored. No random level made of blocks.
 
-1. **Where nothing fits (decision 1).** A: the cell takes the value of its class with the fewest unseen pairs and is reported, so the shape is always filled and the editor marks it in red. B: the cell is left empty and reported. **Recommended: A** (the designer sees the nearest tile and fixes one cell).
-2. **Blocks (decision 2).** A: a format of their own, `lionengine.blocks`, a list of named blocks over one tileset, their sides named. B: one level file per block. **Recommended: A** (a palette of a hundred blocks is one file, and a block is no level: no objects, no properties).
-
-## State (2026-12-17)
-
-Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 is done ([ADR-0434](../decisions/0434-tiling-learnt-from-maps-and-blocks-of-tiles.md), which records the final names, the details the batch fixed and the measure on the showcase): `TileClasses`, `TileAdjacency`, `TileFill` and `TileFillResult`, `TileBlock`, `TileBlocks`, `TileBlocksLoader` and `TileBlocksWriter` in `tilemap`, the format `lionengine.blocks` registered by `EngineExtension`, and the example `LearntTilingExample`. The fill takes one array of classes per cell of a rectangle, `TileFill.ANY` and `TileFill.KEEP` standing for the mask of the "Envisaged APIs" (ADR-0434 decision 3). Not verified by this batch: the Android device run (no new Java API; `tilemap` is built by the Android verification job).
-
-2026-12-22, review ([ADR-0462](../decisions/0462-map-loaders-hardened-level-lookups-and-loader.md)): `TileBlocks`, `TileBlocksLoader` and `TileBlocksWriter` are in the module `level`, beside the one row encoding they share with the level file; `TileBlock` stays in `tilemap`; `TileBlocks.find(name)` gives `null` for an unknown name. The file format is unchanged; a refused cell has the message of the level file.
-
-## Acceptance criteria
-
-- [x] Requirements covered (`REQ-MAP-024`, `REQ-MAP-025`).
-- [ ] API reviewed in the pull request.
-- [x] Automated tests added and passing.
-- [x] Complete Javadoc.
-- [x] Headless example `LearntTilingExample`, its rows in the sources of the API index and of the traceability matrix, the `batch-status` block of this page and the "Tile maps" area of `docs/engine-features.md` updated, then `python3 -I scripts/generate-docs.py` run (ADR-0218).
-- [x] No forbidden coupling.
-- [x] Android/DEX compatibility verified (the device tests `TileMapTest.testLearntClasses`, `testLearntAdjacency`, `testLearntFill` and `testBlocks` on the API 26 emulator, 2026-12-18).
-
-<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+<!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 525
-phase: 6
-modules: `tilemap`, `level`, `examples`
-requirements: REQ-MAP-024, REQ-MAP-025
-batches: 1
-done: 1 (2026-12-17, ADR-0434)
-remaining: none
 -->

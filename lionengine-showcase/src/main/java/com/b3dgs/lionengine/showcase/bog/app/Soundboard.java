@@ -31,15 +31,15 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.bog.Faction;
 
 /**
- * The sounds of the game (ADR-0272, "Sounds", "Music"): the effects of the interface (a move and a choice in the menu,
- * back, an order refused, the alarm of an attack and the stingers of a victory and a defeat), the voices of each
- * faction when its units are selected and when they take an order, two variants each, the sounds of the world and the
- * {@link Music}.
+ * The sounds of the game (real-time-strategy.md, "Sounds and music"): the effects of the interface (a move and a choice
+ * in the menu, back, an order refused, the alarm of an attack and the stingers of a victory and a defeat), the voices
+ * of each faction when its units are selected and when they take an order, two variants each, the sounds of the world
+ * and the {@link Music}.
  *
  * <p>
  * The shared {@code GameSounds} plays one effect a step and one music: the game has its own board. An effect is not
- * started again within {@value Noises#REPEAT} s, so it plays at most once a step. The sounds of the world (batch 2,
- * {@link Noises}) are positional, the listener at the middle of the view. The voices draw their variant from a random
+ * started again within {@value Noises#REPEAT} s, so it plays at most once a step. The sounds of the world
+ * ({@link Noises}) are positional, the listener at the middle of the view. The voices draw their variant from a random
  * source of the view, never from the rules. The board is on a {@link SilentAudioBackend} until the audio backend is
  * attached, which is a silent one too without sound device (ADR-0464).
  * </p>

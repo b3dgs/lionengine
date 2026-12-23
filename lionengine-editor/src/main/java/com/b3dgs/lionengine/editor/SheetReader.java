@@ -81,7 +81,7 @@ final class SheetReader implements FormatReader
 
     /**
      * Creates a sheet group whose images are never drawn ({@link EditorImages#createCache(Resources)}): the group of a
-     * check, or of an import (level-format.md decision 14).
+     * check, or of an import (level-format.md, "Import of Tiled and LDtk").
      *
      * @param resources The resources the images are read from.
      * @return The group, owned by the caller, who releases it ({@link SheetGroup#release()}).

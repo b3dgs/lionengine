@@ -32,13 +32,13 @@ import com.b3dgs.lionengine.tilemap.LdtkMapLoader;
 
 /**
  * Reads a level of an LDtk project for an import with the loader of the engine,
- * {@link LdtkMapLoader#load(SheetGroup, ResourceKey, String)} (level-format.md decision 14): what it refuses stays
- * refused, with its message (decision 17).
+ * {@link LdtkMapLoader#load(SheetGroup, ResourceKey, String)} (level-format.md, "Import of Tiled and LDtk"): what it
+ * refuses stays refused, with its message.
  *
  * <p>
  * The loader gives the fields of an entity as texts, an {@code EntityRef} as the instance identifier of the entity it
  * names: a field whose text, or one of whose elements, is the identifier of an entity of the level is a reference to
- * another entity, which the level format cannot hold (decision 16).
+ * another entity, which the level format cannot hold.
  * </p>
  */
 final class LdtkImport

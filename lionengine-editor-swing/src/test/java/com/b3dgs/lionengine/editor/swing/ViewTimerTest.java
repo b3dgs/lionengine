@@ -28,8 +28,8 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 
 /**
- * Test of the {@link ViewTimer} without display (desktop-editor.md decision 2, ADR-0364): its views, its ticks, and a
- * hidden view never iterated.
+ * Test of the {@link ViewTimer} without display (desktop-editor.md, "Lifecycle and threads", ADR-0364): its views, its
+ * ticks, and a hidden view never iterated.
  */
 final class ViewTimerTest
 {

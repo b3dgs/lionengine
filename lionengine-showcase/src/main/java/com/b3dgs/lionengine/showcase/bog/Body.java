@@ -19,8 +19,8 @@ package com.b3dgs.lionengine.showcase.bog;
 import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
- * The trait of a body (ADR-0272, "Combat"; ADR-0286): a unit that died leaves the world at once, so that nothing of
- * the rules reads it any more, and a body of its own takes its place, its kind, side and facing, for
+ * The trait of a body (real-time-strategy.md, "Combat"; ADR-0286): a unit that died leaves the world at once, so that
+ * nothing of the rules reads it any more, and a body of its own takes its place, its kind, side and facing, for
  * {@value #DURATION} s: its death drawn first, then the body. Its position is its
  * {@link com.b3dgs.lionengine.traits.Transformable}.
  *

@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.tilemap.TileBlock;
 
 /**
  * The blocks of a blocks file: a list of named blocks over one tileset, the palette of the blocks of a level designer
- * (REQ-MAP-025, owner decision 2 A, ADR-0434, ADR-0462).
+ * (REQ-MAP-025, ADR-0434, ADR-0462).
  *
  * <p>
  * The names of the blocks are unique; the blocks keep the order they were added in, the order of the file

@@ -82,7 +82,7 @@ final class DataFiles
 
     /**
      * Adds the files of a folder of a project, in name order: its data files, and its auto-tiling rules files named
-     * {@code *.autotile} (desktop-editor.md, "File tree").
+     * {@code *.autotile} (desktop-editor.md, "The project and its files").
      *
      * @param folder An existing folder.
      * @param files The list receiving the files.

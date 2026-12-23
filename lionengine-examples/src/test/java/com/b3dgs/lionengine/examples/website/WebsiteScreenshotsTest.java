@@ -77,7 +77,7 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
  * Opt-in: the tag {@value #TAG} is left out of every build but the profile {@code website-screenshots}, which sets the
  * folder to {@code website/src/public/shots} ({@code xvfb-run -a mvn -B -pl lionengine-examples -am verify
  * -Pwebsite-screenshots}, {@code website/AGENTS.md}). Each example runs on its own simulated clock, a fixed number of
- * frames, so a screenshot is the same at each run. A later batch adds a line to {@link #SHOTS}. The test fails when
+ * frames, so a screenshot is the same at each run. A new screenshot is a line of {@link #SHOTS}. The test fails when
  * the folder is missing or an image cannot be written.
  * </p>
  */

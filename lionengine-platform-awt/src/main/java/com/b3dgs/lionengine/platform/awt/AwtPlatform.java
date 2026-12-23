@@ -118,7 +118,7 @@ public final class AwtPlatform extends AbstractPlatform
 
     /*
      * ADR-0165: on Windows, Java2D presents with its GDI pipeline. With the Direct3D pipeline the window stays black
-     * after leaving exclusive full screen (OQ-182). Set before AWT starts, unless the application chose a value.
+     * after leaving exclusive full screen. Set before AWT starts, unless the application chose a value.
      */
     static
     {

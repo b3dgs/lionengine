@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
- * The queries of the agent server (editor-agents.md decisions 3 and 5, ADR-0415): the files of the project, the text
+ * The queries of the agent server (editor-agents.md, "The tools", ADR-0415): the files of the project, the text
  * of a document, the JSON Schema of a format or a trait, the problems of the files, the objects of a level. A query
  * reads the documents as they are edited: a file named by a query is opened as a document at its first use and kept
  * until the end of the input, as the window keeps the documents of its tabs.

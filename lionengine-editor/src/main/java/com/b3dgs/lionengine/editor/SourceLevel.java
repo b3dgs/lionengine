@@ -21,9 +21,9 @@ import java.util.List;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * A Tiled map or a level of an LDtk project as the loader of the engine gives it, for an importer (level-format.md
- * decision 14): the tile map of each tile layer from the bottom one, with its name, and the objects of every object
- * layer in one list.
+ * A Tiled map or a level of an LDtk project as the loader of the engine gives it, for an importer (level-format.md,
+ * "Import of Tiled and LDtk"): the tile map of each tile layer from the bottom one, with its name, and the objects of
+ * every object layer in one list.
  *
  * @param names The name of each tile map, in the order of the maps.
  * @param maps The tile maps, from the bottom one; owned by the importer, closed by {@link #close()}.

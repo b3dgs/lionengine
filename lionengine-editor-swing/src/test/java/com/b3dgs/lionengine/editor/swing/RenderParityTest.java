@@ -37,10 +37,10 @@ import com.b3dgs.lionengine.editor.view.ViewPictures;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 
 /**
- * Test of the render parity of the command {@code render} (editor-agents.md decision 1, ADR-0414, REQ-EDIT-006): the
- * picture of the meadow of the examples drawn by {@link ViewPictures} at the logical frame of the window has the
- * pixels of the level tab of the window, its {@link ViewPanel}; the launcher gives the pictures to the registry of a
- * command.
+ * Test of the render parity of the command {@code render} (editor-agents.md, "The command render", ADR-0414,
+ * REQ-EDIT-006): the picture of the meadow of the examples drawn by {@link ViewPictures} at the logical frame of the
+ * window has the pixels of the level tab of the window, its {@link ViewPanel}; the launcher gives the pictures to the
+ * registry of a command.
  */
 final class RenderParityTest
 {

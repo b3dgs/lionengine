@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.testsupport.RecordedStage;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Characterization of the water of Fox Hop (REQ-RASTER-001 to REQ-RASTER-004, ADR-0301, background-file.md, batch 6):
+ * Characterization of the water of Fox Hop (REQ-RASTER-001 to REQ-RASTER-004, ADR-0301, background-file.md, "Fox Hop"):
  * for cameras and times, the row of every line of the tiles, the colors of the line palettes of the tiles, the fox and
  * the monsters, the surface line, the shift of every line, and every field of every command and stage of the water,
  * folded into a checksum. The checksums were taken on the water built from constants, then kept when it was built from

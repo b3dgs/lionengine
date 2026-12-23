@@ -22,7 +22,7 @@ import javax.swing.JComponent;
 import javax.swing.KeyStroke;
 
 /**
- * The keys of the view of the level tab (level-format.md "The level tab", decision 22, ADR-0391): {@code Delete}
+ * The keys of the view of the level tab (level-format.md, "Level tab", ADR-0391): {@code Delete}
  * removes the selected object or shape, {@code Escape} drops the gesture and the shape in progress, while the view has
  * the focus.
  */

@@ -21,10 +21,10 @@
 # the JARs use; jpackage links a runtime of those modules only (jlink) and writes an application image with two
 # launchers: the game on the AWT platform, and "<Name>-OpenGL" on the LWJGL platform (argument --lwjgl, ADR-0138);
 # the second one only where LWJGL has natives (it has none for Linux x86, ADR-0393).
-# A packaged game links no class of the session of the desktop editor (editor-attachment.md decision 13, ADR-0408):
-# the JAR of lionengine-edit-session is left out of the JARs, and the script fails when a JAR of the image holds an
-# entry under com/b3dgs/lionengine/edit/session/. The games create that session in a development build only, which a
-# packaged game never is.
+# A packaged game links no class of the session of the desktop editor (editor-attachment.md, "Release builds",
+# ADR-0408): the JAR of lionengine-edit-session is left out of the JARs, and the script fails when a JAR of the image
+# holds an entry under com/b3dgs/lionengine/edit/session/. The games create that session in a development build only,
+# which a packaged game never is.
 # The runtime notice (ADR-0336 decision 3, ADR-0419): RUNTIME.txt, next to the application at the root of the image,
 # states the OpenJDK build the package carries (the JDK that made it), its license and where its source is; the legal
 # folder of the runtime is kept as jlink makes it. The check of the image fails without both.

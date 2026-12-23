@@ -34,12 +34,12 @@ import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.ecs.Query;
 
 /**
- * Measures the time of a step of the rules over a hard demo of ten minutes (ADR-0272, "Performance", ADR-0287
- * decision 13): a random map and the factions drawn from the seed as the demo of the game draws them, two hard computer players, the fog
- * off; each step timed, the median, the 99th percentile and the largest written to
- * {@value #REPORT} and logged, with the units and buildings of each side at the end. Recorded, not a gate (the page
- * names 2 ms as the median of a match of 80 units and 20 buildings a side): tagged {@value #TAG}, outside the default
- * build (ADR-0079).
+ * Measures the time of a step of the rules over a hard demo of ten minutes (real-time-strategy.md, "Lifecycle and
+ * threads", ADR-0287 decision 13): a random map and the factions drawn from the seed as the demo of the game draws
+ * them, two hard computer players, the fog off; each step timed, the median, the 99th percentile and the largest
+ * written to {@value #REPORT} and logged, with the units and buildings of each side at the end. Recorded, not a gate
+ * (the aim is a median of 2 ms for a match of 80 units and 20 buildings a side): tagged {@value #TAG}, outside the
+ * default build (ADR-0079).
  */
 @Tag(StepBenchmarkTest.TAG)
 final class StepBenchmarkTest

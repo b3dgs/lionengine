@@ -23,9 +23,9 @@ import java.util.Map;
 import com.b3dgs.lionengine.JsonWriter;
 
 /**
- * The report of a playtest run (playtest-bots.md, "The report", ADR-0420): a JSON object of format
- * {@value #FORMAT}, version {@value #VERSION}, written by the {@link JsonWriter} of {@code core} in a fixed order, so
- * that the same run gives the same bytes.
+ * The report of a playtest run (playtest-bots.md, "lionengine.playtest-report, version 1", ADR-0420): a JSON object of
+ * format {@value #FORMAT}, version {@value #VERSION}, written by the {@link JsonWriter} of {@code core} in a fixed
+ * order, so that the same run gives the same bytes.
  */
 final class PlaytestReport
 {

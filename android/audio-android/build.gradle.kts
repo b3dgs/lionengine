@@ -50,7 +50,7 @@ android {
 dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
     api("com.b3dgs.lionengine:lionengine-audio-api:$engineVersion")
-    // ADR-0126: the software mixer shared with audio-javasound. Part of the API of this module since ADR-0464:
+    // ADR-0126: the software mixer shared with audio-javasound. Part of the API of this module (ADR-0464):
     // AndroidAudioBackend extends its MixedBackend, which an application compiles against.
     api("com.b3dgs.lionengine:lionengine-audio-mixer:$engineVersion")
     // The JVM tests of the plain-Java parts, on the contract suite of the audio-api test JAR and the manual output of

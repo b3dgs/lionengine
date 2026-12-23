@@ -31,9 +31,9 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * The sprites of the objects of a {@link LevelPreview} (level-format.md decision 19, ADR-0387): for each object of the
- * level, the sprite the launcher pairs with its object file ({@link EditorRegistry#getObjectSprite}) or with its object
- * kind ({@link LevelData#getSprite(String)}), if any. Each sprite is one {@link SheetContent}: its sheet read
+ * The sprites of the objects of a {@link LevelPreview} (level-format.md, "Level view", ADR-0387): for each object of
+ * the level, the sprite the launcher pairs with its object file ({@link EditorRegistry#getObjectSprite}) or with its
+ * object kind ({@link LevelData#getSprite(String)}), if any. Each sprite is one {@link SheetContent}: its sheet read
  * from the resources of the level file as the object preview reads it, its animation played from its first frame, and
  * drawn at the position of each object it is paired with.
  *

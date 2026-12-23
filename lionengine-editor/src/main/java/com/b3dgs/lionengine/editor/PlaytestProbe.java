@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.editor;
 import com.b3dgs.lionengine.Checks;
 
 /**
- * A value of a game a playtest script reads (playtest-bots.md decision 3, ADR-0420): declared by the
+ * A value of a game a playtest script reads (playtest-bots.md, "Probes", ADR-0420): declared by the
  * {@link PlaytestGame}, read after each step, compared by the expectations of a script and listed in its report.
  *
  * <p>

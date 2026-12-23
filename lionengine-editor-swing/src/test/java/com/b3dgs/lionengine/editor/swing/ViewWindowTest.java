@@ -41,9 +41,9 @@ import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 
 /**
- * Test of views of the engine shown in a window (tag {@code platform}, desktop-editor.md batch 5, ADR-0364): two views
- * in the tabs of a window, iterated by the timer on the Swing event thread; the view shown runs and shows the frame of
- * its scene, the view of the hidden tab is not iterated.
+ * Test of views of the engine shown in a window (tag {@code platform}, desktop-editor.md, "Views of the engine",
+ * ADR-0364): two views in the tabs of a window, iterated by the timer on the Swing event thread; the view shown runs
+ * and shows the frame of its scene, the view of the hidden tab is not iterated.
  */
 @Tag("platform")
 final class ViewWindowTest

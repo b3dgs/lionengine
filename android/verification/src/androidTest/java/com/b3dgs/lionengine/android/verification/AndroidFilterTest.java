@@ -59,13 +59,13 @@ import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
- * Shader filters of {@code render-opengl} on the OpenGL ES 2.0 context of a device (output-filtering batches 5 and 6,
- * REQ-FILTER-005 to REQ-FILTER-008, ADR-0131, ADR-0135): a custom post filter with its own vertex shader, compiled as
- * {@code #version 100} with the fragment precision in both stages, reading the frame count in the vertex stage and a
- * parameter the game changes while it runs; the standard CRT tuned by its parameters, its aperture grille read back
- * column by column; and a libretro preset of two passes loaded by {@code render-libretro}. The pixels are read from the
- * surface on the GL thread right after each present. The same shaders and checks ran on desktop OpenGL 2.1 (Mesa
- * llvmpipe) when each batch was written.
+ * Shader filters of {@code render-opengl} on the OpenGL ES 2.0 context of a device (output-filtering.md, REQ-FILTER-005
+ * to REQ-FILTER-008, ADR-0131, ADR-0135): a custom post filter with its own vertex shader, compiled as {@code #version
+ * 100} with the fragment precision in both stages, reading the frame count in the vertex stage and a parameter the game
+ * changes while it runs; the standard CRT tuned by its parameters, its aperture grille read back column by column; and
+ * a libretro preset of two passes loaded by {@code render-libretro}. The pixels are read from the surface on the GL
+ * thread right after each present. The checks do not depend on the version of the shading language: they hold on
+ * desktop OpenGL 2.1 too.
  */
 @RunWith(AndroidJUnit4.class)
 public final class AndroidFilterTest

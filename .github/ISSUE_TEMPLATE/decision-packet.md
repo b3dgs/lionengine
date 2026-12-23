@@ -26,7 +26,7 @@ Fill "Taken" here, or give the decisions in a comment on the issue before adding
 - modify / retire: existing ID, text
 
 ## Open questions
-- Resolved: `OQ-...`
+- Resolved: `OQ-...` (removed from the open questions once the ADR and the rules are written)
 - Created: `OQ-NEW-n`: question [phase needing it]
 
 ## ADR
@@ -41,7 +41,7 @@ Title `ADR-NNNN — ...` or "not needed: reason".
 - Example + api-index entry:
 
 ## Files likely to change
-Claude Code confirms in plan mode. Typical: requirements, traceability, open-questions, modules, contracts, ADR + index, glossary, roadmap, testing, api-index, engine-features, feature file(s).
+Claude Code confirms in plan mode. Typical: feature page(s), requirements, traceability, open-questions, modules, contracts, ADR + index file, glossary, roadmap, testing, api-index, engine-features.
 
 ## Instruction for Claude Code
-Read `AGENTS.md` and this issue. Apply the process in `docs/change-process.md`. Do not turn any proposal into a decision that "Taken" does not state. Run `python3 -I scripts/check-docs.py`. Report files changed, checks run, points left `TO BE DEFINED`.
+Read `AGENTS.md` and this issue. Apply the process in `docs/change-process.md`. Do not turn any proposal into a decision that "Taken" does not state. State each decision taken as a rule, in the present tense, in the documents it changes. Edit the sources of the generated documents, never a generated region; run `python3 -I scripts/generate-docs.py`, then `python3 -I scripts/check-docs.py`. Report files changed, checks run, points left `TO BE DEFINED`.

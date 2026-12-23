@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * The pictures of the documents drawn off screen by the views the window shows (editor-agents.md decision 1,
+ * The pictures of the documents drawn off screen by the views the window shows (editor-agents.md, "The command render",
  * ADR-0414): the view of the format, of the table of {@link PreviewScenes}, created with the size asked in an
  * {@link EngineView} over a {@link ViewPlatform} and the
  * {@link AwtRenderBackend}, as the window creates them, so the same document, size and steps give the pixels of the

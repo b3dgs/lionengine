@@ -171,8 +171,9 @@ final class GlLinesTest implements GlStrips
     }
 
     /**
-     * Checks the strips of the entry read against the rule of the page: at each pixel of the frame the texel of the
-     * exact walk, or none, and a coordinate read at least the margin away from the edges of its texel.
+     * Checks the strips of the entry read against the rule of the strips (perspective-floor.md): at each pixel of the
+     * frame the texel of the exact walk, or none, and a coordinate read at least the margin away from the edges of its
+     * texel.
      *
      * @param textureWidth The width of its texture.
      * @param textureHeight The height of its texture.

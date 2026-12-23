@@ -53,11 +53,12 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * Headless tests of the level in the in-game editor of Fox Hop, over the recording backend (level-format.md batch 14,
- * ADR-0385, ADR-0392, REQ-EDIT-004): the groups of the level document applied between two steps rebuild the monsters
- * and the bodies and touch no other object, set the cells in the map, move the shapes the next life reads, are refused
- * when the structure changes, are followed by the next life, and the game takes the level of the file back with the
- * play scene; the pointer selects and drags a monster, the page of the level removes it and places a definition.
+ * Headless tests of the level in the in-game editor of Fox Hop, over the recording backend (level-format.md, "In a
+ * running game", ADR-0385, ADR-0392, REQ-EDIT-004): the groups of the level document applied between two steps rebuild
+ * the monsters and the bodies and touch no other object, set the cells in the map, move the shapes the next life reads,
+ * are refused when the structure changes, are followed by the next life, and the game takes the level of the file back
+ * with the play scene; the pointer selects and drags a monster, the page of the level removes it and places a
+ * definition.
  */
 final class LiveLevelTest
 {

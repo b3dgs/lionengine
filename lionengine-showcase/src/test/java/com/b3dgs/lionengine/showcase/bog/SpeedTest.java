@@ -24,9 +24,9 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests the pace of the game (ADR-0314): the units walk 1.5 times faster than the values of the page (ADR-0283
- * decision 9), the training and the building take 0.8 times their time (ADR-0272, "Units and buildings"), a stroke on
- * a tree and a trip in a mine 0.8 times theirs (ADR-0272 decision 15), so that every ratio between two kinds stays.
+ * Tests the pace of the game (ADR-0314): the units walk 1.5 times faster than their base speeds (ADR-0283 decision 9),
+ * the training and the building take 0.8 times their base times, a stroke on a tree and a trip in a mine 0.8 times
+ * theirs (ADR-0272 decision 15), so that every ratio between two kinds stays.
  */
 final class SpeedTest
 {
@@ -36,7 +36,7 @@ final class SpeedTest
     private static final double TIME = 0.8;
     /** Tolerance of a value. */
     private static final double EPSILON = 1E-9;
-    /** The speeds of the page, in meters per second. */
+    /** The base speeds, in meters per second. */
     private static final Map<Kind, Double> PAGE_SPEEDS = Map.of(Kind.GOBLIN_DIGGER,
                                                                 Double.valueOf(1.85),
                                                                 Kind.GOBLIN_RAIDER,
@@ -49,7 +49,7 @@ final class SpeedTest
                                                                 Double.valueOf(1.3),
                                                                 Kind.SKELETON_ARCHER,
                                                                 Double.valueOf(1.3));
-    /** The times of the page to train a unit, in seconds. */
+    /** The base times to train a unit, in seconds. */
     private static final Map<Kind, Double> PAGE_TRAINING = Map.of(Kind.GOBLIN_DIGGER,
                                                                   Double.valueOf(8.0),
                                                                   Kind.GOBLIN_RAIDER,
@@ -62,7 +62,7 @@ final class SpeedTest
                                                                   Double.valueOf(16.0),
                                                                   Kind.SKELETON_ARCHER,
                                                                   Double.valueOf(18.0));
-    /** The work of the page to build a building, in seconds of one worker. */
+    /** The base work to build a building, in seconds of one worker. */
     private static final Map<Kind, Double> PAGE_WORK = Map.of(Kind.GREAT_HUT,
                                                               Double.valueOf(50.0),
                                                               Kind.CRYPT,
@@ -105,7 +105,7 @@ final class SpeedTest
     }
 
     /**
-     * A stroke on a tree takes 0.48 s and a trip in a mine 1.6 s, 0.8 times the values of the page; the hammer of a site
+     * A stroke on a tree takes 0.48 s and a trip in a mine 1.6 s, 0.8 times the base times; the hammer of a site
      * keeps its stroke, the work of a building being its time.
      */
     @Test

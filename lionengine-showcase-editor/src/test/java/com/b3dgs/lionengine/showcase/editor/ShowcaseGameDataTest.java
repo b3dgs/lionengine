@@ -41,9 +41,9 @@ import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.showcase.meadow.app.Game;
 
 /**
- * Tests the game data the editor launchers give for the object tab (REQ-EDIT-012, object-editors.md batch 8, decisions
- * 8 and 10): the scale of each game, the logical pixels per meter of its camera at zoom 1, and the sprites of its
- * object files.
+ * Tests the game data the editor launchers give for the object tab (REQ-EDIT-012, object-editors.md, "Data of the
+ * game"): the scale of each game, the logical pixels per meter of its camera at zoom 1, and the sprites of its object
+ * files.
  */
 final class ShowcaseGameDataTest
 {
@@ -104,9 +104,9 @@ final class ShowcaseGameDataTest
     }
 
     /**
-     * Test the game data of the level of Fox Hop (level-format.md decision 27, ADR-0390): no level property, the object
-     * kind of its monsters with the choice of their kind, and the import table of its Tiled map, the monsters by their
-     * type, the rigid bodies by the value of their property {@code definition}.
+     * Test the game data of the level of Fox Hop (level-format.md, "Game data of the editor", ADR-0390): no level
+     * property, the object kind of its monsters with the choice of their kind, and the import table of its Tiled map,
+     * the monsters by their type, the rigid bodies by the value of their property {@code definition}.
      */
     @Test
     void testFoxHopLevel()
@@ -133,9 +133,9 @@ final class ShowcaseGameDataTest
     }
 
     /**
-     * Test that the scale of the launcher of Fox Hop meets the tiles of its level in the window (level-format.md batch
-     * 14): the cells of its tileset file are {@link FoxHopEditor#PIXELS_PER_METER} pixels, the tiles of the level one
-     * meter, so the grid of the level tab falls on the tiles, as the camera of the game draws them.
+     * Test that the scale of the launcher of Fox Hop meets the tiles of its level in the window (level-format.md,
+     * "Level view"): the cells of its tileset file are {@link FoxHopEditor#PIXELS_PER_METER} pixels, the tiles of the
+     * level one meter, so the grid of the level tab falls on the tiles, as the camera of the game draws them.
      *
      * @throws IOException If the tileset file cannot be read.
      */

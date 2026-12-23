@@ -29,7 +29,7 @@ final class GameRegistration
 {
     /**
      * Registers the resource root of a game, the folder of its package, where its packaged resources are, the actions
-     * it declares and its scale (object-editors.md decision 10, ADR-0370).
+     * it declares and its scale (object-editors.md, "Data of the game", ADR-0370).
      *
      * @param registry The registry of the editor.
      * @param game A class of the game, of its package or of its application sub-package

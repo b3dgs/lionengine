@@ -37,9 +37,9 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 
 /**
- * Test of the command {@code playtest} (playtest-bots.md batch 1, REQ-EDIT-013, ADR-0420) over the game of
- * {@link CounterGame}: the run, the expectations and their moments, the stops, the input of the timeline, the events,
- * the pictures, the report the same twice, the refusals of a script and the exit codes.
+ * Test of the command {@code playtest} (playtest-bots.md, "The command playtest", REQ-EDIT-013, ADR-0420) over the game
+ * of {@link CounterGame}: the run, the expectations and their moments, the stops, the input of the timeline, the
+ * events, the pictures, the report the same twice, the refusals of a script and the exit codes.
  */
 final class PlaytestCommandTest
 {

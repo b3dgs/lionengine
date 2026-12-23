@@ -34,8 +34,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * The live reloader of a level file ({@value LevelReader#FORMAT}): the game follows each change of the level it
- * loaded, its cells set in the maps of the game and its objects built again (ADR-0335 decision 2, ADR-0385, decision
- * 26 of the level format, REQ-EDIT-004).
+ * loaded, its cells set in the maps of the game and its objects built again (ADR-0335 decision 2, ADR-0385,
+ * level-format.md, "In a running game", REQ-EDIT-004).
  *
  * <p>
  * The game creates it with the key of its level file, the level it read, the IDs of the objects it built from it in

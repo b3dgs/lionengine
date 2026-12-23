@@ -29,12 +29,11 @@ import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * The import of a level from the menu of the window (level-format.md "The importers and the command import",
- * decisions 15 and 18, ADR-0386, ADR-0391): the same importer as the command {@code import} ({@link LevelImporter}),
- * with the same questions: the Tiled map or the LDtk project, the identifier of the LDtk level, the tile size
- * ({@link TileMap#DEFAULT_TILE_SIZE} offered) and the folder receiving the files (the folder of the source offered).
- * Its report is shown: the files written and the lines left to review, one per line; a refusal is shown as an error,
- * nothing written. Thread: the Swing event thread.
+ * The import of a level from the menu of the window (level-format.md, "Import of Tiled and LDtk", ADR-0386, ADR-0391):
+ * the same importer as the command {@code import} ({@link LevelImporter}), with the same questions: the Tiled map or
+ * the LDtk project, the identifier of the LDtk level, the tile size ({@link TileMap#DEFAULT_TILE_SIZE} offered) and the
+ * folder receiving the files (the folder of the source offered). Its report is shown: the files written and the lines
+ * left to review, one per line; a refusal is shown as an error, nothing written. Thread: the Swing event thread.
  */
 final class LevelImports
 {

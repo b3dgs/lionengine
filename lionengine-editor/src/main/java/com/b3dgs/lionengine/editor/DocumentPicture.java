@@ -27,8 +27,9 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
- * The pictures of the data files of a project (editor-agents.md decision 1, ADR-0414): the formats drawn, the size of
- * a picture when none is given, and the picture of a document drawn by the {@link EditorPictures} of the registry.
+ * The pictures of the data files of a project (editor-agents.md, "The command render", ADR-0414): the formats drawn,
+ * the size of a picture when none is given, and the picture of a document drawn by the {@link EditorPictures} of the
+ * registry.
  */
 final class DocumentPicture
 {

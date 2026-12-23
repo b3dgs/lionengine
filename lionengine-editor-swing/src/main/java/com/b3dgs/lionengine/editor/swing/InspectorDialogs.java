@@ -20,9 +20,8 @@ import com.b3dgs.lionengine.editor.inspector.ValuePrompt;
 import com.b3dgs.lionengine.editor.view.level.LevelPrompt;
 
 /**
- * The questions of the inspector components: the value no value can be built for (decision 6, through
- * {@link ValuePrompt}), a value chosen in a list, a text typed and a color chosen. A seam, so that the components are
- * tested without a display.
+ * The questions of the inspector components: the value no value can be built for (through {@link ValuePrompt}), a value
+ * chosen in a list, a text typed and a color chosen. A seam, so that the components are tested without a display.
  */
 interface InspectorDialogs extends ValuePrompt, LevelPrompt
 {

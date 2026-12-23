@@ -28,7 +28,7 @@ import javax.swing.ListSelectionModel;
 import com.b3dgs.lionengine.editor.view.SheetPreview;
 
 /**
- * The list of the animations of the sheet tab (object-editors.md "The sprite sheet editor", ADR-0374): the names of the
+ * The list of the animations of the sheet tab (object-editors.md, "The sheet tab", ADR-0374): the names of the
  * animations of the sheet of the preview, in the order of the file; selecting one gives it to the preview, which plays
  * it and whose overlay marks its frames. Adding, removing and renaming an animation are those of the map rows of the
  * inspector. Thread: the Swing event thread.

@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.editor.view.level.TilePainter;
 import com.b3dgs.lionengine.level.Level;
 
 /**
- * The view of the level tab and what the pointer does in it (level-format.md "The level tab", decisions 22 and 23,
+ * The view of the level tab and what the pointer does in it (level-format.md, "Level tab",
  * ADR-0389, ADR-0391): the view of the {@link LevelPreview} under its {@link LevelOverlay}, with the scroll bars of its
  * {@link LevelNavigation}. The left button runs the selected tool on the selected layer: each position of the view
  * becomes the {@link LevelPress} given to the {@link LevelTools}, whose gestures are each applied as one group

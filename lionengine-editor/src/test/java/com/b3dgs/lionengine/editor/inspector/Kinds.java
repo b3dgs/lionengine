@@ -41,7 +41,7 @@ import com.b3dgs.lionengine.editor.Workspace;
 
 /**
  * A format of every kind of parameter, read by its schema, and the workspace of one of its files, for the tests of the
- * inspector model (desktop-editor.md batch 3).
+ * inspector model (desktop-editor.md, "Inspector model").
  */
 final class Kinds
 {

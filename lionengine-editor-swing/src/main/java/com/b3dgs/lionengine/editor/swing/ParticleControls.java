@@ -23,10 +23,10 @@ import com.b3dgs.lionengine.editor.view.EngineView;
 import com.b3dgs.lionengine.editor.view.ParticlePreview;
 
 /**
- * The controls of the preview of a particle file (desktop-editor.md decision 14, ADR-0366): those of every view
- * ({@link ViewControls}: play and pause, one step, the time scale, the zoom, the background color), with restart and a
- * burst between the time scale and the zoom. Their values are the editor's own state, never written in the particle
- * file. Thread: the Swing event thread.
+ * The controls of the preview of a particle file (desktop-editor.md, "The particle editor", ADR-0366): those of every
+ * view ({@link ViewControls}: play and pause, one step, the time scale, the zoom, the background color), with restart
+ * and a burst between the time scale and the zoom. Their values are the editor's own state, never written in the
+ * particle file. Thread: the Swing event thread.
  */
 final class ParticleControls
 {

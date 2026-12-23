@@ -34,8 +34,8 @@ import com.b3dgs.lionengine.editor.Problem;
 import com.b3dgs.lionengine.editor.ProjectPaths;
 
 /**
- * The problems panel of the window (desktop-editor.md, "Problems"): one row per problem that {@code validate} reports,
- * with its file, line, column, path and message; a double click opens the file.
+ * The problems panel of the window (desktop-editor.md, "The window"): one row per problem that {@code validate}
+ * reports, with its file, line, column, path and message; a double click opens the file.
  */
 final class ProblemsPanel
 {

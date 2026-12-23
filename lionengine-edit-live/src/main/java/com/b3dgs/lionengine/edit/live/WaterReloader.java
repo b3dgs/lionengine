@@ -43,8 +43,8 @@ import com.b3dgs.lionengine.scenery.WaterLoader;
  *
  * <p>
  * A water the game closed while it was still added is skipped, and reported as a refusal
- * ({@link IllegalArgumentException}) once the others are done, never as an {@link IllegalStateException} (owner
- * decision of 2026-12-11). The waters stay the game's: never closed here.
+ * ({@link IllegalArgumentException}) once the others are done, never as an {@link IllegalStateException}. The waters
+ * stay the game's: never closed here.
  * </p>
  *
  * <p>

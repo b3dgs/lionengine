@@ -21,9 +21,9 @@ import java.util.Arrays;
 import com.b3dgs.lionengine.ecs.Query;
 
 /**
- * The construction of the buildings (ADR-0272, "Economy"): where a building can be built, the building planned when the
- * order is accepted, the site started on its footprint, the work of its workers, the building complete, a site
- * cancelled or destroyed.
+ * The construction of the buildings (real-time-strategy.md, "Economy"): where a building can be built, the building
+ * planned when the order is accepted, the site started on its footprint, the work of its workers, the building
+ * complete, a site cancelled or destroyed.
  *
  * <p>
  * A footprint can be built when every cell is inside the map and free (no water, crag, tree, building, site or mine
@@ -90,7 +90,8 @@ final class Sites
     }
 
     /**
-     * Tells whether a side can build a building on a footprint: every cell explored by the side (ADR-0272, "Fog").
+     * Tells whether a side can build a building on a footprint: every cell explored by the side (real-time-strategy.md,
+     * "Fog").
      *
      * @param kind The building.
      * @param side The side.

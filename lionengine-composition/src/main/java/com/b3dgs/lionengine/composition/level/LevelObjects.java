@@ -38,8 +38,8 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The builder of the objects of a level (REQ-EDIT-008, ADR-0333, ADR-0383, decisions 9, 12 and 13 of the level
- * format): creates in a world the objects of the object layers of a {@link Level}, as the game builds them, and gives
+ * The builder of the objects of a level (REQ-EDIT-008, ADR-0333, ADR-0383, level-format.md, "Objects" and "Objects in a
+ * world"): creates in a world the objects of the object layers of a {@link Level}, as the game builds them, and gives
  * the reader of a level the check of their values ({@link #check(Resources, TraitFactoryRegistry, Registry)}).
  *
  * <p>
@@ -90,7 +90,7 @@ public final class LevelObjects
     /**
      * Returns the check of the values of the objects of a level, to give to its loader
      * ({@link com.b3dgs.lionengine.level.LevelLoader#withCheck(ValuesCheck)}), over the
-     * registries the game builds its objects with (decision 9 of the level format).
+     * registries the game builds its objects with (level-format.md, "Objects").
      *
      * <p>
      * Creates nothing. An object of a file: its file read at each call and read again as an object definition with

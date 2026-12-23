@@ -21,8 +21,8 @@ import java.util.Map;
 import com.b3dgs.lionengine.Configuration;
 
 /**
- * The reader of an expectation of a playtest script (playtest-bots.md decision 3, ADR-0420): its probe, comparison
- * and moment, checked against the steps of the script and the types of the probes.
+ * The reader of an expectation of a playtest script (playtest-bots.md, "lionengine.playtest, version 1", ADR-0420): its
+ * probe, comparison and moment, checked against the steps of the script and the types of the probes.
  */
 final class PlaytestExpectationReader
 {

@@ -19,12 +19,12 @@ package com.b3dgs.lionengine.showcase.meadow.app;
 import com.b3dgs.lionengine.edit.live.LiveEditor;
 
 /**
- * The session of the desktop editor attached to Fox Hop in a development build (REQ-EDIT-005, editor-attachment.md
- * decisions 12 and 13, ADR-0406), seen by the shared code of the game without any type of {@code edit-session}: the
- * in-game editor starts it once created, updates it once per step and closes it before itself. Its implementations hold
- * the session and are compiled only where {@code edit-session} is linked: on the desktop {@code DesktopAttach}, created
- * by the launcher of a development build only; on Android the class of the development source folder (batch 7).
- * Runtime thread only.
+ * The session of the desktop editor attached to Fox Hop in a development build (REQ-EDIT-005, editor-attachment.md, "In
+ * the game" and "Release builds", ADR-0406), seen by the shared code of the game without any type of
+ * {@code edit-session}: the in-game editor starts it once created, updates it once per step and closes it before
+ * itself. Its implementations hold the session and are compiled only where {@code edit-session} is linked: on the
+ * desktop {@code DesktopAttach}, created by the launcher of a development build only; on Android the class of the
+ * development source folder. Runtime thread only.
  *
  * @since 11.0.0
  */

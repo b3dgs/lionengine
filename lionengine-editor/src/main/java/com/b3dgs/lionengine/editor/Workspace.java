@@ -41,7 +41,8 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * The project of the desktop editor, without a window: its data files by format with their problems, the documents
  * opened, the journal of the session, save and save all, and the files changed on the disk (REQ-EDIT-012,
- * REQ-EDIT-007, REQ-EDIT-001, REQ-EDIT-003, REQ-EDIT-010, desktop-editor.md decisions 8 to 11, ADR-0361).
+ * REQ-EDIT-007, REQ-EDIT-001, REQ-EDIT-003, REQ-EDIT-010, desktop-editor.md, "Documents and journal", "Saving" and
+ * "Files and formats", ADR-0361).
  *
  * <p>
  * Project: one or more folders, read with the formats and the resource roots of an {@link EditorRegistry} filled by
@@ -59,8 +60,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * Documents: {@link #open(File)} opens a data file as an {@link EditDocument} with the edit format of its format
  * ({@link EditorRegistry#getEditFormat(String)}), one document per file, its key its path below the folder read, as
  * the command {@code apply} finds it. A file the engine reader of its format refuses, or of a format the registry does
- * not know, cannot be opened (decision 8): it is shown as text and fixed in a text editor. Every group, undo and redo
- * goes through the one {@link Journal} of the session ({@link #getJournal()}, decision 9), kept in memory and written
+ * not know, cannot be opened: it is shown as text and fixed in a text editor. Every group, undo and redo
+ * goes through the one {@link Journal} of the session ({@link #getJournal()}), kept in memory and written
  * to a file only by {@link #writeJournal(File)}; a group the document refuses changes nothing, adds nothing to the
  * journal, and its {@link com.b3dgs.lionengine.DefinitionException} names the field and the rule. Undo and redo are
  * those of each document, with its history limit. A group is checked with the other documents as edited, saved or not
@@ -68,7 +69,7 @@ import com.b3dgs.lionengine.resources.Resources;
  * </p>
  *
  * <p>
- * Saving (decision 10): only when asked, {@link #save(File)} or {@link #saveAll()}. The canonical bytes of the
+ * Saving: only when asked, {@link #save(File)} or {@link #saveAll()}. The canonical bytes of the
  * document ({@link EditDocument#toBytes()}) are opened again by the engine reader of the format, then written to a
  * temporary file of the folder of the file moved over it; a failure leaves the file unchanged. A document is changed
  * ({@link #isChanged(File)}) while the hash of its content differs from the one it had when opened or last saved, so
@@ -85,7 +86,7 @@ import com.b3dgs.lionengine.resources.Resources;
  *
  * <p>
  * The workspace writes nothing but the files saved and the journal written: the editor's own state is kept apart, in
- * a per-user folder (decision 11). It holds no stream once a file is read or written. Not thread-safe: the thread that
+ * a per-user folder. It holds no stream once a file is read or written. Not thread-safe: the thread that
  * drives it, the Swing event thread of the desktop editor, makes every call; the listeners are called on it.
  * </p>
  *
@@ -210,7 +211,7 @@ public final class Workspace
     }
 
     /**
-     * Returns the resources a data file is read with (object-editors.md, "Resources of a file", ADR-0370): those of
+     * Returns the resources a data file is read with (object-editors.md, "Data of the game", ADR-0370): those of
      * the nearest folder holding it whose path ends with a resource root of the registry, else of the folder of the
      * project holding it, as {@code validate} checks it and its document is opened (ADR-0342 decision 2). A preview
      * loads through them what the file names, the image of a sheet or the sheet of an object, by the keys the game
@@ -227,7 +228,7 @@ public final class Workspace
     }
 
     /**
-     * Returns the resources a data file is read with, in the state of the editor (playtest-bots.md batch 2,
+     * Returns the resources a data file is read with, in the state of the editor (playtest-bots.md, "The agent server",
      * ADR-0421; public for the blocks of the level tab, ADR-0437): those of {@link #getResources(File)}, the documents
      * opened from the same folder giving their edited bytes, as they are now: a change made later is not seen, so a
      * play on another thread reads one state.
@@ -308,8 +309,8 @@ public final class Workspace
     }
 
     /**
-     * Finds the data file of a resource key (playtest-bots.md batch 2, ADR-0421): the first file of the project, in the
-     * order of {@link #getFiles()}, whose key under the folder of its resources is the key given.
+     * Finds the data file of a resource key (playtest-bots.md, "The agent server", ADR-0421): the first file of the
+     * project, in the order of {@link #getFiles()}, whose key under the folder of its resources is the key given.
      *
      * @param key The resource key, as a file names another (never {@code null}).
      * @return The file, absolute and normalized, {@code null} if none.
@@ -442,7 +443,7 @@ public final class Workspace
      * @throws IllegalArgumentException If the file is {@code null} or not a data file of the project.
      * @throws IOException If the file cannot be read.
      * @throws com.b3dgs.lionengine.DefinitionException If the file is not valid JSON, its format has no edit format, or
-     *             the engine reader of its format refuses it (decision 8); located in the file.
+     *             the engine reader of its format refuses it; located in the file.
      * @throws ResourceException If the reader of its format cannot read a resource it needs.
      */
     public EditDocument open(File file) throws IOException

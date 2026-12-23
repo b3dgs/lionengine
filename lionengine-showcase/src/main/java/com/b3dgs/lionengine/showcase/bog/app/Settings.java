@@ -27,10 +27,10 @@ import com.b3dgs.lionengine.showcase.bog.MapChoice;
 import com.b3dgs.lionengine.showcase.bog.Skill;
 
 /**
- * Game options chosen in the menu (ADR-0272, "Menus, options and settings"): the faction of the player, the map, the
- * fog (ADR-0286), the name of the player in network play (ADR-0288), the volumes and the keys of a match. The display
- * options belong to {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in the settings file of the game,
- * folder {@code bog}, between two runs (REQ-SAVE-006, ADR-0193): the options by their name, then the keys.
+ * Game options chosen in the menu (real-time-strategy.md, "Menus and settings"): the faction of the player, the map,
+ * the fog (ADR-0286), the name of the player in network play (ADR-0288), the volumes and the keys of a match. The
+ * display options belong to {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in the settings file of the
+ * game, folder {@code bog}, between two runs (REQ-SAVE-006, ADR-0193): the options by their name, then the keys.
  */
 final class Settings implements SettingsContent
 {

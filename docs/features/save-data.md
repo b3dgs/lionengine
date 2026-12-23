@@ -1,160 +1,122 @@
-# Feature: save data (settings, save slots and bindings kept between runs)
+# Save data
 
-**Status: VALIDATED** (written on 2026-12-05 from rank 1 of the gap analysis, [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md) section 2.4; owner answers of 2026-12-05 to `OQ-207`, the recommended option of each point; [ADR-0189](../decisions/0189-save-data-writable-storage-json-writer-and-save-store.md))
+What a game keeps between two runs (settings, progress, save slots), written whole with a backup, on the desktop and on Android behind one contract.
 
-- Owner: project owner
-- Roadmap phase: before Phase 6 (the first game needs it; [`../roadmap.md`](../roadmap.md))
-- Affected modules: `core` (JSON writer, the lenient read and the write of a parameter), `resources` (writable contract, writable storage provider, save store), `composition` (`SavedDocument`), `resources-android` (its root on Android), `showcase`, `android/showcase`, `examples`, `android/verification`
+- State: Available
+- Modules: `core` (JSON writer, parameters that write), `resources`, `resources-android`, `composition`, `showcase`
 - Requirements: `REQ-SAVE-001` to `REQ-SAVE-007`
-- Applicable ADRs: [`ADR-0189`](../decisions/0189-save-data-writable-storage-json-writer-and-save-store.md) (ACCEPTED), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md) (decision 2: the JSON rules; decision 3: providers read-only by default, "application storage" writable, writing on the runtime thread), [`ADR-0007`](../decisions/0007-resource-convention-keys-release-and-errors.md) (keys, idempotent close, the one resource exception, decoding errors owned by the consumer), [`ADR-0163`](../decisions/0163-whole-file-reads-bindings-loader-and-review-dependency-answers.md) (bounded whole-file reads), [`ADR-0025`](../decisions/0025-filter-implementation-shaders-and-display-settings.md) decision 3 and `REQ-DISPLAY-009` (display settings persistence stays the game's), [`ADR-0146`](../decisions/0146-composition-feature-page-lifecycle-listener-android-background-order-and-batches.md) and [`ADR-0147`](../decisions/0147-lifecycle-listener-android-background-wait-and-background-audio-pause.md) (the lifecycle listener, the 200 ms Android background wait), [`ADR-0045`](../decisions/0045-test-fixtures-with-their-contracts-and-test-support-kit.md) (contract suites in test JARs), [`ADR-0162`](../decisions/0162-android-minimum-api-26.md) (Android API 26 minimum)
-- Open questions involved: none open; `OQ-207` (points 1 to 8) resolved on 2026-12-05, option A of each point
+- Decision records (the reasons, opened by number): ADR-0007, ADR-0025, ADR-0032, ADR-0147, ADR-0163, ADR-0189, ADR-0190, ADR-0191, ADR-0192, ADR-0193, ADR-0457, ADR-0458, ADR-0480, ADR-0481, ADR-0487
 
-## Objective
+## What it does
 
-Let a game keep what the player chose and what the player did between two runs: its settings (options, display, keys), its save slots and its bindings, on the desktop and on Android, behind one contract. Today the resources are read-only in practice (the only writable provider, `MemoryProvider`, forgets everything at exit), `core` reads JSON but cannot write it, and the five showcase games lose their settings at every start.
+- Holds a file as a value: read once at the start, saved when it changed, the defaults when it cannot be read.
+- Keeps several slots, lists and deletes them, and falls back to the previous content when a file is damaged.
+- Writes a file so that a stop at any moment leaves the previous content or the new one, never a mix.
+- Finds the folder of the player's data on each system.
+- Writes JSON, the counterpart of the reader.
 
-## Out of scope
+## Rules
 
-Cloud save and synchronization between devices; encryption, signing or obfuscation of a save; migration between save formats beyond the `version` field a game reads (the engine converts nothing); serialization of a world or the objects of a scene (the game writes the values it wants; the content of an inventory is written by `InventoryWriter` of `inventory` since [ADR-0477](../decisions/0477-the-inventory-interface-on-ui-a-saved-inventory-and-one-debug-drawing.md)); a settings file defined by the engine for the display (`REQ-DISPLAY-009`, `OQ-207` point 7); the bindings, which `input-api` writes and reads back (`Bindings.write` and `Bindings.read`, [ADR-0465](../decisions/0465-several-devices-on-one-input-state.md)); writing on a worker thread (`OQ-207` point 6); quotas, disk-space checks before a write, and a list of the save slots by date.
+### A saved document
 
-## Expected behavior
+- `new SavedDocument<>(store, key, codec, defaults, log)` reads the file. When it is missing, or refused in both its copies, the value is the defaults and one warning is logged (`File not read, defaults used: <key>`); read from its backup, it logs `File read from its backup: <key>`. The game never stops on it.
+- `get()` and `set(value)` hold the value; a value that the game changes in place is only saved. `save()` writes it when its bytes differ from those last read or written, and tells whether it is saved. The defaults count as read, so a file that is missing, refused or read from its backup is not written until the value changes. A failed write is logged once (`File not saved: <key>`) until a save succeeds.
+- `attach(platform)` also saves it when the application goes to the background; `detach()` ends it. On Android the platform waits at most 200 ms for it (ADR-0147). A second `attach` without `detach` is refused.
+- The game saves at its checkpoints (a page of options left, a level ended, a slot chosen), never per frame.
+- A codec writes each member with `Parameter.write(writer, value)` and reads it with `Parameter.readOr(configuration, fallback, log)`: a refused or missing member gives the fallback and one warning, and the others are kept.
 
-Every rule below is a point of ADR-0189 (number in brackets); accepted with the owner's answers to `OQ-207`. The point of `OQ-207` behind a rule is named after it.
+### The save store
 
-### JSON writer [2] (`OQ-207` point 2)
+- `new SaveStore(provider)`, or with a read limit: `1` MiB per copy by default, from `1` byte to `16` MiB. It deals in bytes and is the only reader and writer of its provider.
+- `write(key, bytes)` first copies the current content of the key to its backup `<key>.bak`, then writes the new one, each a whole write. When the last read of the key by this store refused its content, that content is not copied: the backup keeps the good one (ADR-0457). Otherwise, a content that cannot be copied stops the write.
+- `read(key, decoder)` gives the first copy that is readable, within the limit and accepted by the decoder: the key, then its backup. `isLastReadFromBackup()` tells which. Without any copy: `ResourceException` with the reason `MISSING`. With copies that all fail: the failure of the key, that of the backup added as suppressed. A read never writes: the damaged key is replaced at the next write.
+- `list(folder)` gives the keys stored directly in the folder, sorted, without the backups, but with the key of a backup whose key is missing. `delete(key)` deletes the backup, then the key, and tells whether one existed.
+- A key that ends with `.bak` and a content longer than the limit are refused with an `IllegalArgumentException`.
+- `SaveStore.openOrOff(gameId, log)` and `openOrOff(folder, log)` give a store on every machine: when the folder cannot be created or written, one warning tells the cause, `isOff()` is `true` and the saves stay in memory until the game ends (ADR-0481). A folder that stops accepting files later does not turn the store off: `write` throws.
 
-- `JsonWriter` in `core`, the counterpart of `JsonReader`: a streaming writer that the game drives value by value (begin and end of an object or an array, a member name, a value), so that no tree of values is built and `JsonValue` keeps its package-private constructors.
-- Values: `long` (an `int` is written as a `long`), `double`, `boolean`, string and `null`; `value(JsonValue)` writes a parsed value back, its members and items included ([ADR-0458](../decisions/0458-scene-loop-schema-and-text-contracts.md)).
-- What it writes is standard JSON (RFC 8259) that the strict reader reads back to equal values: a `long` is read back as `LONG`, a `double` as `DOUBLE` with the same value, members in the order written.
-- Refused, nothing written, with `IllegalArgumentException`: a `double` that is `NaN` or infinite; a string or name with a lone surrogate; a string or name longer than `JsonReader.DEFAULT_MAX_STRING_LENGTH` (1 MiB, in characters); a `null` name. Refused with `IllegalStateException`: a name used twice in one object, a value without a name inside an object, a name outside an object, an end that does not match the open object or array, a second root value, a nesting deeper than `JsonReader.DEFAULT_MAX_DEPTH` (64), a document growing past `JsonReader.DEFAULT_MAX_DOCUMENT_SIZE` (16 MiB, in bytes), and asking for the bytes of an unfinished document.
-- Output: UTF-8 without a byte-order mark. One layout (agent value, accepted with ADR-0189): two spaces of indentation per level, one member or element per line, `": "` after a member name, `\n` line ends and a final `\n`; an empty object is `{}` and an empty array `[]`. A second layout, without space or line end, is given by `JsonWriter.compact()` for messages ([ADR-0480](../decisions/0480-level-gestures-without-a-toolkit-one-inspector-and-views-of-the-edited-state.md)).
-- Strings: `"` and `\` escaped, `\b`, `\f`, `\n`, `\r` and `\t` for those controls, `\u00XX` with lower-case hexadecimal digits for the other characters below `U+0020`; `/` and every other character written as is, in UTF-8.
-- Numbers: a `long` in decimal; a `double` as `Double.toString` gives it (it always has a `.` or an `E`, so the reader reads it back as a `double`; `-0.0` stays `-0.0`).
-- The finished document is given as a new byte array owned by the caller; `reset()` empties the writer to write another document with the same buffer. One thread at a time (unlike the reader, the writer has state).
+### Writable providers
 
-### Save file convention [3] (`OQ-207` point 2)
+- `list(folder)` gives the keys stored directly in a folder, `""` for the root, sorted by path, in a new list; an absent folder gives an empty one. `delete(key)` tells whether the resource existed.
+- `openWrite(key)` replaces the previous content whole when the stream is first closed. A second close does nothing. A stream never closed, or whose write or flush failed, changes nothing. The caller encodes the whole content before it opens the stream.
 
-- A save file written with the engine helpers is one JSON object whose first two members are `"format"` (a text chosen by the game, for example `"showcase.rally.settings"`; the `lionengine.` prefix is kept for engine formats, ADR-0032) and `"version"` (an `int` from 1). Field names are lower camel case and values follow ADR-0032 decision 2 (colors `"#RRGGBB"`, durations in seconds); an enum value is written by its name, never by its ordinal.
-- The game reads it with `JsonReader` and the typed configuration; a `version` above the one it supports is refused with a `DefinitionException`, as for a definition file. Converting an older version is the game's code; the engine converts nothing.
+### The file storage
 
-### Writable provider contract [4] (`OQ-207` points 1, 3 and 5)
+- `new FileStorageProvider(root)` creates the folder with its parents. The keys follow the rules of [`resources.md`](resources.md); a file that resolves outside the root through a link is `INACCESSIBLE` for every call.
+- A write goes to `<file name>.part` beside the target; the first close forces it to the device, then moves it onto the target in one atomic rename. Any failure deletes the temporary file, leaves the target unchanged and throws a `ResourceException`, `INACCESSIBLE`, from the call that failed. A leftover `.part` file is neither listed nor read, and a key that ends with `.part` is refused.
+- The folder itself is not forced to the device: after a power loss right after a save, the previous content may come back, never a mix.
+- On Windows, a file being read cannot be replaced nor deleted: the call fails with `INACCESSIBLE`. A reader closes its stream first, as the store does.
+- `FileStorageProvider.forUserData(gameId)` is the folder `<base>/<game id>` of the player. The game id is `[a-z][a-z0-9_-]*`, at most 64 characters.
 
-- `ResourceProvider` keeps `isWritable()` and `openWrite(key)`, and gains `list(folder)` and `delete(key)`, as default methods that refuse with `IllegalStateException` (agent: the shape of `openWrite` on a read-only provider), so that the read-only providers (`ClassPathProvider`, `StreamProvider`, `FileProvider`, `AssetProvider`, the archive provider) do not change.
-- `list(folder)`: the keys of the resources stored directly in a folder of the key space, `""` for the root (`saves` gives `saves/slot1.json`, never `saves/old/a.json`), sorted by path in ascending `String.compareTo` order, in a new list owned by the caller; a folder that does not exist gives an empty list. A folder follows the key rules (ADR-0007 decision 1). Thread-safe, like reading.
-- `delete(key)`: removes the resource; `true` when it existed, `false` otherwise; `ResourceException` `INACCESSIBLE` when it cannot. An emptied folder may stay: folders are not resources. Runtime thread, like writing.
-- `openWrite(key)`: the content becomes readable when the stream is first closed and replaces the previous content whole: a reader sees the previous content or the new one, never a mix, and a stream that is never closed changes nothing. A second close has no effect (ADR-0007 decision 4). The stream commits what was written at close, so a game encodes the whole content before it opens the stream (the save store writes whole byte arrays for this reason).
-- `MemoryProvider` implements `list` and `delete` (it already replaces content whole at close).
-- `Resources` gains the same two calls on its first writable provider, as `openWrite` does (`IllegalStateException` when no provider is writable).
+| System | Base |
+|---|---|
+| Windows | the variable `APPDATA`, else `<home>/AppData/Roaming` |
+| macOS | `<home>/Library/Application Support` |
+| other | the variable `XDG_DATA_HOME` when it is an absolute path, else `<home>/.local/share` |
+| Android | the private files folder of the application, removed with it: `ApplicationStorage.forFilesFolder(context)` |
 
-### File storage provider [5] (`OQ-207` points 1, 3 and 4)
+The launchers open the store of a game by the name of its saves, and the game takes it from `GameContext.getSaves()` ([`composition.md`](composition.md)).
 
-- `FileStorageProvider` in `resources`: a writable provider of the files under a root folder, in `java.io` and `java.nio.file`, the same code on the desktop and on Android. The root is created with its parents when missing; a `null` root, or a root that is not a folder or cannot be created, is an `IllegalArgumentException`. Keys are case-sensitive and never leave the root, as for `FileProvider` (a file that resolves outside the root through a link is refused, `INACCESSIBLE`).
-- Atomic replace (`OQ-207` point 3): `openWrite` creates the missing folders of the key and writes to a temporary file beside the target, named `<file name>.part` (agent value, accepted with ADR-0189); at the first close it flushes, forces the content to the device (`FileDescriptor.sync()`), closes, then moves the temporary file onto the target with `Files.move(temporary, target, StandardCopyOption.ATOMIC_MOVE)`, which replaces an existing target (a rename in one folder). Any failure (write, sync, move) deletes the temporary file, leaves the target unchanged and throws `ResourceException` `INACCESSIBLE` with the key, from the call that failed. The folder itself is not synchronized (no portable way in Java; agent): after a power loss right after a save, the previous content may come back, never a mix.
-- A key whose last segment ends with `.part` is refused by every method with `IllegalArgumentException`; a leftover `.part` file (a stopped process) is never listed nor read, and is replaced by the next write of its key.
-- On Windows, a replace fails while a stream of the same key is open for reading: the provider then throws `INACCESSIBLE` and the previous content stays. Readers close their stream before the game writes the same key (the save store does).
-- Desktop location (`OQ-207` point 4): a factory gives the provider of the per-user data folder of a game id. The game id follows the namespace rule of ADR-0032 (`[a-z][a-z0-9_-]*`), at most 64 characters, else `IllegalArgumentException`. The folder is `<base>/<game id>`, the base being, by the `os.name` property: starting with `Windows`, the `APPDATA` environment variable, or `<user.home>/AppData/Roaming` when it is unset or empty; starting with `Mac`, `<user.home>/Library/Application Support`; any other system, `XDG_DATA_HOME` when it is set to an absolute path, else `<user.home>/.local/share`. The resolution takes the system name, the environment and the home folder as arguments of a package-private method, so that one test machine checks the three systems. A game may also give its own folder to the constructor.
-- Android location (`OQ-207` point 4): `Context.getFilesDir()`, the private files folder of the application, given by a factory of `resources-android` that returns the same provider; the folder is removed with the application and is not visible to other applications.
+### The JSON writer
 
-### Save store [6] (`OQ-207` points 1, 3 and 5)
+- `new JsonWriter()` writes value by value: `beginObject`, `endObject`, `beginArray`, `endArray`, `name`, `value` (`long`, `double`, `boolean`, text, or a parsed `JsonValue` whole) and `nullValue`; then `toBytes()` gives a new array and `reset()` starts another document in the same buffer.
+- The strict reader reads the document back to equal values and kinds, members in the order written.
+- Refused with an `IllegalArgumentException`: a `NaN` or infinite number, a `null` name or text, a lone surrogate, a text above 1 MiB. Refused with an `IllegalStateException`: a name used twice in an object, a value without its name or a name outside an object, an end that does not match, a second root value, a nesting deeper than 64, a document above 16 MiB, `toBytes()` of an unfinished document. A refused call writes nothing.
+- Layout: UTF-8 without a mark, two spaces per level, one member or element per line, `": "` after a name, `\n` line ends and a final one; `{}` and `[]` when empty. `JsonWriter.compact()` writes the document on one line, for a message.
+- Escaped: `"`, `\`, and the characters below `U+0020` (`\b`, `\f`, `\n`, `\r`, `\t`, else `\u00XX` in lower case). Everything else is written as it is. A `double` is written as `Double.toString` does.
 
-- `SaveStore` in `resources` (name proposed): the small save API, built over one writable provider, which it reads and writes alone, so that a packaged file of the same key in another provider never shadows a save; the same provider may also be one of the providers of the game's `Resources`. It deals in bytes only (ADR-0005): the game encodes with `JsonWriter` and decodes with `JsonReader`.
-- `write(key, bytes)`: when the key exists, its current content is first copied to the backup key `<key>.bak` (a whole write through `openWrite`), then the new bytes are written to the key (a whole write). After a stop at any point, the key or its backup holds a complete earlier content. When the last read of the key by this store refused its content (unreadable, too long or refused by the decoder), that content is not copied: the backup stays as it is (ADR-0457). A key ending with `.bak` is refused with `IllegalArgumentException`.
-- `read(key, decoder)`: reads the key (whole, at most the read limit), and hands the bytes to the game's decoder; when the key is missing, unreadable, longer than the limit, or its decoder throws a `RuntimeException`, the backup is tried the same way. The decoded value of the first copy that succeeds is returned, and the store tells whether it came from the backup (a query after the read; name reviewed in the batch); a read from the backup does not rewrite the key (the next write does). When neither copy exists: `ResourceException` `MISSING` with the key. When at least one exists and none succeeds: the failure of the key itself is thrown again: `ResourceException` `INACCESSIBLE` when it was unreadable or longer than the limit, the decoder's own exception otherwise (for a JSON save, the `DefinitionException` with the key, line, column and path: corrupt content is a decoding error of the consumer, ADR-0007 decision 5); when only the backup exists, its failure.
-- A folder that cannot be used ([ADR-0481](../decisions/0481-a-saved-document-parameters-that-write-and-a-scene-of-a-whole-level.md)): `openOrOff(gameId, log)` and `openOrOff(folder, log)` give a store on every machine. When the folder cannot be created or written, one warning tells the cause and the store is off (`isOff()`): it keeps the saves in memory until the game ends. A folder that stops accepting files later does not turn it on: `write` throws. A provider given by the game refuses a folder that cannot be used, as before.
-- A file held as a value (ADR-0481): `SavedDocument<T>` of `composition`, over a store, a key, a `SaveCodec<T>` (the decoder with its `encode`) and the defaults: read once at its creation, written by `save()` only when its bytes changed, and in the background once `attach`ed to the platform. A missing or refused file gives the defaults with a warning, a failed write is logged once until a save succeeds. Each member is written by its `Parameter` (`write`) and read leniently (`readOr`): a refused member gives a fallback of the game and one warning, the others are kept.
-- Read limit: 1 MiB per copy by default (agent value, accepted with ADR-0189), set at construction from 1 byte to 16 MiB.
-- `list(folder)`: the keys of the provider's list without the `.bak` keys, plus the key of a backup whose key is missing (it can be read), sorted as the provider sorts. `delete(key)`: deletes the key and its backup; `true` when one of them existed.
-- Threads (`OQ-207` point 6): every call on the runtime thread, synchronously (ADR-0032 decision 3). A game saves at its own checkpoints (an options menu closed, a level ended, a slot chosen) and when the platform tells it the application goes to the background (`LifecycleListener`, ADR-0146): on Android the platform waits at most 200 ms for that delivery before it parks the loop (ADR-0147), which bounds the time a save may take there.
+### Display settings
 
-### Display settings [7] (`OQ-207` point 7)
+The engine defines no display settings file (`REQ-DISPLAY-009`): a game writes its screen mode in its own file.
 
-The engine stores bytes for the game; it still defines no display settings file and no display settings location (ADR-0025 decision 3 and `REQ-DISPLAY-009` unchanged): a game that keeps its screen mode, size or filter writes them in its own save file, as the showcase games will. The per-user folder of point [5] is a place for the game's files, chosen by the game id, not a display settings location.
+### The showcase games
 
-### The showcase games keep their settings [8]
+Each game keeps its options, language, keys, display and CRT choices in `<package>/settings.json`, format `showcase.<package>.settings`, version `1`, an enum by its name, under the game id `lionengine-showcase`. The file is saved when the player opens or leaves a page of the menu or exits, and on the background event, never during play. A file that is missing, damaged or newer, or a value the game does not offer, gives the default with a warning.
 
-- Desktop: the per-user folder of the game id `lionengine-showcase`; Android: the files folder of the showcase application. One key per game, `<package>/settings.json` (`rally`, `reef`, `meadow`, `nebula`, `hollow`), through one `SaveStore` with the default limit.
-- Content: `"format": "showcase.<package>.settings"`, `"version": 1`, then every option its menus show: the game's own choices (`Settings`), the keys of its `KeySlots`, the display options (`DisplayOptions`: screen mode and size) and the CRT (`CrtOptions`: on or off and its four levels), each enum by its name; the exact members of each game are written in the batch's ADR.
-- Read once at the start, before the first menu; saved when the player leaves an options page after a change, and on the background event when something changed since the last save. A missing, unreadable or newer file, or a value the game no longer offers (a size the display lacks, an unknown name), gives the default of that option and a logged warning; the game never stops on it.
+## API
 
-### Errors (summary)
-
-A `null` argument: `IllegalArgumentException`, nothing changed. A storage failure: `ResourceException` with the key and `MISSING` or `INACCESSIBLE` (ADR-0007 decision 5). Corrupt content: the decoding error of the game's decoder. A writer misuse: `IllegalStateException`.
-
-## Envisaged APIs / contracts
-
-Names proposed; signatures and Javadoc are written by each batch and reviewed in its pull request.
-
-| Type | Module | Role | Batch |
+| Type | Module | Role | Example |
 |---|---|---|---|
-| `JsonWriter` | `core` | streaming JSON writer, the counterpart of `JsonReader` | 1 |
-| `ResourceProvider.list`, `ResourceProvider.delete` | `resources` | default methods refusing on a read-only provider | 2 |
-| `Resources.list`, `Resources.delete` | `resources` | on the first writable provider | 2 |
-| `SaveStore` | `resources` | whole writes with a backup, reads with a fallback, slots | 2 |
-| `SaveStore.openOrOff`, `isOff`; `SaveCodec` | `resources` | a store on every machine; the decoder of a save with its encoder | follow-up of the review (ADR-0481) |
-| `SavedDocument` | `composition` | a file held as a value, saved when it changed | follow-up of the review (ADR-0481) |
-| `Parameter.write`, `Parameter.readOr` | `core` | a member written by its declaration, and read without losing the file | follow-up of the review (ADR-0481) |
-| `MemoryProvider` (`list`, `delete`) | `resources` | writable in memory, the test double of a storage | 2 |
-| `FileStorageProvider` | `resources` | writable files with atomic replace; the per-user folder of a game id | 2 |
-| `ApplicationStorage.forFilesFolder` | `resources-android` | the provider over `Context.getFilesDir()` | 3 |
-| `WritableProviderContract` | `resources` test JAR | contract suite of every writable provider | 2 |
+| `SavedDocument` | `composition` | a file held as a value | `SaveOnBackgroundExample` |
+| `SaveCodec`, `SaveDecoder` | `resources` | the encoder and the decoder of a save | `SaveOnBackgroundExample` |
+| `SaveStore` | `resources` | whole writes with a backup, slots | `SaveStoreExample` |
+| `FileStorageProvider` | `resources` | the files of a game | `SaveStoreExample` |
+| `ApplicationStorage` | `resources-android` | the same over the files folder of an application | `SaveStoreAndroid` |
+| `JsonWriter` | `core` | JSON | `JsonWriterExample` |
+| `Parameter.write`, `Parameter.readOr` | `core` | a member written by its declaration, or read without losing the file | `SaveOnBackgroundExample` |
 
-## Batches (order)
+Signatures: [`lionengine-core.txt`](../agent-pack/api/lionengine-core.txt), [`lionengine-resources.txt`](../agent-pack/api/lionengine-resources.txt), [`lionengine-composition.txt`](../agent-pack/api/lionengine-composition.txt).
 
-`OQ-207` is answered and ADR-0189 is ACCEPTED (2026-12-05): batch 1 may start. Each batch reads this page (the sections named), ADR-0189 (the decisions named) and the files listed; its report ends with the prompt of the next one.
+## Files and formats
 
-1. **The JSON writer** (`REQ-SAVE-001`). `JsonWriter` in `core`. Depends on: nothing. Read: "Expected behavior" (JSON writer, save file convention); ADR-0189 decisions 2 and 3; ADR-0032 decision 2; `JsonReader`, `JsonParser` (escapes, limits, error texts), `JsonValue`, `JsonNumber` and `JsonReaderTest`; `examples/core/DefinitionExample` and its test. Acceptance: `JsonWriterTest` writes then reads back every value kind (`Long.MIN_VALUE` and `MAX_VALUE`, `0.1`, `-0.0`, `1e300`, `Double.MIN_VALUE`, every escaped control, a supplementary character), checks the exact text of a small document, and each refusal; an allocation test (`AllocationMeasure.steadyState`) of a reset writer writing names, `long` values, booleans and strings reports zero; `JsonWriterExample` writes a settings document and reads it back with `JsonReader`; `api-index.md` entry. Model: Opus, effort `high` (a new public API of `core`).
-2. **The writable contract, the save store and the desktop storage** (`REQ-SAVE-002`, `REQ-SAVE-003`, `REQ-SAVE-005`). `ResourceProvider.list` and `delete`, `Resources.list` and `delete`, `MemoryProvider` (`list`, `delete`), `SaveStore`, `FileStorageProvider` with the per-user folder, `WritableProviderContract` in the `resources` test JAR. Depends on: nothing (the example uses batch 1). Read: "Expected behavior" (writable provider contract, file storage provider, save store, errors); ADR-0189 decisions 1, 4 to 6; ADR-0032 decision 3; ADR-0007 decisions 1, 4, 5; `ResourceProvider`, `Resources`, `MemoryProvider`, `FileProvider` and their tests, `ResourceProviderContract`, `FakeResourceProvider`; `examples/resources/ResourcesExample` and its test. Acceptance: `WritableProviderContract` bound by `MemoryProvider` and `FileStorageProvider`; `ResourceProviderContract` checks the refusal of `list` and `delete` by a read-only provider; `FileStorageProviderTest` (atomic replace, leftover `.part`, failed write, per-user folder of the three systems); `SaveStoreTest` (the corrupt-file cases below); `SaveStoreExample` keeps two slots and settings in a folder given by its test; `api-index.md` entries; `contracts.md` and `interfaces.md` updated. Model: Opus, effort `xhigh` (public contract change across three modules, resource ownership, durability).
-3. **Android storage** (`REQ-SAVE-004`). The `resources-android` factory over `Context.getFilesDir()` and its dependency on `resources-file`; probes of `Files.move` with `ATOMIC_MOVE` replacing a file and of `FileDescriptor.sync()` in `LibraryProbeTest`; the device test. Depends on: batch 2. Read: "Expected behavior" (file storage provider: Android location); ADR-0189 decision 5; `AssetProvider`, `android/verification` `AssetProviderTest`, `ResourcesTest` and `LibraryProbeTest`; [`../android-compatibility.md`](../android-compatibility.md) sections "Java features and APIs at API 26" and "Android verification job"; the skill's `pitfalls-android.md`. Acceptance: `StorageProviderTest` (name in the batch) binds `WritableProviderContract` over a folder under the files folder on the API 26 emulator, and measures the write of a 64 KiB save with its sync (the median of 10 writes is recorded in `android-compatibility.md`; the test fails above the 200 ms of ADR-0147); the probes pass; `modules.md` gains the `resources-android` → `resources-file` edge. Model: Opus, effort `high` (an Android/DEX check).
-4. **The showcase games keep their settings** (`REQ-SAVE-006`, `REQ-SAVE-007`). The five games read and write `<package>/settings.json`; `DisplayOptions`, `CrtOptions` and `KeySlots` give and take their state; the desktop launchers and `ShowcaseActivity` build the storage; a compiled example. Depends on: batches 1 to 3. Read: "Expected behavior" (save file convention, save store, the showcase games keep their settings); ADR-0189 decisions 3, 6 to 8; the five `Settings` classes, `DisplayOptions`, `CrtOptions`, `KeySlots`, `DesktopLauncher`, `ShowcaseActivity`; `composition` `BackgroundAudioPause` (a lifecycle listener registered by a static factory). Acceptance: one headless test per game changes its options, starts the game again over the same `MemoryProvider` and finds them; a corrupt, a newer and a missing file give the defaults; a save happens on leaving an options page and on the background event, never during play (counted on the provider); `SaveOnBackgroundExample` saves a document when its test posts `BACKGROUND` on the headless platform; `engine-features.md` and the game development guide updated. Model: Sonnet, effort `high` (no new engine API, several games and the Android activity).
+A save written with these helpers is one JSON object whose first two members are `format`, a text the game chooses (`lionengine.` is kept for the engine), and `version`, a whole number from `1`. The game checks both when it reads (`Configuration.checkFormat`); a newer version is refused with a `DefinitionException`. The engine converts no older version. The bindings and the inventory have a writer of their own ([`input.md`](input.md), [`inventory.md`](inventory.md)).
 
-## Lifecycle and concurrency
+## Lifecycle and threads
 
-A writer, a store and a provider are plain objects owned by the game; nothing is closed but the streams, which belong to the caller and close idempotently. Writing, deleting and every call of the store run on the runtime thread (ADR-0032 decision 3; not checked at run time, as for `MemoryProvider` today); `has`, `open` and `list` of a provider stay thread-safe. Saving on the background event runs in the delivery of that event on the runtime thread, before Android parks the loop (at most 200 ms, ADR-0147).
+- Writing, deleting and every call of the store and of the document run on the runtime thread, synchronously; the document may also be created on the thread that creates the platform, before the loop. `has`, `open` and `list` of a provider are thread-safe.
+- Nothing is closed but the streams. The store and the providers allocate per call and are never called per frame. A reset writer allocates nothing for names, `long` values, booleans, `null` and texts once its buffer is large enough; a `double` allocates its text.
 
-## Units and Android/DEX compatibility
+## Platforms
 
-Sizes in bytes (read limit, document limit) and characters (string limit); times in milliseconds for the device measure. Shared code at the Java 21 level: `java.io`, `java.nio.file` (`Path`, `Files.move`, `StandardCopyOption.ATOMIC_MOVE`, `File.toPath`, all API 26, the minimum since ADR-0162) and `FileDescriptor.sync()` (API 1). `java.nio.file` is native at API 26 and listed as verified (`Files.write`, `readAllBytes`, `delete`), and since batch 3 `Files.move` with `ATOMIC_MOVE` replacing a file and `FileDescriptor.sync()` are probed on the API 26 emulator, the provider run there by `StorageProviderTest` (ADR-0192). No new dependency.
+The same code on the desktop and on Android from API 26, probed there: the atomic move and the sync. A test on the emulator refuses a median above 200 ms for the write of a 64 KiB save; the measures are in [`../android-compatibility.md`](../android-compatibility.md).
 
-## Dependencies
+## Editor impact
 
-`core` for the writer (no new dependency); `resources` on `core` (its strings loader); `resources-android` on `resources` alone (ADR-0457). Forbidden: any platform, frontend or Android type in `core` or `resources`.
+None: a save is a file of the game, not of its project. The editor writes its own files with `JsonWriter`.
 
 ## Tests
 
-- Unit tests: `JsonWriterTest` (round trips, exact layout, every refusal); `FileStorageProviderTest`: the content replaced only at the close, a stream never closed changing nothing, the temporary file beside the target, a leftover `.part` ignored by `has`, `open` and `list` and replaced by the next write, a key ending with `.part` refused, a failed write (a target that is a folder) leaving the target and no temporary file, the per-user folder of Windows, macOS and Linux with and without the variables; `SaveStoreTest` (corrupt-file cases): a truncated key read from its backup and reported, both copies corrupt giving the decoder's `DefinitionException` of the key, a missing key read from its backup, neither copy giving `MISSING`, a copy over the read limit, the backup made from the key at the next write, `delete` removing both, `list` hiding `.bak` and showing a backup whose key is missing.
-- Contract tests: `WritableProviderContract` in the `resources` test JAR (write then read, replace whole at close, nothing visible before the close, a second close without effect, a stream never closed, `list` of the direct children sorted, `""` for the root, an absent folder empty, `delete` `true` then `false` then `MISSING` at `open`), bound by `MemoryProvider`, `FileStorageProvider` and on the Android device; `ResourceProviderContract` gains the `IllegalStateException` of `list` and `delete` on a read-only provider.
-- Integration tests: the examples run by the build (`JsonWriterExampleTest`, `SaveStoreExampleTest`, `SaveOnBackgroundExampleTest`); the showcase game tests of batch 4.
-- Platform/performance tests: the Android device test of batch 3 with its 64 KiB write time; allocation: a reset `JsonWriter` writing names, `long` values, booleans, `null` and strings allocates nothing once its buffer is large enough (a `double` allocates its text, `Double.toString`; the finished document allocates its array); providers and the store allocate per call (streams, arrays, lists) and are never called per frame, which the showcase tests check by counting the writes.
+- `JsonWriterTest`, `ParameterWriteTest` (`core`): the round trips, the exact layout, the refusals, no allocation.
+- `WritableProviderContract`, run by `MemoryProvider` and `FileStorageProvider`; `FileStorageProviderTest`: the atomic replace, a failed write, the folder of the three systems.
+- `SaveStoreTest`, `SaveStoreFolderTest` (`resources`), `SavedDocumentTest` (`composition`): the damaged files, the backup, the store that is off.
+- `JsonWriterExampleTest`, `SaveStoreExampleTest`, `SaveOnBackgroundExampleTest` (`examples`); one settings test per showcase game: the options found again, a corrupt, a newer and a missing file.
+- On an Android device or emulator: `StorageProviderTest` and `LibraryProbeTest` of `android/verification`, commands in [`../android-compatibility.md`](../android-compatibility.md), "Android verification job".
 
-## State
+## Not done
 
-Each batch records here what it delivered, with its date, ADR and the gaps it found.
+- Saves in the cloud, encryption or signature, a write on a worker thread, a check of the free space, a list of the slots by date.
+- The serialization of a world: the game writes the values it wants.
+- No showcase game tells its player that saving is off, and no device test runs the saved document nor the JSON writer.
 
-- **Batch 1, the JSON writer (2026-12-05, [ADR-0190](../decisions/0190-save-data-batch-1-json-writer.md)).** `JsonWriter` in `core`: chained calls `beginObject`, `endObject`, `beginArray`, `endArray`, `name`, `value(long | double | boolean | String)` and `nullValue`, then `toBytes()` (a new array) and `reset()` (the buffer kept). The layout, escapes, number forms and refusals of "JSON writer" above; a refused call writes nothing, so the document can go on; the end of an open object or array is not reserved ahead (a value that leaves no room for the ends is accepted, the end that does not fit is refused). A reset writer writing names, `long` values, booleans, `null` and strings allocates 0 bytes (`JsonWriterTest`, `AllocationMeasure.steadyState`). `JsonWriterExample` writes a settings document of the save file convention and reads it back with `JsonReader` and `Configuration`. Gaps: none; the writer is not run on the Android device by this batch (plain `String`, `Character`, `Arrays.copyOf` and `Double.toString`).
-- **Batch 2, the writable contract, the save store and the desktop storage (2026-12-05, [ADR-0191](../decisions/0191-save-data-batch-2-writable-contract-file-storage-and-save-store.md)).** `ResourceProvider.list(String folder)` and `delete(ResourceKey)`, default methods refusing with `IllegalStateException`; `Resources.list` and `delete` on the first writable provider; `MemoryProvider` lists and deletes. `FileStorageProvider` in `resources-file`: `new FileStorageProvider(root)` (created with its parents) and `FileStorageProvider.forUserData(gameId)` (the per-user folder of the three systems), the atomic replace through `<name>.part` with its sync and `ATOMIC_MOVE`, `.part` keys refused and leftovers ignored; a write or flush failure throws from that call and deletes the temporary file; the reading of `FileProvider` moved to a shared package-private `FileRoot`. `SaveStore` in `resources` (`write`, `read` with a `SaveDecoder`, `isLastReadFromBackup()`, `list`, `delete`) with the backup `<key>.bak` and the 1 MiB default limit; details of the batch: a write longer than the read limit is refused, a current content that cannot be copied to the backup stops the write (`INACCESSIBLE`, nothing written), the failure of the other copy is added as suppressed, the backup is deleted before the key. `WritableProviderContract` extends `ResourceProviderContract` in the `resources` test JAR, bound by `MemoryProvider`, `FileStorageProvider` and `FakeResourceProvider` (which gains `failWriteOn`); the provider suite checks the refusal of `list` and `delete` by every read-only provider. `SaveStoreExample` keeps settings and two slots in a folder. Gaps: `Files.createDirectories`, `Files.move` with `ATOMIC_MOVE`, `Files.deleteIfExists` and `FileDescriptor.sync()` are not run on the Android device yet (batch 3 probes them); on Windows a key has one stream at a time (a reader or a second writer makes the replace fail with `INACCESSIBLE`), as the page states for readers.
-- **Batch 3, the Android storage (2026-12-05, [ADR-0192](../decisions/0192-save-data-batch-3-android-application-storage.md)).** `ApplicationStorage.forFilesFolder(Context)` in `resources-android`: the `FileStorageProvider` of `Context.getFilesDir()` (`IllegalArgumentException` for a `null` context); `resources-android` depends on `resources-file` (`api`). `LibraryProbeTest` probes `Files.move` with `ATOMIC_MOVE` replacing a file and `FileDescriptor.sync()`. `StorageProviderTest` replicates the cases of `ResourceProviderContract` and `WritableProviderContract` in JUnit 4 on a new folder under the files folder per case, the temporary file of the atomic replace and the factory, and times a 64 KiB save replacing its key 10 times: median 2.1 ms per provider write on the emulator of the `android` job (the test fails above 200 ms), 4.3 ms per `SaveStore` write, reported only ([`../android-compatibility.md`](../android-compatibility.md)). `SaveStoreAndroid` runs the documents of `SaveStoreExample` over the application storage (its `main` now opens its folder with `Paths.get`, `Path.of` being absent on API 26). Gaps: the time is measured on the emulator, not on a phone; `JsonWriter` and `SaveStoreAndroid` are built for Android (D8, lint) but run by no device test.
-- **Batch 4, the showcase games keep their settings (2026-12-05, [ADR-0193](../decisions/0193-save-data-batch-4-showcase-games-keep-their-settings.md)).** Rally, reef, meadow, nebula and hollow read `<package>/settings.json` (format `showcase.<package>.settings`, version 1) once at the start and save it when the player opens or leaves a menu page or exits, and on the background event, only when the encoded document differs from the last one read or written, so that nothing is written during play. `DisplayOptions`, `CrtOptions` and `KeySlots` write and read their state (`display` with `screen`, the sizes and the `crt` object; the keys as `KEY_*` names by slot); the CRT read before it is offered is applied once `enableCrt` attaches the renderer. The shared `SettingsContent`, `SettingsReader` (lenient: a wrong, out-of-range or unknown value keeps the default with one warning naming the path) and `SettingsFile` (the `LifecycleListener` registered by a static factory) carry it; `Showcase.keepSettings(SaveStore)` is called by `DesktopLauncher` over `FileStorageProvider.forUserData("lionengine-showcase")` and by `ShowcaseActivity` over `ApplicationStorage.forFilesFolder(activity)`. `SaveOnBackgroundExample` saves its progress when its test posts `BACKGROUND` on the headless platform. Gaps: a first start logs one warning (the file is missing); members a later release adds are ignored, not kept; no Android device test of the activity (the logic is the shared, headless-tested code; the Android build is verified by the CI job).
-
-- **2026-12-22, review ([ADR-0457](../decisions/0457-provider-modules-merged-into-resources.md)).** `MemoryProvider` and `FileStorageProvider` are in `resources`. `SaveStore.write` leaves the backup as it is when the last read of the key refused its content (unreadable, too long or refused by the decoder): the damaged content no longer replaces the good copy, and such a key is written again without being deleted first. Without such a read, a content that cannot be copied still stops the write. Tests: `SaveStoreTest.testRefusedKeyKeepsBackup`, `testRefusalForgotten`, `testTooLongKeyWritableAfterRead`.
-- **2026-12-23, follow-up of the review ([ADR-0480](../decisions/0480-level-gestures-without-a-toolkit-one-inspector-and-views-of-the-edited-state.md)).** `JsonWriter.compact()` creates a writer that puts its document on one line, for a message of a protocol; a save keeps the layout of `new JsonWriter()`. Tests: `JsonWriterTest.testCompact`, `testCompactSize`; example `JsonWriterExample.toMessage`.
-- **2026-12-23, follow-up of the review ([ADR-0481](../decisions/0481-a-saved-document-parameters-that-write-and-a-scene-of-a-whole-level.md)).** `SaveStore.openOrOff` and `isOff`, `SaveCodec`, `SavedDocument`, `Parameter.write` and `Parameter.readOr`, as "Save store" above states. `SettingsFile` of the showcase is now the codec of a `SavedDocument`: the settings files keep their bytes, the warnings say `File not read, defaults used: `, `File read from its backup: ` and `File not saved: `. Tests: `SaveStoreFolderTest`, `SavedDocumentTest`, `ParameterWriteTest`, `SaveOnBackgroundExampleTest.testBadMember`; examples `SaveOnBackgroundExample`, `SaveStoreExample`. The launchers open the saves of a game with `openOrOff` since [ADR-0487](../decisions/0487-a-game-launched-on-each-front-end-from-one-set-of-options.md) (`GameContext.getSaves()`), those of the showcase included. Left: no game tells its player that saving is off, and no device test runs these types.
-
-## Acceptance criteria
-
-- [x] Requirements covered.
-- [x] API reviewed in the pull request.
-- [x] Automated tests added and passing.
-- [x] Complete Javadoc.
-- [x] Headless example, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` (capability bullets and state) updated.
-- [x] No forbidden coupling.
-- [x] Android/DEX compatibility verified.
-
-<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+<!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 270
-phase: 5–6
-modules: `core`, `resources`, `resources-android`, `composition`, `showcase`
-requirements: REQ-SAVE-*
-batches: 4
-done: all: 1 to 4 (2026-12-05, ADR-0190 to ADR-0193)
-remaining: none
 -->

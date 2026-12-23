@@ -20,10 +20,11 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
 
 /**
- * The rows of text of a tile layer and of a block of a blocks file ({@link TileBlocks}) (ADR-0380, decisions 2 and 3 of
- * the level format): the cells of a row separated by one space, a cell {@code .} when empty, else the index of its tile
- * followed by the letters of its orientation, {@code d}, {@code h} and {@code v} in that order; and the cells packed in
- * an {@code int}, the tile in the low bits and the orientation above it, {@link TileMap#EMPTY} for an empty cell.
+ * The rows of text of a tile layer and of a block of a blocks file ({@link TileBlocks}) (ADR-0380, level-format.md,
+ * "Rows of a tile layer"): the cells of a row separated by one space, a cell {@code .} when empty, else the index of
+ * its tile followed by the letters of its orientation, {@code d}, {@code h} and {@code v} in that order; and the cells
+ * packed in an {@code int}, the tile in the low bits and the orientation above it, {@link TileMap#EMPTY} for an empty
+ * cell.
  */
 final class TileRows
 {

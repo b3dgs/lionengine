@@ -70,25 +70,25 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * ({@link EditorRegistry#addObjectSprite(ResourceKey, ResourceKey, String)}, {@link #SPRITE_OBJECT}): the object tab
  * of the editor then shows the object over its sprite, its shapes at the scale of the game. A game that gives no
  * sprite lets the user choose one in the tab. A game with levels of the engine format ({@code lionengine.level}) gives
- * the game data of its levels (level-format.md batch 6, ADR-0384): the resource root its levels name their tileset and
- * object files from ({@link #ROOT}, beside {@link #EDITOR_ROOT}, the project of the editor examples, whose sheet names
- * its image beside it), the schema of its level properties ({@link LevelData#setProperties(Schema)},
+ * the game data of its levels (level-format.md, "Game data of the editor", ADR-0384): the resource root its levels name
+ * their tileset and object files from ({@link #ROOT}, beside {@link #EDITOR_ROOT}, the project of the editor examples,
+ * whose sheet names its image beside it), the schema of its level properties ({@link LevelData#setProperties(Schema)},
  * {@link #getLevelProperties()}) and the registry of its object kinds with the schemas of their values
- * ({@link LevelData#setObjects(Registry)}, {@link #getLevelObjects()}: {@value #COIN} and
- * {@value #RUNNER}): the command {@code validate} and the edit documents then check every level of the examples, a
- * wrong value at its line, without calling a factory of the game. Its import table
- * ({@link LevelData#addImport(LevelImport)}, level-format.md batch 7) gives the objects of its Tiled maps their
- * object kinds: the {@value #PLAYER} of {@code composition/hills/hills.tmj} becomes a runner, each {@value #COIN_TYPE}
- * of {@code tutorial/platformer/levels/level.tmj} a coin; the command {@code import} then writes their levels, the
- * other objects shapes. The schemas are those the examples
- * {@code examples.level.LevelFileExample} and {@code examples.composition.LevelSceneExample} read their levels
- * with, declared here again since a package of the examples uses only itself and its ancestors (ADR-0037). A game
- * that wants its own component in the inspector registers the name of an inspector ({@link #INSPECTOR}, for its
- * bindings file) and gives the Swing component of that name to the launcher ({@link #getInspectors()}). A game shows
- * over the view of a level what its objects do, drawn from its own rules ({@link #drawRuns(LevelShown, LevelPen)},
- * given by {@link LevelData#addDrawing(LevelDrawing)}, ADR-0445, ADR-0449: each runner drawn with the frame of its
- * sheet, {@link #RUNNER_SPRITE}, ADR-0450), and starts a play from a point of a level
- * ({@link #playFrom(PlayStart)}, given by {@link LevelData#setPlayFrom(PlayFrom)}, ADR-0446).
+ * ({@link LevelData#setObjects(Registry)}, {@link #getLevelObjects()}: {@value #COIN} and {@value #RUNNER}): the
+ * command {@code validate} and the edit documents then check every level of the examples, a wrong value at its line,
+ * without calling a factory of the game. Its import table ({@link LevelData#addImport(LevelImport)}, level-format.md,
+ * "Import of Tiled and LDtk") gives the objects of its Tiled maps their object kinds: the {@value #PLAYER} of
+ * {@code composition/hills/hills.tmj} becomes a runner, each {@value #COIN_TYPE} of
+ * {@code tutorial/platformer/levels/level.tmj} a coin; the command {@code import} then writes their levels, the other
+ * objects shapes. The schemas are those the examples {@code examples.level.LevelFileExample} and
+ * {@code examples.composition.LevelSceneExample} read their levels with, declared here again since a package of the
+ * examples uses only itself and its ancestors (ADR-0037). A game that wants its own component in the inspector
+ * registers the name of an inspector ({@link #INSPECTOR}, for its bindings file) and gives the Swing component of that
+ * name to the launcher ({@link #getInspectors()}). A game shows over the view of a level what its objects do, drawn
+ * from its own rules ({@link #drawRuns(LevelShown, LevelPen)}, given by {@link LevelData#addDrawing(LevelDrawing)},
+ * ADR-0445, ADR-0449: each runner drawn with the frame of its sheet, {@link #RUNNER_SPRITE}, ADR-0450), and starts a
+ * play from a point of a level ({@link #playFrom(PlayStart)}, given by {@link LevelData#setPlayFrom(PlayFrom)},
+ * ADR-0446).
  * </p>
  *
  * <pre>
@@ -108,8 +108,8 @@ public final class BombEditor implements EditorExtension
     public static final List<Action> ACTIONS = List.of(LIGHT);
     /**
      * The scale of the game, in logical pixels per meter of its camera at zoom 1: a tile of 16 pixels is a meter, as
-     * the cells of the hills level ({@code composition/level/hills.json}) and the sprite of the hero are drawn. Kept at
-     * 16 by level-format.md batch 14: a launcher gives one scale to its whole project, and 32 would draw the hills and
+     * the cells of the hills level ({@code composition/level/hills.json}) and the sprite of the hero are drawn
+     * (level-format.md, "Level view"). A launcher gives one scale to its whole project, and 32 would draw the hills and
      * the hero twice as large as their game does. The 32-pixel cells of the meadow files of the examples
      * ({@code level/meadow.json}) then span two cells of the grid of the level tab here; their own tests and
      * {@code LevelPreviewExample} give the scale 32.

@@ -31,10 +31,10 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.editor.inspector.InspectorRow;
 
 /**
- * The components of the values chosen: a {@code BOOLEAN} (a check box), a {@code CHOICE} (a combo box of its values),
- * a {@code UNION} (a combo box of its forms, a change of form one {@code replace}, decision 6), a group of
- * alternatives (radio buttons, a change one group, decision 6), and the label of a value only shown (a registered
- * object without schema, an inspector of an extension not bound).
+ * The components of the values chosen (desktop-editor.md, "Widgets by kind"): a {@code BOOLEAN} (a check box), a
+ * {@code CHOICE} (a combo box of its values), a {@code UNION} (a combo box of its forms, a change of form one
+ * {@code replace}), a group of alternatives (radio buttons, a change one group), and the label of a value only shown (a
+ * registered object without schema, an inspector of an extension not bound).
  */
 final class ChoiceEditors
 {

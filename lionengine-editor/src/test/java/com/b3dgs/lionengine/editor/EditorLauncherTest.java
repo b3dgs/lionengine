@@ -41,7 +41,8 @@ import com.b3dgs.lionengine.graphics.ParticleLoader;
 
 /**
  * Tests of the launcher and its command line over fake standard output and error: the usage, the exit codes of a
- * usage error, the extensions given in order (REQ-EDIT-010, ADR-0337 decision 1, editor-command-line.md, "Syntax").
+ * usage error, the extensions given in order (REQ-EDIT-010, ADR-0337 decision 1, editor-command-line.md, "Commands and
+ * exit codes").
  */
 final class EditorLauncherTest
 {

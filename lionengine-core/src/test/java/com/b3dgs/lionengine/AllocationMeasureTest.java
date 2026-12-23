@@ -147,9 +147,9 @@ final class AllocationMeasureTest
 
     /**
      * Regression: a round without allocation followed by compilations in three rounds in a row, the sequence that
-     * failed the drawing of an inventory panel (an interpreted round, then 344, 72 and 464 bytes). The warm-up used to
-     * end at the first round without allocation and measure 72 bytes; it now goes on until three rounds in a row
-     * allocate nothing, then measures one round.
+     * failed the drawing of an inventory panel (an interpreted round, then 344, 72 and 464 bytes). The warm-up goes on
+     * until three rounds in a row allocate nothing, then measures one round: ended at the first round without
+     * allocation, it would measure 72 bytes.
      */
     @Test
     void testCompilationAfterQuietRound()

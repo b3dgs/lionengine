@@ -78,7 +78,7 @@ final class EditorRegistryTest
 
     /**
      * Test the logical frame of the views: 640 by 360 pixels when the game gives none, the size it gives otherwise, a
-     * size not positive refused (desktop-editor.md decision 13, ADR-0364).
+     * size not positive refused (desktop-editor.md, "Views of the engine", ADR-0364).
      */
     @Test
     void testLogicalFrame()
@@ -99,7 +99,7 @@ final class EditorRegistryTest
 
     /**
      * Test the scale of the game: 16 pixels per meter when the game gives none, the scale it gives otherwise, a scale
-     * not positive or not finite refused (object-editors.md decision 10, ADR-0370).
+     * not positive or not finite refused (object-editors.md, "Data of the game", ADR-0370).
      *
      * @param refused A scale refused.
      */
@@ -123,7 +123,7 @@ final class EditorRegistryTest
 
     /**
      * Test the sprites of the object files: none when the game gives none, the sheet and the animation it gives by the
-     * key of the object file, a sprite refused when incomplete or given twice (object-editors.md decision 8,
+     * key of the object file, a sprite refused when incomplete or given twice (object-editors.md, "Data of the game",
      * ADR-0370).
      */
     @Test

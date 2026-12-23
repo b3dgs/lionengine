@@ -35,20 +35,20 @@ import com.b3dgs.lionengine.editor.ObjectSprite;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * The editor's own state (desktop-editor.md decision 11, ADR-0361 decision 10, ADR-0363): the theme, the layout of the
- * panels, the size of the window, the recent projects and the sprites chosen for object files (object-editors.md
- * decision 8, ADR-0375), kept in a file a game never loads, in the per-user folder
+ * The editor's own state (desktop-editor.md, "Files and formats", ADR-0361 decision 10, ADR-0363): the theme, the
+ * layout of the panels, the size of the window, the recent projects and the sprites chosen for object files
+ * (object-editors.md, "The object tab", ADR-0375), kept in a file a game never loads, in the per-user folder
  * {@code <user home>/.lionengine/editor/}, never in a project (REQ-EDIT-001).
  *
  * <p>
  * The file is JSON written by the {@link JsonWriter} of {@code core}, its root an object with the members
  * {@code format} ({@value #FORMAT}), {@code version}, {@code theme}, {@code width}, {@code height},
- * {@code treeDivider}, {@code problemsDivider}, {@code treeShown}, {@code problemsShown}, {@code recent} (an array
- * of projects, each an array of the paths of its folders, the most recent first, at most {@value #RECENT_MAX}) and
- * {@code objectSprites} (an array of objects: {@code object}, the absolute path of an object file; {@code sheet}, the
- * key of a sprite sheet file in the resources of the object file; {@code animation}, the name of one of its
- * animations). A member absent keeps its default; a member not known is ignored. Not thread-safe: used on the Swing
- * event thread.
+ * {@code treeDivider}, {@code problemsDivider}, {@code treeShown}, {@code problemsShown}, {@code brushSeed} (the seed
+ * of the brush of the level tab), {@code recent} (an array of projects, each an array of the paths of its folders, the
+ * most recent first, at most {@value #RECENT_MAX}) and {@code objectSprites} (an array of objects: {@code object}, the
+ * absolute path of an object file; {@code sheet}, the key of a sprite sheet file in the resources of the object file;
+ * {@code animation}, the name of one of its animations). A member absent keeps its default; a member not known is
+ * ignored. Not thread-safe: used on the Swing event thread.
  * </p>
  */
 final class EditorState
@@ -381,7 +381,7 @@ final class EditorState
     }
 
     /**
-     * Returns the sprite chosen for an object file in its tab (object-editors.md decision 8).
+     * Returns the sprite chosen for an object file in its tab (object-editors.md, "The object tab").
      *
      * @param object The object file (never {@code null}).
      * @return The sprite, {@code null} if none was chosen.

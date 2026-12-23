@@ -54,10 +54,9 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Test of the {@link SheetPreview} (object-editors.md "The sprite sheet editor", decisions 7, 11 and 12, ADR-0371):
- * the hero sheet of the examples in its two modes, the cell under a point, its reload through the
- * {@code SheetReloader}, the sheet built again when the reloader refuses or the image changes, a sheet that cannot be
- * built leaving the view, and the controls.
+ * Test of the {@link SheetPreview} (object-editors.md, "The sheet preview", ADR-0371): the hero sheet of the examples
+ * in its two modes, the cell under a point, its reload through the {@code SheetReloader}, the sheet built again when
+ * the reloader refuses or the image changes, a sheet that cannot be built leaving the view, and the controls.
  */
 final class SheetPreviewTest
 {

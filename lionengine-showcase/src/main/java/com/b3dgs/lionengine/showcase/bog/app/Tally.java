@@ -23,10 +23,11 @@ import com.b3dgs.lionengine.ui.Label;
 import com.b3dgs.lionengine.ui.Page;
 
 /**
- * The resources bar on the top bar, widgets of the panel's screen (ADR-0272, "Panel"; ADR-0284 decision 1, ADR-0285):
- * the gold, wood and food icons of a side with its gold, its wood and its food used over provided, and the time of
- * the match on the right; in a demo, a second group for the other side (batch 5). Each icon has its tooltip. A text is
- * written again only when its value changed, in a builder kept by the bar, so that a step allocates nothing.
+ * The resources bar on the top bar, widgets of the panel's screen (real-time-strategy.md, "Display"; ADR-0284 decision
+ * 1, ADR-0285): the gold, wood and food icons of a side with its gold, its wood and its food used over provided, and
+ * the time of the match on the right; in a demo, a second group for the other side. Each icon has its
+ * tooltip. A text is written again only when its value changed, in a builder kept by the bar, so that a step allocates
+ * nothing.
  */
 final class Tally
 {

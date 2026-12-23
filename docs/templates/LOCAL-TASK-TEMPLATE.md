@@ -1,6 +1,6 @@
 # Local task template
 
-**Status: VALIDATED (owner, 2026-11-25) — template of the task file given to a local worker (`REQ-AGENT-002`, [`local-agents.md`](../local-agents.md), [ADR-0053](../decisions/0053-local-agent-escalation-branch-hand-off-and-merge-gate.md)).**
+**Status: VALIDATED — template of the task file given to a local worker (`REQ-AGENT-002`, [`local-agents.md`](../local-agents.md), [ADR-0053](../decisions/0053-local-agent-escalation-branch-hand-off-and-merge-gate.md)).**
 
 Copy the block below into a file outside the committed tree (or where the owner asks), fill every field and pass it to `scripts/local-task.sh`; check it first with `scripts/local-task.sh --dry-run <task-file>`. A field that cannot be filled means the task is not ready to be delegated.
 
@@ -12,11 +12,11 @@ The script reads the fields `Slug`, `Model profile` and `Remove before start` an
 - Slug: <lowercase letters, digits and hyphens; the branch is local/<slug>>
 - Model profile: <PC1 | PC2 | PC3, see docs/local-agents.md>
 - Requirements: <REQ-* identifiers>
-- Decisions: <ADR-NNNN identifiers>
+- Decisions: <ADR-NNNN identifiers, for the commit; opened only when the reason of a rule is needed>
 - Remove before start: <benchmarks only: comma-separated paths removed in the worktree before the worker starts; delete this line otherwise>
 
 ## Batch file
-<link to the page in docs/features/ or to the contract the task implements>
+<link to the page in docs/features/, or to the contract, that holds the rules the task implements>
 
 ## Files in scope
 - <path that may be created or edited>

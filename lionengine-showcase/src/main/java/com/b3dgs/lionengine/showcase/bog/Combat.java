@@ -23,8 +23,8 @@ import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The combat of a step (ADR-0272, "Combat"; ADR-0286), slot {@value #SLOT}: the attacks that run, the shots that fly
- * and hit, the bodies that lie.
+ * The combat of a step (real-time-strategy.md, "Combat"; ADR-0286), slot {@value #SLOT}: the attacks that run, the
+ * shots that fly and hit, the bodies that lie.
  *
  * <p>
  * An attack lasts the attack time of its unit; at {@value #LAND} of it a blow lands if the target is still within the
@@ -50,7 +50,7 @@ final class Combat implements GameSystem
     private static final double EPSILON = 1E-9;
 
     /**
-     * Returns the damage of a blow or a shot (ADR-0272, "Units and buildings").
+     * Returns the damage of a blow or a shot (real-time-strategy.md, "Sides, units and buildings").
      *
      * @param damage The damage of the attacker.
      * @param armor The armor of the target.

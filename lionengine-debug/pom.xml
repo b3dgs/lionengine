@@ -53,7 +53,7 @@
             <artifactId>lionengine-dynamics</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- ADR-0431 decision 1 (owner decision 1 A of debug-tiles-and-markers.md): physics, tilemap and level, for
+        <!-- ADR-0431 decision 1 (debug-tiles-and-markers.md): physics, tilemap and level, for
              TileCollisionDrawing and LevelMarkersDrawing. -->
         <dependency>
             <groupId>${project.groupId}</groupId>

@@ -43,10 +43,10 @@ import com.b3dgs.lionengine.editor.inspector.RowKind;
 import com.b3dgs.lionengine.editor.view.level.LevelItem;
 
 /**
- * Test the inspector of the selected object of the level tab without display (level-format.md "The level tab",
- * decisions 8 and 22, ADR-0391): the values of an object of a registry id and of an object file in rows built from the
- * schema of its definition; a value changed, written only when it changes, and reset, each one group; a value the
- * definition refuses not applied; the position typed.
+ * Test the inspector of the selected object of the level tab without display (level-format.md, "Level tab" and
+ * "Objects", ADR-0391): the values of an object of a registry id and of an object file in rows built from the schema of
+ * its definition; a value changed, written only when it changes, and reset, each one group; a value the definition
+ * refuses not applied; the position typed.
  */
 final class LevelValuesTest
 {

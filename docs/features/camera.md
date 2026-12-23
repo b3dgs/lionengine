@@ -1,146 +1,157 @@
-# Feature: camera
+# Camera
 
-**Status: VALIDATED**
+A headless camera that says which part of the world a frame shows: position, zoom, follow of an object or a point, bounds and shake, and the conversions between meters and pixels of the logical frame.
 
-- Owner: project owner
-- Roadmap phase: Phase 3, see `roadmap.md`
-- Affected modules: `camera`, `core`, `test-support`, `examples`; the follow adapter over the world lives in `composition` (ADR-0031)
+- State: Available
+- Modules: `camera`
 - Requirements: `REQ-CAM-001` to `REQ-CAM-010`
-- Applicable ADRs: [`ADR-0010`](../decisions/0010-camera-system-in-camera.md), [`ADR-0013`](../decisions/0013-world-coordinates-and-angles.md), [`ADR-0014`](../decisions/0014-meters-to-pixels-numeric-type-and-rotation.md), [`ADR-0017`](../decisions/0017-fixed-step-game-loop.md), [`ADR-0029`](../decisions/0029-camera-details-view-transform-follow-shake-zoom.md), [`ADR-0034`](../decisions/0034-camera-and-ecs-defaults-noise-clamp-slots-capacities-events-shapes.md), [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md), [`ADR-0092`](../decisions/0092-camera-follow-and-smoothing.md), [`ADR-0093`](../decisions/0093-camera-zoom-animation.md), [`ADR-0094`](../decisions/0094-camera-shake.md), [`ADR-0095`](../decisions/0095-camera-bounds-dead-zone-follow-offset-and-camera-follow.md), [`ADR-0351`](../decisions/0351-zoomed-world-view-mouse-wheel-and-zoom-keys.md) (the zoomed world view drawn from the camera, no camera change), [`ADR-0484`](../decisions/0484-one-reader-of-the-camera-per-frame-and-the-parts-of-camera.md) (one reader sampled per frame, the parts of `Camera`)
-- Open questions involved: none
+- Decision records (the reasons, opened by number): ADR-0010, ADR-0013, ADR-0014, ADR-0029, ADR-0034, ADR-0091, ADR-0092, ADR-0093, ADR-0094, ADR-0095, ADR-0150, ADR-0194, ADR-0351, ADR-0461, ADR-0482, ADR-0484
 
-## Objective
+## What it does
 
-A headless camera representing the visible area of the world: view rectangle and view transform, zoom, translation, follow by object ID, smoothing, bounds and shake.
+- Shows a width of the world given in meters, and turns meters (Y up) into pixels of the logical frame (Y down) and back.
+- Moves by an absolute or a relative translation, smooth between two update steps, or cuts to a new place without a sweep.
+- Zooms at once or over a duration with an easing curve, on the center or on a point of the world that keeps its place on the screen.
+- Follows an object by its ID, or a point the game gives, rigidly or smoothed, with a dead zone and an offset.
+- Stays inside the bounds of a level, and shakes what the frames show without moving.
 
-## Out of scope
+## Rules
 
-Rotation (deferred); parallax (a background-layer feature reading the camera position); split screen and multi-camera need no camera code (several instances, views in `composition`).
+Units: meters, seconds, Hz; the zoom is a dimensionless multiplier. Every value is a `double`; `float` appears only when a value is written in a render command (ADR-0014).
 
-## Expected behavior
+### Scale and position
 
-- **Scale:** the game sets the view width in meters; `pixelsPerMeter = logical frame width in pixels / view width in meters × zoom` (ADR-0014). For pixel art, 1 tile = 1 m and `pixelsPerMeter` equals the tile size.
-- **View rectangle** in meters: the logical frame size converted with `pixelsPerMeter` (zoom included).
-- **View transform** per frame, from the state interpolated with `alpha`: `scale`, `offsetX`, `offsetY`; `screenX = x * scale + offsetX`, `screenY = offsetY - y * scale`. The reader `CameraView` samples the camera once per frame and keeps these numbers until its next sample; rendering receives only this reader or the derived pixel rectangle (for `tilemap`), never the camera (ADR-0484).
-- **Zoom:** multiplier, default 1.0, clamped to `[0.25, 4.0]` by default (configurable); animated over a duration with an `Easing` curve that stays in its range (`SMOOTHSTEP` default, `LINEAR`, `QUAD_IN`, `QUAD_OUT`, ...; `BACK_OUT` and `BOUNCE_OUT` refused, ADR-0194); immediate requests apply at the next frame; pivot on the center or on a world anchor, ignored while following.
-- **Translation:** absolute and relative, in meters.
-- **Follow:** a lookup contract `long key → position` (or "absent"); the key is the ECS object ID; an absent target stops the follow and the camera keeps its last position, never an exception. Smoothing: exponential, time constant in seconds, default 0 (rigid), frame-rate independent; target switch moves smoothly; explicit `snap`; optional snap distance, off by default. The target is sampled at the end of the update step, after the world's systems and flush.
-- **Bounds, dead zone, offset:** optional bounds rectangle in meters applied after follow and smoothing, before shake, centering the view on an axis where it is larger than the bounds; dead zone as a fraction of the view (default 0); follow offset in meters (default 0).
-- **Shake:** amplitude in meters, frequency in Hz, duration in seconds, linear decay; fixed-point value noise from the MurmurHash3 finalizer (ADR-0034), bit-exact; per-camera seed (default `0x4C494F4E`) and `reseed`; the strongest of overlapping shakes wins; the logical position never changes.
-- **Conversions:** `toScreenX/Y` and `toWorldX/Y` include the shake, as drawn; those of a pointer, `toPickingX/Y`, ignore it (ADR-0484).
+- `new Camera(frameWidth, frameHeight, viewWidth)`: the logical frame in pixels, each side at least `1`, and the width of the view in meters at zoom `1`, positive and finite.
+- `getPixelsPerMeter()` is `frameWidth / viewWidth * zoom`. For pixel art, one tile is one meter and the pixels per meter equal the tile size (ADR-0014).
+- The position is the center of the view and the pivot of the zoom; a new camera is at `(0, 0)`, at zoom `1`.
+- `setPosition` is absolute, `translate` relative. A position that is not finite, given or reached, is refused.
 
-## Envisaged APIs / contracts
+### A step and a frame
 
-Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Camera); canonical type names in [ADR-0037](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md); the public types: `Camera` with its parts `CameraZoom`, `CameraBounds`, `CameraShake` and `CameraFollow`, the reader `CameraView`, `FollowLookup`, and `Projection` ([`two-and-a-half-d.md`](two-and-a-half-d.md)); the zoom curves are `Easing` of `core`.
+- Order of a step: `Camera.capture()`, the update of the world (its systems, then its flush), then `Camera.update(stepSeconds)`, the step positive and finite. `update` runs the follow, the zoom animation, the clamp to the bounds, then the shake.
+- `capture()` keeps the position, the zoom and the shake offset as those of the step start. A frame shows `previous + (current - previous) * alpha`.
+- While the zoom changes, the center shown is weighted by the zoom, `lerp(center * zoom) / lerp(zoom)`: every point of the world moves in a straight line on the screen, and an anchor keeps its pixel in every frame (ADR-0093).
+- A teleport that must not sweep calls `capture()` again after the move.
+- The frame size (`setFrameSize`), the view width (`setViewWidth`), an immediate zoom and a new zoom range are not interpolated: the next frame shows them whole.
 
-## Batches (order)
+### Reading a frame
 
-1. View rectangle, view transform, translation, zoom clamp (`REQ-CAM-001`, `REQ-CAM-003`, `REQ-CAM-007`, `REQ-CAM-009`).
-2. Follow and smoothing (`REQ-CAM-004`, `REQ-CAM-005`).
-3. Zoom animation (`REQ-CAM-002`).
-4. Shake (`REQ-CAM-006`).
-5. Bounds clamp, then dead zone and follow offset (`REQ-CAM-010`).
-6. Primitive reads of the view (`REQ-CAM-001`, `REQ-CAM-007`, [ADR-0156](../decisions/0156-read-path-of-the-command-buffer-and-primitive-camera-reads.md)).
+- The code that draws keeps a `CameraView` and calls `sample(camera, alpha)` once at the start of each frame. Every value it gives is of that instant until the next sample, whatever happens to the camera (ADR-0484). Code that receives a reader reads it during the call and does not keep it.
+- Code that draws receives the reader or its pixel rectangle, never the camera (`REQ-CAM-009`). Code that picks in the update phase samples a reader of its own, with `alpha` `1` for the current state.
+- World to screen: `screenX = worldX * scale + offsetX`, `screenY = offsetY - worldY * scale`, with `offsetX = frameWidth / 2 - centerX * scale` and `offsetY = frameHeight / 2 + centerY * scale`. Screen to world is the inverse.
+- The offsets, the area shown (`getLeft`, `getBottom`, `getWidth`, `getHeight`, in meters), the pixel rectangle, `toScreenX/Y` and `toWorldX/Y` include the shake. `getPickingOffsetX/Y` and `toPickingX/Y`, for a pointer, ignore it, so that the aim does not jitter.
+- `getWidth()` is the width the frame shows, zoom included; `Camera.getViewWidth()` is the width at zoom `1`.
+- The pixel rectangle of `TileMap.render` is `getPixelX()`, `getPixelY()` and the frame size: the left and bottom edges of the view in pixels from the world origin, at the scale of the frame, rounded down and saturated to `int`. It fits a map at the world origin whose tiles are drawn at the scale of the camera.
+- A read before the first sample is an `IllegalStateException`, `Camera view not sampled`. `sample` refuses a `null` camera, an `alpha` outside `[0, 1]` and a view that overflows `double`, and keeps the previous values.
 
-## State (2026-12-23)
+### Zoom
 
-Batches 1 to 6 are done; the feature is complete. Rotation stays deferred (ADR-0029).
+- Default `1`, range `[0.25, 4]` by default (`CameraZoom.DEFAULT_MIN`, `DEFAULT_MAX`); a zoom asked outside the range is clamped to it.
+- `set(zoom)` applies at once, on the center, and stops a running animation.
+- `animate(target, durationSeconds)`, with a curve and an anchor as options: the zoom is `start + (target - start) * curve(elapsed / duration)`, advanced by `Camera.update`, and exactly the target on the step where the elapsed time reaches the duration, with one nanosecond of margin. The end comes at the same time at any number of steps per second.
+- The curve is an `Easing` of `core`, `SMOOTHSTEP` by default (`CameraZoom.DEFAULT_CURVE`). `BACK_OUT` and `BOUNCE_OUT`, which leave the range of their ends (`Easing.isMonotone()`), are refused (ADR-0194).
+- The target is clamped at the request. A new request replaces the running one from the current zoom. A duration of `0` applies at once.
+- `setRange(lowest, highest)` clamps the current zoom; a running animation goes on from the clamped zoom to its clamped target over the remaining time.
+- With an anchor, a step from zoom `z` to `z'` moves the center to `anchor + (center - anchor) * z / z'`. The anchor is ignored at each step where the camera follows something. It drifts where the bounds push the center. A request of duration `0` with an anchor also moves the center of the step start.
+- `isRunning()` is true until the step that reaches the target; `getTarget()` is the zoom itself when nothing runs.
 
-**Names since 2026-12-23** ([ADR-0484](../decisions/0484-one-reader-of-the-camera-per-frame-and-the-parts-of-camera.md)): the notes of the batches below keep the calls of their date. The zoom, the bounds and the shake are now on `camera.getZoom()`, `getBounds()` and `getShake()`, and the frame is read with a `CameraView` sampled once; `ViewTransform`, `ViewRectangle`, `Camera.getView()` and every frame read with an `alpha` are removed. The two tables of ADR-0484 give the new call of each old one; the rules and the values below are unchanged, except that a view that overflows `double` is now refused.
+### Follow
 
-Batch 1 (2026-11-29), view rectangle, view transform, translation and zoom clamp, with the example `CameraExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0091`](../decisions/0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md) (owner answers and delegation of the batch):
+- `camera.getFollow().setLookup(lookup)` once, then `start(key)` to follow the object of this key, the ECS object ID, or to switch to it. The key `0` (`CameraFollow.NO_TARGET`) is refused with an `IllegalArgumentException`, a start without a lookup with an `IllegalStateException`. A new lookup set during a follow is used from the next sample, with the same key.
+- `setTarget(x, y)` follows a point without a lookup: the game calls it at each step while the point moves. The last call of `start`, `setTarget` and `stop` decides what is followed.
+- `FollowLookup.locate(key, position)` writes the center of the object, in meters, at the indexes `0` and `1` of the array of the camera and returns `true`; for an absent object it returns `false`, writes nothing and never throws. A position written that is not finite is an `IllegalStateException`.
+- The target is sampled in `Camera.update`. An absent object stops the follow and the camera keeps its position, without an exception; the object coming back does not start it again.
+- The point followed is the target plus the offset (`setOffset(x, y)` in meters, finite, default `0`).
+- Dead zone: `setDeadZone(width, height)`, fractions of the view in `[0, 1]`, default `0`, sized on the view at the start of the step. The camera stays still while the point is inside; when the point leaves, the desired center is the one that brings it back to the edge of the zone.
+- Smoothing: each step moves the center by `(desired - center) * (1 - exp(-step / timeConstant))`, computed with `StrictMath.expm1`, so the same bits on every platform and the same motion at any number of steps per second. `setTimeConstant(seconds)` is zero or positive; the default `0` is rigid. A switch of target glides from the current center.
+- `Camera.snap()` samples the target, puts the center on the point followed without a sweep, ignoring the dead zone, clamped to the bounds. It does not capture the zoom, so an animated zoom stays smooth. An absent target stops the follow; without a follow, it does nothing.
+- `setSnapDistance(meters)`, positive, infinite by default (off): a point strictly farther from the center than this distance is snapped to instead of smoothed.
 
-- `Camera`, a final class: `new Camera(int frameWidth, int frameHeight, double viewWidth)`, the logical frame size in pixels (from `1`) and the view width in meters at zoom `1` (positive, finite); `setFrameSize`, `setViewWidth` and their getters; `getPixelsPerMeter()` is `frameWidth / viewWidth * zoom`. The position is the center of the view, in meters, Y up, `(0, 0)` for a new camera.
-- Translation: `setPosition(x, y)` (absolute) and `translate(dx, dy)` (relative); a position that is not finite, given or reached, is refused.
-- Interpolation: `capture()` at the start of each step stores the position; the frame reads take `alpha` in `[0, 1]` (anything else refused) and show `previous + (current - previous) * alpha`; a teleport calls `capture()` after the move. The zoom, the frame size and the view width are not interpolated: a change shows from the next frame.
-- Values: `getViewTransform(alpha)` gives the record `ViewTransform(scale, offsetX, offsetY)` with `toScreenX`, `toScreenY`, `toWorldX`, `toWorldY`; `getViewRectangle(alpha)` gives the record `ViewRectangle(x, y, width, height)` in meters, left and bottom edges; one value per call. The whole-pixel rectangle of `TileMap.render` is `getPixelX(alpha)`, `getPixelY(alpha)` (the view edges at the camera scale from the world origin, rounded down, saturated to `int`) and the frame size; it allocates nothing.
-- Zoom: `setZoom(zoom)` immediate, clamped to `[getZoomMin(), getZoomMax()]`, `Camera.DEFAULT_ZOOM_MIN` (`0.25`) to `Camera.DEFAULT_ZOOM_MAX` (`4.0`) by default; `setZoomRange(min, max)` re-clamps the current zoom; a zoom or a bound that is not positive and finite, and `min > max`, are refused. Pivot on the center only.
-- Every refusal is an `IllegalArgumentException` and changes nothing. No shake yet: world to screen and screen to world use the same transform; the `includeShake` choice comes with batch 4.
-- Tests: `CameraTest` (scale, transform and rectangle at five zoom values and five `alpha` values, the zoom, frame size and view width not interpolated, teleport, translation and overflow, zoom clamp, range and refusals, the pixel rectangle rounded down and saturated, the reads changing nothing), `ViewTransformTest` (conversions both ways, the Y flip, round trips, refusals), `ViewRectangleTest`, `CameraAllocationTest` (10,000 steps and frames, 1 KiB tolerance), `CameraExampleTest`; device test `CameraTest` on API 21.
+### Bounds
 
-Batch 2 (2026-11-29), follow and smoothing, with the example `CameraFollowExample` and its API-index row. The details this page leaves to the batch follow [`ADR-0092`](../decisions/0092-camera-follow-and-smoothing.md) (owner answers and delegation of the batch):
+- `camera.getBounds().set(left, bottom, right, top)` in meters, finite, each low edge at most its high edge; none by default. `clear()` removes them, and the getters are then infinite.
+- `Camera.update` clamps the center so that the view stays inside, following or not, at the zoom the step reached. On an axis where the view is at least as large as the bounds, it is centered on them.
+- `setPosition`, `translate` and a change of the view size are exact until the next `update`.
+- The clamp comes before the shake: a shake may show a little outside the bounds, the position stays the clamped one.
 
-- `FollowLookup`, a functional interface: `boolean locate(long key, double[] position)` writes the object center (meters, Y up) at index `0` and `1` of the camera's array and returns `true`, or returns `false` and writes nothing when the object is absent; never throws for an unknown key; no allocation. A position that is not finite is refused with `IllegalStateException`.
-- Set-up (moved to `CameraFollow` by batch 5, same behavior: `getFollow().setLookup`, `start`, `stop`, `isActive`, `getKey`, `CameraFollow.NO_TARGET`): `setFollowLookup(lookup)` once; `follow(key)` starts or switches from the next update (the invalid key `Camera.NO_TARGET`, `0`, refused; without a lookup, `IllegalStateException`); `stopFollow()`, `isFollowing()`, `getFollowKey()`.
-- Step: `capture()`, the world update (systems, then flush), then `update(stepSeconds)`: the target is sampled there; absent, the follow stops and the camera keeps its position, never an exception, and the object coming back does not restart it.
-- Smoothing: `center += (target - center) * (1 - exp(-step / timeConstant))` with `-StrictMath.expm1` (the same bits on every platform), `setTimeConstant(seconds)` zero or positive, `Camera.DEFAULT_TIME_CONSTANT` `0` (rigid); a switch moves from the current center. `snap()` samples the target, moves onto it and captures (no sweep); `setSnapDistance(meters)` positive, `Camera.DEFAULT_SNAP_DISTANCE` `Double.POSITIVE_INFINITY` (off): a target strictly farther is snapped to instead of smoothed.
-- Fake `FakeFollowLookup` in the `camera` test JAR; adapter `WorldFollowLookup` over a world (`World.isAlive` and the `Transformable` storage), in `examples.camera` until composition batch 3 moved it to `composition` (ADR-0150).
-- Tests: `CameraFollowTest` (rigid follow, a missing and a removed object, stop, smoothing at 30, 60 and 120 steps per second against the closed form with a target switch, snap and snap distance, lookup change, refusals, a non-finite target and an overflow), `CameraAllocationTest` (10,000 following steps with snaps), `CameraFollowExampleTest`; device test `CameraTest` on API 21.
+### Shake
 
-Batch 3 (2026-11-29), zoom animation, with the example `CameraZoomExample` and its API-index row. The details this page leaves to the batch follow [`ADR-0093`](../decisions/0093-camera-zoom-animation.md) (owner answers and delegation of the batch):
+- `camera.getShake().start(amplitudeMeters, frequencyHz, durationSeconds)`, each positive and finite. The offset is drawn only: `getX()`, `getY()` and `getPixelsPerMeter()` never change.
+- Per axis, the offset is `amplitude * noise * (1 - elapsed / duration)`. It is exactly `0` from the step where the elapsed time reaches the duration, with one nanosecond of margin.
+- The strongest shake wins: a shake asked while another runs replaces it when its amplitude is at least the current, decayed one (`getAmplitude()`), else it is ignored. Shakes never add up.
+- The noise is bit-exact on every platform (ADR-0034). Lattice value of an axis (`0` horizontal, `1` vertical): `fmix32(seed + axis * 0x632BE5AB + index * 0x9E3779B9) >> 8`, with the MurmurHash3 finalizer. Coordinate: `(long) (steps * step * frequency * 65536)`, from the steps elapsed since the start. Between two lattice values `a` and `b`, at the 16-bit fraction `f`: `a + ((b - a) * w >> 16)` with the smoothstep weight `w = f * f * (3 * 65536 - 2 * f) >> 32`. A noise value is worth `value * 2^-23`.
+- Seed per camera, `0x4C494F4E` by default (`CameraShake.DEFAULT_SEED`). `reseed(value)` applies from the next shake; a running shake keeps its seed.
 
-- The curve (replaced by `Easing` of `core` in 2026-12-06, ADR-0194; `QUAD_IN` and `QUAD_OUT` are the old `EASE_IN` and `EASE_OUT`, `isMonotone()` is the check that refuses `BACK_OUT` and `BOUNCE_OUT`), at the time an enum `ZoomCurve`: `LINEAR` (`t`), `SMOOTHSTEP` (`t * t * (3 - 2 * t)`), `EASE_IN` (`t * t`), `EASE_OUT` (`t * (2 - t)`), `apply(t)` with `t` in `[0, 1]` (anything else refused); `Camera.DEFAULT_ZOOM_CURVE` is `SMOOTHSTEP`.
-- Requests: `zoomTo(target, durationSeconds)`, `zoomTo(target, durationSeconds, curve)` and `zoomTo(target, durationSeconds, curve, anchorX, anchorY)`, advanced by `update(stepSeconds)` after the follow: the zoom is `start + (target - start) * curve(elapsed / duration)`, exactly the target on the step where the elapsed time reaches the duration (one nanosecond of margin); a new request replaces the running one from the current zoom; `setZoom` stops it; `isZooming()`, `getZoomTarget()`. A duration of `0` applies at once, shown whole from the next frame. The target is clamped to the range at the request; a new range during an animation continues it from the clamped zoom over the remaining time.
-- Presentation: `capture()` stores the zoom with the position and the frames show the zoom interpolated with `alpha`; while the zoom changes, the frame center is weighted by the zoom (`lerp(center * zoom) / lerp(zoom)`), so every world point moves in a straight line on the screen and an anchor keeps its pixel in every frame; at a constant zoom the frame center is the batch 1 value. `snap()` captures the position only.
-- Anchor: at each step from zoom `z` to `z'`, the center becomes `anchor + (center - anchor) * z / z'`; ignored while following (checked at each step); an immediate anchored request also moves the center of the step start.
-- Refusals: target not positive and finite, duration negative or not finite, `null` curve, anchor not finite, an anchored zoom overflowing the position; `IllegalArgumentException`, nothing changed.
-- Tests: `ZoomCurveTest` (moved to `EasingTest` of `core`), `CameraZoomTest` (default curve, the same end at 30, 60 and 120 steps per second for each curve, the zoom interpolated with `alpha`, immediate requests, the anchor keeping its pixel in every frame, the immediate anchor, the anchor ignored while following and resumed when the follow stops, replacement, target clamp and new range, snap keeping the zoom interpolation, refusals and overflow), `CameraAllocationTest` (10,000 anchored animation steps with each curve and replacements), `CameraZoomExampleTest`; device test `CameraTest` on API 21.
+### Refusals
 
-Batch 4 (2026-11-30), shake, with the example `CameraShakeExample` and its API-index row. The details this page leaves to the batch follow [`ADR-0094`](../decisions/0094-camera-shake.md) (owner answers and delegation of the batch):
+A refused call changes nothing and throws an `IllegalArgumentException`, but the three `IllegalStateException` named above. An `update` that fails in one part keeps what the parts before it did. The usual checks are those of `Checks` of `core`: `Zoom must be finite and positive: 0.0`, `Zoom duration must be finite and not negative: -0.5`, `Frame size must be positive: 0 x 240`, `Alpha must be in [0, 1]: 1.5` (ADR-0482). The messages of the camera itself:
 
-- Request: `shake(amplitudeMeters, frequencyHz, durationSeconds)`, each value positive and finite, advanced by `update(stepSeconds)` after the follow and the zoom; `isShaking()`, `getShakeAmplitude()` (the current, decayed amplitude, `0` when none runs). A shake asked while another runs replaces it when its amplitude is at least the current amplitude of the running one (equality restarts it), else it is ignored; shakes never add up.
-- Noise: per axis (`0` horizontal, `1` vertical), the lattice value `fmix32(seed + axis * 0x632BE5AB + index * 0x9E3779B9) >> 8`, the lattice coordinate `(long) (n * step * frequency * 65536)` from the `n` steps elapsed since the shake started, the smoothstep weight `f * f * (3 * 2^16 - 2 * f) >> 32` and the noise `a + ((b - a) * w >> 16)` in integer arithmetic; the offset `amplitude * (noise * 2^-23) * (1 - n * step / duration)` in meters, the only `double` step; bit-exact, with reference values tested on the JVM and on API 21.
-- End: on the first step where `n * step` reaches the duration minus one nanosecond, with an offset and an amplitude of exactly `0` (0.5 s ends on step 15, 30 and 60 at 30, 60 and 120 steps per second).
-- Seed: `Camera.DEFAULT_SHAKE_SEED` (`0x4C494F4E`); `reseed(int)` applies from the next shake, a running shake keeps its seed; `getShakeSeed()`.
-- Presentation: `capture()` stores the offset with the position and the zoom; the frames show it interpolated with `alpha`, added to the frame center. The view transform, the view rectangle and the pixel rectangle of the tile map include it; `getX()`, `getY()` and `getPixelsPerMeter()` never do. Picking: `getViewTransform(alpha, false)` ignores the shake (`includeShake`); `getViewTransform(alpha)` is `getViewTransform(alpha, true)`.
-- The shake state lives in the package-private `CameraShake`, the shared checks in the package-private `CameraMath`, which keeps `Camera` within the Sonar method limit (50 methods, reached).
-- Tests: `CameraShakeTest` (hash, lattice and noise reference values, the 29 reference offsets bit for bit, decay to zero at the duration at 30, 60 and 120 steps per second, strongest wins, reseed at the next shake, logical position unchanged while following and zooming, offset interpolated with `alpha`, frame reads including the shake, picking with and without it, refusals), `CameraAllocationTest` (10,000 shaking steps with replacements and reseeds), `CameraShakeExampleTest`; device test `CameraTest` on API 21.
+| Refusal | Message |
+|---|---|
+| zoom range | `Zoom range not positive, finite and ordered: <lowest>, <highest>` |
+| curve | `Zoom curve leaves the range of its endpoints: <curve>` |
+| key `0` | `Follow key invalid: 0` |
+| no lookup | `No follow lookup set` |
+| position written by a lookup | `Follow target not finite: <x>, <y>` |
+| snap distance | `Snap distance not positive: <meters>` |
+| dead zone | `Dead zone outside [0, 1]: <width>, <height>` |
+| bounds | `Camera bounds not finite and ordered: <left>, <bottom>, <right>, <top>` |
 
-Batch 5 (2026-11-30), bounds clamp, dead zone and follow offset, with the example `CameraBoundsExample` and its API-index row. The details this page leaves to the batch follow [`ADR-0095`](../decisions/0095-camera-bounds-dead-zone-follow-offset-and-camera-follow.md) (owner answers and delegation of the batch):
+### Zoomed pixel-art world
 
-- Bounds: `setBounds(minX, minY, maxX, maxY)` in meters, finite, `min <= max` (`min == max` centers the view there); `clearBounds()`, `hasBounds()`, `getBoundsMinX()`, `getBoundsMinY()`, `getBoundsMaxX()`, `getBoundsMaxY()`, infinite without bounds; none by default.
-- Clamp: in `update(stepSeconds)`, at each step, following or not, after the follow and the zoom animation, with the view at the zoom the step reached, before the shake; per axis the center is `min(max(center, min + half), max - half)`, or `min / 2 + max / 2` when the view is at least as large as the bounds. `snap()` clamps before it captures; `setPosition`, `translate` and the view size setters stay exact until the next `update`. The shake may show outside the bounds; `getX()` and `getY()` never do after an `update`. An anchored zoom drifts from its anchor where the bounds push the center.
-- Follow API: moved from `Camera` to the public `CameraFollow`, reached by `Camera.getFollow()` (`setLookup`, `start(key)`, `stop()`, `isActive()`, `getKey()`, `setTimeConstant`, `setSnapDistance` and their getters, the constants `NO_TARGET`, `DEFAULT_TIME_CONSTANT`, `DEFAULT_SNAP_DISTANCE`), same behavior; `snap()` stays on `Camera`. This keeps `Camera` under the Sonar method limit (49 methods).
-- Dead zone: `getFollow().setDeadZone(width, height)`, fractions of the view in `[0, 1]`, `CameraFollow.DEFAULT_DEAD_ZONE` `0`, sized on the view of the step start; while the point stays inside the camera does not move, when it leaves the desired center moves just enough to bring it back to the zone edge, then the smoothing applies; `0` is the batch 2 follow bit for bit.
-- Follow offset: `getFollow().setOffset(x, y)` in meters, finite, `CameraFollow.DEFAULT_OFFSET` `0`, added to the target before the dead zone; the snap distance is measured to `target + offset`, and a snap centers on it, ignoring the dead zone.
-- Refusals: an edge not finite or unordered, a dead zone fraction outside `[0, 1]` or `NaN`, an offset not finite; an offset overflowing the position at an `update` or a `snap`; `IllegalArgumentException`, nothing changed.
-- Tests: `CameraBoundsTest` (each edge at five zoom values, centering on a larger view on one or both axes and on degenerate bounds, the clamp at the next update, view size changes, following with smoothing, a zoom animation with and without an anchor, frames inside while zooming, snaps, the shake outside, refusals, huge bounds), `CameraDeadZoneTest` (no zone, the zone edge at three fractions, one axis, the zone with the zoom and with smoothing, the offset, the snap and the snap distance on the offset point, refusals, overflow), `CameraAllocationTest` (10,000 steps following with a dead zone, an offset and smoothing inside bounds while zooming and shaking, with snaps), `CameraBoundsExampleTest`; the batch 2 tests moved to `CameraFollow`; device test `CameraTest` on API 21.
+A game that draws its world in the pixels of its map draws it zoomed under a `Viewport` with a zoom, then its heads-up display at its own size after `resetViewport()` (ADR-0351, [`platform-and-rendering.md`](platform-and-rendering.md)). With `ppm` the pixels per meter at zoom `1` and `view` the reader of the frame:
 
-Batch 6 (2026-12-02), primitive reads of the view, from the owner's answer to `OQ-197` point 4 ([`ADR-0156`](../decisions/0156-read-path-of-the-command-buffer-and-primitive-camera-reads.md)); the example `CameraExample` draws with them.
+- render zoom: `view.getScale() / ppm`;
+- scroll, a whole map pixel at the top-left corner: `left = floor(view.getLeft() * ppm)`, `top = floor((view.getBottom() + view.getHeight()) * ppm)`; it moves by steps of `zoom` frame pixels;
+- the map is drawn for `ceil(frame / zoom)` map pixels from that corner, and the sprites are placed in map pixels from it;
+- a pointer at the frame pixel `(fx, fy)`, in a viewport at `(x, y)`, is at `((fx - x) / zoom + left) / ppm` and `(top - (fy - y) / zoom) / ppm` meters.
 
-- `Camera.getView()` gives the `CameraView` of the camera, the same instance for its life.
-- `getScale(alpha)`, `getOffsetX(alpha)` and `getOffsetY(alpha)` give the components of `getViewTransform(alpha)`, shake included: `screenX = worldX * scale + offsetX`, `screenY = offsetY - worldY * scale`. `getPickingOffsetX(alpha)` and `getPickingOffsetY(alpha)` give the offsets of `getViewTransform(alpha, false)`, shake ignored.
-- `getLeft(alpha)`, `getBottom(alpha)`, `getWidth(alpha)` and `getHeight(alpha)` give the components of `getViewRectangle(alpha)`, in meters, shake included. `getWidth(alpha)` is the width shown by the frame, zoom included; `Camera.getViewWidth()` stays the width at zoom `1`.
-- Each is a `double`, the same bits as the record, and allocates nothing: the read for code that runs every frame, since a record per call is an allocation on Android. An `alpha` outside `[0, 1]` is refused. Unlike the records, they do not refuse a view that overflows `double`: the value is then infinite or NaN.
-- The records keep their contract. `composition` still hands a `ViewTransform` to the render code of a view (ADR-0149).
-- Tests: `CameraTest` (`testPrimitiveReads` at five `alpha` values while scrolling, zooming and shaking, with and without the shake; the refused `alpha`), `CameraAllocationTest` (the primitive reads in the 10,000 steps and frames), `CameraExampleTest`.
+The keys, the wheel or the pinch that zoom are the choice of the game.
 
-The zoomed world view (2026-12-10, [ADR-0351](../decisions/0351-zoomed-world-view-mouse-wheel-and-zoom-keys.md), with [`platform-and-rendering.md`](platform-and-rendering.md) batch 11), without a change to `camera`: a game drawing its world in the pixels of its map (the tile map, ADR-0087) draws it zoomed under a `Viewport` with a zoom, which the renderers apply from the top-left corner of the viewport, and its heads-up display after `resetViewport()` at its own size. The example `ZoomedViewExample` (`examples/camera`) shows the pattern: with `ppm` the pixels per meter of zoom `1` (the frame width over `getViewWidth()`), the render zoom is `view.getScale() / ppm`, `view` the `CameraView` sampled for the frame; the scroll is the whole map pixel at the top-left corner of the view, `floor(view.getLeft() × ppm)` and `floor((view.getBottom() + view.getHeight()) × ppm)`; the map is drawn for `ceil(frame / zoom)` map pixels from it, sprites are placed in map pixels from it, and a pointer at the frame pixel `(fx, fy)` is at `((fx − x) / zoom + left) / ppm` and `(top − (fy − y) / zoom) / ppm` meters. The scroll moves by steps of `zoom` frame pixels. The zoom commands are the game's (the example binds the wheel and the zoom keys of [`input.md`](input.md) batch 11, its own choice). No helper was added to `Camera`.
+## API
 
-2026-12-22, review ([ADR-0461](../decisions/0461-images-texts-and-scenery-drawn-through-one-shape.md)): `CameraView` converts without allocation, with the presentation factor: `toScreenX`, `toScreenY`, `toWorldX`, `toWorldY` with the shake, `toPickingX`, `toPickingY` without it; `getViewTransform` is for tools and tests; `CameraFollow.setTarget(x, y)` follows a point given at each step, without a lookup.
+Module `camera`; signatures: [`lionengine-camera.txt`](../agent-pack/api/lionengine-camera.txt).
 
-2026-12-23, follow-up of the review ([ADR-0482](../decisions/0482-one-public-class-of-argument-checks.md)): the argument checks of `camera` are those of `Checks` of `core`, the package-private `CameraMath` keeping the interpolation; the refusals are the same, their messages have the form `Zoom duration must be finite and not negative: -0.5`.
+| Type | Role | Example |
+|---|---|---|
+| `Camera` | position, size of the view, order of a step | `CameraExample` |
+| `CameraView` | reader of one frame: scale, offsets, area, conversions | `CameraExample` |
+| `CameraZoom` (`getZoom()`) | zoom, range, animation | `CameraZoomExample`, `ZoomedViewExample`, `PinchZoomExample` |
+| `CameraFollow` (`getFollow()`), `FollowLookup` | follow of an object or a point | `CameraFollowExample` |
+| `CameraBounds` (`getBounds()`) | bounds of the view | `CameraBoundsExample` |
+| `CameraShake` (`getShake()`) | shake | `CameraShakeExample` |
 
-2026-12-23, follow-up of the review ([ADR-0484](../decisions/0484-one-reader-of-the-camera-per-frame-and-the-parts-of-camera.md), owner answer to `OQ-288`): **a camera is read in one way.** The code that draws keeps a `new CameraView()`, calls `view.sample(camera, alpha)` once per frame, then reads the scale, the offsets, the area, the pixel rectangle and the conversions without an `alpha`; `toPickingX` and `toPickingY` ignore the shake. A read before the first sample is an `IllegalStateException`, and `sample` refuses a view that overflows `double`, the previous values kept. The zoom, the bounds and the shake are objects of the camera, `CameraZoom`, `CameraBounds` and `CameraShake`, as the follow is. Nothing allocates. Tests: `CameraViewTest`, `CameraTest.testParts`, `CameraAllocationTest`; examples `CameraExample`, `CameraZoomExample`, `CameraShakeExample`, `CameraBoundsExample`. Editor impact: none for a file; the views of the editor read the camera through the same reader.
+The adapter of `FollowLookup` over a `World` is `WorldFollowLookup` of `composition` (ADR-0150). `Projection`, the perspective of the depth, is in [`two-and-a-half-d.md`](two-and-a-half-d.md).
 
-## Lifecycle and concurrency
+## Lifecycle and threads
 
-State changes in the update phase only (`REQ-LOOP-003`); rendering reads (`REQ-LOOP-006`). No singleton. Runtime thread only.
+- The state changes in the update phase only (`REQ-LOOP-003`); rendering reads (`REQ-LOOP-006`). Runtime thread only.
+- No singleton: a game creates as many cameras as it has views; split screen and picture in picture are the `Views` of [`composition.md`](composition.md).
+- The zoom, follow, bounds and shake objects are created with the camera and never replaced.
+- Nothing allocates per step or per frame, but the message of a refusal.
+- `camera` depends on `core` only.
 
-## Units and Android/DEX compatibility
+## Platforms
 
-Meters, seconds, Hz, dimensionless zoom; `double` everywhere, `float` only when writing commands. Pure math, no reflection, no `java.awt`, no `java.util.Random`.
+Pure arithmetic, the same on the desktop and on Android; no `java.awt`, no reflection, no `java.util.Random`.
 
-## Dependencies
+## Editor impact
 
-`core` only. The adapter implementing the lookup over a `World` is `WorldFollowLookup` of `composition` (ADR-0150).
+None: the camera has no data file and no parameter schema. The views of the editor read a camera with the same `CameraView` as a game.
 
 ## Tests
 
-Unit tests with a controllable clock and a fixed seed: view rectangle and transform at several zoom and `alpha` values, zoom clamp and curves, translation, follow including a missing object, smoothing at several frame rates, bounds and dead zone, shake reference values, round-trip conversions with and without shake. Headless example required (`REQ-DOC-001`).
+- `CameraTest`, `CameraViewTest`, `CameraZoomTest`, `CameraFollowTest`, `CameraDeadZoneTest`, `CameraBoundsTest` and `CameraShakeTest`: the rules above, with reference values bit for bit for the shake, and the smoothing, the zoom and the shake at 30, 60 and 120 steps per second.
+- `CameraAllocationTest`: less than 1 KiB allocated over 10,000 steps and frames, for each part.
+- `FakeFollowLookup`, in the test JAR of `camera`, for the tests of a game or a module.
+- One test per example, `CameraExampleTest` and the others, in `examples`.
+- On an Android device or emulator: `CameraTest` of `android/verification`, commands in [`android-compatibility.md`](../android-compatibility.md), "Android verification job".
 
-## Acceptance criteria
+## Not done
 
-- [x] Requirements `REQ-CAM-001` to `REQ-CAM-010` verified.
-- [x] Automated tests added and passing; complete Javadoc.
-- [x] Example and `api-index.md` entry; no forbidden coupling; Android/DEX compatibility verified.
+- Rotation of the view (ADR-0029).
+- Parallax is not in this module: the layers of `scenery` do it.
 
-<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+<!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 170
-phase: 3
-modules: `camera`
-requirements: REQ-CAM-*
-batches: 6
-done: 1 (2026-11-29, ADR-0091), 2 (2026-11-29, ADR-0092), 3 (2026-11-29, ADR-0093), 4 (2026-11-30, ADR-0094), 5 (2026-11-30, ADR-0095), 6 (2026-12-02, ADR-0156); the zoomed world view drawn from the camera, without a camera change (2026-12-10, ADR-0351)
-remaining: none; rotation deferred (ADR-0029)
 -->

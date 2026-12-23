@@ -1,1 +1,2 @@
 index: - [`ADR-0007`](0007-resource-convention-keys-release-and-errors.md) — Resource convention: keys, release and errors; extends ADR-0005 (accepted 2026-11-22).
+resolution: | [ADR-0007](decisions/0007-resource-convention-keys-release-and-errors.md) resource keys, release and errors | OQ-118 (its thread safety is OQ-121) | OQ-121 | owner decision 6 of #859 |

@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.traits.Steering;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The steering of the units (slot {@value #SLOT}, before the movement; ADR-0272, "Movement and group moves"): a unit
+ * The steering of the units (slot {@value #SLOT}, before the movement; real-time-strategy.md, "Moves"): a unit
  * with a path follows its world points (reach radius {@value #REACH} m, slowing radius {@value #SLOWING} m), a unit
  * without one brakes where it is, and every unit keeps apart from the units of both sides within
  * {@value #SEPARATION_RADIUS} m (weight {@value #SEPARATION}), read over a neighbour grid of the map built at the

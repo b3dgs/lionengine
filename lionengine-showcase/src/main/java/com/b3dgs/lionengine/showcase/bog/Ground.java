@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
- * The passability of a map (ADR-0272, "Passability"): a cell is blocked by water, a crag or a tree, or by the
+ * The passability of a map (real-time-strategy.md, "Maps"): a cell is blocked by water, a crag or a tree, or by the
  * footprint of a building or a mine. Every free cell costs {@value #FREE}, so a path is the shortest one, but a cell
  * holding the post a unit took around a building ({@link Posts}) costs {@value #POST}, so that a path to a post walks
  * round the posts of the others instead of through the units standing there (ADR-0308).

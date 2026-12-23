@@ -90,7 +90,7 @@ On the runtime thread, `device.canRumble()` tells whether the device has motors 
 - Example: `NameEntryExample`
 - Since: 11.0.0
 
-After `advance()`, `state.getTypedText()` holds the characters typed in this step as Unicode code points, in the order typed: `getCount()`, `get(i)`, or `appendTo(builder)` (a character outside the Basic Multilingual Plane is one code point, `appendCodePoint`); they are the characters the layout and the modifiers give, so a capital, an accent or a symbol arrives as typed, and a held key repeats its character. Backspace, enter, tab, delete and escape are never characters: bind them as actions (`Key.BACKSPACE`, `Key.ENTER`) and edit your own text. A character is seen by exactly one step, waits when no step runs, at most `TypedText.CAPACITY` (64) wait between two steps (`getDroppedCount()`); nothing is allocated. Adapters post with `DeviceEvents.type(codePoint)`, filtered by `TypedText.isTypable`. AWT, GLFW and the Android hardware keyboard give characters; the on-screen keyboard and the composition of an input method of Android are not read. `LwjglInputListener` gains `onCharacter` (REQ-IN-008, ADR-0205)
+After `advance()`, `state.getTypedText()` holds the characters typed in this step as Unicode code points, in the order typed: `getCount()`, `get(i)`, or `appendTo(builder)` (a character outside the Basic Multilingual Plane is one code point, `appendCodePoint`); they are the characters the layout and the modifiers give, so a capital, an accent or a symbol arrives as typed, and a held key repeats its character. Backspace, enter, tab, delete and escape are never characters: bind them as actions (`Key.BACKSPACE`, `Key.ENTER`) and edit your own text. A character is seen by exactly one step, waits when no step runs, at most `TypedText.CAPACITY` (64) wait between two steps (`getDroppedCount()`); nothing is allocated. Adapters post with `DeviceEvents.type(codePoint)`, filtered by `TypedText.isTypable`. AWT, GLFW and the Android hardware keyboard give characters; the on-screen keyboard and the composition of an input method of Android are not read. `LwjglInputListener` has `onCharacter` (REQ-IN-008, ADR-0205)
 
 ## Find the members of a bindings definition file
 
@@ -99,7 +99,7 @@ After `advance()`, `state.getTypedText()` holds the characters typed in this ste
 - Example: `InputExample`
 - Since: 11.0.0
 
-Added by editor-command-line batch 2 (REQ-EDIT-010, REQ-EDIT-002, ADR-0341 decision 7): `getSchema()` returns the schema of the root the reader reads through, the same instance at every call, shared with the reader (declare no parameter on it); the files read and their errors do not change. The `editor` registers it for `schema`, which writes `<format>.schema.json`: the actions of the file are those the game declares, which the schema cannot state.
+`getSchema()` returns the schema of the root the reader reads through, the same instance at every call, shared with the reader (declare no parameter on it). The `editor` registers it for `schema`, which writes `<format>.schema.json`: the actions of the file are those the game declares, which the schema cannot state (REQ-EDIT-010, REQ-EDIT-002, ADR-0341 decision 7)
 
 ## Bind the mouse wheel and the `+` and `-` keys (zoom, weapon change, scroll)
 

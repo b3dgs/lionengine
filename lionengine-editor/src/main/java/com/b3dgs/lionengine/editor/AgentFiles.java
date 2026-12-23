@@ -21,7 +21,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 /**
- * The paths of the data files of the agent server (editor-agents.md decisions 3 and 5, ADR-0415): a tool names a file
+ * The paths of the data files of the agent server (editor-agents.md, "The tools", ADR-0415): a tool names a file
  * by its path relative to the folder of the project holding it, with {@code /} separators, as {@code list_files}
  * gives it, or by an absolute path; a relative path is looked for in the folders of the project in their order.
  */

@@ -44,9 +44,9 @@ import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.editor.ProjectFile;
 
 /**
- * Test the {@link EditorShell} without a display (desktop-editor.md batch 4, decision 16, ADR-0363): the project in
- * the tree and the problems, a document in a tab, undo, redo and save, a refused file shown as text, the questions on
- * closing, the files changed on the disk and the journal.
+ * Test the {@link EditorShell} without a display (desktop-editor.md, "The window" and "Tests", ADR-0363): the project
+ * in the tree and the problems, a document in a tab, undo, redo and save, a refused file shown as text, the questions
+ * on closing, the files changed on the disk and the journal.
  */
 final class EditorShellTest
 {

@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.level.LevelObject;
 /**
  * An object of a registry id of the level a {@link LevelPreview} shows: a marker the overlay of the editor draws at the
  * position of the object, since the view never creates an object of a registry id, whose factory is game code
- * (level-format.md decision 19, ADR-0387).
+ * (level-format.md, "Level view", ADR-0387).
  *
  * <p>
  * Its layer and its index name the object as the operations of a level document do

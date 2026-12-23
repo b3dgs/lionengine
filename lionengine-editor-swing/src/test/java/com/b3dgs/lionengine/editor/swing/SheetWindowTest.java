@@ -48,7 +48,7 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.PlatformRequirement;
 
 /**
- * Test the tab of a sprite sheet file in a window (object-editors.md "The sprite sheet editor", ADR-0374): the shell
+ * Test the tab of a sprite sheet file in a window (object-editors.md, "The sheet tab", ADR-0374): the shell
  * opens the hero sheet of the examples, the view of its preview is iterated by the timer of the shell while its tab is
  * shown; a click on a cell posted to the view appends it to the frames of the walk, a click with the menu shortcut key
  * of the toolkit removes it, each undone as one group; closing the views stops the timer.

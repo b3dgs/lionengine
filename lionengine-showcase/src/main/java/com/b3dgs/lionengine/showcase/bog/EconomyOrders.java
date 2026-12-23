@@ -20,9 +20,9 @@ import com.b3dgs.lionengine.pathfinding.GoalArea;
 import com.b3dgs.lionengine.pathfinding.GoalReach;
 
 /**
- * The orders of the economy (ADR-0272, "World, steps and orders", "Economy"), checked and applied by {@link Orders}:
- * {@code GATHER}, {@code RETURN}, {@code BUILD}, {@code CANCEL_BUILD}, {@code TRAIN}, {@code CANCEL_TRAIN} and
- * {@code RALLY}.
+ * The orders of the economy (real-time-strategy.md, "World, steps and orders" and "Economy"), checked and applied by
+ * {@link Orders}: {@code GATHER}, {@code RETURN}, {@code BUILD}, {@code CANCEL_BUILD}, {@code TRAIN},
+ * {@code CANCEL_TRAIN} and {@code RALLY}.
  *
  * <p>
  * The orders of units name workers of the side, alive and not inside a mine ({@link Orders}). {@code GATHER} names a

@@ -21,8 +21,8 @@ import java.util.List;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
- * The playtest hook of a game (playtest-bots.md decision 1, ADR-0420): what a game gives the editor so that the
- * command {@code playtest} runs one of its levels headless, at the fixed step, with the input of a script.
+ * The playtest hook of a game (playtest-bots.md, "The hook of the game", ADR-0420): what a game gives the editor so
+ * that the command {@code playtest} runs one of its levels headless, at the fixed step, with the input of a script.
  *
  * <p>
  * The editor builds no scene of a game: the launcher of a game that can be playtested gives its hook to the registry
@@ -39,9 +39,9 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 public interface PlaytestGame
 {
     /**
-     * Returns the update rate of the game: the number of fixed steps of its loop per second (reference-checks.md
-     * batch 1, ADR-0432). A step of a script is one step of the game at this rate; the editor never reads the wall
-     * clock, so the rate only scales the limits of a script and is written in the report.
+     * Returns the update rate of the game: the number of fixed steps of its loop per second (ADR-0433). A step of a
+     * script is one step of the game at this rate; the editor never reads the wall clock, so the rate only scales the
+     * limits of a script and is written in the report.
      *
      * <p>
      * The default is {@link LoopConfig#DEFAULT_UPDATE_RATE}, 60 steps per second; a game whose loop runs at another

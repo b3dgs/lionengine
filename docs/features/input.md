@@ -1,213 +1,192 @@
-# Feature: input actions
+# Input actions
 
-**Status: VALIDATED**
+The game logic reads actions ("jump", "move") instead of devices, and every press is seen by exactly one update step, on the desktop and on Android.
 
-- Owner: project owner
-- Roadmap phase: Phase 3 (`input-api`, `input-awt`), Phase 4 (`input-android`, desktop gamepads `input-sdl`)
-- Affected modules: `input-api`, `input-awt`, `input-sdl`, `input-android`, `input-glfw` (the keyboard and mouse of the LWJGL platform, [`platform-lwjgl.md`](platform-lwjgl.md) batch 3), `platform-api` (focus listener, batch 7), `test-support`, `examples`
+- State: Available
+- Modules: `input-api`, `input-awt`, `input-glfw`, `input-sdl`, `input-android`
 - Requirements: `REQ-IN-001` to `REQ-IN-015`, `REQ-MP-001`, `REQ-DET-001`
-- Applicable ADRs: [`ADR-0472`](../decisions/0472-axes-on-digital-actions-touch-areas-and-player-rumble.md) and [`ADR-0465`](../decisions/0465-several-devices-on-one-input-state.md) (the review), [`ADR-0353`](../decisions/0353-pinch-gesture-and-grim-hollow-pinch-zoom.md) (batch 12), [`ADR-0351`](../decisions/0351-zoomed-world-view-mouse-wheel-and-zoom-keys.md) (batch 11), [`ADR-0202`](../decisions/0202-gamepad-rumble-and-android-vibration.md) (batch 9), [`ADR-0129`](../decisions/0129-glfw-input-adapter-and-lwjgl-input-listener.md) (the GLFW adapter, [`platform-lwjgl.md`](platform-lwjgl.md) batch 3), [`ADR-0121`](../decisions/0121-desktop-gamepads-sdl-adapter-and-platform-focus-listener.md) (batch 7), [`ADR-0122`](../decisions/0122-android-input-keys-touches-gamepads-and-back-key.md) (batch 5), [`ADR-0111`](../decisions/0111-bitmap-font-and-key-capture.md) (batch 6), [`ADR-0099`](../decisions/0099-input-focus-loss-hot-plug-players-and-recording.md) (batch 4), [`ADR-0098`](../decisions/0098-input-analog-values-dead-zone-and-pointer-positions.md) (batch 3), [`ADR-0006`](../decisions/0006-display-scaling-effective-result-and-fallback-orders.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0024`](../decisions/0024-determinism-performance-budgets-and-desktop-support.md), [`ADR-0035`](../decisions/0035-input-actions-devices-and-step-edges.md), [`ADR-0037`](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md), [`ADR-0040`](../decisions/0040-thread-hand-off-contracts-in-core-and-loop-wiring.md), [`ADR-0046`](../decisions/0046-display-state-owned-by-the-platform-and-presentation-geometry.md)
-- Open questions involved: `OQ-189` (physical gamepads on macOS beside AWT, batch 7), `OQ-190` (the LWJGL platform and `input-glfw` on macOS)
+- Decision records (the reasons, opened by number): ADR-0018, ADR-0024, ADR-0035, ADR-0037, ADR-0038, ADR-0040, ADR-0046, ADR-0096, ADR-0097, ADR-0098, ADR-0099, ADR-0111, ADR-0121, ADR-0122, ADR-0129, ADR-0159, ADR-0161, ADR-0163, ADR-0202, ADR-0205, ADR-0351, ADR-0353, ADR-0393, ADR-0465, ADR-0472, ADR-0487
 
-## Objective
+## What it does
 
-Let game logic read actions ("jump", "move") instead of devices, with every press seen by exactly one simulation step, on desktop and Android.
+- Reads the keyboard, the mouse, the touches and the gamepads as codes of the engine, bound to digital or analog actions that the game names. The bindings are built in code or read from a file, edited and written back.
+- Gives per step the state and the edges of each action, the analog values, the pointers in pixels of the logical frame, the characters typed, the first button pressed or axis pushed (for a key menu) and the devices plugged and unplugged.
+- Serves several players, each with its devices and its bindings, and several devices on one player.
+- Holds actions from areas of a touch screen, reads the pinch of two fingers, and rumbles the gamepads and the phone.
+- Records the actions of a step as plain values and replays them (ADR-0024, ADR-0038).
 
-## Out of scope
+## Rules
 
-Text entry beyond the character stream of batch 10 (a text field widget, an editing helper, the composition of an input method, the on-screen keyboard of Android); gestures beyond pointer press, move and release and the pinch of batch 12 (a swipe, a rotation, a double tap; ADR-0353); motion sensors, touchpads and custom mapping strings (ADR-0121); a zoom command of the engine (the zoom commands are the game's, ADR-0351). Rumble and vibration came with batch 9 (ADR-0202).
+### Codes
 
-## Expected behavior
+- A code is an `int` constant of the engine; no platform key code leaves an adapter. Ranges: `Key` from `0x0100` to `0x0172` (115 keys), `PointerButton` from `0x0200` (`LEFT`, also a touch, `RIGHT`, `MIDDLE`, `WHEEL_UP`, `WHEEL_DOWN`), `GamepadButton` from `0x0300` (`A`, `B`, `X`, `Y` by position, the shoulders, the clicks of the sticks, the D-pad, `START`, `BACK`), `GamepadAxis` from `0x0400` (`LEFT_X`, `LEFT_Y`, `RIGHT_X`, `RIGHT_Y` in `[-1, 1]`, Y down; `LEFT_TRIGGER`, `RIGHT_TRIGGER` in `[0, 1]`). A new code is appended, so that the others keep their values.
+- The name of a code in a file is its prefix (`KEY_`, `POINTER_`, `GAMEPAD_`, `GAMEPAD_AXIS_`) and its constant, case-sensitive: `KEY_SPACE`, `GAMEPAD_AXIS_LEFT_X`. `InputCodes.getShortName` gives the constant alone.
+- What a key code names is the position of the key on a US keyboard on GLFW, the letter typed on AWT, the key code of the system on Android. The keypad has the same codes whatever the num lock.
+- On the desktop, AWT and GLFW give a code to the letters, digits, arrows, editing keys and modifiers, the numeric keypad, the punctuation, caps lock, print screen, pause, menu, the two super keys and `F1` to `F24` (`REQ-IN-013`). Num lock, scroll lock and, on GLFW, the equal key of the keypad, the two extra keys of a non-US keyboard and `F25` have none.
+- `InputDevice.getKeyCharacter(code)` gives what a key prints under the layout of the player, a letter in upper case. GLFW answers for every key that prints a character, but those of the keypad; AWT for the letters only; every other device and key gives `null` (`REQ-IN-015`).
 
-- **Devices and codes:** keyboard keys, pointer buttons and position (mouse and touch, one contract with a pointer index; mouse is pointer 0), gamepad buttons and axes in a standard layout (A, B, X, Y, shoulders, triggers, sticks, D-pad, start, back). Codes are engine-defined `int` constants; adapters map platform codes to them.
-- **Actions and bindings:** the game declares actions, digital or analog, each with an id; `Bindings` maps codes to actions (several codes per action); built in code or read from a definition file (`"format": "lionengine.bindings"`, `"version": 1`, an object `actions` of action id → array of code names). A digital action is down when any binding is down, a stick or a trigger being down while it is pushed to the half of its binding as far as its threshold, default 0.5, until it falls under 0.8 times it (ADR-0472); an analog action takes the binding of largest magnitude; a key bound to an analog action gives `-1`, `0` or `1` as declared by the binding.
-- **Per-step edges (`InputState`):** raw events arrive through the inbox (as `core` `InboxEvent`s posted by the adapters, ADR-0040) and update a pending state at the start of an iteration. Each `InputState` is advanced once per update step, before the scene update, by the loop's update callback wired by the application or `composition` (ADR-0040). At each update step the action state exposes `isDown`, `wasPressed`, `wasReleased`. An edge belongs to exactly one step: the first step that runs after it arrived; with no step in an iteration it waits; a press and release before the same step make `wasPressed` and `wasReleased` both true in that step while `isDown` is false.
-- **Analog:** sticks in `[-1, 1]` per axis with a radial dead zone, default 0.15: magnitudes below it are 0, above it are rescaled to `[0, 1]`; triggers in `[0, 1]`.
-- **Pointer:** positions in logical-frame pixels after the inverse of the scaling policy: adapters post device-pixel positions, and their inbox events convert them at delivery, on the runtime thread, with the platform's presentation geometry (ADR-0046); outside the presented frame the position is flagged outside. World positions come from the camera (`REQ-CAM-007`).
-- **Focus loss** releases every held input (edges emitted at the next step). **Hot-plug:** gamepad connected and disconnected events; a device keeps its index while connected. Key repeat is ignored.
-- **Desktop gamepads** (batch 7, ADR-0121): SDL3 through LWJGL, without a window, in `input-sdl`; the game sets the number of gamepad slots (4 by default, device indices 1 to n, index 0 staying the keyboard and mouse); a gamepad takes the lowest free slot and keeps it while connected, extra gamepads wait; the platform tells its focus changes to `FocusListener`s, and the adapter releases its gamepads on focus loss.
-- **Players:** a `Player` is a set of devices plus a `Bindings`; each player has its own `InputState`.
-- **Recording:** the action states of each step are plain values that can be recorded and replayed (ADR-0024); an `InputState` can be driven from such recorded values instead of devices, which `multiplayer` uses for remote players and for replay (ADR-0038).
+### Actions and bindings
 
-## Envisaged APIs / contracts
+- `Action(id, name, kind)`: the id in `[0, 255]`, kept dense because it indexes tables; the name used by the file, not blank; the kind `DIGITAL` or `ANALOG`. An `ActionSet` numbers the actions of a game from `0` and refuses a name given twice.
+- `Bindings` are immutable. Several codes may be bound to one action and one code to several actions; the same code twice on one action is refused, whatever its sign.
+- `bind` binds with the sign `1`, `bindNegative` with `-1`. On a digital action, `-1` is only for a stick axis, whose negative half it reads.
+- `bindAxis(action, axis, sign, deadZone)`: an axis of an analog action, dead zone in `[0, 1)`, `0.15` by default (`Bindings.DEFAULT_DEAD_ZONE`).
+- `bindThreshold(action, axis, sign, threshold)`: an axis of a digital action, threshold in `(0, 1]`, `0.5` by default (`Bindings.DEFAULT_THRESHOLD`).
+- `BindingsBuilder(Bindings)`, `unbind`, `clear` edit; `Bindings.write` writes the file, `read(root, defaults)` reads it over the defaults: an action the file does not name keeps its default bindings.
+- `InputState.setBindings` keeps the held codes; the edges the change causes are seen at the next step.
 
-Canonical names (ADR-0037): `Action`, `ActionSet`, `Bindings`, `BindingsBuilder`, `BindingsLoader`, `InputState`, `Player`, `TouchAreas`, `PinchGesture`, `InputDevice`, `Gamepads`, and `DeviceEvents` and `AdapterDevice` for the author of an adapter; adapters in `input-awt` (through `AwtSurface`), `input-glfw` (`GlfwInput`, through the input listener hook of `LwjglPlatform`, ADR-0129), `input-sdl` (`SdlGamepads`, ADR-0121) and `input-android` (`AndroidInput`, through the input listener hook of `AndroidPlatform`, ADR-0122).
+### The step
 
-## Batches (order)
+- The events of the devices arrive through the inbox (ADR-0040). `InputState.advance()` runs once per update step, before the update of the scene; what the step reads does not change until the next one.
+- A digital action is down while one of its codes, axes or touch areas, or the game itself, holds it. `wasPressed` and `wasReleased` belong to exactly one step: the first one after the event. With no step in an iteration they wait. A press and a release before the same step give both edges with `isDown` false.
+- Key repeat, and the release of a code that is not held, are ignored.
+- `getPressedCode()`: the first button pressed since the step before, in order of delivery, bound or not (a key, a pointer button, a gamepad button, never an axis), else `InputState.NO_CODE`. It belongs to one step, so the press that opens a capture is not the one captured (ADR-0111).
+- `getPushedAxis()` and `getPushedSign()`: in the same way, the first half of an axis pushed as far as `0.5`, counted again only after it fell under `0.4`.
+- `setHeld(action, down)` and `setValue(action, value)` are the controls of the game itself, seen at the next step beside the bindings; a value is clamped to `[-1, 1]` (`REQ-IN-014`).
 
-1. Codes, actions, bindings, per-step edges with a fake device in the `input-api` test JAR (`REQ-IN-001`, `REQ-IN-003`, ADR-0045).
-2. `input-awt`: keyboard and mouse (`REQ-IN-002`).
-3. Analog values, dead zone, pointer inverse scaling (`REQ-IN-004`).
-4. Focus loss, hot-plug, players (`REQ-IN-005`, `REQ-MP-001`).
-5. `input-android` (Phase 4), [`android-frontend.md`](android-frontend.md) batch 3, whose page holds its expected behavior: keys, touch pointers, gamepads with hot-plug, focus loss, and the back key `Key.BACK` (ADR-0122).
-6. Key capture: the first button pressed in a step (`REQ-IN-006`, ADR-0111), added at the owner's request of 2026-11-30 for the showcase games, before batch 5.
-7. Desktop gamepads: `input-sdl` on SDL3 through LWJGL, with the platform focus listener (`REQ-IN-002`, `REQ-IN-005`, ADR-0121), added at the owner's request of 2026-12-01 (Phase 4), beside the Android track.
-8. Shared pointer conversion: dropped (owner decision of 2026-12-02, [ADR-0159](../decisions/0159-pointer-conversion-adapters-stay-in-the-input-adapters.md)). `AwtPointer` (`input-awt`), `GlfwPointer` (`input-glfw`) and `AndroidPointer` (`input-android`) stay: each is a three-method adapter from `PointerConversion` of `input-api` to `Platform.getPresentationGeometry()` of `platform-api`, the conversion itself is already shared in `PresentationGeometry`, and one class for the three would need a dependency between the two contract modules.
-9. Rumble: the two motors of a gamepad on the desktop and on Android, and the phone vibrator on Android (`REQ-IN-007`, ADR-0202), rank 14 of the gap analysis, added at the owner's request of 2026-12-06, with the rumble of Fox Hop and Star Moth.
-10. Typed text: the characters a player types, as a per-step stream, on AWT, GLFW and the Android hardware keyboard (`REQ-IN-008`, ADR-0205), rank 13 of the gap analysis, added at the owner's request of 2026-12-06.
-11. The mouse wheel and the zoom keys: the pointer codes `WHEEL_UP` and `WHEEL_DOWN`, a notch a press and a release in one step, read by AWT and GLFW; the keys `MINUS`, `EQUAL`, `NUMPAD_ADD` and `NUMPAD_SUBTRACT` on AWT, GLFW and Android; ordinary codes the game binds, with no zoom command in the engine (`REQ-IN-009`, `REQ-IN-010`, ADR-0351), added at the owner's request of 2026-12-10 with the zoomed world view of [`platform-and-rendering.md`](platform-and-rendering.md) batch 11.
-12. The pinch of two fingers (`REQ-IN-011`, ADR-0353), added at the owner's request of 2026-12-10.
+### Axes and analog values
 
-## State (2026-12-10)
+- A digital action bound to an axis is held from the threshold on, until the value falls under `0.8` times the threshold. The raw value is compared, without a dead zone.
+- `getValue(action)` is computed at `advance()`: the value of largest magnitude among the bindings, the touch areas and `setValue`; the first binding on a tie. A button gives its sign while it is held.
+- The dead zone of a stick is radial: at or under it the value is `0`; above it the magnitude is rescaled to `[0, 1]`, capped at `1`, in the direction of the stick. A trigger does the same on its own value.
+- With several devices on one state, told apart by `getIndex()`, a code is held while one of them holds it, and an axis takes the largest magnitude after the dead zone of each device (`REQ-IN-012`).
 
-Batches 1 to 7 and 9 to 12 are done, and the keyboard and mouse of the LWJGL platform with [`platform-lwjgl.md`](platform-lwjgl.md) batch 3 (ADR-0129). Physical gamepads on macOS beside AWT (`OQ-189`) and the LWJGL platform and its input on macOS (`OQ-190`) are unverified, postponed by the owner on 2026-12-03; the split-screen views came with `composition` ([`composition.md`](composition.md), `SplitScreenExample`).
+### Pointers
 
-Batch 1 (2026-11-30), codes, actions, bindings and per-step edges, with the example `InputExample` and its API-index row. The signatures and details this page leaves to the batch follow [`ADR-0096`](../decisions/0096-input-codes-actions-bindings-and-per-step-edges.md) (owner answers and delegation of the batch):
+- Ten pointers (`InputState.POINTERS`); the mouse is pointer `0`. A pointer starts at `(0, 0)`, outside.
+- An adapter posts positions in pixels of the device; they become pixels of the logical frame when the event is delivered, by the presentation geometry of the platform (ADR-0046). A position beyond the presented frame is flagged outside. World positions come from the camera (`REQ-CAM-007`).
+- The moves of one pointer that wait for their delivery are merged into the last one, as are the values of one axis (ADR-0161). A move that follows an exit or a change of connection is a new event.
 
-- Codes: one flat `int` space with a range per device kind, constants in `Key` (`[0x0100, 0x01FF]`, 69 keys, 115 today; batch 5 added `BACK`, `0x0145`, the Android back key, ADR-0122; batch 11 `MINUS` to `NUMPAD_SUBTRACT`, `0x0146` to `0x0149`, ADR-0351; the review of 2026-12-22 the 41 keys from `NUMPAD_0` to `F24`, `0x014A` to `0x0172`, ADR-0465), `PointerButton` (`[0x0200, 0x02FF]`: `LEFT`, also a touch, `RIGHT`, `MIDDLE`; batch 11 `WHEEL_UP`, `WHEEL_DOWN`) and `GamepadButton` (`[0x0300, 0x03FF]`: `A`, `B`, `X`, `Y` by position, shoulders, stick clicks, D-pad, `START`, `BACK`). In a file a code is named by its device prefix and constant name (`KEY_SPACE`, `POINTER_LEFT`, `GAMEPAD_A`), case-sensitive; `InputCodes.isCode`, `isName`, `getCode`, `getName`. Sticks and triggers are the axes of batch 3, pointer positions come with batch 3.
-- Actions: the record `Action(int id, String name, ActionKind kind)`, id in `[0, 255]` and kept dense (it indexes the tables), name used by the file, kind `DIGITAL` or `ANALOG`; an analog action can be declared but no code bound to it until batch 3, which made it bindable.
-- Bindings: immutable `Bindings`, built by `BindingsBuilder.declare(action)`, `bind(action, codes...)`, `build()`, or read by `Bindings.read(root, actions)` from a parsed `lionengine.bindings` file, version 1 (or loaded by its key with `new BindingsLoader(resources).load(key, actions)`, which reads the file through the resources at the document limit of its JSON reader, ADR-0163), where every action the game passes is required (an empty array for an unbound action). Several codes per action and several actions per code; a repeated code, an unknown code or action name, a code bound to an analog action, a missing action and a wrong header are refused (`DefinitionException` with file, line, column and JSON path for a file, `IllegalArgumentException` in code).
-- `InputState`: `press(code)` and `release(code)` from the delivery of an adapter's inbox events (key repeat and the release of a code not held ignored), `advance()` once per update step before the scene update, then `isDown`, `wasPressed`, `wasReleased`. Edges are per action (first held code, last released code), each seen by the first step after it arrived; a press and release before one step give both edges with `isDown` false. `setBindings(bindings)` rebinds and keeps the held codes, emitting the edges the change causes at the next step. Nothing allocated per step. The adapter-side contract and its suite come with `input-awt` (batch 2); recording and replay with batch 4.
-- Fake device: `FakeDevice` of the `input-api` test JAR posts presses, releases and taps to an `Inbox` with reused events.
-- Tests: `InputCodesTest`, `ActionTest`, `BindingsBuilderTest`, `BindingsTest` (the file and every refusal with its message), `InputStateTest` (press, hold, release, tap, release and press again, waiting edges, several codes, shared codes, repeat, rebinding, refusals), `InputStateLoopTest` (a `GameLoop` on a controllable clock at 30, 60 and 120 steps per second: zero, one and several steps per iteration, taps, each edge exactly once over 1,000 irregular frames, determinism, no allocation over 10,000 iterations), `InputExampleTest`; device test `InputTest` on API 21.
+### Mouse wheel
 
-Batch 2 (2026-11-30), the device contract and `input-awt` keyboard and mouse buttons, with the example `InputDesktop` and its API-index row. The details this page leaves to the batch follow [`ADR-0097`](../decisions/0097-input-device-contract-and-awt-keyboard-and-mouse.md) (owner answers and delegation of the batch):
+- `DeviceEvents.wheel(notches)`, positive toward the player: each whole notch is a press and a release of `WHEEL_DOWN` or `WHEEL_UP`, so the step sees both edges and the code not down. The notches before one step give one edge.
+- Fractions add up in one direction until a whole notch (within `1e-9`); a turn the other way, a release of everything or a change of connection drops them.
+- The engine binds nothing to the wheel nor to the zoom keys (`MINUS`, `EQUAL`, `NUMPAD_ADD`, `NUMPAD_SUBTRACT`): the zoom commands are the game's (ADR-0351).
 
-- Device contract: `InputDevice` in `input-api`, `attach(state)` (detaching from another state first), `detach()` (releases in the state every code the device holds, edges at the next step, then drops its events), `isAttached()`; created detached; a code held at the attachment counts from its next press. Abstract suite `InputDeviceContract` in the `input-api` test JAR (routing, key repeat, tap, detach, change of state, events from another thread each seen by exactly one step with zero, one and several steps per iteration).
-- Device events: `DeviceEvents` in `input-api` implements it for every adapter: `press(code)` and `release(code)` from one platform thread post preallocated events from a ring (`DEFAULT_CAPACITY` 1,024, the default inbox capacity), freed at their delivery; when the ring or the inbox is full the event is dropped and counted (`getDroppedCount()`); key repeat is not posted. Nothing allocated per event. `FakeDevice` is built on it.
-- `AwtInput` (`input-awt`): `new AwtInput(platform, inbox)` before the start, on a platform with `AwtSurface`; listeners on the canvas, focus traversal keys off so that `TAB` reaches the game. Keys by AWT key code and location (left and right `SHIFT`, `CONTROL`, `ALT`, unknown location left, `ALT_GRAPH` right `ALT`, numeric keypad none), mouse buttons 1 to 3 as `LEFT`, `MIDDLE`, `RIGHT`; anything else dropped. No pointer position (added by batch 3), no focus loss (batch 4).
-- Tests: `DeviceEventsTest`, `DeviceEventsContractTest`, `AwtCodesTest`, `AwtInputTest` (mapping, ignored events, drops, no allocation per event), `AwtInputContractTest`, headless; `AwtInputWindowTest` and `InputDesktopTest.testWindow` in a real window with a robot (tag `platform`); `InputDesktopTest` headless; device test `InputTest` on API 21 extended to `DeviceEvents`.
+### Typed text
 
-Batch 3 (2026-11-30), analog values, the dead zone and the pointer positions, with `InputExample` and `InputDesktop` extended and their API-index rows. The details this page leaves to the batch follow [`ADR-0098`](../decisions/0098-input-analog-values-dead-zone-and-pointer-positions.md) (owner answers and delegation of the batch):
+- `InputState.getTypedText()`: the characters typed since the step before, as code points, once, in order, with the layout and the modifiers applied and the repeats of a held key included. They wait when no step runs.
+- At most 64 characters wait (`TypedText.CAPACITY`); the others are dropped and counted.
+- A control character (backspace, enter, tab) or half a surrogate pair is never typed text: `TypedText.isTypable`. AWT, GLFW and the hardware keyboard of Android give typed text, a gamepad never does. Backspace and enter are read as `Key` codes. A focus loss keeps the characters that wait.
 
-- Axes: `GamepadAxis` in `[0x0400, 0x04FF]` (`LEFT_X`, `LEFT_Y`, `RIGHT_X`, `RIGHT_Y` in `[-1, 1]`, Y down; `LEFT_TRIGGER`, `RIGHT_TRIGGER` in `[0, 1]`), file names `GAMEPAD_AXIS_LEFT_X`; `InputCodes.LIMIT` `0x0500`, `InputCodes.isAxis`; an axis is not pressed or released, but holds a digital action past a threshold since ADR-0472.
-- Analog bindings: `BindingsBuilder.bind(action, codes...)` for the sign `1`, `bindNegative(action, codes...)` for `-1` (on a digital action, a stick axis only, for its negative half, ADR-0472) and `bindAxis(action, axis, sign, deadZone)` (ADR-0465; dead zone in `[0, 1)`, axes only, default `Bindings.DEFAULT_DEAD_ZONE` 0.15); in a file `"-KEY_LEFT"` gives the sign `-1` and an object `{"code": "GAMEPAD_AXIS_LEFT_Y", "deadZone": 0.2}` a dead zone, every refusal with its position.
-- Analog values: `InputState.setAxis(axis, value)` from an inbox event (clamped), `getValue(action)` a `double` computed at `advance()`: the binding of largest magnitude, the first on a tie; a button gives its sign while held; a stick axis takes the radial dead zone of its stick (at or below it `0`, above it the magnitude rescaled to `[0, 1]`, capped at `1`, in the stick direction); a trigger the same on its value. A level, not an edge; nothing allocated per step.
-- Pointers: `InputState.POINTERS` (10, the mouse is `0`), `setPointer(pointer, x, y, inside)` from an inbox event, `getPointerX`, `getPointerY` in logical-frame pixels and `isPointerInside`, taken at `advance()`; a pointer starts at `(0, 0)`, outside. `DeviceEvents.move(pointer, deviceX, deviceY)`, `exit(pointer)` and `axis(axis, value)` share the event ring; positions are converted at delivery by the `PointerConversion` of the device (`input-api` interface, the methods of `PresentationGeometry`); `detach` also resets the axes and flags the pointers outside. Since ADR-0161 the moves of a pointer are merged: one move event per pointer waits for the delivery and takes the last position, so a fast mouse cannot fill the ring; a move after an exit of its pointer or a connection change is never merged into an earlier one.
-- `AwtInput`: a mouse motion listener posts the mouse as pointer `0` in device pixels (AWT units times the canvas's configuration scale) when it moves, is dragged or enters, its exit when it leaves; converted with the inverse of `Platform.getPresentationGeometry()` at delivery, flagged outside beyond the presented frame. No gamepad on desktop (a recorded dependency is needed).
-- Contract: `InputDeviceContract` checks axes (`hasAxes()`) and pointers (`hasPointer()`, sample positions, exit, detach, positions from another thread) for the devices that have them; `FakeDevice` gains `axis`, `move` and `exit`.
-- Tests: `InputStateAnalogTest`, `InputStatePointerTest`, `DeviceEventsAnalogTest` (the conversion at delivery, no allocation per event), `BindingsBuilderTest`, `BindingsTest`, `InputCodesTest` extended, `AwtInputPointerTest` (inverse scaling for `FIT`, `INTEGER`, `STRETCH`, inside and outside, a resize between post and delivery, enter, drag, exit, no allocation), `AwtInputWindowTest` with the mouse position (tag `platform`), `InputExampleTest`, `InputDesktopTest`; device test `InputTest` on API 21 extended to the analog values and the pointer positions.
+### Devices
 
-Batch 4 (2026-11-30), focus loss, hot-plug, players and recording, with the example `PlayersExample` and its API-index row. The details this page leaves to the batch follow [`ADR-0099`](../decisions/0099-input-focus-loss-hot-plug-players-and-recording.md) (owner answers and delegation of the batch):
+- An `InputDevice` is created detached. `attach(state)` detaches it from another state first; `detach()` releases in the state what it holds, flags its pointers outside and drops its later events. A code held at the attachment counts from its next press.
+- `getIndex()` is constant, in `[0, 16)`: `0` for the keyboard with the mouse or the touches, `slot + 1` for a gamepad.
+- Losing the focus releases every code the device holds and sets its axes to `0`, with the released edges at the next step; the device stays attached and the pointers keep their positions. A key still held counts from its next press.
+- `wasConnected(index)` and `wasDisconnected(index)` belong to one step. A disconnection first releases what the device holds and flags its pointers outside; a disconnected device posts nothing.
+- `Gamepads` (`getGamepadCount()`, `getGamepad(slot)`) has its slots from `0` on every platform. A gamepad takes the lowest free slot and keeps it while it is connected.
 
-- Focus loss: `DeviceEvents.releaseAll()`, posted by the adapter from its platform thread when the application loses the focus, releases at delivery every code the device holds and sets its axes to `0` (released edges at the next step), keeps it attached and its pointer positions; a key still held counts from its next press. `AwtInput` posts it from a focus listener on the canvas (window deactivated or focus moved); `platform-api` is unchanged.
-- Hot-plug: `InputDevice.getIndex()` (in `[0, InputState.DEVICES)`, `DEVICES` 16, chosen by the adapter, constant) and `isConnected()`; `DeviceEvents(inbox, capacity, conversion, index, connected)` and `connect()`, `disconnect()` through the ring; at delivery the attached state gets `wasConnected(index)` or `wasDisconnected(index)` at the next step, each seen by exactly one step; a disconnection first releases what the device holds and flags its pointers outside; a disconnected device posts nothing. One `DeviceEvents` per gamepad slot keeps the index of a plugged gamepad while it is connected. `AwtInput` is index `0`, always connected; no desktop gamepad (a recorded dependency is needed).
-- Players: `Player(bindings)` owns its `InputState` (`getState()`); `assign(device)` attaches a device (moving it from another player, which releases what it held there), `unassign`, `isAssigned`, `getDevices()`; `InputDevice.isAttachedTo(state)` tells a player that a device moved away. The game advances each player's state once per step.
-- Recording: `ActionFrame` holds the action states of one step as plain values (per digital action down, pressed, released; per analog action its value), with setters for decoded frames, `copy`, `clear` and value equality; `InputState.capture(frame)` copies the current step, `InputState.advance(frame)` advances from a frame instead of the devices (pending action edges consumed, held codes kept, pointer positions and device edges from the devices). Frames and states declare the same actions. Nothing allocated per step.
-- Contract: `InputDeviceContract` requires `focusLost(device)` and checks an optional hot-plug capability (`hasConnection()`, `createSlot`, `connect`, `disconnect`); `FakeDevice` gains `focusLost`, `connect`, `disconnect` and a constructor with an index and a connection.
-- Tests: `DeviceEventsFocusTest`, `ActionFrameTest`, `InputStateRecordingTest` (300 recorded steps replayed give identical states), `PlayerTest`, `DeviceEventsContractTest` and `AwtInputContractTest` with the new contract tests, `AwtInputTest` (focus loss, no allocation), `AwtInputWindowTest.testFocusLost` (a key held by a robot is released when another window takes the focus, tag `platform`), `PlayersExampleTest` (two players, hot-plug and focus loss in a `GameLoop` at 30, 60 and 120 steps per second, the replay ending where player 1 ended); device test `InputTest` on API 21 extended to focus loss, hot-plug, players and the replay.
+### Players
 
-Batch 5 (2026-12-01), `input-android`, with [`android-frontend.md`](android-frontend.md) batch 3, the examples `TouchTargets`, `TouchTargetsDesktop` and `TouchTargetsAndroid` and their API-index rows. The details follow [ADR-0122](../decisions/0122-android-input-keys-touches-gamepads-and-back-key.md) (owner answers and delegation of the batch):
+- A `Player` owns an `InputState` and the devices assigned to it. Assigning a device takes it from the player that had it. The game advances the state of each player once per step.
+- `isGamepadConnected()` tells whether a connected device of an index above `0` is assigned.
+- `rumble` drives every assigned device that can; `setRumble(false)` stops the rumble and mutes the player (`isRumbleEnabled()`, true at first).
 
-- Surface hook: `AndroidInputListener` and `AndroidPlatform.addInputListener` in `platform-android`; the surface offers its key, touch and generic motion events to the listeners before its own handling, and the back key (and the API 33 back callback, as a down then an up event) before the close request.
-- `AndroidInput(platform, inbox)`: keys and touches as one device (index `0`, always connected), one device per gamepad slot (`getGamepadCount()`, 15, `getGamepad(slot)` from `0`, index `slot + 1`, created disconnected). Keys by position (US layout, left and right modifiers, the directional keys as arrows), a repeated key down never a press, other keys passed on to the system; `Key.BACK` for the back key, which stays the close request unless the attached state binds it. Touches: the lowest free pointer index in `[0, 10)`, positions converted at delivery, the pointer flagged outside at the end of its touch, pointer `0` also `PointerButton.LEFT`, a cancel ending every touch. Gamepads: the lowest free slot while connected (`InputManager.InputDeviceListener` or the first event), buttons by position, sticks, triggers and hat. Focus loss releases everything held, positions kept.
-- Tests: JVM tests in the Gradle module (`AndroidCodesTest`, `AndroidTouchesTest`, `AndroidGamepadsTest`, `AndroidRouterTest`, `AndroidRouterContractTest` binding `InputDeviceContract`); `TouchTargetsTest`, `TouchTargetsDesktopTest` (headless and a real window, tag `platform`); `InputCodesTest` and `AwtCodesTest` with `Key.BACK`; device test `AndroidInputTest` on API 21.
+### Touch areas and pinch
 
-Batch 6 (2026-11-30), key capture, with the example `KeyCaptureExample` and its API-index row. The details follow [ADR-0111](../decisions/0111-bitmap-font-and-key-capture.md):
+- `InputState.getTouchAreas()` holds rectangles in pixels of the logical frame. An area holds its digital action, or gives `1` or `-1` (`add`, `addNegative`) to its analog action, while a pointer inside the frame is on it, from the step of the touch. The areas of one analog action add up, clamped to `[-1, 1]`. An area holds nothing while the bindings do not declare its action.
+- The areas are off until `setEnabled(true)`; one area is hidden with `setEnabled(area, false)`. The left and top edges belong to a rectangle, the right and bottom ones do not. `find(x, y)` gives the first usable area, or `TouchAreas.NONE`.
+- `PinchGesture.update(state, eligible)` runs once per step, after `advance()`. A pinch starts when exactly two pointers inside the frame pass the filter, the lower index first; the filter is asked only while no pinch runs. A third finger is ignored. When one of the two leaves the frame or is lifted the pinch ends, and no other starts in that step.
+- `getScale()` is the distance over the distance of the last scale given, once the change reaches the dead zone, `2` pixels by default (`PinchGesture.DEFAULT_DEAD_ZONE`), and `1` otherwise. A distance under `1` pixel counts as `1`. `getCenterX()` and `getCenterY()` are the middle of the fingers. It knows no zoom and has no code (ADR-0353).
 
-- `InputState.getPressedCode()`: the code of the first button pressed in the current step, in delivery order, bound to an action or not (a key, a pointer button or a gamepad button, never an axis), `InputState.NO_CODE` when none; seen by exactly one step like an edge, so the press that starts a capture is not captured; key repeat ignored; taken from the devices by `advance(ActionFrame)` too. Nothing allocated.
-- Tests: `InputStatePressedCodeTest`, `KeyCaptureExampleTest`; device test `InputTest.testPressedCode` on API 21.
+### Rumble
 
-Batch 7 (2026-12-01), desktop gamepads through SDL3 and the platform focus listener, with the example `GamepadDesktop` and its API-index row. The details follow [ADR-0121](../decisions/0121-desktop-gamepads-sdl-adapter-and-platform-focus-listener.md) (owner answers and delegation of the batch):
+- `rumble(low, high, seconds)`: `low` for the heavy, low-frequency motor, `high` for the light, high-frequency one, each in `[0, 1]`; the duration in `(0, 10]` seconds (`InputDevice.MAX_RUMBLE_SECONDS`). A value outside is refused on every device, even one without a motor.
+- A new call replaces the rumble that runs; two intensities of `0` stop it. A device with one motor takes the larger intensity. A device that cannot rumble (`canRumble()`) ignores the call, and so does a device without the focus.
+- The rumble stops at a focus loss, a disconnection, a detachment and a close.
 
-- Module `input-sdl` (desktop only): `SdlGamepads(platform, inbox)` with `DEFAULT_SLOTS` (4) slots or `SdlGamepads(platform, inbox, slots)` with 1 to `MAX_SLOTS` (15); `getGamepad(slot)`, for the slots 0 to `getGamepadCount() - 1` (`Gamepads`, ADR-0465; the device index is `slot + 1`), each an `InputDevice` created disconnected; `getDroppedCount()`; `close()` (`AutoCloseable`). LWJGL 3.4.3 (`lwjgl`, `lwjgl-sdl` with SDL3 3.4.14) and their natives of Linux (x64, arm64, arm32), macOS (x64, arm64) and Windows (x64, arm64, x86), at runtime (ADR-0393); the aggregator property `lwjgl.version`.
-- Thread: the daemon thread `lionengine-gamepad` initializes `SDL_INIT_GAMEPAD` alone (no video, no window), waits at most 10 ms per SDL event (SDL queues them, no tap is lost) and posts through the `DeviceEvents` of the slots; the constructor returns once SDL is initialized and throws `IllegalStateException` when it cannot be (SDL failure, natives missing, another adapter open: one per process). No allocation per event on that thread once warmed up (measured).
-- Slots: a gamepad added, or present at the start, takes the lowest free slot and keeps it while connected (`wasConnected`, `wasDisconnected` at the next step; unplugging releases what it held); when all are taken, up to 16 more wait in the order they came and take the next slot freed.
-- Mapping: south, east, west and north to `A`, `B`, `X`, `Y`, the shoulders, the stick clicks, the D-pad, `START`, `BACK`; sticks `[-32768, 32767]` scaled to `[-1, 1]` with Y down, triggers `[0, 32767]` to `[0, 1]`; the guide button, the paddles, the touchpad and the joysticks without a gamepad mapping are dropped.
-- Focus: `platform-api` gains `FocusListener` and `Platform.addFocusListener`, `removeFocusListener`, called on the runtime thread at the delivery of `FOCUS_GAINED` and `FOCUS_LOST` by `AwtPlatform`, `HeadlessPlatform` and `AndroidPlatform` (`PlatformContract.testFocusListener`). The adapter listens to it: a focus loss releases what the slots hold at the next step, even when the focus came back before its thread saw it, and buttons and axes are dropped until the focus is back.
-- Close: the slots with a gamepad are disconnected (their release delivered), the gamepads closed and SDL quit.
-- JVM options of a game using it: none on a Java 21 runtime; on a later runtime (JDK 25 is tested), `-Djdk.util.jar.version=21` keeps the JNI bindings of LWJGL, which allocate nothing, and `--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow` silence the JDK warnings (a JDK 21 refuses the last option and does not start) ([ADR-0393](../decisions/0393-java-21-for-the-whole-engine-and-its-desktop-systems.md)).
-- Tests: `SdlCodesTest`, `GamepadSlotsTest` (allocation included), `SdlGamepadsTest`, `SdlGamepadsContractTest` (`InputDeviceContract` with hot-plug and axes; the suite gains `getAxisTolerance()`), all on a fake SDL; `SdlGamepadsNativeTest` on the real natives with SDL virtual gamepads (`VirtualGamepad` of the test JAR), in the normal build of every desktop system; `SdlGamepadsDeviceTest` with a physical gamepad (tag `gamepad-device`, profile `gamepad-device-tests`, never CI); `PlatformContract.testFocusListener`; `GamepadDesktopTest` headless and in a real window (tag `platform`); device test `AndroidPlatformTest` extended to the focus listener. Physical gamepads on macOS beside AWT: `OQ-189`.
+### Recording
 
-The keyboard and mouse of the LWJGL platform (2026-12-01), with [`platform-lwjgl.md`](platform-lwjgl.md) batch 3, which holds their expected behavior, the example `InputLwjgl` and its API-index row. The details follow [ADR-0129](../decisions/0129-glfw-input-adapter-and-lwjgl-input-listener.md) (owner answers and delegation of the batch):
+- `InputState.capture(frame)` copies the actions of the step into an `ActionFrame`: down, pressed and released of each digital action, the value of each analog one. `advance(frame)` advances from a frame instead of the devices. The pending edges of the actions are consumed; the pointers, the typed text, the first press and the connections still come from the devices.
+- A frame and a state must declare the same actions.
 
-- Hook: `LwjglInputListener` and `LwjglPlatform.addInputListener` in `platform-lwjgl`, called on the loop thread during the poll of the window events: plain GLFW key tokens and button numbers, the cursor in device pixels, its exit, the focus; no repeat, no key without a token, no LWJGL type, no removal.
-- `GlfwInput(platform, inbox)` (`input-glfw`, desktop only): one device, index `0`, always connected; keys by GLFW key token (a position on a US keyboard, left and right modifiers by their own tokens, no numeric keypad), mouse buttons 1 to 3 of GLFW as `LEFT`, `RIGHT`, `MIDDLE`, the mouse as pointer `0` converted at delivery, a focus loss taken from the hook releasing everything; the input of a frame reaches the steps of that frame. No text input at that batch (batch 10 added it) and always the system cursor (owner answers).
-- Tests: `LwjglInputTest`, `GlfwCodesTest`, `GlfwInputTest`, `GlfwInputContractTest` (the `InputDeviceContract` suite over a fake of the hook), headless; `LwjglInputWindowTest`, `GlfwInputWindowTest` and `InputLwjglTest` with an AWT robot in a real GLFW window (tag `platform`).
+### When the inbox is full
 
-Batch 9 (2026-12-06), rumble and vibration, with the example `GamepadDesktop` (the `RUMBLE` action of `GamepadSquare`) and its API-index row. The details follow [ADR-0202](../decisions/0202-gamepad-rumble-and-android-vibration.md) (owner answers to `OQ-214`):
+- `DeviceEvents` posts through a ring of 1,024 events (`DeviceEvents.DEFAULT_CAPACITY`). An event that does not fit is dropped and counted (`getDroppedCount()`).
+- After a drop other than a move, the next event of the device first releases what it holds and applies the exits, the disconnection and the connection that were dropped, so that nothing stays held.
 
-- `InputDevice`: `canRumble()`, `rumble(low, high, seconds)` and `stopRumble()`, default methods (`false`, an argument check, nothing); `MAX_RUMBLE_SECONDS` (10). `low` drives the heavy low-frequency motor, `high` the light high-frequency motor, each in `[0, 1]`; the duration in `(0, 10]` seconds; `NaN` or out of range is `IllegalArgumentException`, also on a device without motors. A new call replaces the rumble running, both intensities `0` stop it; a device with one motor takes the larger intensity; a device that cannot rumble ignores the call. The rumble stops at a focus loss, a disconnection, a detachment and a close; without the input focus a call is ignored. Runtime thread; no allocation per call on the desktop.
-- `input-sdl`: a slot can rumble while it holds a gamepad that SDL reports with rumble; the request is handed lock-free to the gamepad thread, which calls `SDL_RumbleGamepad` at its next pump (about 1 ms later), SDL ending the rumble at its duration; a focus loss stops every slot.
-- `input-android`: the game declares `android.permission.VIBRATE`, without which nothing rumbles. `AndroidInput` (index 0) vibrates the phone, one motor; a gamepad its own vibrators: two in parallel on API 31 and later (`VibratorManager`), one on API 26 to 30.
-- Showcase: on a hit, Fox Hop and Star Moth rumble their gamepad and the phone; the keyboard ignores it; Fox Hop gains gamepad play (the first slot, as Star Moth); with a menu option `RUMBLE` on by default; `Showcase.attachBuiltIn(device)` gives a game the built-in device of its launcher and `Rumbles` drives several devices.
-- Tests: `FakeDeviceRumbleTest` and the rumble cases of `InputDeviceContract` (arguments on every device; with `hasRumble()`, the rumble, its replacement, its stops); `GamepadSlotsRumbleTest` (packing, a gamepad without motors, focus, removal, no allocation), `SdlGamepadsTest.testRumble`, `SdlGamepadsContractTest`, `SdlGamepadsNativeTest.testRumble` (the motors of a virtual gamepad on the real natives, the expiry, the focus loss, the detachment); `AndroidRumbleTest` (JVM, fake motors), device test `AndroidInputTest.testRumble`; `GamepadDesktopTest`; `RumblesTest`, the `RumbleTest` of each game and the `GamepadTest` of Fox Hop.
+### Adapters
 
-Batch 10 (2026-12-06), typed text, with the example `NameEntryExample` and its API-index row. The details follow [ADR-0205](../decisions/0205-typed-text-stream.md) (owner answers: the per-step stream only, AWT, GLFW and the Android hardware keyboard, key repeat repeats the character):
+- `AwtInput` listens to the canvas of a platform with `AwtSurface`, from its creation, and turns the focus traversal keys off so that `TAB` reaches the game. Left and right modifiers are told by the location of the key, left when it is unknown; `ALT_GRAPH` is the right `ALT`; the main-row key posted as plus is `EQUAL`. A horizontal turn that AWT sends as a wheel event counts as vertical.
+- `GlfwInput` listens through `LwjglInputListener`, the hook of `platform-lwjgl`: no repeat, no key without a token, the horizontal scroll dropped. The input of a frame reaches the steps of that frame.
+- On AWT and GLFW, the mouse buttons beyond the three first are dropped, and so are the keys without a code.
+- `SdlGamepads` reads the desktop gamepads with SDL3, without a window: 4 slots by default, 1 to 15. When every slot is taken, up to 16 more gamepads wait in the order they came and take the next slot freed.
+  - Sticks are scaled from `[-32768, 32767]` to `[-1, 1]`, triggers from `[0, 32767]` to `[0, 1]`. The guide button, the paddles, the touchpad and the joysticks without a gamepad mapping are dropped.
+  - Without the focus, buttons and axes are dropped; a focus loss releases the slots even when the focus is back before the thread sees it.
+  - `openOrNone(platform, inbox, log)` gives an instance without a slot, with a warning in the log, where SDL does not start: the game runs without gamepads.
+- `AndroidInput` is one device for the keys and the touches, and has 15 gamepad slots.
+  - A touch takes the lowest free pointer index. Pointer `0` is also `PointerButton.LEFT`. The end of a touch flags its pointer outside; a cancelled gesture ends every touch.
+  - A gamepad connects at the message of the system or at its first event. The hat is the D-pad, from `0.5` on; a stick leaves alone a D-pad that sends keys. A gamepad without trigger axes gives `0` or `1` from its trigger keys.
+  - The back key is `Key.BACK`. It closes the game unless the attached state binds it. The keys without a code, the menu key included, stay with the system.
+  - Android reads no wheel.
 
-- `TypedText` (`input-api`): the characters of the current step as code points, `getCount()`, `get(index)`, `appendTo(StringBuilder)`, `getDroppedCount()`, `CAPACITY` (64), the static `isTypable(codePoint)` (a valid code point, not an ISO control character, not a surrogate half). `InputState.type(codePoint)` from an inbox event and `getTypedText()`. A step sees the characters typed before it, once, in order; they wait when no step runs; `advance(ActionFrame)` takes them from the devices as it takes the pointers.
-- `DeviceEvents.type(codePoint)`: one event of the ring, repeats included, nothing while disconnected; a focus loss keeps the characters; backspace, enter and the other control keys stay `Key` codes.
-- Adapters: AWT `keyTyped` (a surrogate pair joined, a lone half dropped); GLFW `glfwSetCharCallback` through `Glfw.Receiver.onCharacter` and `LwjglInputListener.onCharacter` (abstract); Android `getUnicodeChar` of a key down not from a gamepad, filtered with `isTypable`. The on-screen keyboard, the composition of an input method and showing the keyboard are not read.
-- Tests: `TypedTextTest`, `AwtInputTest.testTyped`, `LwjglInputTest.testCharacters`, `GlfwInputTest.testTyped`, `AndroidRouterTest.testTyped` (JVM), `NameEntryExampleTest`; a real keyboard and the Android emulator are not checked by the CI.
+### Refusals
 
-Batch 11 (2026-12-10), the mouse wheel and the zoom keys, with the example `ZoomedViewExample` of `examples/camera` and its API-index row. The details follow [ADR-0351](../decisions/0351-zoomed-world-view-mouse-wheel-and-zoom-keys.md) (the owner's request, and the owner's decision of 2026-12-10 that the zoom commands are the game's):
+- An argument out of its range, an action that the state does not declare or of the other kind, and a code that is not one are an `IllegalArgumentException`: `Action not declared in the bindings: `, `Action not digital: `, `Action not analog: `, `Unknown input code: `, `Frame of other actions than the bindings: `, followed by the value.
+- An error of a bindings file is a `DefinitionException` with its file, line, column and JSON path: `Unknown input code name: `, `Code bound twice to the action: `, `A trigger has no negative half: `, `Dead zone must be in [0, 1): `, `Threshold must be in (0, 1]: `, `A binding object takes either a dead zone or a threshold`, `Action not declared by the game`, `Missing value`.
 
-- Codes: `PointerButton.WHEEL_UP` (`0x0203`, a notch away from the player) and `WHEEL_DOWN` (`0x0204`), file names `POINTER_WHEEL_UP` and `POINTER_WHEEL_DOWN`; `Key.MINUS`, `EQUAL` (the main-row key that carries `+`), `NUMPAD_ADD` and `NUMPAD_SUBTRACT` (`0x0146` to `0x0149`), appended after `BACK` so the existing codes keep their values. Ordinary codes: bound in code or in a file, returned by `getPressedCode()`; the engine binds nothing to them.
-- `DeviceEvents.wheel(notches)` (positive toward the player, not finite refused): each whole notch a press and a release of its code together, so the step sees both edges with the code not down, the notches before one step one edge; fractions kept in one direction until a whole notch (within `1e-9`), dropped by a turn the other way, a release of everything and a disconnection; nothing posted while disconnected; no allocation.
-- Adapters: `AwtInput` registers a `MouseWheelListener` and posts the precise rotation (a horizontal turn sent as a wheel event counts as vertical); `GlfwInput` posts `-yOffset` from `LwjglInputListener.onScroll` (a default method, fed by `glfwSetScrollCallback` through `Glfw.Receiver.onScroll`; the horizontal offset dropped); `AndroidInput` reads no wheel. Keys: AWT `VK_MINUS`, `VK_EQUALS` and `VK_PLUS` as `EQUAL`, `VK_ADD` and `VK_SUBTRACT` at the keypad (the other keypad keys still dropped); GLFW `GLFW_KEY_MINUS`, `GLFW_KEY_EQUAL`, `GLFW_KEY_KP_ADD`, `GLFW_KEY_KP_SUBTRACT`; Android `KEYCODE_MINUS`, `KEYCODE_EQUALS` and `KEYCODE_PLUS` as `EQUAL`, `KEYCODE_NUMPAD_ADD`, `KEYCODE_NUMPAD_SUBTRACT`.
-- Tests: `WheelDeviceContract` (`input-api` test JAR) bound by `DeviceEventsWheelTest`, `AwtInputWheelTest` and `GlfwInputWheelTest`; `InputCodesTest.testAppendedCodes`, `InputStatePressedCodeTest.testZoomCodes`, `AwtCodesTest`, `GlfwCodesTest`, `AndroidCodesTest` (JVM), `AwtInputTest.testListeners`, `LwjglInputTest.testScroll`, `ZoomedViewExampleTest`; a physical wheel, a touchpad and a physical keypad are not checked by the CI. The key-name table of the showcase and the zoom of Grim Hollow are left to the next batch.
+## API
 
-Batch 12 (2026-12-10), the pinch of two fingers, with the example `PinchZoomExample` of `examples/camera` and its API-index row. The details follow [ADR-0353](../decisions/0353-pinch-gesture-and-grim-hollow-pinch-zoom.md) (the owner's request of a pinch zoom on Android):
+Signatures: [`input-api`](../agent-pack/api/lionengine-input-api.txt), [`input-awt`](../agent-pack/api/lionengine-input-awt.txt), [`input-glfw`](../agent-pack/api/lionengine-input-glfw.txt), [`input-sdl`](../agent-pack/api/lionengine-input-sdl.txt), [`input-android`](../agent-pack/api/input-android.txt).
 
-- `PinchGesture` (`input-api`): `update(state, eligible)`, or `update(state)` without filter, once per step after `advance()`, the filter (`PointerFilter`, ADR-0465) asked only when a pinch may start; a pointer takes part while inside the presented frame. A pinch starts when exactly two pointers inside pass the filter (the lower index first), ends at the step one is lifted (`wasEnded()`, none starting in that step), ignores a third finger; `getScale()` is the distance over the distance of the last scale given once the change reaches the dead zone (`DEFAULT_DEAD_ZONE` = 2 pixels), `1` otherwise; a distance under `MIN_DISTANCE` = 1 pixel counts as 1 pixel; `getCenterX()`, `getCenterY()`, `getFirst()`, `getSecond()` (`NONE` = `-1`), `isActive()`, `wasStarted()`, `reset()`. No zoom notion, no input code, no allocation per step.
-- Android: no adapter change, the fingers of a multi-touch event already reach their own pointers; device test `AndroidInputTest.testPinch`.
-- Showcase: Grim Hollow by touch zooms with two fingers off its buttons (ADR-0353 decision 5).
-- Tests: `PinchGestureTest`, `PinchZoomExampleTest`, the `PinchTest` of Grim Hollow; `AndroidInputTest.testPinch` compiled, run by the `android` job.
+| Type | Role | Example |
+|---|---|---|
+| `Action`, `ActionSet`, `Bindings`, `BindingsBuilder`, `BindingsLoader` | what the game reads and its bindings | `InputExample`, `StickMenuExample` |
+| `Key`, `PointerButton`, `GamepadButton`, `GamepadAxis`, `InputCodes` | the codes and their names | `KeyCaptureExample` |
+| `InputState`, `ActionFrame` | the state of a step, recording and replay | `InputExample`, `PlayersExample` |
+| `Player`, `Gamepads`, `InputDevice` | devices of a player, rumble | `PlayersExample`, `GamepadDesktop`, `GamepadLwjgl` |
+| `TypedText` | the characters typed | `NameEntryExample` |
+| `TouchAreas`, `PinchGesture`, `PointerFilter` | controls of a touch screen | `ScreenPadExample`, `PinchZoomExample` |
+| `AwtInput`, `GlfwInput`, `SdlGamepads`, `AndroidInput` | the adapters | `InputDesktop`, `InputLwjgl`, `GamepadDesktop`, `TouchTargetsAndroid` |
+| `DeviceEvents`, `AdapterDevice`, `PointerConversion` | for the author of an adapter | none |
 
-## Lifecycle and concurrency
+The launchers give a game its built-in device and its gamepads: `GameContext.getDevice`, `getGamepads`, `addInput` (ADR-0487).
 
-Adapters post from platform threads to the inbox; everything else runs on the runtime thread. On the LWJGL platform the platform thread of `input-glfw` is the loop thread, which polls the window events before each iteration.
+## Files and formats
 
-## Units and Android/DEX compatibility
+`lionengine.bindings`, version 1: `actions`, an object from the name of an action to an array of bindings. Without defaults, every action of the game is required; an empty array leaves an action unbound. A binding is:
 
-Pixels for pointers, dimensionless axes. `input-awt`, `input-glfw` and `input-sdl` desktop only (`input-sdl` ships the LWJGL and SDL3 natives of Linux (x64, arm64, arm32), macOS (x64, arm64) and Windows (x64, arm64, x86), ADR-0393); `input-android` uses platform APIs.
+- the name of a code, with a leading `-` for the sign `-1`: `"KEY_RIGHT"`, `"-KEY_LEFT"`;
+- or an object with `code` and either `deadZone` (analog action) or `threshold` (digital action): `{"code": "GAMEPAD_AXIS_LEFT_Y", "deadZone": 0.2}`.
 
-## Dependencies
+`BindingsLoader.load(key, actions)` reads it through the resources (ADR-0163). `Bindings.write` writes an object only where the limit is not the default one.
 
-`input-api` on `core` and `resources` (the bindings loader, ADR-0163); `input-awt` on `input-api`, `platform-api`, `platform-awt`; `input-sdl` on `input-api`, `platform-api` and LWJGL (`lwjgl`, `lwjgl-sdl`, ADR-0121); `input-android` on `input-api`, `platform-api` and `platform-android` (the input listener hook, ADR-0122); `input-glfw` on `input-api`, `platform-api`, `platform-lwjgl` (the input listener hook) and `lwjgl-glfw` for its key tokens (ADR-0129) and the names of the keys (ADR-0472).
+## Lifecycle and threads
+
+- An adapter posts from the thread of its platform; everything else runs on the runtime thread. The thread of GLFW is the loop thread, which polls the window before each iteration.
+- `SdlGamepads` owns the daemon thread `lionengine-gamepad`, which waits at most 10 ms for an event of SDL. Its constructor returns once SDL is initialized, and throws an `IllegalStateException` when it cannot be. One instance per process. `close()` disconnects the slots, with their releases, and quits SDL.
+- An adapter is created before the platform starts and listens until the platform stops.
+- Nothing allocates per event nor per step, but `Player.getDevices()`, `Bindings.getActions(code)` and `getCodes(action)`, which are for menus.
+- `input-api` depends on `core` and `resources`; the adapters add `platform-api` and the module of their platform.
+
+## Platforms
+
+- `input-awt`, `input-glfw` and `input-sdl` are for the desktop only. `input-sdl` ships the natives of LWJGL and SDL3 for Linux (x64, arm64, arm32), macOS (x64, arm64) and Windows (x64, arm64, x86).
+- JVM options of a game with `input-sdl`: none on Java 21. On a later runtime, `-Djdk.util.jar.version=21` keeps the JNI bindings of LWJGL, which allocate nothing, and `--enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow` silence the warnings of the JDK; a JDK 21 does not start with the last one (ADR-0393).
+- The Android input (touch, the keyboard, the gamepads and the rumble of `input-android`) is on [`android-frontend.md`](android-frontend.md), "Input (`input-android`)".
+- On Android, nothing rumbles unless the game declares `android.permission.VIBRATE`. The phone has one motor; a gamepad has two on API 31 and later, one before.
+
+## Editor impact
+
+The bindings file publishes its schema (`Bindings.getSchema()`), `threshold` and `deadZone` included. The editor validates it, against the actions a game extension gives (`EditorRegistry.addAction`); it has no view of its own.
 
 ## Tests
 
-Controllable-clock tests with zero, one and several steps per iteration; a tap within one step; several bindings per action; analog largest-magnitude rule; dead zone and rescale; inverse scaling for `FIT`, `INTEGER`, `STRETCH`; focus loss; hot-plug; two players; record and replay give identical states; desktop gamepads on the real SDL natives with virtual gamepads, physical ones under the tag `gamepad-device`.
+- `input-api`: `InputCodesTest`, `ActionTest`, `ActionSetTest`, `BindingsBuilderTest`, `BindingsEditTest`, `BindingsTest` (every refusal with its message and place), `BindingsLoaderTest`, `BindingsSchemaContractTest`; `InputStateTest`, `InputStateLoopTest` (each edge exactly once at 30, 60 and 120 steps per second, no allocation), `InputStateAnalogTest`, `InputStateAxisHoldTest`, `InputStatePointerTest`, `InputStatePressedCodeTest`, `InputStateDevicesTest`, `InputStateGameTest`, `InputStateRecordingTest`, `TypedTextTest`, `TouchAreasTest`, `PinchGestureTest`, `PlayerTest`, `PlayerRumbleTest`, and the `DeviceEvents` suites (focus, overflow, wheel, analog).
+- `InputDeviceContract` and `WheelDeviceContract`, in the test JAR of `input-api`, run on every adapter over a fake platform; `FakeDevice` is for the tests of a game.
+- `AwtInputWindowTest`, `GlfwInputWindowTest`, `InputLwjglTest`: a robot in a real window, tag `platform`.
+- `SdlGamepadsNativeTest`: the real natives with virtual gamepads, in the normal build. `SdlGamepadsDeviceTest`: a physical gamepad, `mvn -B verify -Pgamepad-device-tests`, never in CI.
+- Android: the JVM suites of `android/input-android`, and `InputTest` and `AndroidInputTest` on an emulator, commands in [`android-compatibility.md`](../android-compatibility.md), "Android verification job".
+- One test per example, in `examples`.
 
-2026-12-22, review ([ADR-0465](../decisions/0465-several-devices-on-one-input-state.md)):
-- Several devices on one state: a code is held while one of them holds it, an axis takes the largest magnitude after the dead zone of each device; devices are told apart by `getIndex()` (`REQ-IN-012`).
-- Drops: after a dropped event other than a move, the next event of the device first releases what it holds and applies the exits, the disconnection and the connection that were dropped; the values of an axis waiting for their delivery are merged.
-- `Gamepads` (slots from `0`), implemented by `SdlGamepads` and `AndroidInput`; `AdapterDevice`, the base of the device of an adapter; `DeviceEvents(inbox)`, `(inbox, conversion)`, `(inbox, index, connected)`.
-- Bindings edited, written and read over the defaults: `BindingsBuilder(Bindings)`, `unbind`, `clear`, `Bindings.write`, `read(root, defaults)`, `getActions(code)`; `Action.digital` and `analog`; `InputCodes.isKey`, `isPointer`, `isGamepad`, `getShortName`.
-- 41 keys more: the numeric keypad, the punctuation, caps lock, print screen, pause, menu, super, `F13` to `F24` (`REQ-IN-013`). What a code names: the position on GLFW, the letter typed on AWT, the key code of the system on Android.
-- The controls of the game: `InputState.setHeld` and `setValue`, seen at the next step (`REQ-IN-014`).
-- Android: a stick no longer releases a D-pad that sends keys.
-- Tests: `InputStateDevicesTest`, `InputDeviceContract.testSharedState`, `DeviceEventsOverflowTest`, `BindingsEditTest`, `InputStateGameTest`, `AdapterDeviceTest`, `GamepadSlotsTest.testRecover`.
+## Not done
 
-2026-12-23, follow-up of the review ([ADR-0472](../decisions/0472-axes-on-digital-actions-touch-areas-and-player-rumble.md), owner answers to `OQ-280`, `OQ-281`, `OQ-312` and `OQ-321`):
-- Axes on digital actions: `bind`, `bindNegative` and `bindThreshold(action, axis, sign, threshold)`; in a file `"-GAMEPAD_AXIS_LEFT_Y"` or an object with `threshold`; `Bindings.DEFAULT_THRESHOLD` `0.5`, released under `0.8` times the threshold, on the raw value. `getPushedAxis()` and `getPushedSign()` for a key capture, `Bindings.getSign(action, code)`.
-- `ActionSet` numbers the actions of a game and keeps their list.
-- `InputDevice.getKeyCharacter(code)`: what a key prints under the layout of the player (`REQ-IN-015`), by GLFW, and by AWT for the letters; `null` on every other device.
-- `Player.rumble`, `stopRumble`, `setRumble`, `isRumbleEnabled`, `isGamepadConnected`.
-- `TouchAreas` (`InputState.getTouchAreas()`): rectangles of the logical frame that hold an action while a finger is on them, in the step of the touch; off until the game turns them on.
-- `SdlGamepads.openOrNone(platform, inbox, log)`: no slot and a warning where SDL does not start.
-- Android: the trigger keys of a gamepad without trigger axes give `0` or `1` on the trigger axes; a disconnection lost by a full queue is posted at the next event of the window.
-- Tests: `InputStateAxisHoldTest`, `BindingsTest.testReadThreshold`, `ActionSetTest`, `InputDeviceContract.testKeyCharacter`, `PlayerRumbleTest`, `TouchAreasTest`, `SdlGamepadsTest.testOpenOrNone`, `AndroidGamepadsTest.testTriggerKeys` and `testRecover`; examples `StickMenuExample`, `KeyCaptureExample`, `ScreenPadExample`, `PlayersExample`, `GamepadDesktop`, `GamepadLwjgl`.
-- Editor impact: the schema of the bindings file declares `threshold`, so the exported schema shows it.
+- Physical gamepads on macOS beside AWT (`OQ-189`), and the LWJGL platform with its input on macOS (`OQ-190`), are not verified.
+- A physical wheel, touchpad, keypad, keyboard, gamepad and phone vibrator are not checked by the CI.
+- No text field, no composition of an input method, no on-screen keyboard of Android (ADR-0205).
+- No gesture beyond the pinch (swipe, rotation, double tap), no motion sensor, no touchpad, no custom mapping of a gamepad (ADR-0121, ADR-0353).
 
-2026-12-23, follow-up of the review ([ADR-0487](../decisions/0487-a-game-launched-on-each-front-end-from-one-set-of-options.md)): the launchers give a game its built-in device and its gamepads (`GameContext.getDevice`, `getGamepads`, `addInput`), and the showcase games read gamepads on the AWT platform too. Editor impact: none.
-
-## Acceptance criteria
-
-- [x] `REQ-IN-001` and `REQ-IN-003` verified (batch 1).
-- [x] `REQ-IN-002` on desktop: keyboard and mouse buttons through `input-awt` (batch 2).
-- [x] `REQ-IN-004`: analog values with the dead zone, pointer positions with the inverse scaling (batch 3).
-- [x] `REQ-IN-005`: focus loss releases with edges at the next step, hot-plug events keep device indices (batch 4).
-- [x] `REQ-MP-001`, input side: players with their own devices and bindings, `PlayersExample` (batch 4); the split screen with two views is `SplitScreenExample` ([`composition.md`](composition.md)).
-- [x] `REQ-IN-002` on desktop: gamepads through `input-sdl`, `GamepadDesktop` (batch 7); physical gamepads on macOS beside AWT unverified (`OQ-189`, postponed by the owner on 2026-12-03).
-- [x] `REQ-IN-002` on Android: keys, touch pointers and gamepads through `input-android` (batch 5).
-- [x] `REQ-IN-002`, `REQ-IN-004` and `REQ-IN-005` on the LWJGL platform: keyboard and mouse through `input-glfw` ([`platform-lwjgl.md`](platform-lwjgl.md) batch 3, `InputLwjgl`).
-- [x] `REQ-IN-006`: key capture, `KeyCaptureExample` (batch 6).
-- [x] `REQ-IN-007`: gamepad rumble on the desktop and on Android, the phone vibration, `GamepadDesktop` and the showcase games (batch 9); a physical gamepad and a phone are not checked by the CI.
-- [x] `REQ-IN-008`: typed text on AWT, GLFW and the Android hardware keyboard, `NameEntryExample` (batch 10); an input method and the on-screen keyboard are not read.
-- [x] `REQ-IN-009` and `REQ-IN-010`: the mouse wheel on AWT and GLFW, the zoom keys on AWT, GLFW and Android, `ZoomedViewExample` (batch 11); Android reads no wheel.
-- [x] `REQ-IN-011`: the pinch of two fingers, `PinchZoomExample` and the pinch zoom of Grim Hollow (batch 12); the device test runs in the `android` job.
-- [x] `REQ-IN-012` to `REQ-IN-014`: several devices on one state, the 41 keys added, the controls of the game ([ADR-0465](../decisions/0465-several-devices-on-one-input-state.md)), and the touch areas ([ADR-0472](../decisions/0472-axes-on-digital-actions-touch-areas-and-player-rumble.md), `ScreenPadExample`).
-- [x] `REQ-IN-015`: the character a key prints, by GLFW, and by AWT for the letters (ADR-0472).
-- [x] Complete Javadoc; headless example (bind keys, read edges and analog values, aim at the pointer, `InputExample`); desktop example (`InputDesktop`, mouse aim); two players, hot-plug, focus loss and replay (`PlayersExample`); API-index entries.
-
-<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+<!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 190
-phase: 3–4
-modules: `input-api`, `input-awt`, `input-sdl`, `input-android`; `input-glfw` (batch 11)
-requirements: REQ-IN-*
-batches: 12
-done: 1 (2026-11-30, ADR-0096), 2 (2026-11-30, ADR-0097), 3 (2026-11-30, ADR-0098), 4 (2026-11-30, ADR-0099), 5 (2026-12-01, ADR-0122), 6 (2026-11-30, ADR-0111), 7 (2026-12-01, ADR-0121), 9 (2026-12-06, ADR-0202), 10 (2026-12-06, ADR-0205), 11 (2026-12-10, ADR-0351, the mouse wheel and the zoom keys), 12 (2026-12-10, ADR-0353, the pinch gesture)
-remaining: none (batch 8, the shared pointer conversion, dropped by ADR-0159)
 -->

@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 
 /**
- * The arguments of a call of a tool of the agent server (editor-agents.md decision 3, ADR-0415), checked against the
+ * The arguments of a call of a tool of the agent server (editor-agents.md, "The tools", ADR-0415), checked against the
  * arguments of its {@link ToolDefinition}: an unknown, missing or mistyped argument is refused with
  * {@link InvalidParamsException}.
  */

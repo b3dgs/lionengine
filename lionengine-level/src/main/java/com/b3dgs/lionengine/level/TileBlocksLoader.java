@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
  * Reads a blocks file of the engine, {@code "format": "lionengine.blocks"}, {@code "version": 1}: a list of named
- * blocks of tiles over one tileset (REQ-MAP-025, REQ-DEF-001, REQ-DEF-002, owner decision 2 A, ADR-0032, ADR-0434,
+ * blocks of tiles over one tileset (REQ-MAP-025, REQ-DEF-001, REQ-DEF-002, ADR-0032, ADR-0434,
  * ADR-0462).
  *
  * <p>

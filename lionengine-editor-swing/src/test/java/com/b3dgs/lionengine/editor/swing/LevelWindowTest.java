@@ -44,7 +44,7 @@ import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.editor.view.LevelMarker;
 
 /**
- * Test the tab of a level file in a window (level-format.md "The level tab", ADR-0389): the window opens the meadow
+ * Test the tab of a level file in a window (level-format.md, "Level tab", ADR-0389): the window opens the meadow
  * level of the examples, the view of its preview is iterated by the timer of the shell while its tab is shown; a drag
  * painting a row with the tile picked in the palette is one group, undone as one; a layer added from its button; the
  * hills imported from the menu of the window and the level written opened (ADR-0391).

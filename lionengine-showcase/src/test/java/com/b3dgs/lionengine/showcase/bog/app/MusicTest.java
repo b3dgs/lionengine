@@ -36,10 +36,10 @@ import com.b3dgs.lionengine.showcase.bog.Order;
 import com.b3dgs.lionengine.showcase.bog.OrderType;
 
 /**
- * Tests of the music of a match (ADR-0272, "Music"; ADR-0286): the march and its battle layer started in the same
- * step, the layer silent; faded to {@code 1} in {@value Drums#FADE_IN} s while a fight is seen, and to {@code 0} in
- * {@value Drums#FADE_OUT} s after {@value Drums#CALM} s of calm; at the end, both faded out and the theme of the
- * result played once.
+ * Tests of the music of a match (real-time-strategy.md, "Sounds and music"; ADR-0286): the march and its battle layer
+ * started in the same step, the layer silent; faded to {@code 1} in {@value Drums#FADE_IN} s while a fight is seen, and
+ * to {@code 0} in {@value Drums#FADE_OUT} s after {@value Drums#CALM} s of calm; at the end, both faded out and the
+ * theme of the result played once.
  */
 final class MusicTest
 {

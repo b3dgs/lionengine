@@ -23,9 +23,9 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.JsonWriter;
 
 /**
- * The messages of the agent server (editor-agents.md decision 2, ADR-0415): JSON-RPC 2.0 answers written by the
- * compact {@link JsonWriter} of {@code core} on one line, since the stdio transport of the Model Context Protocol
- * carries one message per line.
+ * The messages of the agent server (editor-agents.md, "The protocol of serve", ADR-0415): JSON-RPC 2.0 answers written
+ * by the compact {@link JsonWriter} of {@code core} on one line, since the stdio transport of the Model Context
+ * Protocol carries one message per line.
  */
 final class AgentMessage
 {

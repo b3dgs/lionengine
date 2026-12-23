@@ -40,8 +40,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Test the {@link EditorState}: the defaults, the file written and read again, the recent projects, the sprites chosen
- * for object files, and the files refused (desktop-editor.md decision 11, ADR-0363, object-editors.md decision 8,
- * ADR-0375).
+ * for object files, and the files refused (desktop-editor.md, "Files and formats", ADR-0363, object-editors.md, "The
+ * object tab", ADR-0375).
  */
 final class EditorStateTest
 {

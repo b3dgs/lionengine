@@ -30,8 +30,8 @@ import javax.swing.JScrollPane;
 import com.b3dgs.lionengine.network.ServerInfo;
 
 /**
- * The dialogs of the attachment to a game (editor-attachment.md decisions 8 and 11, ADR-0404): the attach dialog and
- * the dialog of the different documents.
+ * The dialogs of the attachment to a game (editor-attachment.md, "Documents on attach" and "In the window", ADR-0404):
+ * the attach dialog and the dialog of the different documents.
  */
 final class GameDialogs
 {

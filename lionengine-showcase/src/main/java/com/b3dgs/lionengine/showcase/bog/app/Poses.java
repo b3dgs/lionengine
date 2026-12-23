@@ -24,9 +24,9 @@ import com.b3dgs.lionengine.showcase.bog.Load;
 import com.b3dgs.lionengine.showcase.bog.Unit;
 
 /**
- * The pose a unit is drawn in (ADR-0272, "Assets"), read from its trait by the view: the rows of the sheets of the
- * units, idle and walk for every unit, and for the workers the walk with wood or gold, the stroke on a tree and the
- * hammer stroke on a site (batch 2).
+ * The pose a unit is drawn in (real-time-strategy.md, "Files and formats"), read from its trait by the view: the rows
+ * of the sheets of the units, idle and walk for every unit, and for the workers the walk with wood or gold, the stroke
+ * on a tree and the hammer stroke on a site.
  */
 final class Poses
 {

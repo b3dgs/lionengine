@@ -32,8 +32,8 @@ import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
  * The command {@code render <file> <out.png> [--size <width>x<height>] [--steps <count>] <folder>...}
- * (editor-agents.md decision 1, ADR-0414): the data file found in the project of the folders, drawn by the view of
- * the window for its format ({@link DocumentPicture}) and written as a PNG by the {@link PngEncoder} of
+ * (editor-agents.md, "The command render", ADR-0414): the data file found in the project of the folders, drawn by the
+ * view of the window for its format ({@link DocumentPicture}) and written as a PNG by the {@link PngEncoder} of
  * {@code graphics}.
  *
  * <p>

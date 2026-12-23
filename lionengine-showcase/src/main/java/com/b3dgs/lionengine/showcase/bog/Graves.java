@@ -20,7 +20,8 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The deaths of the units and the falls of the buildings (ADR-0272, "Combat" and "End of a match"; ADR-0286).
+ * The deaths of the units and the falls of the buildings (real-time-strategy.md, "Combat" and "End of a match";
+ * ADR-0286).
  *
  * <p>
  * A unit at {@code 0} health dies: it leaves the world at the end of the step and a body takes its place

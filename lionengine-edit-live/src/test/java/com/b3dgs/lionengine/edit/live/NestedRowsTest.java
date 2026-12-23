@@ -40,8 +40,8 @@ import com.b3dgs.lionengine.ui.Widget;
 /**
  * Tests of the nested rows of the inspector on a particle file: the items of a range edited by their stepper and
  * written at their pointer, the emitter given the new value by the reloader; the rows past the frame on the pages
- * opened by {@value PageBuilder#MORE}; on touch, the members of the {@code basic} ranges and list (ADR-0354, nested
- * parameters of 2026-12-11, REQ-EDIT-004).
+ * opened by {@value PageBuilder#MORE}; on touch, the members of the {@code basic} ranges and list (ADR-0354,
+ * REQ-EDIT-004).
  */
 final class NestedRowsTest
 {

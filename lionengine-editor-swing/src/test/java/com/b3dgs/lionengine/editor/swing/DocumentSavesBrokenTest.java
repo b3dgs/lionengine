@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.editor.Workspace;
 
 /**
- * Test the offer of the window after a save that breaks another file on the disk (ADR-0496, OQ-335), without a
+ * Test the offer of the window after a save that breaks another file on the disk (ADR-0496), without a
  * display: a tileset that lost a tile, saved before the level changed to stop using it.
  */
 final class DocumentSavesBrokenTest

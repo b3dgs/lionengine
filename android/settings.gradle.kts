@@ -1,5 +1,5 @@
 /*
- * Android/DEX verification build (ADR-0012, ADR-0044, docs/features/build-skeleton.md item 4,
+ * Android/DEX verification build (ADR-0012, ADR-0044, docs/features/build-skeleton.md, "The Android build",
  * docs/android-compatibility.md).
  *
  * It consumes the shared modules installed in the local Maven repository by `mvn -B install` (run from the

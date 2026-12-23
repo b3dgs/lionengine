@@ -20,9 +20,9 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
 
 /**
- * Asks the user the value of a parameter that no value can be built for (desktop-editor.md decision 6, ADR-0362):
- * a text with a minimum length, a resource key, a registry id or a free value, required in a structure the inspector
- * creates. The desktop editor shows a dialog; a test gives the value.
+ * Asks the user the value of a parameter that no value can be built for (desktop-editor.md, "Inspector model",
+ * ADR-0362): a text with a minimum length, a resource key, a registry id or a free value, required in a structure the
+ * inspector creates. The desktop editor shows a dialog; a test gives the value.
  *
  * @since 11.0.0
  */

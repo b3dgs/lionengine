@@ -27,7 +27,8 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The replicated traits of the tests: one codec per standard trait of {@code traits}, writing every value it can set
- * exactly, refusing invalid values with {@link NetReader#fail()} (the standard codecs come with a later batch).
+ * exactly, refusing invalid values with {@link NetReader#fail()} (the codecs of the engine are those of
+ * {@code StandardCodecs}).
  */
 final class TestTraits
 {

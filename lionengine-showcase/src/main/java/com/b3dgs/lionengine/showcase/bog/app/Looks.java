@@ -25,9 +25,9 @@ import com.b3dgs.lionengine.ui.UiTheme;
 import com.b3dgs.lionengine.ui.WidgetState;
 
 /**
- * The looks of the panel (ADR-0272, "Panel"; ADR-0285): the themes of its three screens, all with the font of the game,
- * and the icons of its commands, units, buildings, mine and resources, each one a constant so that changing the panel
- * allocates nothing.
+ * The looks of the panel (real-time-strategy.md, "Display"; ADR-0285): the themes of its three screens, all with the
+ * font of the game, and the icons of its commands, units, buildings, mine and resources, each one a constant so that
+ * changing the panel allocates nothing.
  *
  * <p>
  * The <b>frame</b> theme draws the bands of the top bar and of the panel with the nine-slice frame of dark stone and

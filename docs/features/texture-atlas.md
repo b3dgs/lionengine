@@ -1,93 +1,100 @@
-# Feature: texture atlas (packing at load, sub-rectangles) and Aseprite sheet import
+# Texture atlas, frame sheets and Aseprite import
 
-**Status: VALIDATED** (written on 2026-12-07 from rank 8 of the gap analysis, [`../../REVIEW_REPORT.md`](../../REVIEW_REPORT.md) section 2.4, and review finding P5; owner answers of 2026-12-07 to `OQ-225`: the recommended option of each of the four points; [ADR-0228](../decisions/0228-texture-atlas-packed-in-the-image-cache-frame-sheets-and-aseprite-import.md) ACCEPTED, `REQ-ATLAS-001` to `REQ-ATLAS-004` VALIDATED).
+Images packed at load into a few shared textures, so that a renderer draws a layer of mixed sprites in one call; sheets of trimmed frames; and the sprite sheets Aseprite exports.
 
-- Owner: project owner
-- Roadmap phase: before Phase 6 (a phone draws a layer of mixed sprites in one call; [`../roadmap.md`](../roadmap.md))
-- Affected modules: `graphics`; `tilemap`, `ui`, `inventory-ui` (their drawers, batch 1); `examples`; `showcase` in batch 4
-- Requirements: `REQ-ATLAS-001` to `REQ-ATLAS-004`; keeps `REQ-SPRITE-002`, `REQ-SPRITE-017`, `REQ-SHEET-001`, `REQ-RES-004`, `REQ-RES-005`, `REQ-DEF-001`, `REQ-PERF-001`
-- Applicable ADRs: [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md) and [`ADR-0055`](../decisions/0055-cache-thread-check-opt-in-limit-and-development-reload.md) (the runtime thread and the limit of the cache), [`ADR-0026`](../decisions/0026-graphics-pixels-cache-transforms-animation-and-commands.md) (the cache, sheets and render commands), [`ADR-0032`](../decisions/0032-definition-files-registry-ids-resource-providers-dependency-policy.md) (errors of definition files, batch 3), [`ADR-0047`](../decisions/0047-render-api-texture-pixel-data-and-shader-resource-keys.md) (textures share their pixels), [`ADR-0058`](../decisions/0058-animator-transitions-finish-and-frame-advance.md) (ping-pong as Aseprite plays it), [`ADR-0209`](../decisions/0209-lights-normal-maps-and-effects-after-a-layer.md) (normal maps), [`ADR-0215`](../decisions/0215-debug-overlay-module.md) (the draw calls of the backends); [`ADR-0228`](../decisions/0228-texture-atlas-packed-in-the-image-cache-frame-sheets-and-aseprite-import.md) (ACCEPTED); [`ADR-0237`](../decisions/0237-texture-atlas-batch-2-frame-sheet-signatures-and-details.md) (batch 2, ACCEPTED)
-- Open questions involved: none open; `OQ-225` (points 1 to 4) resolved on 2026-12-07, the recommended option of each point
+- State: Available
+- Modules: `graphics`; its drawers in `tilemap`, `scenery`, `ui`, `inventory-ui`
+- Requirements: `REQ-ATLAS-001` to `REQ-ATLAS-004`
+- Decision records (the reasons, opened by number): ADR-0018, ADR-0026, ADR-0032, ADR-0055, ADR-0058, ADR-0209, ADR-0228, ADR-0237, ADR-0241, ADR-0461
 
-## Objective
+## What it does
 
-Let a game draw the sprites, tiles, glyphs and particles of many images with a few textures, so that the OpenGL renderer draws a layer of mixed sprites in one call instead of one per texture change, and read the sprite sheets Aseprite exports, packed or trimmed, with their animations.
+- Packs a list of images into pages when the game asks; every sheet, font, particle and tile map loaded afterwards uses the page, with the same pixels on the screen.
+- Describes a sheet as a list of rectangles anywhere in its image, trimmed or not.
+- Reads an Aseprite export (image and JSON data) as such a sheet, its tags as animations.
 
-## Out of scope
+## Rules
 
-Packing on a loading worker; packing derived images (color variants, modified copies) or adding images to an existing page; packing normal maps beside their images automatically; mipmaps; rotating images to pack them; reading the atlas files of other tools (TexturePacker); reading `.aseprite` files (ADR-0228 decision 8).
+Units: pixels of the images and of the textures.
 
-## Expected behavior
+### Packing
 
-- **Packing** (`REQ-ATLAS-001`, ADR-0228 decisions 1, 3, 9 and 10). `ImageCache.pack(keys)` decodes the listed images at once and packs them into pages, one texture per page, returning an `ImageAtlas` that holds one handle on each image. Opt-in: nothing is packed unless the game asks. Every later acquisition of a listed key while it is cached (`load`, `loadAsync`, `SheetGroup`, `SheetLoader`, `FontLoader`, `ParticleLoader`, the tile map loaders) shares the packed image. An image already cached when the list is packed is shared as it is, packed or not, and is not decoded again.
-- **Pages** (decision 3). At most `ImageAtlas.DEFAULT_PAGE_SIZE` = `2048` pixels on each side, or the size given to `pack(keys, pageSize)`, from `1` to `ImageAtlas.MAX_PAGE_SIZE` = `16384`, cut to their content. Each image is placed with a border of one pixel repeating its edge pixels (corners included), so images are `ImageAtlas.SPACING` = `2` pixels apart. An image whose bordered size exceeds the page size keeps its own texture (`isPacked` is `false`). Layout: images sorted by descending bordered height, then descending bordered width, then list order; each placed in the first page with room at the lowest top edge of the skyline, then the leftmost; a new page when none has room. Deterministic: the same images in the same order give the same pages and offsets.
-- **Coordinates** (`REQ-ATLAS-002`, decision 2). `Image.getTexture()` of a packed image is its page texture; `Image.getTextureX()` and `getTextureY()` give its left and top edges in the texture (`0` for an image with its own texture). Size, pixels, copies and bakes read the image itself. `SpriteSheet.getCellX` and `getCellY` give a cell in the texture (the offset added); the engine drawers add the offset; a game draws an image or a cell, packed or not, with `Image.draw` and `SpriteSheet.draw` (ADR-0461), and the getters are for tools and for code that writes its own entries; code reading the pixels of a cell subtracts it. A normal map needs the size of the image and the same offset in its texture: a packed image takes a normal map packed at the same place (a second atlas of images of the same sizes in the same order), and refuses one with its own texture (`IllegalArgumentException`).
-- **Failures and memory** (decision 10). A pack is atomic: every image decoded, then every byte reserved, before anything is cached; a missing or invalid resource, a key without decoder or the limit throws as `load` does and caches nothing. `getUsedBytes()` counts each page once (4 bytes per pixel, borders and spacing included) and a packed image no bytes of its own. A page and its texture are released with the last of its images. Runtime thread only.
-- **Refusals** (decision 9). `IllegalArgumentException` for a `null` list, a `null` or repeated key, or a page size outside `[1, ImageAtlas.MAX_PAGE_SIZE]`, nothing cached; `IllegalStateException` for `get` of a key the atlas does not hold (as `SheetGroup.get`), and for `has`, `get` and `isPacked` on a released atlas; an empty list gives an empty atlas. `release()` is idempotent.
-- **Development reload** (decision 11). A packed image reloaded with the same size gets a new page texture (a copy of the page with the new image and its border), every image keeping its offset; another size is refused with `IllegalStateException`, the image unchanged.
-- **Frame sheets** (`REQ-ATLAS-003`, decision 4, batch 2). A sprite sheet may be a list of frames: each a rectangle anywhere in the image, possibly trimmed, with its offset inside a frame size common to the sheet, the cell index being the order of the list. Sprites, animated sprites and particles draw them, the trimmed rectangle drawn at its offset under the pivot of the full frame. Tile maps and grid fonts refuse a frame sheet (`IllegalArgumentException`).
-- **Aseprite import** (`REQ-ATLAS-004`, decision 5, batch 3). The JSON data Aseprite exports (hash and array forms) and its `meta.image` beside it: frames in file order, trimmed ones with their offset; durations in milliseconds read as seconds; tags as animations (`forward` and `reverse` looped, `pingpong` and `pingpong_reverse` ping-pong, a repeat count played as Aseprite plays it then stopped); the pivot of the first slice key that has one, else the frame center; a rotated frame refused; mistakes reported with the file, line and field (`DefinitionException`).
+- `ImageCache.pack(keys)`, or `pack(keys, pageSize)`, decodes the listed images at once and returns an `ImageAtlas`, which holds one handle on each. Nothing is packed unless a game asks.
+- While a listed image is cached, every other acquisition of its key (`load`, `loadAsync`, the sheet, font, particle and tile map loaders) shares it. So a scene packs first, then loads.
+- An image already cached when it is listed stays as it is, packed or not, and is not decoded again.
+- A page is at most `ImageAtlas.DEFAULT_PAGE_SIZE` (2048) pixels a side, or the size given, from `1` to `ImageAtlas.MAX_PAGE_SIZE` (16384), and is cut to its content. A renderer whose largest texture is smaller than a page draws nothing of it.
+- Each image has a border of one pixel that repeats its edges, corners included: two images are `ImageAtlas.SPACING` (2) pixels apart. An image whose bordered size exceeds the page keeps its own texture (`isPacked` is `false`).
+- Layout: the images by descending bordered height, then width, then the order of the list; each one in the first page with room, at the lowest top edge of the skyline, then the leftmost; a new page when none has room. The same list gives the same pages and places.
+- A pack is atomic: a missing or invalid image, a key without decoder or the limit of the cache throws as `load` does and caches nothing.
+- `getUsedBytes()` counts each page once, 4 bytes per pixel, borders included. A page leaves the memory with the last of its images.
+- Refused, with an `IllegalArgumentException`: a `null` list, a `null` or repeated key, a page size out of range. An empty list gives an empty atlas. `get` of a key the atlas does not hold, and `has`, `get` or `isPacked` on a released atlas, are an `IllegalStateException`. `release()` twice does nothing more.
+- `ImageCache.reload` of a packed image of the same size changes its pixels in the page, every image keeping its place. Another size is an `IllegalStateException`, the image unchanged.
 
-## Envisaged APIs / contracts
+### Drawing a packed image
 
-Batch 1 (ADR-0228 decision 9): `ImageCache.pack(List<ResourceKey>)` and `pack(List<ResourceKey>, int)`; `ImageAtlas` with `DEFAULT_PAGE_SIZE`, `MAX_PAGE_SIZE`, `SPACING`, `size()`, `has(ResourceKey)`, `get(ResourceKey)`, `isPacked(ResourceKey)`, `getPageCount()`, `release()`, `isReleased()`; `Image.getTextureX()` and `getTextureY()`. Batch 2 (ADR-0237): the records `SheetFrame(x, y, width, height, offsetX, offsetY)` and `SheetFrames(frameWidth, frameHeight, frames)`; `SheetGroup.add(id, image, frames)` and `add(id, image, frames, pivotX, pivotY)`; `SpriteSheet.isGrid()`, `getCellWidth(index)`, `getCellHeight(index)`, `getCellOffsetX(index)`, `getCellOffsetY(index)`. Batch 3 (ADR-0241): `AsepriteLoader(Resources)` and `AsepriteLoader(Resources, JsonReader)`, `load(SheetGroup, ResourceKey)` returning the frame sheet with its tags as animations, in the shape of `SheetLoader`.
+- `Image.getTexture()` is the texture of the page, `getTextureX()` and `getTextureY()` the place of the image in it, `0` for an image with its own texture. The size, the pixels, the copies and the bakes are those of the image itself.
+- `SpriteSheet.getCellX` and `getCellY` are in the texture: code that reads the pixels of a cell subtracts the place of the image.
+- A game draws an image or a cell, packed or not, with `Image.draw` and `SpriteSheet.draw`; the engine drawers do the same.
+- A normal map must have the size of its image and the same place in its texture: a packed image takes the map packed at the same place, by a second atlas of images of the same sizes in the same order. Any other is an `IllegalArgumentException`. The same holds for an index map.
+- A derived image (a color variant, a modified copy) has a texture of its own, so it breaks a batch of sprites.
 
-## Batches (order)
+### Frame sheets
 
-1. **Packing at load in the cache** (`REQ-ATLAS-001`, `REQ-ATLAS-002`). `ImageCache.pack`, `ImageAtlas`, the packer and the pages; `Image.getTextureX` and `getTextureY`; `SpriteSheet` cell positions in the texture; the offsets in `Sprite`, `ParallaxLayer`, `BitmapFont`, `TileMap`, `TileMapChunks`, the theme images of `ui` and the panels of `inventory-ui` (`AnimatedSprite` and `ParticleEmitter` draw sheet cells, already in the texture); the normal map rule; the headless example `AtlasExample` counting the texture changes of a frame. Depends on: nothing. Done on 2026-12-07.
-2. **Frame sheets** (`REQ-ATLAS-003`). A sheet built from a list of frames (rectangles, trim offsets, a frame size), the per-cell size and offset getters, drawn by `Sprite`, `AnimatedSprite` and `ParticleEmitter`; `TileMap` and the grid constructor of `BitmapFont` refuse a frame sheet. Depends on: batch 1 (cells in texture coordinates). Read: this page; ADR-0228 decisions 2 and 4; ADR-0026; `SpriteSheet`, `SheetGroup`, `SheetGroupEntry`, `Sprite`, `AnimatedSprite`, `ParticleEmitter` (its `render`) and their tests; the constructor of `TileMap` and the grid constructor of `BitmapFont`. Acceptance: a frame sheet with trimmed frames draws each frame at its offset under the pivot of the full frame, with the same pixels as the untrimmed grid sheet on the recording backend; the frames of a packed frame sheet are drawn from the page; the grid users refuse it with a message; no allocation per frame. Model Opus, effort `high` (a public type change read by every drawer).
-3. **Aseprite import** (`REQ-ATLAS-004`). An Aseprite loader in `graphics` reading the hash and array JSON forms into a frame sheet with its animations; the example `AsepriteExample` with a small sheet exported by Aseprite (its license recorded in a `provenance.json`). Depends on: batch 2. Read: this page; ADR-0228 decision 5; ADR-0032; ADR-0058; `SheetLoader`, `SheetDefinition`, `ParticleLoader` and their tests; `Animation`, `AnimationLoop`. Acceptance: the hash and the array exports of the same sprite give the same sheet and animations; each tag direction and a repeat count give the frames Aseprite plays; a trimmed export draws like the untrimmed one; each mistake (missing field, rotated frame, unknown direction, image missing) is reported with its line and field. Model Sonnet, effort `high`.
-4. **A showcase game packs its images** (optional, `showcase`). Grim Hollow or Star Moth packs the images of its play scene at its entry; the draw calls of the OpenGL renderer read with the debug overlay before and after, written in this page; the game code that draws images from `(0, 0)` reads their offsets; the game tests pass. Depends on: batch 1. Read: this page; ADR-0228 decisions 1 to 3 and 12; the `Assets` class and the views of the game; `DebugOverlay`. Acceptance: the same frames on the recording backend before and after (the test of the game unchanged), fewer draw calls measured on the desktop. Model Sonnet, effort `medium`.
+- `SheetFrame(x, y, width, height, offsetX, offsetY)` is a rectangle of the image and its offset in the full frame, `0` by default; `SheetFrames(frameWidth, frameHeight, frames)` is a list of at least one, each inside the frame size. The index of a cell is its place in the list.
+- `SheetGroup.add(id, image, frames)` puts the pivot at the center of the frame size, or takes one. A frame outside the image is refused and the image released.
+- `isGrid()` is `false`, the columns, rows, margin and spacing are `0`, `getCellWidth()` and `getCellHeight()` give the frame size; the same getters with an index, and `getCellOffsetX` and `getCellOffsetY`, give each frame. On a grid they give the cell size and `0`.
+- `Sprite`, `AnimatedSprite` and `ParticleEmitter` draw the trimmed rectangle at its offset under the pivot of the full frame: the same picture as the untrimmed grid sheet, under scale, rotation and flip. An empty frame adds no command.
+- `TileMap` and the grid font refuse a frame sheet with an `IllegalArgumentException`. The sheet definition file describes grids only ([`sprite-sheet.md`](sprite-sheet.md)).
 
-## Lifecycle and concurrency
+## API
 
-The game owns each atlas: it packs the images of a scene at its entry (before the loaders acquire them) and releases the atlas at its exit, with the sheets, fonts and images acquired meanwhile; each acquirer releases its own handles, and a page leaves memory with the last of its images. Runtime thread only (ADR-0018, ADR-0055). Packing is synchronous: a game shows its loading screen before calling it.
+Module `graphics`; signatures: [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.txt).
 
-## Units and Android/DEX compatibility
+| Type | Role | Example |
+|---|---|---|
+| `ImageCache.pack`, `ImageAtlas` | packing | `AtlasExample` |
+| `SheetFrame`, `SheetFrames`, `SheetGroup.add` | frame sheet | `FrameSheetExample` |
+| `AsepriteLoader` | Aseprite export | `AsepriteExample` |
 
-Pixels of the images and of the textures. Arrays, `System.arraycopy`, `HashMap` and `ArrayList` at load time only: nothing new to verify on Android. A page of 2048 by 2048 is drawable by every OpenGL ES device the engine targets; a larger page given by a game is skipped by a renderer whose maximum is smaller (`GlTextures`).
+## Files and formats
 
-## Dependencies
+`new AsepriteLoader(resources).load(group, key)` reads the JSON data exported by Aseprite, in the hash or the array form, into a frame sheet under the key of the data file. The unknown fields are ignored.
 
-None: `graphics` already depends on `core`, `resources` and `render-api`; `tilemap`, `ui` and `inventory-ui` already depend on `graphics`.
+- `meta.image` is the image, beside the data file, of the size of `meta.size`.
+- `frames`, at least one, in the order of the file: `frame`, the rectangle inside `meta.size`; `spriteSourceSize`, the offset, of the size of `frame`; `sourceSize`, the same for all; `duration`, positive, in milliseconds, read as seconds; `rotated`, refused when true.
+- `meta.frameTags`, optional, are the animations, by unique name, from `from` to `to`. Without `repeat`, or with `0`, `forward` and `reverse` loop, `pingpong` and `pingpong_reverse` play ping-pong. With a count, the passes are unrolled into one animation played once, at most 65535 frames.
+- The pivot is the one of the first slice key of `meta.slices` that has one, `bounds` plus `pivot`; else the center of the frame.
+
+A mistake is a `DefinitionException` with the file, the line, the path and the field. A failed load adds nothing to the group.
+
+## Lifecycle and threads
+
+- The game owns an atlas: it packs the images of a scene at its entry and releases the atlas at its exit, with the sheets, the fonts and the images it acquired meanwhile.
+- Packing is synchronous, on the runtime thread: the loading screen is shown before the call.
+- Drawing allocates nothing.
+
+## Platforms
+
+Arrays and collections at load time only, the same on the desktop and on Android. Every OpenGL ES device the engine targets draws a page of 2048 by 2048.
+
+## Editor impact
+
+None: an atlas is made by code and an Aseprite file by Aseprite. The sheets the editor writes are the grid definition files.
 
 ## Tests
 
-- Unit tests: `AtlasPackerTest` (layout, determinism, pages, sizes), `ImageCachePackTest` (offsets, borders and memory of a page, sharing with later loads and a `SheetGroup`, an image already cached, an image too large, determinism across caches, atomic failures on a missing image and on the limit, release of the pages, refusals, reload of the same and of another size, a baked variant, prepare, the normal map rule, the thread), `AtlasDrawingTest` (`Sprite` of an image and of a cell, `AnimatedSprite`, color variants packed or baked, `BitmapFont` grid and proportional, `ParallaxLayer` and `ParticleEmitter`: the same entries reading the same pixels from the page), `TileMapAtlasTest` (tiles and chunks of a packed tileset, its normal map packed at the same place, one elsewhere refused), `NineSliceRenderTest.testPacked` (`ui`), `InventoryPanelTest.testPacked` (`inventory-ui`); batch 2: `SheetFramesTest` (the records and their refusals), `FrameSheetTest` (getters, grid values at `0`, refusals of the group, the image released on a failure, the grid font), `FrameSheetDrawingTest` (the pictures of a trimmed frame sheet and of its untrimmed grid sheet compared pixel by pixel through `Sprite`, `AnimatedSprite` and `ParticleEmitter` under scales, rotations, flips and pivots, packed or not; empty frames; no allocation), `TileMapTest.testFrameSheetTileset`; batch 3: `AsepriteLoaderTest` (the hash and array forms give the same sheet and animations; each direction and repeat count, the durations in seconds; the pivot of a slice and the frame center; the pictures of a trimmed export and of an untrimmed one compared through `Sprite` and `AnimatedSprite`; every mistake with its file, line, path and field; unknown fields ignored).
-- Contract tests: none (one implementation).
-- Integration tests: `AtlasExampleTest` (the example drawn through a recording backend, the texture changes counted), `FrameSheetExampleTest` (the entries and pixels of a trimmed sheet), `AsepriteExampleTest` (the packaged export read and its tag played; its array form against its hash form).
-- Platform/performance tests: the draw calls of the OpenGL renderer on the desktop in batch 4, measured with a probe and written in "State"; batch 4: `PackedImagesTest` of Grim Hollow (`showcase`: every image of the game in one page; the texture changes of the menu and of a play frame on the recording backend, packed; every entry drawn from the page read inside its image, the particles included), and the game's `LaunchTest` under the platform tests.
+- `AtlasPackerTest`, `ImageCachePackTest`: the layout, the borders, the memory, the sharing, the atomic failures, the reload.
+- `AtlasDrawingTest`, `ParallaxLayerAtlasTest`, `TileMapAtlasTest`, `NineSliceRenderTest`, `InventoryPanelTest`: each drawer reads the same pixels from a page as from its own texture; the rule of the normal maps.
+- `SheetFramesTest`, `FrameSheetTest`, `FrameSheetDrawingTest`: a trimmed sheet against its untrimmed one, pixel by pixel; no allocation.
+- `AsepriteLoaderTest`: both forms, each direction and count, each mistake with its place.
+- `AtlasExampleTest`, `FrameSheetExampleTest`, `AsepriteExampleTest`; `PackedImagesTest` of the showcase game Grim Hollow, which packs every image it loads: its menu and a frame of play counted in texture changes.
 
-## State
+## Not done
 
-Specified and decided on 2026-12-07 (`OQ-225`, ADR-0228); each batch records here what it delivered, with its date, ADR and the gaps it found.
+- Packing on a loading worker, packing derived images, adding an image to an existing page.
+- Rotating an image to pack it, mipmaps.
+- Reading the atlas files of other tools and the `.aseprite` files.
 
-- **Batch 1 (2026-12-07), packing at load in the cache** (ADR-0228 decisions 9 to 12 are its details). `ImageCache.pack(keys)` and `pack(keys, pageSize)` return an `ImageAtlas` (`size`, `has`, `get`, `isPacked`, `getPageCount`, `release`, `isReleased`; `DEFAULT_PAGE_SIZE` 2048, `MAX_PAGE_SIZE` 16384, `SPACING` 2). The package-private `AtlasPacker` (bottom-left skyline per page, `AtlasSkyline`) places the bordered images; `AtlasPage` draws them with their extruded border, owns the page texture, counts its bytes once and leaves with its last image; `ImagePacking` makes the pack atomic (decode, reserve, then cache). A packed `ImageEntry` reads its pixels, copies and bakes from its page. `Image.getTextureX` and `getTextureY` give the place of an image in its texture; `SpriteSheet.getCellX` and `getCellY` add it; `Sprite` (including a variant at another place), `BitmapFont` (proportional metrics), `ParallaxLayer`, `TileMap`, `TileMapChunks` (pixel reads), the theme images of `ui` and `InventoryPanel` use it; `Sprite.setNormalMap` and `TileMap.setNormalMap` refuse a normal map at another place in its texture. `reload` of a packed image of the same size replaces its page texture; another size is refused. `AtlasExample` draws eight sprites of four sheets interleaved in one layer: eight texture changes before packing, one after. Gaps: none; the draw calls on a real renderer are measured by batch 4.
-- **Batch 2 (2026-12-07), frame sheets** (ADR-0237; the owner chose the recommended option of each of its four questions). `SheetFrame` and `SheetFrames` describe the frames; `SheetGroup.add` with frames makes a frame sheet (pivot at the center of the frame size by default; a frame outside the image refused, the image released). `SpriteSheet.isGrid()`; `getCellWidth()` and `getCellHeight()` give the frame size; the per-cell getters give the rectangle and offset of each frame (the cell size and `0` on a grid); columns, rows, margin and spacing are `0` on a frame sheet. `Sprite` (so `AnimatedSprite`) and `ParticleEmitter` draw the trimmed rectangle with the pivot less the offset, the same picture as the untrimmed grid sheet; an empty frame adds no entry. `TileMap` and the grid constructor of `BitmapFont` refuse a frame sheet. The sheet definition file stays grid-only: frames come from code or, in batch 3, from Aseprite. `FrameSheetExample` draws a trimmed explosion of four frames: three entries reading 1044 pixels instead of 4096. Gaps: none.
-- **Batch 3 (2026-12-07), Aseprite import** (ADR-0241; the owner chose the recommended option of each of its four questions). `AsepriteLoader`, in the shape of `SheetLoader`, reads the JSON data Aseprite exports, hash or array form, into a frame sheet under the key of the data file: the frames in file order with their trim offsets, `meta.image` beside the data file and of the size of `meta.size`, the durations in seconds, the tags as animations (`forward` and `reverse` looped, `pingpong` and `pingpong_reverse` ping-pong; a repeat count unrolled into one animation played once, as Aseprite plays it, at most 65535 frames), the pivot of the first slice key with one, else the frame center; a rotated frame refused; unknown fields ignored, every field read checked and every mistake a `DefinitionException` with the file, line, path and field. The package-private `AsepriteDefinition` gives the animations through `SheetContent`, as the sheet and font files do. `AsepriteExample` reads a slime of four trimmed frames packed in 520 pixels instead of 1024 and plays its tag `hop` (1, 2, 3, 2, 1, then stops); its image and data are written by the script `lionengine-examples/src/assets/generate-aseprite-assets.py` in the layout of an Aseprite 1.3 export, not exported by Aseprite. Gaps: none.
-- **Batch 4 (2026-12-07), a showcase game packs its images** (no ADR: no engine change; the owner chose the recommended option of each of its three questions: Grim Hollow; every image of the game packed when the game is created, because it loads all of them then and its play scene owns none, so a pack at the entry of the scene would share them unpacked; the particles drawn from the packed white image). The `Assets` of Grim Hollow packs the 53 images the game loads (its sheets, tiles, proportional font, pictures, things worn, and the panels and items of the inventory) into one page of 2048 pixels before loading them, and releases the atlas with them. Its particle emitters take the sheet form of `ParticleEmitter`, a sheet of one pixel over the white image (`Particles.SPECK`), instead of a texture of their own each. `Brush` reads a cell of a thing worn or of a baked monster at the place of that image in its texture, and the menu, the display, the sky, the touch pad and the touch buttons of the showcase (`TouchButtons`) draw their pictures and the white pixel from their place in the page. Measured on the first frame of a hunt (seed 4): the entries are the same before and after (the same region of the same image, with the same position, transform, tint, alpha, layer and blend mode, entry by entry, also with the backpack open and after walks); the texture changes counted on the recording backend go from 57 (23 textures) to 9 (3 textures) and those of the menu from 3 to 1 (`PackedImagesTest`); the draw calls of the OpenGL renderer (`GlRenderBackend` through LWJGL, read with `RenderBackend.getDrawCalls`) from 52 to 55 to 11 in a hunt (12 after a walk) and from 3 to 1 in the menu, measured under Xvfb with the software OpenGL of Mesa in the cloud container (the count follows the batching of the renderer, not the GPU). What packing leaves: the knight and the brute, color variants baked from packed images with textures of their own (ADR-0228 decision 8), drawn between sprites of the page (8 of the 9 changes); the white pixel the inventory panels add to the cache and the texture of the screen flash, images the engine makes, not drawn in that frame. Three tests of `GameTest` that recognized an image by its texture now recognize it by its place in the page; their assertions are unchanged. Gaps: none.
-
-## Acceptance criteria
-
-Per batch; batches 1 (`REQ-ATLAS-001`, `REQ-ATLAS-002`), 2 (`REQ-ATLAS-003`), 3 (`REQ-ATLAS-004`) and 4 (the showcase) are checked here.
-
-- [x] Requirements covered (batch 1).
-- [x] API reviewed in the pull request (batch 1).
-- [x] Automated tests added and passing (batch 1).
-- [x] Complete Javadoc (batch 1).
-- [x] Headless example `AtlasExample`, `api-index.md` entry, traceability matrix, `docs/features/README.md` and `docs/engine-features.md` updated (batch 1).
-- [x] No forbidden coupling (batch 1).
-- [x] Android/DEX compatibility verified: nothing new (batch 1).
-- [x] Batch 2: frame sheets (`REQ-ATLAS-003`): requirements covered, API reviewed in the pull request, tests added and passing, Javadoc complete, headless example `FrameSheetExample` with its `api-index.md` entry, traceability and `engine-features.md` updated, no forbidden coupling, nothing new for Android.
-- [x] Batch 3: Aseprite import (`REQ-ATLAS-004`): requirements covered, API reviewed in the pull request, tests added and passing, Javadoc complete, headless example `AsepriteExample` with its `api-index.md` entry and its asset recorded in a `provenance.json`, traceability and `engine-features.md` updated, no forbidden coupling, nothing new for Android.
-- [x] Batch 4 (optional): a showcase game packs its images (Grim Hollow), the same frames on the recording backend, fewer texture changes counted by a test of the game and fewer draw calls measured with the OpenGL renderer, written in "State"; the tests of `showcase` and the game's `LaunchTest` under the platform tests pass; no engine change.
-
-<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+<!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 355
-phase: 5–6
-modules: `graphics`, `tilemap`, `ui`, `inventory-ui`, `examples`; optional: `showcase`
-requirements: REQ-ATLAS-001 to REQ-ATLAS-004
-batches: 4
-done: 1 (2026-12-07, ADR-0228), 2 (2026-12-07, ADR-0237), 3 (2026-12-07, ADR-0241), 4 (2026-12-07, Grim Hollow)
-remaining: none
 -->

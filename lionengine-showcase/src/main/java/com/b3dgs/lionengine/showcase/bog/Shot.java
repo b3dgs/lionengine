@@ -19,10 +19,10 @@ package com.b3dgs.lionengine.showcase.bog;
 import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
- * The trait of a projectile (ADR-0272, "World, steps and orders" and "Combat"; ADR-0286): an arrow or a sling stone,
- * the side and the unit that shot it, its target and its damage. It flies at the speed of its kind to its target,
- * following it while it lives, and always hits it; at a target gone, it falls where the target was. Its position is
- * its {@link com.b3dgs.lionengine.traits.Transformable}, half a meter above the ground in the drawing.
+ * The trait of a projectile (real-time-strategy.md, "World, steps and orders" and "Combat"; ADR-0286): an arrow or a
+ * sling stone, the side and the unit that shot it, its target and its damage. It flies at the speed of its kind to its
+ * target, following it while it lives, and always hits it; at a target gone, it falls where the target was. Its
+ * position is its {@link com.b3dgs.lionengine.traits.Transformable}, half a meter above the ground in the drawing.
  *
  * @since 11.0.0
  */

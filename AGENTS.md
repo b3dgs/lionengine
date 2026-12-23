@@ -12,13 +12,15 @@
 
 Before any task:
 1. read this file;
-2. read [`docs/how-the-engine-works.md`](docs/how-the-engine-works.md) and, in [`docs/engine-features.md`](docs/engine-features.md), the state table and the section of the area concerned, then the documents listed in `README.md` that concern the task (a batch prompt lists them exactly: read those);
-3. check the decisions in `docs/decisions/` and the items in `docs/open-questions.md`;
+2. read [`docs/how-the-engine-works.md`](docs/how-the-engine-works.md) and, in [`docs/engine-features.md`](docs/engine-features.md), the state table and the section of the area concerned, then the feature page of the task in [`docs/features/`](docs/features/README.md) and the documents listed in `README.md` that concern the task (a batch prompt lists them exactly: read those);
+3. check the open questions in the table "Open now" of `docs/open-questions.md`;
 4. inspect the existing code before proposing a change.
+
+These documents state the present: they are the rules in force ([ADR-0497](docs/decisions/0497-the-documents-state-the-present-and-the-records-are-opened-by-number.md)). A decision record of `docs/decisions/` is not read before a task: open it by its number, from a reference, when you need the reason of a rule.
 
 `VALIDATED` documents are contractual. `PROPOSED` items are working hypotheses, not authorizations to implement them as established facts.
 
-For an implementation batch, start from its page in [`docs/features/`](docs/features/README.md): it holds every rule and default value the batch needs. If documents disagree: ADR, then requirement, then feature page, then `contracts.md` ([`docs/documentation.md`](docs/documentation.md)).
+For an implementation batch, start from its page in [`docs/features/`](docs/features/README.md): it holds every rule and default value the batch needs. A document that disagrees with another one, or with the code and the test that proves it, is a defect: fix it in the same pull request, or report it when no test tells which is right, or when the code contradicts a requirement (a requirement is a contract: the owner says which one is wrong). Where no code answers: requirement, then feature page, then `contracts.md` ([`docs/documentation.md`](docs/documentation.md), "When documents disagree").
 
 Before writing Java, read [`docs/implementation-guide.md`](docs/implementation-guide.md): the quality gates every change must pass (b3dgs checkstyle, `-Xlint:all -Werror`, doclint, package and module rules, Sonar) and the Android/DEX and performance constraints.
 
@@ -30,7 +32,7 @@ Codex reads this file directly, Claude Code through [CLAUDE.md](CLAUDE.md): it i
 
 - `lionengine-showcase/` holds full games (more than 1,100 files, mostly assets and game code). No engine module depends on it. Do not read or search it, and exclude it from repository-wide searches (for example `--glob '!lionengine-showcase/**'`), unless the task names the showcase, one of its games, or a change that must keep it compiling (an API change that a showcase game uses).
 - `website/` holds the tutorial website for people ([ADR-0350](docs/decisions/0350-tutorial-website.md)); it is not a contract. Do not read or search it unless the task is about the website: then read [`website/AGENTS.md`](website/AGENTS.md) first. Its code snippets are the `// #region <name>` blocks of `lionengine-examples`: an engine change that renames or removes such a region, or an example a page names, runs `python3 -I scripts/check-website.py` (a few seconds, no Node.js) and fixes the pages it reports; any other engine change leaves the website alone.
-- When an engine API changes, the compiled example in `lionengine-examples/` is the reference, not the showcase. Build it with `mvn -B -pl lionengine-<module> -am verify`, which never builds the showcase; the full `mvn -B verify` still does, in CI.
+- When an engine API changes, the compiled example in `lionengine-examples/` is the reference, not the showcase. Build it with `mvn -B -pl lionengine-examples -am verify`, which never builds the showcase; the full `mvn -B verify` still does, in CI.
 - The documents that describe individual showcase games (ADRs about a game, `docs/features/` pages of a game) are read only for a task on that game.
 
 ## 2. Prohibitions
@@ -46,18 +48,19 @@ Codex reads this file directly, Claude Code through [CLAUDE.md](CLAUDE.md): it i
 - Do not add a dependency (library, plugin, codec) without recording its purpose, its license and its Android compatibility in [`docs/dependencies.md`](docs/dependencies.md) (ADR-0032).
 - Do not break the engine-editor compatibility rule ([ADR-0330](docs/decisions/0330-engine-editor-scope-and-organization.md) decision 9): an engine change that breaks the editor fails `mvn -B verify`; the editor modules use only public engine APIs and no engine module depends on them (`scripts/check-modules.py`); a factory of a definition file declares every parameter it reads in its schema, and reads none it does not declare (the completeness suite); every data file of `examples` and `showcase` round trips through the editor and an editor view draws the same as the game; every feature page states its "Editor impact". When the editor needs what the engine lacks, raise an engine change request; never work around the engine in the editor.
 - Do not modify the body of an `ACCEPTED` ADR. Only editorial fixes (typos, broken links) are allowed; anything else requires a new ADR that supersedes it.
+- Do not write history into a document: no date, no batch number, no log of what was done, no account of what the engine or the document did before. State the rule in force, in the present tense; git and the pull requests keep the rest ([`docs/documentation.md`](docs/documentation.md)). Only a decision record carries its date.
 
 ## 3. Procedure before implementation
 
 For each task:
 1. identify the relevant requirements (`REQ-*`);
 2. identify the relevant modules and contracts;
-3. check the applicable decisions and open questions;
+3. check the applicable rules (feature page, requirements, contracts) and open questions;
 4. list ambiguities and dependencies;
 5. propose a limited, testable plan;
 6. wait for human validation if the task involves a `TO BE DEFINED` decision, an architecture change, or a public API that no `VALIDATED` contract describes (or a change to an existing public API). New Java signatures that implement a `VALIDATED` contract of a feature file are proposed in the batch and reviewed in its pull request when a review is requested ([ADR-0486](docs/decisions/0486-an-agent-pull-request-is-reviewed-on-request.md)).
 
-For an already scoped task, implement only the requested scope. Use the default values stated in the ADRs and feature files; never choose a value that a document leaves unstated: report it as a gap.
+For an already scoped task, implement only the requested scope. Use the default values stated in the feature pages; never choose a value that a document leaves unstated: report it as a gap.
 
 ## 4. Java code requirements
 
@@ -81,13 +84,13 @@ Tests must not depend on a real display, a physical audio device or a native win
 
 ## 6. Commits and batches
 
-- One batch (see `docs/templates/FEATURE-TEMPLATE.md`) corresponds to one reviewable change set.
+- One batch (see `docs/templates/BATCH-PROMPT-TEMPLATE.md`) corresponds to one reviewable change set.
 - Write commit messages and pull request titles as [Conventional Commits 1.0.0](https://www.conventionalcommits.org/en/v1.0.0/) (`type(scope): description`, English, imperative; a squash merge turns the pull request title into the commit message): types, scopes, breaking changes and footers are in [`docs/conventions.md`](docs/conventions.md), "Commits and pull requests".
 - Reference the relevant `REQ-*` and `ADR-NNNN` identifiers in a `Refs:` footer of commit messages and in pull requests.
 - Do not mix a functional change with a mass reformatting or reorganization.
 - Parallel batches: a batch edits only the files its prompt declares ("Files you may edit") and takes ADR and `OQ-*` numbers only from its "Reserved IDs"; two batches run at the same time only when their declared sets are disjoint ([`docs/agent-workflow.md`](docs/agent-workflow.md), "Running batches in parallel", ADR-0218).
-- Branches and pull requests: the version 11 rewrite lives on `main`, the default branch. Start every branch from `origin/main` and open every pull request against `main`. The previous engine line is the tag `v10.0.0`; the branch `master` no longer exists ([ADR-0398](docs/decisions/0398-the-default-branch-is-main.md)). Check the base of a pull request before merging it.
-- Flow of a mission (owner decision of 2026-12-14, the same for every agent and tool): a request to implement something is developed locally on one branch started from `origin/main` (`claude/<topic>` or the branch the session was given, `codex/<topic>` for Codex), one signed commit per batch, each batch built and tested before the next. The pull request is opened once, ready for review, only when every batch is done and the pre-push checks pass locally (`mvn -B verify`, the structural checks, `scripts/check-sonar.py`); a push before that is a backup and opens nothing. Then watch its checks, fix a failure on the same branch, and see it merged when everything is green ("Merging" below), with the build of the merge commit checked. A request to plan or discuss changes no file.
+- Branches and pull requests: `main` is the default branch. Start every branch from `origin/main` and open every pull request against `main`. The previous engine line is the tag `v10.0.0`; there is no branch `master` ([ADR-0398](docs/decisions/0398-the-default-branch-is-main.md)). Check the base of a pull request before merging it.
+- Flow of a mission (the same for every agent and tool): a request to implement something is developed locally on one branch started from `origin/main` (`claude/<topic>` or the branch the session was given, `codex/<topic>` for Codex), one signed commit per batch, each batch built and tested before the next. The pull request is opened once, ready for review, only when every batch is done and the pre-push checks pass locally (`mvn -B verify`, the structural checks, `scripts/check-sonar.py`); a push before that is a backup and opens nothing. Then watch its checks, fix a failure on the same branch, and see it merged when everything is green ("Merging" below), with the build of the merge commit checked. A request to plan or discuss changes no file.
 - Build tiers ([ADR-0395](docs/decisions/0395-ci-standard-and-full-build-tiers-the-daily-gate-and-linux-x86.md), [ADR-0397 plan](docs/testing.md#test-selection-and-ci-timings)): a pull request that changes more than documentation runs the *standard* build (`linux`, `desktop (windows-latest)`, `android` as planned), or the *full* build (every suite, complete Android, `desktop (macos-latest)`, `jdk25` and the four `architectures` jobs) when it changes a path of [`.github/full-build-paths.txt`](.github/full-build-paths.txt) or carries the label `full-build`; `python3 -I scripts/build-tier.py` tells the tier of a list of changed paths. The check `required (standard)` or `required (full)` tells the build passed: every job of its tier blocks. Add the label `full-build` to a pull request whose scope is platform related although its files are not listed (timing, memory, file paths, natives, a JVM option, a fix of a defect the gate found); never remove a path from the list to get a shorter build. The *gate* is the full build of `main`, every day when it has new commits: when the issue `Full build gate failed on main` is open, fixing it comes before any other batch, and a release needs a green gate on its commit.
 - Merging: the auto-merge workflows squash-merge an eligible agent pull request once its checks pass ([`docs/change-process.md`](docs/change-process.md), "Auto-merge during the tuning phase"): let them. Eligible: a branch `claude/*`, `codex/*`, `packet/*` or `ccr-*` of an allow-listed author, every commit signed ([Codex notes](docs/agent-workflow.md#codex-pull-requests)). Two jobs of the full build only, `desktop (macos-latest)` and `architectures (windows-arm64)`, often get no runner from GitHub ([ADR-0394](docs/decisions/0394-ci-jobs-and-packages-of-windows-x86-windows-arm64-and-linux-arm64.md)): when one ends without running its step "Build and tests" (no runner, job cancelled by GitHub), the `required` check passes with a warning and the auto-merge goes on ([ADR-0399](docs/decisions/0399-a-full-build-job-without-a-runner-is-optional.md)). One of these jobs that ran its build and failed (compilation, test) is a failure to fix, and no other red or missing check is ever merged over. When such a job has not even started 30 minutes after the other jobs ended, and every other job is green, squash-merge the pull request by hand and say so in a comment on it, then check the `build` run of `main` for the merge commit.
 
@@ -99,7 +102,7 @@ At the end, provide:
 - the files and APIs added/modified;
 - the tests run and their results;
 - known limitations;
-- the documentation updated through its sources, never in a generated region (`<!-- generated:begin ... -->`, [ADR-0218](docs/decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md)): the `batch-status` block at the end of the batch's feature page, not the tables of [`docs/features/README.md`](docs/features/README.md); the section of its area in [`docs/engine-features.md`](docs/engine-features.md) with its `area-state` line, whenever the change adds, removes or changes what a game can do, or moves the area to another state (*Specified*, *In progress*, *Available*); its rows in `docs/api-index/` and `docs/traceability/` (an addendum line for a row many batches extend); a new ADR with its index file `docs/decisions/index/NNNN.txt`; an opened or closed question with its file in `docs/open-questions/`; then `python3 -I scripts/generate-docs.py`, its result committed with the sources;
+- the documentation updated through its sources, never in a generated region (`<!-- generated:begin ... -->`, [ADR-0218](docs/decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md)): the rules of the feature page, its `- State:` line, its "Tests" and "Not done" sections, in the present tense and without a dated entry, not the tables of [`docs/features/README.md`](docs/features/README.md); the section of its area in [`docs/engine-features.md`](docs/engine-features.md) with its `area-state` line, whenever the change adds, removes or changes what a game can do, or moves the area to another state (*Specified*, *In progress*, *Available*); its rows in `docs/api-index/` and `docs/traceability/` (an addendum line for a row many batches extend); a new ADR with its index file `docs/decisions/index/NNNN.txt`, and the rules it changes in the documents that state them; an opened question with its section and its file in `docs/open-questions/`, a closed one removed from both, its number kept in the `resolution:` line of the index file; then `python3 -I scripts/generate-docs.py`, its result committed with the sources;
 - the decisions or questions remaining to be settled.
 - the prompt for the next batch, from [`docs/templates/BATCH-PROMPT-TEMPLATE.md`](docs/templates/BATCH-PROMPT-TEMPLATE.md), with a model and effort recommendation for the receiving tool ([`docs/agent-workflow.md`](docs/agent-workflow.md), "Cloud model routing").
 
@@ -143,4 +146,4 @@ Any change to a module boundary, a public contract, a lifecycle strategy or a de
 2. be assessed for its impacts;
 3. be approved;
 4. be recorded in `docs/decisions/`;
-5. trigger the update of the affected diagrams, requirements and tests.
+5. trigger the update of the affected diagrams, requirements and tests, and of the rules it changes in the documents that state them, in the same change.

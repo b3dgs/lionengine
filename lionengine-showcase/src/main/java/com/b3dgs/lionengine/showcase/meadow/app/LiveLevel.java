@@ -41,10 +41,9 @@ import com.b3dgs.lionengine.showcase.meadow.Physics;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * What the in-game editor of Fox Hop does with its level, the file {@code levels/meadow.json} (level-format.md batch
- * 14, decisions 25 and 26, ADR-0385, ADR-0392): the {@link LevelReloader} registered for the level format, bound to the
- * world of each life, the callbacks it asks of the game ({@link LevelGame}), the objects of the level the interface
- * lists.
+ * What the in-game editor of Fox Hop does with its level, the file {@code levels/meadow.json} (level-format.md, "In a
+ * running game", ADR-0385, ADR-0392): the {@link LevelReloader} registered for the level format, bound to the world of
+ * each life, the callbacks it asks of the game ({@link LevelGame}), the objects of the level the interface lists.
  *
  * <p>
  * A cell changed in the level is set in the map of the life. The objects the level creates, the monsters and the

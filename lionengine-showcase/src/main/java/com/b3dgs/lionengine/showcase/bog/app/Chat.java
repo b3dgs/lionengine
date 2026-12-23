@@ -24,9 +24,9 @@ import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 
 /**
- * The chat of a network match (ADR-0272, "Network play"; ADR-0288): the lines received from the server, the last
- * {@value #LINES} shown {@value #SHOWN} s each at the bottom of the view, in the lobby and in play, and the line the
- * player types ({@code ENTER} opens it, {@code ENTER} sends it, {@code ESC} drops it, at most {@value #LENGTH}
+ * The chat of a network match (real-time-strategy.md, "Network play"; ADR-0288): the lines received from the server,
+ * the last {@value #LINES} shown {@value #SHOWN} s each at the bottom of the view, in the lobby and in play, and the
+ * line the player types ({@code ENTER} opens it, {@code ENTER} sends it, {@code ESC} drops it, at most {@value #LENGTH}
  * characters).
  */
 final class Chat implements ChatListener

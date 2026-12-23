@@ -26,8 +26,8 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Tests of the construction (ADR-0272, "Economy", ADR-0284): the placement rules, the units sent off a footprint, an
- * enemy in the way, two builders, cancel and refunds, a site destroyed.
+ * Tests of the construction (real-time-strategy.md, "Economy", ADR-0284): the placement rules, the units sent off a
+ * footprint, an enemy in the way, two builders, cancel and refunds, a site destroyed.
  */
 final class BuildTest
 {

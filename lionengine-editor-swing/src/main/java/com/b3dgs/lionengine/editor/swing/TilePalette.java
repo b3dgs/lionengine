@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
 
 /**
- * The tile palette of the level tab (level-format.md "The level tab", decisions 22 and 23, ADR-0389), at the right of
+ * The tile palette of the level tab (level-format.md, "Level tab", ADR-0389), at the right of
  * the view: the tiles of the tileset of the selected tile layer ({@link TileCells}), a click selecting one; the
  * orientation the tile is painted with, its flips and rotations in the letters of the level file; and the toggle of
  * the auto-tiling, off by default. The selection and the toggle are the editor's own state for the life of the tab.

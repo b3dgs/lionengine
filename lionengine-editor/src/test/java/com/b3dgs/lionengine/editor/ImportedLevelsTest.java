@@ -44,11 +44,11 @@ import com.b3dgs.lionengine.tilemap.TilesetDefinition;
 
 /**
  * Integration test of the importers over the Tiled and LDtk files of {@code examples} and the maps of the three
- * showcase games (REQ-EDIT-008, REQ-EDIT-010, level-format.md batch 7, acceptance): each map imported into a folder of
- * its resource root, the level read back by the engine reader and its maps created by {@link LevelMaps} equal, cell by
- * cell, to those the loader of the engine gives from the source, with the same tiles (collision, slopes, animation,
- * rules file); the files written clean for {@code validate}. The source files are copied into a temporary folder under
- * their resource root, so that nothing is written into the modules.
+ * showcase games (REQ-EDIT-008, REQ-EDIT-010, level-format.md, "Import of Tiled and LDtk"): each map imported into a
+ * folder of its resource root, the level read back by the engine reader and its maps created by {@link LevelMaps}
+ * equal, cell by cell, to those the loader of the engine gives from the source, with the same tiles (collision, slopes,
+ * animation, rules file); the files written clean for {@code validate}. The source files are copied into a temporary
+ * folder under their resource root, so that nothing is written into the modules.
  */
 final class ImportedLevelsTest
 {

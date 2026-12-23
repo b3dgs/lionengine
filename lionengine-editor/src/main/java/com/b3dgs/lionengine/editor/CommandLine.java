@@ -25,8 +25,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Runs a command of the editor from its arguments (REQ-EDIT-010, ADR-0337 decision 1, editor-command-line.md,
- * "Syntax").
+ * Runs a command of the editor from its arguments (REQ-EDIT-010, ADR-0337 decision 1, editor-command-line.md, "Commands
+ * and exit codes").
  *
  * <p>
  * Commands: {@code schema <folder>}, {@code validate <path>...}, {@code apply <journal> <folder>...},

@@ -46,8 +46,8 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
  * Reads a level file of the engine into its model with the tileset of its tile layer, draws its tile maps, reports the
- * error of a wrong cell, and writes the model back to the same bytes, headless (level-format.md batches 3 and 4,
- * REQ-EDIT-008, ADR-0333, ADR-0380, ADR-0381).
+ * error of a wrong cell, and writes the model back to the same bytes, headless (level-format.md, "Reading and writing"
+ * and "Tile maps of a level", REQ-EDIT-008, ADR-0333, ADR-0380, ADR-0381).
  *
  * <p>
  * The level {@value #LEVEL_PATH} is a meadow of 8 by 3 tiles of 1 m. Its tile layer {@code ground} gives a row of text

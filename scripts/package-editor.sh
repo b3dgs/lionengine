@@ -30,7 +30,7 @@
 # source is (ADR-0336 decision 3); the legal folder of the runtime is kept as jlink makes it.
 # The check (--check-image): the image holds the JARs of lionengine-editor-swing, lionengine-editor and FlatLaf, no
 # LWJGL JAR and no native library, RUNTIME.txt, and a legal folder with the notices of java.base. The editor links the
-# session of the desktop editor attached to a game (phase E6), so the check of ADR-0408 does not apply to it.
+# session of the desktop editor attached to a game, so the check of ADR-0408 does not apply to it.
 # The archive is a .zip on Windows and a .tar.gz elsewhere, named lionengine-editor-VERSION-SYSTEM-ARCH.
 # Written for bash 3.2 too (macOS).
 set -euo pipefail

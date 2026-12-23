@@ -142,7 +142,7 @@ final class DepthLayerTest
     }
 
     /**
-     * The scene of the feature page: a pillar at the reference depth has its authored size and stands on its
+     * A scene of three pillars: a pillar at the reference depth has its authored size and stands on its
      * projected point; one at half that distance is twice as large; the far one is written first.
      */
     @Test

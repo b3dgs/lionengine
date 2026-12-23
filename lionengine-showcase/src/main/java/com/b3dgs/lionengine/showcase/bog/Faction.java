@@ -17,9 +17,9 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 /**
- * The two factions of the marsh (ADR-0272, "Identity"): the goblins of the bog town, cheaper, faster and frailer, and
- * the skeletons of the barrow, slower and tougher, each with its own look, voices and names. Both sides of a match
- * may take the same faction: their team colors tell them apart.
+ * The two factions of the marsh (real-time-strategy.md, "Sides, units and buildings"): the goblins of the bog town,
+ * cheaper, faster and frailer, and the skeletons of the barrow, slower and tougher, each with its own look, voices and
+ * names. Both sides of a match may take the same faction: their team colors tell them apart.
  *
  * @since 11.0.0
  */

@@ -45,7 +45,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 import com.b3dgs.lionengine.ui.Widget;
 
 /**
- * Headless tests of Bog and Bone played by touch, as on Android (ADR-0272, "Touch play on Android"; ADR-0290): the
+ * Headless tests of Bog and Bone played by touch, as on Android (real-time-strategy.md, "Touch play"; ADR-0290): the
  * menus by a finger and the back key, a tap selecting the nearest own unit and a tap ordering, a double tap, a held
  * finger drawing a box, a moved finger dragging the view, the edges not scrolling, the minimap by a tap and a drag, the
  * panel by taps with a long press showing a tooltip and activating nothing, the targetings of the panel given by a

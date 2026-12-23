@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * The meadow of the player of Fox Hop as the device tests of Android see it (player-editor.md, batch 5): the editor
+ * The meadow of the player of Fox Hop as the device tests of Android see it (player-editor.md, "Fox Hop"): the editor
  * of a player, the objects of the level the game plays, and the entries of the menu, run on the runtime thread.
  *
  * @since 11.0.0

@@ -34,11 +34,11 @@ import com.b3dgs.lionengine.scenery.BackgroundLoader;
 
 /**
  * The backgrounds and the particle emitters a {@link LevelPreview} draws from the references of its level
- * (level-format.md decisions 10, 19 and 20, ADR-0387): each background file loaded by {@link BackgroundLoader} into a
- * {@link Background} over the image cache of the view, each particle file by {@link ParticleLoader} into a
- * {@link ParticleEmitter} of the capacity {@value ParticlePreview#CAPACITY} and the seed {@value ParticlePreview#SEED}
- * of the particle preview, placed at the position of its reference and started. The steps advance the drift of the
- * backgrounds and the particles; no system runs. The music is not played.
+ * (level-format.md, "Shapes, places, properties and references" and "Level view", ADR-0387): each background file
+ * loaded by {@link BackgroundLoader} into a {@link Background} over the image cache of the view, each particle file by
+ * {@link ParticleLoader} into a {@link ParticleEmitter} of the capacity {@value ParticlePreview#CAPACITY} and the seed
+ * {@value ParticlePreview#SEED} of the particle preview, placed at the position of its reference and started. The steps
+ * advance the drift of the backgrounds and the particles; no system runs. The music is not played.
  *
  * <p>
  * Loaded whole or not at all: a file that cannot be loaded closes what was loaded before it. Kept while the references

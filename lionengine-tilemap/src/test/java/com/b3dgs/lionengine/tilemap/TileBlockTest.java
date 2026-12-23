@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.physics.TileSides;
 
 /**
  * Tests of {@link TileBlock}: a block cut from a map with its marks, put into another and read
- * back, its named sides and the blocks that meet, the refusals (REQ-MAP-025, owner decision 2 A, ADR-0434).
+ * back, its named sides and the blocks that meet, the refusals (REQ-MAP-025, ADR-0434).
  */
 final class TileBlockTest
 {

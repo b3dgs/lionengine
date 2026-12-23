@@ -49,7 +49,7 @@ import com.b3dgs.lionengine.editor.view.EngineView;
 import com.b3dgs.lionengine.editor.view.ParticlePreview;
 
 /**
- * Test the tab of a particle file without display (desktop-editor.md "The particle editor", decisions 14 and 17,
+ * Test the tab of a particle file without display (desktop-editor.md, "The particle editor",
  * ADR-0366): the inspector beside the view of the preview, a change of rate in the inspector seen by the emitter at
  * the next step and undone, a refused definition shown and the emitter unchanged, the controls, the drag of the
  * emitter, the view closed with its tab.

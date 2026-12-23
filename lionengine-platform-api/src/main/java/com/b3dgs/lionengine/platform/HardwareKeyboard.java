@@ -34,10 +34,10 @@ package com.b3dgs.lionengine.platform;
  *
  * <p>
  * The value follows the device: a keyboard plugged in, unplugged, opened or closed changes it, without an event in the
- * inbox. A game asks it when it opens a page, or at each step. It shows no on-screen keyboard and reads none (a later
- * batch of ADR-0205 decision 7 may add its methods here). Threads: read on the runtime thread, at any time after the
- * platform is created; the platform writes it on its own thread (the user interface thread on Android), and a read
- * sees the latest value written. A read allocates nothing.
+ * inbox. A game asks it when it opens a page, or at each step. It shows no on-screen keyboard and reads none (ADR-0205
+ * decision 7). Threads: read on the runtime thread, at any time after the platform is created; the platform writes it
+ * on its own thread (the user interface thread on Android), and a read sees the latest value written. A read allocates
+ * nothing.
  * </p>
  *
  * @since 11.0.0

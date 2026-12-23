@@ -38,8 +38,8 @@ import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The world of a {@link LevelPreview} and the objects of its level (level-format.md decisions 12, 13, 19 and 20,
- * ADR-0387): a world of its own, whose trait factory registry is a copy of the one of the editor
+ * The world of a {@link LevelPreview} and the objects of its level (level-format.md, "Objects in a world" and "Level
+ * view", ADR-0387): a world of its own, whose trait factory registry is a copy of the one of the editor
  * ({@link TraitFactoryRegistry#copy(World)}, ADR-0372), the objects of the files of the level built in it by the
  * builder of the engine ({@link LevelObjects}), and the debug drawing of their shapes ({@link CollisionBoxes},
  * {@link BodyOutlines}) over the storages of that world.

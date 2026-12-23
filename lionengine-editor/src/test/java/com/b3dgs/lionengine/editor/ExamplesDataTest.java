@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Runs the command {@code validate} over every data file of the module {@code lionengine-examples}, as the CI will
- * (REQ-EDIT-001, REQ-EDIT-010, ADR-0337 decision 1, editor-command-line.md batch 1): no file has an error.
+ * (REQ-EDIT-001, REQ-EDIT-010, ADR-0337 decision 1, editor-command-line.md, "validate"): no file has an error.
  *
  * <p>
  * The test runs in the folder of this module, beside the one of the examples in the repository. The levels and the

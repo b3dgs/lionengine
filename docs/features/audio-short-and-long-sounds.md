@@ -1,205 +1,143 @@
-# Feature: audio, short sounds and long sounds
+# Audio, short sounds and long sounds
 
-**Status: VALIDATED**
+Two families of sounds with their own lifecycles: short sounds, cached effects played at once, and long sounds, streamed music and ambience, with playlists.
 
-- Owner: project owner
-- Roadmap phase: Phase 2, see `roadmap.md` (batches: contracts + fake backend + contract tests; short sounds with cache, voices and variants; long sounds with streaming and playlists; first desktop backend `audio-javasound`; mixer groups and fades; desktop OGG decoder `audio-codec-ogg`; Android backend `audio-android` in Phase 4)
-- Affected modules: `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android`, `audio-codec-ogg`, `resources`, `test-support`, `examples`
+- State: Available
+- Modules: `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android`, `audio-codec-ogg`
 - Requirements: `REQ-AUDIO-001` to `REQ-AUDIO-013`, `REQ-AUDIO-017`, `REQ-RES-004`, `REQ-RES-005`
-- Applicable ADRs: [`ADR-0004`](../decisions/0004-audio-contracts-short-and-long-sounds.md), [`ADR-0005`](../decisions/0005-common-convention-for-modules-handling-resources.md), [`ADR-0007`](../decisions/0007-resource-convention-keys-release-and-errors.md), [`ADR-0018`](../decisions/0018-runtime-thread-events-and-cache-thread-safety.md), [`ADR-0022`](../decisions/0022-optional-multiplayer-audio-backends-reference-frontend-and-surface-hand-off.md), [`ADR-0027`](../decisions/0027-audio-policies-formats-latency-and-first-scope.md), [`ADR-0033`](../decisions/0033-media-defaults-module-names-filters-graphics-data-audio.md), [`ADR-0065`](../decisions/0065-audio-pcm-data-decoder-and-backend-contracts.md), [`ADR-0066`](../decisions/0066-short-sounds-wav-decoder-cache-and-voices.md), [`ADR-0067`](../decisions/0067-variant-sets-selection-references-and-composed-play.md), [`ADR-0068`](../decisions/0068-long-sounds-streaming-backend-pull-and-playlists.md), [`ADR-0069`](../decisions/0069-audio-controls-gain-looping-pause.md), [`ADR-0070`](../decisions/0070-audio-javasound-desktop-backend.md), [`ADR-0071`](../decisions/0071-mixer-groups-and-fades.md), [`ADR-0072`](../decisions/0072-unchecked-decoder-and-stream-failures.md), [`ADR-0073`](../decisions/0073-audio-codec-ogg-desktop-ogg-vorbis-decoder.md), [`ADR-0126`](../decisions/0126-android-audio-backend-shared-mixer-and-ogg-vorbis-on-jorbis.md), [`ADR-0464`](../decisions/0464-audio-api-and-mixer-hardening.md) (decoders, long sounds by their handle, a machine without sound), [`ADR-0473`](../decisions/0473-streamed-sounds-decoded-on-a-thread-of-their-loader.md) (the decoder thread)
-- Open questions involved: `OQ-176` resolved by ADR-0117 (the `composition` wiring calls the master pause on background, Phase 3); `OQ-191` (on Android the background events reached the runtime thread only after the resume, raised by batch 9) resolved by ADR-0146 and delivered by [`composition.md`](composition.md) batch 1 (ADR-0147: `BackgroundAudioPause` calls the master pause on every platform); `OQ-175`, backend voices kept for the long sounds, raised by batch 4, is resolved by ADR-0070 (the backend has more voices than the short-voice limit); the Android latency is measured on a physical device outside CI (`AndroidAudioLatencyTest`, ADR-0126)
+- Decision records (the reasons, opened by number): ADR-0004, ADR-0005, ADR-0007, ADR-0018, ADR-0027, ADR-0033, ADR-0065, ADR-0066, ADR-0067, ADR-0068, ADR-0069, ADR-0070, ADR-0071, ADR-0072, ADR-0073, ADR-0117, ADR-0126, ADR-0147, ADR-0160, ADR-0359, ADR-0453, ADR-0464, ADR-0473
 
-## Objective
+## What it does
 
-Provide two audio families with different lifecycles: short sounds (low-latency effects, cached, variant sets) and long sounds (music, ambient, streamed, playlists).
+- Plays short sounds with a limit of voices, priorities, and sets of variants chosen at random or played together.
+- Streams long sounds from their file, or decodes them whole, with playlists.
+- Loops, pauses, fades and mixes by group.
+- Plays the same on the desktop, on Android and without a sound device.
 
-## Out of scope
+Pan, pitch, placed sounds and the filter are in [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md).
 
-Spatial audio, pan, pitch and filters (specified and done by [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md), ADR-0213); MP3; sound offsets inside composed sounds.
+## Rules
 
-## Expected behavior
+Gains are in `[0, 1]`, durations in seconds, rates in Hz, lengths in frames (one sample per channel).
 
-- **Short sound:** at most 10 s (a longer file is refused with a defined error); preloaded explicitly, normally by the scene that needs it, or lazily on first play as an option; cached by reference count with no automatic eviction; an opt-in cache limit in bytes; played individually and stopped; stopping a finished sound does nothing.
-- **Voices:** 16 simultaneous short voices by default; on overflow the oldest voice of the lowest priority (`0` to `100`, default `50`) is stolen; drop-new and refuse are selectable.
-- **Variant set:** random selection with no immediate repeat (when at least two variants have a positive weight), optional weights (non-negative `double`, default `1.0`, `0` excludes); or composed: all layers started together. Its own seeded generator, separate from the world's.
-- **Long sound:** streamed by default through a bounded buffer (4 chunks of 4,096 frames) that a thread of its loader fills (ADR-0473); fully decoded preparation on request; released when no longer needed; played and stopped.
-- **Playlist:** predefined long sounds; the next track is prepared ahead and starts when the current one ends; at the end it stops (default) or loops; a failing track is skipped and reported to a listener (playlist, track index, exception) on the runtime thread, or aborts the playlist on request; end-of-track is posted to the inbox and the advance runs on the runtime thread.
-- **First batch controls:** play, stop, volume (gain in `[0, 1]`, master and per sound), looping, pause, resume.
-- **Second batch:** mixer groups `music`, `effects`, `ui` plus game-defined groups; each sound in one group (`effects` for short sounds, `music` for long sounds by default); gain = master × group × sound. Fades: target gain and duration in seconds, linear ramp applied by the backend per audio buffer, completion posted to the inbox.
-- **Formats:** PCM WAV parsed by project code on every backend; OGG Vorbis by `audio-codec-ogg` (JOrbis, ADR-0073) on desktop and on Android (ADR-0126); the music formats of the optional codec modules ([`audio-codec-sc68.md`](audio-codec-sc68.md), [`audio-codec-adplug.md`](audio-codec-adplug.md), [`audio-codec-adlmidi.md`](audio-codec-adlmidi.md)).
-- Variant selection and playlist advance are backend-independent; backends expose the voices only: play, stop, pause, resume, gain, fades, pan, pitch, low-pass and the end of a voice.
+### Audio and its voices
 
-## Envisaged APIs / contracts
+- `Audio(backend)` has 16 short voices (`DEFAULT_MAX_VOICES`), fewer if the backend has fewer, and the policy `STEAL`; `Audio(backend, maxVoices, policy)` chooses.
+- `play(sound[, priority][, emitter])` returns the voice, a positive number never used again, or `NO_VOICE` (`0`). The priority is in `[0, 100]`, `50` by default.
+- When every short voice is busy, `STEAL` stops the oldest voice of the lowest priority, if that priority is not above the one asked; `DROP_NEW` returns `NO_VOICE`; `REFUSE` throws an `IllegalStateException`.
+- The long sounds play outside this limit, on the other voices of the backend (32 on the desktop and on Android).
+- `stop`, `pause`, `resume`, `isPlaying` and `isPaused` serve the two families. They do nothing on a voice that ended. `stopAll` stops the short sounds only.
+- A paused voice keeps its place: it counts in the limit and may be stolen.
+- `setMasterPaused` pauses the whole output, independently of the pause of each voice; a sound played meanwhile starts when it ends. `BackgroundAudioPause` of [`composition.md`](composition.md) calls it when the game goes to the background (ADR-0117).
 
-Responsibilities in [`../architecture/contracts.md`](../architecture/contracts.md) (Audio); canonical type names in [ADR-0037](../decisions/0037-package-tree-per-module-callbacks-and-canonical-names.md); signatures written by the batch: audio system, short sound and long sound handles, variant set, playlist, voice policy, mixer group, backend SPI.
+### Gain, groups and fades
 
-## Batches (order)
+- Effective gain: master × group × sound (× distance factor). A change reaches the voices that play at once; it is a step at their next audio buffer.
+- Groups: `music`, `effects` and `ui` exist in every `Audio`; `addGroup(id)` adds one, a used id refused. A short sound is in `effects` by default, a long one in `music`. A voice keeps the group it started in. A group the `Audio` does not have is refused at the play with an `IllegalStateException`, before any voice is taken.
+- `fade(gain, seconds)` of a sound or of a group sets its gain to the target at once and ramps the voices that play, linearly, buffer by buffer, over at least one buffer. A sound played during the fade starts at the target. A new fade starts from the gain reached; `setGain` during a fade changes its target and keeps its time; a pause holds it.
+- A fade to `0` does not stop the voice. `LongSound.fadeOut(seconds)` and `Playlist.fadeOut(seconds)` do: silence, then the stop, the gain of the handle unchanged.
+- The end of a fade is told to the listener of `Audio.setFadeListener`, for a voice that still plays, never for a fade that another one replaced.
 
-1. `audio-api` contracts, fake backend and contract suites (`REQ-AUDIO-001`, `REQ-AUDIO-009`).
-2. Short sounds: WAV parser, cache, voices, length limit (`REQ-AUDIO-003`, `REQ-AUDIO-004`, `REQ-AUDIO-010`, `REQ-AUDIO-013`).
-3. Variant sets (`REQ-AUDIO-005`).
-4. Long sounds and streaming, playlists (`REQ-AUDIO-006` to `REQ-AUDIO-008`).
-5. First-batch controls: volume, looping, pause, resume (`REQ-AUDIO-011`).
-6. `audio-javasound` (`REQ-AUDIO-002`).
-7. Mixer groups and fades (`REQ-AUDIO-012`).
-8. `audio-codec-ogg` (desktop OGG Vorbis with JOrbis, approved by the owner on 2026-11-27; its register entry is completed by the batch, ADR-0032, ADR-0073).
-9. `audio-android` in Phase 4, done as [`android-frontend.md`](android-frontend.md) batch 4 (ADR-0126), whose page holds its expected behavior; with it, the software mixer moves to the shared module `audio-mixer` and `audio-codec-ogg` becomes shared.
+### Short sounds
 
-## State (2026-12-23)
+- `ShortSoundCache` shares one decoded sound per key: `load` at once, `loadLazily` at the first play, `loadAsync` on a worker. Each handle is released by its owner; the last release frees the sound, and nothing is evicted by itself.
+- A sound longer than 10 s (`MAX_SECONDS`) is refused with an `AudioDecodingException` that says to play it as a long sound.
+- `reload(key)` reads the file of a cached sound again: every handle plays the new samples from its next play, a voice that plays keeps the old ones. A key not cached is an `IllegalStateException`.
+- A limit in bytes is optional, 2 bytes per sample; a sound that would pass it is refused with an `IllegalStateException`.
+- A voice that already plays a released sound goes to its end; a looping one stops. A released sound is refused at the play.
 
-**Names since 2026-12-22**: the notes of the batches below keep the calls of their date; [ADR-0464](../decisions/0464-audio-api-and-mixer-hardening.md) (`Audio.playAll` for a set into an array, `AudioDecoders`, `SilentAudioBackend` in `audio-api`) and [ADR-0473](../decisions/0473-streamed-sounds-decoded-on-a-thread-of-their-loader.md) (`DecoderSettings`, the decoder thread) give the new ones.
+### Variant sets
 
-Batch 1 (2026-11-26), the `audio-api` contracts, fake backend and contract suites, with the example `BeepExample` and its API-index row. The signatures this page leaves to the batch follow ADR-0065 (owner delegation), within ADR-0004, ADR-0018 and ADR-0027:
-- PCM data: `PcmFormat(sampleRate, channels)` (positive Hz, mono or stereo) and `PcmBuffer`, a fully decoded sound of 16-bit signed samples interleaved by frame. The buffer takes over its array without copying, reads frames by copy with `readFrames` (no allocation, the array is never exposed), and gives `getFrames()` and `getDuration()` in seconds. It is immutable, so a backend thread may read it.
-- Decoder contract: `AudioDecoder.decode(InputStream)` returns a new `PcmBuffer`. It reads the stream without closing it, refuses invalid, truncated or unsupported data and sounds above its frame limit with an `AudioDecodingException` before allocating, and is thread-safe. Streaming decoding comes with batch 4, the WAV decoder with batch 2.
-- Backend SPI: `AudioBackend` plays fully decoded buffers on voices, each a positive `int` never reused.
-  - `play(buffer)` returns `NO_VOICE` (`0`) when every voice is busy.
-  - `stop(voice)` posts no end, and has no effect on an ended or unknown voice. `isPlaying`, `getMaxVoices` and an idempotent `close` complete it.
-  - A voice that ends by itself posts one inbox event, which calls the single `VoiceListener` on the runtime thread.
-  - The engine keeps its own voice limit and overflow policy (batch 2). Pause, resume, gain and looping come with batch 5.
-- Test JAR (ADR-0045): `FakeAudioBackend` (plays nothing, counts frames, `advance(frames)` as the clock, records what it played, configurable voice limit) and `RawAudioDecoder` (a raw test format with `encode`); the suites `AudioBackendContract` (voices, the end through the inbox, stop, the voice limit, the listener, close) and `AudioDecoderContract` (decode, frame limit, new buffer, stream left open, read failure, empty, text and truncated data, `null`, two threads).
-- Tests: `PcmBufferTest`; `FakeAudioBackendTest` and `RawAudioDecoderTest`, which bind the suites; `BeepExampleTest` on the fake; device test `AudioTest` on API 21.
+- `VariantSet.random(seed, variants[, weights])` plays one variant, never the last one again when at least two have a positive weight. Weights are finite and not negative, `1.0` by default, `0` excludes, one at least positive.
+- The set has its own `RandomSource`: its choices depend only on its seed and on its plays, the same on every platform. A single eligible variant is chosen without a draw.
+- `VariantSet.composed(layers)` starts every layer in one call, after each is checked: `Audio.playAll(set, priority, voices)` writes one voice per layer, `NO_VOICE` for one not played, and returns how many started. `play` refuses a composed set. Under `REFUSE`, no layer starts unless each has a free voice; under the other policies a layer never takes the voice of another layer of the same play.
+- The set releases no sound: the owner of the handles does.
 
-Batch 2 (2026-11-26), short sounds: the WAV decoder, the short-sound cache with its length limit, and the voices of the audio system, with the example `ShortSoundExample` and its API-index row. The signatures follow ADR-0066 (owner delegation), within ADR-0027, ADR-0033, ADR-0055 and ADR-0065:
-- WAV: `WavDecoder` decodes integer PCM (format tag `1`, or `WAVE_FORMAT_EXTENSIBLE` with the PCM sub-format), mono or stereo, 8, 16, 24 or 32 bits, to 16 bits (8-bit centered and shifted, 24 and 32-bit keep their 16 high bits). It skips other chunks with their pad byte, refuses other encodings, more channels, inconsistent sizes and truncated files, and checks its frame limit from the header before allocating: `DEFAULT_MAX_FRAMES` = 1,920,000, 10 s at 192 kHz.
-- Cache: `ShortSoundCache(resources)` or `ShortSoundCache(resources, decoders[, maxBytes])` mirrors the image cache. `load(key)` preloads and shares, `loadLazily(key)` decodes at the first play, `loadAsync(key, workers, inbox)` decodes on a worker and caches at delivery; `has`, `size`, `reload`, `getUsedBytes` (2 bytes per sample), `getMaxBytes`; the decoders are those of the `AudioDecoders` given, WAV built in for `wav`, shared with the long sounds (ADR-0464). An opt-in limit in bytes refuses a sound with `IllegalStateException`. The thread of the first operation owns it.
-- Length: `MAX_SECONDS` = 10.0; a longer sound is refused with an `AudioDecodingException` starting with the key and telling to play it as a long sound.
-- Handle: `ShortSound` gives its key, `isLoaded`, `isReleased`, format and duration, and an idempotent `release()`; voices already playing a released sound play to their end.
-- Voices: `Audio(backend)` has 16 voices (fewer if the backend has fewer) and the `STEAL` policy; `Audio(backend, maxVoices, policy)` chooses. It is the backend's voice listener. `play(sound[, priority])` (`0` to `100`, default `50`) returns the voice or `NO_VOICE`; `stop`, `stopAll`, `isPlaying`, `getPlayingCount`. `VoicePolicy.STEAL` stops the oldest voice of the lowest priority, only if that priority is not above the new sound's; `DROP_NEW` returns `NO_VOICE`; `REFUSE` throws `IllegalStateException`. Playing, stopping and ending allocate nothing.
-- Test JAR: `WavWriter` writes WAV files of every accepted depth and malformed variants.
-- Tests: `WavDecoderTest`, `WavDecoderContractTest` (the decoder suite), `ShortSoundCacheTest` (hit and miss, length and byte limits, lazy and asynchronous loads, decoders), `ShortSoundCacheConventionTest` (the cache convention suite), `AudioTest` (voices, priorities, each policy, an allocation test); `ShortSoundExampleTest`; device test `AudioTest` extended on API 21.
+### Long sounds
 
-Batch 3 (2026-11-26), variant sets, with the example `VariantSetExample` and its API-index row. The signatures follow ADR-0067 (owner delegation), within ADR-0027, ADR-0033 and ADR-0066:
-- Set: `VariantSet.random(seed, variants...)`, `random(seed, variants, weights)` and `composed(layers...)`; `isComposed`, `size`, `getSound`, `getWeight`, `getVoicesPerPlay` (`1`, or the number of layers) and `getLastIndex` (`NO_INDEX` before the first play and for a composed set).
-- Randomness: each random set owns a core `RandomSource` created from its seed, separate from the world's generator. Its choices depend only on its seed and its own plays, and are the same on every platform (reference vector checked on the JVM and on API 21).
-- Selection: one `nextDouble()` per play, times the weights of the eligible variants (positive weight, not the last one when at least two have a positive weight); a single eligible variant is chosen without drawing. Weights are finite and non-negative, `DEFAULT_WEIGHT` = `1.0`, `0` excludes, at least one positive.
-- Sounds: the set refers to the `ShortSound` handles it is given and releases none; their owner releases them, normally the scene on exit. A released sound is refused at play with `IllegalStateException`; a lazy one is decoded at the first play of its set.
-- Play: `Audio.play(set[, priority])` plays the chosen variant of a random set and returns its voice. `Audio.play(set, priority, voices)` takes either kind, writes one voice per layer (`NO_VOICE` for a layer not played) to the caller's array and returns the number started.
-  - The layers of a composed set start in the same call, after every layer is checked.
-  - Under `REFUSE`, the set is refused before any layer starts unless a voice is free for each layer.
-  - Under `STEAL` and `DROP_NEW`, each layer takes a voice as a single play would, never the voice of another layer of the same play.
-  - Selection and play allocate nothing.
-- Tests: `VariantSetTest` (no repeat, weights, exclusion, a single variant, seeds, independence of sets, reference vector, arguments); `AudioVariantSetTest` (random and composed plays on `FakeAudioBackend`, each policy, released and lazy sounds, arguments, an allocation test); `VariantSetExampleTest`; device test `AudioTest.testVariantSets` on API 21. `SilentAudioBackend` is extracted to the test JAR from `AudioTest`.
+- `LongSoundLoader.stream(key[, track])` streams from the file, `decode(key[, track])` decodes it whole. The track counts from 1, `1` by default. Handles are not shared.
+- Nothing is read until `prepare()`, or `prepareAsync(workers, inbox)` on a worker: it opens, checks and fills the buffer, and raises the errors. `play` prepares what is not. A sound released before its asynchronous preparation is delivered fails it, and what was opened is closed.
+- The buffer of a stream has 4 chunks of 4,096 frames by default, at least 2 chunks (`setStreamBuffer`). One daemon thread of the loader fills them, alive only while a streamed sound of the loader plays. A chunk not decoded in time is silence, and the sound goes on where it was (ADR-0473).
+- A sound plays on one voice at a time: a second play is an `IllegalStateException`. Without a free voice, `play` returns `NO_VOICE` and the sound stays prepared.
+- A streamed sound closes its file at its end or stop, and its next play prepares it again. A decoded one keeps its samples until its release. `release()` stops it first.
+- `LongSoundListener.onEnded(sound, failure)` tells the end by itself or by a fade out, with the failure of its stream or `null`; a `stop` tells nothing.
+- Loop: `setLooping` is read at the play; a looping voice never ends by itself. A stream goes on in its source when the source can (`PcmSource.continueLoop()`), else its file is opened again; from the second loop on, this is done ahead. A format that changed at the loop ends the stream as a failure.
+- A failure while playing ends the stream after the frames decoded and is reported at its end: a `ResourceException` for the file, an `AudioDecodingException` that starts with the key for the rest. An `Error` of a decoder ends its sound, not the thread for the others.
 
-Batch 4 (2026-11-26), long sounds with streaming, and playlists, with the example `LongSoundExample` and its API-index row. The signatures follow ADR-0068 (owner delegation), within ADR-0004, ADR-0005, ADR-0007, ADR-0018, ADR-0027, ADR-0033, ADR-0055 and ADR-0065:
-- Streaming decoder: `AudioStreamDecoder` extends `AudioDecoder` with `open(InputStream)`, which reads the header and returns a `PcmSource` (`getFormat`, `read(target, offset, frames)`, fewer frames only at the end, `close` releasing what it holds beyond the heap, closed by the engine when it drops the source); `open` and `decode` take a track, 1 by default, and `LongSoundLoader.stream(key, track)` and `decode(key, track)` give it ([ADR-0359](../decisions/0359-closing-a-pcm-source-and-choosing-the-track-of-a-long-sound.md)). Streaming has no frame limit; `decode` keeps it. `WavDecoder` implements both, and `OggVorbisDecoder` of `audio-codec-ogg` the same interface (batch 8).
-- Backend SPI: one method more, `play(PcmStream)`. The backend pulls `read(target, offset, frames)` from its own thread until a read returns fewer frames than asked, then the voice ends and posts its end as a buffer voice. Both kinds share the numbering, the limit, `stop`, `isPlaying`, `close` and the listener. The backend reads a stream only until its voice ends or `stop` or `close` returns.
-- Bounded buffer: a ring of 4 chunks of 4,096 frames by default, filled at the preparation on the runtime thread, then refilled a chunk at a time, on the backend's thread at first, on the decoder thread of the loader since ADR-0473, with no allocation. A failure of the source ends the stream after the frames decoded, and is reported on the runtime thread at the end: a `ResourceException` (read failure) or an `AudioDecodingException` starting with the key.
-- Long sounds: `LongSoundLoader(resources)` or `LongSoundLoader(resources, decoders)` (ADR-0464): `stream(key)` (its buffer sized by `setStreamBuffer(chunks, chunkFrames)`) and `decode(key)`, fully decoded within the frame limit of its decoder. Handles are not shared. `LongSound` reads nothing until `prepare()`, which opens, checks and fills the buffer and raises the errors; `isStreamed`, `getChunks`, `getChunkFrames`, `isPrepared`, `isPlaying`, `isReleased`, `getFormat`; an idempotent `release()` stops it first. The loader and its sounds belong to the thread of its first operation.
-- Play: `Audio.play(LongSound)` prepares it if needed and plays it on a backend voice outside the short-voice limit, or returns `NO_VOICE` (the sound stays prepared). `Audio.stop(voice)` and `isPlaying(voice)` serve both families; `getLongPlayingCount()`. A long sound plays on one voice at a time. A streamed sound closes its resource at its end or stop and is prepared again by its next play; a fully decoded one keeps its samples until its release.
-- Playlist: `Playlist(audio, tracks...)` refers to handles released by their owner. `play()` starts the first track and prepares the next ahead; `stop()`. The end of a track reaches it at the inbox delivery and the advance runs on the runtime thread. At the end it stops, or loops with `setLooping(true)`. A track that fails to prepare or start (missing, unreadable, invalid, released, no voice), whose stream failed, or whose stream failed to close at its end is reported to `PlaylistListener.onTrackFailed(playlist, track, exception)` on the runtime thread (a failure to prepare ahead at its turn, without retry), then skipped, or aborts with `setAbortOnFailure(true)`. When every track fails in a row it stops, even when looping. `getTrack` (`NO_TRACK`), `getVoice`, `size`, `getSound`.
-- Test JAR: `FakeAudioBackend` pulls streamed voices in pieces of at most `PULL_FRAMES` (1,024) frames from its clock (`getStreams`, `getPulledFrames`); `AudioBackendContract` checks streamed voices with its `CountingStream`; `GeneratedWav` streams WAV files of any length without holding them.
-- Tests: `StreamBufferTest` (order across chunks, end, truncated and unreadable data, ten minutes of stereo through the default buffer with bounded memory, the per-chunk allocation test); `LongSoundTest` (preparation, use, release and double release, streamed and fully decoded, stop, one voice at a time, no voice, errors, threads, bounded memory through the fake); `PlaylistTest` (end, loop, single-track loop, failing track skipped and reported on the runtime thread, failure while playing, abort, every track failing, released track and no voice, stop, a listener that stops it); `WavDecoderTest` (streaming); the extended `AudioBackendContract` on `FakeAudioBackend`; `LongSoundExampleTest`; device test `AudioTest.testLongSounds` on API 21.
-- Reported, not added: single-sound looping and gain stay with batch 5. A playlist of one track that loops starts again at the delivery of its end, after reopening the file, so up to one frame later; the playlist advance runs per track, not per audio buffer, so it has no allocation test.
+### Playlists
 
-Batch 5 (2026-11-27), the first-batch controls: volume, looping, pause and resume, with the example `AudioControlsExample` and its API-index row. The signatures follow ADR-0069 (owner delegation), within ADR-0018, ADR-0027, ADR-0031, ADR-0033, ADR-0065 and ADR-0068:
-- Gain: a `double` from `Audio.MIN_GAIN` (`0.0`) to `Audio.MAX_GAIN` (`1.0`, the default), NaN and out of range refused with `IllegalArgumentException`. Master on `Audio` (`setMasterGain`, `getMasterGain`), per sound on the handle (`ShortSound` and `LongSound`: `setGain`, `getGain`). The effective gain of a voice is master × sound; the group factor of batch 7 joins the product in `Audio`. A change reaches every voice concerned at once.
-- Backend SPI: `play(PcmBuffer, gain, looping)` and `play(PcmStream, gain)` replace the two plays, so the first buffer has its gain; `setGain(voice, gain)`, `pause(voice)`, `resume(voice)`, `pauseOutput()`, `resumeOutput()`. The backend reads the gain once per audio buffer, so a change is a step at the next buffer; it knows the effective gain only. Every control has no effect on an ended or unknown voice; a paused stream is not read once `pause` returns.
-- Looping: `setLooping` and `isLooping` on both handles, read at the play. A looping voice never ends by itself and posts no end. A buffer voice loops in the backend (a buffer of no frame ends at once). A streamed long sound loops in the engine: its buffer opens the resource again when the source ends and decodes on in the same chunk, without gap, once per pass (opened ahead on the decoder thread since ADR-0473), a failure or a format change ending the stream as a source failure. Releasing a `ShortSound` stops its looping voices.
-- Pause: `Audio.pause(voice)`, `resume(voice)`, `isPaused(voice)` for short and long voices; a paused voice keeps its voice (it counts in the limit, may be stolen, and `stop` frees it without an end). `setMasterPaused(boolean)` and `isMasterPaused()` pause the backend output, for backgrounding (ADR-0031), independently of the pause of each voice; a sound played meanwhile starts at its end.
-- Playlists: `pause()`, `resume()`, `isPaused()` act on the voice of the track, and pausing that voice pauses the playlist. A looping track holds the playlist until it is stopped and the next track is not prepared ahead. A playlist of one track that loops plays it on a looping voice, so the gap reported by batch 4 is gone.
-- Test JAR: `FakeAudioBackend` records the gain, looping and pause of each voice (`getGain`, `isLooping`, `isPaused`, `getPlayedFrames`) and `isOutputPaused()`; its clock wraps looping buffers and moves no paused voice; `AudioBackendContract` checks gains, looping, voice and stream pause, paused voices in the limit and the output pause.
-- Tests: `AudioControlsTest` (gain products and refusals, looping, pause, master pause, stealing, stop, release, the allocation test of the control paths); `LongSoundControlsTest` (gain, streamed and fully decoded loops, pause with streams not pulled, playlist pause, a looping track, bounded memory of a long loop); `StreamBufferLoopTest` (gapless wrap, short and empty sounds, pass failures, bounded memory, the allocation test of the reads between passes); `PlaylistTest.testSingleTrackLoop`; the extended contract on `FakeAudioBackend`; `AudioControlsExampleTest`; device test `AudioTest.testControls` on API 21.
-- Reported, not added: a gain change is a step and may click, until the ramps of batch 7; a streamed loop opens its resource on the backend's thread (the decoder thread since ADR-0473) and allocates a stream and a source (with the 8 KB read buffer of the WAV source) once per pass; the platform wiring that calls the master pause on background stays with the platform batches. `OQ-175` stays open: the controls do not need it.
+- `Playlist(audio, tracks...)` plays the handles in order and releases none. The next track is prepared ahead and starts when the end of the current one is delivered, on the runtime thread.
+- At its end it stops, or starts again with `setLooping(true)`; one track that loops has no gap. A track that loops by itself holds the playlist until it is stopped.
+- A track that cannot be prepared or played is told to the `PlaylistListener` at its turn, then skipped, or ends the playlist with `setAbortOnFailure(true)`. When every track fails in a row, it stops, even when it loops.
+- `pause()` and `resume()` act on the voice of the track. A track stopped by its voice or its handle stops the playlist.
+- Over a silent backend a playlist does not start.
 
-Batch 6 (2026-11-27), `audio-javasound`, the first desktop backend, with the example `JavaSoundExample` and its API-index row. `OQ-175` is answered by the owner (the backend has more voices than the short-voice limit); the rest follows ADR-0070 (owner delegation), within ADR-0018, ADR-0022, ADR-0027, ADR-0033, ADR-0044, ADR-0065, ADR-0068 and ADR-0069:
-- Module: `lionengine-audio-javasound` (`com.b3dgs.lionengine.audio.javasound`) depends on `audio-api` only, is desktop only (`--release 25` when written, `--release 21` since ADR-0393), and is the only module using `javax.sound.sampled`; nothing of it is in `audio-api`.
-- Backend: `JavaSoundBackend(inbox[, maxVoices])` opens and starts the default `SourceDataLine` (`IllegalStateException` without one) and starts its mixing thread; it implements the SPI and nothing more. Constants: `SAMPLE_RATE` (44,100), `FORMAT` (44,100 Hz stereo, 16-bit signed little-endian), `BUFFER_FRAMES` (512), `LINE_BUFFERS` (3), `DEFAULT_MAX_VOICES` (32).
-- Mixing: the voices are mixed in software into one line, on one thread, a buffer of 512 frames at a time, then written to the line. Since ADR-0160 the lock of the mixer is held for the bookkeeping of each voice only, not while its sound is read, so a control of the runtime thread never waits for a stream to decode; only the `stop` and the `pause` of the voice being read, `pauseOutput` and `close` wait for the end of that read. The gain is read once per buffer; a buffer loops in the mixer without gap; a stream is pulled from the mixing thread through a window of 1,024 frames, so once `stop`, `pause`, `pauseOutput` or `close` returns, it is no longer read; while the output is paused, silence is written. A voice that ends posts one event from a pool, given back at its delivery: mixing allocates nothing. `close()` stops the voices, closes the line and joins the thread.
-- Latency: a play is mixed into the next buffer and reaches the device after at most 4 buffers, 46.4 ms, within the 50 ms target, plus the device's own latency.
-- Voices (`OQ-175`): 32 by default, the 16 short voices of `Audio` and 16 for the long sounds; `Audio` keeps no voice and is unchanged.
-- Conversion: mono is played on both channels; another rate is resampled by linear interpolation as it is mixed (16 fractional bits), the last frame of a looping buffer toward its first one.
-- Tests: `SoftwareMixerTest` (gain per buffer, sums and clipping, looping wrap, ends and their posting, pause, output pause, stream pulls, resampling, the event pool, a full inbox, the allocation test of the mixing path); `AudioBackendContract` bound on the mixer (`SoftwareMixerContractTest`) and on the backend with its thread on a manual output (`JavaSoundBackendThreadContractTest`); `JavaSoundBackendTest` (the thread, the close stopping it, no stream read once a stop, a pause, the output pause or the close returned); `JavaSoundExampleTest` on the fake. Device tests, tag `audio-device`, out of every CI build and run by the profile `audio-device-tests`: `JavaSoundBackendDeviceContractTest`, `JavaSoundLatencyTest` (median from the request to the first sample within 50 ms), `JavaSoundExampleDeviceTest`.
-- Reported, not added: a control waits for the mixing of one buffer, the reopening of a looping stream included; the line keeps running while the output is paused; a failure of the line ends the mixing thread without an error hook; batch 7 needs no hook (the group factor joins the product in `Audio`, a fade can ramp the gain per buffer in the mixer).
+### Decoders
 
-Batch 7 (2026-11-27), mixer groups and fades, with the example `MixerGroupExample` and its API-index row. The signatures and the interactions follow ADR-0071 (owner delegation), within ADR-0018, ADR-0033, ADR-0069 and ADR-0070:
-- Groups: `MixerGroup`, owned by `Audio`, with `MixerGroup.MUSIC`, `EFFECTS` and `UI` created by every `Audio` at full gain; `Audio.addGroup(id)` (a `null`, empty or used id refused with `IllegalArgumentException`), `getGroup(id)`, `hasGroup(id)`; `getId`, `setGain`, `getGain`, `fade`.
-- The group of a sound: an id on the handle, `ShortSound.setGroup` (`effects` by default) and `LongSound.setGroup` (`music` by default), read at the play: a voice keeps the group it started with. An id unknown to the `Audio` is refused at the play with `IllegalStateException`, before any voice is taken or stolen, for every layer of a composed set.
-- Gain: master × group × sound in the private method of `Audio`; a change of any factor reaches the voices concerned at once, without allocating.
-- Fades: `ShortSound.fade`, `LongSound.fade` and `MixerGroup.fade(gain, seconds)` (finite, not negative) set the gain to the target at once and ramp each voice concerned from its gain to its new effective gain; a sound or a group with no voice playing only takes the gain. No master or voice fade.
-- Backend SPI: `fade(voice, gain, seconds)`, linear per audio buffer over the duration rounded up to whole buffers (at least one), and `setFadeListener(FadeListener)`. A new fade replaces the ramp from the gain reached; `setGain` during a ramp changes its target and keeps its remaining time; the pause of the voice or of the output holds it; a stop, a steal, the close or the end of the voice drops it without completion. A fade to `0` does not stop the voice.
-- Completion: posted to the inbox per voice once the last buffer of its ramp is played; `Audio` is the backend's `FadeListener` and calls the game's (`Audio.setFadeListener`) on the runtime thread for a voice that still plays.
-- Backends: `FakeAudioBackend` ramps per frame of its clock (`ceil(seconds × rate)` frames, `isFading`, `getFadeTarget`); `JavaSoundBackend` per 512-frame buffer in `MixVoice`, the completion taken from the event pool of the mixer, which keeps an event for each voice and each running fade; mixing with fades running allocates nothing. `SilentAudioBackend` accepts fades for the allocation tests.
-- Tests: `AudioMixerGroupTest`, `AudioFadeTest` (with the allocation test of the group and fade paths), the extended `AudioBackendContract` bound on `FakeAudioBackend`, `SoftwareMixerContractTest` and `JavaSoundBackendThreadContractTest` (and `JavaSoundBackendDeviceContractTest` with a sound device), `SoftwareMixerFadeTest` (with the allocation test of the mixing path with fades), `MixerGroupExampleTest`; device test `AudioTest.testGroupsAndFades` on API 21.
-- Reported, not added: a voice played during the fade of its sound or group starts at the target; no crossfade inside a playlist (two long sounds and two fades do it); the ramp is linear in gain. `audio-android` implements `fade` and `setFadeListener` with the same semantics (per mixed buffer, or by stepping a platform player's volume once per buffer period, the completion through the inbox); `audio-codec-ogg` and spatial audio need no hook (batch 8 confirmed it for `audio-codec-ogg`). The audio area stays *In progress* in [`../engine-features.md`](../engine-features.md) until batches 8 and 9 are merged, as its rule asks every batch to be merged before *Available*.
+- `AudioDecoders`, given to the cache and to the loader, maps an extension to an `AudioStreamDecoder`. `wav` is built in; the game sets the others: `ogg`, and the music of [`audio-codec-sc68.md`](audio-codec-sc68.md), [`audio-codec-adplug.md`](audio-codec-adplug.md) and [`audio-codec-adlmidi.md`](audio-codec-adlmidi.md). An extension without a decoder is an `AudioDecodingException`.
+- A decoder is thread-safe, does not close its stream, and refuses what it cannot play with an `AudioDecodingException`. `decode` keeps to a frame limit, 1,920,000 by default (10 s at 192 kHz); `open` has none.
+- WAV: integer PCM (tag `1`, or the extensible form of it), mono or stereo, 8, 16, 24 or 32 bits, brought to 16. Other chunks are skipped; another encoding, inconsistent sizes and a truncated file are refused.
+- OGG Vorbis (`OggVorbisDecoder` of `audio-codec-ogg`, on JOrbis): mono or stereo at any rate, the samples of `libvorbisfile` within one step and its exact lengths. Chained links of one format play as one sound. Refused: a link of another format, multiplexed streams, more than two channels, a page missing or corrupted, a stream that ends before its last page. The sizes of the headers are checked before JOrbis allocates, at most 1,048,576 codebook entries and as many values.
+- The seams for a decoder that emulates a chip: `DecoderSettings` (rate and frame limit) and `PcmDecoding`.
 
-Review of batches 1 to 7 (2026-11-27), with the owner's choices:
-- Robustness (ADR-0072): an unchecked failure of a decoder or of a resource, and a source returning a frame count outside what was asked, end the stream and are reported on the runtime thread as an `AudioDecodingException` starting with the key, the original exception as its cause; at the preparation and the full decoding the resource stream is closed first. A stream that throws ends its voice in every backend, which keeps playing (`AudioBackendContract.testStreamThrowing`); before, such a failure ended the mixing thread of `JavaSoundBackend` silently. Tests: `DecoderFailureTest`.
-- Documentation: the traceability of `REQ-AUDIO-001`, `REQ-AUDIO-003`, `REQ-AUDIO-007` and `REQ-AUDIO-008`, the audio row of [`../android-compatibility.md`](../android-compatibility.md) (batch 7), the acceptance criteria below.
-- `OQ-176` recorded: no platform calls `Audio.setMasterPaused` on background yet; the `composition` wiring of Phase 3 will.
-- The desktop OGG decoder waits for nothing else than its register entry: the owner approved JOrbis on 2026-11-27, so `audio-codec-ogg` becomes batch 8, before Phase 4; `audio-android` becomes batch 9, in Phase 4.
-- Kept as reported: a failure of the Java Sound line ends the mixing thread without an error hook (ADR-0070).
+### Backends
 
-Batch 8 (2026-11-27), `audio-codec-ogg`, the desktop OGG Vorbis decoder, with the example `OggVorbisExample` and its API-index row. JOrbis is the library the owner approved on 2026-11-27; the rest follows ADR-0073 (owner delegation), within ADR-0020, ADR-0032, ADR-0033, ADR-0044, ADR-0054, ADR-0065, ADR-0068 and ADR-0072:
-- Dependency: `org.jcraft:jorbis:0.0.17`, the only version on Maven Central (2012, unmaintained since), LGPL-2.0-or-later, no dependency of its own; its row moves to the dependency table of [`../dependencies.md`](../dependencies.md).
-- Module: `lionengine-audio-codec-ogg` (`com.b3dgs.lionengine.audio.codec.ogg`) depends on `audio-api` and JOrbis only, is desktop only (`--release 25`, out of the Android builds; shared since ADR-0126) and is the only module using JOrbis. Its one public type, `OggVorbisDecoder` (`DEFAULT_MAX_FRAMES` 1,920,000, as WAV; `OggVorbisDecoder([maxFrames])`, `getMaxFrames`, `decode`, `open`), implements `AudioStreamDecoder`; the game registers it with `AudioDecoders.set("ogg", …)`, given to its cache and to its loader (ADR-0464).
-- Decoding: mono and stereo Vorbis I at any rate to 16-bit PCM interleaved by frame, scaled by 32,768, rounded and clipped, the last frames trimmed to the granule position of the last page, as `libvorbisfile` (exact lengths, every sample within one step, on 43 files of every encoder setting). `open` reads the three headers before any sample. Chained links of the first format decode as one sound; a link of another format, multiplexed streams, a non-Vorbis first stream, more than two channels, a checksum failure, a missing page, an undecodable packet, a stream ending before its last page or inside one, and data after the last page are refused with an `AudioDecodingException`, an unchecked failure of JOrbis wrapped. The stream is left open; the decoder is thread-safe.
-- Bounds: the comment, codebook and residue sizes of the headers are checked before JOrbis allocates them (`libvorbis` checks, at most 1,048,576 codebook entries and values in total): a corrupted 4 KB file made JOrbis allocate 1.4 GB, 4 MB at most now. `decode` allocates blocks within its frame limit and refuses a frame more.
-- Allocation: reading a source allocates nothing once its first packets are decoded, measured at 0 bytes directly and through the bounded buffer of a streamed long sound; a chained link allocates its state once, a looping long sound a source per pass (ADR-0069).
-- Tests: `OggVorbisDecoderContractTest` (the decoder suite), `OggVorbisDecoderTest` (rates and stereo against `libvorbisfile`, limit across blocks, chained, multiplexed, non-Vorbis, truncated and corrupted streams, 200 random corruptions), `OggVorbisSourceTest` (pieces, headers before samples, failures while streaming, arguments, threads, the allocation test), `VorbisHeadersTest` (every bound), `OggVorbisAudioTest` (an effect of the cache, a streamed, a looping and a fully decoded music, a playlist track failing mid-stream, the allocation test through the bounded buffer); `OggVorbisExampleTest` on the fake. The test files are generated by FFmpeg and `libvorbis` with their `libvorbisfile` decodings (`src/test/generate-ogg.sh`, `provenance.json`).
-- Reported, not added: no leading trim of a stream cut from a live broadcast; holes are refused, not skipped; JOrbis serializes the decoding of packets across its decoders; JOrbis is unmaintained, so a later defect is fixed in the module or by changing the library (ADR-0073).
+- A backend knows voices only: play, stop, pause, resume, gain, fade, pan, pitch, low-pass, and the end of a voice, posted to the inbox. The choice of a variant and the advance of a playlist are in `Audio` and `Playlist`.
+- `SoftwareMixer` of `audio-mixer`, shared by the desktop and by Android, mixes to 16-bit stereo. Mono plays on both channels; another rate is resampled by linear interpolation; the sum is clipped.
+- A control never waits for a stream to be read, but the `stop` or `pause` of the voice being read, `pauseOutput` and `close`: once they return, the stream is no longer read (ADR-0160).
+- A stream that throws ends its voice; the others go on (ADR-0072).
+- `JavaSoundBackend(inbox[, maxVoices])`: the default line of Java Sound, 44,100 Hz, buffers of 512 frames, 3 buffers in the line, 32 voices, one mixing thread. A play reaches the device after at most 4 buffers, 46.4 ms, plus the latency of the device; the target is 50 ms (`REQ-AUDIO-003`). A line that loses its device keeps the pace of the mixing.
+- `AndroidAudioBackend`: [`android-frontend.md`](android-frontend.md).
+- `openOrSilent` of both gives a `SilentAudioBackend` with a warning in the log when no device opens: it plays nothing, returns `NO_VOICE`, and refuses the arguments another backend refuses. A game keeps one `Audio`, never `null`.
 
-Batch 9 (2026-12-01), `audio-android`, done as [`android-frontend.md`](android-frontend.md) batch 4, with the example `SoundCheck` (shared scene), `SoundCheckDesktop` and `SoundCheckAndroid` and their API-index rows. The owner answered the question round of 2026-12-01; the details follow ADR-0126 (owner delegation), within ADR-0018, ADR-0027, ADR-0044, ADR-0065, ADR-0068 to ADR-0071 and ADR-0117:
-- Shared mixer: the software mixer of batch 6 moves, unchanged, to the shared module `lionengine-audio-mixer` (`com.b3dgs.lionengine.audio.mixer`, Java 21, dexed): `SoftwareMixer`, `MixOutput`, `MixLoop` public, `MixVoice` and `VoiceEnd` package-private; `audio-javasound` depends on it and keeps its public API; the mixer tests move with it, plus `SoftwareMixerResampledContractTest` (the suite at 48,000 Hz) and `MixLoopTest`; its test JAR publishes `ManualOutput` and `RampStream`.
-- OGG Vorbis on Android: `audio-codec-ogg` becomes shared and decodes OGG Vorbis on Android with the same samples as on the desktop; it supersedes the platform decoder that ADR-0027 planned for Android, for its stream contract (the `InputStream` that `MediaExtractor` cannot read below API 23, no `close` on `PcmSource` for a native codec).
-- Backend: `AndroidAudioBackend(context, inbox[, maxVoices])` (`audio-android`, Gradle module), one `AudioTrack` in streaming mode at the output rate of the device, buffers of 512 frames, a track of at least 3 buffers, 32 voices; the audio focus requested at the creation and at each resume of the output, given up at each pause and at the close, a loss holding the output; positions `getSampleRate`, `getMixedFrames`, `getPlayedFrames`.
-- Latency: 4 × 512 frames with the smallest track (42.7 ms at 48,000 Hz) plus the device, within the 100 ms best-effort target; measured by `AndroidAudioLatencyTest` on a physical device outside CI.
-- Master pause on Android: `BackgroundAudioPause` of `composition` calls `Audio.setMasterPaused` on the GL thread, before the activity's `onPause` returns, and ends it after the resume ([`composition.md`](composition.md) batch 1, ADR-0146, ADR-0147); the game writes no activity code for it, and the showcase games use it through `GameWiring.attachAudio` since composition batch 5 (ADR-0153).
-- Tests: the mixer suites in Maven; JVM tests of the Gradle module (`AndroidAudioBackendContractTest`, `AndroidAudioBackendResampledContractTest`, `AndroidAudioBackendTest`); device tests `AndroidAudioTest` and `OggVorbisTest` on API 21 (CI); `SoundCheckTest` and `SoundCheckDesktopTest` (platform).
-- Reported, not added: no opt-out of the audio focus and no ducking; a dead track ends the mixing thread without error hook, as on the desktop; the CPU cost of JOrbis on the reference device is measured with the showcase (Android batch 6). The audio area is *Available* in [`../engine-features.md`](../engine-features.md): every batch of this page is merged.
+## API
 
-2026-12-22, review ([ADR-0464](../decisions/0464-audio-api-and-mixer-hardening.md)):
-- A machine without sound device: `JavaSoundBackend.openOrSilent(inbox, log)` and `AndroidAudioBackend.openOrSilent(context, inbox, log)` give a `SilentAudioBackend`, so a game keeps one `Audio`, never `null` (`REQ-AUDIO-017`).
-- Long sounds by their handle: `LongSound.stop`, `pause`, `resume`, `isPaused`, `fadeOut(seconds)` (silence, then the stop, the gain of the handle unchanged) and `setListener(LongSoundListener)`, told the end of the sound and its failure; `Playlist.fadeOut`. The end of a fade that a newer one replaced is never reported. A playlist whose tracks all fail while playing stops.
-- Decoders in `AudioDecoders`, given to the cache and to the loader; `Audio.playAll` for a set into an array; `LongSoundLoader.setStreamBuffer`.
-- Mixer: a voice is given back whatever its read throws, no control waiting for ever; a lost Java Sound line keeps the pace of the mixing; the event of a fade no longer missing in the pool; `MixedBackend` holds what the two software backends repeated; `PcmDecoding` and `VoiceChecks` what the codecs and the backends did.
-- Tests: `SilentAudioBackendTest`, `LongSoundFadeOutTest`, `LongSoundListenerTest`, `AudioDecodersTest`, `SoftwareMixerFailureTest`, `LineOutputTest`, `MixedBackendTest`, `AudioBackendContract.testFadeReplacedBeforeDelivery`.
+Signatures: [`lionengine-audio-api.txt`](../agent-pack/api/lionengine-audio-api.txt), [`lionengine-audio-mixer.txt`](../agent-pack/api/lionengine-audio-mixer.txt), [`lionengine-audio-javasound.txt`](../agent-pack/api/lionengine-audio-javasound.txt), [`lionengine-audio-codec-ogg.txt`](../agent-pack/api/lionengine-audio-codec-ogg.txt).
 
-2026-12-23, follow-up of the review ([ADR-0473](../decisions/0473-streamed-sounds-decoded-on-a-thread-of-their-loader.md), owner answers to `OQ-282` and `OQ-283`):
-- Streamed sounds are decoded on one daemon thread of their `LongSoundLoader`, started by the play of one and ended when none plays; a chunk not decoded in time is silence, and the sound goes on where it was. The mixing never waits for a file.
-- `setStreamBuffer` takes at least `LongSoundLoader.MIN_CHUNKS` (2) chunks; the delay absorbed is the one of `chunks - 1` chunks. A loop opens its next pass ahead from the second pass on.
-- An `Error` of a decoder ends its sound (`Decoding ended by an error`), not the mixing.
-- `LongSound.prepareAsync(workers, inbox)`: the preparation on a loading worker, `AsyncHandle<LongSound>`; what a cancelled request opened is closed (`AsyncDiscard` of `core`).
-- `DecoderSettings(sampleRate, maxFrames)` for the decoders that emulate a chip.
-- Test JAR: `StreamPump.read` reads a `PcmStream` as a backend never late; `FakeAudioBackend` uses it.
-- Tests: `StreamFeederTest`, `LongSoundThreadTest`, `StreamBufferTest.testLateRing`, `StreamBufferLoopTest.testNextPassOpenedAhead`, `SoftwareMixerSlowDecoderTest`, `DecoderSettingsTest`; example `LongSoundExample.prepareTheme`.
-- Editor impact: none.
+| Type | Module | Example |
+|---|---|---|
+| `Audio`, `VoicePolicy`, `ShortSoundCache`, `ShortSound` | `audio-api` | `ShortSoundExample`, `AudioControlsExample` |
+| `VariantSet` | `audio-api` | `VariantSetExample` |
+| `LongSoundLoader`, `LongSound`, `Playlist` | `audio-api` | `LongSoundExample` |
+| `MixerGroup` | `audio-api` | `MixerGroupExample` |
+| `AudioBackend`, `PcmBuffer`, `PcmStream`, `SilentAudioBackend` | `audio-api` | `BeepExample` |
+| `AudioDecoders`, `AudioStreamDecoder`, `PcmSource`, `WavDecoder` | `audio-api` | `OggVorbisExample` |
+| `SoftwareMixer`, `MixedBackend`, `MixLoop`, `MixOutput` | `audio-mixer` | `MixdownExample` |
+| `JavaSoundBackend` | `audio-javasound` | `JavaSoundExample`, `SoundCheckDesktop` |
 
-## Lifecycle and concurrency
+`audio-api` depends on `core` and `resources`, and names no platform type and no audio library; a codec library is only in its `audio-codec-*` module.
 
-Distinct handles and lifecycles per family. Backgrounding calls `Audio.setMasterPaused`: `BackgroundAudioPause` of `composition`, a lifecycle listener of the platform, does it on the runtime thread on every platform, keeping a pause the game set itself ([`composition.md`](composition.md) batch 1, ADR-0117, ADR-0146, ADR-0147). Decoded caches live in the audio modules, on the runtime thread only. The streamed sounds of a `LongSoundLoader` are decoded on one daemon thread of the loader, which runs only while one plays (ADR-0473). Backend threads and streaming decoders never touch simulation state; they post completions to the inbox (ADR-0018). Backgrounding pauses output (ADR-0031).
+## Lifecycle and threads
 
-## Units and Android/DEX compatibility
+- `Audio`, the handles, the caches and the playlists belong to the runtime thread; a cache and a loader to the thread of their first operation.
+- The mixing thread and the decoder thread never touch the state of the game: they post the ends to the inbox.
+- Playing, stopping, the controls, the fades, the mixing and the reading of a chunk allocate nothing. A loop that opens its file again allocates once per pass.
+- `close()` of a backend stops its voices, ends its thread and closes the line.
 
-Seconds for durations and positions, Hz for sample rate, gain in `[0, 1]`. No `javax.sound` in `audio-api`; `audio-javasound` is desktop only; `audio-mixer` and `audio-codec-ogg` (with JOrbis) are shared code, dexed on Android; `audio-android` uses platform APIs (ADR-0126). Latency targets (50 ms desktop, 100 ms best effort Android) are measured by platform tests outside CI.
+## Platforms
 
-## Dependencies
+- `audio-javasound` is desktop only, the one module that uses `javax.sound.sampled`. `audio-api`, `audio-mixer` and `audio-codec-ogg` are shared and dexed.
+- Android: at most 100 ms of latency, best effort.
 
-`audio-api` on `core`, `resources`; backends on `audio-api`, and `audio-javasound` and `audio-android` on the shared mixer `audio-mixer` (ADR-0126). Forbidden: any concrete audio library or platform type in `audio-api`. A codec library only in an `audio-codec-*` module with its row in [`../dependencies.md`](../dependencies.md): JOrbis in `audio-codec-ogg` (ADR-0073), shipped on the desktop and on Android (ADR-0126).
+## Editor impact
+
+None: a sound is a resource the editor lists by its key; no data file and no parameter schema.
 
 ## Tests
 
-- Unit tests: seeded variant selection (no repeat, weights, composition), playlist advance (end, loop, failing track), voice stealing per policy, cache hit and miss, short-sound length limit, WAV parsing.
-- Contract tests (`audio-api` test JAR, ADR-0045): reusable suites run on every backend, with a fake backend first.
-- Integration tests: headless fake backend with a controllable clock, including fades and gain products.
-- Platform tests (separate, outside CI): the Java Sound suite, its latency and its example with a sound device (tag `audio-device`, ADR-0070); the Android latency on a physical device (`AndroidAudioLatencyTest`, ADR-0126). Device tests on the API 26 emulator (API 21 until ADR-0162), in CI: `AudioTest`, `AndroidAudioTest`, `OggVorbisTest`.
+- Suites of the test JAR of `audio-api`, for every backend and decoder: `AudioBackendContract`, `AudioDecoderContract`, over `FakeAudioBackend`, whose clock the test advances, and `RawAudioDecoder`.
+- `audio-api`: voices and policies (`AudioTest`), variants, controls, groups, fades, the cache, the stream buffer and its thread, playlists, WAV, failures of a decoder, allocation.
+- `audio-mixer`: gains, clipping, loops, resampling, fades, effects, failing and slow streams, allocation, and the contract at 44,100 and 48,000 Hz.
+- `audio-codec-ogg`: files against `libvorbisfile`, corrupted streams, header bounds, allocation.
+- On Android: `AudioTest`, `AndroidAudioTest`, `OggVorbisTest` of `android/verification`.
+- With a sound device, tag `audio-device`, `mvn -B verify -Paudio-device-tests`: `JavaSoundBackendDeviceContractTest`, `JavaSoundLatencyTest`, `JavaSoundExampleDeviceTest`.
 
-## Acceptance criteria
+## Not done
 
-- [x] Requirements covered: batches 1 to 9 (batch 9, `audio-android`, for the Android parts of `REQ-AUDIO-001`, `REQ-AUDIO-002` and `REQ-AUDIO-003`).
-- [x] API reviewed in the pull request. (batches 1 to 9)
-- [x] Automated tests added and passing. (batches 1 to 9)
-- [x] Complete Javadoc. (batches 1 to 9)
-- [x] Headless example, API-index entry, traceability updated (REQ-DOC-001, REQ-DOC-002). (batches 1 to 9)
-- [x] No forbidden coupling (REQ-CORE-005). (batches 1 to 9)
-- [x] Android/DEX compatibility verified for `audio-api` (device test `AudioTest` on API 21), `audio-mixer`, `audio-codec-ogg` (device test `OggVorbisTest`) and `audio-android` (device test `AndroidAudioTest`); `audio-javasound` is desktop only.
+- MP3; an offset between the layers of a composed set; a crossfade inside a playlist (two long sounds and two fades do it).
+- Nothing tells the game that the audio line failed while playing.
+- OGG: holes are refused, not skipped; a stream cut from a live broadcast is not trimmed at its start; JOrbis decodes one packet at a time across its decoders.
 
-<!-- batch-status (this page's rows in README.md, generated: edit them here, then run python3 -I scripts/generate-docs.py)
+<!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 130
-phase: 2
-modules: `audio-api`, `audio-*`
-requirements: REQ-AUDIO-*
-batches: 9
-done: 1 (2026-11-26, #945), 2 (2026-11-26, #948), 3 (2026-11-26, #949), 4 (2026-11-26, #950), 5 (2026-11-27, #951), 6 (2026-11-27, #952), 7 (2026-11-27, #956), review (2026-11-27, #957, ADR-0072), 8 (2026-11-27, ADR-0073), 9 (2026-12-01, ADR-0126)
-remaining: none
 -->

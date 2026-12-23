@@ -29,8 +29,8 @@ import com.b3dgs.lionengine.pathfinding.GoalReach;
 import com.b3dgs.lionengine.physics.Box;
 
 /**
- * Tests of the passability (ADR-0272, "Passability"): the cells blocked by the layers and by the footprints, the cells
- * outside the map, the solid boxes the collision reads and the revision of a change.
+ * Tests of the passability (real-time-strategy.md, "Maps"): the cells blocked by the layers and by the footprints, the
+ * cells outside the map, the solid boxes the collision reads and the revision of a change.
  */
 final class GroundTest
 {

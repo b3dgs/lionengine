@@ -32,9 +32,9 @@ import com.b3dgs.lionengine.ui.UiScreen;
 import com.b3dgs.lionengine.ui.Widget;
 
 /**
- * The panel of a match (ADR-0272, "Panel"; REQ-UI-007, REQ-UI-008, ADR-0276, ADR-0281, ADR-0285): the play screen of
- * its own beside the menu's, in three {@link UiScreen}s that read one {@link UiInput} filled from the {@link Controls}
- * at each step, all with the font of the game.
+ * The panel of a match (real-time-strategy.md, "Display"; REQ-UI-007, REQ-UI-008, ADR-0276, ADR-0281, ADR-0285): the
+ * play screen of its own beside the menu's, in three {@link UiScreen}s that read one {@link UiInput} filled from the
+ * {@link Controls} at each step, all with the font of the game.
  *
  * <ul>
  * <li>The <b>frame</b>: the top bar and the side panel drawn with the nine-slice frame of dark stone and bone, with the
@@ -249,7 +249,7 @@ final class Panel implements UiListener
     }
 
     /**
-     * Shows the resources of both sides, as a demo does (batch 5), or of the player only.
+     * Shows the resources of both sides, as a demo does, or of the player only.
      *
      * @param both {@code true} for both sides.
      */

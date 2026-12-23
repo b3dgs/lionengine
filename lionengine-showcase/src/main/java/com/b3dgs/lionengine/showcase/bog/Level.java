@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.tilemap.TiledLayers;
 import com.b3dgs.lionengine.tilemap.TiledObject;
 
 /**
- * A map of the marsh (ADR-0272, "Map and layers"): four tile layers of {@value #SIZE} by {@value #SIZE} cells, each
+ * A map of the marsh (real-time-strategy.md, "Maps"): four tile layers of {@value #SIZE} by {@value #SIZE} cells, each
  * over its own tileset, the starts of the two sides and the mines.
  *
  * <p>

@@ -25,11 +25,11 @@ import com.b3dgs.lionengine.showcase.bog.Realm;
 import com.b3dgs.lionengine.showcase.bog.Side;
 
 /**
- * The banner of the end of a match (ADR-0272, "End of a match"; ADR-0286), over the world dimmed: {@code VICTORY},
- * {@code DEFEAT} or {@code DRAW} for the player, the time of the match and the statistics of both sides (units trained
- * and lost, enemies slain, buildings built and lost, gold and wood gathered), the player's side first; after
- * {@value #WAIT} s, a line tells that any key, click or touch goes back to the menu. Its texts are written once, when
- * the match ends.
+ * The banner of the end of a match (real-time-strategy.md, "End of a match"; ADR-0286), over the world dimmed:
+ * {@code VICTORY}, {@code DEFEAT} or {@code DRAW} for the player, the time of the match and the statistics of both
+ * sides (units trained and lost, enemies slain, buildings built and lost, gold and wood gathered), the player's side
+ * first; after {@value #WAIT} s, a line tells that any key, click or touch goes back to the menu. Its texts are written
+ * once, when the match ends.
  */
 final class Banner
 {

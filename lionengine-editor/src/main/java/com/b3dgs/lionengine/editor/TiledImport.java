@@ -31,8 +31,8 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
 
 /**
  * Reads a Tiled map for an import with the loader of the engine, {@link TiledMapLoader#loadLayers(SheetGroup,
- * ResourceKey)} (level-format.md decision 14): what it refuses stays refused, with its message (polygons, polylines,
- * texts and rotations among them, decision 17).
+ * ResourceKey)} (level-format.md, "Import of Tiled and LDtk"): what it refuses stays refused, with its message
+ * (polygons, polylines, texts and rotations among them).
  */
 final class TiledImport
 {

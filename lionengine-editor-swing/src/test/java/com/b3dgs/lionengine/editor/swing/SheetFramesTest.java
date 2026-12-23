@@ -35,8 +35,8 @@ import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.editor.Workspace;
 
 /**
- * Test the groups of a click on a cell of the sheet tab (object-editors.md decision 11, ADR-0374): appended at the end
- * of the frames, the last occurrence removed, the durations per frame kept one per frame, a name escaped in the
+ * Test the groups of a click on a cell of the sheet tab (object-editors.md, "The sheet tab", ADR-0374): appended at the
+ * end of the frames, the last occurrence removed, the durations per frame kept one per frame, a name escaped in the
  * pointer, nothing for a missing animation or cell.
  */
 final class SheetFramesTest

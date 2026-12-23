@@ -42,9 +42,9 @@ import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.level.ObjectLayer;
 
 /**
- * Tests of the groups of the objects, values and shapes of a level document (ADR-0382, decision 24 of the level
- * format, REQ-EDIT-007): each gesture applied to an edit document checked by the level reader, undone to the same
- * bytes and redone, with the {@code test} of the old values it replaces; a value the check of the level refuses
+ * Tests of the groups of the objects, values and shapes of a level document (ADR-0382, level-format.md, "Operations of
+ * a level document", REQ-EDIT-007): each gesture applied to an edit document checked by the level reader, undone to the
+ * same bytes and redone, with the {@code test} of the old values it replaces; a value the check of the level refuses
  * changes nothing.
  */
 final class LevelObjectEditsTest

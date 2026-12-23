@@ -43,39 +43,37 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * The scene of the preview of an object definition file ({@value ObjectDefinition#FORMAT}) in the desktop editor,
- * headless (object-editors.md "The object definition editor", decisions 2 to 6, 8 to 10, ADR-0373): the object the
- * game builds from the file, in a world of its own, its sprite and, over it, the outlines of its collision shapes
- * drawn by the debug drawing of the engine.
+ * headless (object-editors.md, "The object preview", ADR-0373): the object the game builds from the file, in a world of
+ * its own, its sprite and, over it, the outlines of its collision shapes drawn by the debug drawing of the engine.
  *
  * <p>
  * <b>The object.</b> The preview owns a {@link World} whose trait factory registry is a copy of
  * {@link EditorRegistry#getTraits()} ({@link TraitFactoryRegistry#copy(World)}: the same ids, factories and trait
  * types); the world of the registry never holds an object, and two previews keep their objects apart. The document is
  * read with {@link ObjectDefinition#read} over that copy and one object is created from it, then flushed; when the
- * file names no {@code Transformable}, the preview adds one at the origin to its object, never to the file (decision
- * 4). No system of the world runs (decision 5): the object stands where it is created, at {@code (0, 0)} meters unless
- * its file places it elsewhere. After each group, undo or redo applied to the document, {@link #reload(EditDocument)}
- * removes the object and creates it again from the new definition (decision 6), so that the view shows exactly what
- * the file says, a removed trait included; a definition the reader refuses leaves the object as it was and is kept as
- * the refusal ({@link #getRefusal()}).
+ * file names no {@code Transformable}, the preview adds one at the origin to its object, never to the file. No system
+ * of the world runs: the object stands where it is created, at {@code (0, 0)} meters unless its file places it
+ * elsewhere. After each group, undo or redo applied to the document, {@link #reload(EditDocument)} removes the object
+ * and creates it again from the new definition, so that the view shows exactly what the file says, a removed trait
+ * included; a definition the reader refuses leaves the object as it was and is kept as the refusal
+ * ({@link #getRefusal()}).
  * </p>
  *
  * <p>
  * <b>The view.</b> Meters become pixels of the logical frame through the {@link CameraView} of a {@link Camera} of
- * the logical frame centered on the origin, at the scale of the game ({@link EditorRegistry#getPixelsPerMeter()},
- * decision 10) times the zoom, Y up. A frame adds, in this order: the background when one is chosen, the sprite of the
- * object with the pivot of its sheet on the position of the object (decision 9), then the outline of its
- * {@code Collidable} by {@link CollisionBoxes} (a box, or a circle) and of its {@code RigidBody} by
- * {@link BodyOutlines} (a circle, an oriented box or a convex polygon at its angle), in the default colors of the
- * debug overlay, with one {@link Shapes} of default line width, layer and blend mode. The same file, sprite and steps
- * give, at the zoom {@value #MIN_ZOOM} and without background, the commands a game gives when it creates the same
- * object at the same place and draws its sprite and its shapes with the debug drawing through the same camera
- * (REQ-EDIT-006). The toggles of the shapes and of the sprite, the zoom and the background are the editor's own state,
- * never written in the file.
+ * the logical frame centered on the origin, at the scale of the game ({@link EditorRegistry#getPixelsPerMeter()}) times
+ * the zoom, Y up. A frame adds, in this order: the background when one is chosen, the sprite of the object with the
+ * pivot of its sheet on the position of the object, then the outline of its {@code Collidable} by
+ * {@link CollisionBoxes} (a box, or a circle) and of its {@code RigidBody} by {@link BodyOutlines} (a circle, an
+ * oriented box or a convex polygon at its angle), in the default colors of the debug overlay, with one {@link Shapes}
+ * of default line width, layer and blend mode. The same file, sprite and steps give, at the zoom {@value #MIN_ZOOM} and
+ * without background, the commands a game gives when it creates the same object at the same place and draws its sprite
+ * and its shapes with the debug drawing through the same camera (REQ-EDIT-006). The toggles of the shapes and of the
+ * sprite, the zoom and the background are the editor's own state, never written in the file.
  * </p>
  *
  * <p>
- * <b>The sprite</b> (decision 8). At the creation, the sprite the game gives for the key of the file
+ * <b>The sprite</b>. At the creation, the sprite the game gives for the key of the file
  * ({@link EditorRegistry#getObjectSprite(ResourceKey)}), if any, is loaded: its sheet file read from the resources of
  * the object file as {@link SheetLoader} reads it, its image with the decoders of {@link SheetPreview}, and its
  * animation played by an {@link AnimatedSprite}; {@link #setSprite(ObjectSprite, EditDocument)} chooses another one,

@@ -35,21 +35,19 @@ import com.b3dgs.lionengine.platform.ThreadWorkerPool;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 
 /**
- * Platform of a view of the engine in the desktop editor and in the command {@code render} (desktop-editor.md decision
- * 1, option C, ADR-0364; moved from {@code editor-swing} by ADR-0414 for the command), written
- * like the headless platform of {@code test-support}: it gives the {@link AwtSurface} capability of
- * {@code platform-awt} over a canvas that is never shown, so that the {@code AwtRenderBackend} created for it draws
- * only the logical frame, which the view captures after each present.
+ * Platform of a view of the engine in the desktop editor and in the command {@code render} (desktop-editor.md, "Views
+ * of the engine", ADR-0364, ADR-0414), written like the headless platform of {@code test-support}: it gives the
+ * {@link AwtSurface} capability of {@code platform-awt} over a canvas that is never shown, so that the
+ * {@code AwtRenderBackend} created for it draws only the logical frame, which the view captures after each present.
  *
  * <p>
  * It opens no window and starts no thread: {@link #start(LoopDriver, Inbox)} keeps the loop, and the view runs one
- * frame at a time with {@link #iterate()} on the runtime thread of the view: the Swing event thread in the window
- * (decision 2, option A), the main thread of the command. It needs no display: the canvas is never shown, so it runs
- * with {@code java.awt.headless=true}. Display: one screen mode, {@link ScreenMode#WINDOWED}, one display mode and a
- * surface of the logical frame size, which never changes; a request is applied at the next frame boundary, its
- * differences reported in its effective result and told to the display listeners; no event of focus, lifecycle or
- * close reaches the loop.
- * The worker pool has 2 workers, as the desktop default, closed with {@link #close()}. Not thread-safe.
+ * frame at a time with {@link #iterate()} on the runtime thread of the view: the Swing event thread in the window, the
+ * main thread of the command. It needs no display: the canvas is never shown, so it runs with
+ * {@code java.awt.headless=true}. Display: one screen mode, {@link ScreenMode#WINDOWED}, one display mode and a surface
+ * of the logical frame size, which never changes; a request is applied at the next frame boundary, its differences
+ * reported in its effective result and told to the display listeners; no event of focus, lifecycle or close reaches the
+ * loop. The worker pool has 2 workers, as the desktop default, closed with {@link #close()}. Not thread-safe.
  * </p>
  *
  * @since 11.0.0

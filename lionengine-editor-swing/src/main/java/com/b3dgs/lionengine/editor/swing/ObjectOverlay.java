@@ -31,12 +31,11 @@ import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.level.ObjectLayer;
 
 /**
- * The part of the overlay of the level view that draws the object layers (level-format.md "The level view" and "The
- * level tab", decisions 19 and 22, ADR-0391), through the conversions of the {@link LevelPreview} as the last frame
- * drew the level: the shapes of each object layer shown, with their names; the markers of the objects of registry ids,
- * with their ids when the view draws no sprite for them; the selection, its square or its shape with the handles of
- * its points; and the gesture in progress of the {@link ObjectTools}, the object or the shape as it would be.
- * Thread: the Swing event thread.
+ * The part of the overlay of the level view that draws the object layers (level-format.md, "Level view" and "Level
+ * tab", ADR-0391), through the conversions of the {@link LevelPreview} as the last frame drew the level: the shapes of
+ * each object layer shown, with their names; the markers of the objects of registry ids, with their ids when the view
+ * draws no sprite for them; the selection, its square or its shape with the handles of its points; and the gesture in
+ * progress of the {@link ObjectTools}, the object or the shape as it would be. Thread: the Swing event thread.
  */
 final class ObjectOverlay
 {

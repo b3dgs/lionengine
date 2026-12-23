@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.showcase.bog.Side;
 import com.b3dgs.lionengine.tilemap.TileMapOverview;
 
 /**
- * The minimap (ADR-0272, "Minimap"; REQ-MAP-017, ADR-0282, ADR-0285, ADR-0286): the overview of the layers
+ * The minimap (real-time-strategy.md, "Display"; REQ-MAP-017, ADR-0282, ADR-0285, ADR-0286): the overview of the layers
  * {@code ground}, {@code water}, {@code mountains} and {@code forest} of the match and of the {@code veil} and the
  * {@code shroud} of the fog of the player over them, one pixel per cell, the mean color of each tile,
  * drawn at scale {@value #SCALE} at {@code (}{@value #X}{@code , }{@value #Y}{@code )}, 128 by 128 pixels, the width of
@@ -302,8 +302,8 @@ final class Minimap
     }
 
     /**
-     * Draws the start of the other side, known from the start (ADR-0272, "Fog"): a frame of its color around the
-     * footprint of its town hall.
+     * Draws the start of the other side, known from the start (real-time-strategy.md, "Fog"): a frame of its color
+     * around the footprint of its town hall.
      *
      * @param commands The command buffer.
      * @param shapes The shapes of the view.

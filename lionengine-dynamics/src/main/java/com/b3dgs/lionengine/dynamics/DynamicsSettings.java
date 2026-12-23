@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.Checks;
  *
  * <p>
  * A plain mutable value owned by its system ({@link DynamicsSystem#getSettings()}) and read at each step, so a change
- * applies from the next step. The defaults are those of the rigid-bodies feature page: a gravity of
+ * applies from the next step. The defaults (rigid-bodies.md): a gravity of
  * {@code (0, }{@value #DEFAULT_GRAVITY_Y}{@code )} m/s², {@value #DEFAULT_VELOCITY_ITERATIONS} velocity iterations,
  * {@value #DEFAULT_POSITION_ITERATIONS} position iterations, a slop of {@value #DEFAULT_SLOP} m, a correction factor of
  * {@value #DEFAULT_CORRECTION_FACTOR}, a restitution threshold of {@value #DEFAULT_RESTITUTION_THRESHOLD} m/s, a sleep

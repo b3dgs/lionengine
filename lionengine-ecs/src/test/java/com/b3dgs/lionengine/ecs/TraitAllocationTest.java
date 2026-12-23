@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.AllocationMeasure;
 /**
  * Allocation measure of the steady trait paths: {@link TraitStorage#add(long)}, {@link TraitStorage#remove(long)},
  * replacement, object removal with its traits and {@link World#flush()} allocate nothing once the capacities fit the
- * busiest step (ADR-0011, ADR-0030, ADR-0075; the benchmark of REQ-ECS-009 is batch 6).
+ * busiest step (ADR-0011, ADR-0030, ADR-0075; the benchmark of REQ-ECS-009 is in {@code traits}).
  *
  * <p>
  * Measured with the per-thread allocation counter of the JVM, in steady state by {@link AllocationMeasure}; the

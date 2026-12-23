@@ -35,10 +35,10 @@ import com.b3dgs.lionengine.tilemap.TiledMapLoader;
 import com.b3dgs.lionengine.tilemap.Tileset;
 
 /**
- * Tests of the two maps drawn by the asset script (ADR-0272, "Map and layers", ADR-0283, ADR-0296): their four layers,
- * each over its own tileset, their starts and mines, fair by a half turn, their checks, the water animated, the rules
- * of each layer, the layers unchanged by the auto-tiling at load, and the pixels they show unchanged by the split of
- * the tileset.
+ * Tests of the two maps drawn by the asset script (real-time-strategy.md, "Maps", ADR-0283, ADR-0296): their four
+ * layers, each over its own tileset, their starts and mines, fair by a half turn, their checks, the water animated, the
+ * rules of each layer, the layers unchanged by the auto-tiling at load, and the pixels they show unchanged by the split
+ * of the tileset.
  */
 final class MapTest
 {
@@ -63,7 +63,7 @@ final class MapTest
     /**
      * The pixels each layer of Mire Crossing shows, hashed by {@link LayerPixels}, by layer: the water and the crags as
      * over the one tileset before the split (ADR-0283 decision 4); the ground with the shapes of its dirt and the
-     * forest of 9 pieces as drawn since ADR-0314.
+     * forest of 9 pieces as ADR-0314 draws them.
      */
     private static final List<String> CROSSING_PIXELS = List.of("2e6ec7d096c5adfa",
                                                                 "f0575012395681a2",

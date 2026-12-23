@@ -25,8 +25,8 @@ import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.ServerConfig;
 
 /**
- * What a network match of Bog and Bone sends (ADR-0272, "Network play"; ADR-0288): the game id and version, the
- * replication schema and the game messages, the same on every side.
+ * What a network match of Bog and Bone sends (real-time-strategy.md, "Network play"; ADR-0288): the game id and
+ * version, the replication schema and the game messages, the same on every side.
  *
  * <p>
  * The schema replicates the position of every object with the standard codec of {@code Transformable} (interpolated)

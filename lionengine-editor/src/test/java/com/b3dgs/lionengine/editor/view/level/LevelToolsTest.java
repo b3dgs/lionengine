@@ -184,7 +184,7 @@ final class LevelToolsTest
 
     /**
      * The brush learns with the tileset as edited, its classes and its size, and learns nothing while the level is
-     * refused by it (OQ-330, ADR-0491).
+     * refused by it (ADR-0491).
      *
      * @throws IOException If a file cannot be copied.
      */

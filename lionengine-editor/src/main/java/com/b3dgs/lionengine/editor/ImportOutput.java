@@ -36,9 +36,9 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.StreamProvider;
 
 /**
- * The files an import writes into a folder (level-format.md decision 18): each with its name, its key in the
- * resources of the folder and its bytes; checked by the readers of their formats as {@code validate} checks them, then
- * written, never over an existing file.
+ * The files an import writes into a folder (level-format.md, "Import of Tiled and LDtk"): each with its name, its key
+ * in the resources of the folder and its bytes; checked by the readers of their formats as {@code validate} checks
+ * them, then written, never over an existing file.
  *
  * <p>
  * The key of a file is its path in the resource root of the folder, the nearest folder holding it whose path ends with

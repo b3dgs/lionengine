@@ -86,8 +86,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * fraction of a texel a GPU keeps when it chooses the nearest one. A tie is not compared; every other pixel is, and
  * the report of each test counts the ties, those closer than a ten-thousandth of a pixel (ties but for the rounding of
  * a 32-bit float), those the two renderers show differently and how far from its boundary the farthest of these is.
- * When the batch was written (Mesa llvmpipe), the renderers differed on ties closer than a ten-thousandth of a pixel
- * only: the wider limit is for a GPU.
+ * On Mesa llvmpipe, the renderers differ on ties closer than a ten-thousandth of a pixel only: the wider limit is for a
+ * GPU.
  * </p>
  *
  * <p>

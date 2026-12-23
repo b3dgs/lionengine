@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.traits.MovementSystem;
  * ADR-0115).
  *
  * <p>
- * Conditions of the integration test of the feature page: latency 0.1 s, jitter 0.03 s, loss 0.2, duplication 0.05,
+ * Conditions of the integration test: latency 0.1 s, jitter 0.03 s, loss 0.2, duplication 0.05,
  * reordering 0.1, each transport with its own fixed seed.
  * </p>
  */

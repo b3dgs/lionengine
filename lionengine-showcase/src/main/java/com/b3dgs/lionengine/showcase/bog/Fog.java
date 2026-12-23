@@ -17,8 +17,9 @@
 package com.b3dgs.lionengine.showcase.bog;
 
 /**
- * The option of the fog (ADR-0272, "Fog", point 4 C): the whole map seen, the unexplored cells black, or also a veil
- * over the explored cells no unit sees now, under which no unit of another side is shown; {@link #FULL} by default.
+ * The option of the fog (real-time-strategy.md, "Fog"; ADR-0272 point 4): the whole map seen, the unexplored cells
+ * black, or also a veil over the explored cells no unit sees now, under which no unit of another side is shown;
+ * {@link #FULL} by default.
  *
  * @since 11.0.0
  */

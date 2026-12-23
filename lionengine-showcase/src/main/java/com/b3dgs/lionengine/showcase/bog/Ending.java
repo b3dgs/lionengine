@@ -20,10 +20,10 @@ import com.b3dgs.lionengine.ecs.GameSystem;
 import com.b3dgs.lionengine.ecs.Query;
 
 /**
- * The end of a match (ADR-0272, "End of a match"; ADR-0286), last in each step (slot {@value #SLOT}): a side that has
- * no building or site left and no worker left, or that surrendered, is defeated and its remaining units die; the other
- * side wins, or the match is a draw when both are defeated in the same step. Once the match has a result, nothing
- * changes it.
+ * The end of a match (real-time-strategy.md, "End of a match"; ADR-0286), last in each step (slot {@value #SLOT}): a
+ * side that has no building or site left and no worker left, or that surrendered, is defeated and its remaining units
+ * die; the other side wins, or the match is a draw when both are defeated in the same step. Once the match has a
+ * result, nothing changes it.
  */
 final class Ending implements GameSystem
 {

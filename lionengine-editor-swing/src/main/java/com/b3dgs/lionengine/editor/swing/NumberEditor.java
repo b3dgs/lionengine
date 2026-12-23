@@ -36,7 +36,8 @@ import com.b3dgs.lionengine.editor.inspector.InspectorRow;
  * The component of a number (an {@code INTEGER}, a {@code LONG}, a {@code REAL}, a range written as one number):
  * a spinner of the step of its row, bounded by its minimum and maximum, its text with the decimals of the step; with
  * both bounds, a slider over the whole steps of the range beside it. A value typed is posted when confirmed or left;
- * a spinner arrow held ({@link SpinnerGesture}) and a slider dragged are one gesture, one undo step (decision 7).
+ * a spinner arrow held ({@link SpinnerGesture}) and a slider dragged are one gesture, one undo step (desktop-editor.md,
+ * "Widgets by kind").
  */
 final class NumberEditor
 {

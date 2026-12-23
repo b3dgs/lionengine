@@ -21,8 +21,8 @@ import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * The economy of a step (slot {@value #SLOT}, ADR-0272, "Economy"): the food of each side, the buildings planned that
- * wait for their footprint, and the trainings.
+ * The economy of a step (slot {@value #SLOT}, real-time-strategy.md, "Economy"): the food of each side, the buildings
+ * planned that wait for their footprint, and the trainings.
  *
  * <p>
  * <b>Food.</b> Used: the units alive and the head of each queue whose training started; provided: the complete town

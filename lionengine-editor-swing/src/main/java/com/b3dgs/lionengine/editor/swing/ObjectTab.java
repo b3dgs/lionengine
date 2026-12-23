@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.editor.inspector.InspectorModel;
 import com.b3dgs.lionengine.editor.view.ObjectPreview;
 
 /**
- * The tab of an object definition file (object-editors.md "The object definition editor", decisions 8, 13 and 14,
+ * The tab of an object definition file (object-editors.md, "The object tab" and "The tabs",
  * ADR-0375): its inspector, and beside it the list of its traits ({@link TraitList}) above the sprite drawn and the
  * button choosing it, and a view of the engine running the {@link ObjectPreview} of the document (its sprite, its
  * collision shapes), under the bar of its {@link ObjectControls}, above the refusal of the last reload or of the

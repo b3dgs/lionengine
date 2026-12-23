@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.edit.live;
 import com.b3dgs.lionengine.level.Level;
 
 /**
- * What a game does with the level a {@link LevelReloader} follows (ADR-0385, decision 26 of the level format,
+ * What a game does with the level a {@link LevelReloader} follows (ADR-0385, level-format.md, "In a running game",
  * REQ-EDIT-004): it owns the tile maps it created from the level and the objects built from it, and the reloader tells
  * it what changed.
  *

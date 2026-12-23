@@ -41,7 +41,7 @@ import com.b3dgs.lionengine.audio.mixer.SoftwareMixer;
  *
  * <p>
  * Voices: {@link #DEFAULT_MAX_VOICES} by default, twice the 16 short voices of {@code Audio}, so that the long sounds
- * and the playlists have their own voices (OQ-175, answered by ADR-0070). Every voice is converted to the output as it
+ * and the playlists have their own voices (ADR-0070). Every voice is converted to the output as it
  * is mixed: mono is played on both channels, another sample rate is resampled by linear interpolation. The gain of a
  * voice is read once per buffer; a buffer loops in the mixer without gap; a stream is pulled from the mixing thread,
  * only while its voice plays and neither it nor the output is paused. While the output is paused the line keeps

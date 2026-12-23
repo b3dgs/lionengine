@@ -41,17 +41,16 @@ import com.b3dgs.lionengine.level.LevelArea;
 import com.b3dgs.lionengine.tilemap.TileAdjacency;
 
 /**
- * The overlay of the view of a level (level-format.md "The level view" and "The level tab", decisions 19 and 22,
- * ADR-0389, ADR-0391): drawn by Swing over the frame of the engine, outside its render commands, through the
- * conversions of the {@link LevelPreview} as the last frame drew the level. It draws the bounds of the level, its grid
- * of cells when the grid is shown, the cells of the tile gesture in progress (the cells crossed by a paint or an erase,
- * the rectangle of a fill, the cells of a stroke of the brush or of the marks tool, the cells the last fill of the
- * brush reported and the rectangle selected for a block, {@link LevelTools}, ADR-0437), the families of the debug
- * drawing switched on ({@link FamiliesOverlay}: sides, floors, marks, entries, checkpoints and exits, REQ-EDIT-015,
- * ADR-0436), the area being drawn and the selection of the {@link PlaceTools}, the object layers
- * ({@link ObjectOverlay}: the shapes, the markers, the selection and the gesture of the object tools), the drawings
- * of the game while their toggle is on ({@link GameDrawings}, ADR-0445), and the cell under the pointer. Thread: the
- * Swing event thread.
+ * The overlay of the view of a level (level-format.md, "Level view" and "Level tab", ADR-0389, ADR-0391): drawn by
+ * Swing over the frame of the engine, outside its render commands, through the conversions of the {@link LevelPreview}
+ * as the last frame drew the level. It draws the bounds of the level, its grid of cells when the grid is shown, the
+ * cells of the tile gesture in progress (the cells crossed by a paint or an erase, the rectangle of a fill, the cells
+ * of a stroke of the brush or of the marks tool, the cells the last fill of the brush reported and the rectangle
+ * selected for a block, {@link LevelTools}, ADR-0437), the families of the debug drawing switched on
+ * ({@link FamiliesOverlay}: sides, floors, marks, entries, checkpoints and exits, REQ-EDIT-015, ADR-0436), the area
+ * being drawn and the selection of the {@link PlaceTools}, the object layers ({@link ObjectOverlay}: the shapes, the
+ * markers, the selection and the gesture of the object tools), the drawings of the game while their toggle is on
+ * ({@link GameDrawings}, ADR-0445), and the cell under the pointer. Thread: the Swing event thread.
  */
 @SuppressWarnings("serial")
 final class LevelOverlay extends LayerUI<ViewPanel>

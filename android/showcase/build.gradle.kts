@@ -16,14 +16,15 @@
  * folders of that game and of the common files only. Without the property the application holds the seven games, as
  * above.
  *
- * In-game editor (in-game-editor.md, batch 7, ADR-0335 decision 3): the Gradle property `showcase.develop=true` makes a
- * development build, which sets the meta-data `com.b3dgs.lionengine.showcase.develop` of the manifest to true; Fox Hop
- * reads it and creates its in-game editor (edit-live, touch front-end) for true only. Without the property the
- * meta-data is false and no game holds an editor; the packaging workflow of ADR-0310 sets none.
+ * In-game editor (in-game-editor.md, "Development and release builds", ADR-0335 decision 3): the Gradle property
+ * `showcase.develop=true` makes a development build, which sets the meta-data `com.b3dgs.lionengine.showcase.develop`
+ * of the manifest to true; Fox Hop reads it and creates its in-game editor (edit-live, touch front-end) for true only.
+ * Without the property the meta-data is false and no game holds an editor; the packaging workflow of ADR-0310 sets
+ * none.
  *
- * Desktop editor attached (editor-attachment.md, batch 7, ADR-0407): the same property adds the source folder of the
- * session of the desktop editor and the module edit-session; without it the application links neither, which the
- * task check<Variant>EditSession, run before each variant is built, verifies (batch 8, ADR-0408).
+ * Desktop editor attached (editor-attachment.md, "In the game", ADR-0407): the same property adds the source folder of
+ * the session of the desktop editor and the module edit-session; without it the application links neither, which the
+ * task check<Variant>EditSession, run before each variant is built, verifies (ADR-0408).
  */
 plugins {
     alias(libs.plugins.android.application)
@@ -137,8 +138,8 @@ abstract class ShowcaseAssets : DefaultTask() {
 
 /**
  * Fails when an application built without the property `showcase.develop` has lionengine-edit-session among the
- * components of its runtime class path (editor-attachment.md decision 13, ADR-0408): only a development build links
- * the session of the desktop editor. Run before each variant is built.
+ * components of its runtime class path (editor-attachment.md, "Release builds", ADR-0408): only a development build
+ * links the session of the desktop editor. Run before each variant is built.
  */
 abstract class SessionCheck : DefaultTask() {
     /** The components of the runtime class path of the variant, as `group:module:version` or `project :name`. */
@@ -230,7 +231,8 @@ android {
         for (game in showcaseGames.keys) {
             manifestPlaceholders["${game}Enabled"] = (singleGame == null || singleGame == game).toString()
         }
-        // in-game-editor.md, batch 7: the meta-data of the manifest the activity of Fox Hop reads.
+        // in-game-editor.md, "Development and release builds": the meta-data of the manifest the activity of Fox Hop
+        // reads.
         manifestPlaceholders["showcaseDevelop"] = develop.toString()
         if (singleGame != null) {
             applicationIdSuffix = ".$singleGame"
@@ -255,7 +257,7 @@ android {
 }
 
 /*
- * editor-attachment.md, batch 7 (ADR-0407): the session of the desktop editor. A development build compiles the
+ * editor-attachment.md, "In the game" (ADR-0407): the session of the desktop editor. A development build compiles the
  * folder src/develop/java, whose EditorSessions starts the session (edit-session, UDP and TCP on port 19890), and its
  * device tests of src/androidTestDevelop/java; any other build compiles src/standard/java, whose EditorSessions starts
  * none, and links no class of edit-session.
@@ -318,7 +320,8 @@ dependencies {
         "composition",
         "network",
         "multiplayer",
-        // in-game-editor.md, batch 7: the in-game editor of Fox Hop, linked in every build, created for a development one.
+        // in-game-editor.md, "Development and release builds": the in-game editor of Fox Hop, linked in every build,
+        // created for a development one.
         "edit",
         "edit-live",
     )
@@ -326,7 +329,8 @@ dependencies {
         implementation("com.b3dgs.lionengine:lionengine-$module:$engineVersion")
     }
     if (develop) {
-        // editor-attachment.md, batch 7 (ADR-0407): the session of the desktop editor, in a development build only.
+        // editor-attachment.md, "In the game" (ADR-0407): the session of the desktop editor, in a development build
+        // only.
         implementation("com.b3dgs.lionengine:lionengine-edit-session:$engineVersion")
     }
     androidTestImplementation(libs.androidx.test.runner)

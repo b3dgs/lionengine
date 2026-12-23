@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.editor;
 
 /**
  * Wrong parameters of a request of the agent server, answered with the error {@value AgentMessage#INVALID_PARAMS}
- * (editor-agents.md decision 2, ADR-0415): an unknown tool, a missing or mistyped argument.
+ * (editor-agents.md, "The protocol of serve", ADR-0415): an unknown tool, a missing or mistyped argument.
  */
 @SuppressWarnings("serial")
 final class InvalidParamsException extends Exception

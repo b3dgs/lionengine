@@ -53,8 +53,8 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
 /**
  * Tests of {@link LevelMaps} and {@link TileLayer#of(String, ResourceKey, TileMap)}: the tile maps of a level created
  * over its tileset files, placed, named, filled with every encoding case of a cell, a shared tileset loaded once, a
- * failed creation adding nothing to the group, and a map written to a layer and back equal (ADR-0381, decision 11 of
- * the level format, REQ-EDIT-008).
+ * failed creation adding nothing to the group, and a map written to a layer and back equal (ADR-0381, level-format.md,
+ * "Tile maps of a level", REQ-EDIT-008).
  */
 final class LevelMapsTest
 {

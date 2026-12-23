@@ -35,11 +35,12 @@ import com.b3dgs.lionengine.ui.UiScreen;
 import com.b3dgs.lionengine.ui.Widget;
 
 /**
- * The commands of the panel (ADR-0272, "Panel"; ADR-0285): pages of 3 by 3 image buttons of {@value #SIZE} pixels with
- * {@value #SPACING} pixels between them, placed by the grid of their page from {@code (}{@value #LEFT}{@code , }
- * {@value #TOP}{@code )}, each with its icon, its key hint and its shortcut code (the character code of its key, or
- * {@value #ESCAPE} for {@code ESC}), its tooltip (its name, then its cost, time and food for a unit or a building,
- * then one line of what it does) and its disabled look; a command not shown leaves its cell empty (a hidden label).
+ * The commands of the panel (real-time-strategy.md, "Display"; ADR-0285): pages of 3 by 3 image buttons of
+ * {@value #SIZE} pixels with {@value #SPACING} pixels between them, placed by the grid of their page from
+ * {@code (}{@value #LEFT}{@code , } {@value #TOP}{@code )}, each with its icon, its key hint and its shortcut code (the
+ * character code of its key, or {@value #ESCAPE} for {@code ESC}), its tooltip (its name, then its cost, time and food
+ * for a unit or a building, then one line of what it does) and its disabled look; a command not shown leaves its cell
+ * empty (a hidden label).
  *
  * <p>
  * The page follows the selection: own units with at least one worker, the move, stop, attack, gather, return and

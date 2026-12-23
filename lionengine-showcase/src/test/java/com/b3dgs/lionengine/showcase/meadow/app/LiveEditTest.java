@@ -63,7 +63,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * Headless tests of the in-game editor of the development build of Fox Hop, over the recording backend: created only
  * for a development build that is not a package, opened and closed by {@code F4} over the play scene, the dust and the
  * light crates changed between two steps and undone, the pointer selecting an effect, and the journal saved to the
- * writable storage (REQ-EDIT-004, REQ-EDIT-005, REQ-EDIT-007, in-game-editor.md, batch 6).
+ * writable storage (REQ-EDIT-004, REQ-EDIT-005, REQ-EDIT-007, in-game-editor.md, "Fox Hop").
  */
 final class LiveEditTest
 {

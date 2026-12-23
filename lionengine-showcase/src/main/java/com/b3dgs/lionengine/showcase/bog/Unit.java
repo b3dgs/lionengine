@@ -21,10 +21,10 @@ import com.b3dgs.lionengine.ecs.TraitType;
 import com.b3dgs.lionengine.pathfinding.GoalArea;
 
 /**
- * The trait of a unit (ADR-0272, "World, steps and orders"): its kind, its side, its health, the side it faces and
- * whether it walks, which the view reads, and the state of its move, which only the rules read: the track of its mind,
- * its destination (a point, or an area such as the cells beside a tree), the world points of its path and the serial of
- * its last path request; and its work ({@link Chore}): what it carries and what it works at.
+ * The trait of a unit (real-time-strategy.md, "World, steps and orders"): its kind, its side, its health, the side it
+ * faces and whether it walks, which the view reads, and the state of its move, which only the rules read: the track of
+ * its mind, its destination (a point, or an area such as the cells beside a tree), the world points of its path and the
+ * serial of its last path request; and its work ({@link Chore}): what it carries and what it works at.
  *
  * <p>
  * The points of a path are kept in an array that grows when a longer path comes, so the moves allocate nothing once

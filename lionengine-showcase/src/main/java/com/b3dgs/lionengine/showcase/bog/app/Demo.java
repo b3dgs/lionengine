@@ -26,12 +26,12 @@ import com.b3dgs.lionengine.showcase.bog.MapChoice;
 import com.b3dgs.lionengine.showcase.bog.Match;
 
 /**
- * The demo of the menu (ADR-0272, "Demo", ADR-0287 decisions 10 and 11, ADR-0314): a random battle, two computer
- * players of the level of the option {@code COMPUTER}, the side of each faction drawn and a random map made from the
- * seed of the match, the fog {@code OFF}, two large armies facing each other in the middle of the map sent against each
- * other at once ({@link DemoBattle}), the camera led by a {@link Director}; any key, click or touch goes back to the
- * menu. The next battle starts when one is over (a side lost its army, or the battle lasted its longest), or
- * {@value #NEXT} s after the end of a match.
+ * The demo of the menu (real-time-strategy.md, "The demo", ADR-0287 decisions 10 and 11, ADR-0314): a random battle,
+ * two computer players of the level of the option {@code COMPUTER}, the side of each faction drawn and a random map
+ * made from the seed of the match, the fog {@code OFF}, two large armies facing each other in the middle of the map
+ * sent against each other at once ({@link DemoBattle}), the camera led by a {@link Director}; any key, click or touch
+ * goes back to the menu. The next battle starts when one is over (a side lost its army, or the battle lasted its
+ * longest), or {@value #NEXT} s after the end of a match.
  */
 final class Demo
 {

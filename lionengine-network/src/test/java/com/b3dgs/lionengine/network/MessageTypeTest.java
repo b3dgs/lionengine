@@ -231,7 +231,7 @@ final class MessageTypeTest
     }
 
     /**
-     * Without type, the content hash is the hash of the 4 big-endian bytes of the extra content hash (batch 3).
+     * Without type, the content hash is the hash of the 4 big-endian bytes of the extra content hash.
      */
     @Test
     void testHashWithoutType()
@@ -276,8 +276,8 @@ final class MessageTypeTest
     }
 
     /**
-     * The fragmented unreliable delivery hashes its position {@code 2} and takes an unreliable stream rank, so that the
-     * hashes of the other deliveries stay those of network batch 6 (ADR-0115).
+     * The fragmented unreliable delivery hashes its position {@code 2} and takes an unreliable stream rank, so that it
+     * changes the hash of no other delivery (ADR-0115).
      */
     @Test
     void testHashFragmented()

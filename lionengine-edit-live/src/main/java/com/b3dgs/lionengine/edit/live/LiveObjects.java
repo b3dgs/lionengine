@@ -51,7 +51,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * </p>
  *
  * <p>
- * <b>A level</b> (ADR-0385, decision 25 of the level format). A game that follows its level with a
+ * <b>A level</b> (ADR-0385, level-format.md, "In a running game"). A game that follows its level with a
  * {@link LevelReloader} sets it before it opens the interface ({@link #setLevel(ResourceKey, List)}), with the
  * definitions it offers to place, and lists each object of the level with the key of the level file and, as id, the
  * index of the object in the order of the level (its object layers from the bottom, the objects of each layer in order:

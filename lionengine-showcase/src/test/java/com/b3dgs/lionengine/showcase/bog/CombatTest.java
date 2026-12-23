@@ -29,10 +29,10 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Tests of the combat (ADR-0272, "Combat"; ADR-0286) on the open field: the damage of a blow and of a shot, the time
- * of a blow and of the next attack, a blow out of reach, a shot following its target and one falling at a target gone,
- * the targets chosen, the answers, the chase limit, a death and its body, a building and a site falling with their
- * rubble and the queue lost.
+ * Tests of the combat (real-time-strategy.md, "Combat"; ADR-0286) on the open field: the damage of a blow and of a
+ * shot, the time of a blow and of the next attack, a blow out of reach, a shot following its target and one falling at
+ * a target gone, the targets chosen, the answers, the chase limit, a death and its body, a building and a site falling
+ * with their rubble and the queue lost.
  */
 final class CombatTest
 {

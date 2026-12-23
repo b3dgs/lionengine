@@ -28,8 +28,8 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Tests of the training (ADR-0272, "Economy", ADR-0284): the queue of 5, the costs paid at the order and given back,
- * the food that blocks a training, the cell a unit comes out on and its rally point.
+ * Tests of the training (real-time-strategy.md, "Economy", ADR-0284): the queue of 5, the costs paid at the order and
+ * given back, the food that blocks a training, the cell a unit comes out on and its rally point.
  */
 final class TrainTest
 {

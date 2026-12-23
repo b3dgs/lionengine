@@ -35,9 +35,9 @@ import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.Workspace;
 
 /**
- * The inspector of a document of the desktop editor, without a window (REQ-EDIT-012, desktop-editor.md batch 3,
- * decisions 5 to 7, ADR-0362): the rows generated from the schema of its format, their values at the revision of the
- * document, and the groups of a change, of a structural edit and of a gesture, posted through the
+ * The inspector of a document of the desktop editor, without a window (REQ-EDIT-012, desktop-editor.md, "Inspector
+ * model" and "Widgets by kind", ADR-0362): the rows generated from the schema of its format, their values at the
+ * revision of the document, and the groups of a change, of a structural edit and of a gesture, posted through the
  * {@link Workspace}.
  *
  * <p>
@@ -53,16 +53,16 @@ import com.b3dgs.lionengine.editor.Workspace;
  *
  * <p>
  * Changes, each one group labeled by the name of its row, through the rule of a field ({@link FieldPath}, ADR-0360):
- * {@link #change(InspectorRow, Object)} posts a value typed and confirmed, or left (decision 7): a {@code replace} of
+ * {@link #change(InspectorRow, Object)} posts a value typed and confirmed, or left: a {@code replace} of
  * its pointer when written, the {@code add} of the first level not written otherwise, so the first change of a member
  * not written is an undo step of its own; a real is rounded to the decimals of the step of its row.
  * {@link #drag(InspectorRow, Object)} posts the values of a held gesture (a slider dragged, a spinner held): its second
  * and later changes of the same row join the first one, one undo step, until {@link #endGesture()} (ADR-0354 decision
- * 11). Structural edits (decision 5): an element of a list added, removed or moved; an entry of a map added, removed
+ * 11). Structural edits: an element of a list added, removed or moved; an entry of a map added, removed
  * or renamed (a {@code move}); the form of a union or the alternative of a group changed (one group: the {@code remove}
  * of the members of the old alternative, the {@code add} of the required members of the new); a range split into two
- * numbers or joined; an optional member reset (its {@code remove}). The values of a structure created are those of
- * decision 6 ({@link ValuePrompt} asks the ones no value can be built for).
+ * numbers or joined; an optional member reset (its {@code remove}). The values of a structure created are the default,
+ * or the smallest valid value of the kind ({@link ValuePrompt} asks the ones no value can be built for).
  * </p>
  *
  * <p>
@@ -234,8 +234,8 @@ public final class InspectorModel
     }
 
     /**
-     * Creates the inspector of the values of an object placed in a level (level-format.md decision 8, ADR-0480): for an
-     * object file, a row per trait of the file ({@link RowKind#REGISTERED}) over the rows of its parameters; for an
+     * Creates the inspector of the values of an object placed in a level (level-format.md, "Level tab", ADR-0480): for
+     * an object file, a row per trait of the file ({@link RowKind#REGISTERED}) over the rows of its parameters; for an
      * object of a registry id, the rows of the schema of its kind. A value the object does not write is the one of its
      * definition, as edited in the workspace, and is told as a default ({@link InspectorRow#isDefault()}).
      *
@@ -353,7 +353,7 @@ public final class InspectorModel
     }
 
     /**
-     * Posts a change of the value of a row, typed and confirmed or left (decision 7); ends a gesture held.
+     * Posts a change of the value of a row, typed and confirmed or left; ends a gesture held.
      *
      * @param row The row, of any kind but {@link RowKind#ALTERNATIVES} and {@link RowKind#READ_ONLY}.
      * @param value The value: a number, a boolean, a text (a color as its text) or a {@link JsonValue} (a free value,
@@ -416,8 +416,8 @@ public final class InspectorModel
     }
 
     /**
-     * Adds an element at the end of a list, built by decision 6; a list not written is written with its default, or
-     * the elements built, and one more.
+     * Adds an element at the end of a list, built as the values of a new structure; a list not written is written with
+     * its default, or the elements built, and one more.
      *
      * @param list The row of the list.
      * @param prompt The prompt of the values no value can be built for, {@code null} to cancel them.
@@ -494,8 +494,8 @@ public final class InspectorModel
     }
 
     /**
-     * Adds an entry to a map, its value built by decision 6 (for a registered object, the required members of the
-     * schema of the trait of its key); a map not written is added with it.
+     * Adds an entry to a map, its value built as those of a new structure (for a registered object, the required
+     * members of the schema of the trait of its key); a map not written is added with it.
      *
      * @param map The row of the map.
      * @param key The key of the new entry (never {@code null}).
@@ -548,8 +548,8 @@ public final class InspectorModel
     }
 
     /**
-     * Changes the form of a union: one {@code replace} (or {@code add}) with a value of the new form built by decision
-     * 6.
+     * Changes the form of a union: one {@code replace} (or {@code add}) with a value of the new form, built as the
+     * values of a new structure.
      *
      * @param union The row of the union.
      * @param form The index of the new form.
@@ -575,7 +575,7 @@ public final class InspectorModel
     /**
      * Changes the alternative written of a group of alternatives: one group, the {@code remove} of the members written
      * of the other alternatives, then the {@code add} of the required members of the new one (its first member when
-     * none is required), built by decision 6.
+     * none is required), built as the values of a new structure.
      *
      * @param row The row of the group.
      * @param alternative The index of the new alternative.

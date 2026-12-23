@@ -36,4 +36,4 @@ with nothing held, `update` shows the description of the item under the pointer:
 - Example: `InventoryPanelExample`
 - Since: 11.0.0
 
-Added by editor-command-line batch 2 (REQ-EDIT-010, REQ-EDIT-002, ADR-0341 decision 7): `getSchema()` returns the schema of the root the reader reads through, the same instance at every call, shared with the reader (declare no parameter on it); the files read and their errors do not change. The `editor` registers it for `schema`, which writes `<format>.schema.json`.
+`getSchema()` returns the schema of the root the reader reads through, the same instance at every call, shared with the reader (declare no parameter on it). The `editor` registers it for `schema`, which writes `<format>.schema.json` (REQ-EDIT-010, REQ-EDIT-002, ADR-0341 decision 7)

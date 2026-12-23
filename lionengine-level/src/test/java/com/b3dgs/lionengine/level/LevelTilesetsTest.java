@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
- * Tests of a level read with the tileset files of its tile layers (ADR-0381, decision 11 of the level format,
+ * Tests of a level read with the tileset files of its tile layers (ADR-0381, level-format.md, "Tile maps of a level",
  * REQ-EDIT-008, REQ-DEF-002): each tileset read once without its image, a tile outside its tileset and a diagonal flip
  * of tiles that are not square refused at their row, tilesets of different cell sizes refused at the tileset of the
  * layer, the errors of a tileset file located in that file.

@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.showcase.meadow.app.Game;
  * sprite sheet file, so no object file is paired with a sheet here: the object tab lets the user choose one.
  *
  * <p>
- * The game data of its level (level-format.md decision 27, ADR-0390): the object kinds of the game
+ * The game data of its level (level-format.md, "Game data of the editor", ADR-0390): the object kinds of the game
  * ({@link Game#getLevelObjects()}, a monster {@link Game#MONSTER} with its value {@code kind}), and the import table
  * with which the command {@code import} converted the Tiled map of the meadow: the Tiled objects of type
  * {@value #MONSTER_TYPE} become monsters, those of type {@value #BODY_TYPE} the object file their property

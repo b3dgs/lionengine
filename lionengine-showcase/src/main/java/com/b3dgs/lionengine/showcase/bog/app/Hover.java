@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.showcase.bog.Match;
 
 /**
  * What the pointer is over and what the selection may do there, as the constants the {@link Pointer} chooses its shape
- * from (ADR-0272, "Cursor").
+ * from (real-time-strategy.md, "Display").
  */
 final class Hover
 {

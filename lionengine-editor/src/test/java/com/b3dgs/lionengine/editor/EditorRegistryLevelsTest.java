@@ -36,9 +36,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * Tests of the game data of levels in {@link EditorRegistry} (level-format.md batch 6, ADR-0384): the schema of the
- * level properties, the registry of the object kinds, the import table and the sprites of the object kinds, their
- * defaults and their refusals.
+ * Tests of the game data of levels in {@link EditorRegistry} (level-format.md, "Game data of the editor", ADR-0384):
+ * the schema of the level properties, the registry of the object kinds, the import table and the sprites of the object
+ * kinds, their defaults and their refusals.
  */
 final class EditorRegistryLevelsTest
 {

@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.level.TileLayer;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * The cells of a tile gesture painted with the rules of its tileset (level-format.md decision 23, ADR-0389): each cell
+ * The cells of a tile gesture painted with the rules of its tileset (level-format.md, "Level tab", ADR-0389): each cell
  * of the gesture goes, in its order, through the map's own {@link TileMap#place(int, int, int)} (a tile) or
  * {@link TileMap#destroy(int, int)} (an empty cell), and the cells are every cell the engine changed, read back from
  * the map, so that the group holds what the game shows. The map is the one the level view draws for the layer: it is

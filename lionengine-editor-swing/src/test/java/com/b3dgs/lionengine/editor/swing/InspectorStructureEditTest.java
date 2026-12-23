@@ -46,10 +46,10 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.editor.Workspace;
 
 /**
- * Test the structural edits and the values chosen of the {@link InspectorPanel} (desktop-editor.md, "Widgets by
- * kind", decisions 5 and 6): a color, a union form, a list element added, removed and moved, a map entry added,
- * renamed and removed, an alternative, a range split, a reset, a resource key and a choice, each the group of the
- * model, one undo step. Headless (decision 16).
+ * Test the structural edits and the values chosen of the {@link InspectorPanel} (desktop-editor.md, "Widgets by kind"
+ * and "Inspector model"): a color, a union form, a list element added, removed and moved, a map entry added, renamed
+ * and removed, an alternative, a range split, a reset, a resource key and a choice, each the group of the model, one
+ * undo step. Headless.
  */
 final class InspectorStructureEditTest
 {

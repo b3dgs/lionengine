@@ -25,8 +25,8 @@ import com.b3dgs.lionengine.tilemap.TileMarks;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
 
 /**
- * A tile layer of a level (ADR-0380, decisions 2, 3 and 7 of the level format): the key of its tileset and a tile with
- * its orientation in each cell, on the grid of its level.
+ * A tile layer of a level (ADR-0380, level-format.md, "Rows of a tile layer" and "Level and layers"): the key of its
+ * tileset and a tile with its orientation in each cell, on the grid of its level.
  *
  * <p>
  * Cells by column {@code tx} from {@code 0} on the left and row {@code ty} from {@code 0} at the bottom, as

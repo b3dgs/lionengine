@@ -26,9 +26,9 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.ecs.Query;
 
 /**
- * Tests of the end of a match (ADR-0272, "End of a match"; ADR-0286): a side without building, site or worker is
- * defeated and its remaining units die, the other side wins; both in the same step, a draw; a surrender; a site keeps
- * a side standing; the statistics.
+ * Tests of the end of a match (real-time-strategy.md, "End of a match"; ADR-0286): a side without building, site or
+ * worker is defeated and its remaining units die, the other side wins; both in the same step, a draw; a surrender; a
+ * site keeps a side standing; the statistics.
  */
 final class EndTest
 {

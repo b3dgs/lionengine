@@ -1,10 +1,10 @@
 # Working on showcase games
 
-The [repository rules](../AGENTS.md) apply, especially sections 1, 3 and 8: they are already in your context, do not read them again. This file adds the rules of work on the showcase. Limit searches to the game and shared code the task involves; the traps earlier games met are in the [showcase notes](../.claude/skills/engine-batch/pitfalls-showcase.md).
+The [repository rules](../AGENTS.md) apply, especially sections 1, 3 and 8: they are already in your context, do not read them again. This file adds the rules of work on the showcase. Limit searches to the game and shared code the task involves; the known traps are in the [showcase notes](../.claude/skills/engine-batch/pitfalls-showcase.md).
 
 ## From brief to first level
 
-- Start from the [game development guide](../docs/game-development-guide.md) and [API index](../docs/api-index.md). For a new game use the [showcase checklist](../.claude/skills/showcase-creation/SKILL.md). For a change to an existing game, read its feature page and decisions first.
+- Start from the [game development guide](../docs/game-development-guide.md) and [API index](../docs/api-index.md). For a new game use the [showcase checklist](../.claude/skills/showcase-creation/SKILL.md). For a change to an existing game, read its feature page first.
 - Define a short path the player can complete. Include the starting screen, actions, feedback, objective and restart. Keep deterministic simulation and tests independent of the window, sound device and artwork.
 - Write a game in two packages ([ADR-0456](../docs/decisions/0456-showcase-games-in-two-packages-rules-and-application.md)): `com.b3dgs.lionengine.showcase.<game>` for its rules (the simulation and its data, no drawing, sound, input or scene) and `com.b3dgs.lionengine.showcase.<game>.app` for what plays them (`Game`, the launcher, the scenes, the menu, the views, the images, the sounds, the input). The build refuses a rules class, main or test, that names a class of `app`; a rules member is `public` only where the application reads it; the tests of the rules stay beside them over a fixture of their own. The files of the game stay in the resource folder of its package, which `PackagedResources.create` finds from a class of either package.
 - Use the existing game launchers and resource conventions. Verify each engine capability against the code or a compiled example. Record a gap using the [engine change request](../.github/ISSUE_TEMPLATE/engine_change_request.md) if needed.

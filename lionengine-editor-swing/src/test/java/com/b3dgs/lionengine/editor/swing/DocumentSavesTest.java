@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.editor.Workspace;
 
 /**
- * Test the offer of the window after a save (ADR-0495, OQ-334), without a display: a level painted with a tile that
+ * Test the offer of the window after a save (ADR-0495), without a display: a level painted with a tile that
  * only its edited tileset has, saved before that tileset.
  */
 final class DocumentSavesTest

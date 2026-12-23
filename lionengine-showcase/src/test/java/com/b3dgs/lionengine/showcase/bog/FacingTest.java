@@ -24,8 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.Test;
 
 /**
- * Tests of the facing of a unit (ADR-0272, "Assets"): eight sectors of 45 degrees around the direction of a move, each
- * drawn by one of the five sides of a sheet, the three sides to the left mirrored.
+ * Tests of the facing of a unit (real-time-strategy.md, "Files and formats"): eight sectors of 45 degrees around the
+ * direction of a move, each drawn by one of the five sides of a sheet, the three sides to the left mirrored.
  */
 final class FacingTest
 {

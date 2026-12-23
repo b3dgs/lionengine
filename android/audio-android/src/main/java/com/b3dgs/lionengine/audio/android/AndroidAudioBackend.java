@@ -68,7 +68,7 @@ import com.b3dgs.lionengine.audio.mixer.SoftwareMixer;
  * (another application playing) the output stays held until the next {@link #resumeOutput()}. The game pauses the
  * output when it goes to the background with {@code Audio.setMasterPaused} (ADR-0117), from its activity: {@code true}
  * in {@code onPause()} after {@code super.onPause()}, {@code false} in {@code onResume()} before {@code
- * super.onResume()}, while the platform has parked the loop (OQ-191).
+ * super.onResume()}, while the platform has parked the loop (ADR-0146).
  * </p>
  *
  * <p>

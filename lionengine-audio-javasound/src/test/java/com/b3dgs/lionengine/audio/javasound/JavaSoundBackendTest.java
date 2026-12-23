@@ -63,7 +63,7 @@ final class JavaSoundBackendTest
 
     /**
      * The defaults match the latency target: 4 buffers between a play and the device, within 50 ms; the voices are
-     * twice the short voices of {@link Audio} (OQ-175).
+     * twice the short voices of {@link Audio} (ADR-0070).
      */
     @Test
     void testDefaults()

@@ -43,9 +43,9 @@ import com.b3dgs.lionengine.ecs.TraitType;
  * Interactions: {@link MovementSystem} (slot {@value MovementSystem#SLOT}) clamps the velocity of each object having a
  * {@link Movable} and a {@link Transformable} to the maximum speed, direction kept, then integrates it into the
  * position. Systems that set velocities run before it (game decisions between 1000 and 2000, ADR-0034); a velocity
- * read after it is clamped. The clamp also keeps the displacement per step bounded, which the collision of later
- * batches needs (ADR-0030, decision 6). Registered in a world with {@link #TYPE}; instances are pooled by the world and
- * must not be kept after their removal. Runtime thread only.
+ * read after it is clamped. The clamp also keeps the displacement per step bounded, which the collision needs
+ * (ADR-0030, decision 6). Registered in a world with {@link #TYPE}; instances are pooled by the world and must not be
+ * kept after their removal. Runtime thread only.
  * </p>
  *
  * <p>

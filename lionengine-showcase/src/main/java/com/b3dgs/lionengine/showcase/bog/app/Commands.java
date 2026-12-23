@@ -27,9 +27,9 @@ import com.b3dgs.lionengine.showcase.bog.Order;
 import com.b3dgs.lionengine.showcase.bog.OrderType;
 
 /**
- * The orders of the player (ADR-0272, "Orders by the player", "Panel"; ADR-0283 decision 13, ADR-0284, ADR-0285):
- * the right button, the targetings and the commands of the buttons of the panel ({@link Panel}), whose keys are their
- * shortcut codes.
+ * The orders of the player (real-time-strategy.md, "Selection and orders" and "Display"; ADR-0283 decision 13,
+ * ADR-0284, ADR-0285): the right button, the targetings and the commands of the buttons of the panel ({@link Panel}),
+ * whose keys are their shortcut codes.
  *
  * <p>
  * <b>Right button</b>, with own units selected, over the world: another side's unit or building it sees, an attack of

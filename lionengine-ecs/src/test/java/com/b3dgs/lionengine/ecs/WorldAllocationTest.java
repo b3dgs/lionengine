@@ -25,8 +25,8 @@ import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Allocation measure of the steady paths: {@link World#create()}, {@link World#remove(long)} and {@link World#flush()}
- * allocate nothing once the capacities fit the busiest step (ADR-0011, ADR-0030; the benchmark of REQ-ECS-009 is
- * batch 6).
+ * allocate nothing once the capacities fit the busiest step (ADR-0011, ADR-0030; the benchmark of REQ-ECS-009 is in
+ * {@code traits}).
  *
  * <p>
  * Measured with the per-thread allocation counter of the JVM, in steady state by {@link AllocationMeasure}; the

@@ -47,7 +47,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Test of the {@link ParticlePreview} (desktop-editor.md "The particle editor", decisions 14 and 17, ADR-0366): the
+ * Test of the {@link ParticlePreview} (desktop-editor.md, "The particle editor", ADR-0366): the
  * emitter of the dust file of the examples, its reload by the {@code ParticleReloader}, a refusal leaving it unchanged,
  * and the controls of the preview.
  */

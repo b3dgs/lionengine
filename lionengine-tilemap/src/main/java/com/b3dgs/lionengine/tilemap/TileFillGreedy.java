@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.tilemap;
 
 /**
  * The fill of a {@link TileFill} once its search failed: each cell decided once, never undone, so that every cell
- * takes a value of its class (REQ-MAP-024, owner decision 1 A, ADR-0434).
+ * takes a value of its class (REQ-MAP-024, ADR-0434).
  *
  * <p>
  * The candidates of each cell start as the values of its class seen beside each fixed neighbor; each decided cell keeps

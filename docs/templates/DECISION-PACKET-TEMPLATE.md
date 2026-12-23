@@ -4,7 +4,7 @@
 - Date: YYYY-MM-DD
 - Kind: new feature / change to an existing feature / architecture change / clarification of an open question
 
-> Purpose: fill this in during a discussion (chat), with only the files that directly concern the topic. Once the content is clear, hand the packet to Claude Code to propagate the change across the whole repository and keep it consistent. The packet is a working note: it is not stored as a decision; the ADR, requirements and feature file derived from it are.
+> Purpose: fill this in during a discussion (chat), with only the files that directly concern the topic. Once the content is clear, hand the packet to Claude Code to propagate the change across the whole repository and keep it consistent. The packet is a working note: it is not stored as a decision; the ADR, the requirements and the rules of the feature page derived from it are.
 
 ## 1. Summary
 
@@ -33,7 +33,7 @@ Decision taken (to be filled by the owner): `A` / `B` / other — date:
 
 ## 5. Open questions
 
-- Resolved by this packet: `OQ-...`
+- Resolved by this packet: `OQ-...` (each removed from `docs/open-questions.md` with its file; its number stays in the `resolution:` line of the index file of the ADR)
 - Created by this packet (with the phase that needs them): `OQ-...` (numbers of the range reserved for the batch that applies the packet, ADR-0218)
 
 ## 6. Architecture decision needed?
@@ -66,10 +66,10 @@ Check those that apply; Claude Code must confirm the list before writing.
 - [ ] `docs/testing.md`
 - [ ] `docs/api-index/` (the sources of `docs/api-index.md`) and `docs/game-development-guide.md`
 - [ ] `docs/engine-features.md` (what a game can do, the `area-state` line of the area)
-- [ ] feature file from `docs/templates/FEATURE-TEMPLATE.md`
+- [ ] feature page (`docs/features/<feature>.md`, a new one from `docs/templates/FEATURE-TEMPLATE.md`): the rules, the state, "Not done"
 
 ## 9. Instruction for Claude Code
 
 Copy the following, with this packet attached or pasted:
 
-> Read `AGENTS.md` and this decision packet. In plan mode, list every file that must change to apply it consistently (requirements, traceability, open questions, engine features summary, modules, contracts, ADR and its index file, glossary, roadmap, tests, API index), editing the sources of the generated documents, never a generated region. Wait for my approval. Then apply it, without turning any proposal into a decision that the packet does not state as taken, and run `python3 -I scripts/generate-docs.py` then `python3 -I scripts/check-docs.py`. Report the files changed, the checks run and any point left `TO BE DEFINED`.
+> Read `AGENTS.md` and this decision packet. In plan mode, list every file that must change to apply it consistently (feature page, requirements, traceability, open questions, engine features summary, modules, contracts, ADR and its index file, glossary, roadmap, tests, API index), editing the sources of the generated documents, never a generated region. Wait for my approval. Then apply it, without turning any proposal into a decision that the packet does not state as taken, stating each decision taken as a rule in the present tense in the documents it changes, and run `python3 -I scripts/generate-docs.py` then `python3 -I scripts/check-docs.py`. Report the files changed, the checks run and any point left `TO BE DEFINED`.

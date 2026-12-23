@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.physics.TileSides;
 
 /**
  * A block of tiles: a named rectangle of values cut from a map, put into a map with one call, whose sides carry names
- * that tell which blocks meet (REQ-MAP-025, owner decision 2 A, ADR-0434).
+ * that tell which blocks meet (REQ-MAP-025, ADR-0434).
  *
  * <p>
  * The values are those of {@link TileClasses} (a tile with its orientation, or {@link TileClasses#EMPTY_VALUE}), by

@@ -23,10 +23,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 /**
- * The balance of the two factions (ADR-0272, "Combat"; ADR-0286): armies of equal value in gold and wood, close
- * combat against close combat, distant against distant, and a mix of 60 % close combat against the same mix, in
- * {@value #SKIRMISHES} seeded skirmishes each in an open field ({@link Skirmish}): each faction wins between
- * {@value #LEAST} % and {@value #MOST} % of each set.
+ * The balance of the two factions (real-time-strategy.md, "Sides, units and buildings"; ADR-0286): armies of equal
+ * value in gold and wood, close combat against close combat, distant against distant, and a mix of 60 % close combat
+ * against the same mix, in {@value #SKIRMISHES} seeded skirmishes each in an open field ({@link Skirmish}): each
+ * faction wins between {@value #LEAST} % and {@value #MOST} % of each set.
  */
 final class BalanceTest
 {

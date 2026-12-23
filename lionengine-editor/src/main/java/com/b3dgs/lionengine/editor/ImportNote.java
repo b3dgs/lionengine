@@ -17,9 +17,10 @@
 package com.b3dgs.lionengine.editor;
 
 /**
- * What an import leaves to review about one object (level-format.md decision 16): a property no parameter of its
- * definition names, a value its parameter refuses, a reference to another entity, or what a shape cannot hold. It is
- * reported, one line with the file and the object, and kept in the {@code comment} of the object in the level.
+ * What an import leaves to review about one object (level-format.md, "Import of Tiled and LDtk"): a property no
+ * parameter of its definition names, a value its parameter refuses, a reference to another entity, or what a shape
+ * cannot hold. It is reported, one line with the file and the object, and kept in the {@code comment} of the object in
+ * the level.
  *
  * @param property The name of the property, the field or the member left out.
  * @param text The text of its value.

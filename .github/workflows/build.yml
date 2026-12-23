@@ -318,7 +318,7 @@ jobs:
       # The data files of examples and showcase are checked by the editor command `validate` (REQ-EDIT-001,
       # REQ-EDIT-010, ADR-0342): the launcher of the examples (BombEditor, which gives the game data of their levels,
       # ADR-0384) on the examples, the engine launcher on the showcase folders without a game launcher, each game
-      # launcher on its folder. A *.autotile rules file is named, never walked (OQ-275). Exit code 1
+      # launcher on its folder. A *.autotile rules file is named, never walked (ADR-0341). Exit code 1
       # (an invalid data file) or 2 (a usage or read error) fails the step. The ci-editor profile writes the
       # three classpaths during package, when all upstream test JARs are available.
       - name: Data files of examples and showcase (editor validate, REQ-EDIT-001, REQ-EDIT-010)
@@ -693,8 +693,9 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           working-directory: android
-          # in-game-editor.md batch 7: the showcase tests run without the property showcase.develop (Fox Hop holds no
-          # editor), then Fox Hop with its in-game editor, built with the property, runs its editor test alone.
+          # in-game-editor.md, "Development and release builds": the showcase tests run without the property
+          # showcase.develop (Fox Hop holds no editor), then Fox Hop with its in-game editor, built with the property,
+          # runs its editor test alone.
           # ADR-0145: the showcase games launched on the emulator by their device tests. ADR-0192: the measures the
           # device tests log (a line with "median", tag lionengine) are printed here, from a log buffer large enough
           # to keep them through the run, before the showcase tests. A device task that fails names no test in its

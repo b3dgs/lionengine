@@ -21,9 +21,9 @@ import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * A computer player (ADR-0272, "Computer player", ADR-0287): the same rules and the same queue of orders as the
- * player, its orders applied at the next step as a distant player's, reading only what its side sees and has explored,
- * never a resource the rules do not give, its decisions drawn from the random source of the match.
+ * A computer player (real-time-strategy.md, "The computer player", ADR-0287): the same rules and the same queue of
+ * orders as the player, its orders applied at the next step as a distant player's, reading only what its side sees and
+ * has explored, never a resource the rules do not give, its decisions drawn from the random source of the match.
  *
  * <p>
  * It decides every {@link Skill#getThinking()} s of its level, the first decision at a time drawn from the random

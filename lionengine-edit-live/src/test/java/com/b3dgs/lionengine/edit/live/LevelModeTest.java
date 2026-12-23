@@ -41,7 +41,7 @@ import com.b3dgs.lionengine.ui.ListBox;
 import com.b3dgs.lionengine.ui.Widget;
 
 /**
- * Tests of the level mode of the interface ({@link LevelMode}, ADR-0385, decision 25 of the level format,
+ * Tests of the level mode of the interface ({@link LevelMode}, ADR-0385, level-format.md, "In a running game",
  * REQ-EDIT-004): with a mouse and on touch, an object of the level selected shows the page of the level, dragged it
  * posts one move, removed it posts its removal; a press on no entry sets the point where a definition is placed in the
  * last object layer; a gesture that cannot be built is reported; without a level nothing changes.

@@ -22,16 +22,16 @@ import com.b3dgs.lionengine.platform.SystemCursor;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
- * The cursor of the game (ADR-0272, "Cursor"; REQ-PLATFORM-004, ADR-0277): where the platform offers the hidden system
- * cursor (the desktop platforms), the game hides it and draws its own on the top layer at the pointer position of the
- * step, inside the frame only, the same pixels on every platform; without the capability (Android, a headless
- * platform), no cursor is drawn.
+ * The cursor of the game (real-time-strategy.md, "Display"; REQ-PLATFORM-004, ADR-0277): where the platform offers the
+ * hidden system cursor (the desktop platforms), the game hides it and draws its own on the top layer at the pointer
+ * position of the step, inside the frame only, the same pixels on every platform; without the capability (Android, a
+ * headless platform), no cursor is drawn.
  *
  * <p>
  * The shape follows the context: the arrow; the select bracket over a unit or a building; the red cross-hair over
  * another side's unit or building with own units selected, in the targeting of a move or of an attack-move, and over
  * another side's unit or building in the targeting of an attack (ADR-0286); with workers selected, the
- * axe over a tree with wood, the pick over a mine and the hammer over an own site (batch 2); in the targeting of a
+ * axe over a tree with wood, the pick over a mine and the hammer over an own site; in the targeting of a
  * gather, the axe or the pick over a tree or a mine; the hammer while a building is placed; the forbidden sign over a
  * target a targeting mode refuses (the panel and the top bar, a gather of nothing, an attack of nothing); the scroll
  * arrow of the edge while

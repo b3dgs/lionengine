@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
- * The tab of a level file (level-format.md "The level tab", decisions 22 and 23, REQ-EDIT-012, ADR-0389, ADR-0391), on
+ * The tab of a level file (level-format.md, "Level tab", REQ-EDIT-012, ADR-0389, ADR-0391), on
  * the pattern of the object tab: at the left the list of the layers ({@link LayerList}) above the inspector of the
  * level, or of the selected object ({@link ObjectInspector}); in the middle the view of its {@link LevelPreview} under
  * the bar of its {@link LevelControls}, with its overlay and its scroll bars ({@link LevelCanvas}), above the refusal

@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.physics.BoxListQuery;
 import com.b3dgs.lionengine.physics.OrientedBox;
 
 /**
- * Tests of the solver scenes of the feature page: a stack at rest, a bouncing ball and a box on a ramp (REQ-DYN-002,
+ * Tests of the solver on three scenes: a stack at rest, a bouncing ball and a box on a ramp (REQ-DYN-002,
  * ADR-0221, ADR-0227).
  */
 final class DynamicsSolverTest

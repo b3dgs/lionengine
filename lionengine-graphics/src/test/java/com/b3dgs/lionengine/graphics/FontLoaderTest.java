@@ -454,7 +454,7 @@ final class FontLoaderTest
     }
 
     /**
-     * The messages name the fault, as the feature page writes them.
+     * The messages name the fault (text.md).
      */
     @Test
     void testMessages()

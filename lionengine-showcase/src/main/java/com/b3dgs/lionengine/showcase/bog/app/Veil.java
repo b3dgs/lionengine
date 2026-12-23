@@ -29,10 +29,10 @@ import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * The two tile layers of the fog of the player's side (ADR-0272, "Fog"; ADR-0286), the view's: the {@code shroud}
- * (black, its tiles opaque) over the cells the side has not explored, and the {@code veil} (black at half opacity) over
- * the explored cells it does not see now, both of 64 by 64 cells with the 47 shapes of their sheets and the rules of
- * {@code levels/fog.autotile}.
+ * The two tile layers of the fog of the player's side (real-time-strategy.md, "Fog"; ADR-0286), the view's: the
+ * {@code shroud} (black, its tiles opaque) over the cells the side has not explored, and the {@code veil} (black at
+ * half opacity) over the explored cells it does not see now, both of 64 by 64 cells with the 47 shapes of their sheets
+ * and the rules of {@code levels/fog.autotile}.
  *
  * <p>
  * When a match opens, the shroud is filled over every cell not explored yet and auto-tiled, the veil emptied. At each

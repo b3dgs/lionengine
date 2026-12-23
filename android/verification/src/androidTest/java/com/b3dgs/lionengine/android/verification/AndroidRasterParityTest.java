@@ -44,7 +44,7 @@ import com.b3dgs.lionengine.render.TextureStore;
  * covers a part of it, with translucent texels, drawn texel for pixel, mirrored, flipped, enlarged twice from a part
  * of the image, and with a tint and an alpha, under a palette that changes at every line; and an image of 255 colors, one
  * slot per texel, which reads every column of the widest palette. The surface is read back on the GL thread right
- * after a present. The same checks ran on desktop OpenGL 2.1 (Mesa llvmpipe) when the batch was written.
+ * after a present. The checks hold on desktop OpenGL 2.1 (Mesa llvmpipe) too.
  */
 @RunWith(AndroidJUnit4.class)
 public final class AndroidRasterParityTest

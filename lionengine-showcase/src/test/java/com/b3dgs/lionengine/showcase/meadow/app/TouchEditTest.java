@@ -43,7 +43,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Headless tests of the in-game editor of Fox Hop on a touch screen, over the recording backend (REQ-EDIT-004,
- * REQ-EDIT-005, in-game-editor.md, batch 7): the decision of the development build, no editor without it, the gesture
+ * REQ-EDIT-005, in-game-editor.md, "Fox Hop"): the decision of the development build, no editor without it, the gesture
  * of two fingers that opens the interface, the back key that closes it, a tap that selects the dust, and a tap on the
  * {@code +} part of the stepper of its drag, sized for a finger.
  */

@@ -28,8 +28,8 @@ import javax.swing.JTextField;
 import javax.swing.KeyStroke;
 
 /**
- * The commit of a typed value (decision 7): when the field is confirmed (Enter in a text field, Ctrl Enter in a
- * multi-line text) or left.
+ * The commit of a typed value (desktop-editor.md, "Widgets by kind"): when the field is confirmed (Enter in a text
+ * field, Ctrl Enter in a multi-line text) or left.
  */
 final class Commit extends FocusAdapter implements ActionListener
 {

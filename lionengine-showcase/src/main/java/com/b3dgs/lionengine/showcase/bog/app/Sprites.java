@@ -31,8 +31,9 @@ import com.b3dgs.lionengine.showcase.bog.Side;
 
 /**
  * The sheets of the units, the buildings, the mine, the cursor and the selection marks, and the team colors of the
- * units and the buildings baked once from the templates of their sheets (ADR-0272, "Look", REQ-SPRITE-005, ADR-0057):
- * crimson for side 1, azure for side 2. A baked image is laid out as its sheet and keeps a texture of its own.
+ * units and the buildings baked once from the templates of their sheets (real-time-strategy.md, "Display",
+ * REQ-SPRITE-005, ADR-0057): crimson for side 1, azure for side 2. A baked image is laid out as its sheet and keeps a
+ * texture of its own.
  */
 final class Sprites
 {

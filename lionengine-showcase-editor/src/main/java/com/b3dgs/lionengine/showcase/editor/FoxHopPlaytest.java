@@ -26,9 +26,9 @@ import com.b3dgs.lionengine.editor.PlaytestRun;
 import com.b3dgs.lionengine.showcase.meadow.app.ScriptedPlay;
 
 /**
- * The playtest hook of Fox Hop (playtest-bots.md batch 3, ADR-0422): the play of the meadow at its level file, read
- * through the resources of the editor, stepped by the input of a script, its values given as the probes {@code x},
- * {@code y}, {@code grounded}, {@code state}, {@code lives}, {@code health}, {@code coins}, {@code score},
+ * The playtest hook of Fox Hop (playtest-bots.md, "Fox Hop's meadow", ADR-0422): the play of the meadow at its level
+ * file, read through the resources of the editor, stepped by the input of a script, its values given as the probes
+ * {@code x}, {@code y}, {@code grounded}, {@code state}, {@code lives}, {@code health}, {@code coins}, {@code score},
  * {@code time} and the events of {@link ScriptedPlay#EVENTS}; the play ends once the meadow is cleared or over.
  */
 final class FoxHopPlaytest implements PlaytestGame

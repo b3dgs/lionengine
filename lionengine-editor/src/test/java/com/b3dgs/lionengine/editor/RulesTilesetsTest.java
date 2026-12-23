@@ -206,7 +206,7 @@ final class RulesTilesetsTest
 
     /**
      * Test the rules checked for the tileset as edited: a tile that only the edited tileset has is accepted at a change
-     * and at a save, refused once the edit is undone, which the rules that need it refuse first (OQ-330, ADR-0491).
+     * and at a save, refused once the edit is undone, which the rules that need it refuse first (ADR-0491).
      *
      * @param folder The folder of the project.
      * @throws IOException If a file cannot be read or written.

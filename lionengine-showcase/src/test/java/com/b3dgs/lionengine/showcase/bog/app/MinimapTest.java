@@ -39,9 +39,9 @@ import com.b3dgs.lionengine.tilemap.TileMapOverview;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Headless tests of the minimap (ADR-0272, "Minimap"; ADR-0285), through the whole game: a felled tree in the overview
- * after the next update and not before, the marks of the units, buildings, mines and the view, the alert ring and its
- * pause, a left click and a drag centering the view, a right click ordering a move of the units selected.
+ * Headless tests of the minimap (real-time-strategy.md, "Display"; ADR-0285), through the whole game: a felled tree in
+ * the overview after the next update and not before, the marks of the units, buildings, mines and the view, the alert
+ * ring and its pause, a left click and a drag centering the view, a right click ordering a move of the units selected.
  */
 final class MinimapTest
 {

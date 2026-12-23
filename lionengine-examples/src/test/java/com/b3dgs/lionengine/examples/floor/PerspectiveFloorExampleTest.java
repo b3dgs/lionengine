@@ -58,10 +58,10 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Tests of {@link PerspectiveFloorExample}: the entries of a frame in layer order and their line tables against the
- * model of the page, the keys and their limits, the drift, the values drawn, the release of the textures, and, through
- * the AWT renderer on a headless platform, the pixels of the floor (no jump in both directions, the frame after the
- * loop distance), then the absence of allocation (REQ-FLOOR-001, REQ-FLOOR-002, REQ-FLOOR-003, REQ-DOC-001, ADR-0256,
- * ADR-0289, ADR-0297).
+ * model of the rows (perspective-floor.md), the keys and their limits, the drift, the values drawn, the release of the
+ * textures, and, through the AWT renderer on a headless platform, the pixels of the floor (no jump in both directions,
+ * the frame after the loop distance), then the absence of allocation (REQ-FLOOR-001, REQ-FLOOR-002, REQ-FLOOR-003,
+ * REQ-DOC-001, ADR-0256, ADR-0289, ADR-0297).
  */
 final class PerspectiveFloorExampleTest
 {
