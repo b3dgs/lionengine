@@ -51,7 +51,7 @@ final class DocumentSavesTest
     private static final String QUESTION = "\nSave the changes of tiles.json?";
 
     /** The key of the tileset. */
-    private static final String TILESET = "tilemap/tileset/tiles.json";
+    static final String TILESET = "tilemap/tileset/tiles.json";
 
     /**
      * Opens a project with a level and its tileset, the level painted with a tile of a row added to the tileset, the
@@ -90,7 +90,7 @@ final class DocumentSavesTest
      * @param cells The cells.
      * @return The change.
      */
-    private static OperationGroup paint(String cells)
+    static OperationGroup paint(String cells)
     {
         return new OperationGroup(List.of(Operation.replace("/layers/0/rows/0", cells)));
     }

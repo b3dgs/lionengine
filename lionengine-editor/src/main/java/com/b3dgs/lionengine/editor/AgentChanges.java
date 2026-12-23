@@ -163,12 +163,13 @@ final class AgentChanges
 
     /**
      * Saves the document of a file, or every changed document, then writes the journal of the session when asked. A
-     * file written that has a problem is named with it and with the changed files not saved it comes from (ADR-0495).
+     * file written that has a problem is named with it and with the changed files not saved it comes from (ADR-0495),
+     * then each other changed file that the save broke on the disk, with the files to save to repair it (ADR-0496).
      *
      * @param file The data file, {@code null} for every changed document.
      * @param journal The journal file, {@code null} for none.
-     * @return The result: the files written, the journal written or {@code null}, the problems of the files
-     *         written if any.
+     * @return The result: the files written, the journal written or {@code null}, the problems of the files written
+     *         and of the files broken if any.
      * @throws IOException If a file cannot be written.
      * @throws IllegalStateException If the file is not opened.
      * @throws com.b3dgs.lionengine.DefinitionException If the reader of a format refuses the bytes of its document; the
@@ -176,32 +177,14 @@ final class AgentChanges
      */
     ToolResult save(File file, File journal) throws IOException
     {
-        final List<File> saved = new ArrayList<>();
-        if (file == null)
-        {
-            for (final File opened : workspace.getOpened())
-            {
-                if (workspace.isChanged(opened))
-                {
-                    workspace.save(opened);
-                    saved.add(opened);
-                }
-            }
-        }
-        else
-        {
-            workspace.save(file);
-            saved.add(file);
-        }
-        if (journal != null)
-        {
-            workspace.writeJournal(journal);
-        }
+        final List<File> saved = file == null ? findChanged() : List.of(file);
+        final SaveCheck check = new SaveCheck(workspace, saved);
         final JsonWriter writer = JsonWriter.compact();
         writer.beginObject().name("saved").beginArray();
-        for (final File written : saved)
+        for (final File changed : saved)
         {
-            writer.value(AgentFiles.path(workspace, written));
+            workspace.save(changed);
+            writer.value(AgentFiles.path(workspace, changed));
         }
         writer.endArray().name("journal");
         if (journal == null)
@@ -210,55 +193,76 @@ final class AgentChanges
         }
         else
         {
+            workspace.writeJournal(journal);
             writer.value(journal.getPath());
         }
-        writeProblems(writer, saved);
+        writeProblems(writer, saved, check.findBroken());
         writer.endObject();
         return ToolResult.text(AgentMessage.text(writer));
     }
 
     /**
-     * Writes the member of the problems of the files saved; nothing when none has a problem.
+     * Finds the changed documents.
+     *
+     * @return Their files, in opening order.
+     */
+    private List<File> findChanged()
+    {
+        final List<File> changed = new ArrayList<>();
+        for (final File opened : workspace.getOpened())
+        {
+            if (workspace.isChanged(opened))
+            {
+                changed.add(opened);
+            }
+        }
+        return changed;
+    }
+
+    /**
+     * Writes the member of the problems the save leaves on the disk; nothing without problem.
      *
      * @param writer The writer, in the object of the result.
      * @param saved The files saved.
+     * @param broken The other files the save broke.
      */
-    private void writeProblems(JsonWriter writer, List<File> saved)
+    private void writeProblems(JsonWriter writer, List<File> saved, List<BrokenFile> broken)
     {
-        boolean found = false;
+        final List<BrokenFile> problems = new ArrayList<>();
         for (final File file : saved)
         {
             final ProjectFile data = workspace.getFile(file);
             if (data.hasProblem())
             {
-                if (!found)
-                {
-                    writer.name(AgentQueries.PROBLEMS).beginArray();
-                    found = true;
-                }
-                writeProblem(writer, data);
+                problems.add(new BrokenFile(data.problem(), workspace.findUnsavedCauses(file)));
             }
         }
-        if (found)
+        problems.addAll(broken);
+        if (!problems.isEmpty())
         {
+            writer.name(AgentQueries.PROBLEMS).beginArray();
+            for (final BrokenFile problem : problems)
+            {
+                writeProblem(writer, problem);
+            }
             writer.endArray();
         }
     }
 
     /**
-     * Writes the problem of a file saved.
+     * Writes the problem of a file the engine refuses on the disk.
      *
      * @param writer The writer, in the array of the problems.
-     * @param data The file, with a problem.
+     * @param refused The file, its problem and the files to save.
      */
-    private void writeProblem(JsonWriter writer, ProjectFile data)
+    private void writeProblem(JsonWriter writer, BrokenFile refused)
     {
-        final String path = AgentFiles.path(workspace, data.file());
-        writer.beginObject().name(PATH).value(path).name(PROBLEM).value(Diagnostics.line(path, data.problem()));
+        final String path = AgentFiles.path(workspace, refused.problem().file());
+        writer.beginObject().name(PATH).value(path).name(PROBLEM).value(Diagnostics.line(path, refused.problem()));
         writer.name("unsaved").beginArray();
-        for (final File cause : workspace.findUnsavedCauses(data.file()))
+        for (final File file : refused.unsaved())
         {
-            writer.value(AgentFiles.path(workspace, cause));
+            writer.value(AgentFiles.path(workspace, file));
         }
         writer.endArray().endObject();
     }

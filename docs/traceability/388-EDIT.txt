@@ -288,3 +288,9 @@
 + REQ-EDIT-001 | Tests | `AgentUnsavedTest.testSaveNamesProblem` of `editor` and `DocumentSavesTest.testAccepted` and `testDeclined` of `editor-swing` (a level saved before its tileset is told at once, ADR-0495)
 + REQ-EDIT-010 | Tests | `AgentUnsavedTest` (the problem named by the tool `save`, the tool `validate` reading every file as edited and the command the disk, each saying so, ADR-0495)
 + REQ-EDIT-012 | Tests | `WorkspaceEditedTest.testUnsavedCauses` and `testUnsavedCausesOfTwo` of `editor`, `DocumentSavesTest` and, platform tag, `DocumentSavesWindowTest` of `editor-swing` (the other changed files offered after a save, ADR-0495)
++ REQ-EDIT-001 | ADR | ADR-0496
++ REQ-EDIT-010 | ADR | ADR-0496
++ REQ-EDIT-012 | ADR | ADR-0496
++ REQ-EDIT-001 | Tests | `SaveCheckTest` of `editor` and `DocumentSavesBrokenTest.testAccepted` and `testDeclined` of `editor-swing` (a changed level broken on the disk by the save of its tileset is told at once, ADR-0496)
++ REQ-EDIT-010 | Tests | `AgentUnsavedTest.testSaveNamesBroken`, `testSaveNamesNotRepaired` and `testSaveBreaksNothing` (the files the tool `save` broke named in its result, ADR-0496)
++ REQ-EDIT-012 | Tests | `DocumentSavesBrokenTest` and, platform tag, `DocumentSavesWindowTest.testOfferBroken` of `editor-swing` (the changes that repair the files a save broke offered after it, ADR-0496)

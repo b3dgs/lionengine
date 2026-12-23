@@ -141,9 +141,10 @@ final class AgentTools
         tools.add(tool(SAVE,
                        "Writes the changed data files, or one of them, then the journal of the session when asked; "
                              + "writes nothing the first time a file was changed on the disk under its edits. "
-                             + "When a file written is left with a problem, the result has a member problems: the "
-                             + "path of each, its problem, and unsaved, the changed files not saved the problem comes "
-                             + "from, to save too.",
+                             + "When a file written is left with a problem, or the save breaks on the disk another "
+                             + "file whose changes are not saved, the result has a member problems: the path of each, "
+                             + "its problem, and unsaved, the changed files not saved the problem comes from, to save "
+                             + "too, empty when saving them would not remove it.",
                        text(PATH, "One file, every changed file if not given.", false),
                        text(JOURNAL,
                             "The .json file of the journal to write, new or a journal already, in a folder of the "

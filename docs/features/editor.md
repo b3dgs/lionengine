@@ -108,7 +108,9 @@ Phase E5 page written on 2026-12-12 and validated the same day (every recommende
 
 2026-12-23, answer to the open questions of the review ([ADR-0491](../decisions/0491-a-change-checked-against-the-other-files-as-edited.md) and [ADR-0493](../decisions/0493-the-swing-editor-keeps-one-package-with-a-map-of-its-classes.md)): the check of a change and of a save, the tool `level_objects` and the brush read the other files as edited too; `editor-swing` keeps one package with a map of its classes. Closes `OQ-307` and `OQ-330`; open: `OQ-334`, closed below.
 
-2026-12-23, answer to the last questions of the review ([ADR-0495](../decisions/0495-a-save-that-tells-what-the-file-still-needs.md)): a save tells at once which other changed files the file written still needs, by an offer in the window and by the result of the agent tool `save`; the agent tool `validate` reads every file as edited, the command the disk. Closes `OQ-334`; open: `OQ-335`.
+2026-12-23, answer to the last questions of the review ([ADR-0495](../decisions/0495-a-save-that-tells-what-the-file-still-needs.md)): a save tells at once which other changed files the file written still needs, by an offer in the window and by the result of the agent tool `save`; the agent tool `validate` reads every file as edited, the command the disk. Closes `OQ-334`; open: `OQ-335`, closed below.
+
+2026-12-23, answer to `OQ-335` ([ADR-0496](../decisions/0496-a-save-that-tells-what-it-breaks.md)): a save also tells which changed files it broke on the disk, by an offer in the window and by the result of the agent tool `save`. Closes `OQ-335`.
 
 ## Acceptance criteria
 

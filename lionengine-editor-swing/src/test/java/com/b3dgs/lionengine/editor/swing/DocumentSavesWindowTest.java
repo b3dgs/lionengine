@@ -24,6 +24,7 @@ import java.awt.EventQueue;
 import java.awt.GraphicsEnvironment;
 import java.awt.Window;
 import java.nio.file.Path;
+import java.util.concurrent.Callable;
 import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 
@@ -39,8 +40,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import com.b3dgs.lionengine.PlatformRequirement;
 
 /**
- * Test the offer to save the other changed files in its real dialog (tag {@code platform}, ADR-0495): shown at the
- * save, its two answers.
+ * Test the offers to save the other changed files in their real dialog (tag {@code platform}, ADR-0495, ADR-0496):
+ * shown at the save, their two answers.
  */
 @Tag("platform")
 final class DocumentSavesWindowTest
@@ -90,6 +91,39 @@ final class DocumentSavesWindowTest
     }
 
     /**
+     * Saves the document shown and answers the offer that follows.
+     *
+     * @param open Opens the project, called on the event thread.
+     * @param option The option chosen in the dialog.
+     * @param end The end of the offer.
+     * @throws Exception If the window fails.
+     */
+    private static void answer(Callable<EditorShell> open, int option, String end) throws Exception
+    {
+        final FutureTask<EditorShell> opened = new FutureTask<>(open);
+        EventQueue.invokeLater(opened);
+        final EditorShell shell = opened.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        final FutureTask<Boolean> save = new FutureTask<>(() -> Boolean.valueOf(shell.save()));
+        EventQueue.invokeLater(save);
+
+        final JOptionPane pane = await();
+        assertNotNull(pane, "the offer is shown");
+        final String text = pane.getMessage().toString();
+        EventQueue.invokeLater(() -> pane.setValue(Integer.valueOf(option)));
+
+        assertTrue(save.get(TIMEOUT_SECONDS, TimeUnit.SECONDS).booleanValue());
+        assertTrue(text.endsWith(end), text);
+        final FutureTask<Boolean> changes = new FutureTask<>(() ->
+        {
+            shell.closeViews();
+            return Boolean.valueOf(shell.hasChanges());
+        });
+        EventQueue.invokeLater(changes);
+        assertEquals(Boolean.valueOf(option == JOptionPane.NO_OPTION),
+                     changes.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+    }
+
+    /**
      * Requires a display.
      */
     @BeforeEach
@@ -112,27 +146,28 @@ final class DocumentSavesWindowTest
     })
     void testOffer(int option, @TempDir Path temp) throws Exception
     {
-        final FutureTask<EditorShell> open = new FutureTask<>(() ->
-                DocumentSavesTest.openPainted(temp, new SwingDialogs(null)));
-        EventQueue.invokeLater(open);
-        final EditorShell shell = open.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
-        final FutureTask<Boolean> save = new FutureTask<>(() -> Boolean.valueOf(shell.save()));
-        EventQueue.invokeLater(save);
+        answer(() -> DocumentSavesTest.openPainted(temp, new SwingDialogs(null)),
+               option,
+               "Save the changes of tiles.json?");
+    }
 
-        final JOptionPane pane = await();
-        assertNotNull(pane, "the offer is shown");
-        final String text = pane.getMessage().toString();
-        EventQueue.invokeLater(() -> pane.setValue(Integer.valueOf(option)));
-
-        assertTrue(save.get(TIMEOUT_SECONDS, TimeUnit.SECONDS).booleanValue());
-        assertTrue(text.endsWith("Save the changes of tiles.json?"), text);
-        final FutureTask<Boolean> changes = new FutureTask<>(() ->
-        {
-            shell.closeViews();
-            return Boolean.valueOf(shell.hasChanges());
-        });
-        EventQueue.invokeLater(changes);
-        assertEquals(Boolean.valueOf(option == JOptionPane.NO_OPTION),
-                     changes.get(TIMEOUT_SECONDS, TimeUnit.SECONDS));
+    /**
+     * Test the dialog of the offer for a level the save of its tileset broke on the disk: its text, then its answer,
+     * the level saved for a yes and left changed for a no.
+     *
+     * @param option The option chosen in the dialog.
+     * @param temp The folder of the project.
+     * @throws Exception If the window fails.
+     */
+    @ParameterizedTest
+    @ValueSource(ints =
+    {
+        JOptionPane.YES_OPTION, JOptionPane.NO_OPTION
+    })
+    void testOfferBroken(int option, @TempDir Path temp) throws Exception
+    {
+        answer(() -> DocumentSavesBrokenTest.openReduced(temp, new SwingDialogs(null)),
+               option,
+               "Save the changes of meadow.json?");
     }
 }
