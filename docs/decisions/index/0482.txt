@@ -1,0 +1,9 @@
+index: - [`ADR-0482`](0482-one-public-class-of-argument-checks.md) — One public class of argument checks (`OQ-289`): `Checks` in `core` (`notNull`, `finite`, `positive`, `notNegative`, `unit`), one form of message, the name, `must` and the rule, then the value; the copies of 21 modules replaced, those of the others left to a later batch (ACCEPTED, 2026-12-23).
+supersession: | [`ADR-0482`](0482-one-public-class-of-argument-checks.md) | [`ADR-0087`](0087-tile-map-viewport-rendering.md) decisions 3 and 7 (in part) | the texts of the messages |
+supersession: | [`ADR-0482`](0482-one-public-class-of-argument-checks.md) | [`ADR-0088`](0088-tile-map-loader-contract-and-tiled-json-loader.md) decision 1 (in part) | the texts of the messages |
+supersession: | [`ADR-0482`](0482-one-public-class-of-argument-checks.md) | [`ADR-0091`](0091-camera-view-rectangle-view-transform-translation-and-zoom-clamp.md) decision 6 (in part) | the texts of the messages |
+supersession: | [`ADR-0482`](0482-one-public-class-of-argument-checks.md) | [`ADR-0092`](0092-camera-follow-and-smoothing.md) decisions 2, 3 and 5 (in part) | the texts of the messages |
+supersession: | [`ADR-0482`](0482-one-public-class-of-argument-checks.md) | [`ADR-0093`](0093-camera-zoom-animation.md) decisions 6 and 9 (in part) | the texts of the messages |
+supersession: | [`ADR-0482`](0482-one-public-class-of-argument-checks.md) | [`ADR-0094`](0094-camera-shake.md) decisions 7 and 8 (in part) | the texts of the messages; the argument checks in `Checks`, no longer in `CameraMath` |
+supersession: | [`ADR-0482`](0482-one-public-class-of-argument-checks.md) | [`ADR-0095`](0095-camera-bounds-dead-zone-follow-offset-and-camera-follow.md) decision 7 (in part) | the texts of the messages |
+resolution: | [ADR-0482](decisions/0482-one-public-class-of-argument-checks.md) `Checks` in `core` | OQ-289 | — | owner answer of 2026-12-22 ("Apply all recommended"): option A |

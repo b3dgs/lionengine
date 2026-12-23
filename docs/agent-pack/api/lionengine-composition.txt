@@ -65,6 +65,14 @@ interface LoopHook
   default void afterStep()
   default void beforeRender()
   default void afterRender()
+final class SavedDocument<T> implements LifecycleListener
+  SavedDocument(SaveStore store, ResourceKey key, SaveCodec<T> codec, T defaults, Log log)
+  T get()
+  void set(T newValue)
+  boolean save()
+  void attach(Platform target)
+  void detach()
+  void onForegroundChanged(boolean foreground)
 enum SplitLayout
   SIDE_BY_SIDE, STACKED, QUARTERS
   int getViewCount()
@@ -99,6 +107,7 @@ final class WorldScene implements Scene
   static WorldSceneBuilder builder(CommandBuffer commands, World world, Views views)
   World getWorld()
   Views getViews()
+  void setLevel(LevelMaps level, String ground)
   void enter()
   void update(double stepSeconds)
   void render(double alpha, double unscaledDeltaSeconds)
@@ -106,6 +115,7 @@ final class WorldScene implements Scene
 final class WorldSceneBuilder
   WorldSceneBuilder tileMap(TileMap map)
   WorldSceneBuilder tileMap(TileMap map, CollisionSystem collision)
+  WorldSceneBuilder level(LevelMaps maps, String groundLayer, CollisionSystem collision)
   WorldSceneBuilder background(ParallaxLayer layer)
   WorldSceneBuilder music(Audio audio, LongSound music)
   WorldSceneBuilder onStep(UpdateCallback hook)

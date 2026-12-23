@@ -140,7 +140,7 @@ Android's runtime has no escape analysis and a stop-the-world collector on old d
 ## 8. Maintainability
 
 - One responsibility per class, package-private by default, `final` unless designed for extension. Interfaces only for contracts with several implementations; no `I` prefix and no `Impl` suffix.
-- Value types are records or final immutable classes, validated at construction (`IllegalArgumentException`, also for a `null` argument, with a message naming the value). Wrong-state calls throw `IllegalStateException`.
+- Value types are records or final immutable classes, validated at construction (`IllegalArgumentException`, also for a `null` argument, with a message naming the value; `Checks` of `core` for the usual ones, ADR-0482). Wrong-state calls throw `IllegalStateException`.
 - `null` only where the Javadoc says so (expected absence plus a `has...` check); never `Optional`.
 - No static mutable state and no singleton; everything is wired explicitly by the application or `composition`.
 - Units in names when the type does not carry them (`stepSeconds`, `widthPixels`); defaults as named constants with their unit in the Javadoc.

@@ -38,6 +38,16 @@ enum AsyncState
   PENDING, READY, FAILED, CANCELLED
 interface AsyncWork<R>
   R execute()
+final class Checks
+  static <T> T notNull(T value, String name)
+  static double finite(double value, String name)
+  static void finite(double first, double second, String name)
+  static int positive(int value, String name)
+  static void positive(int width, int height, String name)
+  static double positive(double value, String name)
+  static int notNegative(int value, String name)
+  static double notNegative(double value, String name)
+  static double unit(double value, String name)
 final class Configuration
   static final String COMMENT
   static final String FORMAT
@@ -193,6 +203,8 @@ final class Parameter<T>
   long readLong(Configuration configuration)
   double readDouble(Configuration configuration)
   boolean readBoolean(Configuration configuration)
+  T readOr(Configuration configuration, T fallback, Log log)
+  void write(JsonWriter writer, T value)
   boolean isPresent(Configuration configuration)
   String getName()
   Type getType()

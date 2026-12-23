@@ -206,6 +206,8 @@ Free JSON value added on 2026-12-11 ([ADR-0346](../decisions/0346-free-json-valu
 
 2026-12-22, review ([ADR-0471](../decisions/0471-shared-helpers-adopted-and-the-file-header-declared-once.md)): the header of a format is declared once, `SCHEMA.header(format, maxVersion)`, and read through the `FormatHeader` it returns; the 15 formats with a schema use it in place of their parameters `format` and `version`, and refuse an unknown format and an unsupported version with the messages of `Configuration.checkFormat`. The exported JSON Schemas are the same. Tests: `FormatHeaderTest`.
 
+2026-12-23, follow-up of the review ([ADR-0481](../decisions/0481-a-saved-document-parameters-that-write-and-a-scene-of-a-whole-level.md)): `Parameter.write(writer, value)` writes the member that `read` reads back equal, refusing first what the read would refuse, but for `notBelow` and `sameCount`, which need another member; `Parameter.readOr(configuration, fallback, log)` gives the fallback and one warning where `read` throws, for a file of the player: a definition file is still read strictly. Inside `core`, a parameter and its builder share one `Declaration`, the description and the flags being in a `Presentation`; `ValueReaders` reads the lists, ranges, maps and keys, and `ValueChecks` owns the messages. The 27 exported JSON Schemas are the same files. Editor impact: none. Tests: `ParameterWriteTest`; example `SaveOnBackgroundExample`.
+
 ## Acceptance criteria
 
 - [ ] Requirements covered.

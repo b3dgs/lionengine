@@ -66,17 +66,22 @@ final class Resources
   OutputStream openWrite(ResourceKey key)
   List<ResourceKey> list(String folder)
   boolean delete(ResourceKey key)
+interface SaveCodec<T> extends SaveDecoder<T>
+  byte[] encode(T value)
 interface SaveDecoder<T>
   T decode(ResourceKey key, byte[] data)
 final class SaveStore
   static final String BACKUP_SUFFIX
   static final int DEFAULT_READ_LIMIT
   static final int MAX_READ_LIMIT
+  static SaveStore openOrOff(String gameId, Log log)
+  static SaveStore openOrOff(File folder, Log log)
   SaveStore(ResourceProvider provider)
   SaveStore(ResourceProvider provider, int readLimit)
   void write(ResourceKey key, byte[] data)
   <T> T read(ResourceKey key, SaveDecoder<T> decoder)
   boolean isLastReadFromBackup()
+  boolean isOff()
   List<ResourceKey> list(String folder)
   boolean delete(ResourceKey key)
 final class StreamProvider implements ResourceProvider

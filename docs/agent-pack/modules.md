@@ -14,7 +14,7 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
 | `lionengine-audio-javasound` | Desktop audio backend on Java Sound | `lionengine-audio-api`, `lionengine-audio-mixer` | compile |
 | `lionengine-audio-mixer` | Software mixer shared by the audio backends | `lionengine-audio-api` | compile |
 | `lionengine-camera` | Camera | `lionengine-core` | compile |
-| `lionengine-composition` | Optional ready-made scene composition | `lionengine-runtime`, `lionengine-ecs`, `lionengine-traits`, `lionengine-physics`, `lionengine-camera`, `lionengine-graphics`, `lionengine-tilemap`, `lionengine-level`, `lionengine-audio-api`, `lionengine-input-api`, `lionengine-platform-api`, `lionengine-render-api` | compile |
+| `lionengine-composition` | Optional ready-made scene composition | `lionengine-runtime`, `lionengine-ecs`, `lionengine-traits`, `lionengine-physics`, `lionengine-camera`, `lionengine-graphics`, `lionengine-tilemap`, `lionengine-resources`, `lionengine-level`, `lionengine-audio-api`, `lionengine-input-api`, `lionengine-platform-api`, `lionengine-render-api` | compile |
 | `lionengine-core` | Engine core | none | compile |
 | `lionengine-debug` | Debug overlay: frame times, draw calls, memory, collision boxes, log console | `lionengine-core`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-ecs`, `lionengine-traits`, `lionengine-camera`, `lionengine-dynamics`, `lionengine-physics`, `lionengine-tilemap`, `lionengine-level` | compile |
 | `lionengine-dynamics` | Rigid-body dynamics: bodies, contacts and the impulse solver (optional) | `lionengine-traits`, `lionengine-ecs`, `lionengine-physics`, `lionengine-core` | compile |

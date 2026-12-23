@@ -49,7 +49,8 @@
 - A `Scene` of `runtime` (`REQ-SCENE-001`: the scene contract knows nothing of the world; `composition` provides the content) that holds a `World`, one or more views, an optional tile map with its collision hand-over, an optional background and an optional music, and that a game extends or configures with its own objects and systems.
 - Step order (ADR-0040, ADR-0092): the input states advance (the update callback of the wiring), each camera captures its position (`capture()`), the world updates (its systems in their slots, then the flush), each camera updates with the step in seconds (the follow target sampled there), the background advances (`ParallaxLayer.advance`).
 - Frame order: for each view, its viewport, the background layers (`ParallaxLayer.render` with the view's scroll), the tile map (`TileMap.render` with the camera's whole-pixel rectangle, `REQ-MAP-005`), then the game's own layers; the render reads state only (`REQ-LOOP-006`).
-- Tile collision: the tile map is the `ShapeQuery` of the `CollisionSystem` (ADR-0083, ADR-0090, `REQ-MAP-008`); a level read with `TiledMapLoader.loadLayers` (ADR-0136, ADR-0475) gives the maps and their objects.
+- A level of the engine format (follow-up of the review, [ADR-0481](../decisions/0481-a-saved-document-parameters-that-write-and-a-scene-of-a-whole-level.md)): `level(maps, ground, collision)` in place of `tileMap`, or `setLevel(maps, ground)` later: the maps are drawn in the order of the level up to the ground, then the game's own layers, then the maps above; each map is drawn where it is placed.
+- Tile collision: the tile map, or the ground of a level with its marks, is the `ShapeQuery` of the `CollisionSystem` (ADR-0083, ADR-0090, `REQ-MAP-008`); a level read with `TiledMapLoader.loadLayers` (ADR-0136, ADR-0475) gives the maps and their objects.
 - Music: a `LongSound` played on `enter` and stopped on `exit`; the background audio pause of batch 1 registered with the scene's wiring and removed when it is released.
 - Loop wiring (ADR-0040, [`../architecture/interfaces.md`](../architecture/interfaces.md) section 4): the steps 2 to 6 of the startup wiring done for the game, the platform, the render backend, the resources and the audio given by the game, which keeps their ownership.
 - The platformer demonstrator of Phase 3 (a tile map, a player that runs, jumps and collides, a following camera, sounds) is the example of this batch, headless-tested.
@@ -65,7 +66,7 @@ Later change, 2026-12-12 ([`level-format.md`](level-format.md) batch 5, [ADR-038
 ## Envisaged APIs / contracts
 
 - `platform-api`: `LifecycleListener`; `Platform.addLifecycleListener`, `removeLifecycleListener` (ADR-0146 decision 1; delivered by batch 1).
-- `composition`: the background audio pause listener `BackgroundAudioPause` with `attach(Platform, Audio)` and `detach()` (batch 1, ADR-0147); `View` and the split layouts (batch 2, ADR-0031: `View` lives in `composition`, not in `render-api` or `camera`); the world follow lookup (batch 3); the ready-made scene content and its wiring (batch 4, ADR-0151: `WorldScene`, `WorldSceneBuilder`, `GameWiring`); the loop hook `LoopHook` and `GameWiring.setLoopHook` (batch 5, ADR-0153; `afterStep` and `GameWiring.stop()` since ADR-0467). Their exact signatures are proposed by each batch under [`../conventions.md`](../conventions.md) and reviewed in its pull request.
+- `composition`: the background audio pause listener `BackgroundAudioPause` with `attach(Platform, Audio)` and `detach()` (batch 1, ADR-0147); `View` and the split layouts (batch 2, ADR-0031: `View` lives in `composition`, not in `render-api` or `camera`); the world follow lookup (batch 3); the ready-made scene content and its wiring (batch 4, ADR-0151: `WorldScene`, `WorldSceneBuilder`, `GameWiring`); the loop hook `LoopHook` and `GameWiring.setLoopHook` (batch 5, ADR-0153; `afterStep` and `GameWiring.stop()` since ADR-0467); the saved document `SavedDocument` ([`save-data.md`](save-data.md), ADR-0481). Their exact signatures are proposed by each batch under [`../conventions.md`](../conventions.md) and reviewed in its pull request.
 
 ## Batches (order)
 
@@ -88,7 +89,7 @@ Later change, 2026-12-12 ([`level-format.md`](level-format.md) batch 5, [ADR-038
 
 ## Dependencies
 
-`composition` → `runtime`, `ecs`, `traits`, `physics`, `camera`, `graphics`, `tilemap`, `level`, `audio-api`, `input-api`, `platform-api`, `render-api` (ADR-0048). Nothing depends on `composition` but `examples` and `showcase` (from batch 5, ADR-0153) and the desktop `editor` (ADR-0384). Forbidden: any frontend module, `network`, `multiplayer`.
+`composition` → `runtime`, `ecs`, `traits`, `physics`, `camera`, `graphics`, `tilemap`, `level`, `audio-api`, `input-api`, `platform-api`, `render-api` (ADR-0048), `resources` (ADR-0481). Nothing depends on `composition` but `examples` and `showcase` (from batch 5, ADR-0153) and the desktop `editor` (ADR-0384). Forbidden: any frontend module, `network`, `multiplayer`.
 
 ## Tests
 
@@ -113,7 +114,9 @@ Batch 5 (2026-12-02, [ADR-0153](../decisions/0153-showcase-on-the-game-wiring-an
 
 2026-12-22, review ([ADR-0462](../decisions/0462-map-loaders-hardened-level-lookups-and-loader.md) and [ADR-0463](../decisions/0463-storages-read-from-the-world-and-tiles-given-whole.md)): `WorldScene` gives its map whole to the collision, slopes and sided cells included, which it left out before, and advances its animated tiles in `update`, so a game that did it itself stops; `WorldSceneBuilder.tileMap(map, collision)` refuses a world without `Movable`; `LevelObjects.build` flushes once, and the listeners of the world see each object at its place.
 
-2026-12-22, review ([ADR-0467](../decisions/0467-widgets-a-game-can-extend-and-the-input-adapter-of-ui.md)): `LoopHook.afterStep()` runs once the scenes updated, `GameWiring.stop()` asks the loop to stop, and `LevelProgress` takes the `LevelOffset` of a level placed elsewhere than the origin, its areas and its restart point then in the world. Open: `WorldScene` and a level of several maps (`OQ-297`), sub-packages (`OQ-300`).
+2026-12-22, review ([ADR-0467](../decisions/0467-widgets-a-game-can-extend-and-the-input-adapter-of-ui.md)): `LoopHook.afterStep()` runs once the scenes updated, `GameWiring.stop()` asks the loop to stop, and `LevelProgress` takes the `LevelOffset` of a level placed elsewhere than the origin, its areas and its restart point then in the world. Open: `WorldScene` and a level of several maps (`OQ-297`, closed on 2026-12-23), sub-packages (`OQ-300`).
+
+2026-12-23, follow-up of the review ([ADR-0481](../decisions/0481-a-saved-document-parameters-that-write-and-a-scene-of-a-whole-level.md)): `WorldSceneBuilder.level` and `WorldScene.setLevel` show the maps of a level, replaced between two steps; a map is drawn where it is placed, where it was drawn at the origin; `SavedDocument` keeps a file of the game over a `SaveStore`, and `composition` depends on `resources` for it. Tests: `WorldSceneLevelTest`, `SavedDocumentTest`, `LevelSceneExampleTest.testRestoreTiles`; examples `LevelSceneExample`, `SaveOnBackgroundExample`. Editor impact: none.
 
 ## Acceptance criteria
 

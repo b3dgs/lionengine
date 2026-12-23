@@ -36,7 +36,7 @@ The two tables and the "Next batch" pointer below are generated ([ADR-0218](../d
 | 5 | [`multiplayer.md`](multiplayer.md) | `multiplayer`, `traits` | REQ-MP-004 to REQ-MP-015, REQ-STD-011 |
 | 5 | [`inventory.md`](inventory.md) | `inventory` (new) | REQ-INV-001 to REQ-INV-010 |
 | 5 | [`inventory-ui.md`](inventory-ui.md) | `inventory-ui` (new) | REQ-INV-011 to REQ-INV-015 |
-| 5–6 | [`save-data.md`](save-data.md) | `core`, `resources`, `resources-android`, `showcase` | REQ-SAVE-* |
+| 5–6 | [`save-data.md`](save-data.md) | `core`, `resources`, `resources-android`, `composition`, `showcase` | REQ-SAVE-* |
 | 5–6 | [`timing-and-tweens.md`](timing-and-tweens.md) | `core` (proposed), `camera` | REQ-TWEEN-001 to REQ-TWEEN-003 |
 | 5–6 | [`text.md`](text.md) | `graphics`, `examples` | REQ-TEXT-001 to REQ-TEXT-003 |
 | 5–6 | [`ui-widgets.md`](ui-widgets.md) | `ui` (new), `examples`, `showcase` | REQ-UI-001 to REQ-UI-008 |

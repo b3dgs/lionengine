@@ -123,7 +123,8 @@
 | Round trip | Time for a packet to reach the other side and be acknowledged, in seconds; shown to players as ping (ADR-0039). |
 | Runtime | Orchestration of the engine lifecycle and execution: loop, inbox, scenes. |
 | Runtime thread | The single thread that owns the loop, the world, the caches and by default rendering (ADR-0018). |
-| Save store | The saves of a game kept in one writable provider (`SaveStore`): each file written whole with a backup copy, read with a fallback to the backup, listed and deleted by slot (ADR-0189). |
+| Saved document | A file a game keeps, held as a value (`SavedDocument` of `composition`): read once at the start, written when its bytes changed, at a checkpoint or in the background (ADR-0481). |
+| Save store | The saves of a game kept in one writable provider (`SaveStore`): each file written whole with a backup copy, read with a fallback to the backup, listed and deleted by slot (ADR-0189). It is *off* when its folder cannot be created or written: the saves then last until the game ends (ADR-0481). |
 | Scaling policy | How the logical frame is scaled to the output surface: `FIT` (aspect-preserving, default), `INTEGER` (integer factors only, opt-in) or `STRETCH` (ADR-0006). |
 | Scene | Self-contained unit of the running game with a lifecycle (enter, update, render, exit), composing a world, cameras, a background and music (ADR-0021). |
 | Scene flow | Validated state machine linking scene ids by named triggers, optional conditions and transitions that replace the stack, open or close an overlay, or end the game (ADR-0036, ADR-0458). |

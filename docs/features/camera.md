@@ -107,6 +107,8 @@ The zoomed world view (2026-12-10, [ADR-0351](../decisions/0351-zoomed-world-vie
 
 2026-12-22, review ([ADR-0461](../decisions/0461-images-texts-and-scenery-drawn-through-one-shape.md)): `CameraView` converts without allocation, with the presentation factor: `toScreenX`, `toScreenY`, `toWorldX`, `toWorldY` with the shake, `toPickingX`, `toPickingY` without it; `getViewTransform` is for tools and tests; `CameraFollow.setTarget(x, y)` follows a point given at each step, without a lookup.
 
+2026-12-23, follow-up of the review ([ADR-0482](../decisions/0482-one-public-class-of-argument-checks.md)): the argument checks of `camera` are those of `Checks` of `core`, the package-private `CameraMath` keeping the interpolation; the refusals are the same, their messages have the form `Zoom duration must be finite and not negative: -0.5`.
+
 ## Lifecycle and concurrency
 
 State changes in the update phase only (`REQ-LOOP-003`); rendering reads (`REQ-LOOP-006`). No singleton. Runtime thread only.

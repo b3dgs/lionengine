@@ -272,3 +272,5 @@
 + REQ-EDIT-010 | Tests | `AgentChangesTest.testRenderEditedTileset` (the picture of a level whose tileset is edited and not saved), `AgentServerTest.testCompact`, `RulesTilesetsTest.testUnread` (the files not read named with their reason), `GamePreviewExampleTest` of `examples` (a file of the format of a game drawn by `render`; ADR-0480)
 + REQ-EDIT-012 | Tests | `InspectorObjectTest` (the values of a placed object over those of its definition, written, reset, the definition edited), `GamePreviewTest`, `WorkspaceTest.testLiveResources` and `ProblemTest` of `editor`; `GameTabTest`, `LevelValuesTest`, `LevelTabTest.testTilesetEdited` and `LevelThemeTabTest.testFollow` (the files a view follows) of `editor-swing` (ADR-0480)
 + REQ-EDIT-015 | Tests | `LevelToolsTest` and `PlaceToolsTest` of `editor` (every gesture of a level without a toolkit), `CellStrokeTest`, `PlaceHitsTest` and `RefusalsTest`, moved there from `editor-swing` (ADR-0480)
++ REQ-EDIT-002 | ADR | ADR-0481
++ REQ-EDIT-002 | Tests | `ParameterWriteTest` (a member written and read back by the same parameter; ADR-0481)

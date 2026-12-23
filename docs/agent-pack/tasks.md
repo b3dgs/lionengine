@@ -39,6 +39,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Draw reproducible random numbers | `core` | `RandomSource` | `RandomExample`
 - Check a registry id or a name given by a player, a file or a network peer | `core` | `RegistryIds` | *(no example: the engine checks the ids it is given)*
 - Sort the targets, the objects or the identifiers of a step without allocating | `core` | `Sorts` | `SortsExample`
+- Check the arguments of a method: not `null`, finite, positive, not negative, in `[0, 1]` | `core` | `Checks` | *(no example yet: the engine checks its own arguments with it)*
 
 ## Resources ([`areas/040-resources.md`](areas/040-resources.md))
 
@@ -46,7 +47,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Keep settings and save slots between runs: whole writes with a backup, slots listed and deleted | `resources` | `SaveStore`, `SaveDecoder`, `FileStorageProvider`, `MemoryProvider`, `ResourceProvider` | `SaveStoreExample`
 - Read the game files from a ZIP archive | `resources` | `ArchiveProvider`, `ResourceProvider`, `Resources` | `ArchiveExample`
 - Read the game files from the Android assets | `resources-android` (contract in `resources`) | `AssetProvider`, `ResourceProvider`, `Resources` | `DesertRunAndroid`
-- Save a game when the application goes to the background, and keep a game's settings between runs | `platform-api` (`LifecycleListener`), `resources` (`SaveStore`), `core` (`JsonWriter`, `Configuration`) | `LifecycleListener`, `SaveStore`, `JsonWriter` | `SaveOnBackgroundExample`
+- Save a game when the application goes to the background, and keep a game's settings between runs | `composition`, `resources`, `core`, `platform-api` | `SavedDocument`, `SaveCodec`, `SaveStore`, `Parameter`, `JsonWriter`, `LifecycleListener` | `SaveOnBackgroundExample`
 - Keep settings and save slots between runs on Android | `resources-android` (provider and store in `resources`) | `ApplicationStorage`, `FileStorageProvider`, `SaveStore` | `SaveStoreAndroid`, `SaveStoreExample`
 
 ## Graphics ([`areas/050-graphics.md`](areas/050-graphics.md))
@@ -228,7 +229,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Translate and zoom a camera, and convert between world and screen positions | `camera` | `Camera`, `CameraView`, `ViewTransform`, `ViewRectangle` | `CameraExample`
 - Show several views of the world, each with its own camera: split screen (two side by side, two stacked, four quarters) or a picture in picture | `composition`, `camera`, `render-api` | `View`, `Views`, `SplitLayout`, `ViewRenderer`, `ViewFrame` | `SplitScreenExample`
 - Follow an object with a camera, smoothly or rigidly, and snap on a teleport | `camera`, `composition` | `Camera`, `CameraFollow`, `FollowLookup`, `WorldFollowLookup` | `CameraFollowExample`
-- Build a level scene (a world, its views, a tile map with its collision, a scrolling background, music) and wire the game loop for it | `composition`, `runtime`, `ecs`, `traits`, `tilemap`, `graphics`, `audio-api` | `GameWiring`, `LoopHook`, `WorldScene`, `WorldSceneBuilder` | `PlatformGameExample`
+- Build a level scene (a world, its views, a tile map with its collision, a scrolling background, music) and wire the game loop for it | `composition`, `runtime`, `ecs`, `traits`, `tilemap`, `graphics`, `audio-api` | `GameWiring`, `LoopHook`, `WorldScene`, `WorldSceneBuilder` | `PlatformGameExample`, `LevelSceneExample` (a level of the engine format)
 - Animate the zoom of a camera, on its center or towards a point | `camera` | `Camera`, `Easing` | `CameraZoomExample`
 - Shake a camera, and pick without the shake | `camera` | `Camera`, `ViewTransform` | `CameraShakeExample`
 - Keep a camera in bounds, with a dead zone and a follow offset | `camera` | `Camera`, `CameraFollow` | `CameraBoundsExample`
@@ -238,7 +239,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 ## Depth ([`areas/155-depth.md`](areas/155-depth.md))
 
-- Give a world point with a depth its place and its scale on screen (2.5D): a perspective projection for 2D sprites | `camera` | `Projection` | `ProjectionExample`
+- Give a world point with a depth its place and its scale on screen (2.5D): a perspective projection for 2D sprites | `camera` | `Projection` | `ProjectionExample`, `DepthCameraExample` (the camera taken from the 2D one)
 - Draw 2D sprites placed in a world with depth: scaled by their distance, the far ones first, those out of sight left out (2.5D, sprite scaling) | `graphics`, `camera` | `DepthLayer`, `Projection` | `DepthSceneExample`, `DepthSceneWalk`, `DepthSceneDesktop`, `DepthSceneLwjgl`
 - Give a background layer a distance, so that its parallax comes from it and agrees with the sprites in depth (2.5D) | `graphics`, `camera` | `ParallaxLayer`, `Projection` | `DepthSceneExample`
 - Draw the objects of a world in depth: each one placed, scaled and ordered by its distance, from its position and its depth trait (2.5D) | `traits`, `composition` (`graphics`, `camera`, `ecs`) | `Depth`, `DepthCaptureSystem`, `DepthObjects`, `DepthLayer`, `Projection` | `DepthCorridorExample`, `DepthFlightExample`, `DepthCorridorDesktop`, `DepthCorridorLwjgl`, `DepthFlightDesktop`, `DepthFlightLwjgl`

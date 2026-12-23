@@ -9,3 +9,7 @@
 + REQ-SAVE-005 | Tests | `SaveStoreTest.testRefusedKeyKeepsBackup`, `testRefusalForgotten` and `testTooLongKeyWritableAfterRead` (ADR-0457)
 + REQ-SAVE-001 | ADR | ADR-0480
 + REQ-SAVE-001 | Tests | `JsonWriterTest.testCompact` and `testCompactSize` (a document on one line, read back to equal values, its size limit; ADR-0480)
++ REQ-SAVE-005 | ADR | ADR-0481
++ REQ-SAVE-005 | Tests | `SaveStoreFolderTest` (a folder created and written; a file in its place and no folder: the store off with one warning, its saves read back in the session; the check of the provider on a folder that accepts no file; ADR-0481)
++ REQ-SAVE-006 | ADR | ADR-0481
++ REQ-SAVE-006 | Tests | `SavedDocumentTest` (a missing and a refused file, a value set then read, the background, a failing write logged once, a store that is off, the refusals), `ParameterWriteTest` (each type written and read back, each refusal, the members kept and replaced by the lenient read), `SaveOnBackgroundExampleTest.testBadMember` (ADR-0481)
