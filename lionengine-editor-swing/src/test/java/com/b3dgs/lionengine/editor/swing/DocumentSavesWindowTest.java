@@ -47,8 +47,6 @@ final class DocumentSavesWindowTest
 {
     /** The time a task of the event thread or the dialog may take, in seconds. */
     private static final long TIMEOUT_SECONDS = 30L;
-    /** The time between two looks for the dialog, in milliseconds. */
-    private static final long LOOK_MILLISECONDS = 20L;
 
     /**
      * Returns the option pane of the dialog shown. Called on the event thread.
@@ -85,7 +83,7 @@ final class DocumentSavesWindowTest
             pane = look.get(TIMEOUT_SECONDS, TimeUnit.SECONDS);
             if (pane == null)
             {
-                Thread.sleep(LOOK_MILLISECONDS);
+                Thread.onSpinWait();
             }
         }
         return pane;
