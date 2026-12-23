@@ -9,7 +9,7 @@
 - Example: `MovingRectangleDesktop`, `MovingRectangleLwjgl`
 - Since: 11.0.0
 
-`platform.getCapability(WindowAppearance.class)` is `null` on a platform without a window of its own (Android: the manifest); `setTitle(String)` and `setIcon(new WindowIcon(width, height, argb))` (straight-alpha pixels, copied; decode your image with the `graphics` decoders) before `start` or while running, on the runtime thread; applied at the window opening or the next frame; the icon is ignored on macOS and Wayland; until the game sets one the window shows `WindowIcon.getEngineIcon()`, the engine icon, also the default Android launcher icon of `platform-android` (REQ-PLATFORM-003, ADR-0139, ADR-0187)
+A launcher sets both from the title and the icon of its `LaunchOptions` (ADR-0487). To change them, `platform.getCapability(WindowAppearance.class)` is `null` on a platform without a window of its own (Android: the manifest); `setTitle(String)` and `setIcon(new WindowIcon(width, height, argb))` (straight-alpha pixels, copied; decode your image with the `graphics` decoders) before `start` or while running, on the runtime thread; applied at the window opening or the next frame; the icon is ignored on macOS and Wayland; until the game sets one the window shows `WindowIcon.getEngineIcon()`, the engine icon, also the default Android launcher icon of `platform-android` (REQ-PLATFORM-003, ADR-0139, ADR-0187)
 
 ## Hide the system cursor over the desktop window and draw the game's own
 

@@ -10,7 +10,7 @@
 
 ## Objective
 
-`composition` is the optional module that saves a game the wiring every game repeats today (`ShowcaseGame`, `ShowcaseActivity`, `DesktopLauncher`): views pairing a camera with a viewport, split screen, the camera following an object of the world, a ready-made scene holding a world, a tile map with its collision, a background and music, and the audio pausing when the application goes to the background. Nothing depends on it (ADR-0031, ADR-0048): a game may keep its own wiring.
+`composition` is the optional module that saves a game the wiring every game repeats today (`ShowcaseGame`, `ShowcaseActivity`, `DesktopLauncher`): views pairing a camera with a viewport, split screen, the camera following an object of the world, a ready-made scene holding a world, a tile map with its collision, a background and music, and the audio pausing when the application goes to the background. No module of the foundation needs it (ADR-0031, ADR-0048): a game may keep its own wiring. Since ADR-0487 it also holds what the launchers of the front-ends share, `LaunchOptions`, `GameFactory`, `GameContext` and `GameLaunch`.
 
 ## Out of scope
 
@@ -66,7 +66,7 @@ Later change, 2026-12-12 ([`level-format.md`](level-format.md) batch 5, [ADR-038
 ## Envisaged APIs / contracts
 
 - `platform-api`: `LifecycleListener`; `Platform.addLifecycleListener`, `removeLifecycleListener` (ADR-0146 decision 1; delivered by batch 1).
-- `composition`: the background audio pause listener `BackgroundAudioPause` with `attach(Platform, Audio)` and `detach()` (batch 1, ADR-0147); `View` and the split layouts (batch 2, ADR-0031: `View` lives in `composition`, not in `render-api` or `camera`); the world follow lookup (batch 3); the ready-made scene content and its wiring (batch 4, ADR-0151: `WorldScene`, `WorldSceneBuilder`, `GameWiring`); the loop hook `LoopHook` and `GameWiring.setLoopHook` (batch 5, ADR-0153; `afterStep` and `GameWiring.stop()` since ADR-0467); the saved document `SavedDocument` ([`save-data.md`](save-data.md), ADR-0481). Their exact signatures are proposed by each batch under [`../conventions.md`](../conventions.md) and reviewed in its pull request.
+- `composition`: the background audio pause listener `BackgroundAudioPause` with `attach(Platform, Audio)` and `detach()` (batch 1, ADR-0147); `View` and the split layouts (batch 2, ADR-0031: `View` lives in `composition`, not in `render-api` or `camera`); the world follow lookup (batch 3); the ready-made scene content and its wiring (batch 4, ADR-0151: `WorldScene`, `WorldSceneBuilder`, `GameWiring`); the loop hook `LoopHook` and `GameWiring.setLoopHook` (batch 5, ADR-0153; `afterStep` and `GameWiring.stop()` since ADR-0467); the saved document `SavedDocument` ([`save-data.md`](save-data.md), ADR-0481); the launch of a game, `LaunchOptions`, `GameFactory`, `GameContext` and `GameLaunch`, and `GameWiring.start()` for a game with a scene flow (ADR-0487). Their exact signatures are proposed by each batch under [`../conventions.md`](../conventions.md) and reviewed in its pull request.
 
 ## Batches (order)
 
@@ -89,7 +89,7 @@ Later change, 2026-12-12 ([`level-format.md`](level-format.md) batch 5, [ADR-038
 
 ## Dependencies
 
-`composition` → `runtime`, `ecs`, `traits`, `physics`, `camera`, `graphics`, `tilemap`, `level`, `audio-api`, `input-api`, `platform-api`, `render-api` (ADR-0048), `resources` (ADR-0481). Nothing depends on `composition` but `examples` and `showcase` (from batch 5, ADR-0153) and the desktop `editor` (ADR-0384). Forbidden: any frontend module, `network`, `multiplayer`.
+`composition` → `runtime`, `ecs`, `traits`, `physics`, `camera`, `graphics`, `tilemap`, `level`, `audio-api`, `input-api`, `platform-api`, `render-api` (ADR-0048), `resources` (ADR-0481). Nothing depends on `composition` but `examples` and `showcase` (from batch 5, ADR-0153), the desktop `editor` (ADR-0384) and the launchers `launcher-awt`, `launcher-lwjgl` and `launcher-android` (ADR-0487), which nothing depends on but games, `examples` and `showcase`. Forbidden: any frontend module, `network`, `multiplayer`.
 
 ## Tests
 
@@ -117,6 +117,8 @@ Batch 5 (2026-12-02, [ADR-0153](../decisions/0153-showcase-on-the-game-wiring-an
 2026-12-22, review ([ADR-0467](../decisions/0467-widgets-a-game-can-extend-and-the-input-adapter-of-ui.md)): `LoopHook.afterStep()` runs once the scenes updated, `GameWiring.stop()` asks the loop to stop, and `LevelProgress` takes the `LevelOffset` of a level placed elsewhere than the origin, its areas and its restart point then in the world. Open: `WorldScene` and a level of several maps (`OQ-297`, closed on 2026-12-23), sub-packages (`OQ-300`).
 
 2026-12-23, follow-up of the review ([ADR-0481](../decisions/0481-a-saved-document-parameters-that-write-and-a-scene-of-a-whole-level.md)): `WorldSceneBuilder.level` and `WorldScene.setLevel` show the maps of a level, replaced between two steps; a map is drawn where it is placed, where it was drawn at the origin; `SavedDocument` keeps a file of the game over a `SaveStore`, and `composition` depends on `resources` for it. Tests: `WorldSceneLevelTest`, `SavedDocumentTest`, `LevelSceneExampleTest.testRestoreTiles`; examples `LevelSceneExample`, `SaveOnBackgroundExample`. Editor impact: none.
+
+2026-12-23, follow-up of the review ([ADR-0487](../decisions/0487-a-game-launched-on-each-front-end-from-one-set-of-options.md), owner answer to `OQ-311`): a game is launched by the launcher of its front-end, `AwtLauncher`, `LwjglLauncher` or `GameActivity`, three leaf modules, from its `LaunchOptions` and its `GameFactory`; it takes its wiring, its devices, its audio, its saves and its release from the `GameContext`; `GameLaunch` is the launch the launchers share, and the one of a headless test. `GameWiring.start()` starts with the scene a flow gave, and `start(Scene)` refuses a second first scene. The desktop examples run on `GameWiring`, no longer on a loop of their own, and the showcase on the launchers (`ShowcaseSetup`): its games read gamepads on AWT too. Tests: `GameLaunchTest`, `LaunchOptionsTest`, `GameWiringTest.testSceneFlow`, `AwtLauncherTest` and `LwjglLauncherTest` (platform tests), `LaunchExampleTest`, `ShowcaseSetupTest`; example `LaunchExample`. `launcher-android` is compiled, not built by Gradle nor run yet. Open: `OQ-331`. Editor impact: none.
 
 ## Acceptance criteria
 

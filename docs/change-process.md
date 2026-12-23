@@ -20,7 +20,7 @@ If unsure, treat the change as requiring an ADR: it is cheaper than discovering 
 - **Discussion (chat):** explore options and trade-offs with only the directly relevant files (the module's section in `contracts.md`/`modules.md`, `requirements.md`, `open-questions.md`, the applicable ADR). No file is edited here.
 - **Propagation (Claude Code, or any agent with the whole repository):** edits all affected files, runs the check, opens the pull request.
 - **Decision:** always the project owner. An agent proposes; the owner decides; the ADR records it.
-- **Review:** the pull request is reviewed by a person, or by an independent session that did not write it. Use a stronger model only for hard-to-reverse decisions (see `agent-workflow.md`).
+- **Review:** on request during the tuning phase, by a person or by an independent session that did not write the pull request; before a phase, the integrated review ([ADR-0486](decisions/0486-an-agent-pull-request-is-reviewed-on-request.md)). Use a stronger model only for hard-to-reverse decisions (see `agent-workflow.md`).
 
 ## Flow A — complete or modify a feature of an existing module
 
@@ -38,7 +38,7 @@ If unsure, treat the change as requiring an ADR: it is cheaper than discovering 
 6. **Implement in small batches.** Code, tests (unit, contract, integration as needed), complete Javadoc (units, ownership, thread, nullability), Android/DEX check ([`android-compatibility.md`](android-compatibility.md)).
 7. **Make it usable.** Add or update the compiled example and the [`api-index.md`](api-index.md) entry (its row in `api-index/NNN-<part>.txt`) (REQ-DOC-001, REQ-DOC-002); update the game development guide if the usage path changes.
 8. **Verify.** Run the tests, `python3 -I scripts/generate-docs.py` (the generated regions of the shared documents, [ADR-0218](decisions/0218-generated-shared-documents-reserved-ids-and-parallel-batches.md)) and `python3 -I scripts/check-docs.py`. Report real results only.
-9. **Merge.** Pull request referencing the `REQ-*` and `ADR-*` identifiers; review; merge. Update the traceability test column.
+9. **Merge.** Pull request referencing the `REQ-*` and `ADR-*` identifiers; review when requested ([ADR-0486](decisions/0486-an-agent-pull-request-is-reviewed-on-request.md)); merge on green checks. Update the traceability test column.
 
 ## Flow B — add a new module and insert it into the architecture
 
@@ -113,4 +113,4 @@ Independent review of an ADR (separate session):
 - [ ] Compiled example and `api-index.md` entry.
 - [ ] [`engine-features.md`](engine-features.md) updated if a capability or an area's state changed.
 - [ ] `scripts/check-docs.py` passes; test results reported honestly.
-- [ ] Pull request reviewed by someone who did not write it.
+- [ ] Every required check of the pull request green; the review done when the owner or the prompt asked for one, by someone who did not write it, and the cloud review of a `local/*` pull request ([ADR-0486](decisions/0486-an-agent-pull-request-is-reviewed-on-request.md)).

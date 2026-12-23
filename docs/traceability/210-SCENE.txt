@@ -27,3 +27,6 @@
 + REQ-MAP-005 | Tests | `WorldSceneLevelTest.testPlacement` and `testAnimatedTiles` (each map of a scene drawn where it is placed; ADR-0481)
 + REQ-MAP-008 | ADR | ADR-0481
 + REQ-MAP-008 | Tests | `WorldSceneLevelTest.testCollision` (the ground of a level and its marks handed to the collision; ADR-0481)
++ REQ-SCENE-001 | ADR | ADR-0487
++ REQ-SCENE-004 | ADR | ADR-0487
++ REQ-SCENE-004 | Tests | `GameLaunchTest.testSceneFlow` and `LaunchExampleTest.testPlay` (a game whose flow gives its first scene, started by `GameWiring.start()`; ADR-0487)

@@ -181,6 +181,8 @@ Controllable-clock tests with zero, one and several steps per iteration; a tap w
 - Tests: `InputStateAxisHoldTest`, `BindingsTest.testReadThreshold`, `ActionSetTest`, `InputDeviceContract.testKeyCharacter`, `PlayerRumbleTest`, `TouchAreasTest`, `SdlGamepadsTest.testOpenOrNone`, `AndroidGamepadsTest.testTriggerKeys` and `testRecover`; examples `StickMenuExample`, `KeyCaptureExample`, `ScreenPadExample`, `PlayersExample`, `GamepadDesktop`, `GamepadLwjgl`.
 - Editor impact: the schema of the bindings file declares `threshold`, so the exported schema shows it.
 
+2026-12-23, follow-up of the review ([ADR-0487](../decisions/0487-a-game-launched-on-each-front-end-from-one-set-of-options.md)): the launchers give a game its built-in device and its gamepads (`GameContext.getDevice`, `getGamepads`, `addInput`), and the showcase games read gamepads on the AWT platform too. Editor impact: none.
+
 ## Acceptance criteria
 
 - [x] `REQ-IN-001` and `REQ-IN-003` verified (batch 1).

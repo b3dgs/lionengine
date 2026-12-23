@@ -14,9 +14,11 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Add light or darken with an image: glows, fire, sparks, shadows, light maps | `render-api` | `BlendMode`, `CommandBuffer`, `RenderCommand` | `GlowExample`
 - Draw lines, rectangles and circles: debug boxes, ranges, paths, frames, bars | `render-api` | `Shapes`, `CommandBuffer` | `DebugShapesExample`
 - Draw the world zoomed under a heads-up display at its own size (a strategy or hack and slash view) | `render-api`, `camera` | `Viewport`, `CommandBuffer`, `RenderCommand`, `RenderStage`, `Camera` | `ZoomedViewExample`
-- Show the game in a desktop window | `platform-awt`, `render-awt` | `AwtPlatform`, `AwtRenderBackend`, `AwtSurface` | `MovingRectangleDesktop`
-- Show the game in a desktop window drawn with OpenGL | `platform-lwjgl`, `render-opengl` | `LwjglPlatform`, `GlRenderBackend`, `GlContext` | `MovingRectangleLwjgl`
-- Run the game on Android, drawn with OpenGL ES 2.0 | `platform-android`, `render-opengl` | `AndroidPlatform`, `AndroidLogSink`, `GlRenderBackend`, `GlContext`, `Gl` | `MovingRectangleAndroid`
+- Launch a game in a desktop window, AWT or OpenGL, from its options and the factory of its first scene, with its devices, its sounds and its saves | `launcher-awt`, `launcher-lwjgl` (desktop only), `composition` | `AwtLauncher`, `LwjglLauncher`, `LaunchOptions`, `GameFactory`, `GameContext`, `GameLaunch` | `MovingRectangleDesktop`, `MovingRectangleLwjgl`, `LaunchExample`
+- Launch a game on Android from its options and its first scene, with its devices, its sounds and its saves | `launcher-android`, `composition` | `GameActivity`, `LaunchOptions`, `GameContext` | `MovingRectangleAndroid`, `DesertRunAndroid`, `SoundCheckAndroid`, `TouchTargetsAndroid`
+- Create the platform of a desktop window without a launcher | `platform-awt`, `render-awt` | `AwtPlatform`, `AwtRenderBackend`, `AwtSurface` | `DesertRunDesktop`
+- Create the platform of a desktop window drawn with OpenGL without a launcher | `platform-lwjgl`, `render-opengl` | `LwjglPlatform`, `GlRenderBackend`, `GlContext` | `InputLwjgl`, `CrtLwjgl`
+- Run the game on Android in an activity of its own, drawn with OpenGL ES 2.0 | `platform-android`, `render-opengl` | `AndroidPlatform`, `AndroidLogSink`, `GlRenderBackend`, `GlContext`, `Gl` | `DisplayModesAndroid`
 - Choose the screen mode, the refresh rate and the filters on Android | `platform-android`, `render-opengl`, `platform-api` | `AndroidPlatform`, `DisplayRequest`, `DisplayMode`, `DisplayListener`, `GlRenderBackend`, `OutputFilter` | `DisplayModesAndroid`
 
 ## Runtime ([`areas/020-runtime.md`](areas/020-runtime.md))

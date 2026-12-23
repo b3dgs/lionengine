@@ -90,7 +90,7 @@ A `CustomFilter` returns `getVertexShader()` (a `.vert` `ResourceKey` reading `a
 - Example: `CrtLwjgl`
 - Since: 11.0.0
 
-Register the filters and set their parameters on the `GlRenderBackend` before `platform.attach(renderer)` and the start, with the chain in the first `DisplayRequest`; shaders as resources read at the registration (`CrtExample.createResources()` serves them from the classes); launch as `MovingRectangleLwjgl` (REQ-FILTER-005, REQ-FILTER-006, ADR-0124, ADR-0131)
+Register the filters and set their parameters on the `GlRenderBackend` before `platform.attach(renderer)` and the start, with the chain in the first `DisplayRequest`; shaders as resources read at the registration (`CrtExample.createResources()` serves them from the classes); the launch is written with `GameWiring`, because a launcher gives the renderer no shader files (`OQ-331`) (REQ-FILTER-005, REQ-FILTER-006, ADR-0124, ADR-0131)
 
 ## Run a custom filter of several passes
 

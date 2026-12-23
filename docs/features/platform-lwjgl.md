@@ -68,7 +68,7 @@ Logical-frame pixels for the commands; device pixels for the surface, the window
 
 ## Dependencies
 
-`platform-lwjgl` on `platform-api`, `render-opengl` (the capability it implements) and LWJGL (`lwjgl`, `lwjgl-glfw`, `lwjgl-opengl` and their natives, [`../dependencies.md`](../dependencies.md)). `input-glfw` (batch 3) on `input-api`, `platform-api`, `platform-lwjgl` (the input listener hook) and `lwjgl-glfw` for its key and mouse button tokens (compile-time constants) and the names of the keys (`glfwGetKeyName`, ADR-0472). Forbidden: an LWJGL type in a public API; any engine module depending on `platform-lwjgl` but `input-glfw` (its hook), `examples` and `showcase` (ADR-0138).
+`platform-lwjgl` on `platform-api`, `render-opengl` (the capability it implements) and LWJGL (`lwjgl`, `lwjgl-glfw`, `lwjgl-opengl` and their natives, [`../dependencies.md`](../dependencies.md)). `input-glfw` (batch 3) on `input-api`, `platform-api`, `platform-lwjgl` (the input listener hook) and `lwjgl-glfw` for its key and mouse button tokens (compile-time constants) and the names of the keys (`glfwGetKeyName`, ADR-0472). Forbidden: an LWJGL type in a public API; any engine module depending on `platform-lwjgl` but `input-glfw` (its hook), `launcher-lwjgl` (ADR-0487), `examples` and `showcase` (ADR-0138).
 
 ## Tests
 
@@ -106,7 +106,8 @@ Showcase (outside the three batches, [ADR-0138](../decisions/0138-showcase-on-th
 
 - Neon Rally and Pearl Puff (and Fox Hop, which shares the launcher) run on this platform with the launch argument `--lwjgl` (the AWT platform stays the default): `lionengine-showcase` depends on `platform-lwjgl`, `render-opengl`, `input-glfw` and `input-sdl`, the keyboard and mouse come from `GlfwInput`, the gamepads from `SdlGamepads` (slot `n` plays for player `n`, with hot-plug), and the settings menus offer the standard CRT with its four parameters (`CrtOptions`, `DisplayOptions.enableCrt`).
 - Checked in the cloud container: under Xvfb on Mesa llvmpipe, `LaunchTest` of each game launches the game once per platform through `DesktopLauncher`; on LWJGL an SDL virtual gamepad takes the first seat, moves the menu to `PLAY` and starts a game with its `A` button.
-- Since ADR-0143 the CRT setting is offered on the AWT platform too (the CPU CRT) and in Fox Hop.
+- Since ADR-0143 the CRT setting is offered on the AWT platform too (the CPU CRT) and in Fox Hop, and since ADR-0487 the gamepads too.
+- 2026-12-23, follow-up of the review ([ADR-0487](../decisions/0487-a-game-launched-on-each-front-end-from-one-set-of-options.md)): `LwjglLauncher` of `launcher-lwjgl` launches a game on this platform, with GLFW input, SDL gamepads, Java Sound and its saves; `MovingRectangleLwjgl` and the showcase use it, `LwjglDesktop` is removed. A game with shaders of its own keeps its launch on `GameWiring` (`CrtLwjgl`, `OQ-331`). A game that fails before the start leaves GLFW started until the process ends, as before. Test: `LwjglLauncherTest` (platform). Editor impact: none.
 - Gaps found: Fox Hop has no gamepads (added on 2026-12-06 with [`input.md`](input.md) batch 9, ADR-0202); a physical gamepad and macOS are not run (`OQ-189`, `OQ-190`).
 
 ## Acceptance criteria

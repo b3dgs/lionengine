@@ -11,6 +11,8 @@
 
 ## Libraries and tools
 
+A game on a desktop launcher receives the libraries of its front-end without naming them ([ADR-0487](decisions/0487-a-game-launched-on-each-front-end-from-one-set-of-options.md)): `launcher-awt` and `launcher-lwjgl` bring `input-sdl`, so LWJGL core, the SDL bindings and the LWJGL and SDL3 natives; `launcher-lwjgl` also brings `platform-lwjgl` and `input-glfw`, so the GLFW and OpenGL bindings and their natives. The launchers add no library of their own, and `launcher-android` ships none of these.
+
 | Name | Version | Module | Shipped | Purpose | License (SPDX) | Android status | Checked |
 |---|---|---|---|---|---|---|---|
 | `com.b3dgs:b3dgs-parent` | 3.0.0-SNAPSHOT (ADR-0051; reduced to what the engine uses by ADR-0234; resolved from the Sonatype Central snapshot repository declared in the aggregator; a released version is required before the first engine release) | aggregator `pom.xml` | no | Parent POM: plugin versions, JUnit in test scope, checkstyle, JaCoCo, sources and Javadoc JARs, Sonar profile, publishing | GPL-3.0-or-later | not shipped | 2026-12-07 |
