@@ -56,7 +56,7 @@ A developer, an agent or the CI checks every data file of a project without a wi
 
 ```text
 editor schema <folder>       writes the JSON Schemas into the folder
-editor validate <path>...    checks the data files of the files and folders
+editor validate <path>...    checks the data files of the files and folders, every file read from the disk
 editor apply <journal> <folder>...   applies the groups of an operation journal to the data files under the folders (edit-documents.md)
 editor help                  prints the usage
 ```
@@ -161,6 +161,8 @@ Later change, 2026-12-11 ([`desktop-editor.md`](desktop-editor.md) batch 1, [ADR
 2026-12-22, review ([ADR-0469](../decisions/0469-unsaved-work-protected-in-the-workspace-and-the-agent-server.md)): the launcher registers the engine: `EditorLauncher.run(args, new GameEditor())`, an `EngineExtension` given being refused at the start; `EditorLauncher.createRegistry(extensions)` gives the same registry to a test. `addRoot(Class)` and `addActions(list)` shorten an extension; the tile count of a rules file is read from the tileset that names it; the data of the levels move to `EditorRegistry.getLevels()`, a `LevelData`. `apply` finds the `*.autotile` files. No command, option or exit code changes, but the limit of `--steps` of `render`.
 
 2026-12-23, follow-up of the review ([ADR-0480](../decisions/0480-level-gestures-without-a-toolkit-one-inspector-and-views-of-the-edited-state.md)): an extension gives the view of its format with `addPreview(format, factory)`, drawn by `render`. The error of an auto-tiling rules file that no tileset names lists the files that could not be read: `...; files not read: <path>:<line>:<column>: <reason>`. No command, option or exit code changes.
+
+2026-12-23, answer to the last questions of the review ([ADR-0495](../decisions/0495-a-save-that-tells-what-the-file-still-needs.md)): the help of the command `validate` says that it reads every file from the disk; the agent tool of the same name reads them as edited ([`editor-agents.md`](editor-agents.md)). No command, option or exit code changes.
 
 ## Open points
 
