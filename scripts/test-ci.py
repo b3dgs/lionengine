@@ -593,6 +593,23 @@ class EditorWorkflowTest(unittest.TestCase):
         self.assertLessEqual(editor, set(re.findall(r"uses: (\S+)", self.SHOWCASE)))
 
 
+class BenchmarkWorkflowTest(unittest.TestCase):
+    """The workflow benchmark.yml (ADR-0269): the reports of every module its commands name go to the job summary and
+    to the artifact, and of no other module."""
+
+    BENCHMARK = (ROOT / ".github/workflows/benchmark.yml").read_text(encoding="utf-8")
+
+    def test_reports_of_every_benchmarked_module(self):
+        commands = re.findall(r"run: mvn .* -pl (\S+) .* -Pbenchmark", self.BENCHMARK)
+        modules = {module for names in commands for module in names.split(",")}
+        self.assertLessEqual({"lionengine-multiplayer", "lionengine-render-awt"}, modules)
+        steps = {step.split("\n", 1)[0]: step for step in self.BENCHMARK.split("      - name: ")}
+        summary = steps["Report in the job summary"]
+        upload = steps["Upload the benchmark reports"]
+        self.assertEqual(modules, set(re.findall(r"(\S+)/target/benchmark-reports/\*\.md", summary)))
+        self.assertEqual(modules, set(re.findall(r"^ +(\S+)/target/benchmark-reports/$", upload, re.MULTILINE)))
+
+
 class DispatchCheckTest(unittest.TestCase):
     """The check of scripts/dispatch-check.py: the generated files of the agent pack (ADR-0405) are never declared and
     never reported as changed outside the declared set (ADR-0218); its hand-written SKILL.md is a file like another."""
