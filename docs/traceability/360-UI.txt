@@ -34,3 +34,4 @@
 + REQ-UI-007 | ADR | ADR-0477
 + REQ-UI-007 | Tests | `TooltipBoxTest`, `TooltipBoxExampleTest` (the box shared by the screen, the inventory and a game, ADR-0477)
 + REQ-UI-004 | ADR | ADR-0498
++ REQ-UI-004 | Tests | `UiScreenTest.testHoverShowsFocus` (the focus hidden by the press of a finger, brought back by a mouse entering a focusable widget, the focused one too, not by a label nor beside the widgets)

@@ -30,3 +30,4 @@
 + REQ-SCENE-001 | ADR | ADR-0487
 + REQ-SCENE-004 | ADR | ADR-0487
 + REQ-SCENE-004 | Tests | `GameLaunchTest.testSceneFlow` and `LaunchExampleTest.testPlay` (a game whose flow gives its first scene, started by `GameWiring.start()`; ADR-0487)
++ REQ-SCENE-009 | Tests | `LevelPreloadTest.testCancelLeavesSheets` and `testCancelBetweenSheets` (a cancel leaves in the group the sheets made, used by the next preload without decoding, closes the maps made and discards the image decoded, so that the release of the group empties the cache)

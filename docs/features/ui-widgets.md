@@ -135,7 +135,7 @@ None: a menu is made by code and has no data file. The in-game editor is itself 
 
 ## Tests
 
-- `UiScreenTest`, `PageTest`, `GridTest`, `ShortcutTest`, `WidgetTooltipTest`: the focus, the repeat, the stack, each rule of the pointer with a mouse and a finger.
+- `UiScreenTest`, `PageTest`, `GridTest`, `ShortcutTest`, `WidgetTooltipTest`: the focus, the repeat, the stack, each rule of the pointer with a mouse and a finger, and the hidden focus brought back by a direction, `confirm` and a hover.
 - `ValueWidgetsTest`, `ListBoxTest`, `StepperTest`, `GaugeTest`, `ButtonActionTest`, `CustomWidgetTest`, `UiInputTest`, `UiActionsTest`, `WidgetTest`, `UiThemeTest`: each widget, its bounds and its refusals.
 - `UiScreenRenderTest`, `ValueWidgetsRenderTest`, `ListBoxRenderTest`, `StepperRenderTest`, `ImageButtonRenderTest`, `NineSliceRenderTest`, `PageFrameTest`, `TooltipBoxTest`: the commands recorded in each state, and no allocation.
 - One test per example; `MenuDesktopTest` also opens its window (tag `platform`, with a display).

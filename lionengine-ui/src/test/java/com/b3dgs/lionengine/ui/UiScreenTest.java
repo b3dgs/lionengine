@@ -1246,6 +1246,44 @@ final class UiScreenTest
     }
 
     /**
+     * The focus hidden by the press of a finger comes back when a mouse enters a focusable widget: not while the mouse
+     * is beside the widgets or over a label, and also when the widget entered has the focus already, which is not told
+     * again.
+     */
+    @Test
+    void testHoverShowsFocus()
+    {
+        final Page page = new Page(screen);
+        page.add(new Button("a", "a"));
+        page.add(new Button("b", "b"));
+        page.add(new Label("title", "TITLE"));
+        page.column(0, 0, 100, 10, 0);
+        screen.open(page);
+
+        pointer(MIDDLE, ROW_B, false, true, false, true);
+        assertFalse(screen.isFocusShown());
+        assertEquals("b", focusId());
+        listener.take();
+
+        moveTo(OUTSIDE, ROW_B, true);
+        assertFalse(screen.isFocusShown());
+        moveTo(MIDDLE, ROW_C, true);
+        assertFalse(screen.isFocusShown());
+        moveTo(MIDDLE, ROW_A, true);
+        assertTrue(screen.isFocusShown());
+        assertEquals("a", focusId());
+        assertEquals(List.of("focused:a"), listener.take());
+
+        pointer(MIDDLE, ROW_A, false, true, false, true);
+        assertFalse(screen.isFocusShown());
+        listener.take();
+        moveTo(MIDDLE, ROW_A, true);
+        assertTrue(screen.isFocusShown());
+        assertEquals("a", focusId());
+        assertEquals(List.of(), listener.take());
+    }
+
+    /**
      * A press and a direction in one step: the press captures its button, then the direction moves the focus from it
      * and shows it; the capture is kept and the release over the button activates it.
      *

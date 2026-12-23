@@ -166,6 +166,7 @@ The same on the desktop and on Android; LDtk and Tiled files are read with the J
 
 - `TileMapOrientationTest`, `TileMapOrientationRenderTest`, `TileMapAnimationTest`, `TileMapAnimationRenderTest`, `TileMapChunksTest`: cells, pixels and normals of the tiles against those of the chunks.
 - `TileMapSlopeTest`, `TileMapSlopeQueryContractTest` (the suite `SlopeQueryContract` of `physics`), `SlopeCollisionTest` and `SteepSlopeCollisionTest`: walks in both directions at 30, 60 and 120 steps per second, the point on the surface within `1e-9` m, the same with the IDs reversed.
+- `SlopeStepBoundTest`: the step from a slope onto a solid tile at the exact bound, taken a nanometer under it and refused a nanometer above, for each steepness, both directions, swept or not.
 - `TileMapAutoTileTest`, `TileMapTerrainTest`, `AutoTileTerrainRulesTest`: seeded random layers against an independent reference, for the map and any split in areas.
 - `TiledTilesetsTest`, `TiledWangSetTest`, `TiledWangRulesTest`, `LdtkMapLoaderTest`, `LdtkEntitiesTest`, `LdtkLevelTest`, `TileMapOverviewTest`: each rule and refusal.
 - `MapLoaderFailureTest`: Tiled and LDtk maps of three tilesets whose last one fails, or a layer name that is not a text; the group and the cache as before the call.

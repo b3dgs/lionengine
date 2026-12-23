@@ -39,6 +39,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.SheetGroup;
+import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -390,6 +391,69 @@ final class LevelPreloadTest
         assertNull(preload.getFailure());
         step(preload);
         assertEquals(AsyncState.CANCELLED, preload.getState());
+    }
+
+    /**
+     * A cancel once the sheets and the first map are made leaves the sheets in the group, the same ones, and closes the
+     * map: the next preload uses them without decoding an image, and the release of the group then empties the cache.
+     */
+    @Test
+    void testCancelLeavesSheets()
+    {
+        final LevelPreload preload = start();
+        while (preload.getProgress() < 0.75)
+        {
+            step(preload);
+        }
+        final SpriteSheet sheet = group.get(LevelTilesetsTest.TILESET);
+        final SpriteSheet other = group.get(LevelTilesetsTest.OTHER);
+
+        assertTrue(preload.cancel());
+
+        assertThrows(IllegalStateException.class, preload::getMaps);
+        assertEquals(2, group.size());
+        assertSame(sheet, group.get(LevelTilesetsTest.TILESET));
+        assertSame(other, group.get(LevelTilesetsTest.OTHER));
+        assertEquals(2, cache.size());
+
+        final int opened = provider.getOpened();
+        final LevelPreload next = start();
+        steps(next);
+
+        assertEquals(AsyncState.READY, next.getState());
+        assertEquals(opened + 3, provider.getOpened());
+        assertSame(sheet, group.get(LevelTilesetsTest.TILESET));
+        next.getMaps().getLayers().close();
+        assertEquals(2, cache.size());
+
+        group.release();
+        assertEquals(0, cache.size());
+    }
+
+    /**
+     * A cancel between two sheets leaves the one made: the image of the next one, decoded when the preload is
+     * cancelled, is discarded, and the release of the group then empties the cache.
+     */
+    @Test
+    void testCancelBetweenSheets()
+    {
+        final LevelPreload preload = start();
+        while (preload.getProgress() < 0.25)
+        {
+            step(preload);
+        }
+        preload.update();
+        workers.runAll();
+        inbox.deliverAll();
+        assertEquals(2, cache.size());
+
+        assertTrue(preload.cancel());
+
+        assertEquals(1, group.size());
+        assertTrue(group.has(LevelTilesetsTest.TILESET));
+        assertEquals(1, cache.size());
+        group.release();
+        assertEquals(0, cache.size());
     }
 
     /**

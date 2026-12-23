@@ -67,7 +67,7 @@ None: no file format, no parameter and no view.
 
 ## Tests
 
-- `LevelPreloadTest`: the states, the progress, one sheet or map per step, a refused level, a broken image, the cancel.
+- `LevelPreloadTest`: the states, the progress, one sheet or map per step, a refused level, a broken image, the cancel and what it leaves: the sheets made stay in the group and serve the next try, the maps are closed, the image decoded is discarded.
 - `LevelChangeTest`: the objects removed and built, the maps placed, the collision, a refused build, the seamless offset, the release.
 - `LevelStreamingExampleTest`; `StreamingTest` of the Android verification job, with the measure on the device.
 
