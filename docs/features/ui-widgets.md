@@ -80,12 +80,12 @@ Units: whole pixels of the logical frame, Y down; the pointer in `double`; simul
 | gauge, back and front | `#FF202020`, `#FF40C040` |
 
 - `withMarkers(true, color)` draws `<` and `>` 5 pixels times the scale from the value text of the focused value widget; off by default. A stepper has none.
-- `withImage(state, nineSlice)` draws an image in place of the fill: the corners at their size times the scale, the edges and the center stretched; in a widget smaller than two borders, they share it in proportion. A state without image takes the one of `NORMAL`, under its fill. The tooltip and the frame may have one too. Borders that leave no center pixel are refused.
+- `withImage(state, nineSlice)` draws an image in place of the fill: the corners at their size times the scale, the edges and the center stretched; in a widget smaller than two borders, they share it in proportion. A state without image takes the one of `NORMAL`, under its fill. The tooltip and the frame may have one too. Borders that leave no center pixel are refused. The images of a theme are loaded when the screen is created: a missing file fails there.
 - `render(commands, layer)` draws the fills on `layer` and the texts on `layer + 1`; an overlay two layers above the page under it; the tooltip on `layer + 2` and `layer + 3` of the top page.
 
 ### Command panels
 
-- `ImageButton` draws its `Icon`, a rectangle of an image, in its middle at the scale of the theme, and a key hint in its bottom-right corner; its label and its value text are not drawn. The images of a page are acquired when it opens, and that of an icon set later when it is first drawn; an icon outside its image is then an `IllegalStateException` that names the key, and the page stays closed.
+- `ImageButton` draws its `Icon`, a rectangle of an image, in its middle at the scale of the theme, and a key hint in its bottom-right corner; its label and its value text are not drawn. The images of a page are acquired when it opens, where a missing file fails, and that of an icon set later when it is first drawn; an icon outside its image is then an `IllegalStateException` that names the key, and the page stays closed.
 - A tooltip (`setTooltip`, `\n` breaks a line) is shown for the widget under a mouse, enabled or not, after `UiScreen.DEFAULT_TOOLTIP_DELAY` (0.5 s, `setTooltipDelay`), until the pointer leaves it, a press or a change of page. With a finger, a press held as long without moving more than 4 pixels shows it until the release, which then activates nothing. The box is above the widget, moved to stay inside `setTooltipBounds`, below the widget without room above. The game gives the bounds: the screen does not know its frame.
 - `TooltipBox` draws colored lines, a `TooltipLines` of the game, in the look of a theme.
 - A shortcut (`setShortcut`, `Widget.NO_SHORTCUT`, `0`, for none) is a code the game chooses. Each code of the input activates the enabled, visible widget of the top page that has it, as `confirm` would, without moving nor showing the focus. Two widgets of a page with one code are refused.
@@ -135,7 +135,7 @@ None: a menu is made by code and has no data file. The in-game editor is itself 
 
 ## Tests
 
-- `UiScreenTest`, `PageTest`, `GridTest`, `ShortcutTest`, `WidgetTooltipTest`: the focus, the repeat, the stack, each rule of the pointer with a mouse and a finger.
+- `UiScreenTest`, `PageTest`, `GridTest`, `ShortcutTest`, `WidgetTooltipTest`: the focus, the repeat, the stack, each rule of the pointer with a mouse and a finger, and the hidden focus brought back by a direction, `confirm` and a hover.
 - `ValueWidgetsTest`, `ListBoxTest`, `StepperTest`, `GaugeTest`, `ButtonActionTest`, `CustomWidgetTest`, `UiInputTest`, `UiActionsTest`, `WidgetTest`, `UiThemeTest`: each widget, its bounds and its refusals.
 - `UiScreenRenderTest`, `ValueWidgetsRenderTest`, `ListBoxRenderTest`, `StepperRenderTest`, `ImageButtonRenderTest`, `NineSliceRenderTest`, `PageFrameTest`, `TooltipBoxTest`: the commands recorded in each state, and no allocation.
 - One test per example; `MenuDesktopTest` also opens its window (tag `platform`, with a display).

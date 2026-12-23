@@ -47,7 +47,9 @@ In this order:
 - `dropLag()` discards once the time elapsed since the last measure, without a pause, after a load longer than a frame.
 - The `LagListener` is told before the updates of its iteration; `getDroppedLagCount()` and `getDroppedLagSeconds()` give the totals.
 - `setTimeScale` refuses a value out of the range at the call.
-- `stop()` never interrupts a step.
+- `stop()` never interrupts a step, and a second call changes nothing.
+- A machine that is too slow draws fewer frames: below the lag cap, no update is dropped.
+- A game interpolates with `alpha` between two states by default; an extrapolation is code of the game. Neither state is ever used by the next update.
 
 ### States
 

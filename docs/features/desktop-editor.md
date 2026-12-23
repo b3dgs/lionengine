@@ -35,7 +35,7 @@ The documents and their operations are in [`edit-documents.md`](edit-documents.m
 - A group, an undo and a redo are checked with the other documents as edited, saved or not (ADR-0491). A refused one changes nothing, adds nothing to the journal, and names the field and the rule.
 - Undo and redo are those of each document, with its history limit.
 - A document is changed while the hash of its content differs from the one it had when it was opened or last saved: a group undone back to that content is no change.
-- `getResources(file)` reads the files of the disk. `getEditedResources(file)` gives the open documents as edited at the call. `getLiveResources(file)` gives them as edited at each reading: the views read through it, so a level shows its tileset changed and not saved.
+- `getResources(file)` reads the files of the disk. `getEditedResources(file)` gives the open documents as edited at the call, for a reading on another thread. `getLiveResources(file)` gives them as edited at each reading, on the thread that changes the documents: the views read through it, so a level shows its tileset changed and not saved.
 
 ### Saving
 
@@ -100,7 +100,7 @@ An item is enabled only when it can act, but `Play from cursor`, always enabled,
 - `EngineView` runs a `GameLoop` at 60 steps per second. A pause shows the last state. `step()` pauses a running view, then runs one step at once; on a closed view it is an `IllegalStateException`. A resume does not catch up the time paused.
 - The time scale is `1`, `0.5` or `0.25`: `Time scale of a view must be 1, 0.5 or 0.25: <value>`.
 - `PreviewScenes` is the one table of the views by format, for the tabs, the command `render` and the agent server. A format of a game has the view its launcher registers with `addPreview`, shown beside its inspector.
-- The view of a game is created again when its document or another file changes. A change it refuses keeps the last one and shows why.
+- The view of a game is created again when its document or another file changes, and the former one is closed by the editor. A change it refuses keeps the last one and shows why.
 - A preview that cannot be created when the file opens leaves the tab with its inspector alone, and the error is shown.
 
 ### Inspector model

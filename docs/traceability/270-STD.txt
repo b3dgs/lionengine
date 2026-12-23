@@ -62,3 +62,4 @@
 + REQ-STD-015 | Tests | `PushOutRoundingTest.testSweptFastOnPlatform` (a fast swept object placed one rounding error under a platform lands on it, ADR-0489)
 + REQ-STD-009 | ADR | ADR-0498
 + REQ-STD-018 | ADR | ADR-0498
++ REQ-STD-018 | Tests | `SlopeStepBoundTest.testBound` (the step from a slope onto a solid tile whose top is a nanometer under the bound `k * (width / 2 + move) + 1e-6` m, and the stop by one a nanometer above it, on slopes of 1 for 2, 1 for 1 and 2 for 1, uphill and downhill, swept or not)

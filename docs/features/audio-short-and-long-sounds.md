@@ -34,7 +34,7 @@ Gains are in `[0, 1]`, durations in seconds, rates in Hz, lengths in frames (one
 
 - Effective gain: master × group × sound (× distance factor). A change reaches the voices that play at once; it is a step at their next audio buffer.
 - Groups: `music`, `effects` and `ui` exist in every `Audio`; `addGroup(id)` adds one, a used id refused. A short sound is in `effects` by default, a long one in `music`. A voice keeps the group it started in. A group the `Audio` does not have is refused at the play with an `IllegalStateException`, before any voice is taken.
-- `fade(gain, seconds)` of a sound or of a group sets its gain to the target at once and ramps the voices that play, linearly, buffer by buffer, over at least one buffer. A sound played during the fade starts at the target. A new fade starts from the gain reached; `setGain` during a fade changes its target and keeps its time; a pause holds it.
+- `fade(gain, seconds)` of a sound or of a group sets its gain to the target at once and ramps the voices that play, linearly, buffer by buffer, over its duration rounded up to whole buffers, at least one. A sound played during the fade starts at the target. A new fade starts from the gain reached; `setGain` during a fade changes its target and keeps its time; a pause holds it.
 - A fade to `0` does not stop the voice. `LongSound.fadeOut(seconds)` and `Playlist.fadeOut(seconds)` do: silence, then the stop, the gain of the handle unchanged.
 - The end of a fade is told to the listener of `Audio.setFadeListener`, for a voice that still plays, never for a fade that another one replaced.
 
@@ -57,7 +57,7 @@ Gains are in `[0, 1]`, durations in seconds, rates in Hz, lengths in frames (one
 
 - `LongSoundLoader.stream(key[, track])` streams from the file, `decode(key[, track])` decodes it whole. The track counts from 1, `1` by default. Handles are not shared.
 - Nothing is read until `prepare()`, or `prepareAsync(workers, inbox)` on a worker: it opens, checks and fills the buffer, and raises the errors. `play` prepares what is not. A sound released before its asynchronous preparation is delivered fails it, and what was opened is closed.
-- The buffer of a stream has 4 chunks of 4,096 frames by default, at least 2 chunks (`setStreamBuffer`). One daemon thread of the loader fills them, alive only while a streamed sound of the loader plays. A chunk not decoded in time is silence, and the sound goes on where it was (ADR-0473).
+- The buffer of a stream has 4 chunks of 4,096 frames by default, at least 2 chunks (`setStreamBuffer`, `LongSoundLoader.MIN_CHUNKS`); one chunk less than the buffer is the longest delay that is not heard. One daemon thread of the loader fills them, alive only while a streamed sound of the loader plays. A chunk not decoded in time is silence, and the sound goes on where it was (ADR-0473).
 - A sound plays on one voice at a time: a second play is an `IllegalStateException`. Without a free voice, `play` returns `NO_VOICE` and the sound stays prepared.
 - A streamed sound closes its file at its end or stop, and its next play prepares it again. A decoded one keeps its samples until its release. `release()` stops it first.
 - `LongSoundListener.onEnded(sound, failure)` tells the end by itself or by a fade out, with the failure of its stream or `null`; a `stop` tells nothing.
@@ -75,10 +75,11 @@ Gains are in `[0, 1]`, durations in seconds, rates in Hz, lengths in frames (one
 ### Decoders
 
 - `AudioDecoders`, given to the cache and to the loader, maps an extension to an `AudioStreamDecoder`. `wav` is built in; the game sets the others: `ogg`, and the music of [`audio-codec-sc68.md`](audio-codec-sc68.md), [`audio-codec-adplug.md`](audio-codec-adplug.md) and [`audio-codec-adlmidi.md`](audio-codec-adlmidi.md). An extension without a decoder is an `AudioDecodingException`.
+- A `PcmBuffer` holds 16-bit signed samples, interleaved by frame, and is read by copy. A `PcmSource` is closed by the stream buffer that reads it: at its end or stop, at each loop that opens the file again, and after a preparation that failed. Its `close()` does nothing by default.
 - A decoder is thread-safe, does not close its stream, and refuses what it cannot play with an `AudioDecodingException`. `decode` keeps to a frame limit, 1,920,000 by default (10 s at 192 kHz); `open` has none.
 - WAV: integer PCM (tag `1`, or the extensible form of it), mono or stereo, 8, 16, 24 or 32 bits, brought to 16. Other chunks are skipped; another encoding, inconsistent sizes and a truncated file are refused.
-- OGG Vorbis (`OggVorbisDecoder` of `audio-codec-ogg`, on JOrbis): mono or stereo at any rate, the samples of `libvorbisfile` within one step and its exact lengths. Chained links of one format play as one sound. Refused: a link of another format, multiplexed streams, more than two channels, a page missing or corrupted, a stream that ends before its last page. The sizes of the headers are checked before JOrbis allocates, at most 1,048,576 codebook entries and as many values.
-- The seams for a decoder that emulates a chip: `DecoderSettings` (rate and frame limit) and `PcmDecoding`.
+- OGG Vorbis (`OggVorbisDecoder` of `audio-codec-ogg`, on JOrbis): mono or stereo at any rate, scaled by 32,768, rounded and clipped to 16 bits: the samples of `libvorbisfile` within one step and its exact lengths. Chained links of one format play as one sound. Refused: a link of another format, multiplexed streams, more than two channels, a page missing or corrupted, a stream that ends before its last page. The sizes of the headers are checked before JOrbis allocates, at most 1,048,576 codebook entries and as many values.
+- The seams for a decoder that emulates a chip: `DecoderSettings` (rate and frame limit) and `PcmDecoding`, which the OGG decoder uses too: it decodes a whole source by blocks of 16,384 frames, then closes it.
 
 ### Backends
 
