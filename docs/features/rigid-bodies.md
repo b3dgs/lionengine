@@ -81,7 +81,7 @@ Forces, torques and impulses, at the center or at a world point, add up until th
 ### Contacts reported
 
 - A `RigidContactListener` receives at most one event per pair and step, inside the step, in ascending ID. The `RigidContact` given is reused: body A has the lower ID, body B is `World.NO_OBJECT` for a tile, then named by its center; the unit normal from A to B, the point, the normal impulse of the step (`0` for a trigger).
-- The contact of a removed body ends at the next step.
+- The contact of a removed body ends at the next step. Contacts between sleeping bodies neither begin nor end.
 - A listener may change trait data and record structural changes; it does not flush the world.
 
 ### Rays
@@ -96,14 +96,14 @@ Created by the system between two objects that have a `RigidBody`, from anchors 
 - `createRevoluteJoint(a, b, x, y)`: the bodies turn about a point. `setLimits(lower, upper)` in `[-180, 180]`, from an angle of `0` at the creation; `setMotor(speed, maxTorque)`.
 - `createWeldJoint(a, b, x, y)`: keeps the relative position and angle.
 
-Two jointed bodies do not collide with each other unless `setCollideConnected(true)`. A joint links their islands. It ends by `removeJoint`, or at the flush that removes the body or its trait of one of them, reported to the `JointListener`s.
+Two jointed bodies do not collide with each other unless `setCollideConnected(true)`. A joint links their islands. Creating, removing or changing one wakes its bodies. It ends by `removeJoint`, or at the flush that removes the body or its trait of one of them, reported to the `JointListener`s.
 
 ### With the kinematic collision
 
-- `attach(collision)`, once, couples the system with a `CollisionSystem` of the same world. An object is a rigid body or a mover, never both: `RigidBody`, `Collidable` and `Movable` together are refused at the flush with an `IllegalStateException`.
+- `attach(collision)`, once, couples the system with a `CollisionSystem` of the same world. The world must hold the types `Collidable` and `Movable`. An object is a rigid body or a mover, never both: `RigidBody`, `Collidable` and `Movable` together are refused at the flush with an `IllegalStateException`.
 - For the bodies, the objects of role `SOLID` and `PLATFORM` are kinematic boxes, a platform met from above only.
 - For the movers, a body that is not a trigger is a solid object at its real shape, a circle by its box. It blocks a mover only from the side it was on at the start of the step, and a mover that starts a step inside a body is left free of it (ADR-0307).
-- A mover of role `NONE` that walks into a dynamic body pushes it at the contact, by an impulse of at most the push force times the step. It is stopped when the body does not give way. A mover has no weight for the bodies under it.
+- A mover of role `NONE`, not swept, that walks into a dynamic body pushes it at the contact, by an impulse of at most the push force times the step, applied at the start of the next step. It is stopped when the body does not give way. A mover has no weight for the bodies under it.
 
 ### In multiplayer
 
@@ -127,7 +127,7 @@ Fox Hop shows them in a level: a column of crates to knock over and a post that 
 
 ## Files and formats
 
-The trait `lionengine:rigid-body` (`RigidBody.FACTORY`) reads, each with the default of the table above: `type` (`static`, `kinematic`, `dynamic`), one shape (`radius`; `halfWidth` and `halfHeight`; or `vertices`, `x0, y0, x1, y1, ...`), `density`, `friction`, `restitution`, `linearDamping`, `angularDamping`, `gravityScale`, `fixedRotation`, `trigger`, `swept`, `sleeping`, `layer`, `mask`, `angle`, `velocityX`, `velocityY`, `angularVelocity`.
+The trait `lionengine:rigid-body` (`RigidBody.FACTORY`) has its members, with their units and limits, in [`parameter-schemas.md`](parameter-schemas.md), "Files and formats". It reads, each with the default of the table above: `type` (`static`, `kinematic`, `dynamic`), one shape (`radius`; `halfWidth` and `halfHeight`; or `vertices`, `x0, y0, x1, y1, ...`), `density`, `friction`, `restitution`, `linearDamping`, `angularDamping`, `gravityScale`, `fixedRotation`, `trigger`, `swept`, `sleeping`, `layer`, `mask`, `angle`, `velocityX`, `velocityY`, `angularVelocity`.
 
 ## Lifecycle and threads
 

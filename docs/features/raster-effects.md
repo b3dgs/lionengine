@@ -30,7 +30,7 @@ A **line** is a row of pixels of the logical frame, `0` at the top, counted down
 
 - `LineProgram(lines)` holds a row number per line, `NO_ROW` (`0`, the source colors) at creation and after `clear()`. Each segment overrides what the earlier ones wrote:
   - `bands(startLine, bandHeight, firstRow, rowCount)`: band `i` of `bandHeight` lines takes the row `firstRow + i`;
-  - `split(line, row)`: `row` from `line` to the last line;
+  - `split(line, row)`: `row` from `line` (included) to the last line;
   - `none(fromLine, toLine)`, `fill(fromLine, toLine, row)`: `fromLine` included, `toLine` excluded;
   - `set(line, row)`.
 - Only the lines of a segment inside the frame are written.
@@ -47,7 +47,7 @@ A **line** is a row of pixels of the logical frame, `0` at the top, counted down
 
 - `ImageCache.bakeIndexMap(image, palette)` gives an `IndexMap`, the slots of an image: computed once, shared by the palettes of the same source colors, one byte per pixel in the memory of the cache, placed as the image in its texture (a packed image too), released with its last handle.
 - An index map belongs to the image it was computed from: after the image was cached again, packed or reloaded, the next call computes another one, and the earlier handles keep theirs. The code that drew with the earlier one sets the new one.
-- `Sprite.setRaster(indexMap, linePalette)` and `TileMap.setRaster(...)` write the raster on every entry; both `null` clear it, one alone is refused. An animated sprite takes it through `getSprite()`. The index map must have the size and the place of the image (of the tileset image for a map) and as many colors as the line palette. The sprite and the map release nothing.
+- `Sprite.setRaster(indexMap, linePalette)` and `TileMap.setRaster(...)` write the raster on every entry; both `null` clear it, one alone is refused. An animated sprite takes it through `getSprite()`. The index map must have the size and the place of the image (of the tileset image for a map) and as many colors as the line palette; a released one is an `IllegalStateException`. The sprite and the map release nothing.
 - `TileMapChunks` bakes an index map beside each chunk, and bakes the chunks again when the index map of the map changes, not when its line palette alone does: a game swaps palettes without baking.
 
 ### The raster of an entry
@@ -103,10 +103,10 @@ Signatures: [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.tx
 - A texture store holds index maps and line palettes in the handle space of its textures; `prepare` and `release` apply to them. A store without them keeps the default methods, which throw `UnsupportedOperationException`.
 - `createIndexMap(x, y, width, height, colors, slots)`: the slots of a rectangle of a texture, row by row; the array is shared read-only.
 - `createLinePalette(colors, lines, rgb)`: the color `c` of line `y` at `y * colors + c`. The array stays the caller's: it rewrites it, then calls `update(linePalette)`, and the new colors are drawn from the next present; a change without `update` may or may not be drawn.
-- `RasterResources` holds the refusals of every store: a size or a count not positive, `colors` above `255`, a `null` or short array, a slot above `colors`.
+- `RasterResources` holds the refusals of every store: a size or a count not positive, `colors` above `255`, a `null` or short array, a slot above `colors`, all with an `IllegalArgumentException`, as the `update` of a handle that is not a living line palette.
 - A backend reads the raster of an entry with `RenderCommand.getIndexMap()` and `getLinePalette()`.
-- `render-awt` draws an entry with a raster by a loop over the pixels of the frame. The fast path takes an entry that is not rotated, at scale `1` or `-1`, without tint, at full opacity, in the `NORMAL` mode, whose source rectangle lies in its index map; any other entry takes a much slower path. An entry that is only translated is placed on the nearest whole pixel, a half going up, as without raster.
-- `render-opengl` draws them with a program of their own; a batch breaks where the raster changes. With high precision in the fragment stage, the limits are 255 colors and the largest texture of the device. With medium precision only, the line is exact up to a logical height of 1,024 lines and the color up to 127 source colors.
+- `render-awt` draws an entry with a raster by a loop over the pixels of the frame. The fast path takes an entry that is not rotated, at scale `1` or `-1`, without tint, at full opacity, in the `NORMAL` mode, whose source rectangle lies in its index map; any other entry takes a much slower path, over the pixels whose center falls inside it. An entry that is only translated is placed on the nearest whole pixel, a half going up, as without raster.
+- `render-opengl` draws them with a program of their own; a batch breaks where the raster changes. With high precision in the fragment stage, the limits are 255 colors and the largest texture of the device. With medium precision only, the line is exact up to a logical height of 1,024 lines and the color up to 127 source colors. A pixel center exactly between two texels may then take its color from one and its slot from the other.
 - `TextureStore.prepare` refuses, with an `IllegalArgumentException` that gives the sizes, an index map that starts beyond the largest texture of the current context, and a line palette larger than it (ADR-0479). Without `prepare`, such an entry is drawn without raster.
 
 ## Files and formats
@@ -117,7 +117,7 @@ A palette is a PNG image: its width is `K`, its row `0` the source colors as the
 
 - Runtime thread only. The game writes its programs and tables, resolves them before the present, and the backend reads them in `present`.
 - The image cache owns the index maps (reference counted). The code that creates a `LinePalette` closes it. `LineProgram` and `LineScroll` are plain memory.
-- A GPU backend uploads the index maps and the line palettes again after a lost context.
+- A GPU backend uploads the index maps and the line palettes at the first frame that draws them, or at `prepare`, and again after a lost context.
 
 ## Platforms
 

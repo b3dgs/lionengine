@@ -30,7 +30,7 @@ One cell is one meter, 16 pixels, Y up; 60 steps a second; speeds in m/s, times 
 ### World, steps and orders
 
 - `Match` holds the rules and an ECS world of its own: units, buildings, mines, shots and bodies are objects with traits. The rules are headless: the view (selection, panel, minimap, cursor, sounds, particles, fog) only reads them.
-- Every change to the world is an `Order`, the same path for the player, the computer and a distant player: `MOVE`, `STOP`, `GATHER`, `RETURN`, `BUILD`, `CANCEL_BUILD`, `TRAIN`, `CANCEL_TRAIN`, `RALLY`, `ATTACK`, `ATTACK_MOVE`, `SURRENDER`. It is checked when it is applied, in the order received; a refused one changes nothing and adds a refusal event for its side.
+- Every change to the world is an `Order`, the same path for the player, the computer and a distant player: `MOVE`, `STOP`, `GATHER`, `RETURN`, `BUILD`, `CANCEL_BUILD`, `TRAIN`, `CANCEL_TRAIN`, `RALLY`, `ATTACK`, `ATTACK_MOVE`, `SURRENDER`. It is checked when it is applied, in the order received; a refused one changes nothing and adds a refusal event for its side. An order of units is refused whole when one of them is dead, of the other side or inside a mine; the message tells why when there is a reason to tell.
 - Systems of a step, by slot: the orders (500), the computer players (600, their orders applied at the next step), the minds of the units (1100), the paths (1200), the steering (1500), the movement (3000), the collision with the blocked cells (4000), the combat (4500), the economy (4600), the sight (4700), the end of the match (4800).
 - The rules depend on the seed of the match, the orders and their steps only: the same ones give the same match. The view has its own random sources.
 
@@ -67,27 +67,28 @@ Side `1` is crimson (`0xB02424`), side `2` azure (`0x3070C8`). Both may take the
 - Four layers, each with its own tileset, its tiles numbered from `0`: `ground` (always full, terrains), `water` (animated, 4 frames of 0.25 s, solid), `mountains` (solid) and `forest` (one tree a cell, solid). A cell holds at most one of the last three. An object layer holds two `start` objects (property `side`) and the `mine` objects (property `gold`), each at its bottom-left cell.
 - The last three have 47 border shapes. Every layer is auto-tiled at load from its rules file `levels/<name>.autotile`, which changes nothing on a drawn map.
 - A cell is blocked by water, crags, a tree, a building, a site or a mine. A free cell costs `1`, a cell with a post around a building `2`.
-- `RANDOM` makes the bottom half of a map from the seed, then mirrors it: the start 6 to 10 cells from the edges in a clearing of 11 by 11, 2 to 4 lakes, 2 or 3 ridges, 4 to 7 forests (the first beside the start), the mine of the start and a middle mine within 6 cells of the middle row, each in a clearing of 7 by 7. Pockets out of reach are filled with crags. A map that fails the checks (both starts, every mine and the trees reached) is made again from the next seed, 20 times at most; then Mire Crossing is played and the log says so. The same seed gives the same map on every platform.
+- `RANDOM` makes the bottom half of a map from the seed, then mirrors it: the start 6 to 10 cells from the edges in a clearing of 11 by 11, 2 to 4 lakes (12 to 40 cells), 2 or 3 ridges (8 to 20 steps, 2 cells wide), 4 to 7 forests (20 to 80 cells; the first of 66 or more, within 12 cells of the start), the mine of the start and a middle mine within 6 cells of the middle row, each in a clearing of 7 by 7. Pockets out of reach are filled with crags. A map that fails the checks (both starts, every mine and the trees reached) is made again from the next seed, 20 times at most; then Mire Crossing is played and the log says so. The same seed gives the same map on every platform.
 
 ### Moves
 
 - A single unit goes to the point ordered. A group of `n` takes the `n` free cells nearest the point by the cost of their path; from the nearest unit to the farthest, each takes the free destination nearest to itself, ties by the lower ID. A point out of reach gives way to the closest reachable cell.
 - Path requests wait in one queue; the searches of a step share 3,000 cells and go on at the next step. A unit waits in place for its path, and asks again when its next cell became blocked.
-- Units follow the points of their path (reach 0.5 m, slowing 1 m) and keep apart within 0.8 m, softly: they never block each other. The body, a circle of 0.3 m, is stopped by the blocked cells only. A unit at rest steps aside when pushed.
+- Units follow the points of their path (reach 0.5 m, slowing 1 m) and keep apart within 0.8 m (weight 1.2, at most 12 m/s² of acceleration), softly: they never block each other. The body, a circle of 0.3 m, is stopped by the blocked cells only. A unit at rest steps aside when pushed.
 - A unit has arrived within 0.25 m of its destination, or after 1 s under 0.1 m/s within 2 m of it.
 
 ### Economy
 
 - **Wood.** A worker beside a tree takes one wood every 0.48 s and carries 10 home. A felled tree leaves a stump and opens its cell; its worker goes on with the nearest tree with wood, or carries what it has.
 - **Gold.** A worker goes into a mine, hidden and out of the selection, and comes out after 1.6 s with 10 gold, on the free cell nearest its way home. There is no limit on the workers inside. An empty mine caves in: the workers inside come out with nothing, and the mine keeps its footprint.
-- **Home.** A worker goes home along the cost field of its side, toward the nearest complete town hall, drops its load at once and goes back to its tree or mine. After `RETURN`, it waits.
-- **Building.** `BUILD` needs a price the side can pay, taken at the order, and a footprint inside the map, free, explored, and not within 1 cell of a mine. Once a worker stands beside it, the units of the side on it are sent off, and the site starts when nobody stands on it; after 10 s of waiting the order is cancelled and the price given back.
+- **Home.** A worker goes home along the cost field of its side, toward the nearest complete town hall, drops its load at once and goes back to its tree or mine. After `RETURN`, it waits. A worker is beside a target within 1 m of it; one whose path ends away from its tree or its home tries again 3 times at most, then waits. A cost field is computed again only when a worker needs it and its sources or the passability changed.
+- **Building.** `BUILD` needs a price the side can pay, taken at the order, and a footprint inside the map, free, explored, and not within 1 cell of a mine. Once a worker stands beside it, the units of the side on it are sent off, and the site starts when nobody stands on it; after 10 s of waiting the order is cancelled and the price given back. It is cancelled the same way, without a message, when no worker is sent to it any more.
 - A site starts with 10 % of its health and gains health with the work. Each worker on it strikes every 0.8 s and adds as much work: two build twice as fast. `CANCEL_BUILD` gives back 75 % of the price; a site destroyed gives nothing.
-- **Training.** A queue holds 5 units, each paid when ordered; `CANCEL_TRAIN` gives the whole price back. The head waits while the food does not allow it. The unit comes out on the free cell nearest the rally point and walks to it.
+- **Training.** A queue holds 5 units, each paid when ordered; `CANCEL_TRAIN` gives the whole price back. The head waits while the food does not allow it, told once. The unit comes out on the free cell beside the building nearest the rally point, by default below its middle, and walks to the point when one is set.
 
 ### Combat
 
 - An attack lasts the attack time of the unit. At 40 % of it, a blow lands if the target is within the range plus 0.3 m, or a shot leaves: an arrow at 8 m/s, a sling stone at 9 m/s. A shot follows its target and always hits it; when the target is gone, it falls where the target was.
+- A unit walks straight to a target nearer than 3 m, else along a path, asked again when the target moved 1.5 m, at most every 0.5 s.
 - A blow or a shot takes `max(1, damage - armor)` health, for a building too.
 - A soldier at rest looks every 6 steps for the nearest enemy it sees, units before buildings, ties by the ID. A unit at rest that is hurt answers, a worker too unless it works. `MOVE` ignores the enemies; `ATTACK_MOVE` fights on the way, then goes on. A target the unit chose itself is chased up to twice its sight, then the unit goes back; a target given by an order is chased without limit.
 - A close combat unit holds a post of its own around its target: 5 posts at 0.8 m around a unit, then 12 waiting posts at 1.6 m; around a building, the cells beside its sides, then its corners and the cells one further. Ordered to attack, it walks to its post and strikes from it, and does not step aside there. On a target it chose, it strikes as soon as it is within its range, steps aside when pushed, and turns to another enemy with a free first post when it has none (ADR-0308). Paths walk round the cells of the posts around a building.
@@ -118,28 +119,30 @@ It gives orders through the same queue, reads only what its side sees and has ex
 | Next attacks: every, soldiers more | 3:00, 2 | 2:30, 3 | 2:00, 4 |
 | A second town hall near a middle mine | never | own mine under 1,000 gold | own mine under 1,500 gold |
 
-- Its phases are a state machine: opening, growing, massing, attacking, defending. At each decision it manages, in this order: a town hall when it has none, workers, a farm when 2 food or less are free, the second town hall, barracks (the first at 6 workers, the others when it keeps 100 gold), then its idle workers: 40 % of the gatherers to wood, the others to gold. It plans one building a decision.
+- Its phases are a state machine: opening, growing, massing, attacking, defending. At each decision it manages, in this order: a town hall when it has none, workers, a farm when 2 food or less are free, the second town hall, barracks (the first at 6 workers, the others when it keeps 100 gold), then its idle workers: 40 % of the gatherers to wood, the others to gold. It plans one building a decision. An enemy to repel comes before an attack, which waits meanwhile.
 - Its soldiers are 60 % of close combat, at most 2 waiting in each queue. An attack sends all its idle soldiers by `ATTACK_MOVE` to the nearest building it knows, else to the other start, then over the mines and the map. When an enemy it sees hurts a building or a worker, the soldiers within 20 m that are free go there, until 15 s after the last blow.
 - A building goes on the first footprint of squares 4 to 12 cells around the town hall, with a free ring of cells around it, reachable, and out of the lane between the town hall and its mine.
 
 ### The demo
 
-- `DEMO` is a battle of two computers of the level chosen, the factions drawn, on a random map, without fog: each side has its town hall, 4 workers, barracks, 2 farms and an army of the same value, 30 to 40 units (ADR-0314). Everything is drawn from the seed. The top bar shows both sides.
+- `DEMO` is a battle of two computers of the level chosen, the factions drawn, on a random map, without fog: each side has its town hall, 4 workers, barracks, 2 farms and an army of the same value, 30 to 40 units, 60 % of the value in close combat (ADR-0314). Both armies are sent at once, and every 3 s their soldiers at rest are sent again at the other army. Everything is drawn from the seed. The top bar shows both sides.
 - The battle is over 4 s after the last soldier of a side fell, or after 180 s; the next one follows. After a match won by the rules, the next starts 10 s later. Any key, click or touch goes back to the menu.
 - Once a second the camera chooses the mean place of the blows and shots of the last 2 s, else the middle of the larger army; it changes its point only for one more than 8 m away, after 6 s.
 
 ### Selection and orders
 
-- A left click selects the unit under the pointer, else the building or the mine; the ground empties the selection. A drag of more than 4 pixels draws a box: the own units in it, else the first own building. `SHIFT` and a click adds a unit or removes it; `SHIFT` and a box adds. A double click selects every own unit of the kind in view. The number of units is not limited; a building, a mine or an enemy is selected alone.
-- `CTRL` and a digit `1` to `9` keeps a group, the digit selects it, twice centers the view on it.
+- A left click selects the unit within 0.45 m of the pointer, else the building or the mine; the ground empties the selection. A drag of more than 4 pixels draws a box: the own units in it, else the first own building. `SHIFT` and a click adds a unit or removes it; `SHIFT` and a box adds. A double click (within 0.35 s and 4 pixels) selects every own unit of the kind in view. The number of units is not limited; a building, a mine or an enemy is selected alone. What dies, goes into a mine or is not seen any more leaves the selection.
+- `CTRL` and a digit `1` to `9` keeps a group, the digit selects it, twice within 0.4 s centers the view on it.
 - The right button gives the order of what is under the pointer: attack an enemy, gather from a tree or a mine, bring a load home, help a site, else move; the units selected that cannot do it move there. With own barracks or an own town hall selected, it sets the rally point.
 - A command of the panel that needs a target takes the next left click; a right click or `ESC` leaves it. A building to place shows its footprint, green or red.
-- `ESC` leaves a targeting, else acts on the command bound to it, else empties the selection, else opens the pause page.
+- `ESC` leaves a targeting, else acts on the command bound to it, else empties the selection, else opens the pause page. `P` pauses too, but not in network play. The keys of the scroll (the arrows) and of the pause are chosen in the options; the command keys are fixed.
 
 ### Display
 
 - The logical frame is 640 by 360 pixels. The top bar is 12 pixels high, the side panel 128 wide; the world is drawn at `(128, 12)`, 512 by 348 pixels, 32 m wide. The view scrolls at 20 m/s by the arrow keys and at 3 pixels from the edges of the frame, bounded by the map.
-- **Panel.** The resources and the time on the top bar; the selection area (name, icon, health, load, progress, queue; several units: 12 icons and `+n`); the commands in 3 by 3 buttons. The key of a command is the shortcut code of its button, so a key and a click give the same order. The pointer over the panel never reaches the world.
+- Drawn from the back: the ground, the water, the mountains, the forest, the selection marks, the buildings, units and bodies from the farthest to the nearest by the `y` of their base, the shots, the particles, the fog, the health bars and the selection box, the minimap and the panel, the cursor.
+- A mark is green under an own object, red under one of the other side, yellow under a mine. A health bar shows over what is selected, hovered or hurt: green above 50 %, yellow above 25 %, else red.
+- **Panel.** The resources and the time on the top bar; the selection area (name, icon, health, load, progress, queue; several units: 12 icons and `+n`); the commands in 3 by 3 buttons. The key of a command is the shortcut code of its button, so a key and a click give the same order. A click on an icon of several units selects that unit, on an icon of a queue cancels it. A button is disabled when the price cannot be paid or the queue is full, `RETURN` when no worker selected carries. The pointer over the panel never reaches the world.
 
 | Selection | Commands (key) |
 |---|---|
@@ -157,26 +160,26 @@ It gives orders through the same queue, reads only what its side sees and has ex
 
 ### Sounds and music
 
-- At most 4 sounds of the world start a step, the most important first, none again within 0.1 s. They are positional: full within half the width of the view, silent at its width.
+- At most 4 sounds of the world start a step, the most important first, none again within 0.1 s. They are positional: full within half the width of the view, silent at its width. An order and a selection are answered by the voice of the faction, two variants each.
 - The march and its battle layer, two loops of 64 s, start together, the layer silent. It rises in 1.5 s while a fight is in view, and falls in 4 s once 6 s passed without one. At the end both fade in 1 s and a short theme plays.
 
 ### Menus and settings
 
 - The main page holds the faction, the computer, the map, then `PLAY`, `DEMO`, `NETWORK`, `OPTIONS` and `QUIT`, and opens on `PLAY`. The options hold the fog, then the standard options of the showcase games. The first gamepad plays the menus only.
 - The player is side 1, the computer side 2 with the other faction. The pause page offers to resume, to surrender or to quit.
-- The settings file of the folder `bog` keeps the faction, the computer, the map, the fog, the name (at most 12 characters, `PLAYER` by default), the keys, the volumes and the display.
+- The settings file of the folder `bog` keeps the faction, the computer, the map, the fog, the name (at most 12 characters, `PLAYER` by default), the keys, the volumes and the display. Defaults: goblins, normal, Mire Crossing, full fog, music `6` and effects `8` of `10`.
 
 ### Network play
 
 - `HOST` runs the server and the client of the host in one process on `UdpTransport.DEFAULT_PORT`, two players at most, game id `showcase:bog`. `JOIN` lists the games of the local network every 2 s, at most 4; `JOIN BY ADDRESS` takes an IP address, with a port or not. A game of another version or content is refused with its message. A name taken joins again with ` 2` after it.
-- In the lobby each player chooses its faction and its ready flag, checked by the server; the host chooses the map and the fog. `START` opens when both are ready; the rules start 30 ticks later.
+- In the lobby each player chooses its faction and its ready flag, checked by the server; the host, side 1, chooses the map (a random one draws a new seed at each choice) and the fog. `START` opens when both are ready; the rules start 30 ticks later.
 - The host runs the rules. Units, buildings, mines, shots, bodies and sides are replicated; they are shown 0.1 s behind the server and never predicted. Each view, the host's included, reads its client world with its own fog and selection. Every client receives every unit: the fog does not protect against a modified client.
 - Messages: `bog:order` (reliable, applied with the side of its sender), `bog:tile` (reliable: a tree felled, a stump, a rubble), `bog:events` (unreliable: sounds and particles, at most 64 a step), `bog:setup` and `bog:start`.
-- The chat opens with `ENTER`, at most 60 characters; the last 4 lines show for 8 s. There is no pause. A player who leaves loses.
+- The chat opens with `ENTER`, at most 60 characters; the last 4 lines show for 8 s; in the lobby, `CHAT` or the first character typed opens it too. There is no pause: the match runs on under the pause page. A player who leaves loses, the host too.
 
 ### Touch play
 
-- A tap on an own unit (within 10 pixels) selects it, twice its kind; elsewhere with own units selected, it gives the order of a right click. A finger that moves more than 6 pixels before 0.4 s drags the view; held 0.4 s then moved, it draws a box. The minimap takes taps and drags. A press held on a button shows its tooltip and activates nothing.
+- A gesture is decided when the finger is lifted. A tap in a targeting gives its order. Else a tap on an own unit (within 10 pixels) selects it, twice its kind; elsewhere with own units selected, it gives the order of a right click. A finger that moves more than 6 pixels before 0.4 s drags the view; held 0.4 s then moved, it draws a box. The minimap takes taps and drags. A press held on a button shows its tooltip and activates nothing.
 - No edge scroll, no cursor, no page of keys and no rally point. The typed lines (`JOIN BY ADDRESS`, `NAME`, the chat) are offered only while the platform tells that a hardware keyboard is attached, or does not tell.
 
 ## API
@@ -191,8 +194,8 @@ The game adds no engine API. Its entries are `bog.app.Game` and the desktop laun
 
 ## Lifecycle and threads
 
-- The images, the baked team colors, the maps and every set of layers are created before the start on the thread that owns the image cache, and released after the loop. A match writes into an existing set of layers.
-- The chunks, the overview, the panel and the shapes are created and closed on the runtime thread, as the network session and the search of games.
+- The images, the baked team colors, the maps and every set of layers are created before the start on the thread that owns the image cache, and released after the loop. A match writes into an existing set of layers. The rules of a match that is hosted have a second set, beside the one of the host's view.
+- The chunks, the overview, the panel and the shapes are created and closed on the runtime thread, as the network session and the search of games. The music too is opened there: on Android another thread wires the game.
 - Nothing is allocated per step and per frame but the orders and the network messages.
 
 ## Platforms

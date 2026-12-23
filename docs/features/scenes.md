@@ -26,7 +26,7 @@ A game split into scenes (introduction, menu, level, pause, credits), a stack th
 ### The manager
 
 - A `SceneManager` is the update and render callback of the loop, or is called from those of the game. `render` is called once per frame even when nothing is drawn: the frame ends there.
-- `switchTo(scene)` leaves the whole stack, from the top, then enters the scene alone. `push(scene)` enters an overlay on top. `pop()` leaves the top one; the scene below goes on without any call.
+- `switchTo(scene)` leaves the whole stack, from the top, then enters the scene alone. `push(scene)` enters an overlay on top, or the first scene of an empty stack. `pop()` leaves the top one; the scene below goes on without any call.
 - Only the top scene is updated; all are rendered, from the bottom.
 - A change applies at the next frame boundary, before the first update or render of the next frame, never inside a step. The steps left in the frame still update the current top scene. The scene entered is updated and rendered in the frame that starts.
 - One change waits at a time: the first request of a frame returns `true`, the others `false`, their scenes receiving no call. `isChangePending()` tells it.
@@ -47,7 +47,7 @@ A game split into scenes (introduction, menu, level, pause, credits), a stack th
   - the transitions: `switchTo(from, trigger, to)`, `push(from, trigger, to)`, `pop(from, trigger)`, `exit(from, trigger)`, each with a `TransitionCondition<C>` as an optional last argument. `from` is a scene id or `ANY_SCENE`; `exit` leaves every scene and stops the loop;
   - a `TransitionListener`, optional.
 - `build()` refuses the first mistake found with an `IllegalStateException`: an invalid id or one declared twice, a start missing, given twice or not declared, a source or a target not declared, an invalid trigger name (`[a-z][a-z0-9_-]*`), a pop from a scene that no push opens. A `null` argument is refused at once.
-- `start(context, scenes, loop)`, once, asks the `SceneManager` of the game for the start scene. With `GameWiring`: `flow.start(context, wiring.getScenes(), wiring.getLoop())`, then `wiring.start()` without a scene.
+- `start(context, scenes, loop)`, once, asks the `SceneManager` of the game for the start scene. With `GameWiring`: `flow.start(context, wiring.getScenes(), wiring.getLoop())`, then `wiring.start()` without a scene. The context may be `null`. A flow already started, or a manager with a change that waits, is an `IllegalStateException`.
 - `trigger(name)` tries the transitions of the top scene, then those of any scene, each in the order declared, and selects the first with that trigger and a true condition. A condition has no side effect. It returns whether one is selected. It applies at the next frame boundary; until then, `trigger` returns `false`.
 - A trigger that no transition declares is an `IllegalArgumentException`, one before `start` an `IllegalStateException`.
 - The factory runs at the boundary and makes a new instance at every entry; a `null` scene is an `IllegalStateException`. Data travels between the scenes through the context.

@@ -13,8 +13,8 @@ What the engine guarantees inside its modules, without a public API of its own: 
 
 - **Mixer.** The mixing thread never holds the lock of the mixer while it reads a sound, so a control returns without waiting for a stream to decode. The exceptions wait for the read in progress: `stop` and `pause` of the voice being read, `pauseOutput` and `close` (ADR-0160). Rules of the sounds: [`audio-short-and-long-sounds.md`](audio-short-and-long-sounds.md).
 - **Input.** The moves of a pointer and the values of an axis that wait for their delivery are merged into one event, the last one winning, so a fast mouse during a slow frame drops no button. A move is never merged across an exit of its pointer or a connection change (ADR-0161). Rules of the inputs: [`input.md`](input.md).
-- **`render-awt`.** The CRT computes the terms of a column and of a row once per target size and curvature. The chain of CPU filters works on the pixels of two images of the target size, without a copy in or out. A tint goes through a reused array, and the composites of the last eight opacities are kept.
-- **`render-opengl`.** The vertex buffer of the sprites is orphaned once per frame, and again only when it is full; each batch is written after the previous one. The color of a vertex is four unsigned bytes, the opacity rounded to 1/256. A texture is copied into its upload buffer with one bulk write.
+- **`render-awt`.** The CRT computes the terms of a column and of a row once per target size and curvature. The chain of CPU filters works on the pixels of two images of the target size, without a copy in or out. A tint goes through a reused array, and the composites of the last eight opacities are kept. Nothing is allocated for a tint or an opacity once they exist.
+- **`render-opengl`.** The vertex buffer of the sprites holds 4,096 quads and is orphaned once per frame, and again only when it is full; each batch is written after the previous one. The color of a vertex is four unsigned bytes, the opacity rounded to one of 256 steps. A texture is copied into its upload buffer with one bulk write.
 - The measured values are in [`../testing.md`](../testing.md), "Measured budgets".
 
 ### Checks
@@ -39,6 +39,7 @@ None: no file, no parameter schema and no public type.
 ## Not done
 
 - The frame time on the reference Android phone is not measured: the owner runs `AndroidStepBenchmarkTest` and `ShowcaseActivityTest.testFrameBenchmark` (ADR-0145).
+- Two costs are not measured (P13 of [`REVIEW_REPORT.md`](../../REVIEW_REPORT.md)): what the JDK allocates for each datagram that `UdpTransport.poll` receives, on an Android device, and the images of `AwtTextures`, which Java2D cannot accelerate, on a desktop with a graphics card.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 370

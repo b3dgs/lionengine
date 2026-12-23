@@ -44,7 +44,7 @@ A folder is never a resource, and a key never leaves the root of its provider.
 | Provider | Reads | Rules of its own |
 |---|---|---|
 | `FileProvider(root)` | the files under a folder | the folder must exist; the case of each segment is exact on every system; a file that resolves outside the root through a link is `INACCESSIBLE` |
-| `ArchiveProvider(archive, root)` | the entries of a ZIP archive under a root folder, `""` for its root | names exact, in UTF-8; open until `close()`, which closes its streams, after which `has` and `open` throw an `IllegalStateException`; an archive that cannot be opened is an `UncheckedIOException`, a damaged entry fails when it is read |
+| `ArchiveProvider(archive, root)` | the entries of a ZIP archive under a root folder, `""` for its root | names exact, in UTF-8; open until `close()`, which closes its streams, after which `has` and `open` throw an `IllegalStateException`; an absent archive is an `IllegalArgumentException`, one that cannot be opened an `UncheckedIOException`, a damaged entry fails when it is read |
 | `ClassPathProvider(loader, root)` or `(anchor)` | the class path under a root folder, or under the package of a class | the case is that of the file system when the class path is a folder |
 | `MemoryProvider()` | byte arrays in memory, writable | a stream already open keeps its content when the key is written again |
 | `StreamProvider()` | the streams of `StreamSupplier`s registered by key | an `IOException` or a `null` stream is `INACCESSIBLE`; a new registration replaces the one of its key |

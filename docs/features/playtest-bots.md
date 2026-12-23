@@ -23,7 +23,7 @@ A game level run headless by the editor with an input script: a JSON timeline of
 - `getProbes()` declares the values a script reads. `start(context)` builds the play scene at the level of the script, as the game starts it after its menu, and returns a `PlaytestRun`.
 - `PlaytestContext` gives the level key, the resources of the project, the seed (`null` when the script has none: the game's own seed), the platform, the render backend and the log. The hook reseeds the random sources its play depends on with the seed (`World.reseed`) before the first step.
 - The editor calls `read(values)` and `isEnded()` for the state before the first step, then for each step `step(input)` and the same reads, `draw()` at the steps whose picture is asked, and `close()` once at the end, whatever the result. `step` drives the input state of the player with the frame (`InputState.advance(ActionFrame)`): no device is read.
-- A run closes its scene, not the platform nor the backend, which the editor owns.
+- A run closes its scene, not the platform nor the backend, which the editor owns. It writes no file of the project.
 
 ### Probes
 

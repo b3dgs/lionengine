@@ -24,7 +24,7 @@ Decoded images shared by a cache, and images cut into numbered cells grouped und
 
 | Decoder | Reads | Refuses |
 |---|---|---|
-| `PngDecoder`, registered for `png` | every color type, 1 to 16 bits (16 reduced to the high byte), `tRNS` | interlaced and animated files, a wrong CRC, an unknown critical chunk, a palette index out of range |
+| `PngDecoder`, registered for `png` | every color type, 1 to 16 bits (16 reduced to the high byte, 1 to 4 scaled so that the largest value is `255`), `tRNS` (compared before the reduction); gamma and color profiles are ignored | interlaced and animated files, a wrong CRC, an unknown critical chunk, a palette index out of range |
 | `GifDecoder`, registered for `gif` | the first image, in the size of the logical screen, with its transparency, interlaced or not | a file without image or color table, invalid data |
 | `ImageIoDecoder` of `graphics-imageio` | the formats of the JDK readers, first image only, desktop only | what no reader recognizes |
 | `BitmapFactoryDecoder` of `graphics-android` | the formats of the Android platform, first image only | what the platform does not decode |
@@ -35,7 +35,7 @@ The last two are registered by the game, by extension: `cache.setDecoder("jpg", 
 
 - `new ImageCache(resources, textures)`, or with a limit in bytes. An image is cached under its resource key and a discriminator: `ImageCache.DECODED` (empty) for the decoded image, another text for an image derived from it.
 - `load(key)` decodes at the first call and shares after. The decoder is chosen by the extension of the key, compared exactly. `loadAsync(key, workers, inbox)` reads and decodes on a worker, and caches at the delivery on the runtime thread.
-- `add(key, discriminator, pixels)` caches a copy of pixels as a derived image; `acquire(key, discriminator)` shares a cached one without reading anything; `has` tells whether it is there.
+- `add(key, discriminator, pixels)` caches a copy of pixels as a derived image; the empty discriminator is refused. `acquire(key, discriminator)` shares a cached one without reading anything; `has` tells whether it is there.
 - Each call returns a new `Image` handle, released by the code that asked for it. A second release does nothing. The image and its texture leave with the last handle; nothing is evicted. A released handle gives only its key and its discriminator, else an `IllegalStateException`.
 - `Image.draw(commands)` and `draw(commands, x, y, width, height)` draw an image or a part of it without a sprite, packed or not.
 - The cached pixels never change: `copyToBuffer()` gives a copy to modify.
@@ -55,12 +55,12 @@ The last two are registered by the game, by extension: `cache.setDecoder("jpg", 
 
 ### Groups
 
-- A `SheetGroup` over a cache holds sheets under ids, `ResourceKey`s unique in the group. `add(id, image, grid)` loads the image; `get(id)` finds a sheet. An id already there, or absent, is an `IllegalStateException` that names it. A failed `add` leaves nothing in the group nor in the cache.
+- A `SheetGroup` over a cache holds sheets under ids, `ResourceKey`s unique in the group. `add(id, image, grid)` loads the image; `get(id)` finds a sheet. An id already there, or absent, is an `IllegalStateException` that names it. The images belong to the group: the code that reads `getImage()` of a sheet does not release it. A failed `add` leaves nothing in the group nor in the cache.
 - `acquire()` gives another handle on the group, for example to a tile map. The last release releases every image of the group.
 
 ### Sheets reloaded during the development
 
-`SheetLoader.loadAnimations(sheet, key)` reads the animations of a changed file without changing anything. It refuses a file whose cells or pivot are not those of the sheet: `Cells differ from the sheet <id>, load a new sheet`. `SpriteSheet.setAnimations(map)` then replaces them, and `AnimatedSprite.replace(animation)` goes on with the new one in place: the state, the frame, the time spent in it and the direction of a ping-pong are kept; a shorter animation puts the sprite on its last frame, one that is not a ping-pong plays forward, a finished one stays finished ([`animated-sprite.md`](animated-sprite.md)).
+`SheetLoader.loadAnimations(sheet, key)` reads the animations of a changed file without changing anything. It refuses a sheet made of a list of frames, and a file whose cells or pivot are not those of the sheet: `Cells differ from the sheet <id>, load a new sheet`. `SpriteSheet.setAnimations(map)` then replaces them, and `AnimatedSprite.replace(animation)` goes on with the new one in place: the state, the frame, the time spent in it and the direction of a ping-pong are kept; a shorter animation puts the sprite on its last frame, one that is not a ping-pong plays forward, a finished one stays finished ([`animated-sprite.md`](animated-sprite.md)).
 
 ## API
 

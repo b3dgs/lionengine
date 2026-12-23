@@ -20,7 +20,7 @@ What a game keeps between two runs (settings, progress, save slots), written who
 ### A saved document
 
 - `new SavedDocument<>(store, key, codec, defaults, log)` reads the file. When it is missing, or refused in both its copies, the value is the defaults and one warning is logged (`File not read, defaults used: <key>`); read from its backup, it logs `File read from its backup: <key>`. The game never stops on it.
-- `get()` and `set(value)` hold the value; a value that the game changes in place is only saved. `save()` writes it when its bytes differ from those last read or written, and tells whether it is saved. A failed write is logged once (`File not saved: <key>`) until a save succeeds.
+- `get()` and `set(value)` hold the value; a value that the game changes in place is only saved. `save()` writes it when its bytes differ from those last read or written, and tells whether it is saved. The defaults count as read, so a file that is missing, refused or read from its backup is not written until the value changes. A failed write is logged once (`File not saved: <key>`) until a save succeeds.
 - `attach(platform)` also saves it when the application goes to the background; `detach()` ends it. On Android the platform waits at most 200 ms for it (ADR-0147). A second `attach` without `detach` is refused.
 - The game saves at its checkpoints (a page of options left, a level ended, a slot chosen), never per frame.
 - A codec writes each member with `Parameter.write(writer, value)` and reads it with `Parameter.readOr(configuration, fallback, log)`: a refused or missing member gives the fallback and one warning, and the others are kept.
@@ -29,8 +29,8 @@ What a game keeps between two runs (settings, progress, save slots), written who
 
 - `new SaveStore(provider)`, or with a read limit: `1` MiB per copy by default, from `1` byte to `16` MiB. It deals in bytes and is the only reader and writer of its provider.
 - `write(key, bytes)` first copies the current content of the key to its backup `<key>.bak`, then writes the new one, each a whole write. When the last read of the key by this store refused its content, that content is not copied: the backup keeps the good one (ADR-0457). Otherwise, a content that cannot be copied stops the write.
-- `read(key, decoder)` gives the first copy that is readable, within the limit and accepted by the decoder: the key, then its backup. `isLastReadFromBackup()` tells which. Without any copy: `ResourceException` with the reason `MISSING`. With copies that all fail: the failure of the key, that of the backup added as suppressed.
-- `list(folder)` gives the keys stored directly in the folder, sorted, without the backups, but with the key of a backup whose key is missing. `delete(key)` deletes both copies and tells whether one existed.
+- `read(key, decoder)` gives the first copy that is readable, within the limit and accepted by the decoder: the key, then its backup. `isLastReadFromBackup()` tells which. Without any copy: `ResourceException` with the reason `MISSING`. With copies that all fail: the failure of the key, that of the backup added as suppressed. A read never writes: the damaged key is replaced at the next write.
+- `list(folder)` gives the keys stored directly in the folder, sorted, without the backups, but with the key of a backup whose key is missing. `delete(key)` deletes the backup, then the key, and tells whether one existed.
 - A key that ends with `.bak` and a content longer than the limit are refused with an `IllegalArgumentException`.
 - `SaveStore.openOrOff(gameId, log)` and `openOrOff(folder, log)` give a store on every machine: when the folder cannot be created or written, one warning tells the cause, `isOff()` is `true` and the saves stay in memory until the game ends (ADR-0481). A folder that stops accepting files later does not turn the store off: `write` throws.
 

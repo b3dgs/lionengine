@@ -37,10 +37,10 @@ Meters, seconds, m/s, Y up.
 
 ### Operations
 
-Called between the steps or from a system before this one. Each returns `false`, with nothing changed, when it does not apply.
+Called between the steps or from a system before this one. Each returns `false`, with nothing changed, when it does not apply. The heights and the boxes are compared within 1e-6 m.
 
 - `climb(id)`: a hanging character on a kind that climbs, when its box standing on the line overlaps no solid shape. After the climb duration, the middle of the bottom of its box stands on the line at the X of its hands; it is free, without a delay, and the collision grounds it.
-- `descend(id)`: a free character, grounded, on a line under its feet of a kind that climbs and that it catches, when its box hanging there overlaps no solid shape. After the climb duration it hangs from the line, its hands at the X where the middle of its feet stood, kept inside the span, its velocity `0`. `isDescending()` tells the direction. A rope is reached this way only if its cells have a floor that is not a solid shape, such as a one-way platform.
+- `descend(id)`: a free character whose `Jumpable` is grounded, on a line under its feet of a kind that climbs and that it catches, when its box hanging there overlaps no solid shape. After the climb duration it hangs from the line, its hands at the X where the middle of its feet stood, kept inside the span, its velocity `0`. `isDescending()` tells the direction. A rope is reached this way only if its cells have a floor that is not a solid shape, such as a one-way platform.
 - `release(id)`: a hanging character falls; its delay starts.
 - `jump(id, vx, vy)`: the same with a velocity, which must be finite.
 

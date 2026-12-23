@@ -26,14 +26,14 @@ Pixels of the logical frame, Y down; angles in degrees.
 - `setPosition` is where the pivot is drawn. `setScale(x, y)`: a negative scale mirrors, zero hides. `setRotation` turns counter-clockwise as seen on the screen and is kept as given. `setLayer`, `0` by default. Every number must be finite.
 - `setTint(argb)` multiplies the colors and `setAlpha(alpha)` the opacity; no tint and full opacity by default. Every render backend applies them (ADR-0479).
 - `render(commands)` adds one entry; `render(commands, x, y)` adds it at a position computed for the frame, without changing the sprite. Entries are drawn by ascending layer, then in the order added, with nearest-neighbor sampling. An empty trimmed frame adds none.
-- A sprite owns no image and releases nothing. Once the handle of its image is released, it refuses to draw with an `IllegalStateException`, even while another user keeps the image cached.
+- A sprite owns no image and releases nothing. Once the handle of its image is released, it refuses to draw with an `IllegalStateException`, even while another user keeps the image cached. The image of a reload is drawn from the next frame.
 - A sprite takes a normal map ([`lights-and-layer-effects.md`](lights-and-layer-effects.md)) or a palette per line ([`raster-effects.md`](raster-effects.md)).
 
 ### Color transforms
 
 - A `ColorTransform` starts from `ColorTransform.NONE` and applies its parts in this order: color mapping, grading, mask, tint, alpha.
   - `withMapping(mapping)`: a `ColorMapping` replaces exact `0xAARRGGBB` colors, alpha included. Every pixel is mapped once, so two colors may be swapped.
-  - `withGrading(matrix)`: a `ColorMatrix` of 4 rows by 5 values; `ColorMatrix.saturation(s)` gives gray at `0`.
+  - `withGrading(matrix)`: a `ColorMatrix` of 4 rows by 5 values; `ColorMatrix.saturation(s)` gives gray at `0`, with the weights `0.213`, `0.715` and `0.072` of the red, green and blue.
   - `withMask(rgb, amount)`: every pixel is blended toward one color, its alpha kept.
   - `withTint(argb)`, `withAlpha(alpha)`.
 - `ImageCache.bake(image, transform)` computes the whole transform into a variant of the image, cached and shared by its text, released by each handle. An identity transform gives the image itself, and a reload of the image leaves its variants unchanged. A sprite never bakes.
@@ -42,13 +42,13 @@ Pixels of the logical frame, Y down; angles in degrees.
 
 ### Bitmap font
 
-`new BitmapFont(sheet, characters, advance)` gives one character per cell of a grid sheet, in cell order, each once, all of the same advance and as high as a cell. A character without a cell is drawn as its upper-case form, else as `?`, else not at all; a space is never drawn. `draw(commands, text, x, y, style)` takes a `TextStyle` (alignment, whole scale, tint, layer). Fonts read from a file, and boxes of text, are in [`text.md`](text.md).
+`new BitmapFont(sheet, characters, advance)` gives one character per cell of a grid sheet, in cell order, each once, all of the same advance and as high as a cell. A character without a cell is drawn as its upper-case form, else as `?`, else not at all; a space is never drawn. `draw(commands, text, x, y, style)` takes a `TextStyle` (alignment, whole scale, tint, layer). `x` is the left edge, the center or the right edge of the text by its alignment, `y` its top; its width is the number of characters times the advance times the scale. Fonts read from a file, and boxes of text, are in [`text.md`](text.md).
 
 ### Parallax layer
 
 - `new ParallaxLayer(image)`, drawn by `render(commands, scrollX, scrollY, width, height)` with the scroll of the view in pixels, Y up.
 - The top-left corner is at `x = offsetX - scrollX * factorX + driftX` and `y = offsetY + scrollY * factorY - driftY`, rounded down. A factor of `0` keeps the layer still, `1` moves it with the world.
-- The image is repeated to cover the frame on the axes that repeat, X only by default. `update(seconds)` moves the drift, in pixels per second.
+- The image is repeated to cover the frame on the axes that repeat, X only by default. `update(seconds)` moves the drift, in pixels per second, kept within one image.
 - `setBands(lines, factors)` cuts the image from its top into bands that follow each its own part of the horizontal scroll.
 - `render(commands, projection, distance)` takes the scroll from a distance in meters ([`two-and-a-half-d.md`](two-and-a-half-d.md)); the factors and the bands are then ignored.
 - The layer does not own its image.
