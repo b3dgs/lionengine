@@ -362,6 +362,8 @@ final class LongSoundTest
         assertThrows(IllegalArgumentException.class, () -> loader.stream(null));
         assertThrows(IllegalArgumentException.class, () -> loader.decode(null));
         assertThrows(IllegalArgumentException.class, () -> loader.setStreamBuffer(0, 512));
+        assertThrows(IllegalArgumentException.class,
+                     () -> loader.setStreamBuffer(LongSoundLoader.MIN_CHUNKS - 1, 512));
         assertThrows(IllegalArgumentException.class, () -> loader.setStreamBuffer(2, 0));
         assertThrows(IllegalArgumentException.class, () -> loader.setStreamBuffer(Integer.MAX_VALUE, 512));
         assertThrows(IllegalArgumentException.class, () -> audio.play((LongSound) null));

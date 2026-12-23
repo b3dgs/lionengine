@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.LoopDriver;
  * REQ-RT-009).
  *
  * <p>
- * The platform calls {@link #iterate()} on its runtime thread while {@link #isRunning()}; the engine starts no thread.
+ * The platform calls {@link #iterate()} on its runtime thread while {@link #isRunning()}; the loop starts no thread.
  * One iteration, in this exact order:
  * </p>
  * <ol>

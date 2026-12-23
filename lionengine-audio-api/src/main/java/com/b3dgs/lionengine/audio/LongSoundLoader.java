@@ -69,6 +69,10 @@ import com.b3dgs.lionengine.resources.Resources;
  */
 public final class LongSoundLoader
 {
+    /**
+     * Fewest chunks of a stream buffer: one is decoded while the other is heard (ADR-0473).
+     */
+    public static final int MIN_CHUNKS = 2;
     /** Default number of chunks of the stream buffer (ADR-0033). */
     public static final int DEFAULT_CHUNKS = 4;
     /** Default frames of a chunk of the stream buffer (ADR-0033): about 0.09 s at 44.1 kHz. */
@@ -124,20 +128,24 @@ public final class LongSoundLoader
      * <p>
      * The buffer is the longest delay of a read or of a decoding that is not heard (ADR-0473). A chunk is decoded again
      * once it is read to its end, so the frames always ahead are those of {@code chunks - 1} chunks: they must exceed
-     * what the backend reads at a time, some 1,024 frames, or the sound has holes. A single chunk always has some.
+     * what the backend reads at a time, some 1,024 frames, or the sound has holes. A single chunk would always have
+     * some, so it is refused.
      * </p>
      *
-     * @param chunks The number of chunks of the buffer (positive, {@link #DEFAULT_CHUNKS} by default).
+     * @param chunks The number of chunks of the buffer (at least {@link #MIN_CHUNKS}, {@link #DEFAULT_CHUNKS} by
+     *            default).
      * @param chunkFrames The frames of a chunk (positive, {@link #DEFAULT_CHUNK_FRAMES} by default).
-     * @throws IllegalArgumentException If a size is not positive or the buffer too large for an array; nothing changes
-     *             then.
+     * @throws IllegalArgumentException If there are fewer than {@link #MIN_CHUNKS} chunks, the frames of a chunk are
+     *             not positive or the buffer is too large for an array; nothing changes then.
      * @throws IllegalStateException If called on another thread than the owner of the loader; before its first use, the
      *             loader has no owner and any thread may configure it (ADR-0119).
      */
     public void setStreamBuffer(int chunks, int chunkFrames)
     {
         thread.checkConfiguration();
-        if (chunks <= 0 || chunkFrames <= 0 || (long) chunks * chunkFrames * PcmFormat.STEREO > Integer.MAX_VALUE)
+        if (chunks < MIN_CHUNKS
+            || chunkFrames <= 0
+            || (long) chunks * chunkFrames * PcmFormat.STEREO > Integer.MAX_VALUE)
         {
             throw new IllegalArgumentException("Invalid stream buffer: " + chunks + " chunks of " + chunkFrames
                                                + " frames");

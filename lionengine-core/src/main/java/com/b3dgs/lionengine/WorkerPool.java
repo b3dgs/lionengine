@@ -20,9 +20,10 @@ package com.b3dgs.lionengine;
  * Bounded pool of loading workers, provided by the platform (ADR-0019, ADR-0031, ADR-0040, REQ-RT-004).
  *
  * <p>
- * The engine starts no thread by itself; the platform owns the pool and its threads (2 workers on desktop, 1 on
- * Android by default). With {@code 0} workers, {@link #submit(WorkerTask)} runs the task synchronously on the caller
- * and starts no thread.
+ * The loading workers are the platform's: it owns the pool and its threads (2 workers on desktop, 1 on Android by
+ * default), and the engine starts none for a load. With {@code 0} workers, {@link #submit(WorkerTask)} runs the task
+ * synchronously on the caller and starts no thread. The only thread the engine starts itself is the one that decodes
+ * the streamed sounds, while one plays (ADR-0473).
  * </p>
  *
  * <p>
