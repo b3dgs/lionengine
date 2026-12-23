@@ -21,7 +21,7 @@ Scenes (see [`scenes.md`](scenes.md)); the platform threads themselves (see [`pl
 
 ### Clock and configuration
 
-- `Clock`: monotonic nanoseconds (`System.nanoTime` in production; a controllable clock in the `runtime` test JAR, reused by `test-support`, ADR-0045).
+- `Clock` (`core`, [ADR-0485](../decisions/0485-one-clock-one-read-of-an-entry-and-the-levels-in-a-package-of-composition.md)): monotonic nanoseconds (`System.nanoTime` in production; a controllable clock in the `runtime` test JAR, reused by `test-support`, ADR-0045).
 - `LoopConfig` defaults: update rate 60 Hz (`int` in `[1, 1000]`); lag cap 0.25 s (in `[one step, 1 s]`); time scale 1.0 (in `[0.1, 4.0]`); vsync snapping tolerance 0.25 ms (`0` disables); inbox capacity 1,024; frame rate cap none (`LoopDriver.UNCAPPED`, else in `[1, 1000]` Hz, read by the desktop platforms to pace their frames at the slower of the refresh rate and the cap, [ADR-0448](../decisions/0448-frame-rate-cap-of-the-loop.md)). Out-of-range values throw `IllegalArgumentException`.
 
 ### One iteration (exact order)
@@ -54,7 +54,7 @@ On resume the clock reference is reset and the accumulator cleared. The first it
 
 ## Envisaged APIs / contracts
 
-Canonical names (ADR-0037, ADR-0040): in `runtime` `Clock`, `GameLoop`, `LoopConfig`; in `core` `Inbox`, `InboxEvent`, `AsyncHandle<T>`, `AsyncState`, `LoadGroup`, `WorkerPool`, `LoopControl`, `LoopDriver` (`GameLoop` implements `LoopDriver`); listeners `LagListener` and the update and render callbacks as role-named interfaces. The pause, resume, stop and time-scale requests are the `LoopControl` methods. Declared by the contract skeleton (ADR-0049, [`contract-skeleton.md`](contract-skeleton.md)): `Inbox`, `InboxEvent`, `AsyncHandle<T>`, `AsyncState`, `WorkerPool`, `LoopControl`, `LoopDriver`, `Clock` and the update and render callbacks; the batches below implement them.
+Canonical names (ADR-0037, ADR-0040): in `runtime` `GameLoop`, `LoopConfig`; in `core` `Clock` (since ADR-0485), `Inbox`, `InboxEvent`, `AsyncHandle<T>`, `AsyncState`, `LoadGroup`, `WorkerPool`, `LoopControl`, `LoopDriver` (`GameLoop` implements `LoopDriver`); listeners `LagListener` and the update and render callbacks as role-named interfaces. The pause, resume, stop and time-scale requests are the `LoopControl` methods. Declared by the contract skeleton (ADR-0049, [`contract-skeleton.md`](contract-skeleton.md)): `Inbox`, `InboxEvent`, `AsyncHandle<T>`, `AsyncState`, `WorkerPool`, `LoopControl`, `LoopDriver`, `Clock` and the update and render callbacks; the batches below implement them.
 
 Wiring (ADR-0040): the application or `composition` sets the update callback to advance every `InputState` then update the scene manager, and the render callback to render the scene manager then present the command buffer; `runtime` knows neither input nor rendering.
 
@@ -99,6 +99,8 @@ Batch 4 (2026-11-26), asynchronous handles and load groups, in `core` (ADR-0040)
 - `ImageCache.loadAsync(key, workers, inbox)`: the worker reads and decodes; the completion inserts the pixels on the runtime thread under the thread check and the memory limit, or shares the image cached meanwhile under the key. Example `LoadingScreenExample`: a loading scene starts two loads in `enter`, hands the images to the level when the group is `READY`, and cancels and releases on an early exit.
 
 2026-12-22, review ([ADR-0458](../decisions/0458-scene-loop-schema-and-text-contracts.md)): `LoopControl.dropLag()` drops once the time elapsed since the last measure, for a load longer than a frame, without a pause; `LoopConfig.withUpdateRate(rate)`; an `Error` thrown by an asynchronous work ends its handle as `FAILED`, wrapped in an `IllegalStateException`. Tests: `GameLoopTest`, `LoopDriverContract`, `LoopConfigTest`, `AsyncLoadingTest.testWorkError`.
+
+2026-12-23, follow-up of the review ([ADR-0485](../decisions/0485-one-clock-one-read-of-an-entry-and-the-levels-in-a-package-of-composition.md), owner answer to `OQ-319`): `Clock` is in `core`, package `com.b3dgs.lionengine`, and is the time source of the network too, so a game gives one clock to both; `ControllableClock` stays in the `runtime` test JAR.
 
 ## Acceptance criteria
 

@@ -87,6 +87,8 @@ Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-1
 
 2026-12-22, review ([ADR-0467](../decisions/0467-widgets-a-game-can-extend-and-the-input-adapter-of-ui.md)): `new LevelProgress(level, entry, offset)` follows a level placed by `LevelChange`, its restart point in the world.
 
+2026-12-23, follow-up of the review ([ADR-0485](../decisions/0485-one-clock-one-read-of-an-entry-and-the-levels-in-a-package-of-composition.md)): `LevelProgress` and `LevelOffset` are in the package `composition.level`. Editor impact: none.
+
 ## Acceptance criteria
 
 - [x] Requirements covered (`REQ-STD-025`, `REQ-EDIT-014`).

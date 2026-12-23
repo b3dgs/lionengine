@@ -4,12 +4,12 @@
 
 ## Start, update and stop an application
 
-- Module: `runtime`
+- Module: `runtime`, `core`
 - Types: `GameLoop`, `LoopConfig`, `LoopState`, `Clock`, `UpdateCallback`, `RenderCallback`, `LagListener`
 - Example: `GameLoopExample`
 - Since: 11.0.0
 
-Fixed step 60 Hz, seconds in the callbacks, interpolation with `alpha` in [0, 1); the platform calls `iterate()` on the runtime thread; pause, resume, stop and time scale from any thread; post events to `getInbox()`; fail-fast. `LoopConfig` takes six values (update rate, lag cap, time scale, snapping tolerance, inbox capacity, frame rate cap); the cap, `LoopDriver.UNCAPPED` in `LoopConfig.DEFAULT`, or `LoopConfig.DEFAULT.withMaxFrameRate(rate)`, is read by the desktop platforms through `LoopDriver.getMaxFrameRate()`, which pace their frames at the slower of the refresh rate and the cap: a loop of 50 steps per second with a cap of 50 presents one frame per step in a window of a 60 Hz monitor (LWJGL without vertical synchronization meanwhile; Android ignores the cap), as `GameLoopExample.runPaced` shows; `LoopConfig.DEFAULT.withUpdateRate(rate)` changes the step alone; `loop.dropLag()` after a load that lasted longer than a frame: the time it took is neither caught up nor counted (ADR-0017, ADR-0031, ADR-0040, ADR-0448, ADR-0458)
+Fixed step 60 Hz, seconds in the callbacks, interpolation with `alpha` in [0, 1); the platform calls `iterate()` on the runtime thread; pause, resume, stop and time scale from any thread; post events to `getInbox()`; fail-fast. `LoopConfig` takes six values (update rate, lag cap, time scale, snapping tolerance, inbox capacity, frame rate cap); the cap, `LoopDriver.UNCAPPED` in `LoopConfig.DEFAULT`, or `LoopConfig.DEFAULT.withMaxFrameRate(rate)`, is read by the desktop platforms through `LoopDriver.getMaxFrameRate()`, which pace their frames at the slower of the refresh rate and the cap: a loop of 50 steps per second with a cap of 50 presents one frame per step in a window of a 60 Hz monitor (LWJGL without vertical synchronization meanwhile; Android ignores the cap), as `GameLoopExample.runPaced` shows; `LoopConfig.DEFAULT.withUpdateRate(rate)` changes the step alone; `loop.dropLag()` after a load that lasted longer than a frame: the time it took is neither caught up nor counted (ADR-0017, ADR-0031, ADR-0040, ADR-0448, ADR-0458); `Clock` is in `core`, the same for the network (ADR-0485)
 
 ## Switch scenes and show a pause overlay
 

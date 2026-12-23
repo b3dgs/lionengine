@@ -79,6 +79,8 @@ Validated on 2026-12-17 (owner answer "Accept all A"). Batch 1 done on 2026-12-1
 
 2026-12-23, follow-up of the review ([ADR-0481](../decisions/0481-a-saved-document-parameters-that-write-and-a-scene-of-a-whole-level.md)): `WorldScene.setLevel(maps, ground)` shows the maps of the level changed to, where they are placed, so a game that streams its levels may use the ready-made scene; `LevelStreamingExample` still draws its own. Editor impact: none.
 
+2026-12-23, follow-up of the review ([ADR-0485](../decisions/0485-one-clock-one-read-of-an-entry-and-the-levels-in-a-package-of-composition.md)): `LevelChange`, `LevelOffset` and `LevelObjects` are in the package `composition.level`. Editor impact: none.
+
 ## Acceptance criteria
 
 - [x] Requirement covered (`REQ-SCENE-009`).

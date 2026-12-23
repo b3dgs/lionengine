@@ -32,3 +32,6 @@
 + REQ-SPRITE-012 | Tests | `ParallaxLayerTest.testGetters` (each value set read back, ADR-0483)
 + REQ-SPRITE-015 | ADR | ADR-0483
 + REQ-SPRITE-015 | Tests | `ShapesTest.testFillRectangleChained` and `DebugShapesExampleTest.testGauge` (an opacity set on the entry of a filled rectangle, ADR-0483)
++ REQ-SPRITE-010 | ADR | ADR-0485
++ REQ-SPRITE-010 | Tests | `CommandBufferTest.testRead` (an entry read alike by its rank and by its order of submission), `RenderCommandExampleTest.testReadFirst` (the entry added first, under a guard) (ADR-0485)
++ REQ-SPRITE-017 | ADR | ADR-0485

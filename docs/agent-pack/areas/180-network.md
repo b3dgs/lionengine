@@ -13,12 +13,12 @@ Big-endian; varints (one byte up to 127, zigzag for signed values), exact `float
 
 ## Send and receive datagrams over UDP, in process or with simulated lag and loss
 
-- Module: `network` (tests: its test JAR)
-- Types: `Transport`, `UdpTransport`, `LoopbackNetwork`, `ConditionedTransport`, `NetworkConditions`, `NetAddress`, `NetworkTime`
+- Module: `network`, `core` (tests: the test JAR of `network`)
+- Types: `Transport`, `UdpTransport`, `LoopbackNetwork`, `ConditionedTransport`, `NetworkConditions`, `NetAddress`, `Clock`
 - Example: `PingExample`
 - Since: 11.0.0
 
-`UdpTransport.open(UdpTransport.DEFAULT_PORT)` for a server (19880), `UdpTransport.open(UdpTransport.EPHEMERAL_PORT)` for a client, or `new LoopbackNetwork().open(port)` in process (host `100::`, delivered at the next poll); `transport.send(writer, NetAddress.parse("192.0.2.1", 19880))` (IP literals only, no lookup; `IllegalArgumentException` above `getMaxPayload()`, 1,200 by default, `[512, 1472]`); `NetAddress sender = transport.poll(reader)` until `null`, once per step, the reader at least the maximum payload; a larger received datagram is dropped and counted, a refused send counted, a socket failure a `NetworkException`; `new ConditionedTransport(transport, conditions, time)`, `conditions` from `NetworkConditions.PERFECT` with `withLatency(latency, jitter)`, `withLoss`, `withDuplication`, `withReordering`, `withSeed`, delays what it receives (wrap each end), the same for a seed and a time sequence; `NetworkTime` in nanoseconds (`System::nanoTime`; tests: `ControllableNetworkTime`, suite `TransportContract`); runtime thread; no allocation in steady state (`features/network.md`, ADR-0101)
+`UdpTransport.open(UdpTransport.DEFAULT_PORT)` for a server (19880), `UdpTransport.open(UdpTransport.EPHEMERAL_PORT)` for a client, or `new LoopbackNetwork().open(port)` in process (host `100::`, delivered at the next poll); `transport.send(writer, NetAddress.parse("192.0.2.1", 19880))` (IP literals only, no lookup; `IllegalArgumentException` above `getMaxPayload()`, 1,200 by default, `[512, 1472]`); `NetAddress sender = transport.poll(reader)` until `null`, once per step, the reader at least the maximum payload; a larger received datagram is dropped and counted, a refused send counted, a socket failure a `NetworkException`; `new ConditionedTransport(transport, conditions, time)`, `conditions` from `NetworkConditions.PERFECT` with `withLatency(latency, jitter)`, `withLoss`, `withDuplication`, `withReordering`, `withSeed`, delays what it receives (wrap each end), the same for a seed and a time sequence; `Clock` of `core` in nanoseconds (`System::nanoTime`, or the clock of the loop; tests: `ControllableNetworkTime`, suite `TransportContract`); runtime thread; no allocation in steady state (`features/network.md`, ADR-0101, ADR-0485)
 
 ## Carry the datagrams of a session over TCP, for a device reached through `adb forward`
 

@@ -42,3 +42,4 @@
 + REQ-NET-018 | ADR | ADR-0474
 + REQ-NET-018 | Tests | `StreamTransportTest` (`testAnnouncedAddressHeld`, `testAnnouncedAddressReleased`, `testOpenedByBoth`, `testSendToClosedPort`) (ADR-0474)
 + REQ-NET-005 | Tests | `ContentHashTest` (ADR-0474)
++ REQ-NET-017 | ADR | ADR-0485

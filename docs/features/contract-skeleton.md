@@ -38,12 +38,12 @@ Each type below is declared in the root package of its module (ADR-0037) with co
 | `WorkerPool` and its unit of work `WorkerTask` | interface, callback | Work is submitted on the runtime thread and runs on a worker. Work only reads and decodes: no engine state, no GPU call, no cache access (ADR-0019). With `0` workers the work runs synchronously on the caller. The platform sets the count: 2 on desktop and 1 on Android by default. |
 | `LoopControl` | interface | Thread-safe requests: pause, resume, stop, time scale (`double` in `[0.1, 4.0]`, otherwise `IllegalArgumentException`). These are atomic request fields read at the next frame boundary, never inbox entries, so they are never dropped. Stop is idempotent and never interrupts a step (ADR-0017, ADR-0031). |
 | `LoopDriver` | interface | Extends `LoopControl`; runs one loop iteration on the calling thread and reports whether the loop is running, so a platform runs the loop on the thread it requires (ADR-0018, ADR-0040). |
+| `Clock` | interface | Monotonic time as a `long` in nanoseconds; `System.nanoTime` in production, a controllable clock in the `runtime` test JAR (ADR-0045). Declared in `runtime` by this batch, in `core` since ADR-0485. |
 
 ### `runtime` (`com.b3dgs.lionengine.runtime`)
 
 | Type | Kind | Contract to state in the Javadoc |
 |---|---|---|
-| `Clock` | interface | Monotonic time as a `long` in nanoseconds; `System.nanoTime` in production, a controllable clock in the `runtime` test JAR (ADR-0045). |
 | `UpdateCallback` | callback | Called once per fixed step on the runtime thread with the constant step in seconds (`double`). The application or `composition` advances every `InputState`, then updates the scene manager (ADR-0040). |
 | `RenderCallback` | callback | Called once per iteration on the runtime thread with `alpha` (`double` in `[0, 1)`) and the unscaled real delta in seconds; presentation only, never feeds the simulation (`REQ-LOOP-006`). |
 | `Scene` | interface | `enter()` once before the first update; `update(stepSeconds)` once per step while on top; `render(alpha, unscaledDeltaSeconds)` once per presentation while in the stack; `exit()` once for each `enter()`, when leaving the stack or when that `enter()` threw; an instance that left may be entered again (ADR-0458). It knows no world, camera, graphics or audio type. It may expose a name used only for logs. Runtime thread (ADR-0021, ADR-0031). |

@@ -16,3 +16,4 @@
 + REQ-LOOP-011 | ADR | ADR-0458
 + REQ-LOOP-009 | Tests | `LoopDriverContract` and `GameLoopTest` on `dropLag` (no step, no dropped lag, the pause kept, ADR-0458)
 + REQ-LOOP-011 | Tests | `LoopConfigTest` on `withUpdateRate` (ADR-0458)
++ REQ-LOOP-007 | ADR | ADR-0485

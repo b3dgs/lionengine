@@ -184,6 +184,7 @@ Proposal written and decided on 2026-12-07 (`OQ-235`, [ADR-0245](../decisions/02
 - 2026-12-22, review ([ADR-0461](../decisions/0461-images-texts-and-scenery-drawn-through-one-shape.md)): `new RasterPaletteLoader(resources).load(key)` replaces the static `load`; `AnimatedSprite` no longer forwards the raster, set with `getSprite().setRaster(...)`.
 - 2026-12-23, follow-up of the review ([ADR-0479](../decisions/0479-tint-and-alpha-required-and-a-filter-prepared-before-its-request.md)): `TextureStore.prepare` refuses, with an `IllegalArgumentException` that gives the sizes, an index map that starts beyond the maximum texture size of the context or a line palette larger than it, where the entry was drawn without its raster. Test: `GlRasterTest.testPrepareTooLarge`.
 - 2026-12-23, follow-up of the review ([ADR-0483](../decisions/0483-the-scenery-of-a-level-in-a-module-of-its-own.md)), owner answer to `OQ-287`): `LineScroll` is in the module `scenery`, with the waters and the themes; the palettes, the line programs, the line palettes and the index maps stay in `graphics`.
+- 2026-12-23, follow-up of the review ([ADR-0485](../decisions/0485-one-clock-one-read-of-an-entry-and-the-levels-in-a-package-of-composition.md), owner answer to `OQ-294`): the guard band is set by `CommandBuffer.setGuard(columns)` and read by `getGuard()`; `GuardBand` is removed. Its rules and the pixels drawn do not change.
 
 ## Acceptance criteria
 

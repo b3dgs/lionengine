@@ -23,7 +23,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 ## Runtime ([`areas/020-runtime.md`](areas/020-runtime.md))
 
-- Start, update and stop an application | `runtime` | `GameLoop`, `LoopConfig`, `LoopState`, `Clock`, `UpdateCallback`, `RenderCallback`, `LagListener` | `GameLoopExample`
+- Start, update and stop an application | `runtime`, `core` | `GameLoop`, `LoopConfig`, `LoopState`, `Clock`, `UpdateCallback`, `RenderCallback`, `LagListener` | `GameLoopExample`
 - Switch scenes and show a pause overlay | `runtime` | `SceneManager`, `Scene` | `SceneExample`
 - Declare the scenes of a game and their links in one place | `runtime` | `SceneFlowBuilder`, `SceneFlow`, `SceneFactory`, `TransitionCondition`, `TransitionListener`, `SceneManager` | `SceneFlowExample`
 
@@ -287,7 +287,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 ## Network ([`areas/180-network.md`](areas/180-network.md))
 
 - Write and read the values of a game message on the wire | `network` | `NetWriter`, `NetReader` | `MoveOrderExample`
-- Send and receive datagrams over UDP, in process or with simulated lag and loss | `network` (tests: its test JAR) | `Transport`, `UdpTransport`, `LoopbackNetwork`, `ConditionedTransport`, `NetworkConditions`, `NetAddress`, `NetworkTime` | `PingExample`
+- Send and receive datagrams over UDP, in process or with simulated lag and loss | `network`, `core` (tests: the test JAR of `network`) | `Transport`, `UdpTransport`, `LoopbackNetwork`, `ConditionedTransport`, `NetworkConditions`, `NetAddress`, `Clock` | `PingExample`
 - Carry the datagrams of a session over TCP, for a device reached through `adb forward` | `network` | `StreamTransport`, `NetworkServer`, `NetworkClient` | `StreamTransportExample`
 - Host a network session and join it by address and name; refusals, leaving and connection statistics | `network` | `NetworkServer`, `NetworkClient`, `ServerConfig`, `ClientConfig`, `ConnectionListener`, `ConnectionState`, `RejectReason`, `DisconnectReason`, `Authenticator`, `ConnectionStats`, `ContentHash`, `DropCause` | `JoinExample`
 - List the players of a session, give them properties (team, ready), rename, kick | `network` | `PlayerList`, `PlayerInfo`, `PlayerListener`, `PropertyValidator`, `NetworkServer`, `NetworkClient` | `LobbyExample`
