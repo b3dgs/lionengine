@@ -74,7 +74,7 @@ final class LevelThemeMaps
                 group.release();
             }
         }
-        final List<TileMap> all = maps.getMaps();
+        final List<TileMap> all = maps.getLayers().getMaps();
         for (int i = 0; i < all.size(); i++)
         {
             all.get(i).setLayer(LAYER + i);
@@ -115,7 +115,7 @@ final class LevelThemeMaps
     {
         final List<IndexMap> before = new ArrayList<>(indexMaps);
         indexMaps.clear();
-        final List<TileMap> all = maps.getMaps();
+        final List<TileMap> all = maps.getLayers().getMaps();
         for (int i = 0; i < all.size(); i++)
         {
             final TileMap map = all.get(i);
@@ -144,7 +144,7 @@ final class LevelThemeMaps
     int getWidth()
     {
         int width = 0;
-        final List<TileMap> all = maps.getMaps();
+        final List<TileMap> all = maps.getLayers().getMaps();
         for (int i = 0; i < all.size(); i++)
         {
             width = Math.max(width, all.get(i).getWidth() * all.get(i).getTileWidth());
@@ -160,7 +160,7 @@ final class LevelThemeMaps
     int getHeight()
     {
         int height = 0;
-        final List<TileMap> all = maps.getMaps();
+        final List<TileMap> all = maps.getLayers().getMaps();
         for (int i = 0; i < all.size(); i++)
         {
             height = Math.max(height, all.get(i).getHeight() * all.get(i).getTileHeight());
@@ -175,7 +175,7 @@ final class LevelThemeMaps
      */
     void update(double stepSeconds)
     {
-        final List<TileMap> all = maps.getMaps();
+        final List<TileMap> all = maps.getLayers().getMaps();
         for (int i = 0; i < all.size(); i++)
         {
             all.get(i).update(stepSeconds);
@@ -193,7 +193,7 @@ final class LevelThemeMaps
      */
     void render(CommandBuffer buffer, int left, int line, int width, int height)
     {
-        final List<TileMap> all = maps.getMaps();
+        final List<TileMap> all = maps.getLayers().getMaps();
         for (int i = 0; i < all.size(); i++)
         {
             final TileMap map = all.get(i);
@@ -206,7 +206,7 @@ final class LevelThemeMaps
      */
     void close()
     {
-        maps.close();
+        maps.getLayers().close();
         for (int i = 0; i < indexMaps.size(); i++)
         {
             indexMaps.get(i).release();

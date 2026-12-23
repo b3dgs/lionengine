@@ -262,7 +262,7 @@ final class StreamingScenario
         level = new LevelLoader(resources).withCheck(check).load(FIRST);
         maps = LevelMaps.create(level, group, resources);
         ids = builder.build(level);
-        collision.setTiles(maps.getMap(GROUND));
+        collision.setTiles(maps.getLayers().getMap(GROUND));
     }
 
     /**
@@ -328,7 +328,7 @@ final class StreamingScenario
                                          scenario.offset.y(),
                                          longest);
         final boolean done = scenario.phase == PHASES.length - 1;
-        scenario.maps.close();
+        scenario.maps.getLayers().close();
         scenario.group.release();
         if (scenario.failure != null)
         {

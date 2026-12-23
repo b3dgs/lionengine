@@ -166,7 +166,7 @@ public final class PictureImporter
         final Level level = new Level(result.columns(), result.rows(), options.tileSize(), layers, null, null);
         final ImportOutput output = new ImportOutput(folder, registry.getRoots());
         final String file = name + DataFiles.EXTENSION;
-        output.add(file, LevelWriter.write(level));
+        output.add(file, new LevelWriter().write(level));
         output.check(registry);
         return new PictureReport(output.file(file), output.write(), result.columns(), result.rows(), result.missing());
     }

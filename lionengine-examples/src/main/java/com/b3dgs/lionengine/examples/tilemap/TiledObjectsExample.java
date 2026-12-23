@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.tilemap.TiledLevel;
+import com.b3dgs.lionengine.tilemap.TiledLayers;
 import com.b3dgs.lionengine.tilemap.TiledMapLoader;
 import com.b3dgs.lionengine.tilemap.TiledObject;
 
@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.tilemap.TiledObject;
  * (REQ-MAP-010, ADR-0088, ADR-0136).
  *
  * <p>
- * {@code TiledMapLoader.loadLevel} gives the tile map and the objects of the object layers, in tiles from the
+ * {@code TiledMapLoader.loadLayers} gives the tile maps and the objects of the object layers, in tiles from the
  * bottom-left of the map, Y up, like the cells: the start of the player (a point), the enemies (tile objects, with a
  * custom property {@code kind}) and the goal (a rectangle). The map is placed in the world at {@value #TILE_METERS} m
  * per tile, so an object coordinate {@code c} is {@code c * }{@value #TILE_METERS} meters. Headless; nothing is
@@ -66,8 +66,8 @@ public final class TiledObjectsExample
     public static Result run(Resources resources, TextureStore textures)
     {
         final SheetGroup scene = new SheetGroup(new ImageCache(resources, textures));
-        final TiledLevel level = new TiledMapLoader(resources).loadLevel(scene, LEVEL);
-        level.map().setPlacement(0.0, 0.0, TILE_METERS);
+        final TiledLayers level = new TiledMapLoader(resources).loadLayers(scene, LEVEL);
+        level.layers().getMaps().get(0).setPlacement(0.0, 0.0, TILE_METERS);
 
         final TiledObject start = level.getObjects("player").get(0);
         final List<TiledObject> enemies = level.getObjects("enemy");
@@ -77,7 +77,7 @@ public final class TiledObjectsExample
                                          enemies.size(),
                                          enemies.get(0).getProperty("kind", ""),
                                          goal.getCenterX() * TILE_METERS);
-        level.map().close();
+        level.layers().close();
         scene.release();
         return result;
     }

@@ -21,6 +21,7 @@ import java.util.Map;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
+import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.JsonWriter;
 
@@ -32,6 +33,21 @@ import com.b3dgs.lionengine.JsonWriter;
 final class JsonTree
 {
     /**
+     * Writes a JSON document again, adding a comment to the objects of some paths.
+     *
+     * @param bytes The document, in UTF-8.
+     * @param name The name of the document, for the errors.
+     * @param comments The text of the comment of each object to comment, by the JSON path of the object.
+     * @return The document with its comments, a new array.
+     */
+    static byte[] comment(byte[] bytes, String name, Map<String, String> comments)
+    {
+        final JsonWriter writer = new JsonWriter();
+        write(writer, new JsonReader().read(bytes, name), comments);
+        return writer.toBytes();
+    }
+
+    /**
      * Writes a value, adding a comment to the objects of some paths.
      *
      * @param writer The writer.
@@ -39,7 +55,7 @@ final class JsonTree
      * @param comments The text of the comment of each object to comment, by the JSON path of the object
      *            ({@link JsonValue#getPath()}); an object of no entry is written as it is.
      */
-    static void write(JsonWriter writer, JsonValue value, Map<String, String> comments)
+    private static void write(JsonWriter writer, JsonValue value, Map<String, String> comments)
     {
         switch (value.getKind())
         {

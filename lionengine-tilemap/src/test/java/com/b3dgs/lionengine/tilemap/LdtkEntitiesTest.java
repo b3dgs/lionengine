@@ -170,7 +170,7 @@ final class LdtkEntitiesTest
     {
         final LdtkLevel level = load(withFields(fields));
         final LdtkEntity entity = level.getObject("chest");
-        level.close();
+        level.layers().close();
         return entity;
     }
 
@@ -231,8 +231,8 @@ final class LdtkEntitiesTest
         assertEquals(new LdtkEntity("Mark", "mark", 1.0, 1.0, 0.0, 0.0, Map.of(), Map.of()), level.getObject("mark"));
         assertEquals(1.5, level.getObject("start").getCenterX());
         assertEquals(0.5, level.getObject("start").getCenterY());
-        assertEquals(List.of("Ground"), level.names());
-        level.close();
+        assertEquals(List.of("Ground"), level.layers().getNames());
+        level.layers().close();
     }
 
     /**
@@ -249,7 +249,7 @@ final class LdtkEntitiesTest
         final LdtkLevel level = load(LdtkJson.project(layer));
 
         assertEquals(new LdtkEntity("Coin", "coin", 1.0, 2.0, 1.0, 1.0, Map.of(), Map.of()), level.objects().get(0));
-        assertTrue(level.maps().isEmpty());
+        assertTrue(level.layers().getMaps().isEmpty());
     }
 
     /**
@@ -371,7 +371,7 @@ final class LdtkEntitiesTest
         assertEquals("Lever", level.getObject(found.getProperty("lever", null)).identifier());
         assertEquals("4", found.getProperty("icon", null));
         assertEquals("3", found.getProperty("mark", null));
-        level.close();
+        level.layers().close();
     }
 
     /**

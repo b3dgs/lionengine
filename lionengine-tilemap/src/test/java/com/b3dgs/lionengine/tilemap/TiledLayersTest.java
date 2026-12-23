@@ -40,8 +40,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Tests of the tile layers of {@link TiledMapLoader#loadLayers(SheetGroup, ResourceKey)}: one tile map per tile layer
  * in the order of the file, their names, their own cells and tileset over one shared sheet, the objects, the close,
- * a map of one layer, the refused maps leaving the group unchanged, and {@code load} and {@code loadLevel} still
- * refusing several tile layers (REQ-MAP-011, ADR-0182).
+ * a map of one layer, the refused maps leaving the group unchanged, and {@code load} still refusing several tile
+ * layers (REQ-MAP-011, ADR-0182).
  */
 final class TiledLayersTest
 {
@@ -115,11 +115,11 @@ final class TiledLayersTest
     {
         final TiledLayers layers = load(GROUND + ", " + OBJECTS + ", " + THINGS + ", " + UNNAMED);
 
-        assertEquals(List.of("ground", "things", ""), layers.names());
-        assertEquals(3, layers.maps().size());
-        final TileMap ground = layers.maps().get(0);
-        final TileMap things = layers.maps().get(1);
-        final TileMap unnamed = layers.maps().get(2);
+        assertEquals(List.of("ground", "things", ""), layers.layers().getNames());
+        assertEquals(3, layers.layers().getMaps().size());
+        final TileMap ground = layers.layers().getMaps().get(0);
+        final TileMap things = layers.layers().getMaps().get(1);
+        final TileMap unnamed = layers.layers().getMaps().get(2);
         assertEquals(3, things.getWidth());
         assertEquals(2, things.getHeight());
         assertEquals(0, ground.get(0, 1));
@@ -132,16 +132,16 @@ final class TiledLayersTest
         assertEquals(TileMap.EMPTY, things.get(1, 0));
         assertEquals(4, unnamed.get(0, 1));
         assertEquals(TileMap.EMPTY, unnamed.get(0, 0));
-        assertSame(ground, layers.getMap("ground"));
-        assertSame(things, layers.getMap("things"));
-        assertSame(unnamed, layers.getMap(""));
-        assertTrue(layers.hasMap("things"));
-        assertFalse(layers.hasMap("roof"));
+        assertSame(ground, layers.layers().getMap("ground"));
+        assertSame(things, layers.layers().getMap("things"));
+        assertSame(unnamed, layers.layers().getMap(""));
+        assertTrue(layers.layers().hasMap("things"));
+        assertFalse(layers.layers().hasMap("roof"));
         assertEquals(3, layers.objects().size());
         assertEquals(2, layers.getObjects("enemy").size());
         assertEquals("start", layers.getObjects("player").get(0).name());
         assertTrue(layers.getObjects("goal").isEmpty());
-        layers.close();
+        layers.layers().close();
     }
 
     /**
@@ -152,8 +152,8 @@ final class TiledLayersTest
     void testIndependent()
     {
         final TiledLayers layers = load(GROUND + ", " + THINGS);
-        final TileMap ground = layers.getMap("ground");
-        final TileMap things = layers.getMap("things");
+        final TileMap ground = layers.layers().getMap("ground");
+        final TileMap things = layers.layers().getMap("things");
 
         assertEquals(1, group.size());
         assertNotSame(ground.getTileset(), things.getTileset());
@@ -173,7 +173,7 @@ final class TiledLayersTest
         assertEquals(1, ground.get(1, 1));
         assertFalse(solid(ground, 1, 1));
         assertEquals(TileCollision.EMPTY, ground.getTileset().getCollision(3));
-        layers.close();
+        layers.layers().close();
     }
 
     /**
@@ -197,11 +197,11 @@ final class TiledLayersTest
     {
         final TiledLayers layers = load(GROUND + ", " + THINGS);
 
-        layers.close();
-        layers.close();
+        layers.layers().close();
+        layers.layers().close();
 
-        assertTrue(layers.maps().get(0).isClosed());
-        assertTrue(layers.maps().get(1).isClosed());
+        assertTrue(layers.layers().getMaps().get(0).isClosed());
+        assertTrue(layers.layers().getMaps().get(1).isClosed());
         assertEquals(1, group.size());
         group.release();
     }
@@ -213,34 +213,19 @@ final class TiledLayersTest
     void testOneLayerAndSameNames()
     {
         final TiledLayers one = load(GROUND);
-        assertEquals(1, one.maps().size());
+        assertEquals(1, one.layers().getMaps().size());
         assertTrue(one.objects().isEmpty());
-        one.close();
+        one.layers().close();
 
         final TiledLayers twice = load(GROUND + ", " + GROUND);
-        assertEquals(List.of("ground", "ground"), twice.names());
-        assertSame(twice.maps().get(0), twice.getMap("ground"));
-        final TileMap first = twice.maps().get(0);
-        final List<TileMap> maps = twice.maps();
-        final List<String> names = twice.names();
+        assertEquals(List.of("ground", "ground"), twice.layers().getNames());
+        assertSame(twice.layers().getMaps().get(0), twice.layers().getMap("ground"));
+        final TileMap first = twice.layers().getMaps().get(0);
+        final List<TileMap> maps = twice.layers().getMaps();
+        final List<String> names = twice.layers().getNames();
         assertThrows(UnsupportedOperationException.class, () -> maps.add(first));
         assertThrows(UnsupportedOperationException.class, () -> names.add("more"));
-        twice.close();
-    }
-
-    /**
-     * An unknown layer name is refused.
-     */
-    @Test
-    void testUnknownName()
-    {
-        final TiledLayers layers = load(GROUND);
-
-        final IllegalArgumentException exception = assertThrows(IllegalArgumentException.class,
-                                                                () -> layers.getMap("roof"));
-
-        assertEquals("No tile layer: roof", exception.getMessage());
-        layers.close();
+        twice.layers().close();
     }
 
     /**
@@ -280,17 +265,15 @@ final class TiledLayersTest
     }
 
     /**
-     * {@code load} and {@code loadLevel} still refuse several tile layers.
+     * {@code load}, which gives one map, still refuses several tile layers.
      */
     @Test
-    void testSingleLayerLoads()
+    void testSingleLayerLoad()
     {
         provider.put(MAP, TiledJson.utf8(TiledJson.map(GROUND + ", " + THINGS, TiledJson.EMBEDDED)));
 
         assertTrue(assertThrows(DefinitionException.class, () -> loader.load(group, MAP)).getMessage()
                                                                                         .startsWith("Several tile"));
-        assertTrue(assertThrows(DefinitionException.class,
-                                () -> loader.loadLevel(group, MAP)).getMessage().startsWith("Several tile"));
         assertEquals(0, group.size());
     }
 

@@ -136,24 +136,24 @@ public final class LdtkLevelExample
     {
         final SheetGroup scene = new SheetGroup(cache);
         final LdtkLevel level = new LdtkMapLoader(resources).load(scene, PROJECT, LEVEL);
-        final TileMap ground = level.getMap(GROUND);
-        final TileMap decor = level.getMap(DECOR);
-        level.getMap(BACKGROUND).setLayer(BACK_LAYER);
+        final TileMap ground = level.layers().getMap(GROUND);
+        final TileMap decor = level.layers().getMap(DECOR);
+        level.layers().getMap(BACKGROUND).setLayer(BACK_LAYER);
         ground.setLayer(GROUND_LAYER);
-        level.getMap(GROUND + "#2").setLayer(GROUND_LAYER);
+        level.layers().getMap(GROUND + "#2").setLayer(GROUND_LAYER);
         decor.setLayer(DECOR_LAYER);
 
         final CommandBuffer commands = new CommandBuffer(VIEW_WIDTH, VIEW_HEIGHT, COMMANDS);
-        for (final TileMap map : level.maps())
+        for (final TileMap map : level.layers().getMaps())
         {
             map.render(commands, 0, 0, VIEW_WIDTH, VIEW_HEIGHT);
         }
 
-        final Result result = new Result(level.names(),
+        final Result result = new Result(level.layers().getNames(),
                                          commands.size(),
                                          Tiles.of(ground, decor),
                                          Entities.of(level));
-        level.close();
+        level.layers().close();
         scene.release();
         return result;
     }

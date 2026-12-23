@@ -261,7 +261,7 @@ final class MapTest
             final int[] changes = new int[1];
             for (int layer = Level.GROUND_LAYER; layer <= Level.FOREST_LAYER; layer++)
             {
-                final TileMap map = layers.getMap(Level.NAMES.get(layer));
+                final TileMap map = layers.layers().getMap(Level.NAMES.get(layer));
                 map.getTileset().setAutoTileRules(loaded.getMap(layer).getTileset().getAutoTileRules());
                 map.addTileChangedListener((tx, ty, oldTile, newTile) -> changes[0]++);
                 map.autoTile();
@@ -274,7 +274,7 @@ final class MapTest
                 }
             }
             assertEquals(0, changes[0]);
-            layers.close();
+            layers.layers().close();
         }
     }
 }

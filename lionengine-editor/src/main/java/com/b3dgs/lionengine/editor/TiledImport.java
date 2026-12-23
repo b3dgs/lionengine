@@ -48,8 +48,8 @@ final class TiledImport
      */
     static SourceLevel read(Resources resources, ResourceKey key, SheetGroup group)
     {
-        final TiledLayers layers = new TiledMapLoader(resources).loadLayers(group, key);
-        final List<TiledObject> objects = layers.objects();
+        final TiledLayers loaded = new TiledMapLoader(resources).loadLayers(group, key);
+        final List<TiledObject> objects = loaded.objects();
         final int count = objects.size();
         final List<SourceObject> read = new ArrayList<>(count);
         for (int i = 0; i < count; i++)
@@ -65,7 +65,9 @@ final class TiledImport
                                       Map.of(),
                                       Set.of()));
         }
-        return new SourceLevel(layers.names(), layers.maps(), Collections.unmodifiableList(read));
+        return new SourceLevel(loaded.layers().getNames(),
+                               loaded.layers().getMaps(),
+                               Collections.unmodifiableList(read));
     }
 
     /**

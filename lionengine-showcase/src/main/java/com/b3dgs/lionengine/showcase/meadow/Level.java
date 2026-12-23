@@ -87,7 +87,7 @@ public final class Level
         final com.b3dgs.lionengine.level.Level level = new LevelLoader(resources).withCheck(Physics.check(resources))
                                                                                     .load(MEADOW);
         final LevelMaps maps = LevelMaps.create(level, group, resources);
-        return new Level(level, maps.getMap(TILES), resources);
+        return new Level(level, maps.getLayers().getMap(TILES), resources);
     }
 
     /** The resources of the definition files of the bodies. */

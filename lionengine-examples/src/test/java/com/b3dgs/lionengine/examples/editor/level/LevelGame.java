@@ -242,7 +242,7 @@ final class LevelGame
      */
     void run(CommandBuffer buffer, Consumer<CommandBuffer> presenter, int steps)
     {
-        final TileMap map = maps.getMaps().get(0);
+        final TileMap map = maps.getLayers().getMaps().get(0);
         for (int step = 1; step <= steps; step++)
         {
             update(LoopConfig.DEFAULT.stepSeconds());
@@ -268,7 +268,7 @@ final class LevelGame
      */
     private void update(double seconds)
     {
-        for (final TileMap map : maps.getMaps())
+        for (final TileMap map : maps.getLayers().getMaps())
         {
             map.update(seconds);
         }
@@ -300,7 +300,7 @@ final class LevelGame
         {
             background.render(buffer, x, y, width, height);
         }
-        maps.getMaps().get(0).render(buffer, x, y, width, height);
+        maps.getLayers().getMaps().get(0).render(buffer, x, y, width, height);
         for (int i = 0; i < objects.length; i++)
         {
             if (world.isAlive(objects[i]))
@@ -330,7 +330,7 @@ final class LevelGame
         {
             background.close();
         }
-        maps.close();
+        maps.getLayers().close();
         group.release();
         shapes.close();
     }

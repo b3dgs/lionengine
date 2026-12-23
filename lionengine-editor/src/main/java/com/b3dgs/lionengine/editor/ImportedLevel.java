@@ -25,9 +25,6 @@ import java.util.Map;
 import java.util.Set;
 
 import com.b3dgs.lionengine.DefinitionException;
-import com.b3dgs.lionengine.JsonReader;
-import com.b3dgs.lionengine.JsonValue;
-import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelWriter;
@@ -266,16 +263,8 @@ final class ImportedLevel
      */
     private static byte[] write(Level level, String name, Map<String, String> comments)
     {
-        final byte[] bytes = LevelWriter.write(level);
-        byte[] commented = bytes;
-        if (!comments.isEmpty())
-        {
-            final JsonValue root = new JsonReader().read(bytes, name);
-            final JsonWriter writer = new JsonWriter();
-            JsonTree.write(writer, root, comments);
-            commented = writer.toBytes();
-        }
-        return commented;
+        final byte[] bytes = new LevelWriter().write(level);
+        return comments.isEmpty() ? bytes : JsonTree.comment(bytes, name, comments);
     }
 
     /**

@@ -22,6 +22,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.b3dgs.lionengine.RandomSource;
+import com.b3dgs.lionengine.tilemap.MapLayers;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
@@ -797,7 +798,8 @@ final class Plan
         maps.get(0).autoTile();
         maps.get(1).autoTile();
         vary(maps.get(0));
-        return new Level(new TiledLayers(List.of(Level.GROUND_LAYER, Level.THINGS_LAYER, Level.TOPS_LAYER), maps, all));
+        final MapLayers layers = new MapLayers(List.of(Level.GROUND_LAYER, Level.THINGS_LAYER, Level.TOPS_LAYER), maps);
+        return new Level(new TiledLayers(layers, all));
     }
 
     /**

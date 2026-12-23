@@ -37,12 +37,12 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Tests of the object layers of {@link TiledMapLoader#loadLevel(SheetGroup, ResourceKey)}: rectangles, points, tile
+ * Tests of the object layers of {@link TiledMapLoader#loadLayers(SheetGroup, ResourceKey)}: rectangles, points, tile
  * objects and ellipses in tiles from the bottom-left, Y up, names, types and classes, properties as text, layers in
  * order, a map without objects, {@code load} still ignoring the object layers, and the refused objects (REQ-MAP-010,
  * ADR-0136).
  */
-final class TiledLevelTest
+final class TiledObjectsTest
 {
     /** Key of the map. */
     private static final ResourceKey MAP = new ResourceKey("levels/one.tmj");
@@ -72,7 +72,7 @@ final class TiledLevelTest
     /**
      * Creates the test.
      */
-    TiledLevelTest()
+    TiledObjectsTest()
     {
         super();
     }
@@ -96,10 +96,10 @@ final class TiledLevelTest
      * @param layers The layers.
      * @return The level.
      */
-    private TiledLevel load(String layers)
+    private TiledLayers load(String layers)
     {
         provider.put(MAP, TiledJson.utf8(TiledJson.map(layers, TiledJson.EMBEDDED)));
-        return loader.loadLevel(group, MAP);
+        return loader.loadLayers(group, MAP);
     }
 
     /**
@@ -108,7 +108,7 @@ final class TiledLevelTest
     @Test
     void testObjects()
     {
-        final TiledLevel level = load(TiledJson.LAYER.replace("DATA", TiledJson.DATA) + ", " + OBJECTS);
+        final TiledLayers level = load(TiledJson.LAYER.replace("DATA", TiledJson.DATA) + ", " + OBJECTS);
         final List<TiledObject> objects = level.objects();
 
         assertEquals(4, objects.size());
@@ -126,11 +126,12 @@ final class TiledLevelTest
         assertEquals(2.0, objects.get(1).getCenterX());
         assertEquals(1.5, objects.get(1).getCenterY());
         assertEquals(1, level.getObjects("enemy").size());
-        assertEquals(3, level.map().getWidth());
-        assertEquals(1, level.map().get(0, 1) + 1);
+        final TileMap map = level.layers().getMap("ground");
+        assertEquals(3, map.getWidth());
+        assertEquals(0, map.get(0, 1));
         final TiledObject first = objects.get(0);
         assertThrows(UnsupportedOperationException.class, () -> objects.add(first));
-        level.map().close();
+        level.layers().close();
     }
 
     /**
@@ -167,9 +168,9 @@ final class TiledLevelTest
     @Test
     void testWithoutObjects()
     {
-        final TiledLevel level = load(TiledJson.LAYER.replace("DATA", TiledJson.DATA));
+        final TiledLayers level = load(TiledJson.LAYER.replace("DATA", TiledJson.DATA));
         assertTrue(level.objects().isEmpty());
-        level.map().close();
+        level.layers().close();
 
         provider.put(MAP,
                      TiledJson.utf8(TiledJson.map(TiledJson.LAYER.replace("DATA", TiledJson.DATA)
@@ -207,19 +208,9 @@ final class TiledLevelTest
         provider.put(MAP, TiledJson.utf8(TiledJson.map(layers, TiledJson.EMBEDDED)));
 
         final DefinitionException exception = assertThrows(DefinitionException.class,
-                                                           () -> loader.loadLevel(group, MAP));
+                                                           () -> loader.loadLayers(group, MAP));
 
         assertTrue(exception.getMessage().startsWith(message), exception.getMessage());
         assertEquals(0, group.size());
-    }
-
-    /**
-     * {@code null} arguments are refused.
-     */
-    @Test
-    void testNull()
-    {
-        assertThrows(IllegalArgumentException.class, () -> loader.loadLevel(null, MAP));
-        assertThrows(IllegalArgumentException.class, () -> loader.loadLevel(group, null));
     }
 }

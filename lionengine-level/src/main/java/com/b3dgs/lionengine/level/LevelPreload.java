@@ -46,7 +46,9 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * delivers it, one image per step: the next image is asked for only once the previous one is in the cache); make one
  * tile map. A level with {@code n} tilesets and {@code m} tile layers is ready after {@code 1 + 2n + m} steps at most
  * when the workers are quicker than the loop ({@code 1 + n + m} when the images are cached), more when they are slower.
- * The tile maps are not chunked: a game that draws chunks attaches them to the maps it takes (ADR-0443).
+ * The tile maps are not chunked: a game that draws chunks attaches them to the maps it takes (ADR-0443). A map is made
+ * whole in one step, whose time grows with its cells: about 10 ms for a million cells on a desktop, under a step of
+ * 16.7 ms, and about 40 ms for four million (ADR-0475); a game cuts a larger level into several.
  * </p>
  *
  * <p>

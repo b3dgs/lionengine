@@ -51,7 +51,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.tilemap.TileMap;
-import com.b3dgs.lionengine.tilemap.TiledLevel;
+import com.b3dgs.lionengine.tilemap.TiledLayers;
 import com.b3dgs.lionengine.tilemap.TiledMapLoader;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 import com.b3dgs.lionengine.tilemap.TilesetWriter;
@@ -192,9 +192,9 @@ final class LevelSceneExampleTest
         final SheetGroup sheets = new SheetGroup(images);
         final Level level = new LevelLoader(resources).load(LevelSceneExample.LEVEL);
         final LevelMaps maps = LevelMaps.create(level, sheets, resources);
-        final TiledLevel tiled = new TiledMapLoader(resources).loadLevel(sheets, HillsFiles.LEVEL);
-        final TileMap map = maps.getMap(LevelSceneAssets.GROUND);
-        final TileMap expected = tiled.map();
+        final TiledLayers tiled = new TiledMapLoader(resources).loadLayers(sheets, HillsFiles.LEVEL);
+        final TileMap map = maps.getLayers().getMap(LevelSceneAssets.GROUND);
+        final TileMap expected = tiled.layers().getMap(LevelSceneAssets.GROUND);
 
         assertEquals(expected.getWidth(), map.getWidth());
         assertEquals(expected.getHeight(), map.getHeight());
@@ -211,11 +211,11 @@ final class LevelSceneExampleTest
             assertEquals(expected.getTileset().getCollision(tile), map.getTileset().getCollision(tile));
         }
         assertEquals(TILESET, ((TileLayer) level.layers().get(0)).tileset());
-        assertArrayEquals(bytes(resources, LevelSceneExample.LEVEL), LevelWriter.write(level));
+        assertArrayEquals(bytes(resources, LevelSceneExample.LEVEL), new LevelWriter().write(level));
         assertArrayEquals(bytes(resources, TILESET),
                           new TilesetWriter().write(new TilesetLoader(resources).read(TILESET)));
         expected.close();
-        maps.close();
+        maps.getLayers().close();
         sheets.release();
     }
 

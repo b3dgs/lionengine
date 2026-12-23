@@ -103,13 +103,13 @@ public final class LevelBrush implements AutoCloseable
         {
             for (final TileLayer tiles : level.getTileLayers())
             {
-                final TileMap map = maps.getMap(tiles.name());
+                final TileMap map = maps.getLayers().getMap(tiles.name());
                 getOrCreate(tiles.tileset(), map).learn(map);
             }
         }
         finally
         {
-            maps.close();
+            maps.getLayers().close();
         }
     }
 
@@ -168,7 +168,7 @@ public final class LevelBrush implements AutoCloseable
             final LevelMaps maps = create(level);
             try
             {
-                final TileMap map = maps.getMap(tiles.name());
+                final TileMap map = maps.getLayers().getMap(tiles.name());
                 final TileAdjacency adjacency = getOrCreate(tiles.tileset(), map);
                 final int width = bounds.right() - bounds.left() + 1;
                 final int height = bounds.top() - bounds.bottom() + 1;
@@ -192,7 +192,7 @@ public final class LevelBrush implements AutoCloseable
             }
             finally
             {
-                maps.close();
+                maps.getLayers().close();
             }
         }
         return painted;

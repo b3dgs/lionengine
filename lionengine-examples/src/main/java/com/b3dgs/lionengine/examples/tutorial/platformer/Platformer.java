@@ -162,7 +162,7 @@ public final class Platformer
         final WorldScene scene = WorldScene.builder(wiring.getCommands(),
                                                     level.getWorld().getWorld(),
                                                     level.getCamera().getViews())
-                                           .tileMap(assets.getLevel().map(), level.getWorld().getCollision())
+                                           .tileMap(assets.getTiles(), level.getWorld().getCollision())
                                            .background(assets.createSky())
                                            .background(assets.createHills())
                                            .onStep(level::update)

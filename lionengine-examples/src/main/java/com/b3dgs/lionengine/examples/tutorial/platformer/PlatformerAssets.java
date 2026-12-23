@@ -27,7 +27,8 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
-import com.b3dgs.lionengine.tilemap.TiledLevel;
+import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TiledLayers;
 import com.b3dgs.lionengine.tilemap.TiledMapLoader;
 
 /**
@@ -48,6 +49,8 @@ public final class PlatformerAssets
 {
     /** Key of the Tiled level, its tileset beside it. */
     public static final ResourceKey LEVEL = new ResourceKey("levels/level.tmj");
+    /** Name of the tile layer of the level. */
+    public static final String TILES = "tiles";
     /** Key of the fox: 4 by 3 cells of 32 pixels, still, running, then jumping and falling. */
     public static final ResourceKey FOX_IMAGE = new ResourceKey("images/fox.png");
     /** Key of the items: the first row of cells of 32 pixels is the spinning coin. */
@@ -85,7 +88,7 @@ public final class PlatformerAssets
     /** The sheets, the tiles and the font included. */
     private final SheetGroup sheets;
     /** The level: its tile map and its objects. */
-    private final TiledLevel levelMap;
+    private final TiledLayers levelMap;
     /** The fox, its pivot at its feet. */
     private final SpriteSheet foxSheet;
     /** The items, their pivot at their center. */
@@ -114,8 +117,8 @@ public final class PlatformerAssets
         final ImageCache images = new ImageCache(resources, textures);
         sheets = new SheetGroup(images);
         // #region assets-level
-        levelMap = new TiledMapLoader(resources).loadLevel(sheets, LEVEL);
-        levelMap.map().setPlacement(0.0, 0.0, 1.0);
+        levelMap = new TiledMapLoader(resources).loadLayers(sheets, LEVEL);
+        levelMap.layers().getMap(TILES).setPlacement(0.0, 0.0, 1.0);
         // #endregion assets-level
         // #region assets-sheets
         final SheetGrid grid = new SheetGrid(CELL, CELL);
@@ -163,9 +166,19 @@ public final class PlatformerAssets
      *
      * @return The level: its tile map and its objects.
      */
-    public TiledLevel getLevel()
+    public TiledLayers getLevel()
     {
         return levelMap;
+    }
+
+    /**
+     * Returns the tile map of the level.
+     *
+     * @return The map of its tile layer.
+     */
+    public TileMap getTiles()
+    {
+        return levelMap.layers().getMap(TILES);
     }
 
     /**
@@ -223,7 +236,7 @@ public final class PlatformerAssets
      */
     public void release()
     {
-        levelMap.map().close();
+        levelMap.layers().close();
         sheets.release();
         hills.release();
         sky.release();

@@ -105,7 +105,7 @@ final class LevelSceneAssets
      */
     TileMap getMap()
     {
-        return maps.getMap(GROUND);
+        return maps.getLayers().getMap(GROUND);
     }
 
     /**
@@ -133,7 +133,7 @@ final class LevelSceneAssets
      */
     void release()
     {
-        maps.close();
+        maps.getLayers().close();
         sheets.release();
         tileImage.release();
         runner.release();

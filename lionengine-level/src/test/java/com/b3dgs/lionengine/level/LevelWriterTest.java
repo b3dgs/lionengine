@@ -119,12 +119,13 @@ final class LevelWriterTest
     {
         final Level level = model();
 
-        final byte[] bytes = LevelWriter.write(level);
+        final LevelWriter writer = new LevelWriter();
+        final byte[] bytes = writer.write(level);
         final Level read = read(bytes);
 
         assertEquals(level, read);
         assertEquals(level.hashCode(), read.hashCode());
-        assertArrayEquals(bytes, LevelWriter.write(read));
+        assertArrayEquals(bytes, writer.write(read));
     }
 
     /**
@@ -136,7 +137,7 @@ final class LevelWriterTest
     {
         final Level level = read(LevelReaderTest.FULL.getBytes(StandardCharsets.UTF_8));
 
-        assertEquals(LevelReaderTest.FULL, new String(LevelWriter.write(level), StandardCharsets.UTF_8));
+        assertEquals(LevelReaderTest.FULL, new String(new LevelWriter().write(level), StandardCharsets.UTF_8));
     }
 
     /**
@@ -179,8 +180,8 @@ final class LevelWriterTest
                 }
               ]
             }
-            """, new String(LevelWriter.write(level), StandardCharsets.UTF_8));
-        final String written = new String(LevelWriter.write(level), StandardCharsets.UTF_8);
+            """, new String(new LevelWriter().write(level), StandardCharsets.UTF_8));
+        final String written = new String(new LevelWriter().write(level), StandardCharsets.UTF_8);
         assertEquals(level, LevelReader.read(LevelReaderTest.json(written), null, null));
     }
 
@@ -192,10 +193,30 @@ final class LevelWriterTest
     {
         final Level level = new Level(4, 5, TileMap.DEFAULT_TILE_SIZE, List.of(), null, LevelReferences.NONE);
 
-        final String text = new String(LevelWriter.write(level), StandardCharsets.UTF_8);
+        final LevelWriter writer = new LevelWriter();
+        final String text = new String(writer.write(level), StandardCharsets.UTF_8);
 
         assertEquals("{\n  \"format\": \"lionengine.level\",\n  \"version\": 1,\n  \"width\": 4,\n  \"height\": 5\n}\n",
                      text);
-        assertThrows(IllegalArgumentException.class, () -> LevelWriter.write(null));
+        assertThrows(IllegalArgumentException.class, () -> writer.write(null));
+    }
+
+    /**
+     * A writer kept writes each level whole: a file is not changed by the one before it, longer or shorter, and the
+     * array returned is not the buffer of the writer.
+     */
+    @Test
+    void testReused()
+    {
+        final LevelWriter writer = new LevelWriter();
+        final Level empty = new Level(4, 5, TileMap.DEFAULT_TILE_SIZE, List.of(), null, LevelReferences.NONE);
+        final byte[] expected = new LevelWriter().write(empty);
+
+        final byte[] full = writer.write(model());
+        final byte[] copy = full.clone();
+
+        assertArrayEquals(expected, writer.write(empty));
+        assertArrayEquals(copy, full);
+        assertArrayEquals(copy, writer.write(model()));
     }
 }

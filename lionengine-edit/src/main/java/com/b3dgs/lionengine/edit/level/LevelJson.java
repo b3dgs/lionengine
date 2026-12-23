@@ -97,7 +97,7 @@ final class LevelJson
             height = tiles.height();
         }
         final Level level = new Level(width, height, TILE_SIZE, List.of(layer), null, null);
-        return new JsonReader().read(LevelWriter.write(level), SOURCE).asObject().get(LAYERS).asArray();
+        return new JsonReader().read(new LevelWriter().write(level), SOURCE).asObject().get(LAYERS).asArray();
     }
 
     /**

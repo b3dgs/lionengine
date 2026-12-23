@@ -23,6 +23,7 @@ import java.util.List;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.tilemap.MapLayers;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TiledLayers;
@@ -99,10 +100,10 @@ public final class Level
      */
     public static Level load(Resources resources, SheetGroup group)
     {
-        final TiledLayers layers = new TiledMapLoader(resources).loadLayers(group, MAP);
-        layers.getMap(GROUND_LAYER).autoTile();
-        layers.getMap(THINGS_LAYER).autoTile();
-        return new Level(layers);
+        final TiledLayers loaded = new TiledMapLoader(resources).loadLayers(group, MAP);
+        loaded.layers().getMap(GROUND_LAYER).autoTile();
+        loaded.layers().getMap(THINGS_LAYER).autoTile();
+        return new Level(loaded);
     }
 
     /**
@@ -210,7 +211,7 @@ public final class Level
     }
 
     /** The layers. */
-    private final TiledLayers layers;
+    private final MapLayers layers;
     /** The ground. */
     private final TileMap ground;
     /** What stands on the ground. */
@@ -237,28 +238,28 @@ public final class Level
     /**
      * Reads the layers.
      *
-     * @param layers The layers and the objects of the map.
+     * @param loaded The layers and the objects of the map.
      * @throws IllegalArgumentException If a layer is missing, the map has not one start, a kind is unknown, or a
      *             prop stands outside the map.
      */
-    Level(TiledLayers layers)
+    Level(TiledLayers loaded)
     {
-        this.layers = layers;
+        layers = loaded.layers();
         ground = layers.getMap(GROUND_LAYER);
         things = layers.getMap(THINGS_LAYER);
         tops = layers.getMap(TOPS_LAYER);
         width = things.getWidth();
         height = things.getHeight();
         passable = open(things);
-        final List<TiledObject> starts = layers.getObjects(TYPE_START);
+        final List<TiledObject> starts = loaded.getObjects(TYPE_START);
         if (starts.size() != 1)
         {
             throw new IllegalArgumentException("Not one start: " + starts.size());
         }
         start = starts.get(0);
-        monsters = places(layers.getObjects(TYPE_MONSTER));
-        lairs = places(layers.getObjects(TYPE_LAIR));
-        props = props(layers.getObjects(TYPE_PROP));
+        monsters = places(loaded.getObjects(TYPE_MONSTER));
+        lairs = places(loaded.getObjects(TYPE_LAIR));
+        props = props(loaded.getObjects(TYPE_PROP));
         lows = lows(things);
         for (final Prop prop : props)
         {

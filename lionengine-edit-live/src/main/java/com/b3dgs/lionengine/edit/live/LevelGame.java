@@ -25,10 +25,10 @@ import com.b3dgs.lionengine.level.Level;
  *
  * <p>
  * {@code edit-live} depends neither on {@code tilemap} nor on {@code composition}: the game sets a cell in the map of a
- * layer ({@code maps.getMap(layer).set(tx, ty, tile, orientation)} over the {@code LevelMaps} of {@code level}) and
- * builds the objects of a level with the builder it uses at load time ({@code LevelObjects.build(level)} of
- * {@code composition}). Every method is called on the runtime thread, at the start of a turn, by
- * {@link LevelReloader#reload(com.b3dgs.lionengine.edit.EditDocument)}.
+ * layer ({@code maps.getLayers().getMap(layer).set(tx, ty, tile, orientation)} over the {@code LevelMaps} of
+ * {@code level}) and builds the objects of a level with the builder it uses at load time
+ * ({@code LevelObjects.build(level)} of {@code composition}). Every method is called on the runtime thread, at the
+ * start of a turn, by {@link LevelReloader#reload(com.b3dgs.lionengine.edit.EditDocument)}.
  * </p>
  *
  * @since 11.0.0

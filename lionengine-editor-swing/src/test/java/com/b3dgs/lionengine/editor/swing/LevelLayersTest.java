@@ -333,7 +333,7 @@ final class LevelLayersTest
          */
         void place(int tx, int ty)
         {
-            maps.getMaps().get(0).place(tx, ty, 0);
+            maps.getLayers().getMaps().get(0).place(tx, ty, 0);
         }
 
         /**
@@ -344,7 +344,7 @@ final class LevelLayersTest
          */
         void destroy(int tx, int ty)
         {
-            maps.getMaps().get(0).destroy(tx, ty);
+            maps.getLayers().getMaps().get(0).destroy(tx, ty);
         }
 
         /**
@@ -354,7 +354,7 @@ final class LevelLayersTest
          */
         void assertSame(JsonObject root)
         {
-            final TileMap map = maps.getMaps().get(0);
+            final TileMap map = maps.getLayers().getMaps().get(0);
             final TileLayer layer = (TileLayer) new LevelEdits(root).getLevel().layers().get(0);
             for (int ty = 0; ty < LevelFiles.PATH_HEIGHT; ty++)
             {
@@ -371,7 +371,7 @@ final class LevelLayersTest
          */
         void close()
         {
-            maps.close();
+            maps.getLayers().close();
             group.release();
         }
     }

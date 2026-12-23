@@ -46,7 +46,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * tiles from the one tileset whose range of global ids holds its non-empty cells, with the collision, the animations
  * and the auto-tiling rules of that tileset; the sheet of each used tileset enters the group once; an empty layer
  * takes the first tileset; an unused tileset is checked but does not enter the group; every refusal leaves the group
- * unchanged; {@code load} and {@code loadLevel} follow the same rule; the sheets are released when the maps close.
+ * unchanged; {@code load} follows the same rule; the sheets are released when the maps close.
  */
 final class TiledTilesetsTest
 {
@@ -172,10 +172,10 @@ final class TiledTilesetsTest
     void testTwoTilesets()
     {
         final TiledLayers layers = load(GROUND_LAYER + ", " + TREES_LAYER, EXTERNAL);
-        final TileMap ground = layers.getMap("ground");
-        final TileMap trees = layers.getMap("trees");
+        final TileMap ground = layers.layers().getMap("ground");
+        final TileMap trees = layers.layers().getMap("trees");
 
-        assertEquals(List.of("ground", "trees"), layers.names());
+        assertEquals(List.of("ground", "trees"), layers.layers().getNames());
         assertEquals(0, ground.get(0, 1));
         assertEquals(1, ground.get(1, 1));
         assertEquals(5, ground.get(2, 0));
@@ -201,7 +201,7 @@ final class TiledTilesetsTest
         assertEquals(1, trees.getTileset().getAutoTileRules().size());
         assertEquals(3, trees.getTileset().getAutoTileRules().getTile(0));
         assertEquals(0, provider.getUnclosed());
-        layers.close();
+        layers.layers().close();
     }
 
     /**
@@ -211,8 +211,8 @@ final class TiledTilesetsTest
     void testSharedTileset()
     {
         final TiledLayers layers = load(GROUND_LAYER + ", " + TREES_LAYER + ", " + DETAILS_LAYER, EXTERNAL);
-        final TileMap ground = layers.getMap("ground");
-        final TileMap details = layers.getMap("details");
+        final TileMap ground = layers.layers().getMap("ground");
+        final TileMap details = layers.layers().getMap("details");
 
         assertEquals(2, group.size());
         assertEquals(GROUND, details.getTileset().getId());
@@ -220,7 +220,7 @@ final class TiledTilesetsTest
         assertSame(ground.getTileset().getSheet(), details.getTileset().getSheet());
         assertEquals(3, details.get(0, 0));
         assertEquals(TileCollision.SOLID, details.getTileset().getCollision(0));
-        layers.close();
+        layers.layers().close();
     }
 
     /**
@@ -232,11 +232,11 @@ final class TiledTilesetsTest
         final TiledLayers layers = load(GROUND_LAYER + ", " + TREES_LAYER,
                                         TiledJson.EMBEDDED + ", {\"firstgid\": 7, \"source\": \"trees.tsj\"}");
 
-        assertEquals(MAP, layers.getMap("ground").getTileset().getId());
-        assertEquals(TREES, layers.getMap("trees").getTileset().getId());
+        assertEquals(MAP, layers.layers().getMap("ground").getTileset().getId());
+        assertEquals(TREES, layers.layers().getMap("trees").getTileset().getId());
         assertEquals(2, group.size());
         assertTrue(group.has(MAP));
-        layers.close();
+        layers.layers().close();
     }
 
     /**
@@ -247,13 +247,13 @@ final class TiledTilesetsTest
     {
         final TiledLayers layers = load(EMPTY_LAYER, "{\"firstgid\": 1, \"source\": \"trees.tsj\"}, "
                                                      + "{\"firstgid\": 5, \"source\": \"ground.tsj\"}");
-        final TileMap empty = layers.getMap("empty");
+        final TileMap empty = layers.layers().getMap("empty");
 
         assertEquals(TREES, empty.getTileset().getId());
         assertTrue(empty.isEmpty(0, 0));
         assertEquals(1, group.size());
         assertFalse(group.has(GROUND));
-        layers.close();
+        layers.layers().close();
     }
 
     /**
@@ -267,9 +267,9 @@ final class TiledTilesetsTest
                                                                                                    + "{\"firstgid\": 8, \"source\": \"ground.tsj\"}");
 
         assertEquals(1, group.size());
-        assertEquals(3, layers.getMap("details").get(0, 0));
-        assertEquals(GROUND, layers.getMap("details").getTileset().getId());
-        layers.close();
+        assertEquals(3, layers.layers().getMap("details").get(0, 0));
+        assertEquals(GROUND, layers.layers().getMap("details").getTileset().getId());
+        layers.layers().close();
     }
 
     /**
@@ -360,11 +360,11 @@ final class TiledTilesetsTest
     }
 
     /**
-     * {@code load} and {@code loadLevel} on a map of several tilesets: their one layer takes the tiles of its tileset,
-     * only its sheet entering the group; a layer using two tilesets is refused by both.
+     * {@code load} and {@code loadLayers} on a map of several tilesets with one layer: it takes the tiles of its
+     * tileset, only its sheet entering the group; a layer using two tilesets is refused by both.
      */
     @Test
-    void testLoadAndLoadLevel()
+    void testLoadOneLayer()
     {
         put(TREES_LAYER + ", {\"type\": \"objectgroup\", \"objects\": [{\"type\": \"tree\", \"x\": 0, \"y\": 0}]}",
             EXTERNAL);
@@ -376,17 +376,17 @@ final class TiledTilesetsTest
         assertEquals(1, group.size());
         map.close();
 
-        final TiledLevel level = loader.loadLevel(group, MAP);
-        assertEquals(TREES, level.map().getTileset().getId());
+        final TiledLayers level = loader.loadLayers(group, MAP);
+        assertEquals(TREES, level.layers().getMaps().get(0).getTileset().getId());
         assertEquals(1, level.objects().size());
         assertEquals(1, group.size());
-        level.map().close();
+        level.layers().close();
 
         put(GROUND_LAYER.replace("[1, 2, 0,", "[1, 8, 0,"), EXTERNAL);
         assertTrue(assertThrows(DefinitionException.class, () -> loader.load(group, MAP)).getMessage()
                                                                                         .startsWith("Layer \"ground\" uses two tilesets"));
         assertTrue(assertThrows(DefinitionException.class,
-                                () -> loader.loadLevel(group, MAP)).getMessage()
+                                () -> loader.loadLayers(group, MAP)).getMessage()
                                                                      .startsWith("Layer \"ground\" uses two tilesets"));
     }
 
@@ -401,11 +401,11 @@ final class TiledTilesetsTest
         group.release();
         assertEquals(2, cache.size());
 
-        layers.maps().get(0).close();
-        layers.maps().get(1).close();
+        layers.layers().getMaps().get(0).close();
+        layers.layers().getMaps().get(1).close();
         assertEquals(2, cache.size());
 
-        layers.close();
+        layers.layers().close();
         assertEquals(0, cache.size());
     }
 }

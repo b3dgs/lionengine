@@ -71,7 +71,7 @@ final class StreamingGame
         level = new LevelLoader(resources).withCheck(objects.getCheck()).load(LevelStreamingExample.FIRST);
         maps = LevelMaps.create(level, group, resources);
         ids = objects.build(level);
-        world.getCollision().setTiles(maps.getMap(GROUND));
+        world.getCollision().setTiles(maps.getLayers().getMap(GROUND));
     }
 
     /**
@@ -93,7 +93,7 @@ final class StreamingGame
      */
     void close()
     {
-        maps.close();
+        maps.getLayers().close();
         group.release();
     }
 

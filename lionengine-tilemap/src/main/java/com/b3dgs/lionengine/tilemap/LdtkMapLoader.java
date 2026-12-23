@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.tilemap;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -154,7 +153,7 @@ public final class LdtkMapLoader
      * @param group The sheet group of the caller, receiving the sheets of the tilesets.
      * @param key The key of the project, a {@code .ldtk} file.
      * @param level The identifier of the level.
-     * @return The tile maps, their names and the entities; the caller closes the maps ({@link LdtkLevel#close()}).
+     * @return The tile maps, their names and the entities; the caller closes the maps ({@link MapLayers#close()}).
      * @throws IllegalArgumentException If an argument is {@code null}.
      * @throws IllegalStateException If the group is released or used on another thread than its owner, or an image
      *             would exceed the limit of the cache.
@@ -242,7 +241,7 @@ public final class LdtkMapLoader
                 maps.add(map);
             }
         }
-        return new LdtkLevel(Collections.unmodifiableList(names), Collections.unmodifiableList(maps), objects);
+        return new LdtkLevel(new MapLayers(names, maps), objects);
     }
 
     /**

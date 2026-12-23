@@ -78,7 +78,7 @@ public final class LevelFixture
      */
     static com.b3dgs.lionengine.level.Level read(com.b3dgs.lionengine.level.Level level)
     {
-        return LevelReader.read(new JsonReader().read(LevelWriter.write(level), "test"),
+        return LevelReader.read(new JsonReader().read(new LevelWriter().write(level), "test"),
                                 null,
                                 Physics.check(createResources()));
     }

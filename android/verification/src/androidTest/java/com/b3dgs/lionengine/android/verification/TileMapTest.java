@@ -74,7 +74,6 @@ import com.b3dgs.lionengine.tilemap.TileMapOverview;
 import com.b3dgs.lionengine.tilemap.TileMarks;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
 import com.b3dgs.lionengine.tilemap.TiledLayers;
-import com.b3dgs.lionengine.tilemap.TiledLevel;
 import com.b3dgs.lionengine.tilemap.TiledMapLoader;
 import com.b3dgs.lionengine.tilemap.TiledObject;
 import com.b3dgs.lionengine.tilemap.Tileset;
@@ -1339,7 +1338,7 @@ public final class TileMapTest
 
     /**
      * A Tiled map with an object layer loads its objects in tiles from the bottom-left, Y up, with their types and
-     * properties as text; a polygon is refused (REQ-MAP-010, ADR-0136, TiledLevelTest).
+     * properties as text; a polygon is refused (REQ-MAP-010, ADR-0136, TiledObjectsTest).
      *
      * @throws IOException If a resource cannot be written.
      */
@@ -1355,7 +1354,7 @@ public final class TileMapTest
         final SheetGroup group = new SheetGroup(createCache(new Textures(), memory));
         final TiledMapLoader loader = new TiledMapLoader(new Resources(memory));
 
-        final TiledLevel level = loader.loadLevel(group, LEVEL);
+        final TiledLayers level = loader.loadLayers(group, LEVEL);
 
         assertEquals(2, level.objects().size());
         final TiledObject player = level.getObjects("player").get(0);
@@ -1366,12 +1365,12 @@ public final class TileMapTest
         assertEquals(1.0, enemy.y(), 0.0);
         assertEquals(2.0, enemy.width(), 0.0);
         assertEquals("2.5", enemy.getProperty("speed", null));
-        level.map().close();
+        level.layers().close();
 
         write(memory, LEVEL, TILED.replace("DATA}]", "\"data\": [1, 2, 0, 0, 3, 6]}, {\"type\": \"objectgroup\", "
                                                      + "\"objects\": [{\"x\": 0, \"y\": 0, \"polygon\": []}]}]"));
         final DefinitionException exception = assertThrows(DefinitionException.class,
-                                                           () -> loader.loadLevel(group, LEVEL));
+                                                           () -> loader.loadLayers(group, LEVEL));
         assertTrue(exception.getMessage(), exception.getMessage().startsWith("Object shape not supported: polygon"));
         group.release();
     }
@@ -1401,12 +1400,12 @@ public final class TileMapTest
 
         final TiledLayers loaded = loader.loadLayers(group, LEVEL);
 
-        assertEquals(2, loaded.maps().size());
-        assertEquals("ground", loaded.names().get(0));
-        assertEquals("tops", loaded.names().get(1));
-        assertTrue(loaded.hasMap("tops"));
-        final TileMap ground = loaded.getMap("ground");
-        final TileMap tops = loaded.getMap("tops");
+        assertEquals(2, loaded.layers().getMaps().size());
+        assertEquals("ground", loaded.layers().getNames().get(0));
+        assertEquals("tops", loaded.layers().getNames().get(1));
+        assertTrue(loaded.layers().hasMap("tops"));
+        final TileMap ground = loaded.layers().getMap("ground");
+        final TileMap tops = loaded.layers().getMap("tops");
         assertEquals(0, ground.get(0, 1));
         assertEquals(5, ground.get(2, 0));
         assertTrue(ground.isEmpty(2, 1));
@@ -1421,7 +1420,7 @@ public final class TileMapTest
 
         final DefinitionException exception = assertThrows(DefinitionException.class, () -> loader.load(group, LEVEL));
         assertTrue(exception.getMessage(), exception.getMessage().startsWith("Several tile layers are not supported"));
-        loaded.close();
+        loaded.layers().close();
         assertTrue(ground.isClosed());
         assertTrue(tops.isClosed());
         group.release();
@@ -1454,8 +1453,8 @@ public final class TileMapTest
 
         final TiledLayers loaded = loader.loadLayers(group, LEVEL);
 
-        final TileMap ground = loaded.getMap("ground");
-        final TileMap forest = loaded.getMap("trees");
+        final TileMap ground = loaded.layers().getMap("ground");
+        final TileMap forest = loaded.layers().getMap("trees");
         assertEquals(2, group.size());
         assertEquals(LEVEL, ground.getTileset().getId());
         assertEquals(trees, forest.getTileset().getId());
@@ -1464,7 +1463,7 @@ public final class TileMapTest
         assertEquals(5, forest.get(2, 0));
         assertEquals(TileCollision.SOLID, forest.getTileset().getCollision(1));
         assertEquals(TileCollision.EMPTY, ground.getTileset().getCollision(1));
-        loaded.close();
+        loaded.layers().close();
         group.release();
 
         write(memory, LEVEL, twoTilesets.replace("DATA", "\"name\": \"mixed\", \"data\": [1, 8, 0, 0, 0, 0]"));
@@ -1494,14 +1493,14 @@ public final class TileMapTest
 
         final LdtkLevel level = new LdtkMapLoader(new Resources(memory)).load(group, PROJECT, "Level_0");
 
-        assertEquals(3, level.maps().size());
-        assertEquals("Ground", level.names().get(0));
-        assertEquals("Ground#2", level.names().get(1));
-        assertEquals("Top", level.names().get(2));
+        assertEquals(3, level.layers().getMaps().size());
+        assertEquals("Ground", level.layers().getNames().get(0));
+        assertEquals("Ground#2", level.layers().getNames().get(1));
+        assertEquals("Top", level.layers().getNames().get(2));
         assertTrue(level.objects().isEmpty());
-        final TileMap ground = level.getMap("Ground");
-        final TileMap stacked = level.getMap("Ground#2");
-        final TileMap top = level.getMap("Top");
+        final TileMap ground = level.layers().getMap("Ground");
+        final TileMap stacked = level.layers().getMap("Ground#2");
+        final TileMap top = level.layers().getMap("Top");
         assertEquals(0, ground.get(0, 0));
         assertEquals(1, ground.get(2, 1));
         assertEquals(4, stacked.get(0, 0));
@@ -1514,7 +1513,7 @@ public final class TileMapTest
         assertEquals(1, group.size());
         assertSame(group.get(new ResourceKey("tiles/ground.raw")), top.getTileset().getSheet());
         assertSame(ground.getTileset().getSheet(), stacked.getTileset().getSheet());
-        level.close();
+        level.layers().close();
         assertTrue(ground.isClosed());
         assertTrue(top.isClosed());
         group.release();
@@ -1568,12 +1567,12 @@ public final class TileMapTest
         assertEquals("2.5,1.5", door.arrays().get("path").get(0));
         assertEquals("4", door.getProperty("icon", ""));
         assertEquals(2.0, level.getObject("lever").x(), 0.0);
-        final Tileset tileset = level.getMap("Ground").getTileset();
+        final Tileset tileset = level.layers().getMap("Ground").getTileset();
         assertEquals(TileCollision.SLOPE, tileset.getCollision(3));
         assertEquals(0.25, tileset.getSlopeLeft(3), 0.0);
         assertEquals(0.75, tileset.getSlopeRight(3), 0.0);
         assertEquals(TileCollision.ONE_WAY, tileset.getCollision(1));
-        level.close();
+        level.layers().close();
         group.release();
     }
 

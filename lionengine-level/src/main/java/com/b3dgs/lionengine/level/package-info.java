@@ -28,7 +28,8 @@
  * </p>
  *
  * <p>
- * {@link com.b3dgs.lionengine.level.LevelMaps} creates the tile maps of a level over its tileset files, at once, and
+ * {@link com.b3dgs.lionengine.level.LevelMaps} creates the tile maps of a level over its tileset files, in the {@link
+ * com.b3dgs.lionengine.tilemap.MapLayers} that the loaders of {@code tilemap} give too, at once, and
  * {@link com.b3dgs.lionengine.level.LevelPreload} a little at a time while another level is played, the files read on a
  * loading worker (REQ-SCENE-009). The objects of the model are created by {@code composition}.
  * </p>

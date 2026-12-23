@@ -142,15 +142,15 @@ final class TileLayerMarksTest
         assertEquals(0xa, layer.getMarks(2, 0));
         assertEquals(0x8000_0000, layer.getMarks(1, 1));
 
-        final String written = new String(LevelWriter.write(level), StandardCharsets.UTF_8);
+        final String written = new String(new LevelWriter().write(level), StandardCharsets.UTF_8);
         assertTrue(written.contains("\"marks\": [\n        \"1 . a\",\n        \". 80000000 .\"\n      ]"), written);
         assertEquals(level, read(written));
 
         final Level unmarked = read(level("\". . .\", \". . .\""));
         assertFalse(((TileLayer) unmarked.layers().get(0)).hasMarks());
-        assertFalse(new String(LevelWriter.write(unmarked), StandardCharsets.UTF_8).contains("marks"));
+        assertFalse(new String(new LevelWriter().write(unmarked), StandardCharsets.UTF_8).contains("marks"));
         final Level copy = new Level(3, 2, 1.0, List.of(layer), null, null);
-        assertEquals(level.layers(), read(new String(LevelWriter.write(copy), StandardCharsets.UTF_8)).layers());
+        assertEquals(level.layers(), read(new String(new LevelWriter().write(copy), StandardCharsets.UTF_8)).layers());
     }
 
     /**

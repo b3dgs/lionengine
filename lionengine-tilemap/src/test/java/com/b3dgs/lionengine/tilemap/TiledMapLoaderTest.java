@@ -594,10 +594,10 @@ final class TiledMapLoaderTest
 
         final TiledLayers layers = loader.loadLayers(group, MAP);
 
-        assertEquals(TileOrientation.FLIP_HORIZONTAL, layers.maps().get(0).getOrientation(1, 1));
-        assertEquals(3, layers.maps().get(1).get(2, 1));
-        assertEquals(TileOrientation.ROTATE_90, layers.maps().get(1).getOrientation(2, 1));
-        layers.close();
+        assertEquals(TileOrientation.FLIP_HORIZONTAL, layers.layers().getMaps().get(0).getOrientation(1, 1));
+        assertEquals(3, layers.layers().getMaps().get(1).get(2, 1));
+        assertEquals(TileOrientation.ROTATE_90, layers.layers().getMaps().get(1).getOrientation(2, 1));
+        layers.layers().close();
     }
 
     /**

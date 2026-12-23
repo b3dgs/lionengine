@@ -132,7 +132,7 @@ public final class PlatformGameExample
         this.sounds = sounds;
         final TiledObject start = assets.getLevel().getObjects(START_OBJECT).get(0);
         hero = new HillsHero(input, start.x(), start.y());
-        camera = new HillsCamera(hero, assets.getLevel().map());
+        camera = new HillsCamera(hero, assets.getGround());
         wiring.addInput(input);
         wiring.setLoopHook(HillsControl.createQuit(input, wiring));
     }
@@ -177,7 +177,7 @@ public final class PlatformGameExample
         final WorldSceneBuilder builder = WorldScene.builder(wiring.getCommands(),
                                                              hero.getWorld(),
                                                              camera.getViews())
-                                                    .tileMap(assets.getLevel().map(), hero.getCollision())
+                                                    .tileMap(assets.getGround(), hero.getCollision())
                                                     .background(assets.createSky())
                                                     .background(assets.createRidge())
                                                     .music(sounds.getAudio(), sounds.getMusic())

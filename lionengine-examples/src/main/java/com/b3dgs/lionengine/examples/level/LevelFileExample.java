@@ -186,12 +186,10 @@ public final class LevelFileExample
     {
         final Level level = new LevelLoader(resources).withProperties(PROPERTIES).withCheck(CHECK).load(LEVEL);
         final Drawn drawn = Drawn.of(level, resources, cache);
-        final TileLayer ground = level.getTileLayer(GROUND);
-        final ObjectLayer things = level.getObjectLayer("things");
         final int timeLimit = TIME_LIMIT.readInt(new Configuration(level.properties()));
 
         final byte[] file = resources.readBytes(LEVEL, JsonReader.DEFAULT_MAX_DOCUMENT_SIZE);
-        final byte[] written = LevelWriter.write(level);
+        final byte[] written = new LevelWriter().write(level);
 
         final String wrong = new String(file, StandardCharsets.UTF_8).replace(CELL, " 5x ");
         DefinitionException error = null;
@@ -204,18 +202,7 @@ public final class LevelFileExample
             error = exception;
         }
 
-        return new Result(level.width(),
-                          level.height(),
-                          level.layers().size(),
-                          ground.getTile(MIRRORED_X, MIRRORED_Y),
-                          ground.getOrientation(MIRRORED_X, MIRRORED_Y),
-                          things.objects().size(),
-                          things.shapes().size(),
-                          timeLimit,
-                          level.references().music(),
-                          Arrays.equals(file, written),
-                          error,
-                          drawn);
+        return Result.of(level, timeLimit, Arrays.equals(file, written), error, drawn);
     }
 
     /**
@@ -248,7 +235,33 @@ public final class LevelFileExample
                          DefinitionException error,
                          Drawn drawn)
     {
-        // Value type of the example.
+        /**
+         * Reads the values of a level: its size, the mirrored cell of its ground, its objects and its music.
+         *
+         * @param level The level.
+         * @param timeLimit The time limit of the level, in seconds.
+         * @param sameBytes {@code true} if the model written gives the bytes of the file.
+         * @param error The error of the wrong cell.
+         * @param drawn What the tile maps of the level drew.
+         * @return The result.
+         */
+        static Result of(Level level, int timeLimit, boolean sameBytes, DefinitionException error, Drawn drawn)
+        {
+            final TileLayer ground = level.getTileLayer(GROUND);
+            final ObjectLayer things = level.getObjectLayer("things");
+            return new Result(level.width(),
+                              level.height(),
+                              level.layers().size(),
+                              ground.getTile(MIRRORED_X, MIRRORED_Y),
+                              ground.getOrientation(MIRRORED_X, MIRRORED_Y),
+                              things.objects().size(),
+                              things.shapes().size(),
+                              timeLimit,
+                              level.references().music(),
+                              sameBytes,
+                              error,
+                              drawn);
+        }
     }
 
     /**
@@ -282,21 +295,21 @@ public final class LevelFileExample
         {
             final SheetGroup scene = new SheetGroup(cache);
             final LevelMaps maps = LevelMaps.create(level, scene, resources);
-            final TileMap ground = maps.getMap(GROUND);
+            final TileMap ground = maps.getLayers().getMap(GROUND);
             final int width = level.width() * TILE_PIXELS;
             final int height = level.height() * TILE_PIXELS;
             final CommandBuffer commands = new CommandBuffer(width, height, COMMANDS);
-            for (final TileMap map : maps.getMaps())
+            for (final TileMap map : maps.getLayers().getMaps())
             {
                 map.render(commands, 0, 0, width, height);
             }
-            final Drawn drawn = new Drawn(maps.getNames(),
+            final Drawn drawn = new Drawn(maps.getLayers().getNames(),
                                           scene.size(),
                                           commands.size(),
                                           ground.getTileSize(),
                                           ground.getTileset().getCollision(ground.get(0, 0)),
                                           ground.getOrientation(MIRRORED_X, MIRRORED_Y));
-            maps.close();
+            maps.getLayers().close();
             scene.release();
             return drawn;
         }

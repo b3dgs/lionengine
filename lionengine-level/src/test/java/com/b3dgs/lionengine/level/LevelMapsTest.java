@@ -42,6 +42,7 @@ import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.lionengine.tilemap.MapLayers;
 import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileMarks;
@@ -181,9 +182,9 @@ final class LevelMapsTest
 
         final LevelMaps maps = LevelMaps.create(level, group, resources);
 
-        assertEquals(List.of("ground"), maps.getNames());
-        assertEquals(1, maps.getMaps().size());
-        final TileMap map = maps.getMap("ground");
+        assertEquals(List.of("ground"), maps.getLayers().getNames());
+        assertEquals(1, maps.getLayers().getMaps().size());
+        final TileMap map = maps.getLayers().getMap("ground");
         assertCells(ground, map);
         assertEquals(0, map.get(0, 0));
         assertTrue(map.isEmpty(5, 0));
@@ -196,9 +197,9 @@ final class LevelMapsTest
         assertEquals(TileCollision.EMPTY, map.getTileset().getCollision(1));
         assertEquals(1, group.size());
 
-        maps.close();
+        maps.getLayers().close();
         assertTrue(map.isClosed());
-        maps.close();
+        maps.getLayers().close();
     }
 
     /**
@@ -211,17 +212,17 @@ final class LevelMapsTest
                                                                      LevelTilesetsTest.TILESET.path());
         final LevelMaps maps = LevelMaps.create(level(shared), group, resources);
 
-        assertEquals(List.of("ground", "details"), maps.getNames());
+        assertEquals(List.of("ground", "details"), maps.getLayers().getNames());
         assertEquals(1, group.size());
-        assertEquals(0, maps.getMap("details").get(1, 0));
-        assertEquals(TileOrientation.FLIP_HORIZONTAL, maps.getMap("details").getOrientation(1, 0));
-        maps.close();
+        assertEquals(0, maps.getLayers().getMap("details").get(1, 0));
+        assertEquals(TileOrientation.FLIP_HORIZONTAL, maps.getLayers().getMap("details").getOrientation(1, 0));
+        maps.getLayers().close();
 
         putOther(CELL, CELL);
         final LevelMaps two = LevelMaps.create(level(LevelTilesetsTest.TWO_TILESETS), group, resources);
         assertEquals(2, group.size());
-        assertEquals(LevelTilesetsTest.OTHER, two.getMap("details").getTileset().getId());
-        two.close();
+        assertEquals(LevelTilesetsTest.OTHER, two.getLayers().getMap("details").getTileset().getId());
+        two.getLayers().close();
     }
 
     /**
@@ -319,7 +320,7 @@ final class LevelMapsTest
     void testRoundTrip()
     {
         final LevelMaps maps = LevelMaps.create(full(), group, resources);
-        final TileMap map = maps.getMap("ground");
+        final TileMap map = maps.getLayers().getMap("ground");
         map.set(4, 2, 6, TileOrientation.ROTATE_270);
         map.set(0, 1, 3, TileOrientation.ROTATE_180);
         map.clear(0, 0);
@@ -330,13 +331,13 @@ final class LevelMapsTest
         final Level level = new Level(8, 3, 0.5, List.of(layer, things), null, null);
         final LevelMaps again = LevelMaps.create(level, group, resources);
 
-        assertEquals(List.of("ground"), again.getNames());
-        assertEquals(layer, TileLayer.of("ground", LevelTilesetsTest.TILESET, again.getMap("ground")));
+        assertEquals(List.of("ground"), again.getLayers().getNames());
+        assertEquals(layer, TileLayer.of("ground", LevelTilesetsTest.TILESET, again.getLayers().getMap("ground")));
         assertEquals(1, group.size());
-        final String written = new String(LevelWriter.write(level), StandardCharsets.UTF_8);
+        final String written = new String(new LevelWriter().write(level), StandardCharsets.UTF_8);
         assertEquals(level, LevelReader.read(LevelReaderTest.json(written), null, null, new TilesetLoader(resources)));
-        maps.close();
-        again.close();
+        maps.getLayers().close();
+        again.getLayers().close();
     }
 
     /**
@@ -348,8 +349,9 @@ final class LevelMapsTest
         final ObjectLayer things = new ObjectLayer("things", List.of(), List.of());
         final Level objects = new Level(2, 2, 1.0, List.of(things), null, null);
         final LevelMaps none = LevelMaps.create(objects, group, resources);
-        assertTrue(none.getMaps().isEmpty());
-        assertThrows(IllegalArgumentException.class, () -> none.getMap("things"));
+        final MapLayers noLayers = none.getLayers();
+        assertTrue(noLayers.getMaps().isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> noLayers.getMap("things"));
         assertEquals(0, group.size());
 
         final Level level = full();
@@ -358,8 +360,8 @@ final class LevelMapsTest
         assertThrows(IllegalArgumentException.class, () -> LevelMaps.create(level, group, null));
 
         final LevelMaps maps = LevelMaps.create(level, group, resources);
-        final TileMap map = maps.getMap("ground");
-        maps.close();
+        final TileMap map = maps.getLayers().getMap("ground");
+        maps.getLayers().close();
         assertThrows(IllegalStateException.class, () -> TileLayer.of("ground", LevelTilesetsTest.TILESET, map));
         assertThrows(IllegalArgumentException.class, () -> TileLayer.of("ground", LevelTilesetsTest.TILESET, null));
     }
@@ -373,10 +375,10 @@ final class LevelMapsTest
     {
         final LevelMaps maps = LevelMaps.create(full(), group, resources);
         assertEquals(0, maps.getMarks("ground").getOwn(0, 0));
-        assertTrue(maps.hasMap("ground"));
-        assertFalse(maps.hasMap("things"));
+        assertTrue(maps.getLayers().hasMap("ground"));
+        assertFalse(maps.getLayers().hasMap("things"));
         assertThrows(IllegalArgumentException.class, () -> maps.getMarks("things"));
-        final TileMarks marks = new TileMarks(maps.getMap("ground"));
+        final TileMarks marks = new TileMarks(maps.getLayers().getMap("ground"));
         marks.set(0, 0, 1);
         marks.set(7, 2, 0x8000_0000);
         marks.add(3, 1, 0xa);
@@ -388,17 +390,17 @@ final class LevelMapsTest
         final LevelMaps again = LevelMaps.create(level, group, resources);
         final TileMarks read = again.getMarks("ground");
 
-        assertEquals(again.getMap("ground"), read.getMap());
+        assertEquals(again.getLayers().getMap("ground"), read.getMap());
         assertEquals(1, read.getOwn(0, 0));
         assertEquals(0x8000_0000, read.getOwn(7, 2));
         assertEquals(0xa, read.get(3, 1));
         assertEquals(0, read.getOwn(1, 0));
         assertEquals(layer, TileLayer.ofMarks("ground", LevelTilesetsTest.TILESET, read));
-        assertEquals(TileLayer.of("ground", LevelTilesetsTest.TILESET, again.getMap("ground")),
+        assertEquals(TileLayer.of("ground", LevelTilesetsTest.TILESET, again.getLayers().getMap("ground")),
                      new TileLayer("ground", LevelTilesetsTest.TILESET, 8, 3, tiles(layer), orientations(layer)));
         assertThrows(IllegalArgumentException.class, () -> TileLayer.ofMarks("ground", LevelTilesetsTest.TILESET, null));
-        maps.close();
-        again.close();
+        maps.getLayers().close();
+        again.getLayers().close();
         assertThrows(IllegalStateException.class, () -> TileLayer.ofMarks("ground", LevelTilesetsTest.TILESET, read));
     }
 
@@ -423,7 +425,7 @@ final class LevelMapsTest
         assertEquals(1 << 3, marks.get(1, 0));
         assertEquals(0, marks.getOwn(1, 0));
         assertSame(marks, maps.getMarks("ground"));
-        maps.close();
+        maps.getLayers().close();
     }
 
     /**
@@ -434,23 +436,24 @@ final class LevelMapsTest
     void testUpdate()
     {
         final LevelMaps maps = LevelMaps.create(full(), group, resources);
-        final TileMap map = maps.getMap("ground");
+        final MapLayers layers = maps.getLayers();
+        final TileMap map = layers.getMap("ground");
         map.getTileset().setAnimation(0, new Animation(new int[] {1, 2}, 0.5, AnimationLoop.LOOP));
         map.set(0, 0, 0);
         final CommandBuffer commands = new CommandBuffer(CELL, CELL, 1);
         map.setRenderMargin(0);
 
-        maps.update(0.25);
+        layers.update(0.25);
         map.render(commands, 0, 0, CELL, CELL);
         assertEquals(CELL, commands.getSourceX(0));
-        maps.update(0.25);
+        layers.update(0.25);
         commands.clear();
         map.render(commands, 0, 0, CELL, CELL);
         assertEquals(2 * CELL, commands.getSourceX(0));
 
-        assertThrows(IllegalArgumentException.class, () -> maps.update(-1.0));
-        maps.close();
-        assertThrows(IllegalStateException.class, () -> maps.update(0.25));
+        assertThrows(IllegalArgumentException.class, () -> layers.update(-1.0));
+        layers.close();
+        assertThrows(IllegalStateException.class, () -> layers.update(0.25));
     }
 
     /**

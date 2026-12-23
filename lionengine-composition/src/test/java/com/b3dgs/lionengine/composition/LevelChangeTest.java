@@ -262,22 +262,22 @@ final class LevelChangeTest
         assertEquals(11.0, transformables.get(ids[0]).getX());
         assertEquals(3.5, transformables.get(ids[0]).getY());
         assertEquals(13.5, transformables.get(ids[3]).getX());
-        final TileMap map = second.getMaps().getMap("ground");
+        final TileMap map = second.getMaps().getLayers().getMap("ground");
         assertEquals(10.0, map.getOriginX());
         assertEquals(2.0, map.getOriginY());
         assertEquals(1.0, map.getTileSize());
         assertSame(map, collision.getTiles());
         assertNotNull(collision.getMarkQuery());
-        assertEquals(1, oldMaps.getMaps().size());
+        assertEquals(1, oldMaps.getLayers().getMaps().size());
         assertEquals(1, change.getReleasing());
-        assertFalse(oldMaps.getMap("ground").isClosed());
+        assertFalse(oldMaps.getLayers().getMap("ground").isClosed());
 
         assertTrue(change.update());
-        assertTrue(oldMaps.getMap("ground").isClosed());
+        assertTrue(oldMaps.getLayers().getMap("ground").isClosed());
         assertEquals(0, change.getReleasing());
         assertFalse(change.update());
         assertFalse(map.isClosed());
-        second.getMaps().close();
+        second.getMaps().getLayers().close();
     }
 
     /**
@@ -288,7 +288,7 @@ final class LevelChangeTest
     void testMapsPlacedFirst()
     {
         final LevelPreload second = preload(SECOND);
-        final TileMap map = second.getMaps().getMap("ground");
+        final TileMap map = second.getMaps().getLayers().getMap("ground");
         final List<Double> origins = new ArrayList<>();
         onCoin = () -> origins.add(Double.valueOf(map.getOriginX()));
         final LevelChange change = new LevelChange(world, builder, collision, "ground");
@@ -296,7 +296,7 @@ final class LevelChangeTest
         change.change(second, null, null, new LevelOffset(10.0, 2.0));
 
         assertEquals(List.of(10.0, 10.0, 10.0), origins);
-        second.getMaps().close();
+        second.getMaps().getLayers().close();
     }
 
     /**
@@ -330,7 +330,7 @@ final class LevelChangeTest
         assertEquals("door", progress.getExit().name());
         final Level level = second.getLevel();
         assertThrows(IllegalArgumentException.class, () -> new LevelProgress(level, "start", null));
-        second.getMaps().close();
+        second.getMaps().getLayers().close();
     }
 
     /**
@@ -346,9 +346,9 @@ final class LevelChangeTest
 
         assertEquals(3, ids.length);
         assertEquals(1.0, transformables.get(ids[0]).getX());
-        assertEquals(0.0, first.getMaps().getMap("ground").getOriginX());
+        assertEquals(0.0, first.getMaps().getLayers().getMap("ground").getOriginX());
         assertEquals(0, change.getReleasing());
-        first.getMaps().close();
+        first.getMaps().getLayers().close();
     }
 
     /**
@@ -388,11 +388,11 @@ final class LevelChangeTest
 
         assertEquals(3, world.getObjectCount());
         assertTrue(world.isAlive(oldIds[0]));
-        assertEquals(0.0, second.getMaps().getMap("ground").getOriginX());
-        assertSame(first.getMaps().getMap("ground"), collision.getTiles());
+        assertEquals(0.0, second.getMaps().getLayers().getMap("ground").getOriginX());
+        assertSame(first.getMaps().getLayers().getMap("ground"), collision.getTiles());
         assertEquals(0, change.getReleasing());
-        second.getMaps().close();
-        first.getMaps().close();
+        second.getMaps().getLayers().close();
+        first.getMaps().getLayers().close();
     }
 
     /**
@@ -421,7 +421,7 @@ final class LevelChangeTest
         assertThrows(IllegalArgumentException.class, () -> other.change(ready, null, null));
         assertEquals(0, world.getObjectCount());
         pending.cancel();
-        ready.getMaps().close();
+        ready.getMaps().getLayers().close();
     }
 
     /**

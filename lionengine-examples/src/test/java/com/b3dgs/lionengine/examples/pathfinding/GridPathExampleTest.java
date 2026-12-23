@@ -17,6 +17,8 @@
 package com.b3dgs.lionengine.examples.pathfinding;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -83,5 +85,21 @@ final class GridPathExampleTest
 
         assertEquals("0,0 1,0 2,0 3,1 3,2 4,3 5,3 6,3 6,4 7,5 8,5 9,5", road(path));
         assertEquals(8.0 + 3.0 * Math.sqrt(2.0), path.getCost(), EPSILON);
+    }
+
+    /**
+     * A click on the road gives its path, a click on the water none, without an error.
+     */
+    @Test
+    void testMoveTo()
+    {
+        final GridPath path = new GridPath(GridPathExample.WIDTH * GridPathExample.HEIGHT);
+
+        assertTrue(GridPathExample.moveTo(3, 1, path));
+        assertEquals("0,0 1,0 2,0 3,0 3,1", road(path));
+
+        assertEquals('~', GridPathExample.getCell(6, 1));
+        assertFalse(GridPathExample.moveTo(6, 1, path));
+        assertEquals(0, path.getLength());
     }
 }

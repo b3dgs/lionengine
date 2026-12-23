@@ -214,13 +214,13 @@ public final class LevelChange
         }
         final Level level = next.getLevel();
         final LevelMaps maps = next.getMaps();
-        final TileMap map = maps.getMap(ground);
+        final TileMap map = maps.getLayers().getMap(ground);
         final long[] ids = build(level, maps, offset);
         useMap(map, maps);
         removeAll(oldIds);
         if (old != null)
         {
-            releasing.addAll(old.getMaps());
+            releasing.addAll(old.getLayers().getMaps());
         }
         return ids;
     }
@@ -288,7 +288,7 @@ public final class LevelChange
      */
     private static void place(LevelMaps maps, LevelOffset offset, double tileSize)
     {
-        for (final TileMap map : maps.getMaps())
+        for (final TileMap map : maps.getLayers().getMaps())
         {
             map.setPlacement(offset.x(), offset.y(), tileSize);
         }
