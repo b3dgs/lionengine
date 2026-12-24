@@ -1,0 +1,22 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The torsos by cuirass; the joint is the waist.",
+  "image": "figures/torsos.png",
+  "cellWidth": 48,
+  "cellHeight": 56,
+  "pivotX": 24,
+  "pivotY": 46,
+  "templates": {
+    "azure": {
+      "#27101A": "#151834",
+      "#3C111C": "#17224D",
+      "#410C14": "#10225A",
+      "#5B101A": "#163075",
+      "#7B1620": "#1D4293",
+      "#B8222C": "#2C64C8",
+      "#D24C51": "#5787DB",
+      "#E67473": "#7FA8E0"
+    }
+  }
+}

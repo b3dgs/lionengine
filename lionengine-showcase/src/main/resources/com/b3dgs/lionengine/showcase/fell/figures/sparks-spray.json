@@ -1,0 +1,15 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Sparks of steel on steel: hot points thrown in every direction, that fall and die.",
+  "direction": {"angle": 90, "spread": 300},
+  "speed": [2.0, 6.5],
+  "life": [0.14, 0.42],
+  "gravity": [0, -12],
+  "drag": 1.5,
+  "size": {"start": [0.03, 0.07], "end": 0.016},
+  "color": {"start": "#FFF6C4", "end": "#EC6824"},
+  "opacity": {"start": 1, "end": 0.2},
+  "easing": "QUAD_OUT",
+  "blend": "ADDITIVE"
+}

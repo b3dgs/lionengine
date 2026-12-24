@@ -1,0 +1,22 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The pieces of a broken shield: four splinters of plank, two of them with paint, a bent piece of the rim, the boss.",
+  "image": "figures/splinters.png",
+  "cellWidth": 20,
+  "cellHeight": 20,
+  "pivotX": 10,
+  "pivotY": 10,
+  "templates": {
+    "azure": {
+      "#27101A": "#151834",
+      "#3C111C": "#17224D",
+      "#410C14": "#10225A",
+      "#5B101A": "#163075",
+      "#7B1620": "#1D4293",
+      "#B8222C": "#2C64C8",
+      "#D24C51": "#5787DB",
+      "#E67473": "#7FA8E0"
+    }
+  }
+}

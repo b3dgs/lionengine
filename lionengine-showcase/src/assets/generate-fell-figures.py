@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
 """Generates the soldiers of the Crimson Fell showcase game as cutout figures, deterministically: the pictures of their
-parts, their weapons, their shield, the gore and the small particles of a fight.
+parts, their weapons, their shield, the gore and the small particles of a fight, with their definition files.
 
 Usage (from the repository root, Python 3 with Pillow):
-    python3 -I lionengine-showcase/src/assets/generate-fell-figures.py [--preview FOLDER] [--rig FILE]
+    python3 -I lionengine-showcase/src/assets/generate-fell-figures.py [--preview FOLDER]
 
-Writes into lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase/fell/figures/: *.png and
-provenance.json. With --preview it also draws contact sheets into a folder, with --rig it writes the skeleton, the
-frames of the sheets, the gear and the animations as one JSON file; both go outside the repository. Everything is
-drawn here, without third-party material and without generative image model. Nothing reads the clock and every random
-choice comes from a fixed seed: two runs give the same files.
+Writes into lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase/fell/figures/: *.png, the sheet
+definition of each image under the same name, the skeleton of the soldiers and their animations (soldier.json), the
+particle definitions (*-spray.json) and provenance.json. With --preview it also draws contact sheets into a folder
+outside the repository. Everything is drawn here, without third-party material and without generative image model.
+Nothing reads the clock and every random choice comes from a fixed seed: two runs give the same files.
 
 A soldier faces right, 64 pixels a meter, about 1.8 meters. The left foot and the left shoulder lead and the chest is
 turned to the viewer, so the weapon arm (the right one, "near") passes in front of the body and the shield arm ("far")
@@ -22,7 +22,8 @@ at 0 degrees shows its part as drawn; angles are in degrees, counter-clockwise o
 
 The army color is drawn in crimson; the template of the azure army is measured by drawing every sheet in both colors
 (see army_template()). The parts are lit from the top left by shading.py of the same folder, in whole light levels,
-with a dark outline; the alpha is 0 or 255, but for the thin blood on the snow. No picture holds letters or words.
+with a dark outline; the alpha is 0 or 255, but for the blood that soaks the ground, the dust and
+the shadow. No picture holds letters or words.
 """
 import argparse
 import importlib.util
@@ -72,12 +73,12 @@ BLOOD_DARK = (104, 4, 20, 255)
 FLESH = (206, 74, 70, 255)
 BONE = (240, 226, 196, 255)
 
-# Sparks and snow.
+# Sparks and dust.
 SPARK = (255, 246, 196, 255)
 SPARK_WARM = (255, 190, 72, 255)
 SPARK_DEEP = (236, 104, 36, 255)
-SNOW = (244, 248, 255, 255)
-SNOW_SHADE = (190, 206, 232, 255)
+DUST = (206, 182, 140, 190)
+DUST_SHADE = (150, 124, 90, 170)
 
 GRADES = ("none", "leather", "plate")
 
@@ -857,31 +858,48 @@ def blood(team):
 
 @sheet("splashes", (48, 32), (24, 28), 6)
 def splashes(team):
-    """A splash of blood on the ground, six frames: the crown opens, then falls into drops."""
+    """A splash of blood on the ground, six frames: a patch that spreads, a low crown around it, the drops it throws."""
     size = SHEETS["splashes"]["cell"]
     pictures, _ = cells("splashes", 6)
     rng = random.Random(2097)
-    jets = [((index - 4) / 4.4 + rng.uniform(-0.1, 0.1), rng.uniform(0.35, 1.0), rng.uniform(0.9, 1.7))
-            for index in range(9)]
+    drops = [((index - 5) / 5.2 + rng.uniform(-0.12, 0.12), rng.uniform(0.35, 1.0), rng.uniform(0.7, 1.3))
+             for index in range(11)]
     for frame, picture in enumerate(pictures):
-        t = (frame + 0.8) / 6.0
-        wide = 17 * t ** 0.5
-        blot(picture, shaped(size, [(24 - wide, 28), (24, 28 - 2.2), (24 + wide, 28), (24, 28 + 2.2)]), BLOOD_DARK)
-        blot(picture, shaped(size, [(24 - wide * 0.7, 28), (24, 28 - 1.2), (24 + wide * 0.7, 28), (24, 28 + 1.2)]),
-             BLOOD)
-        for slope, power, weight in jets:
+        t = (frame + 1) / 6.0
+        wide = 18 * t ** 0.45
+        ring = [(24 + wide * math.cos(math.tau * i / 18) * (1.0 if i % 2 else 0.86),
+                 28 + wide * 0.13 * math.sin(math.tau * i / 18) * (1.0 if i % 2 else 0.7)) for i in range(18)]
+        blot(picture, shaped(size, ring), BLOOD_DARK)
+        blot(picture, shaped(size, [(24 + (x - 24) * 0.76, 28 + (y - 28) * 0.6) for x, y in ring]), BLOOD)
+        for slope, power, weight in drops:
+            crown = (7, 9, 6, 2, 0, 0)[frame] * power * (1.2 - abs(slope) * 0.5)
+            x = 24 + slope * wide
+            if crown > 1:
+                blot(picture, shaped(size, [(x - 2.2, 28.4, 0), (x + slope * crown * 0.6, 28 - crown, 0),
+                                            (x + 2.2, 28.4, 0)]), BLOOD)
+            y = 28 - (74 * t - 70 * t * t) * power * (1.1 - abs(slope) * 0.4)
             x = 24 + slope * 21 * t ** 0.8
-            y = 28 - (96 * t - 100 * t * t) * power * (1.1 - abs(slope) * 0.5)
-            radius = weight * (1.5 - 0.6 * t)
-            if frame < 3:
-                foot_x = 24 + slope * wide * 0.8
-                blot(picture, shaped(size, [(foot_x - 2, 28, 0), (x, y + radius, 0), (foot_x + 2, 28, 0)]), BLOOD)
-            if y < 28:
+            radius = weight * (1.5 - 0.7 * t)
+            if y < 26:
                 blot(picture, shaped(size, [(x - radius, y), (x, y - radius * 1.3), (x + radius, y), (x, y + radius)]),
                      BLOOD)
-                if radius > 1.3:
+                if radius > 1.2:
                     picture.putpixel((int(x), int(y)), BLOOD_LIGHT)
     return [("splash-%d" % frame, picture) for frame, picture in enumerate(pictures)]
+
+
+@sheet("spots", (16, 8), (8, 4), 4)
+def spots(team):
+    """What a drop of blood leaves on the ground, seen flat, in four sizes."""
+    size = SHEETS["spots"]["cell"]
+    pictures, draws = cells("spots", 4)
+    for index, (half, tall) in enumerate(((1.2, 0.8), (2.2, 1.1), (3.6, 1.6), (5.2, 2.0))):
+        oval = [(8 + half * math.cos(math.tau * i / 12), 4 + tall * math.sin(math.tau * i / 12)) for i in range(12)]
+        blot(pictures[index], shaped(size, oval), BLOOD_DARK)
+        if half > 2:
+            blot(pictures[index], shaped(size, [(8 + (x - 8) * 0.7, 4 + (y - 4) * 0.5) for x, y in oval]), BLOOD)
+        draws[index].point((min(14, 8 + int(half) + 2), 4), BLOOD_DARK)
+    return list(zip(("spot-0", "spot-1", "spot-2", "spot-3"), pictures))
 
 
 def thin(color, alpha):
@@ -891,8 +909,8 @@ def thin(color, alpha):
 
 @sheet("pools", (96, 24), (48, 12), 2)
 def pools(team):
-    """Blood on the ground, seen flat: a pool in four sizes, then four stains of drops thrown on the snow. The snow
-    drinks the edge of a pool, which stays thin there."""
+    """Blood on the ground, seen flat: a pool in four sizes, then four stains of thrown drops. The grass and the
+    earth drink the edge of a pool, which lets them through there."""
     size = SHEETS["pools"]["cell"]
     pictures, draws = cells("pools", 8)
     rng = random.Random(64)
@@ -902,7 +920,7 @@ def pools(team):
                  12 + reach * 0.21 * turn * math.sin(math.tau * i / 14))
                 for i, turn in enumerate(turns)]
         blot(pictures[index], shaped(size, [(48 + (x - 48) * 1.08, 12 + (y - 12) * 1.22) for x, y in ring]),
-             thin(BLOOD, 120))
+             thin(BLOOD_DARK, 130))
         blot(pictures[index], shaped(size, ring), BLOOD_DARK)
         blot(pictures[index], shaped(size, [(48 + (x - 48) * 0.86, 12.6 + (y - 12) * 0.66) for x, y in ring]), BLOOD)
         blot(pictures[index], shaped(size, [(48 - reach * 0.5, 12 - reach * 0.07),
@@ -918,26 +936,18 @@ def pools(team):
             if 11 < x < 85 and 6 < y < 18:
                 shape = [(x - half * 1.5, y), (x, y - half * 0.55), (x + half * 1.5, y), (x, y + half * 0.55)]
                 blot(pictures[4 + index], shaped(size, [(x + (u - x) * 1.7, y + (v - y) * 1.9) for u, v in shape]),
-                     thin(BLOOD, 110))
+                     thin(BLOOD_DARK, 110))
                 blot(pictures[4 + index], shaped(size, shape), BLOOD if half < 2 else BLOOD_DARK)
                 draws[4 + index].point((int(x), int(y)), BLOOD)
     return [("pool-%d" % index, pictures[index]) for index in range(4)] + [
         ("stain-%d" % index, pictures[4 + index]) for index in range(4)]
 
 
-@sheet("sparks", (16, 16), (8, 8), 8)
-def sparks(team):
-    """Sparks of steel: four streaks that fly to the right, from hot to dying, and four glints."""
-    pictures, draws = cells("sparks", 8)
-    for index, (length, hot, tail) in enumerate(((13, SPARK, SPARK_WARM), (10, SPARK, SPARK_WARM),
-                                                 (7, SPARK_WARM, SPARK_DEEP), (4, SPARK_DEEP, SPARK_DEEP))):
-        left = 8 - length // 2
-        draws[index].line((left, 8, left + length - 1, 8), tail)
-        draws[index].line((left + length // 2, 8, left + length - 1, 8), hot)
-        if index < 2:
-            draws[index].line((left + length // 2, 7, left + length - 2, 7), SPARK_WARM)
-    for index, reach in enumerate((6, 4, 3, 1)):
-        draw = draws[4 + index]
+@sheet("glints", (16, 16), (8, 8), 4)
+def glints(team):
+    """A glint of steel that dies, four frames."""
+    pictures, draws = cells("glints", 4)
+    for picture, draw, reach in zip(pictures, draws, (6, 4, 3, 1)):
         draw.line((8 - reach, 8, 8 + reach, 8), SPARK_WARM)
         draw.line((8, 8 - reach, 8, 8 + reach), SPARK_WARM)
         inner = reach // 2
@@ -945,8 +955,7 @@ def sparks(team):
         draw.line((8, 8 - inner, 8, 8 + inner), SPARK)
         if reach > 3:
             draw.rectangle((7, 7, 9, 9), WHITE)
-    return [("spark-%d" % index, pictures[index]) for index in range(4)] + [
-        ("glint-%d" % index, pictures[4 + index]) for index in range(4)]
+    return [("glint-%d" % index, picture) for index, picture in enumerate(pictures)]
 
 
 @sheet("bursts", (64, 64), (32, 32), 5)
@@ -1004,18 +1013,18 @@ def splinters(team):
 
 @sheet("puffs", (32, 24), (16, 20), 6)
 def puffs(team):
-    """A puff of snow under a foot, six frames, standing on the ground."""
+    """A puff of dust under a foot, six frames, standing on the ground."""
     size = SHEETS["puffs"]["cell"]
     pictures, _ = cells("puffs", 6)
     rng = random.Random(18)
     lumps = [(rng.uniform(-1, 1), rng.uniform(0.2, 1.0), rng.uniform(0.7, 1.2)) for _ in range(9)]
     for frame, picture in enumerate(pictures):
         t = (frame + 1) / 6.0
-        for color, dx, dy in ((SNOW_SHADE, 0.6, 0.8), (SNOW, 0, 0)):
+        for color, dx, dy in ((DUST_SHADE, 0.6, 0.8), (DUST, 0, 0)):
             for side, rise, weight in lumps:
                 x = 16 + side * 12 * t ** 0.6 + dx
-                y = 20 - rise * 12 * t ** 0.7 + dy
-                radius = weight * (3.4 * math.sin(math.pi * min(1.0, 0.25 + t * 0.6))) - (0.4 if color == SNOW else 0)
+                y = 20 - rise * 9 * t ** 0.7 + dy
+                radius = weight * (2.8 * math.sin(math.pi * min(1.0, 0.25 + t * 0.6))) - (0.7 if color == DUST else 0)
                 if radius > 0.5:
                     blot(picture, shaped(size, [(x - radius, y), (x, y - radius * 0.9), (x + radius, y),
                                                 (x, y + radius * 0.8)]), color)
@@ -1084,9 +1093,11 @@ def provenance():
         "comment": "Soldiers of the Crimson Fell showcase game, a medieval fighting game: the parts of a cutout figure "
                    "at 64 pixels a meter, facing right (heads, torsos, skirts, arms and legs in cloth, leather and "
                    "plate), four weapons, a round shield whole, battered and broken, the caps of the cut limbs, blood "
-                   "in the air and on the snow, sparks, splinters and puffs of snow. Each sheet is a grid whose cells "
-                   "share one pivot, the joint of the part. The army color is crimson, changed by a color template. "
-                   "No picture holds letters or words. Run the script again to regenerate everything."}
+                   "in the air and on the ground, glints, splinters and puffs of dust. Each sheet is a grid whose "
+                   "cells share one pivot, the joint of the part. The army color is crimson, changed by a color "
+                   "template. No picture holds letters or words. The sheet definitions, the skeleton with its "
+                   "animations and the particle definitions come from the tables of the same script. Run it again to "
+                   "regenerate everything."}
     with open(os.path.join(FIGURES, "provenance.json"), "w", encoding="utf-8", newline="\n") as output:
         json.dump(record, output, indent=2)
         output.write("\n")
@@ -1096,8 +1107,6 @@ def provenance():
 
 # The hand holds the haft this far from the elbow.
 HAND = 21
-# The far end of each weapon over the grip, in pixels: where a trail or a hit is.
-TIPS = {"sword": 56, "axe": 46, "greatsword": 84, "greataxe": 77}
 # The far hand of a two-hand grip holds the haft this far under the near one.
 GRIP = 14
 
@@ -1120,14 +1129,25 @@ BONES = {
     "upper-arm-near": ("torso", -9, -27),
     "forearm-near": ("upper-arm-near", 0, UPPER_ARM),
     "hand-near": ("forearm-near", 0, HAND),
+    "stump-neck": ("torso", 1, -33),
+    "stump-elbow": ("upper-arm-near", 0, UPPER_ARM),
+    "stump-knee": ("thigh-far", 0, THIGH),
 }
 
-# From the back to the front: (slot, bone, sheet, the frame, with the armor slot that chooses its grade). A wound is
-# shown at its place only once its limb is cut.
+# The bones that no pose turns: the places of the cuts, on the part that stays.
+FIXED = ("stump-neck", "stump-elbow", "stump-knee")
+
+# What the gear puts in the braces of a frame.
+GEAR = {"helmet": GRADES, "cuirass": GRADES, "gauntlets": GRADES, "greaves": GRADES,
+        "shield": ("held", "held-battered"),
+        "weapon": ("sword", "axe", "greatsword", "greataxe")}
+
+# From the back to the front: (slot, bone, sheet, the frame, with the gear that chooses it in braces). A wound is shown
+# only once its limb is cut.
 SLOTS = (
     ("foot-far", "foot-far", "legs", "foot-far-{greaves}"),
     ("thigh-far", "thigh-far", "legs", "thigh-far-{greaves}"),
-    ("wound-knee", "shin-far", "wounds", "knee-body"),
+    ("wound-knee", "stump-knee", "wounds", "knee-body"),
     ("shin-far", "shin-far", "legs", "shin-far-{greaves}"),
     ("foot-near", "foot-near", "legs", "foot-near-{greaves}"),
     ("thigh-near", "thigh-near", "legs", "thigh-near-{greaves}"),
@@ -1138,13 +1158,13 @@ SLOTS = (
     ("torso", "torso", "torsos", "torso-{cuirass}"),
     ("upper-arm-far", "upper-arm-far", "arms", "upper-arm-far-{cuirass}"),
     ("forearm-far", "forearm-far", "arms", "forearm-far-{gauntlets}"),
-    ("wound-neck", "head", "wounds", "neck-body"),
+    ("wound-neck", "stump-neck", "wounds", "neck-body"),
     ("head", "head", "heads", "head-{helmet}"),
-    ("shield", "hand-far", "shields", "{shield}"),
+    ("shield", "hand-far", "shields", "shield-{shield}"),
     ("weapon", "hand-near", "weapons", "{weapon}"),
     ("fist-far", "hand-far", "arms", "fist-far-{gauntlets}"),
     ("upper-arm-near", "upper-arm-near", "arms", "upper-arm-near-{cuirass}"),
-    ("wound-elbow", "forearm-near", "wounds", "elbow-body"),
+    ("wound-elbow", "stump-elbow", "wounds", "elbow-body"),
     ("forearm-near", "forearm-near", "arms", "forearm-near-{gauntlets}"),
     ("fist-near", "hand-near", "arms", "fist-near-{gauntlets}"),
 )
@@ -1209,7 +1229,8 @@ def stand(base):
     return [key(0, base), key(0.7, low), key(1.4, base)]
 
 
-STRIDE = 20
+# Half the way of a foot on the ground: a cycle covers four times as much, the 1.5 meters of a stride of the rules.
+STRIDE = 24
 # The foot over a cycle of six keys: it swings forward, then carries the body: (place on the stride, height, angle).
 STEPS = ((-1.0, 3, 16), (-0.35, 9, 26), (0.62, 6, -8), (1.0, 1, -10), (0.33, 0, 0), (-0.33, 0, 0))
 
@@ -1224,7 +1245,7 @@ def walk(base, direction, duration):
         sway = (-1.5, 0, 1.5, 1.5, 0, -1.5)[index % 6]
         x, y = base["hips"]
         hx, hy = base["hand"]
-        moved = pose(base, hips=(x + 2, y + rise), lean=base["lean"] + (3 if direction > 0 else -6),
+        moved = pose(base, hips=(x + 2, y + rise - 1.5), lean=base["lean"] + (3 if direction > 0 else -6),
                      back=(near[0] * STRIDE - 2, near[1], near[2]), front=(far[0] * STRIDE + 2, far[1], far[2]),
                      hand=(hx + sway, hy + rise), weapon=base["weapon"] + sway * 2)
         if base["off"]:
@@ -1368,8 +1389,8 @@ def stagger(base, blow):
     x, y = base["hand"]
     free = base["off"]
     taken = {
-        "high": pose(base, hips=(-8, 50), lean=-16, look=-34, front=(14, 0), hand=(x - 14, y - 2),
-                     weapon=base["weapon"] - 24,
+        "high": pose(base, hips=(-8, 50), lean=-16, look=-34, front=(14, 0), hand=(x + 1, y - 7),
+                     weapon=base["weapon"] + 20,
                      off=(20, 84) if free else None, shield=-14),
         "mid": pose(base, hips=(-14, 47), lean=34, look=30, back=(-26, 0), front=(12, 0), hand=(x + 8, y - 14),
                     weapon=base["weapon"] + 34, off=(16, 44) if free else None, shield=20),
@@ -1381,7 +1402,7 @@ def stagger(base, blow):
 
 
 def exhausted(base):
-    """Bent over the front knee, the point of the weapon in the snow, the back heaving."""
+    """Bent over the front knee, the point of the weapon on the ground, the back heaving."""
     low = pose(base, hips=(-6, 42), lean=44, look=36, back=(-22, 0), front=(12, 0), hand=(24, 34), weapon=124,
                off=(17, 38),
                shield=24)
@@ -1406,7 +1427,7 @@ def victory(base):
             key(1.2, down)]
 
 
-# The falls, the same for each grip: the far hand lets the haft go. The body ends flat on the snow.
+# The falls, the same for each grip: the far hand lets the haft go. The body ends flat on the ground.
 HURT = pose(ONE, weapon=40)
 ON_BACK = pose(HURT, hips=(-22, 12), tilt=-88, lean=-90, look=-84, back=(20, 3, -62), front=(25, 4, -50), hand=(-87, 5),
                weapon=-88, off=(-15, 26), shield=-80)
@@ -1567,6 +1588,9 @@ def solve(state):
         places[fore] = joint(places, angles, fore)
         places[hand] = joint(places, angles, hand)
         short = max(short, miss)
+    for bone in FIXED:
+        angles[bone] = angles[BONES[bone][0]]
+        places[bone] = joint(places, angles, bone)
     for panel_bone, thigh_bone in (("panel-front", "thigh-far"), ("panel-back", "thigh-near")):
         angles[panel_bone] = near_angle(angles["hips"], angles[thigh_bone], 0.62)
         places[panel_bone] = joint(places, angles, panel_bone)
@@ -1682,7 +1706,7 @@ def baked(keys):
 
 # --- Previews ---------------------------------------------------------------------------------------------------------
 
-SNOWY = (214, 226, 240, 255)
+GRASS = (150, 168, 104, 255)
 FOREST = (20, 28, 40, 255)
 
 
@@ -1728,14 +1752,7 @@ class Troupe:
                                                    ground[1]),
                           0, scale)
             place = (ground[0] + x * scale * (-1 if mirror else 1), ground[1] - y * scale)
-            angle = angles[bone]
-            if slot == "wound-elbow":
-                angle = angles["upper-arm-near"]
-            elif slot == "wound-knee":
-                angle = angles["thigh-far"]
-            elif slot == "wound-neck":
-                angle = angles["torso"]
-            self.part(target, army, name.format(**gear), place, angle, scale, mirror)
+            self.part(target, army, name.format(**gear), place, angles[bone], scale, mirror)
 
 
 def gear(weapon, armor="none", shield=None, **pieces):
@@ -1773,9 +1790,9 @@ def preview_parts(folder, sheets, frames):
 
 
 LINE_UP = (
-    ("one", gear("sword")), ("one", gear("sword", "leather", "shield-held")),
-    ("one", gear("sword", "plate", "shield-held")),
-    ("one", gear("axe", "plate")), ("one", gear("axe", "leather", "shield-held-battered", helmet="plate",
+    ("one", gear("sword")), ("one", gear("sword", "leather", "held")),
+    ("one", gear("sword", "plate", "held")),
+    ("one", gear("axe", "plate")), ("one", gear("axe", "leather", "held-battered", helmet="plate",
                                                 greaves="none")),
     ("two", gear("greatsword")), ("two", gear("greatsword", "plate")), ("two", gear("greataxe", "leather")),
     ("two", gear("greataxe", "plate", cuirass="leather", helmet="none")))
@@ -1783,7 +1800,7 @@ LINE_UP = (
 
 def preview_loadouts(folder, troupe):
     """The soldiers of both armies in nine loadouts."""
-    picture = Image.new("RGBA", (len(LINE_UP) * 118, 330), SNOWY)
+    picture = Image.new("RGBA", (len(LINE_UP) * 118, 330), GRASS)
     for row, army in enumerate(("crimson", "azure")):
         for column, (grip, worn) in enumerate(LINE_UP):
             troupe.soldier(picture, army, worn, solve(READY[grip])[:2], (column * 118 + 46, 158 + row * 162))
@@ -1796,7 +1813,7 @@ def preview_loadouts(folder, troupe):
 def preview_moves(folder, troupe, moves):
     """Every animation as a strip of its keys, on three sheets by grip and one for the falls."""
     groups = {"one": ("one", gear("sword", "leather", helmet="none")),
-              "shield": ("one", gear("axe", "plate", "shield-held")),
+              "shield": ("one", gear("axe", "plate", "held")),
               "two": ("two", gear("greatsword", "plate", helmet="leather")), "falls": ("", gear("sword", "leather"))}
     for title, (grip, worn) in groups.items():
         rows = []
@@ -1811,7 +1828,7 @@ def preview_moves(folder, troupe, moves):
             if wanted:
                 rows.append((name, move))
         width, height = 190, 172
-        picture = Image.new("RGBA", (width * max(len(move["keys"]) for _, move in rows), height * len(rows)), SNOWY)
+        picture = Image.new("RGBA", (width * max(len(move["keys"]) for _, move in rows), height * len(rows)), GRASS)
         draw = ImageDraw.Draw(picture)
         for row, (name, move) in enumerate(rows):
             floor = row * height + height - 14
@@ -1828,19 +1845,19 @@ def preview_moves(folder, troupe, moves):
         picture.save(os.path.join(folder, "moves-%s.png" % title))
 
 
-DUELS = (("stand-one", 0, gear("sword", "leather", "shield-held"), "stand-two", 0, gear("greataxe", "plate"), 150),
-         ("attack-high-one", 0.25, gear("axe", "plate", "shield-held"), "guard-high-two", 0.14,
+DUELS = (("stand-one", 0, gear("sword", "leather", "held"), "stand-two", 0, gear("greataxe", "plate"), 150),
+         ("attack-high-one", 0.25, gear("axe", "plate", "held"), "guard-high-two", 0.14,
           gear("greatsword", "leather"), 104),
          ("attack-thrust-two", 0.30, gear("greatsword", "none"), "stagger-mid-one", 0.06,
-          gear("sword", "plate", "shield-held"),
+          gear("sword", "plate", "held"),
           150),
          ("attack-low-one", 0.25, gear("sword", "plate"), "guard-low-shield", 0.14,
-          gear("axe", "leather", "shield-held"), 120))
+          gear("axe", "leather", "held"), 120))
 
 
 def preview_duels(folder, troupe, moves):
-    """Both soldiers face to face on the snow and before the dark forest, at full size and at 77 percent."""
-    for title, back, ink in (("snow", SNOWY, (170, 186, 210, 255)), ("night", FOREST, (44, 56, 78, 255))):
+    """Both soldiers face to face on the grass and before the dark forest, at full size and at 77 percent."""
+    for title, back, ink in (("day", GRASS, (122, 142, 84, 255)), ("night", FOREST, (44, 56, 78, 255))):
         picture = Image.new("RGBA", (640, 340 * 2), back)
         draw = ImageDraw.Draw(picture)
         for index, (left, left_time, left_gear, right, right_time, right_gear, apart) in enumerate(DUELS):
@@ -1858,9 +1875,9 @@ def preview_duels(folder, troupe, moves):
 
 
 def preview_gore(folder, troupe):
-    """The three cuts: the flying pieces with their wounds, the bodies on the snow with their pools."""
-    picture = Image.new("RGBA", (640, 360), SNOWY)
-    ImageDraw.Draw(picture).rectangle((0, 200, 640, 360), (238, 244, 252, 255))
+    """The three cuts: the flying pieces with their wounds, the bodies on the ground with their pools."""
+    picture = Image.new("RGBA", (640, 360), GRASS)
+    ImageDraw.Draw(picture).rectangle((0, 200, 640, 360), (176, 152, 112, 255))
     worn = gear("sword", "plate", greaves="leather")
     for index, (name, pool) in enumerate((("fall-head", "pool-3"), ("fall-arm", "pool-2"), ("fall-leg", "pool-2"))):
         parting = CUTS[FALL_CUTS[name]]
@@ -1911,42 +1928,143 @@ def previews(folder, sheets, frames, template):
 # --- Output -----------------------------------------------------------------------------------------------------------
 
 def rounded(value):
-    """A number short enough for a file."""
-    return round(value + 0.0, 2) + 0.0
+    """A number short enough for a file: at most two decimals, none for a whole number."""
+    short = round(value, 2)
+    return int(short) if short == int(short) else short
 
 
-def rig(path, frames, template):
-    """Writes the skeleton, the frames, the gear and the animations as one JSON file."""
+def laid(value, indent=0, width=110):
+    """The text of a JSON value: on one line if it fits, else one member a line, several for a list of short ones."""
+    line = json.dumps(value)
+    if not isinstance(value, (dict, list)) or len(line) + indent <= width:
+        return line
+    inner = " " * (indent + 2)
+    if isinstance(value, dict):
+        members = [inner + json.dumps(name) + ": " + laid(member, indent + 2) for name, member in value.items()]
+        return "{\n" + ",\n".join(members) + "\n" + " " * indent + "}"
+    lines = []
+    for text in (laid(member, indent + 2) for member in value):
+        if lines and "\n" not in lines[-1] + text and len(lines[-1]) + len(text) + 2 <= width:
+            lines[-1] += ", " + text
+        else:
+            lines.append(inner + text)
+    return "[\n" + ",\n".join(lines) + "\n" + " " * indent + "]"
+
+
+def write(name, record):
+    """Writes a definition file of the figures."""
+    with open(os.path.join(FIGURES, name), "w", encoding="utf-8", newline="\n") as output:
+        output.write(laid(record) + "\n")
+
+
+def sheet_files(images, template):
+    """Writes the definition of each sheet: its grid, its pivot, and the azure army where the sheet wears its colors."""
+    for name, record in SHEETS.items():
+        definition = {"format": "lionengine.sheet", "version": 1,
+                      "comment": " ".join(record["draw"].__doc__.split()),
+                      "image": "figures/%s.png" % name,
+                      "cellWidth": record["cell"][0], "cellHeight": record["cell"][1],
+                      "pivotX": record["pivot"][0], "pivotY": record["pivot"][1]}
+        if set(images[name].get_flattened_data()) & set(template):
+            definition["templates"] = {"azure": {"#%02X%02X%02X" % source[:3]: "#%02X%02X%02X" % target[:3]
+                                                 for source, target in template.items()}}
+        write(name + ".json", definition)
+
+
+def thinned(track):
+    """The keys of a value over the time, (time, numbers), without those that the line between their neighbors gives:
+    within four tenths of a degree or of a pixel."""
+    if len(track) < 3:
+        return track
+    (start, first), (end, last) = track[0], track[-1]
+    worst, place = 0.4, None
+    for index in range(1, len(track) - 1):
+        time, values = track[index]
+        weight = (time - start) / (end - start)
+        off = max(abs(a + (b - a) * weight - value) for a, b, value in zip(first, last, values))
+        if off > worst:
+            worst, place = off, index
+    if place is None:
+        return [track[0], track[-1]]
+    return thinned(track[:place + 1])[:-1] + thinned(track[place:])
+
+
+def unwound(track):
+    """The turns of a track, each within half a turn of the one before, so that their lines can be compared."""
+    result = []
+    for time, (angle,) in track:
+        if result:
+            before = result[-1][1][0]
+            angle = before + (angle - before + 180) % 360 - 180
+        result.append((time, (angle,)))
+    return result
+
+
+def bone_keys(name, keys):
+    """The keys of a bone over the baked poses of an animation; None for a bone that stays at rest."""
+    tracks = [thinned(unwound([(time, (turns[name],)) for time, _, turns in keys]))]
+    if name == "hips":
+        tracks.append(thinned([(time, (spot[0], -spot[1])) for time, spot, _ in keys]))
+    times = sorted({time for track in tracks for time, _ in track})
+    if all(max(abs(number) for number in values) < 0.05 for track in tracks for _, values in track):
+        return None
+    poses = {time: (spot, turns) for time, spot, turns in keys}
+    result, before = [], None
+    for time in times:
+        spot, turns = poses[time]
+        turn = turns[name] if before is None else before + (turns[name] - before + 180) % 360 - 180
+        before = turn
+        entry = {"time": round(time, 4), "rotation": rounded(turn)}
+        if name == "hips":
+            entry.update(x=rounded(spot[0]), y=rounded(-spot[1]))
+        result.append(entry)
+    return result[:1] if all(dict(entry, time=0) == result[0] for entry in result) else result
+
+
+def skeleton_file(frames):
+    """Writes the skeleton of the soldiers: the bones, the slots with a picture for each piece of gear, the
+    animations."""
+    cells = {(name, frame["name"]): frame["cell"] for name in SHEETS for frame in frames[name]}
+    slots = []
+    for slot, bone, name, frame in SLOTS:
+        kind = next((kind for kind in GEAR if "{%s}" % kind in frame), None)
+        choices = {choice: frame.format(**{kind: choice}) for choice in GEAR[kind]} if kind else {frame: frame}
+        slots.append({"name": slot, "bone": bone, "empty": slot.startswith("wound") or slot == "shield",
+                      "attachments": {choice: {"sheet": "figures/%s.json" % name, "frame": cells[name, picture]}
+                                      for choice, picture in choices.items()}})
     moves = {}
     for name, move in animations().items():
-        keys = [{"time": round(time, 4), "hips": [rounded(spot[0]), rounded(spot[1])],
-                 "angles": {bone: rounded(turns[bone]) for bone in BONES}} for time, spot, turns in baked(move["keys"])]
-        facts = {fact: value for fact, value in move.items() if fact not in ("keys", "loop") and value is not None}
-        moves[name] = dict({"duration": move["keys"][-1][0], "loop": move["loop"], "poses": len(move["keys"]),
-                            "keys": keys}, **facts)
-    record = {
-        "comment": "Bones: x and y of the joint about the joint of the parent, as drawn (pixels, Y down). Angles: "
-                   "degrees counter-clockwise about the parent, 0 as drawn, straight from a key to the next by the "
-                   "shortest way. hips: the place of the hips from the ground under the soldier, X forward, Y up. "
-                   "Slots from the back to the front. A name in braces is chosen by the gear.",
-        "height": 1.8, "pixelsPerMeter": 64,
-        "bones": [{"name": bone, "parent": parent, "x": x, "y": y, "angle": 0} for bone,
-                  (parent, x, y) in BONES.items()],
-        "slots": [{"name": slot, "bone": bone, "sheet": name, "frame": frame} for slot, bone, name, frame in SLOTS],
-        "cuts": CUTS,
-        "gear": {"grades": list(GRADES), "weapons": {"sword": "one", "axe": "one", "greatsword": "two",
-                                                     "greataxe": "two"},
-                 "shields": ["shield-held", "shield-held-battered"], "tips": TIPS, "farGrip": GRIP},
-        "sheets": {name: {"image": name + ".png", "cellWidth": SHEETS[name]["cell"][0],
-                          "cellHeight": SHEETS[name]["cell"][1],
-                          "columns": SHEETS[name]["columns"], "pivotX": SHEETS[name]["pivot"][0],
-                          "pivotY": SHEETS[name]["pivot"][1], "frames": frames[name]} for name in SHEETS},
-        "templates": {"azure": {"#%02X%02X%02X" % source[:3]: "#%02X%02X%02X" % target[:3]
-                                for source, target in template.items()}},
-        "animations": moves}
-    with open(path, "w", encoding="utf-8", newline="\n") as output:
-        json.dump(record, output, indent=1)
-        output.write("\n")
+        keys = baked(move["keys"])
+        tracks = {bone: bone_keys(bone, keys) for bone in BONES}
+        moves[name] = {"duration": move["keys"][-1][0], "loop": "loop" if move["loop"] else "once",
+                       "bones": {bone: track for bone, track in tracks.items() if track}}
+    write("soldier.json", {
+        "format": "lionengine.skeleton", "version": 1,
+        "comment": "A soldier of Crimson Fell, facing right, 64 pixels a meter; the origin is the ground under him.",
+        "bones": [dict({"name": bone}, **dict({"parent": parent} if parent else {}, x=x, y=y))
+                  for bone, (parent, x, y) in BONES.items()],
+        "slots": slots, "animations": moves})
+
+
+# What flies by itself and gives its own light: the sparks of steel on steel, and the glints among them.
+SPRAYS = {
+    "sparks-spray.json": {
+        "comment": "Sparks of steel on steel: hot points thrown in every direction, that fall and die.",
+        "direction": {"angle": 90, "spread": 300}, "speed": [2.0, 6.5], "life": [0.14, 0.42], "gravity": [0, -12],
+        "drag": 1.5, "size": {"start": [0.03, 0.07], "end": 0.016}, "color": {"start": "#FFF6C4", "end": "#EC6824"},
+        "opacity": {"start": 1, "end": 0.2}, "easing": "QUAD_OUT", "blend": "ADDITIVE"},
+    "glints-spray.json": {
+        "comment": "Glints of steel among the sparks: small stars that open and die where they are thrown.",
+        "direction": {"angle": 90, "spread": 360}, "speed": [0.4, 2.4], "life": [0.10, 0.24], "drag": 5,
+        "size": {"start": [0.14, 0.26], "end": 0.1}, "frames": {"first": 0, "last": 3, "choice": "LIFE"},
+        "blend": "ADDITIVE"},
+}
+
+
+def spray_files():
+    """Writes the particle definitions."""
+    for name, definition in SPRAYS.items():
+        write(name, dict({"format": "lionengine.particles", "version": 1}, **definition))
 
 
 def check():
@@ -1964,10 +2082,9 @@ def check():
 
 
 def main():
-    """Writes the images and their provenance; the previews and the rig when asked."""
+    """Writes the images, the definition files and their provenance; the previews when asked."""
     parser = argparse.ArgumentParser(description="Generates the soldiers of Crimson Fell.")
     parser.add_argument("--preview", metavar="FOLDER", help="also draws contact sheets into a folder")
-    parser.add_argument("--rig", metavar="FILE", help="also writes the skeleton and the animations as JSON")
     options = parser.parse_args()
     os.makedirs(FIGURES, exist_ok=True)
     sheets, azure, frames = {}, [], {}
@@ -1976,12 +2093,13 @@ def main():
         azure.append(assemble(name, AZURE)[0])
         sheets[name].save(os.path.join(FIGURES, name + ".png"))
     template = army_template(sheets.values(), azure)
+    sheet_files(sheets, template)
+    skeleton_file(frames)
+    spray_files()
     provenance()
     check()
     if options.preview:
         previews(options.preview, sheets, frames, template)
-    if options.rig:
-        rig(options.rig, frames, template)
     return 0
 
 

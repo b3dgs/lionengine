@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The four weapons, upright, the edge to the right; the joint is the near hand on the grip.",
+  "image": "figures/weapons.png",
+  "cellWidth": 48,
+  "cellHeight": 128,
+  "pivotX": 20,
+  "pivotY": 86
+}

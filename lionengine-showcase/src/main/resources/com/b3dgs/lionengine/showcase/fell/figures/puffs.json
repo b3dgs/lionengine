@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "A puff of dust under a foot, six frames, standing on the ground.",
+  "image": "figures/puffs.png",
+  "cellWidth": 32,
+  "cellHeight": 24,
+  "pivotX": 16,
+  "pivotY": 20
+}

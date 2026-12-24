@@ -20,8 +20,12 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.fell.Duel;
+import com.b3dgs.lionengine.showcase.fell.DuelEvent;
+import com.b3dgs.lionengine.showcase.fell.EventKind;
 import com.b3dgs.lionengine.showcase.fell.Loadout;
+import com.b3dgs.lionengine.showcase.fell.Phase;
 import com.b3dgs.lionengine.showcase.fell.Side;
+import com.b3dgs.lionengine.showcase.fell.Soldier;
 
 /**
  * The soldiers of a match, as the scenes use them: the two figures posed from the rules, what their blows throw
@@ -42,10 +46,43 @@ public final class Figures
     /** Layers drawn on, counted from the layer given to {@link #render(CommandBuffer, Duel, double, int)}. */
     public static final int LAYERS = 8;
 
+    /** Layer of the marks on the ground and of the shadows. */
+    private static final int GROUND = 0;
+    /** Layer of what lies on the ground; the winners that leave are on the next one. */
+    private static final int LYING = 1;
+    /** Layer of the soldier drawn behind; the other one is on the next one. */
+    private static final int SOLDIERS = 3;
+    /** Layer of what flies; the lights are on the next one. */
+    private static final int FLYING = 5;
+
+    /** Files. */
+    private final Art art;
+    /** Place of the arena on the frame. */
+    private final View view = new View();
+    /** Bodies of the match. */
+    private final Bodies bodies;
+    /** Soldiers, by side. */
+    private final Fighter[] fighters;
+    /** Parts cut off, and halves of shields. */
+    private final Pieces pieces;
+    /** What the blows throw. */
+    private final Effects effects;
+    /** Soldiers of the menu. */
+    private final Display display;
+    /** Phase of the duel at the last step. */
+    private Phase phase = Phase.MATCH_END;
+    /** Side of the soldier drawn before the other one. */
+    private Side front = Side.LEFT;
     /** {@code true} if blood is shown. */
     private boolean blood;
     /** {@code true} if the cuts are shown. */
     private boolean cuts;
+    /** {@code true} if the last step cut something. */
+    private boolean severed;
+    /** Place of the cut, in meters. */
+    private double severX;
+    /** {@code true} once the files are released. */
+    private boolean released;
 
     /**
      * Creates the figures and loads their files.
@@ -56,6 +93,16 @@ public final class Figures
     public Figures(Resources resources, TextureStore textures)
     {
         super();
+
+        art = Art.create(resources, textures);
+        bodies = new Bodies(art);
+        effects = new Effects(resources, textures, art);
+        pieces = new Pieces(art);
+        display = new Display(art);
+        fighters = new Fighter[]
+        {
+            new Fighter(Side.LEFT, art), new Fighter(Side.RIGHT, art)
+        };
     }
 
     /**
@@ -69,6 +116,7 @@ public final class Figures
     {
         blood = shownBlood;
         cuts = shownBlood && shownCuts;
+        effects.setBlood(shownBlood);
     }
 
     /**
@@ -99,7 +147,55 @@ public final class Figures
      */
     public void start(Duel duel)
     {
-        // Scaffold: the figures are written by their own batch.
+        for (final Fighter fighter : fighters)
+        {
+            if (fighter.getFigure() != null)
+            {
+                bodies.give(fighter.retire());
+            }
+        }
+        bodies.clear();
+        pieces.clear();
+        effects.clear();
+        severed = false;
+        front = Side.LEFT;
+        phase = duel.getPhase();
+        enter(duel);
+    }
+
+    /**
+     * Brings two fresh soldiers in.
+     *
+     * @param duel The duel.
+     */
+    private void enter(Duel duel)
+    {
+        for (final Fighter fighter : fighters)
+        {
+            fighter.enter(bodies.take(), duel.getSoldier(fighter.getSide()));
+        }
+    }
+
+    /**
+     * Opens the next round: the killed stay where they fell, the winner walks back to its camp.
+     *
+     * @param duel The duel.
+     */
+    private void renew(Duel duel)
+    {
+        for (final Fighter fighter : fighters)
+        {
+            final Figure figure = fighter.retire();
+            if (fighter.isDead())
+            {
+                bodies.lie(figure);
+            }
+            else
+            {
+                bodies.leave(figure, fighter.getLoadout());
+            }
+        }
+        enter(duel);
     }
 
     /**
@@ -111,7 +207,208 @@ public final class Figures
      */
     public void update(Duel duel, double stepSeconds)
     {
-        // Scaffold: the figures are written by their own batch.
+        if (phase != Phase.INTRO && duel.getPhase() == Phase.INTRO)
+        {
+            renew(duel);
+        }
+        phase = duel.getPhase();
+        severed = false;
+        for (int i = 0; i < duel.getEventCount(); i++)
+        {
+            read(duel.getEvent(i));
+        }
+        pieces.update(stepSeconds);
+        for (final Fighter fighter : fighters)
+        {
+            follow(fighter, duel.getSoldier(fighter.getSide()), stepSeconds);
+        }
+        effects.mark(pieces.getBounces());
+        effects.update(stepSeconds);
+        bodies.update(stepSeconds);
+    }
+
+    /**
+     * Advances a soldier: its pose, its stump, and the head it walks into.
+     *
+     * @param fighter The soldier as it is drawn.
+     * @param soldier The soldier of the rules.
+     * @param step The step, in seconds.
+     */
+    private void follow(Fighter fighter, Soldier soldier, double step)
+    {
+        fighter.update(soldier, step);
+        if (Fighter.isForward(soldier))
+        {
+            front = fighter.getSide();
+        }
+        if (fighter.getWound() > 0.0)
+        {
+            effects.leak(fighter.getFigure(), fighter.getWounded(), fighter.getWound());
+        }
+        final double bleeding = fighter.bleed(step);
+        if (bleeding > 0.0)
+        {
+            effects.spurt(fighter.getFigure(), fighter.getCut(), bleeding);
+        }
+        if (!fighter.isDead())
+        {
+            pieces.kick(fighter.getFigure(), fighter.getSpeed());
+        }
+    }
+
+    /**
+     * Shows an event.
+     *
+     * @param event The event.
+     */
+    private void read(DuelEvent event)
+    {
+        final double strength = event.getStrength();
+        switch (event.getKind())
+        {
+            case HIT_FLESH, HIT_LEATHER, HIT_PLATE -> hit(getFighter(event), event);
+            case BLOCK_SHIELD, BLOCK_WEAPON ->
+            {
+                getFighter(event).take(strength / 2.0, false);
+                fighters[event.getSide().getOther().ordinal()].getPosture().stop();
+            }
+            case PARRY -> fighters[event.getSide().getOther().ordinal()].take(strength, false);
+            case CLASH -> clash(strength);
+            case LAND -> getFighter(event).getPosture().land();
+            case SHIELD_BROKEN -> pieces.split(getFighter(event).getFigure(), -event.getSide().getFacing());
+            case DEATH -> kill(event);
+            case FALL -> effects.fall(getFighter(event).getFigure());
+            default ->
+            {
+                // The other events change no body: the effects below show what they throw.
+            }
+        }
+        effects.add(event);
+    }
+
+    /**
+     * Hits a soldier.
+     *
+     * @param fighter The soldier.
+     * @param event The hit.
+     */
+    private void hit(Fighter fighter, DuelEvent event)
+    {
+        fighter.take(event.getStrength(), true);
+        fighter.wound(event.getZone(), event.getKind() == EventKind.HIT_PLATE ? 0.0 : event.getStrength());
+        effects.hit(event, fighter.getFigure());
+    }
+
+    /**
+     * Returns the soldier of an event.
+     *
+     * @param event The event, of a side.
+     * @return The soldier as it is drawn.
+     */
+    private Fighter getFighter(DuelEvent event)
+    {
+        return fighters[event.getSide().ordinal()];
+    }
+
+    /**
+     * Shakes both soldiers, their weapons met.
+     *
+     * @param strength The strength of the clash.
+     */
+    private void clash(double strength)
+    {
+        for (final Fighter fighter : fighters)
+        {
+            fighter.take(strength, false);
+            fighter.getPosture().clash();
+        }
+    }
+
+    /**
+     * Kills a soldier: the part its last blow cuts flies away.
+     *
+     * @param event The event.
+     */
+    private void kill(DuelEvent event)
+    {
+        final Fighter fighter = getFighter(event);
+        final Cut cut = cuts ? Cut.of(event.getZone()) : null;
+        if (cut != null)
+        {
+            final int direction = -event.getSide().getFacing();
+            pieces.cut(fighter.getFigure(), cut, fighter.getLoadout().weapon(), direction, event.getStrength());
+            severed = true;
+            severX = event.getX();
+        }
+        fighter.die(cut);
+        front = event.getSide().getOther();
+    }
+
+    /**
+     * Tells whether the last step cut a part off a soldier.
+     *
+     * @return {@code true} for one step, with {@link #getSeverX()}.
+     */
+    public boolean isSevered()
+    {
+        return severed;
+    }
+
+    /**
+     * Returns the place of the last cut.
+     *
+     * @return The place along the ground, in meters.
+     */
+    public double getSeverX()
+    {
+        return severX;
+    }
+
+    /**
+     * Returns the number of bounces of the last step: a cut part or a half of a shield that meets the ground, a head
+     * that is kicked.
+     *
+     * @return The number of bounces, each read with its rank from {@code 0}.
+     */
+    public int getBounceCount()
+    {
+        return pieces.getBounces().getCount();
+    }
+
+    /**
+     * Returns the place of a bounce.
+     *
+     * @param index The rank of the bounce.
+     * @return The place along the ground, in meters.
+     * @throws IndexOutOfBoundsException If the last step has no such bounce.
+     */
+    public double getBounceX(int index)
+    {
+        return pieces.getBounces().getX(index);
+    }
+
+    /**
+     * Returns the strength of a bounce.
+     *
+     * @param index The rank of the bounce.
+     * @return The strength, in {@code [0, 1]}.
+     * @throws IndexOutOfBoundsException If the last step has no such bounce.
+     */
+    public double getBounceStrength(int index)
+    {
+        return pieces.getBounces().getStrength(index);
+    }
+
+    /**
+     * Tells whether a head bounced, or was kicked.
+     *
+     * @param index The rank of the bounce.
+     * @return {@code false} for a cut limb or a half of a shield.
+     * @throws IndexOutOfBoundsException If the last step has no such bounce.
+     */
+    public boolean isBounceHead(int index)
+    {
+        return pieces.getBounces().isHead(index);
     }
 
     /**
@@ -126,7 +423,7 @@ public final class Figures
      */
     public void setView(double originX, double groundY, double pixelsPerMeter, int tint)
     {
-        // Scaffold: the figures are written by their own batch.
+        view.set(originX, groundY, pixelsPerMeter, tint);
     }
 
     /**
@@ -139,7 +436,17 @@ public final class Figures
      */
     public void render(CommandBuffer commands, Duel duel, double alpha, int layer)
     {
-        // Scaffold: the figures are written by their own batch.
+        effects.renderGround(commands, view, layer + GROUND);
+        pieces.renderShadows(commands, view, alpha, layer + GROUND);
+        bodies.render(commands, view, alpha, layer + GROUND, layer + LYING);
+        for (final Fighter fighter : fighters)
+        {
+            fighter.renderShadow(commands, view, alpha, layer + GROUND);
+            final int rank = fighter.getSide() == front ? 1 : 0;
+            fighter.render(commands, view, alpha, layer + SOLDIERS + rank);
+        }
+        pieces.render(commands, view, alpha, layer + LYING, layer + FLYING);
+        effects.render(commands, view, alpha, layer + FLYING);
     }
 
     /**
@@ -164,7 +471,49 @@ public final class Figures
                               double scale,
                               int layer)
     {
-        // Scaffold: the figures are written by their own batch.
+        display.place(x, y, scale);
+        display.render(commands, side, loadout, seconds, layer);
+    }
+
+    /**
+     * Returns a soldier as it is drawn, for the tests.
+     *
+     * @param side The army.
+     * @return The soldier.
+     */
+    Fighter getFighter(Side side)
+    {
+        return fighters[side.ordinal()];
+    }
+
+    /**
+     * Returns the bodies of the match, for the tests.
+     *
+     * @return The bodies.
+     */
+    Bodies getBodies()
+    {
+        return bodies;
+    }
+
+    /**
+     * Returns the parts cut off, for the tests.
+     *
+     * @return The parts.
+     */
+    Pieces getPieces()
+    {
+        return pieces;
+    }
+
+    /**
+     * Returns what the blows throw, for the tests.
+     *
+     * @return The effects.
+     */
+    Effects getEffects()
+    {
+        return effects;
     }
 
     /**
@@ -172,6 +521,11 @@ public final class Figures
      */
     public void release()
     {
-        // Scaffold: the figures are written by their own batch.
+        if (!released)
+        {
+            released = true;
+            effects.release();
+            art.release();
+        }
     }
 }

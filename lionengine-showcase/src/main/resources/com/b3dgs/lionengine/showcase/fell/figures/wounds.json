@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The caps of the cuts, drawn at the joint over both sides of it: the neck on the body and under the head, the elbow on the upper arm and on the forearm, the knee on the thigh and on the shin.",
+  "image": "figures/wounds.png",
+  "cellWidth": 24,
+  "cellHeight": 24,
+  "pivotX": 12,
+  "pivotY": 12
+}
