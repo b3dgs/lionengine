@@ -131,7 +131,8 @@ final class NestedRowsTest
 
     /**
      * With a mouse, the page of the particle file holds as many rows as the frame does, the last one opening the
-     * next rows, whose page starts with a back button; a member of a group not written shows its default.
+     * next rows, whose page starts with a back button and ends the same way while rows remain; a member of a group not
+     * written shows its default.
      */
     @Test
     void testPages()
@@ -149,10 +150,18 @@ final class NestedRowsTest
         fixture.click(LEFT_HALF, EditorFixture.row(MORE));
         final List<Widget> next = fixture.widgets();
         assertEquals(PageBuilder.BACK, next.get(0).getLabel().toString());
-        assertEquals("size.end.max", next.get(1).getLabel().toString());
-        assertEquals("color.start", assertInstanceOf(Label.class, next.get(2)).getLabel().toString());
-        assertEquals("blend", next.get(next.size() - 1).getLabel().toString());
+        assertEquals("ground.friction", next.get(1).getLabel().toString());
+        assertEquals("size.end.max", next.get(5).getLabel().toString());
+        assertEquals("color.start", assertInstanceOf(Label.class, next.get(6)).getLabel().toString());
+        assertEquals(PageBuilder.MORE, assertInstanceOf(Button.class, next.get(MORE)).getLabel().toString());
 
+        fixture.click(LEFT_HALF, EditorFixture.row(MORE));
+        final List<Widget> last = fixture.widgets();
+        assertEquals(PageBuilder.BACK, last.get(0).getLabel().toString());
+        assertEquals("blend", last.get(last.size() - 1).getLabel().toString());
+
+        fixture.click(LEFT_HALF, EditorFixture.row(0));
+        assertEquals(next, fixture.widgets());
         fixture.click(LEFT_HALF, EditorFixture.row(0));
         assertEquals(first, fixture.widgets());
         assertEquals(LiveTesting.DUST, fixture.editor.getShownFile());
