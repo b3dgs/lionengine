@@ -30,7 +30,6 @@ import org.junit.jupiter.params.provider.CsvSource;
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.camera.Projection;
-import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;

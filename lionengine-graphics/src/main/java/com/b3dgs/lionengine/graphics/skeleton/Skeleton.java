@@ -97,8 +97,8 @@ public final class Skeleton
     private double sin;
     /** Pixels of the frame in a pixel of the art. */
     private double scale = 1.0;
-    /** {@code -1} for a mirrored figure, else {@code 1}. */
-    private double side = 1.0;
+    /** {@code true} if the left and the right of the figure are exchanged. */
+    private boolean flipped;
     /** Tint of the entries, {@code 0xAARRGGBB}. */
     private int tint = CommandBuffer.NO_TINT;
     /** Alpha of the entries, in {@code [0, 1]}. */
@@ -258,7 +258,7 @@ public final class Skeleton
      */
     public boolean isMirrored()
     {
-        return side < 0.0;
+        return flipped;
     }
 
     /**
@@ -268,7 +268,7 @@ public final class Skeleton
      */
     public void setMirrored(boolean mirrored)
     {
-        side = mirrored ? -1.0 : 1.0;
+        flipped = mirrored;
     }
 
     /**
@@ -518,7 +518,7 @@ public final class Skeleton
      */
     public double getBoneScaleX(String bone)
     {
-        return side * scale * joints.getScaleX(place(bone));
+        return side() * scale * joints.getScaleX(place(bone));
     }
 
     /**
@@ -555,7 +555,7 @@ public final class Skeleton
         place();
         final Sprite sprite = picture.createSprite();
         sprite.setPosition(x + getOffsetX(bone, scale), y + getOffsetY(bone, scale));
-        sprite.setScale(side * scale * joints.getScaleX(bone), scale * joints.getScaleY(bone));
+        sprite.setScale(side() * scale * joints.getScaleX(bone), scale * joints.getScaleY(bone));
         sprite.setRotation(getTurn(bone));
         sprite.setTint(tint);
         sprite.setAlpha(alpha);
@@ -622,7 +622,7 @@ public final class Skeleton
             if (isDrawn(i) && !slots.get(i).isBlank())
             {
                 final int bone = definition.getSlotBone(i);
-                final double scaleX = side * frameScale * joints.getScaleX(bone);
+                final double scaleX = side() * frameScale * joints.getScaleX(bone);
                 slots.get(i)
                      .draw(commands)
                      .position((float) (frameX + getOffsetX(bone, frameScale)),
@@ -676,6 +676,16 @@ public final class Skeleton
     }
 
     /**
+     * Returns the factor of the mirror on what goes along the horizontal axis.
+     *
+     * @return {@code -1} for a mirrored figure, else {@code 1}.
+     */
+    private double side()
+    {
+        return flipped ? -1.0 : 1.0;
+    }
+
+    /**
      * Returns how far a joint is from the origin on the frame, horizontally.
      *
      * @param bone The index of the bone.
@@ -684,7 +694,7 @@ public final class Skeleton
      */
     private double getOffsetX(int bone, double factor)
     {
-        return factor * (side * joints.getX(bone) * cos + joints.getY(bone) * sin);
+        return factor * (side() * joints.getX(bone) * cos + joints.getY(bone) * sin);
     }
 
     /**
@@ -696,7 +706,7 @@ public final class Skeleton
      */
     private double getOffsetY(int bone, double factor)
     {
-        return factor * (joints.getY(bone) * cos - side * joints.getX(bone) * sin);
+        return factor * (joints.getY(bone) * cos - side() * joints.getX(bone) * sin);
     }
 
     /**
@@ -707,6 +717,6 @@ public final class Skeleton
      */
     private double getTurn(int bone)
     {
-        return rotation + side * joints.getRotation(bone);
+        return rotation + side() * joints.getRotation(bone);
     }
 }

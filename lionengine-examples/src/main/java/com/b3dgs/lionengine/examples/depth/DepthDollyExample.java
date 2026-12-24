@@ -48,7 +48,7 @@ import com.b3dgs.lionengine.scenery.DepthLayer;
 public final class DepthDollyExample implements AutoCloseable
 {
     /** Distance of each fighter from the middle when they are close, in meters. */
-    public static final double CLOSE = 1.0;
+    public static final double NEAR = 1.0;
     /** Distance of each fighter from the middle when they are apart, in meters. */
     public static final double APART = 5.5;
     /** Speed of each fighter, in meters per second. */
@@ -84,9 +84,9 @@ public final class DepthDollyExample implements AutoCloseable
     /** The right fighter. */
     private final int right;
     /** The distance of each fighter from the middle, in meters. */
-    private double place = CLOSE;
+    private double place = NEAR;
     /** The distance before the last step, in meters. */
-    private double previous = CLOSE;
+    private double previous = NEAR;
 
     /**
      * Creates the scene, the fighters close.
@@ -105,8 +105,8 @@ public final class DepthDollyExample implements AutoCloseable
         fighters.setLayer(FIGHTERS_LAYER);
         final Sprite sprite = new Sprite(image);
         sprite.setTint(FIGHTER_COLOR);
-        left = fighters.add(sprite, -CLOSE, 0.0, 0.0);
-        right = fighters.add(sprite, CLOSE, 0.0, 0.0);
+        left = fighters.add(sprite, -NEAR, 0.0, 0.0);
+        right = fighters.add(sprite, NEAR, 0.0, 0.0);
 
         final CameraFraming framing = camera.getFraming();
         framing.setMargin(MARGIN, 0.0);
@@ -140,7 +140,7 @@ public final class DepthDollyExample implements AutoCloseable
         camera.capture();
         previous = place;
         final double walk = SPEED * stepSeconds;
-        place = away ? Math.min(place + walk, APART) : Math.max(place - walk, CLOSE);
+        place = away ? Math.min(place + walk, APART) : Math.max(place - walk, NEAR);
         frame();
         camera.update(stepSeconds);
     }
@@ -185,7 +185,7 @@ public final class DepthDollyExample implements AutoCloseable
     /**
      * Returns the distance of each fighter from the middle.
      *
-     * @return The distance, in meters, from {@link #CLOSE} to {@link #APART}.
+     * @return The distance, in meters, from {@link #NEAR} to {@link #APART}.
      */
     public double getPlace()
     {

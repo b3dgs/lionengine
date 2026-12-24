@@ -155,7 +155,7 @@ public final class DepthFloor
         }
         else
         {
-            inside = Math.max(0.0, Math.min(position, size - 1.0));
+            inside = Math.clamp(position, 0.0, size - 1.0);
         }
         return (int) inside;
     }

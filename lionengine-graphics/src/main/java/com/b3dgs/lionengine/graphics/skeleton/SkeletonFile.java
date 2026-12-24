@@ -88,8 +88,22 @@ final class SkeletonFile
      */
     static SkeletonSlot readSlot(Configuration slot, ResourceKey sheet)
     {
-        final String name = SkeletonSchema.SLOT_NAME.read(slot);
-        final String bone = SkeletonSchema.SLOT_BONE.read(slot);
+        return new SkeletonSlot(SkeletonSchema.SLOT_NAME.read(slot),
+                                SkeletonSchema.SLOT_BONE.read(slot),
+                                readAttachments(slot, sheet),
+                                SkeletonSchema.SLOT_EMPTY.readBoolean(slot));
+    }
+
+    /**
+     * Reads the attachments of a slot.
+     *
+     * @param slot The configuration of the slot.
+     * @param sheet The sheet of the attachments that name none, {@code null} for none.
+     * @return The pictures by name, in the order of the file.
+     * @throws DefinitionException If an attachment is wrong, or there is none.
+     */
+    private static Map<String, SkeletonPicture> readAttachments(Configuration slot, ResourceKey sheet)
+    {
         final Map<String, SkeletonPicture> attachments = new LinkedHashMap<>();
         for (final Map.Entry<String, Configuration> entry : SkeletonSchema.ATTACHMENTS.read(slot).entrySet())
         {
@@ -100,7 +114,7 @@ final class SkeletonFile
         {
             throw slot.createError(SkeletonSchema.ATTACHMENTS.getName(), "Slot without attachment");
         }
-        return new SkeletonSlot(name, bone, attachments, SkeletonSchema.SLOT_EMPTY.readBoolean(slot));
+        return attachments;
     }
 
     /**

@@ -147,7 +147,7 @@ final class DepthDollyExampleTest
     {
         run(0, true, 1.0);
         assertEquals(-10.0, example.getProjection().getCameraZ());
-        assertFighters(1.0, DepthDollyExample.CLOSE);
+        assertFighters(1.0, DepthDollyExample.NEAR);
 
         run(WALK, true, 1.0);
         assertEquals(DepthDollyExample.APART, example.getPlace());
@@ -158,9 +158,9 @@ final class DepthDollyExampleTest
         assertFighters(APART_ZOOM, DepthDollyExample.APART);
 
         run(WALK, false, 1.0);
-        assertEquals(DepthDollyExample.CLOSE, example.getPlace());
+        assertEquals(DepthDollyExample.NEAR, example.getPlace());
         assertEquals(-10.0, example.getProjection().getCameraZ(), TOLERANCE);
-        assertFighters(1.0, DepthDollyExample.CLOSE);
+        assertFighters(1.0, DepthDollyExample.NEAR);
     }
 
     /**

@@ -93,7 +93,7 @@ public final class DepthFloorExample implements AutoCloseable
     /** The pillars. */
     private final DepthLayer scene = new DepthLayer(projection, PILLARS);
     /** The image of a slab. */
-    private final Image slab;
+    private final Image flagstone;
     /** The image of the pillars. */
     private final Image pillar;
     /** The image of the mountains. */
@@ -113,13 +113,13 @@ public final class DepthFloorExample implements AutoCloseable
     {
         super();
 
-        slab = cache.add(new ResourceKey("depth/slab"), "drawn", createSlab());
+        flagstone = cache.add(new ResourceKey("depth/slab"), "drawn", createSlab());
         pillar = cache.load(DepthArt.PILLAR);
         ridge = cache.load(DepthArt.MOUNTAINS);
-        projection.setVanishingPoint(WIDTH / 2, HORIZON);
+        projection.setVanishingPoint(WIDTH / 2.0, HORIZON);
 
         // #region depth-floor
-        ground = new DepthFloor(projection, slab, SLAB / SLAB_SIZE);
+        ground = new DepthFloor(projection, flagstone, SLAB / SLAB_SIZE);
         ground.setLayer(GROUND_LAYER);
         // #endregion depth-floor
 
@@ -128,7 +128,8 @@ public final class DepthFloorExample implements AutoCloseable
         for (int i = 0; i < PILLARS; i++)
         {
             final int side = i % 2 == 0 ? -SIDE_SLABS : SIDE_SLABS;
-            scene.add(sprite, side * SLAB_SIZE, 0.0, (i / 2 + 1) * SLAB_SIZE);
+            final int row = i / 2 + 1;
+            scene.add(sprite, side * SLAB_SIZE, 0.0, row * SLAB_SIZE);
         }
         scene.setLayer(SCENE_LAYER);
         mountains = new ParallaxLayer(ridge);
@@ -211,9 +212,9 @@ public final class DepthFloorExample implements AutoCloseable
     @Override
     public void close()
     {
-        if (!slab.isReleased())
+        if (!flagstone.isReleased())
         {
-            slab.release();
+            flagstone.release();
             pillar.release();
             ridge.release();
         }
