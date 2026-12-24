@@ -207,6 +207,27 @@ public final class Sounds
     }
 
     /**
+     * Sets how loud the rain and the wind are heard, at each step: their loops follow the weather of the stage.
+     *
+     * @param rain The strength of the rain, {@code 0} without rain, {@code 1} in the heaviest.
+     * @param wind The strength of the wind, {@code 0} in still air, {@code 1} in the gusts of a storm.
+     */
+    public void setWeather(double rain, double wind)
+    {
+        // Scaffold: the sounds of the weather are written by their own batch.
+    }
+
+    /**
+     * Plays a clap of thunder.
+     *
+     * @param strength The strength of the clap in {@code (0, 1]}: a near one is the strongest.
+     */
+    public void playThunder(double strength)
+    {
+        // Scaffold: the sounds of the weather are written by their own batch.
+    }
+
+    /**
      * Plays the cry of a crow.
      *
      * @param pan The place it is heard from, from {@code -1} on the left to {@code 1} on the right.

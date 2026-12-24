@@ -45,6 +45,16 @@ public final class Stage
     public static final int BACK_LAYERS = 24;
     /** Layers drawn over the soldiers, counted from the layer given to {@link #renderFront(CommandBuffer, int)}. */
     public static final int FRONT_LAYERS = 4;
+    /** Weather drawn from the seed of a match, which changes while it is played. */
+    public static final int WEATHER_RANDOM = -1;
+    /** Weather of a clear sky, held for a whole match. */
+    public static final int WEATHER_CLEAR = 0;
+    /** Weather of a rain, held for a whole match. */
+    public static final int WEATHER_RAIN = 1;
+    /** Weather of a storm, held for a whole match: heavy rain, gusts, lightning and thunder. */
+    public static final int WEATHER_STORM = 2;
+    /** Weather of a snowfall, held for a whole match. */
+    public static final int WEATHER_SNOW = 3;
 
     /** Group of the tint of the soldiers. */
     private static final String FIGURES = "figures";
@@ -57,6 +67,8 @@ public final class Stage
     private final RandomSource random = new RandomSource(0L);
     /** What is drawn. */
     private final Scenery scenery;
+    /** Weather asked for the matches to come. */
+    private int weather = WEATHER_RANDOM;
     /** Whether the files are released. */
     private boolean released;
 
@@ -231,6 +243,64 @@ public final class Stage
     public double getNight()
     {
         return hours.getCycle().getPresence(Hours.NIGHT);
+    }
+
+    /**
+     * Chooses the weather of the matches to come, read by {@link #start(long)}.
+     *
+     * @param kind {@link #WEATHER_RANDOM} for a weather drawn from the seed of the match and changing while it is
+     *            played, or one weather held for the whole match: {@link #WEATHER_CLEAR}, {@link #WEATHER_RAIN},
+     *            {@link #WEATHER_STORM} or {@link #WEATHER_SNOW}.
+     * @throws IllegalArgumentException If the kind is none of these.
+     */
+    public void setWeather(int kind)
+    {
+        if (kind < WEATHER_RANDOM || kind > WEATHER_SNOW)
+        {
+            throw new IllegalArgumentException("Weather unknown: " + kind);
+        }
+        weather = kind;
+    }
+
+    /**
+     * Returns the weather asked for the matches to come.
+     *
+     * @return The kind given to {@link #setWeather(int)}, {@link #WEATHER_RANDOM} by default.
+     */
+    public int getWeather()
+    {
+        return weather;
+    }
+
+    /**
+     * Tells how hard it rains, for the sound of the rain.
+     *
+     * @return {@code 0} without rain, {@code 1} in the heaviest rain of a storm.
+     */
+    public double getRain()
+    {
+        return 0.0;
+    }
+
+    /**
+     * Tells how hard the wind blows, for its sound.
+     *
+     * @return {@code 0} in still air, {@code 1} in the gusts of a storm.
+     */
+    public double getWind()
+    {
+        return 0.0;
+    }
+
+    /**
+     * Returns the thunder to play at this step, if any, and forgets it: it follows its lightning by the time the sound
+     * takes to come.
+     *
+     * @return The strength of the clap in {@code (0, 1]}, a near one the strongest, or {@code 0} without thunder.
+     */
+    public double pollThunder()
+    {
+        return 0.0;
     }
 
     /**
