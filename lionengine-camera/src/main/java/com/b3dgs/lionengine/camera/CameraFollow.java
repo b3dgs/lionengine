@@ -32,7 +32,9 @@ import com.b3dgs.lionengine.Checks;
  * <p>
  * A game that has the position at hand needs neither lookup nor key: it gives the point to follow at each update step,
  * before {@link Camera#update(double)}, with {@link #setTarget(double, double)} (ADR-0461). The last call of
- * {@link #start(long)}, {@link #setTarget(double, double)} and {@link #stop()} decides what is followed.
+ * {@link #start(long)}, {@link #setTarget(double, double)} and {@link #stop()} decides what is followed. The first two
+ * stop the {@linkplain Camera#getFraming() framing} of several points, and the start of the framing stops the follow
+ * (ADR-0502).
  * </p>
  *
  * <p>
@@ -84,6 +86,8 @@ public final class CameraFollow
     /** Half of a size. */
     private static final double HALF = 0.5;
 
+    /** The camera, whose framing a follow stops. */
+    private final Camera camera;
     /** Position followed, written by the lookup or given by the game: horizontal then vertical, in meters. */
     private final double[] target = new double[FollowLookup.POSITION_LENGTH];
     /** Lookup of the followed object, {@code null} until set. */
@@ -117,10 +121,14 @@ public final class CameraFollow
 
     /**
      * Creates a follow without lookup, not following. Only the camera creates it.
+     *
+     * @param camera The camera.
      */
-    CameraFollow()
+    CameraFollow(Camera camera)
     {
         super();
+
+        this.camera = camera;
     }
 
     /**
@@ -177,7 +185,7 @@ public final class CameraFollow
     /**
      * Follows an object, or switches to another one: from the next {@link Camera#update(double)}, the center moves
      * towards its position plus the offset, smoothly from the current center when the time constant is positive. The
-     * camera does not move now.
+     * camera does not move now. Stops the framing.
      *
      * @param key The key of the object, the ECS object ID, not {@link #NO_TARGET}.
      * @throws IllegalArgumentException If the key is {@link #NO_TARGET}; the follow is left unchanged.
@@ -195,13 +203,14 @@ public final class CameraFollow
         }
         this.key = key;
         pointed = false;
+        camera.getFraming().stop();
     }
 
     /**
      * Follows a point, without lookup: from the next {@link Camera#update(double)}, the center moves towards it plus
      * the offset, as it does towards the position of an object. The point is kept until the next call: call it at each
-     * update step while the point moves. It ends the follow of an object; the camera does not move now. Allocates
-     * nothing.
+     * update step while the point moves. It ends the follow of an object and the framing; the camera does not move now.
+     * Allocates nothing.
      *
      * @param x The horizontal coordinate of the point, in meters, finite.
      * @param y The vertical coordinate of the point, in meters, Y up, finite.
@@ -214,6 +223,7 @@ public final class CameraFollow
         target[1] = y;
         key = NO_TARGET;
         pointed = true;
+        camera.getFraming().stop();
     }
 
     /**
@@ -470,17 +480,8 @@ public final class CameraFollow
     {
         final double desiredX = desire(x, pointX, viewWidth * deadZoneWidth * HALF);
         final double desiredY = desire(y, pointY, viewHeight * deadZoneHeight * HALF);
-        if (Double.compare(timeConstant, 0.0) == 0)
-        {
-            nextX = desiredX;
-            nextY = desiredY;
-        }
-        else
-        {
-            final double factor = -StrictMath.expm1(-stepSeconds / timeConstant);
-            nextX = x + (desiredX - x) * factor;
-            nextY = y + (desiredY - y) * factor;
-        }
+        nextX = CameraMath.approach(x, desiredX, timeConstant, stepSeconds);
+        nextY = CameraMath.approach(y, desiredY, timeConstant, stepSeconds);
     }
 
     /**

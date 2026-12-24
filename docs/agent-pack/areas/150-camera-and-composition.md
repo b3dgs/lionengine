@@ -47,6 +47,15 @@ Wiring: a launcher creates it, `context.getWiring()` (ADR-0487); without one, cr
 
 In the update phase: `camera.getZoom().animate(target, seconds)` (curve `CameraZoom.DEFAULT_CURVE`, `Easing.SMOOTHSTEP`), `animate(target, seconds, Easing.LINEAR / SMOOTHSTEP / QUAD_IN / QUAD_OUT)` (any curve with `isMonotone()`; `BACK_OUT` and `BOUNCE_OUT` throw `IllegalArgumentException`), or `animate(target, seconds, curve, anchorX, anchorY)` to zoom towards a world point that keeps its pixel (ignored while the camera follows, which pivots on the center); each step: `camera.capture()`, then `camera.update(step)` advances the follow and then the zoom, which reaches the target exactly on the step where the duration elapses, at any step rate; the frames show the zoom interpolated with `alpha`; the target is clamped to `getZoom().setRange` at the request; a new request replaces the running one from the current zoom, `getZoom().set` and a duration of `0` apply at once (shown whole from the next frame); `getZoom().isRunning()`, `getTarget()`, `getValue()`; nothing allocated (REQ-CAM-002, ADR-0093, ADR-0194, ADR-0484)
 
+## Keep several points in view with a camera, zooming out when they go apart and back in when they come close (two fighters, several players on one screen, a boss)
+
+- Module: `camera`
+- Types: `Camera`, `CameraFraming`
+- Example: `CameraFramingExample`
+- Since: 11.0.0
+
+Once: `final CameraFraming framing = camera.getFraming()`, `setMargin(x, y)` (meters on each side of the points: half the size of an object and the room beside it), `setZoomRange(lowest, highest)` (default `0.25` to `1`, clamped to `getZoom().setRange`), `setCenterTimeConstant(seconds)` and `setZoomTimeConstant(seconds)` (smoothed, the same at any step rate; `0`, the default, is rigid), `setOffset(x, y)` in meters, then `start()`, the first points and `camera.snap()`; each step: `camera.capture()`, the moves, `framing.clear()`, `framing.add(x, y)` for each point (any number; one alone is followed, none keeps the view), `camera.update(step)`; the zoom is the largest one of the range that shows the box of the points and its margin on both axes, never one at which the view is larger than the bounds as far as the range allows (give the bounds the height of the view at the lowest zoom); the last start wins: `start()` stops the follow and a zoom animation, `getFollow().start` or `setTarget` stops the framing (`isActive()`), `stop()` keeps the view; `getZoom().animate` plays to its end, then the framing takes the zoom back; a `Projection` set by `setCamera(camera, alpha, z)` follows with its depth; nothing allocated (REQ-CAM-011, ADR-0502)
+
 ## Shake a camera, and pick without the shake
 
 - Module: `camera`

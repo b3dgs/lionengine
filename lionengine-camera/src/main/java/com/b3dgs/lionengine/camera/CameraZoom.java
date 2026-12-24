@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.Easing;
 
 /**
  * The zoom of a {@link Camera}: its value, its range and its animation (REQ-CAM-002, ADR-0029, ADR-0034, ADR-0093,
- * ADR-0484).
+ * ADR-0484, ADR-0502).
  *
  * <p>
  * Each camera owns one, reached by {@link Camera#getZoom()}; it is created with the camera and never replaced. The zoom
@@ -40,8 +40,15 @@ import com.b3dgs.lionengine.Easing;
  *
  * <p>
  * The zoom pivots on the center of the view, or on a world anchor that keeps its place on the screen
- * ({@link #animate(double, double, Easing, double, double)}); the anchor is ignored while the camera follows an object,
- * and the zoom then pivots on the center (ADR-0034), and it may drift where the bounds push the center.
+ * ({@link #animate(double, double, Easing, double, double)}); the anchor is ignored while the camera follows an object
+ * or frames points, and the zoom then pivots on the center (ADR-0034), and it may drift where the bounds push the
+ * center.
+ * </p>
+ *
+ * <p>
+ * While the {@linkplain Camera#getFraming() framing} runs, it moves the zoom at each step without an animation. A
+ * request still applies: an animation plays to its end, then the framing takes the zoom back from where it is, and
+ * {@link #set(double)} gives the zoom the framing goes on from (ADR-0502).
  * </p>
  *
  * <p>
@@ -120,8 +127,8 @@ public final class CameraZoom
     }
 
     /**
-     * Changes the zoom, pivoting on the anchor when the request has one and the camera does not follow, else on the
-     * center.
+     * Changes the zoom, pivoting on the anchor when the request has one and the camera neither follows nor frames, else
+     * on the center.
      *
      * @param zoom The new zoom, in the range.
      * @param pivotOnAnchor {@code true} if the request has an anchor.
@@ -132,7 +139,7 @@ public final class CameraZoom
      */
     private void apply(double zoom, boolean pivotOnAnchor, double pivotX, double pivotY, boolean movePrevious)
     {
-        if (pivotOnAnchor && !camera.getFollow().isActive())
+        if (pivotOnAnchor && !camera.getFollow().isActive() && !camera.getFraming().isActive())
         {
             camera.pivot(pivotX, pivotY, value / zoom, movePrevious);
         }
@@ -161,6 +168,25 @@ public final class CameraZoom
             apply(reached, animation.isAnchored(), animation.getAnchorX(), animation.getAnchorY(), false);
             animation.advance(stepSeconds);
         }
+    }
+
+    /**
+     * Moves the zoom for the framing, clamped to the range and pivoting on the center, interpolated by the frames from
+     * the zoom of the step start.
+     *
+     * @param zoom The zoom, positive.
+     */
+    void drive(double zoom)
+    {
+        value = Math.clamp(zoom, min, max);
+    }
+
+    /**
+     * Stops the running animation at the current zoom. Does nothing if no animation runs.
+     */
+    void halt()
+    {
+        animation.stop();
     }
 
     /**
@@ -225,8 +251,8 @@ public final class CameraZoom
     /**
      * Animates the zoom towards a target over a duration with a curve, pivoting on a world anchor: at each step the
      * center moves so that the anchor keeps its place on the screen, {@code center = anchor + (center - anchor) *
-     * zoom / newZoom}, for a zoom towards a point. While the camera follows an object, the anchor is ignored and the
-     * zoom pivots on the center (ADR-0034); the check is made at each step. Otherwise as
+     * zoom / newZoom}, for a zoom towards a point. While the camera follows an object or frames points, the anchor is
+     * ignored and the zoom pivots on the center (ADR-0034); the check is made at each step. Otherwise as
      * {@link #animate(double, double, Easing)}; a duration of {@code 0} also moves the center of the step start, so
      * that the anchor keeps its place in the frames of the step.
      *
@@ -298,13 +324,7 @@ public final class CameraZoom
      */
     public void setRange(double lowest, double highest)
     {
-        if (!CameraMath.isPositive(lowest) || !CameraMath.isPositive(highest) || lowest > highest)
-        {
-            throw new IllegalArgumentException("Zoom range not positive, finite and ordered: "
-                                               + lowest
-                                               + CameraMath.SEPARATOR
-                                               + highest);
-        }
+        CameraMath.checkRange(lowest, highest, "Zoom range");
         min = lowest;
         max = highest;
         value = Math.clamp(value, lowest, highest);

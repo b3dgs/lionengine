@@ -31,10 +31,10 @@ import com.sun.management.ThreadMXBean;
 /**
  * Allocation measure of {@link Camera} and {@link CameraView}: the capture, the translations, the zoom, the scale, the
  * sample of a frame, its reads and its conversions, the follow with its
- * smoothing, the snap, the zoom animation, the shake, the bounds clamp, the dead zone and the follow offset allocate
- * nothing (REQ-CAM-001, REQ-CAM-002, REQ-CAM-003, REQ-CAM-004, REQ-CAM-005, REQ-CAM-006, REQ-CAM-007, REQ-CAM-010,
- * ADR-0091, ADR-0092, ADR-0093, ADR-0094, ADR-0095, ADR-0156,
- * ADR-0484).
+ * smoothing, the snap, the framing of several points, the zoom animation, the shake, the bounds clamp, the dead zone and
+ * the follow offset allocate nothing (REQ-CAM-001, REQ-CAM-002, REQ-CAM-003, REQ-CAM-004, REQ-CAM-005, REQ-CAM-006, REQ-CAM-007, REQ-CAM-010,
+ * REQ-CAM-011, ADR-0091, ADR-0092, ADR-0093, ADR-0094, ADR-0095, ADR-0156,
+ * ADR-0484, ADR-0502).
  *
  * <p>
  * Each measure follows a warm-up in rounds of {@value #STEPS} steps, repeated until a round allocates nothing (at most
@@ -257,6 +257,52 @@ final class CameraAllocationTest
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertNotEquals(0L, total[0]);
         assertTrue(camera.getX() >= -30.0 && camera.getX() <= 30.0, () -> "Center: " + camera.getX());
+    }
+
+    /**
+     * Steps and frames of a camera framing three moving points given again at each step, smoothed, with a margin and an
+     * offset, inside bounds, while shaking, with a snap every 64 steps and a short zoom animation every 128 steps,
+     * allocate nothing in steady state.
+     */
+    @Test
+    void testFramingAllocatesNothing()
+    {
+        final Camera camera = new Camera(320, 240, 20.0);
+        final CameraFraming framing = camera.getFraming();
+        framing.setMargin(1.0, 0.5);
+        framing.setOffset(0.0, 1.0);
+        framing.setCenterTimeConstant(0.25);
+        framing.setZoomTimeConstant(0.5);
+        camera.getBounds().set(-30.0, -20.0, 30.0, 20.0);
+        framing.start();
+        final CameraView view = new CameraView();
+        final long[] total = new long[1];
+
+        final long allocated = measureSteadyState(s ->
+        {
+            if ((s & 127) == 0)
+            {
+                camera.getZoom().animate(2.0, 0.25);
+                camera.getShake().start(0.5, 10.0, 0.25);
+            }
+            final double distance = s & 31;
+            camera.capture();
+            framing.clear();
+            framing.add(-distance, 0.0);
+            framing.add(distance, 1.0);
+            framing.add(0.0, distance / 4.0);
+            camera.update(1.0 / 60.0);
+            if ((s & 63) == 63)
+            {
+                camera.snap();
+            }
+            view.sample(camera, 0.5);
+            total[0] += view.getPixelX() + (long) view.getPixelY();
+        });
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertNotEquals(0L, total[0]);
+        assertTrue(framing.isActive());
     }
 
     /**

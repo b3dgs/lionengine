@@ -195,6 +195,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 
 - A camera shows a width of the world in meters and turns meters (Y up) into pixels (Y down) and back, for a click or a touch; one reader gives every number of a frame (`CameraView`, example `CameraExample`).
 - It follows an object, or a point the game gives, rigidly or smoothed (example `CameraFollowExample`), with a dead zone and an offset, and stays inside the bounds of the level (example `CameraBoundsExample`).
+- It frames several points, centered on them, zooming out when they go apart and back in when they come close, smoothly and inside the bounds, for a versus game or several players on one screen (example `CameraFramingExample`).
 - It zooms at once or along an easing curve, on the center or on a point of the world (example `CameraZoomExample`).
 - It shakes for an explosion or a hit, the same shake on every platform for the same seed (example `CameraShakeExample`).
 

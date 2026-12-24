@@ -16,6 +16,7 @@ final class Camera
   double getY()
   void capture()
   CameraFollow getFollow()
+  CameraFraming getFraming()
   CameraZoom getZoom()
   CameraBounds getBounds()
   CameraShake getShake()
@@ -52,6 +53,31 @@ final class CameraFollow
   void setOffset(double x, double y)
   double getOffsetX()
   double getOffsetY()
+final class CameraFraming
+  static final double DEFAULT_MARGIN
+  static final double DEFAULT_OFFSET
+  static final double DEFAULT_MIN_ZOOM
+  static final double DEFAULT_MAX_ZOOM
+  static final double DEFAULT_TIME_CONSTANT
+  void start()
+  void stop()
+  boolean isActive()
+  void clear()
+  void add(double x, double y)
+  boolean isEmpty()
+  void setMargin(double x, double y)
+  double getMarginX()
+  double getMarginY()
+  void setOffset(double x, double y)
+  double getOffsetX()
+  double getOffsetY()
+  void setZoomRange(double lowest, double highest)
+  double getMinZoom()
+  double getMaxZoom()
+  void setCenterTimeConstant(double seconds)
+  double getCenterTimeConstant()
+  void setZoomTimeConstant(double seconds)
+  double getZoomTimeConstant()
 final class CameraShake
   static final int DEFAULT_SEED
   void start(double amplitudeMeters, double frequencyHz, double durationSeconds)

@@ -30,6 +30,7 @@ import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraBounds;
 import com.b3dgs.lionengine.camera.CameraFollow;
+import com.b3dgs.lionengine.camera.CameraFraming;
 import com.b3dgs.lionengine.camera.CameraShake;
 import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.camera.CameraZoom;
@@ -45,9 +46,10 @@ import com.b3dgs.lionengine.camera.CameraZoom;
  * seed bit for bit (the fixed-point noise of ADR-0034), its end on the step that reaches its duration, the strongest
  * shake winning, the reseed at the next shake and picking without the shake; the bounds clamp on the edges, centered
  * on smaller bounds and with the zoom of each step, the shake shown outside the bounds, the dead zone with its
- * smoothing, the follow offset and the snap ignoring the zone. Expected values are the ones of the JVM tests of
- * {@code lionengine-camera} (CameraTest, CameraFollowTest, CameraZoomTest, EasingTest, CameraShakeTest,
- * CameraBoundsTest, CameraDeadZoneTest, CameraViewTest).
+ * smoothing, the follow offset and the snap ignoring the zone; the framing of two points, its zoom range, its
+ * smoothing at 30, 60 and 120 steps per second, its bounds and the follow that stops it. Expected values are the ones
+ * of the JVM tests of {@code lionengine-camera} (CameraTest, CameraFollowTest, CameraZoomTest, EasingTest,
+ * CameraShakeTest, CameraBoundsTest, CameraDeadZoneTest, CameraFramingTest, CameraViewTest).
  */
 @RunWith(AndroidJUnit4.class)
 public final class CameraTest
@@ -709,6 +711,60 @@ public final class CameraTest
         assertEquals("Dead zone outside [0, 1]: 1.5, 0.0",
                      assertThrows(IllegalArgumentException.class,
                                   () -> follow.setDeadZone(1.5, 0.0)).getMessage());
+    }
+
+    /**
+     * The framing centers on the box of two points at the zoom that shows it with its margin, from the lowest zoom to
+     * the highest one, inside the bounds; the smoothing is its closed form at 30, 60 and 120 steps per second; a follow
+     * stops it; a refused point has its message.
+     */
+    @Test
+    public void testFraming()
+    {
+        final Camera camera = create();
+        final CameraFraming framing = camera.getFraming();
+        framing.setMargin(2.0, 1.0);
+        framing.add(-10.0, 1.0);
+        framing.add(26.0, 3.0);
+        framing.start();
+        camera.update(1.0 / 60.0);
+        assertEquals(8.0, camera.getX(), TOLERANCE);
+        assertEquals(2.0, camera.getY(), TOLERANCE);
+        assertEquals(0.5, camera.getZoom().getValue(), TOLERANCE);
+
+        framing.clear();
+        framing.add(7.0, 0.0);
+        framing.add(9.0, 0.0);
+        camera.getBounds().set(0.0, -7.5, 100.0, 50.0);
+        camera.update(1.0 / 60.0);
+        assertEquals(10.0, camera.getX(), TOLERANCE);
+        assertEquals(1.0, camera.getZoom().getValue(), TOLERANCE);
+
+        for (final int rate : new int[]
+        {
+            30, 60, 120
+        })
+        {
+            final Camera smooth = create();
+            smooth.getFraming().setCenterTimeConstant(0.5);
+            smooth.getFraming().setZoomTimeConstant(0.25);
+            smooth.getFraming().add(-10.0, 0.0);
+            smooth.getFraming().add(30.0, 0.0);
+            smooth.getFraming().start();
+            for (int i = 0; i < rate / 2; i++)
+            {
+                smooth.capture();
+                smooth.update(1.0 / rate);
+            }
+            assertEquals(10.0 * -StrictMath.expm1(-1.0), smooth.getX(), TOLERANCE);
+            assertEquals(0.5 + 0.5 * StrictMath.exp(-2.0), smooth.getZoom().getValue(), TOLERANCE);
+        }
+
+        camera.getFollow().setTarget(20.0, 0.0);
+        assertFalse(framing.isActive());
+        assertEquals("Framing point must be finite: NaN, 0.0",
+                     assertThrows(IllegalArgumentException.class,
+                                  () -> framing.add(Double.NaN, 0.0)).getMessage());
     }
 
     /**
