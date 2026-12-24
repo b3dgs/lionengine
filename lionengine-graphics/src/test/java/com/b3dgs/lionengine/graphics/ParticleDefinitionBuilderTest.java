@@ -82,6 +82,12 @@ final class ParticleDefinitionBuilderTest
                          refusal("gravity y infinite", b -> b.gravity(1.0, Double.POSITIVE_INFINITY)),
                          refusal("drag negative", b -> b.drag(-0.5)),
                          refusal("drag NaN", b -> b.drag(Double.NaN)),
+                         refusal("contact null", b -> b.ground(null, 1, 0.25, 0.25)),
+                         refusal("bounces negative", b -> b.ground(ParticleContact.STAY, -1, 0.25, 0.25)),
+                         refusal("restitution above", b -> b.ground(ParticleContact.STAY, 1, 1.1, 0.25)),
+                         refusal("restitution NaN", b -> b.ground(ParticleContact.STAY, 1, Double.NaN, 0.25)),
+                         refusal("friction below", b -> b.ground(ParticleContact.STAY, 1, 0.25, -0.1)),
+                         refusal("friction NaN", b -> b.ground(ParticleContact.STAY, 1, 0.25, Double.NaN)),
                          refusal("size start null", b -> b.size(null, one)),
                          refusal("size end null", b -> b.size(one, null)),
                          refusal("size start negative", b -> b.size(negative, one)),
@@ -117,6 +123,10 @@ final class ParticleDefinitionBuilderTest
         assertEquals(0.0, definition.getGravityX(), EPSILON);
         assertEquals(0.0, definition.getGravityY(), EPSILON);
         assertEquals(0.0, definition.getDrag(), EPSILON);
+        assertEquals(ParticleContact.DIE, definition.getContact());
+        assertEquals(0, definition.getBounces());
+        assertEquals(0.5, definition.getRestitution(), EPSILON);
+        assertEquals(0.5, definition.getFriction(), EPSILON);
         assertEquals(ParticleRange.of(0.25), definition.getSizeStart());
         assertEquals(ParticleRange.of(0.25), definition.getSizeEnd());
         assertEquals(0xFFFFFF, definition.getColorStart());
@@ -169,6 +179,10 @@ final class ParticleDefinitionBuilderTest
                                                                              .life(life)
                                                                              .gravity(0.5, -9.8)
                                                                              .drag(0.75)
+                                                                             .ground(ParticleContact.STAY,
+                                                                                     3,
+                                                                                     0.25,
+                                                                                     0.75)
                                                                              .size(sizeStart, sizeEnd)
                                                                              .color(0xFF8000, 0x400000)
                                                                              .opacity(0.9, 0.0)
@@ -189,6 +203,10 @@ final class ParticleDefinitionBuilderTest
         assertEquals(0.5, definition.getGravityX(), EPSILON);
         assertEquals(-9.8, definition.getGravityY(), EPSILON);
         assertEquals(0.75, definition.getDrag(), EPSILON);
+        assertEquals(ParticleContact.STAY, definition.getContact());
+        assertEquals(3, definition.getBounces());
+        assertEquals(0.25, definition.getRestitution(), EPSILON);
+        assertEquals(0.75, definition.getFriction(), EPSILON);
         assertEquals(sizeStart, definition.getSizeStart());
         assertEquals(sizeEnd, definition.getSizeEnd());
         assertEquals(0xFF8000, definition.getColorStart());

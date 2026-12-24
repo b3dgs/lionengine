@@ -41,6 +41,9 @@ import com.b3dgs.lionengine.resources.Resources;
  * <li>{@code speed} (zero or positive), {@code life} (positive): meters per second and seconds, each a number or a
  * range {@code [min, max]};</li>
  * <li>{@code gravity}: {@code [x, y]} in meters per second squared; {@code drag}: per second, zero or positive;</li>
+ * <li>{@code ground}: what happens to a particle that meets the ground of its emitter, an object of {@code contact}
+ * ({@code DIE} or {@code STAY}), {@code bounces} (a whole number, from {@code 0}), {@code restitution} and
+ * {@code friction}, in {@code [0, 1]};</li>
  * <li>{@code size}: an object of {@code start} and {@code end}, each a number or a range in meters, zero or
  * positive;</li>
  * <li>{@code color}: an object of {@code start} and {@code end}, written {@code "#RRGGBB"};</li>

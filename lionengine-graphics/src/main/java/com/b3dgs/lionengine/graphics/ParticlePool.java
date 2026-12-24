@@ -17,16 +17,21 @@
 package com.b3dgs.lionengine.graphics;
 
 /**
- * The state of the particles of an emitter, in parallel arrays of primitives allocated once (REQ-PART-001, ADR-0211).
+ * The state of the particles of an emitter, in parallel arrays of primitives allocated once (REQ-PART-001,
+ * REQ-PART-006, ADR-0211, ADR-0508).
  *
  * <p>
- * The particles alive are the first {@link #count} of each array, the oldest first; {@link #age(double, double,
- * double, double)} removes those at the end of their life and keeps the order of the others. Read and written by
- * {@link ParticleEmitter} only; runtime thread only.
+ * The particles alive are the first {@link #count} of each array, the oldest first;
+ * {@link #update(double, ParticleDefinition, double)} removes those at the end of their life, or that die on the
+ * ground, and keeps the order of the others. Read and written by {@link ParticleEmitter} only; runtime thread
+ * only.
  * </p>
  */
 final class ParticlePool
 {
+    /** Bounces of a particle that landed. */
+    private static final int LANDED = -1;
+
     /** Horizontal positions, in meters. */
     final double[] xs;
     /** Vertical positions, in meters. */
@@ -55,8 +60,14 @@ final class ParticlePool
     final double[] spins;
     /** Frames drawn at random, from the first frame. */
     final int[] frames;
+    /** Bounces made on the ground, {@link #LANDED} once a particle landed. */
+    final int[] bounces;
+    /** Horizontal positions where particles landed in the last update, in meters: the first {@link #landings}. */
+    final double[] landingXs;
     /** Particles alive. */
     int count;
+    /** Particles that landed in the last update. */
+    int landings;
 
     /**
      * Creates an empty pool.
@@ -81,6 +92,8 @@ final class ParticlePool
         previousRotations = new double[capacity];
         spins = new double[capacity];
         frames = new int[capacity];
+        bounces = new int[capacity];
+        landingXs = new double[capacity];
     }
 
     /**
@@ -94,15 +107,17 @@ final class ParticlePool
     }
 
     /**
-     * Advances every particle by a step: removes those whose age reaches their life, moves the others.
+     * Advances every particle by a step: removes those whose age reaches their life, moves the others, and makes those
+     * that reach the ground bounce or land.
      *
      * @param seconds The seconds of the step.
-     * @param gravityX The horizontal acceleration, in meters per second squared.
-     * @param gravityY The vertical acceleration, in meters per second squared.
-     * @param slow The factor of the drag: {@code 1 / (1 + drag * seconds)}.
+     * @param definition The definition of the particles.
+     * @param ground The height of the ground, in meters; negative infinity for none.
      */
-    void age(double seconds, double gravityX, double gravityY, double slow)
+    void update(double seconds, ParticleDefinition definition, double ground)
     {
+        final double slow = 1.0 / (1.0 + definition.getDrag() * seconds);
+        landings = 0;
         int kept = 0;
         for (int i = 0; i < count; i++)
         {
@@ -114,10 +129,10 @@ final class ParticlePool
                     move(i, kept);
                 }
                 ages[kept] = age;
-                velocityXs[kept] = (velocityXs[kept] + gravityX * seconds) * slow;
-                velocityYs[kept] = (velocityYs[kept] + gravityY * seconds) * slow;
-                advance(kept, seconds);
-                kept++;
+                if (advance(kept, seconds, slow, definition, ground))
+                {
+                    kept++;
+                }
             }
         }
         count = kept;
@@ -141,21 +156,74 @@ final class ParticlePool
         rotations[to] = rotations[from];
         spins[to] = spins[from];
         frames[to] = frames[from];
+        bounces[to] = bounces[from];
     }
 
     /**
-     * Moves a particle by its velocity and turns it by its spin, keeping where it was.
+     * Accelerates a particle, then moves it by its velocity and turns it by its spin, up to the ground if it reaches
+     * it, keeping where it was. A particle that landed stays.
      *
      * @param i The index of the particle.
      * @param seconds The seconds of the step.
+     * @param slow The factor of the drag: {@code 1 / (1 + drag * seconds)}.
+     * @param definition The definition of the particles.
+     * @param ground The height of the ground, in meters.
+     * @return {@code true} if the particle lives on, {@code false} if it died on the ground.
      */
-    private void advance(int i, double seconds)
+    private boolean advance(int i, double seconds, double slow, ParticleDefinition definition, double ground)
     {
         previousXs[i] = xs[i];
         previousYs[i] = ys[i];
         previousRotations[i] = rotations[i];
-        xs[i] += velocityXs[i] * seconds;
-        ys[i] += velocityYs[i] * seconds;
-        rotations[i] += spins[i] * seconds;
+        boolean alive = true;
+        if (bounces[i] != LANDED)
+        {
+            velocityXs[i] = (velocityXs[i] + definition.getGravityX() * seconds) * slow;
+            velocityYs[i] = (velocityYs[i] + definition.getGravityY() * seconds) * slow;
+            final double rise = velocityYs[i] * seconds;
+            if (rise < 0.0 && ys[i] + rise <= ground)
+            {
+                // A particle already under the ground is put on it at once.
+                final double before = seconds * Math.clamp((ground - ys[i]) / rise, 0.0, 1.0);
+                xs[i] += velocityXs[i] * before;
+                ys[i] = ground;
+                rotations[i] += spins[i] * before;
+                alive = meetGround(i, definition);
+            }
+            else
+            {
+                xs[i] += velocityXs[i] * seconds;
+                ys[i] += rise;
+                rotations[i] += spins[i] * seconds;
+            }
+        }
+        return alive;
+    }
+
+    /**
+     * Makes a particle that reached the ground bounce, or land once its bounces are used.
+     *
+     * @param i The index of the particle.
+     * @param definition The definition of the particles.
+     * @return {@code true} if the particle lives on, {@code false} if it dies.
+     */
+    private boolean meetGround(int i, ParticleDefinition definition)
+    {
+        final boolean bounced = bounces[i] < definition.getBounces();
+        if (bounced)
+        {
+            final double kept = 1.0 - definition.getFriction();
+            bounces[i]++;
+            velocityXs[i] *= kept;
+            velocityYs[i] *= -definition.getRestitution();
+            spins[i] *= kept;
+        }
+        else
+        {
+            bounces[i] = LANDED;
+            landingXs[landings] = xs[i];
+            landings++;
+        }
+        return bounced || definition.getContact() == ParticleContact.STAY;
     }
 }

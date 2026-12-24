@@ -25,8 +25,9 @@ import com.b3dgs.lionengine.render.BlendMode;
  * <p>
  * Built in code by {@link ParticleDefinitionBuilder}, which gives every value not set the default of this class: no
  * continuous emission, a point, every direction, {@value #DEFAULT_SPEED} m/s, a life of {@value #DEFAULT_LIFE} s, no
- * gravity and no drag, a size of {@value #DEFAULT_SIZE} m, white and opaque from start to end along
- * {@link Easing#LINEAR}, no rotation and no spin, the first frame only, drawn {@link BlendMode#NORMAL}.
+ * gravity and no drag, a particle that dies on the ground without a bounce, a size of {@value #DEFAULT_SIZE} m, white
+ * and opaque from start to end along {@link Easing#LINEAR}, no rotation and no spin, the first frame only,
+ * drawn {@link BlendMode#NORMAL}.
  * </p>
  *
  * <p>
@@ -53,6 +54,10 @@ public final class ParticleDefinition
     public static final double DEFAULT_SIZE = 0.25;
     /** Default color at the start and at the end of the life, {@code 0xRRGGBB}: white. */
     public static final int DEFAULT_COLOR = 0xFFFFFF;
+    /** Default share of the speed towards the ground given back by a bounce. */
+    public static final double DEFAULT_RESTITUTION = 0.5;
+    /** Default share of the speed along the ground, and of the spin, lost by a bounce. */
+    public static final double DEFAULT_FRICTION = 0.5;
 
     /** Particles per second. */
     private final double rate;
@@ -76,6 +81,14 @@ public final class ParticleDefinition
     private final double gravityY;
     /** Drag, per second. */
     private final double drag;
+    /** What becomes of a particle that lands. */
+    private final ParticleContact contact;
+    /** Bounces before a particle lands. */
+    private final int bounces;
+    /** Share of the speed given back by a bounce. */
+    private final double restitution;
+    /** Share of the speed along the ground lost by a bounce. */
+    private final double friction;
     /** Size at the start, in meters. */
     private final ParticleRange sizeStart;
     /** Size at the end, in meters. */
@@ -123,6 +136,10 @@ public final class ParticleDefinition
         gravityX = builder.gravityX;
         gravityY = builder.gravityY;
         drag = builder.drag;
+        contact = builder.contact;
+        bounces = builder.bounces;
+        restitution = builder.restitution;
+        friction = builder.friction;
         sizeStart = builder.sizeStart;
         sizeEnd = builder.sizeEnd;
         colorStart = builder.colorStart;
@@ -246,6 +263,46 @@ public final class ParticleDefinition
     public double getDrag()
     {
         return drag;
+    }
+
+    /**
+     * Returns what becomes of a particle that lands on the ground of its emitter.
+     *
+     * @return The end of a particle once its bounces are used.
+     */
+    public ParticleContact getContact()
+    {
+        return contact;
+    }
+
+    /**
+     * Returns the times a particle bounces on the ground before it lands.
+     *
+     * @return The number of bounces, at least {@code 0}.
+     */
+    public int getBounces()
+    {
+        return bounces;
+    }
+
+    /**
+     * Returns the share of the speed towards the ground that a bounce gives back.
+     *
+     * @return The restitution, in {@code [0, 1]}.
+     */
+    public double getRestitution()
+    {
+        return restitution;
+    }
+
+    /**
+     * Returns the share of the speed along the ground, and of the spin, that a bounce takes.
+     *
+     * @return The friction, in {@code [0, 1]}.
+     */
+    public double getFriction()
+    {
+        return friction;
     }
 
     /**

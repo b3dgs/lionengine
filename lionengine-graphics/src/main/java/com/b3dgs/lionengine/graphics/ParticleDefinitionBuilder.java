@@ -76,6 +76,14 @@ public final class ParticleDefinitionBuilder
     double gravityY;
     /** Drag, per second. */
     double drag;
+    /** What becomes of a particle that lands. */
+    ParticleContact contact = ParticleContact.DIE;
+    /** Bounces before a particle lands. */
+    int bounces;
+    /** Share of the speed given back by a bounce. */
+    double restitution = ParticleDefinition.DEFAULT_RESTITUTION;
+    /** Share of the speed along the ground lost by a bounce. */
+    double friction = ParticleDefinition.DEFAULT_FRICTION;
     /** Size at the start, in meters. */
     ParticleRange sizeStart = ParticleRange.of(ParticleDefinition.DEFAULT_SIZE);
     /** Size at the end, in meters. */
@@ -226,6 +234,36 @@ public final class ParticleDefinitionBuilder
     {
         Checks.notNegative(perSecond, "Drag");
         drag = perSecond;
+        return this;
+    }
+
+    /**
+     * Sets what happens to a particle that meets the ground, for an emitter that has one
+     * ({@link ParticleEmitter#setGround(double)}): it bounces some times, then it lands.
+     *
+     * @param end What becomes of a particle that lands, at its first contact after its bounces (never {@code null}).
+     * @param count The number of bounces before it lands, at least {@code 0}.
+     * @param restitutionShare The share of the speed towards the ground that a bounce gives back upwards, in
+     *            {@code [0, 1]}.
+     * @param frictionShare The share of the speed along the ground, and of the spin, that a bounce takes, in
+     *            {@code [0, 1]}.
+     * @return This builder.
+     * @throws IllegalArgumentException If the contact is {@code null}, the number is negative, or a share is not in
+     *             {@code [0, 1]}.
+     */
+    public ParticleDefinitionBuilder ground(ParticleContact end,
+                                            int count,
+                                            double restitutionShare,
+                                            double frictionShare)
+    {
+        Checks.notNull(end, "Contact");
+        Checks.notNegative(count, "Bounces");
+        Checks.unit(restitutionShare, "Restitution");
+        Checks.unit(frictionShare, "Friction");
+        contact = end;
+        bounces = count;
+        restitution = restitutionShare;
+        friction = frictionShare;
         return this;
     }
 

@@ -102,6 +102,15 @@ final class ParticleLoaderTest
                          Arguments.of("\"gravity\": 9.8", "$.gravity", "gravity"),
                          Arguments.of("\"gravity\": [0, null]", "$.gravity[1]", "gravity"),
                          Arguments.of("\"drag\": -0.5", "$.drag", "drag"),
+                         Arguments.of("\"ground\": \"STAY\"", "$.ground", "ground"),
+                         Arguments.of("\"ground\": {\"contact\": \"stay\"}", "$.ground.contact", "ground.contact"),
+                         Arguments.of("\"ground\": {\"bounces\": -1}", "$.ground.bounces", "ground.bounces"),
+                         Arguments.of("\"ground\": {\"bounces\": 1.5}", "$.ground.bounces", "ground.bounces"),
+                         Arguments.of("\"ground\": {\"restitution\": 1.5}",
+                                      "$.ground.restitution",
+                                      "ground.restitution"),
+                         Arguments.of("\"ground\": {\"friction\": -0.1}", "$.ground.friction", "ground.friction"),
+                         Arguments.of("\"ground\": {\"height\": 1}", "$.ground.height", "ground.height"),
                          Arguments.of("\"size\": {\"start\": -1}", "$.size.start", "size.start"),
                          Arguments.of("\"size\": {\"end\": [1, 0]}", "$.size.end", "size.end"),
                          Arguments.of("\"size\": {\"middle\": 1}", "$.size.middle", "size.middle"),
@@ -183,6 +192,10 @@ final class ParticleLoaderTest
         assertEquals(expected.getGravityX(), actual.getGravityX());
         assertEquals(expected.getGravityY(), actual.getGravityY());
         assertEquals(expected.getDrag(), actual.getDrag());
+        assertEquals(expected.getContact(), actual.getContact());
+        assertEquals(expected.getBounces(), actual.getBounces());
+        assertEquals(expected.getRestitution(), actual.getRestitution());
+        assertEquals(expected.getFriction(), actual.getFriction());
         assertEquals(expected.getSizeStart(), actual.getSizeStart());
         assertEquals(expected.getSizeEnd(), actual.getSizeEnd());
         assertEquals(expected.getColorStart(), actual.getColorStart());
@@ -217,6 +230,7 @@ final class ParticleLoaderTest
               "life": 0.75,
               "gravity": [0.5, -9.8],
               "drag": 0.25,
+              "ground": {"contact": "STAY", "bounces": 2, "restitution": 0.375, "friction": 0.75},
               "size": {"start": [0.25, 0.5], "end": 0},
               "color": {"start": "#FFE060", "end": "#c02000"},
               "opacity": {"start": 1, "end": 0.25},
@@ -233,6 +247,7 @@ final class ParticleLoaderTest
                                                                            .life(ParticleRange.of(0.75))
                                                                            .gravity(0.5, -9.8)
                                                                            .drag(0.25)
+                                                                           .ground(ParticleContact.STAY, 2, 0.375, 0.75)
                                                                            .size(new ParticleRange(0.25, 0.5),
                                                                                  ParticleRange.of(0.0))
                                                                            .color(0xFFE060, 0xC02000)
@@ -261,8 +276,8 @@ final class ParticleLoaderTest
         define(definition(null));
         assertSameValues(expected, new ParticleLoader(resources).load(KEY));
 
-        define(definition("\"area\": {}, \"direction\": {}, \"size\": {}, \"color\": {}, \"opacity\": {}, "
-                          + "\"rotation\": {}, \"frames\": {}, \"comment\": \"Defaults\""));
+        define(definition("\"area\": {}, \"direction\": {}, \"ground\": {}, \"size\": {}, \"color\": {}, "
+                          + "\"opacity\": {}, \"rotation\": {}, \"frames\": {}, \"comment\": \"Defaults\""));
         assertSameValues(expected, new ParticleLoader(resources).load(KEY));
     }
 
@@ -273,10 +288,12 @@ final class ParticleLoaderTest
     void testPartialGroups()
     {
         define(definition("\"area\": {\"shape\": \"RECTANGLE\", \"width\": 3}, \"direction\": {\"angle\": 45}, "
+                          + "\"ground\": {\"bounces\": 1}, "
                           + "\"size\": {\"end\": 1}, \"color\": {\"start\": \"#FF0000\"}, "
                           + "\"opacity\": {\"end\": 0}, \"rotation\": {\"spin\": 10}, \"frames\": {\"last\": 3}"));
         final ParticleDefinition expected = new ParticleDefinitionBuilder().area(ParticleArea.RECTANGLE, 3.0, 0.0)
                                                                            .direction(45.0, 360.0)
+                                                                           .ground(ParticleContact.DIE, 1, 0.5, 0.5)
                                                                            .size(ParticleRange.of(0.25),
                                                                                  ParticleRange.of(1.0))
                                                                            .color(0xFF0000, 0xFFFFFF)

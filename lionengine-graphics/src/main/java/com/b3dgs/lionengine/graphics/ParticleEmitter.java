@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * A pool of particles of one {@link ParticleDefinition}: sparks, smoke, dust, rain or fire, moved by the update step
- * and drawn as render commands (REQ-PART-001 to REQ-PART-003, ADR-0211).
+ * and drawn as render commands (REQ-PART-001 to REQ-PART-003, REQ-PART-005, REQ-PART-006, ADR-0211, ADR-0508).
  *
  * <p>
  * Pool: the capacity is fixed at creation and the particles are kept in parallel arrays of primitives, so that no call
@@ -53,6 +53,16 @@ import com.b3dgs.lionengine.render.TextureStore;
  * </p>
  *
  * <p>
+ * Ground: an emitter may have one, a horizontal floor at a height ({@link #setGround(double)}). A particle that goes
+ * down and reaches it in an update ends that update on it, at the place where it met it. It bounces the number of times
+ * of the definition, each bounce giving back the restitution of its speed upwards and taking the friction of its speed
+ * along the ground and of its spin, from the next update; then it lands: it dies at once, or stays there until the end
+ * of its life ({@link ParticleContact}). A particle under the ground is not stopped while it goes up, and is put on the
+ * ground by the first update in which it goes down. The places where particles landed in the last update are read by
+ * index ({@link #getLandingCount()}, {@link #getLandingX(int)}), for a mark or a sound.
+ * </p>
+ *
+ * <p>
  * Drawing: {@link #render(CommandBuffer, double, double, double, double)} adds one entry per particle, the oldest
  * first, on the layer of the emitter and with the blend mode of the definition; a particle of size or opacity {@code 0}
  * adds none. The position and the rotation are interpolated between the last two updates with the factor of the loop;
@@ -60,7 +70,8 @@ import com.b3dgs.lionengine.render.TextureStore;
  * the age divided by the life. The world is converted to the logical frame with the values of the camera view of the
  * frame: {@code screenX = x * scale + offsetX}, {@code screenY = offsetY - y * scale}, the scale in pixels per meter,
  * zoom included (the values of {@code camera.CameraView}). The frame is drawn about its center, scaled so that its
- * width spans the size of the particle.
+ * width spans the size of the particle. The tint of the emitter ({@link #setTint(int)}) multiplies the color and the
+ * opacity of each particle, whatever the blend mode: the light of a scene, given again whenever it changes.
  * </p>
  *
  * <p>
@@ -82,10 +93,10 @@ import com.b3dgs.lionengine.render.TextureStore;
  */
 public final class ParticleEmitter implements AutoCloseable
 {
+    /** Height of a ground that no particle reaches: no ground, the default. */
+    public static final double NO_GROUND = Double.NEGATIVE_INFINITY;
     /** Opaque white pixel of the texture. */
     private static final int WHITE = 0xFFFFFFFF;
-    /** Opaque bit mask of a tint. */
-    private static final int OPAQUE = 0xFF000000;
     /** Shift of the red channel. */
     private static final int RED = 16;
     /** Shift of the green channel. */
@@ -187,6 +198,10 @@ public final class ParticleEmitter implements AutoCloseable
     private double y;
     /** Render layer. */
     private int layer;
+    /** Tint of the particles, {@code 0xAARRGGBB}. */
+    private int tint = CommandBuffer.NO_TINT;
+    /** Height of the ground, in meters. */
+    private double ground = NO_GROUND;
     /** {@code true} once closed. */
     private boolean closed;
 
@@ -282,11 +297,12 @@ public final class ParticleEmitter implements AutoCloseable
     /**
      * Gives the emitter a new definition, used from the next update, for example when the file it was loaded from was
      * edited (REQ-EDIT-004). The capacity, the position, the layer, the random source, the texture or the sheet, the
-     * fraction of a particle carried and the emitting state are kept, so that an emitter that emits keeps emitting at
-     * the rate of the new definition from the next {@link #update(double)}. The particles alive keep what was drawn
-     * for them when they appeared (position, velocity, age, life, sizes, rotation, spin and frame); what the
-     * definition gives to every particle at each update or drawing (gravity, drag, colors, opacities, curve, blend mode
-     * and the way the frames are chosen) follows the new definition from then on. Nothing is allocated.
+     * tint, the ground, the fraction of a particle carried and the emitting state are kept, so that an emitter that
+     * emits keeps emitting at the rate of the new definition from the next {@link #update(double)}. The particles alive
+     * keep what was drawn for them when they appeared (position, velocity, age, life, sizes, rotation, spin and frame),
+     * and those that landed stay; what the definition gives to every particle at each update or drawing (gravity, drag,
+     * what happens on the ground, colors, opacities, curve, blend mode and the way the frames are chosen) follows the
+     * new definition from then on. Nothing is allocated.
      *
      * <p>
      * The emitter built its table of frames from the first and last frames of its first definition: a definition with
@@ -402,6 +418,88 @@ public final class ParticleEmitter implements AutoCloseable
     }
 
     /**
+     * Sets the tint of the particles, multiplied with the color and the opacity of each one when it is drawn, as
+     * {@link Sprite#setTint(int)} does for a sprite: those alive take it too. It may change at any frame, for example
+     * with the light of the hour, and allocates nothing. The particles that glow ({@code BlendMode.ADDITIVE}) take it
+     * as the others; an emitter whose particles give their own light is given none.
+     *
+     * @param argb The tint, packed {@code 0xAARRGGBB}; {@link CommandBuffer#NO_TINT} for none.
+     * @throws IllegalStateException If the emitter is closed.
+     */
+    public void setTint(int argb)
+    {
+        checkOpen();
+        tint = argb;
+    }
+
+    /**
+     * Returns the tint of the particles.
+     *
+     * @return The tint, packed {@code 0xAARRGGBB}; {@link CommandBuffer#NO_TINT} by default.
+     */
+    public int getTint()
+    {
+        return tint;
+    }
+
+    /**
+     * Sets the ground the particles land on, from the next update: a horizontal floor over the whole width of the
+     * world. What happens there is in the definition
+     * ({@link ParticleDefinitionBuilder#ground(ParticleContact, int, double, double)}). The particles that landed on an
+     * earlier ground stay where they are.
+     *
+     * @param metersY The height of the ground, in meters, Y up, finite; {@link #NO_GROUND} for none.
+     * @throws IllegalArgumentException If the height is neither finite nor {@link #NO_GROUND}.
+     * @throws IllegalStateException If the emitter is closed.
+     */
+    public void setGround(double metersY)
+    {
+        checkOpen();
+        if (Double.compare(metersY, NO_GROUND) != 0)
+        {
+            Checks.finite(metersY, "Ground");
+        }
+        ground = metersY;
+    }
+
+    /**
+     * Returns the height of the ground.
+     *
+     * @return The height, in meters, Y up; {@link #NO_GROUND} by default.
+     */
+    public double getGround()
+    {
+        return ground;
+    }
+
+    /**
+     * Returns the number of particles that landed in the last update: those that died on the ground and those that came
+     * to rest there, not those that bounced. {@code 0} after {@link #clear()} and {@link #close()}.
+     *
+     * @return The number of landings, at least {@code 0}.
+     */
+    public int getLandingCount()
+    {
+        return pool.landings;
+    }
+
+    /**
+     * Returns where a particle landed in the last update, on the height of the ground at that time.
+     *
+     * @param index The index of the landing, the oldest particle first.
+     * @return The horizontal position, in meters.
+     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getLandingCount())}.
+     */
+    public double getLandingX(int index)
+    {
+        if (index < 0 || index >= pool.landings)
+        {
+            throw new IndexOutOfBoundsException("Landing " + index + " of " + pool.landings);
+        }
+        return pool.landingXs[index];
+    }
+
+    /**
      * Starts emitting at the rate of the definition, from the next update. Starting a running emitter changes
      * nothing.
      *
@@ -451,8 +549,8 @@ public final class ParticleEmitter implements AutoCloseable
     }
 
     /**
-     * Advances the particles by the seconds of an update step, removes those at the end of their life, then emits at
-     * the rate while the emitter runs.
+     * Advances the particles by the seconds of an update step, removes those at the end of their life, makes those that
+     * reach the ground bounce or land, then emits at the rate while the emitter runs.
      *
      * @param seconds The seconds of the step, scaled by the time scale, finite and at least {@code 0}.
      * @throws IllegalArgumentException If the seconds are negative or not finite.
@@ -462,8 +560,7 @@ public final class ParticleEmitter implements AutoCloseable
     {
         checkOpen();
         Checks.notNegative(seconds, "Step");
-        final double slow = 1.0 / (1.0 + definition.getDrag() * seconds);
-        pool.age(seconds, definition.getGravityX(), definition.getGravityY(), slow);
+        pool.update(seconds, definition, ground);
         if (emitting)
         {
             carry += definition.getRate() * seconds;
@@ -482,6 +579,7 @@ public final class ParticleEmitter implements AutoCloseable
     {
         checkOpen();
         pool.count = 0;
+        pool.landings = 0;
         carry = 0.0;
     }
 
@@ -507,7 +605,8 @@ public final class ParticleEmitter implements AutoCloseable
         Checks.finite(offsetX, offsetY, "Offset");
         Checks.unit(factor, "Presentation factor");
         final int texture = sheet == null ? pixel : sheet.getImage().getTexture();
-        for (int i = 0; i < pool.count; i++)
+        final int shown = Argb.channel(tint, Argb.ALPHA_SHIFT) > 0 ? pool.count : 0;
+        for (int i = 0; i < shown; i++)
         {
             draw(commands, texture, i, scale, offsetX, offsetY, factor);
         }
@@ -523,6 +622,7 @@ public final class ParticleEmitter implements AutoCloseable
         {
             closed = true;
             pool.count = 0;
+            pool.landings = 0;
             if (textures != null)
             {
                 textures.release(pixel);
@@ -558,6 +658,7 @@ public final class ParticleEmitter implements AutoCloseable
         pool.velocityXs[i] = Angles.cos(angle) * speed;
         pool.velocityYs[i] = Angles.sin(angle) * speed;
         pool.ages[i] = 0.0;
+        pool.bounces[i] = 0;
         pool.lives[i] = definition.getLife().draw(random);
         pool.sizeStarts[i] = definition.getSizeStart().draw(random);
         pool.sizeEnds[i] = definition.getSizeEnd().draw(random);
@@ -679,16 +780,17 @@ public final class ParticleEmitter implements AutoCloseable
     }
 
     /**
-     * Returns the tint of a particle.
+     * Returns the tint of a particle: its color multiplied by the tint of the emitter.
      *
      * @param eased The eased fraction of its life.
-     * @return The tint, opaque, {@code 0xAARRGGBB}.
+     * @return The tint, {@code 0xAARRGGBB}, with the alpha of the tint of the emitter.
      */
     private int colorOf(double eased)
     {
         final int from = definition.getColorStart();
         final int to = definition.getColorEnd();
-        return OPAQUE | channel(from, to, RED, eased) | channel(from, to, GREEN, eased) | channel(from, to, 0, eased);
+        final int color = channel(from, to, RED, eased) | channel(from, to, GREEN, eased) | channel(from, to, 0, eased);
+        return Argb.multiply(Argb.OPAQUE | color, tint);
     }
 
     /**

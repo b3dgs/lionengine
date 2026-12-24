@@ -235,6 +235,8 @@ final class LineProgram
   int getRow(int line)
 enum ParticleArea
   POINT, RECTANGLE, CIRCLE
+enum ParticleContact
+  DIE, STAY
 final class ParticleDefinition
   static final double DEFAULT_RATE
   static final double DEFAULT_DIRECTION
@@ -243,6 +245,8 @@ final class ParticleDefinition
   static final double DEFAULT_LIFE
   static final double DEFAULT_SIZE
   static final int DEFAULT_COLOR
+  static final double DEFAULT_RESTITUTION
+  static final double DEFAULT_FRICTION
   double getRate()
   ParticleArea getArea()
   double getAreaWidth()
@@ -254,6 +258,10 @@ final class ParticleDefinition
   double getGravityX()
   double getGravityY()
   double getDrag()
+  ParticleContact getContact()
+  int getBounces()
+  double getRestitution()
+  double getFriction()
   ParticleRange getSizeStart()
   ParticleRange getSizeEnd()
   int getColorStart()
@@ -276,6 +284,7 @@ final class ParticleDefinitionBuilder
   ParticleDefinitionBuilder life(ParticleRange seconds)
   ParticleDefinitionBuilder gravity(double x, double y)
   ParticleDefinitionBuilder drag(double perSecond)
+  ParticleDefinitionBuilder ground(ParticleContact end, int count, double restitutionShare, double frictionShare)
   ParticleDefinitionBuilder size(ParticleRange start, ParticleRange end)
   ParticleDefinitionBuilder color(int startRgb, int endRgb)
   ParticleDefinitionBuilder opacity(double start, double end)
@@ -285,6 +294,7 @@ final class ParticleDefinitionBuilder
   ParticleDefinitionBuilder blend(BlendMode mode)
   ParticleDefinition build()
 final class ParticleEmitter implements AutoCloseable
+  static final double NO_GROUND
   ParticleEmitter(ParticleDefinition definition, int capacity, RandomSource random, TextureStore textures)
   ParticleEmitter(ParticleDefinition definition, int capacity, RandomSource random, SpriteSheet sheet)
   ParticleDefinition getDefinition()
@@ -297,6 +307,12 @@ final class ParticleEmitter implements AutoCloseable
   double getY()
   void setLayer(int value)
   int getLayer()
+  void setTint(int argb)
+  int getTint()
+  void setGround(double metersY)
+  double getGround()
+  int getLandingCount()
+  double getLandingX(int index)
   void start()
   void stop()
   boolean isEmitting()

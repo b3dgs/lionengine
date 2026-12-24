@@ -325,6 +325,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 
 - Sparks, smoke, dust, rain or fire: many small images that appear by bursts or at a rate from a point, a rectangle or a circle, move, turn, grow, change color, fade and die (`ParticleEmitter`, example `ParticleExample`).
 - They live in the world, in meters, and move with the simulation; they are squares of a color or the frames of a sheet, glowing if wanted.
+- They take the light of the scene, a tint that may change at every frame, and may meet a ground, where they die, stay or bounce; the game reads where they landed, to leave a mark (example `ParticleGroundExample`).
 - An emitter holds a fixed number of them: the extra ones are dropped and counted. The same seed gives the same particles.
 - They are described in a file (`ParticleLoader`, example `ParticleLoaderExample`), and an emitter takes a new definition while the game runs.
 
