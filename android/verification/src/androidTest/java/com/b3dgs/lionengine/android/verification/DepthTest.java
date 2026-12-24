@@ -26,6 +26,7 @@ import org.junit.runner.RunWith;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 
+import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.Projection;
 import com.b3dgs.lionengine.composition.DepthObjects;
 import com.b3dgs.lionengine.ecs.Query;
@@ -55,18 +56,19 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Runs the depth feature (2.5D) of {@code camera}, {@code scenery}, {@code traits} and {@code composition} on Android
- * API 26 (ADR-0044, ADR-0250, ADR-0254): the law of the projection with its limits and its inverse; a depth layer
- * drawing its objects from the farthest to the nearest, each at its place and its scale, and leaving out those behind
- * the near limit or outside the frame; a parallax layer placed by its distance, moving with a sprite at that distance;
- * the floor of a projection, line by line;
- * the depth trait with its capture; the feed of a depth layer from the objects of a world, from an object attached
+ * API 26 (ADR-0044, ADR-0250, ADR-0254, ADR-0507): the law of the projection with its limits and its inverse, and the
+ * zoom of a camera as its distance; a depth layer drawing its objects from the farthest to the nearest, each at its
+ * place and its scale, and leaving out those behind the near limit or outside the frame; a parallax layer placed by its
+ * distance, moving with a sprite at that distance; the floor of a projection, line by line; the depth
+ * trait with its capture; the feed of a depth layer from the objects of a world, from an object attached
  * before its flush to its removal; and the scenes of two examples, built here from the engine classes (the classes of
  * the examples are not compiled into this application): the corridor of {@code DepthCorridorExample}, whose pillars
  * stand on two screen lines through the vanishing point at each camera depth, and the flight of
  * {@code DepthFlightExample}, whose objects come toward the viewer, go back or leave with their lifetime. The logic
  * alone: the pixels of scaled entries are the subject of the renderer tests. Expected values are computed by hand in
- * the comments, as in the JVM tests (ProjectionTest, DepthLayerTest, ParallaxLayerDepthTest, DepthFloorTest, DepthTest,
- * DepthCaptureSystemTest, DepthObjectsTest, DepthCorridorExampleTest, DepthFlightExampleTest).
+ * the comments, as in the JVM tests (ProjectionTest, ProjectionDollyTest, DepthLayerTest, ParallaxLayerDepthTest,
+ * DepthFloorTest, DepthTest, DepthCaptureSystemTest, DepthObjectsTest, DepthCorridorExampleTest,
+ * DepthFlightExampleTest).
  */
 @RunWith(AndroidJUnit4.class)
 public final class DepthTest
@@ -172,6 +174,31 @@ public final class DepthTest
 
         assertEquals(2.0, projection.getScale(24.0), EXACT);
         assertThrows(IllegalArgumentException.class, () -> new Projection(0, HEIGHT, VIEW_WIDTH));
+    }
+
+    /**
+     * The zoom of a 2D camera as a distance: zoomed out by two, the camera of the projection, 20 m from the plane
+     * {@code z = 0} at a zoom of 1, is 40 m from it; the plane is at the scale 0.5, and a point 400 m away before is
+     * 420 m away.
+     */
+    @Test
+    public void testProjectionDolly()
+    {
+        final Projection projection = new Projection(WIDTH, HEIGHT, VIEW_WIDTH);
+        final Camera camera = new Camera(WIDTH, HEIGHT, VIEW_WIDTH);
+        camera.setPosition(2.0, CAMERA_HEIGHT);
+        camera.getZoom().set(0.5);
+
+        projection.setCameraDolly(camera, 1.0, -20.0);
+
+        assertEquals(-40.0, projection.getCameraZ(), EXACT);
+        assertEquals(1.0, projection.getZoom(), EXACT);
+        assertEquals(0.5, projection.getScale(0.0), EXACT);
+        // x' = 160 + ((-3 - 2) * 0.5) * 16; y' = 90 - ((0 - 1.5) * 0.5) * 16.
+        assertEquals(120.0, projection.toScreenX(-3.0, 0.0), EXACT);
+        assertEquals(102.0, projection.toScreenY(0.0, 0.0), EXACT);
+        assertEquals(20.0 / 420.0, projection.getScale(380.0), EXACT);
+        assertThrows(IllegalArgumentException.class, () -> projection.setCameraDolly(camera, 1.0, Double.NaN));
     }
 
     /**

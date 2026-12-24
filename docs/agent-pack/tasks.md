@@ -248,7 +248,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 ## Depth ([`areas/155-depth.md`](areas/155-depth.md))
 
-- Give a world point with a depth its place and its scale on screen (2.5D): a perspective projection for 2D sprites | `camera` | `Projection` | `ProjectionExample`, `DepthCameraExample` (the camera taken from the 2D one)
+- Give a world point with a depth its place and its scale on screen (2.5D): a perspective projection for 2D sprites | `camera` | `Projection` | `ProjectionExample`, `DepthCameraExample` (the camera taken from the 2D one), `DepthDollyExample` (its zoom as a distance)
 - Draw 2D sprites placed in a world with depth: scaled by their distance, the far ones first, those out of sight left out (2.5D, sprite scaling) | `scenery`, `graphics`, `camera` | `DepthLayer`, `Projection` | `DepthSceneExample`, `DepthSceneWalk`, `DepthSceneDesktop`, `DepthSceneLwjgl`
 - Give a background layer a distance, so that its parallax comes from it and agrees with the sprites in depth (2.5D) | `scenery`, `camera` | `ParallaxLayer`, `Projection` | `DepthSceneExample`
 - Draw the ground under the sprites of a scene in depth, from an image seen from above, for a camera that moves sideways, up and forward or backward (2.5D) | `scenery`, `camera`, `graphics` | `DepthFloor`, `Projection`, `WrapMode` | `DepthFloorExample`

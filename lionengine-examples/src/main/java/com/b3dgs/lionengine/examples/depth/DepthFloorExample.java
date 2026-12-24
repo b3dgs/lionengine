@@ -167,6 +167,16 @@ public final class DepthFloorExample implements AutoCloseable
     public void render(CommandBuffer commands, double cameraX, double back)
     {
         projection.setCamera(cameraX, EYE, -projection.getReferenceDepth() - back);
+        draw(commands);
+    }
+
+    /**
+     * Draws a frame for the camera the projection has.
+     *
+     * @param commands The render commands of the frame (never {@code null}).
+     */
+    void draw(CommandBuffer commands)
+    {
         // The foot of the mountains on the horizon: the layer follows the height of the camera and the vanishing point.
         final double lift = EYE * projection.getScaleAtDistance(MOUNTAINS_DEPTH) * projection.getPixelsPerUnit();
         mountains.setOffset(0.0, HEIGHT / 2.0 - MOUNTAINS_HEIGHT - lift);

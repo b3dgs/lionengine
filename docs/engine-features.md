@@ -373,7 +373,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 
 [`features/two-and-a-half-d.md`](features/two-and-a-half-d.md)
 
-- A point with a depth gets its place and its size on the screen by one true perspective, and a tap is converted back; the perspective has its own camera or follows the 2D camera of the game (`Projection`, examples `ProjectionExample`, `DepthCameraExample`).
+- A point with a depth gets its place and its size on the screen by one true perspective, and a tap is converted back; the perspective has its own camera or follows the 2D camera of the game, whose zoom enlarges everything alike, as a lens, or moves the camera back and forth, the far scenery hardly changing (`Projection`, examples `ProjectionExample`, `DepthCameraExample`, `DepthDollyExample`).
 - Ordinary sprites are placed in depth: the engine sorts and scales them, leaves out those that cannot be seen, and fades the far ones if asked (`DepthLayer`, examples `DepthSceneExample`, `DepthCorridorExample`, `DepthFlightExample`).
 - A background layer takes a distance, and its parallax comes from it.
 - A ground seen from above is drawn under the sprites by the same perspective, wherever the camera goes (`DepthFloor`, example `DepthFloorExample`).

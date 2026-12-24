@@ -145,6 +145,7 @@ final class Projection
   double getZoom()
   void setCamera(double x, double y, double z)
   void setCamera(Camera camera, double alpha, double z)
+  void setCameraDolly(Camera camera, double alpha, double z)
   double getCameraX()
   double getCameraY()
   double getCameraZ()

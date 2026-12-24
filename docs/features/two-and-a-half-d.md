@@ -4,12 +4,13 @@ Ordinary sprites and background layers placed in a world with a depth: one share
 
 - State: Available
 - Modules: `camera`, `scenery`, `traits`, `composition`
-- Requirements: `REQ-DEPTH-001` to `REQ-DEPTH-005`
-- Decision records (the reasons, opened by number): ADR-0010, ADR-0013, ADR-0014, ADR-0250, ADR-0251, ADR-0252, ADR-0253, ADR-0254, ADR-0271, ADR-0299, ADR-0302, ADR-0304, ADR-0461, ADR-0481, ADR-0483, ADR-0484, ADR-0505, ADR-0506
+- Requirements: `REQ-DEPTH-001` to `REQ-DEPTH-006`
+- Decision records (the reasons, opened by number): ADR-0010, ADR-0013, ADR-0014, ADR-0250, ADR-0251, ADR-0252, ADR-0253, ADR-0254, ADR-0271, ADR-0299, ADR-0302, ADR-0304, ADR-0461, ADR-0481, ADR-0483, ADR-0484, ADR-0505, ADR-0506, ADR-0507
 
 ## What it does
 
 - Turns a point `(x, y, z)` of the world into a point of the screen and a scale, true perspective, and back.
+- Follows the 2D camera of a game, its zoom as that of a lens or as a distance: the camera pulls back.
 - Draws sprites far to near, each scaled by its distance, those that cannot be seen left out; a fade with the distance.
 - Moves a background layer by its distance.
 - Draws the ground under the sprites by the same perspective ([`perspective-floor.md`](perspective-floor.md), "The floor of a projection").
@@ -50,7 +51,14 @@ So the lines parallel to Z meet at the vanishing point, half the distance double
 - `new Projection(frameWidth, frameHeight, viewWidth)`, as a `Camera`. A game that thinks in pixels gives its frame width as the view width.
 - Defaults: camera at `(0, 0, 0)`; zoom `1`; reference depth equal to the view width (a field of view of about 53 degrees); near limit `viewWidth / 16`; far limit `viewWidth * 64`; vanishing point at the center of the frame.
 - `setReferenceDepth`, `setRange(near, far)` with `0 < near < far`, `setZoom`, positive and finite; `setVanishingPoint`, which may lie outside the frame. The limits do not follow the reference depth.
-- `setCamera(x, y, z)`, finite, or `setCamera(camera, alpha, z)`: the center of the view of a 2D camera at `alpha`, its shake included, and its zoom. The camera is read during the call only; one of another frame size, or whose view is not finite, is refused. The game sets it each frame.
+- `setCamera(x, y, z)`, finite, or `setCamera(camera, alpha, z)`: the center of the view of a 2D camera at `alpha`, its shake included, and its zoom, as that of a lens: every scale is multiplied by it. The camera is read during the call only; one of another frame size, or whose view is not finite, is refused. The game sets it each frame.
+- `setCameraDolly(camera, alpha, z)`: the same center, shake and refusals, but the zoom is a distance (ADR-0507). `z` is the depth of the camera at a zoom of `1`, where both calls do the same; the camera goes to `z + (zRef - zRef / zoom)` and the zoom of the projection is `1`:
+  - the plane at the depth `z + zRef` is `zRef / zoom` away, drawn at the scale `zoom` and at the same place as with `setCamera`;
+  - a point behind that plane, `D` away at a zoom of `1`, has the scale `zRef / (D + zRef / zoom - zRef)`: it changes less than the plane, all the less as it is far; a point before the plane changes more;
+  - a zoom above `1` moves the camera forward, toward the plane and never beyond it;
+  - the vanishing point, the reference depth and the limits do not change. The limits are distances from the camera: pulled back, it loses what passes the far limit; moved forward, what comes under the near limit. The plane is visible while `near < zRef / zoom <= far`, by default for a zoom from `1 / 64` to less than `16`;
+  - a depth that is not finite is refused.
+- `setCamera(x, y, z)` after either call keeps its zoom: a game gives the eye another height that way.
 - `setFrame(width, height, viewWidth)` follows a frame that changes; the vanishing point stays at the center unless it was set.
 - `getScale(z)` is `0` for a point that is not visible, `toScreenX` and `toScreenY` are then the vanishing point, and `toWorldX` and `toWorldY` are refused. `getScaleAtDistance(distance)` ignores the limits.
 - A pointer read by `toWorldX` and `toWorldY` moves with the shake of the 2D camera: a game that picks in depth during a shake gives `setCamera(x, y, z)` the center without the shake (ADR-0271).
@@ -71,7 +79,7 @@ So the lines parallel to Z meet at the vanishing point, half the distance double
 
 - `ParallaxLayer.render(commands, projection, distance)` moves the layer with the camera by the factor `f = zoom * zRef / distance` on both axes, the distance positive and finite. Its top-left corner is at `offsetX + (vx - frameWidth / 2) - cameraX * pixelsPerUnit * f + driftX` and `offsetY + (vy - frameHeight / 2) + cameraY * pixelsPerUnit * f - driftY`, rounded down to a whole pixel.
 - It keeps its authored size, its repeats and its drift. The factors of `setFactor` and the bands are for the other `render`.
-- A layer and a sprite at the same distance move together. The distance is constant: a far background does not come nearer.
+- A layer and a sprite at the same distance move together. The distance is from the camera and constant: a far background does not come nearer, and a camera that pulls back does not move it. A layer that stands at a world depth is drawn at `projection.getDistance(depth)` and moves as a sprite at that depth.
 
 ### Objects of a world
 
@@ -99,7 +107,7 @@ Signatures: [`lionengine-camera.txt`](../agent-pack/api/lionengine-camera.txt), 
 
 | Type | Module | Example |
 |---|---|---|
-| `Projection` | `camera` | `ProjectionExample`, `DepthCameraExample` (with the camera of a 2D game) |
+| `Projection` | `camera` | `ProjectionExample`, `DepthCameraExample` (with the camera of a 2D game), `DepthDollyExample` (with a camera that pulls back) |
 | `DepthLayer`, `ParallaxLayer` | `scenery` | `DepthSceneExample` |
 | `DepthFloor` | `scenery` | `DepthFloorExample` |
 | `Depth`, `DepthCaptureSystem` | `traits` | `DepthCorridorExample`, `DepthFlightExample` |
@@ -130,6 +138,7 @@ The parameters of `lionengine:depth` are in its schema, shown and checked in the
 ## Tests
 
 - `ProjectionTest`, `ProjectionAllocationTest`: the formulas, the limits, the inverse, each refusal.
+- `ProjectionDollyTest`: the zoom as a distance, against the lens and the 2D camera. `DepthDollyTest`: the feet of a sprite on the line of the floor at both ends of a zoom range, a background moving with a sprite.
 - `DepthLayerTest`, `DepthLayerEdgeTest`, `DepthLayerSheetTest`, `DepthOrderTest`, `ParallaxLayerDepthTest`: the order, the anchor, each reason not to draw, a layer and a sprite moving together.
 - `DepthTest`, `DepthFactoryContractTest`, `DepthCaptureSystemTest`, `DepthObjectsTest`: the trait and the feed.
 - `DepthLayerAllocationTest`, `DepthObjectsAllocationTest`: no allocation. `DepthLayerBenchmarkTest` (tag `benchmark`): 2,000 objects in 0.5 ms; `AwtScaledBenchmarkTest`: 200 scaled sprites on `render-awt` in 2 ms; the measures are in [`../testing.md`](../testing.md).
