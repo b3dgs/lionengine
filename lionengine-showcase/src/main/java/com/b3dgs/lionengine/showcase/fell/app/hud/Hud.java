@@ -21,7 +21,10 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.fell.Duel;
+import com.b3dgs.lionengine.showcase.fell.DuelEvent;
+import com.b3dgs.lionengine.showcase.fell.EventKind;
 import com.b3dgs.lionengine.showcase.fell.Side;
+import com.b3dgs.lionengine.showcase.fell.Tuning;
 
 /**
  * The heads-up display of a match, as the scenes use it: the health and the endurance of each soldier, the rounds
@@ -34,12 +37,51 @@ import com.b3dgs.lionengine.showcase.fell.Side;
  * that creates the game, and released by {@link #release()}. Runtime thread only; a step and a frame allocate nothing.
  * </p>
  *
+ * <p>
+ * Everything stands in the top of the frame, of 640 by 360 pixels: the two soldiers down to the line 74, a shout down
+ * to the line 102, a notice from the line 89 to the line 135. The texts are on the layer of the {@link GameText} given,
+ * which must be above the {@value #LAYERS} layers of the display.
+ * </p>
+ *
  * @since 11.0.0
  */
 public final class Hud
 {
     /** Layers drawn on, counted from the layer given to the render. */
     public static final int LAYERS = 4;
+
+    /** Width of the frame of the game, in pixels. */
+    static final int WIDTH = 640;
+    /** Color of the clock. */
+    static final int CLOCK = 0xFFFFF0D0;
+    /** Color of the clock in its last seconds. */
+    static final int CLOCK_LOW = 0xFFFF5A44;
+
+    /** Scale of the clock. */
+    private static final int CLOCK_SCALE = 3;
+    /** Middle of the board of the clock, in pixels from the top. */
+    private static final int CLOCK_Y = 25;
+    /** Twice the distance from the top of a line of text to the middle of its glyphs, at scale {@code 1}. */
+    private static final int GLYPH = 9;
+    /** Time the clock is larger at each of its last seconds, in seconds. */
+    private static final double PULSE = 0.25;
+    /** Rounding of the clock, a sum of steps, in seconds. */
+    private static final double ROUNDING = 1.0e-5;
+    /** Capacity of the buffer of the clock. */
+    private static final int CAPACITY = 4;
+    /** Layer of the board of the clock, from the first one. */
+    private static final int PLAQUE_LAYER = 2;
+
+    /** The pictures. */
+    private final HudArt art;
+    /** The display of the left soldier. */
+    private final Panel left;
+    /** The display of the right soldier. */
+    private final Panel right;
+    /** The notice in the middle. */
+    private final Notice notice = new Notice();
+    /** The seconds of the clock. */
+    private final StringBuilder digits = new StringBuilder(CAPACITY);
 
     /**
      * Creates the display and loads its files.
@@ -49,7 +91,9 @@ public final class Hud
      */
     public Hud(Resources resources, TextureStore textures)
     {
-        super();
+        art = new HudArt(resources, textures);
+        left = new Panel(Side.LEFT, art);
+        right = new Panel(Side.RIGHT, art);
     }
 
     /**
@@ -60,7 +104,7 @@ public final class Hud
      */
     public void setName(Side side, CharSequence name)
     {
-        // Scaffold: the display is written by its own batch.
+        getPanel(side).setName(name);
     }
 
     /**
@@ -70,19 +114,32 @@ public final class Hud
      */
     public void start(Duel duel)
     {
-        // Scaffold: the display is written by its own batch.
+        left.start(duel.getSoldier(Side.LEFT));
+        right.start(duel.getSoldier(Side.RIGHT));
+        notice.clear();
     }
 
     /**
      * Advances the display by one step, after the step of the rules: the bars follow the soldiers, a bar flashes when
-     * its soldier lacks endurance, the notices run out.
+     * its soldier lacks endurance, the notices run out. The times of the display are those of the steps, so a slow
+     * motion slows it too.
      *
      * @param duel The duel, its step done.
      * @param stepSeconds The step, in seconds, positive.
      */
     public void update(Duel duel, double stepSeconds)
     {
-        // Scaffold: the display is written by its own batch.
+        for (int i = 0; i < duel.getEventCount(); i++)
+        {
+            final DuelEvent event = duel.getEvent(i);
+            if (event.getKind() == EventKind.TIRED)
+            {
+                getPanel(event.getSide()).refuse();
+            }
+        }
+        left.update(duel.getSoldier(Side.LEFT), stepSeconds);
+        right.update(duel.getSoldier(Side.RIGHT), stepSeconds);
+        notice.update(stepSeconds);
     }
 
     /**
@@ -94,7 +151,7 @@ public final class Hud
      */
     public void announce(CharSequence text, double seconds, int color)
     {
-        // Scaffold: the display is written by its own batch.
+        notice.show(text, seconds, color);
     }
 
     /**
@@ -105,7 +162,7 @@ public final class Hud
      */
     public void shout(Side side, CharSequence text)
     {
-        // Scaffold: the display is written by its own batch.
+        getPanel(side).shout(text);
     }
 
     /**
@@ -119,7 +176,11 @@ public final class Hud
      */
     public void render(CommandBuffer commands, GameText text, Duel duel, double unscaledDeltaSeconds, int layer)
     {
-        // Scaffold: the display is written by its own batch.
+        left.render(commands, text, duel, unscaledDeltaSeconds, layer);
+        right.render(commands, text, duel, unscaledDeltaSeconds, layer);
+        art.drawPlaque(commands, WIDTH / 2, layer + PLAQUE_LAYER);
+        renderClock(text, duel.getTimeLeft());
+        notice.render(commands, text, art, layer);
     }
 
     /**
@@ -127,6 +188,35 @@ public final class Hud
      */
     public void release()
     {
-        // Scaffold: the display is written by its own batch.
+        art.release();
+    }
+
+    /**
+     * Draws the seconds left: larger at the start of each of the last ones.
+     *
+     * @param text The text drawer.
+     * @param time The time left, in seconds.
+     */
+    private void renderClock(GameText text, double time)
+    {
+        final int whole = (int) Math.ceil(time - ROUNDING);
+        final boolean low = whole <= Tuning.WARNING_SECONDS;
+        final boolean pulse = low && time > 0.0 && whole - time < PULSE;
+        final int scale = pulse ? CLOCK_SCALE + 1 : CLOCK_SCALE;
+        digits.setLength(0);
+        digits.append(whole);
+        final double y = Math.rint(CLOCK_Y - GLYPH * scale / 2.0);
+        Lettering.drawCentered(text, digits, WIDTH / 2, y, scale, low ? CLOCK_LOW : CLOCK);
+    }
+
+    /**
+     * Returns the display of a soldier.
+     *
+     * @param side The side.
+     * @return The display.
+     */
+    private Panel getPanel(Side side)
+    {
+        return side == Side.LEFT ? left : right;
     }
 }

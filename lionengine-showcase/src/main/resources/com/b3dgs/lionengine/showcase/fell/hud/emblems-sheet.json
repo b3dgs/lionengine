@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The arms at the outer end of the bars: those of the crimson army, of the azure one.",
+  "image": "hud/emblems.png",
+  "cellWidth": 30,
+  "cellHeight": 36
+}
