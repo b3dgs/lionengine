@@ -56,3 +56,6 @@ Read only for a batch on a showcase game or on a `ui` window test, with
   headless test driven by the thread that created the game, and stops the game in a window: keep the sheets when they
   are loaded, and give the game a headless test whose loop runs on a thread of its own, from the menu to a match
   (`GameTest.testRuntimeThread` of Crimson Fell).
+- A light that changes over a whole scene (an hour, a weather, a lightning): on the AWT renderer a tint on many large
+  pictures costs several times more than the same pictures drawn with a line palette that already holds the light. Give
+  the layers and the sprites one `LinePalette`, change its colors, and keep the tints for the few pictures without one.

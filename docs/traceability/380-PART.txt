@@ -16,3 +16,5 @@
 + REQ-EDIT-004 | Tests | `ParticleSchemaTest.testBasic` (the basic parameters of the particle schema: `rate`, `speed`, `life`, `gravity` and `drag`, and no other; in-game-editor)
 + REQ-PART-005 | Tests | `EffectsTest.testLight`, `testSplinters` of the showcase package `fell.app.figure` (the splashes and the splinters of Crimson Fell tinted by the hour, the flashes not, ADR-0504)
 + REQ-PART-006 | Tests | `EffectsTest.testSplinters` of the showcase package `fell.app.figure` (the splinters of a shield of Crimson Fell at rest on their three grounds, ADR-0504)
++ REQ-PART-009 | Tests | `ShowcaseDataTest`, `ShowcaseRoundTripTest` of `showcase-editor` (the drops of the rain of Crimson Fell, `stage/rain-*.json`, their images aligned, ADR-0504)
++ REQ-PART-010 | Tests | `WeatherTest.testShowers` of the showcase package `fell.app.stage` (the rain and the snow of Crimson Fell filling its view at three depths, in the wind and while the camera moves back, ADR-0504)
