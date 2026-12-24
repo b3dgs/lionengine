@@ -60,7 +60,7 @@ final class HudTest
     /** Colors of the names, by side. */
     private static final int[] LETTERS =
     {
-        0xFFB4A6, 0xACD4FF
+        0xFF9486, 0x86BCFF
     };
     /** Color of a notice. */
     private static final int GOLD = 0xFFC634;

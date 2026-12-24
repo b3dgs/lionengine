@@ -87,7 +87,7 @@ final class Panel
     /** Colors of the names and of the shouts, by side, without opacity. */
     private static final int[] LETTERS =
     {
-        0xFFB4A6, 0xACD4FF
+        0xFF9486, 0x86BCFF
     };
     /** Zones. */
     private static final Zone[] ZONES = Zone.values();
