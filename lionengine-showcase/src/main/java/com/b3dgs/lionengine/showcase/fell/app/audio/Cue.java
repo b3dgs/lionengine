@@ -70,6 +70,12 @@ enum Cue
     HEAD(0.0, 1.0, 1.1, 0.2, Cue.LOW, "head-bounce"),
     /** A crow. */
     CROW(0.0, 0.7, 1.03, 0.06, Cue.LOWEST, "crow"),
+    /** A clap of thunder near by. */
+    THUNDER_NEAR(0.6, 0.95, 1.02, 0.05, Cue.HIGH, "thunder-1"),
+    /** A clap of thunder over the hills. */
+    THUNDER_MIDDLE(0.7, 1.0, 1.02, 0.05, Cue.HIGH, "thunder-2"),
+    /** A far rumble of thunder. */
+    THUNDER_FAR(0.6, 1.0, 1.02, 0.05, Cue.HIGH, "thunder-3"),
     /** A round opens. */
     HORN(0.9, 0.9, 1.0, 0.0, Cue.MATCH, "horn"),
     /** The fight starts. */

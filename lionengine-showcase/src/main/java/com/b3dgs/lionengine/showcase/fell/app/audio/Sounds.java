@@ -50,6 +50,17 @@ public final class Sounds
     static final int BLOW_DELAY = 6;
     /** Steps from the last blow of a match to its fanfare, so that the blow and the bell are heard. */
     static final int VICTORY_DELAY = 24;
+    /** Strength from which a thunder is near by. */
+    static final double THUNDER_NEAR = 0.7;
+    /** Strength from which a thunder is over the hills, and not far away. */
+    static final double THUNDER_MIDDLE = 0.35;
+
+    /** Places of the sky a thunder comes from. */
+    private static final int CLAP_PLACES = 5;
+    /** Order these places are taken in. */
+    private static final int CLAP_STRIDE = 3;
+    /** Pan between two of these places. */
+    private static final double CLAP_PAN = 0.25;
 
     /** Time left above which a second told is the first one, in seconds. */
     private static final double FIRST_WARNING = Tuning.WARNING_SECONDS - 0.5;
@@ -58,9 +69,9 @@ public final class Sounds
 
     /** Effects. */
     private final Effects effects;
-    /** Music and wind. */
+    /** Music, wind and weather. */
     private final Ambience ambience;
-    /** Gain of the music and of the wind. */
+    /** Gain of the music, of the wind and of the weather. */
     private double musicGain = 1.0;
     /** Gain of the effects. */
     private double effectsGain = 1.0;
@@ -68,6 +79,8 @@ public final class Sounds
     private boolean muffled;
     /** Steps left before the blood of the last death, {@code 0} for none. */
     private int spurt;
+    /** Place of the last thunder. */
+    private int claps;
     /** Pan of that blood. */
     private double spurtPan;
     /** Steps left before the fanfare, {@code 0} for none. */
@@ -118,7 +131,7 @@ public final class Sounds
     /**
      * Sets the volumes.
      *
-     * @param music The volume of the music and of the wind, from {@code 0} to {@code max}.
+     * @param music The volume of the music, of the wind and of the rain, from {@code 0} to {@code max}.
      * @param sounds The volume of the effects, from {@code 0} to {@code max}.
      * @param max The highest volume of the settings, positive.
      */
@@ -130,7 +143,7 @@ public final class Sounds
     }
 
     /**
-     * Starts the music and the wind if they do not play, from the scene that needs them.
+     * Starts the music, the wind and the loops of the weather if they do not play, from the scene that needs them.
      */
     public void startMusic()
     {
@@ -141,7 +154,7 @@ public final class Sounds
     }
 
     /**
-     * Muffles the music during a pause, or plays it clear again.
+     * Muffles the music, the wind and the rain during a pause, or plays them clear again.
      *
      * @param paused {@code true} during a pause.
      */
@@ -207,24 +220,33 @@ public final class Sounds
     }
 
     /**
-     * Sets how loud the rain and the wind are heard, at each step: their loops follow the weather of the stage.
+     * Sets how loud the rain and the wind are heard, at each step: their loops follow the weather of the stage,
+     * a moment behind it, so that no change is heard as a jump. Not called, they hold, as during a pause, which muffles
+     * them with the music; a scene without a weather gives {@code 0} at each step until they fade.
      *
      * @param rain The strength of the rain, {@code 0} without rain, {@code 1} in the heaviest.
      * @param wind The strength of the wind, {@code 0} in still air, {@code 1} in the gusts of a storm.
      */
     public void setWeather(double rain, double wind)
     {
-        // Scaffold: the sounds of the weather are written by their own batch.
+        if (!released)
+        {
+            ambience.setWeather(rain, wind);
+        }
     }
 
     /**
-     * Plays a clap of thunder.
+     * Plays a clap of thunder at once: near by from a strength of {@value #THUNDER_NEAR}, over the hills from
+     * {@value #THUNDER_MIDDLE}, far away below. Each one comes from another side of the sky.
      *
      * @param strength The strength of the clap in {@code (0, 1]}: a near one is the strongest.
      */
     public void playThunder(double strength)
     {
-        // Scaffold: the sounds of the weather are written by their own batch.
+        claps = (claps + CLAP_STRIDE) % CLAP_PLACES;
+        final double pan = (claps - CLAP_PLACES / 2) * CLAP_PAN;
+        final Cue far = strength >= THUNDER_MIDDLE ? Cue.THUNDER_MIDDLE : Cue.THUNDER_FAR;
+        play(strength >= THUNDER_NEAR ? Cue.THUNDER_NEAR : far, strength, pan);
     }
 
     /**

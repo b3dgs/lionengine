@@ -48,7 +48,7 @@ final class QuietBackend implements AudioBackend
     }
 
     /**
-     * Ends the oldest voice, unless few of them play.
+     * Ends the oldest voice of a short sound, unless few of them play.
      */
     void endOldest()
     {
@@ -87,6 +87,8 @@ final class QuietBackend implements AudioBackend
     @Override
     public int play(PcmStream stream, double gain, double pan, double pitch, double lowPass)
     {
+        // A loop never ends; the loops start before anything else.
+        ended = started + 1;
         started++;
         return started;
     }

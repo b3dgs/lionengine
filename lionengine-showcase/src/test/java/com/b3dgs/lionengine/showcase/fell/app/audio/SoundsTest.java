@@ -54,7 +54,7 @@ import com.b3dgs.lionengine.showcase.fell.app.audio.SoundRig.Heard;
 
 /**
  * Tests the sounds of Crimson Fell on scripted duels, over the fake audio backend: the sound of each event, its place
- * and its strength, the blood, the match, the music, the volumes and the silence (REQ-DOC-001, ADR-0504).
+ * and its strength, the blood, the match, the music, the weather, the volumes and the silence (REQ-DOC-001, ADR-0504).
  */
 final class SoundsTest
 {
@@ -64,6 +64,15 @@ final class SoundsTest
     private static final double FAR = 5.0;
     /** Precision of a value. */
     private static final double PRECISION = 1.0e-9;
+
+    /** Loops: the music, the wind, the rain and the gale. */
+    private static final int LOOPS = 4;
+    /** Rank of the loop of the rain. */
+    private static final int RAIN = 2;
+    /** Rank of the loop of the gale. */
+    private static final int GALE = 3;
+    /** Steps from silence to the strongest weather, and back. */
+    private static final int RISE = 60;
 
     /** Sounds. */
     private final SoundRig rig = new SoundRig();
@@ -556,7 +565,7 @@ final class SoundsTest
         sounds.startMusic();
 
         final List<Integer> loops = backend.getStreamVoices();
-        assertEquals(2, loops.size());
+        assertEquals(LOOPS, loops.size());
         final int music = loops.get(0).intValue();
         final int wind = loops.get(1).intValue();
         assertEquals(Ambience.MUSIC_GAIN, backend.getGain(music), PRECISION);
@@ -572,6 +581,130 @@ final class SoundsTest
         assertEquals(Ambience.MUSIC_GAIN / 2.0, backend.getGain(music), PRECISION);
         sounds.playHeadBounce(0.0, 1.0);
         assertEquals(0.2, rig.listenOne().gain(), PRECISION);
+    }
+
+    /**
+     * Gives the same weather for several steps.
+     *
+     * @param sounds The sounds.
+     * @param rain The strength of the rain.
+     * @param wind The strength of the wind.
+     * @param steps The number of steps.
+     */
+    private static void blow(Sounds sounds, double rain, double wind, int steps)
+    {
+        for (int i = 0; i < steps; i++)
+        {
+            sounds.setWeather(rain, wind);
+        }
+    }
+
+    /**
+     * The loops of the weather wait in silence, paused, rise to the strengths given without a jump, and are paused
+     * again once they faded; the music and the wind go on.
+     */
+    @Test
+    void testWeather()
+    {
+        final Sounds sounds = rig.getSounds();
+        final FakeAudioBackend backend = rig.getBackend();
+        sounds.startMusic();
+        final int rain = backend.getStreamVoices().get(RAIN).intValue();
+        final int gale = backend.getStreamVoices().get(GALE).intValue();
+        assertTrue(backend.isPaused(rain) && backend.isPaused(gale));
+        blow(sounds, 0.0, Ambience.CALM, RISE);
+        assertTrue(backend.isPaused(rain) && backend.isPaused(gale), "A calm day");
+
+        double last = 0.0;
+        for (int i = 0; i < RISE; i++)
+        {
+            sounds.setWeather(1.0, 1.0);
+            assertTrue(backend.getGain(rain) > last && backend.getGain(rain) - last < 0.01, "No jump");
+            last = backend.getGain(rain);
+        }
+        assertFalse(backend.isPaused(rain) || backend.isPaused(gale));
+        assertEquals(Ambience.RAIN_GAIN, backend.getGain(rain), PRECISION);
+        assertEquals(Ambience.GALE_GAIN, backend.getGain(gale), PRECISION);
+
+        blow(sounds, 0.25, 1.0, RISE);
+        final double drizzle = backend.getGain(rain);
+        assertTrue(drizzle > Ambience.RAIN_GAIN * 0.25 && drizzle < Ambience.RAIN_GAIN * 0.5);
+        assertFalse(backend.isPaused(gale));
+        blow(sounds, 0.0, 0.0, RISE);
+        assertTrue(backend.isPaused(rain) && backend.isPaused(gale));
+        assertEquals(0.0, backend.getGain(rain), 0.0);
+        final int music = backend.getStreamVoices().getFirst().intValue();
+        assertFalse(backend.isPaused(music));
+        assertEquals(Ambience.MUSIC_GAIN, backend.getGain(music), PRECISION);
+    }
+
+    /**
+     * The weather follows the volume of the music and is muffled with it; strengths out of their range are brought
+     * back; a weather that began without an output, or on another one, is heard at once on the new one.
+     */
+    @Test
+    void testWeatherGroup()
+    {
+        final Sounds sounds = new Sounds(PackagedResources.create(Duel.class));
+        blow(sounds, 5.0, 5.0, RISE);
+        sounds.startMusic();
+        blow(sounds, 5.0, 5.0, 1);
+        final FakeAudioBackend backend = new FakeAudioBackend(new InboxSpy());
+        sounds.attach(backend);
+        final int rain = backend.getStreamVoices().get(RAIN).intValue();
+        assertFalse(backend.isPaused(rain));
+        assertEquals(Ambience.RAIN_GAIN, backend.getGain(rain), PRECISION);
+
+        sounds.setVolumes(1, 2, 2);
+        assertEquals(Ambience.RAIN_GAIN / 2.0, backend.getGain(rain), PRECISION);
+        sounds.setMuffled(true);
+        assertEquals(Sounds.MUFFLED, backend.getLowPass(rain), 0.0);
+
+        sounds.release();
+        assertDoesNotThrow(() -> sounds.setWeather(0.0, 0.0));
+        assertEquals(0, backend.getPlayingCount());
+    }
+
+    /**
+     * A thunder is near, over the hills or far away by its strength.
+     *
+     * @param strength The strength.
+     * @param file The file.
+     */
+    @ParameterizedTest
+    @CsvSource({"1.0, thunder-1", "0.7, thunder-1", "0.69, thunder-2", "0.35, thunder-2", "0.34, thunder-3",
+                "0.05, thunder-3"})
+    void testThunder(double strength, String file)
+    {
+        rig.getSounds().playThunder(strength);
+        final Heard clap = rig.listenOne();
+        assertEquals(file, clap.file());
+        assertTrue(clap.gain() >= 0.6 && clap.gain() <= 0.95);
+    }
+
+    /**
+     * Two claps of the same strength are not the same: they come from another side at another pitch, always in the
+     * same order; a stronger one is louder.
+     */
+    @Test
+    void testClaps()
+    {
+        final SoundRig other = new SoundRig();
+        for (int i = 0; i < 10; i++)
+        {
+            rig.getSounds().playThunder(1.0);
+            other.getSounds().playThunder(1.0);
+        }
+        final List<Heard> claps = rig.listen();
+        assertEquals(claps, other.listen());
+        for (int i = 1; i < claps.size(); i++)
+        {
+            assertNotEquals(claps.get(i - 1).pan(), claps.get(i).pan());
+            assertNotEquals(claps.get(i - 1).pitch(), claps.get(i).pitch());
+            assertTrue(Math.abs(claps.get(i).pan()) <= 0.5);
+        }
+        rig.getSounds().playThunder(0.8);
+        assertTrue(rig.listenOne().gain() < claps.getFirst().gain());
     }
 
     /**
@@ -594,14 +727,14 @@ final class SoundsTest
         final FakeAudioBackend backend = new FakeAudioBackend(new InboxSpy());
         sounds.attach(backend);
         final int music = backend.getStreamVoices().getFirst().intValue();
-        assertEquals(2, backend.getPlayingCount(), "Nothing of before");
+        assertEquals(LOOPS, backend.getPlayingCount(), "Nothing of before");
         assertEquals(Ambience.MUSIC_GAIN / 2.0, backend.getGain(music), PRECISION);
         assertEquals(Sounds.MUFFLED, backend.getLowPass(music), 0.0);
 
         final FakeAudioBackend other = new FakeAudioBackend(new InboxSpy());
         sounds.attach(other);
         assertEquals(0, backend.getPlayingCount());
-        assertEquals(2, other.getStreamVoices().size());
+        assertEquals(LOOPS, other.getStreamVoices().size());
         sounds.release();
         assertEquals(0, other.getPlayingCount());
     }
@@ -618,7 +751,7 @@ final class SoundsTest
             @Override
             public boolean has(ResourceKey key)
             {
-                return !key.toString().contains("menu");
+                return !key.toString().contains("menu") && !key.toString().contains("rain");
             }
 
             @Override
@@ -632,7 +765,10 @@ final class SoundsTest
 
         assertDoesNotThrow(sounds.getSounds()::startMusic);
         sounds.getSounds().startMusic();
-        assertEquals(1, sounds.getBackend().getStreamVoices().size(), "The wind only");
+        assertEquals(LOOPS - 2, sounds.getBackend().getStreamVoices().size(), "The wind and the gale");
+        blow(sounds.getSounds(), 1.0, 1.0, RISE);
+        final int gale = sounds.getBackend().getStreamVoices().getLast().intValue();
+        assertEquals(Ambience.GALE_GAIN, sounds.getBackend().getGain(gale), PRECISION);
         sounds.getSounds().playMenu();
         assertTrue(sounds.listen().isEmpty());
         final List<String> clangs = files(playClangs(sounds));
@@ -648,7 +784,7 @@ final class SoundsTest
         final Sounds sounds = rig.getSounds();
         sounds.startMusic();
         sounds.playSelect();
-        assertEquals(3, rig.getBackend().getPlayingCount());
+        assertEquals(LOOPS + 1, rig.getBackend().getPlayingCount());
 
         sounds.release();
         sounds.release();

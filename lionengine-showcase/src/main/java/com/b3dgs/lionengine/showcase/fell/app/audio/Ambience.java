@@ -27,9 +27,15 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * The two loops of the game, streamed from their files: the music and the wind over the moor (ADR-0504). Both are on
- * the group of the music, so that its volume and its filter act on both. A loop whose file is missing or broken stays
- * silent.
+ * The loops of the game, streamed from their files: the music, the wind over the moor, always on, and the rain and the
+ * gale, which follow the weather (ADR-0504). All are on the group of the music, so that its volume and its filter act
+ * on the four. A loop whose file is missing or broken stays silent.
+ *
+ * <p>
+ * The four loops are opened together, on the thread that attaches the output: no file is opened while the game runs.
+ * The loops of the weather are paused while they are not heard, and go on from there. The rain is kept low: its noise
+ * covers the same pitches as the steps and the blades in the air, which are still heard through a storm.
+ * </p>
  */
 final class Ambience
 {
@@ -37,19 +43,41 @@ final class Ambience
     static final double MUSIC_GAIN = 0.55;
     /** Gain of the wind, under the music. */
     static final double WIND_GAIN = 0.5;
+    /** Gain of the heaviest rain. */
+    static final double RAIN_GAIN = 0.22;
+    /** Gain of the strongest gale. */
+    static final double GALE_GAIN = 0.6;
+    /** Strength of the wind under which there is no gale: the wind that is always on is enough. */
+    static final double CALM = 0.1;
+    /** Change of the strength of the weather in a step at most: a storm rises from silence in one second. */
+    static final double CHANGE = 1.0 / 60.0;
 
     /** Extension of the files. */
     private static final String EXTENSION = "ogg";
-    /** The music. */
-    private static final ResourceKey MUSIC = new ResourceKey("sounds/music.ogg");
-    /** The wind. */
-    private static final ResourceKey WIND = new ResourceKey("sounds/wind.ogg");
+    /** Rank of the loop of the rain. */
+    private static final int RAIN = 2;
+    /** Rank of the loop of the gale. */
+    private static final int GALE = 3;
+    /** How much sooner a light rain is heard than its strength tells. */
+    private static final double DRIZZLE = 0.6;
+    /** Files of the loops: the music, the wind, the rain, the gale. */
+    private static final ResourceKey[] FILES =
+    {
+        new ResourceKey("sounds/music.ogg"), new ResourceKey("sounds/wind.ogg"), new ResourceKey("sounds/rain.ogg"),
+        new ResourceKey("sounds/gale.ogg")
+    };
 
     /** The loops. */
-    private final LongSound[] loops;
-    /** {@code true} for a loop that can be played. */
-    private final boolean[] able;
-    /** {@code true} once the game asked for them. */
+    private final LongSound[] loops = new LongSound[FILES.length];
+    /** {@code true} for a loop whose file is missing or broken. */
+    private final boolean[] broken = new boolean[FILES.length];
+    /** {@code true} for a loop that is not heard now. */
+    private final boolean[] silent = new boolean[FILES.length];
+    /** Strength of the rain heard. */
+    private double rain;
+    /** Strength of the gale heard. */
+    private double gale;
+    /** {@code true} once the game asked for the loops. */
     private boolean wanted;
 
     /**
@@ -62,24 +90,19 @@ final class Ambience
         final AudioDecoders decoders = new AudioDecoders();
         decoders.set(EXTENSION, new OggVorbisDecoder());
         final LongSoundLoader loader = new LongSoundLoader(resources, decoders);
-        loops = new LongSound[]
+        for (int i = 0; i < loops.length; i++)
         {
-            loader.stream(MUSIC), loader.stream(WIND)
-        };
-        able = new boolean[]
-        {
-            true, true
-        };
+            loops[i] = loader.stream(FILES[i]);
+            loops[i].setLooping(true);
+        }
         loops[0].setGain(MUSIC_GAIN);
         loops[1].setGain(WIND_GAIN);
-        for (final LongSound loop : loops)
-        {
-            loop.setLooping(true);
-        }
+        hear(RAIN, 0.0);
+        hear(GALE, 0.0);
     }
 
     /**
-     * Starts the loops that do not play.
+     * Starts the loops that do not play; those of the weather wait, paused, until they are heard.
      *
      * @param audio The audio system.
      */
@@ -88,9 +111,72 @@ final class Ambience
         wanted = true;
         for (int i = 0; i < loops.length; i++)
         {
-            if (able[i] && !loops[i].isPlaying())
+            if (!broken[i] && !loops[i].isPlaying())
             {
-                able[i] = start(audio, loops[i]);
+                broken[i] = !start(audio, loops[i]);
+                if (silent[i])
+                {
+                    loops[i].pause();
+                }
+            }
+        }
+    }
+
+    /**
+     * Follows the weather for one step: the strengths heard go toward those given, never at once.
+     *
+     * @param rainStrength The strength of the rain, brought into {@code [0, 1]}.
+     * @param windStrength The strength of the wind, brought into {@code [0, 1]}.
+     */
+    void setWeather(double rainStrength, double windStrength)
+    {
+        final double nextRain = approach(rain, Math.clamp(rainStrength, 0.0, 1.0));
+        if (Double.compare(nextRain, rain) != 0)
+        {
+            rain = nextRain;
+            hear(RAIN, RAIN_GAIN * rain * (1.0 + DRIZZLE - DRIZZLE * rain));
+        }
+        final double wind = Math.clamp((windStrength - CALM) / (1.0 - CALM), 0.0, 1.0);
+        final double nextGale = approach(gale, wind);
+        if (Double.compare(nextGale, gale) != 0)
+        {
+            gale = nextGale;
+            hear(GALE, GALE_GAIN * gale);
+        }
+    }
+
+    /**
+     * Brings a strength nearer to another one by a step.
+     *
+     * @param from The strength heard.
+     * @param to The strength to hear.
+     * @return The strength of this step.
+     */
+    private static double approach(double from, double to)
+    {
+        return from + Math.clamp(to - from, -CHANGE, CHANGE);
+    }
+
+    /**
+     * Sets the gain of a loop of the weather, paused at {@code 0}.
+     *
+     * @param loop The rank of the loop.
+     * @param gain The gain.
+     */
+    private void hear(int loop, double gain)
+    {
+        loops[loop].setGain(gain);
+        final boolean mute = gain <= 0.0;
+        if (mute != silent[loop])
+        {
+            silent[loop] = mute;
+            if (mute)
+            {
+                loops[loop].pause();
+            }
+            else
+            {
+                loops[loop].resume();
             }
         }
     }
@@ -140,7 +226,7 @@ final class Ambience
     {
         for (int i = 0; i < loops.length; i++)
         {
-            able[i] = false;
+            broken[i] = true;
             loops[i].release();
         }
     }

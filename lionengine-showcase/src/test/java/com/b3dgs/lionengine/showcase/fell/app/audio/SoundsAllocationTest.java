@@ -36,12 +36,15 @@ import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
 
 /**
- * Tests that playing the sounds of the steps of matches allocates nothing (REQ-RT-006, ADR-0504).
+ * Tests that playing the sounds of the steps of matches, under a weather that comes and goes, allocates nothing
+ * (REQ-RT-006, ADR-0504).
  */
 final class SoundsAllocationTest
 {
     /** Steps of a round of measure. */
     private static final int STEPS = 10_000;
+    /** Steps a storm or a clear sky lasts. */
+    private static final int WEATHER = 100;
     /** Tolerance of a round: nothing. */
     private static final long NOTHING = 1L;
 
@@ -54,7 +57,7 @@ final class SoundsAllocationTest
     }
 
     /**
-     * The sounds of matches allocate nothing.
+     * The sounds of matches and of their weather allocate nothing.
      */
     @Test
     void testMatches()
@@ -62,6 +65,7 @@ final class SoundsAllocationTest
         final Sounds sounds = new Sounds(PackagedResources.create(Duel.class));
         final QuietBackend backend = new QuietBackend();
         sounds.attach(backend);
+        sounds.startMusic();
         final Duel duel = new Duel();
         final Cpu left = new Cpu(Side.LEFT);
         final Cpu right = new Cpu(Side.RIGHT);
@@ -88,6 +92,12 @@ final class SoundsAllocationTest
                 right.update(duel, two, Fights.STEP);
                 duel.update(one, two, Fights.STEP);
                 sounds.play(duel, 0.0, SoundRig.HALF, true);
+                final int hour = i / WEATHER % 2;
+                sounds.setWeather(hour, hour);
+                if (i % WEATHER == 0)
+                {
+                    sounds.playThunder((i / WEATHER % 10 + 1) / 10.0);
+                }
                 backend.endOldest();
                 heard[0] = Math.max(heard[0], sounds.getAudio().getPlayingCount());
             }
@@ -96,5 +106,6 @@ final class SoundsAllocationTest
 
         assertEquals(0L, AllocationMeasure.steadyState(round, NOTHING));
         assertTrue(heard[0] > 0);
+        assertEquals(4, sounds.getAudio().getLongPlayingCount(), "The loops play to the end");
     }
 }
