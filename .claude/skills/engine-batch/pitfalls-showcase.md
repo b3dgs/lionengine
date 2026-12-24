@@ -60,3 +60,7 @@ Read only for a batch on a showcase game or on a `ui` window test, with
   pictures costs several times more than the same pictures drawn with a line palette that already holds the light. Give
   the layers and the sprites the `LinePalette` of one theme view, set the light on that view (`ThemeView.setLight`),
   and keep the tints for the few pictures without a palette.
+- A `LaunchTest` watches the game from a thread of its own while the loop thread runs it. What the loop thread builds
+  when it first draws (the label of `GamepadSeats`, a cached text) can be read half made from the watcher: a single
+  read fails a few times in a thousand, on a loaded runner. Wait for the value with `await`, as for the active scene,
+  and take from the launcher what it already gave (the number of slots) rather than from the game.
