@@ -51,6 +51,8 @@ final class DepthDollyExampleTest
     private static final double PIXEL = 1.0E-2;
     /** Bytes tolerated for the allocation measurement itself. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
+    /** Steps of the allocation measure during which the fighters part, before they meet again. */
+    private static final int HALF = 300;
 
     /** The example. */
     private final DepthDollyExample example = new DepthDollyExample(DepthArt.createCache(new RecordingBackend()));
@@ -88,7 +90,14 @@ final class DepthDollyExampleTest
     {
         for (int i = 0; i < steps; i++)
         {
-            example.update(STEP, away);
+            if (away)
+            {
+                example.part(STEP);
+            }
+            else
+            {
+                example.meet(STEP);
+            }
         }
         commands.clear();
         example.render(commands, alpha);
@@ -219,7 +228,14 @@ final class DepthDollyExampleTest
         {
             for (int i = 0; i < 600; i++)
             {
-                example.update(STEP, i < 300);
+                if (i < HALF)
+                {
+                    example.part(STEP);
+                }
+                else
+                {
+                    example.meet(STEP);
+                }
                 commands.clear();
                 example.render(commands, 0.5);
             }

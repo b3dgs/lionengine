@@ -130,17 +130,36 @@ public final class DepthDollyExample implements AutoCloseable
     }
 
     /**
-     * Runs a step: the fighters walk away from each other or toward each other, and the camera frames them.
+     * Runs a step in which the fighters walk away from each other, and the camera frames them.
      *
      * @param stepSeconds The step, in seconds.
-     * @param away {@code true} to part, {@code false} to meet.
      */
-    public void update(double stepSeconds, boolean away)
+    public void part(double stepSeconds)
+    {
+        walk(stepSeconds, Math.min(place + SPEED * stepSeconds, APART));
+    }
+
+    /**
+     * Runs a step in which the fighters walk toward each other, and the camera frames them.
+     *
+     * @param stepSeconds The step, in seconds.
+     */
+    public void meet(double stepSeconds)
+    {
+        walk(stepSeconds, Math.max(place - SPEED * stepSeconds, NEAR));
+    }
+
+    /**
+     * Runs a step that brings the fighters to a distance from the middle, the camera framing them.
+     *
+     * @param stepSeconds The step, in seconds.
+     * @param reached The distance of each fighter from the middle at the end of the step, in meters.
+     */
+    private void walk(double stepSeconds, double reached)
     {
         camera.capture();
         previous = place;
-        final double walk = SPEED * stepSeconds;
-        place = away ? Math.min(place + walk, APART) : Math.max(place - walk, NEAR);
+        place = reached;
         frame();
         camera.update(stepSeconds);
     }
