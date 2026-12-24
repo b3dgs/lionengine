@@ -28,33 +28,45 @@ final class Layers
     static final int SKY_GLOWS = 1;
     /** The sun and the moon. */
     static final int SKY_LIGHTS = 2;
+    /** The low clouds of a bad weather, over the sun, the moon and the stars. */
+    static final int OVERCAST = 3;
+    /** The lightnings. */
+    static final int BOLT = 4;
     /** The clouds. */
-    static final int CLOUDS = 3;
+    static final int CLOUDS = 5;
     /** The mountains. */
-    static final int MOUNTAINS = 4;
+    static final int MOUNTAINS = 6;
     /** The hills. */
-    static final int HILLS = 5;
+    static final int HILLS = 7;
     /** The ground. */
-    static final int GROUND = 6;
+    static final int GROUND = 8;
     /** The forest, over the far edge of the ground. */
-    static final int FOREST = 7;
+    static final int FOREST = 9;
     /** The shadows of the things. */
-    static final int SHADOWS = 8;
+    static final int SHADOWS = 10;
     /** The light of the torches on the ground. */
-    static final int POOLS = 9;
+    static final int POOLS = 11;
+    /** The splashes of the rain. */
+    static final int SPLASHES = 12;
+    /** The far rain and the far snow. */
+    static final int FAR_FALL = 13;
     /** The things that stand on the moor, and the crows. */
-    static final int PROPS = 10;
+    static final int PROPS = 14;
     /** The flames of the torches. */
-    static final int FLAMES = 11;
+    static final int FLAMES = 15;
     /** The light of the torches around them, over what stands near. */
-    static final int HALOS = 12;
+    static final int HALOS = 16;
+    /** The rain and the snow just behind the soldiers. */
+    static final int MIDDLE_FALL = 17;
     /** The embers, the leaves and the fireflies. */
-    static final int MOTES = 13;
+    static final int MOTES = 18;
 
     /** The things nearer than the soldiers, from the first layer over them. */
     static final int NEAR_PROPS = 0;
+    /** The rain and the snow nearer than the soldiers. */
+    static final int NEAR_FALL = 1;
     /** The leaves nearer than the soldiers. */
-    static final int NEAR_MOTES = 1;
+    static final int NEAR_MOTES = 2;
 
     /**
      * Private constructor.

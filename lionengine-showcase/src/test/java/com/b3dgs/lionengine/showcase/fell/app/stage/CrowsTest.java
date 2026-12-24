@@ -37,6 +37,8 @@ final class CrowsTest
     private final StageRig rig = new StageRig();
     /** The layer. */
     private final DepthLayer layer = new DepthLayer(rig.camera.getProjection(), Crows.COUNT);
+    /** Whether there is a storm. */
+    private boolean stormy;
     /** The crows. */
     private final Crows crows = new Crows(rig.pictures, layer);
 
@@ -66,7 +68,7 @@ final class CrowsTest
     {
         for (int i = 0; i < seconds / StageRig.STEP; i++)
         {
-            crows.update(StageRig.STEP);
+            crows.update(StageRig.STEP, stormy);
             crows.place(0.0);
         }
     }
@@ -117,6 +119,37 @@ final class CrowsTest
             x = layer.getX(1);
             y = layer.getY(1);
         }
+    }
+
+    /**
+     * The crows leave the moor when a storm comes, silent and out of the widest view, and come back after it; none
+     * crosses the sky in between.
+     */
+    @Test
+    void testStorm()
+    {
+        crows.place(0.0);
+        final double perch = layer.getX(0);
+        stormy = true;
+        run(1.6);
+        assertTrue(layer.isVisible(0));
+        assertTrue(layer.getX(0) < perch);
+        run(1.6);
+        crows.pollCaw();
+        for (int i = 0; i < PASSING; i++)
+        {
+            assertFalse(layer.isVisible(i));
+        }
+        crows.shake(1.0);
+        run(60.0);
+        assertEquals(0, crows.getFlying());
+        assertTrue(Double.isNaN(crows.pollCaw()));
+        assertFalse(layer.isVisible(PASSING));
+
+        stormy = false;
+        run(3.3);
+        assertTrue(layer.isVisible(0));
+        assertEquals(perch, layer.getX(0), 0.0);
     }
 
     /**

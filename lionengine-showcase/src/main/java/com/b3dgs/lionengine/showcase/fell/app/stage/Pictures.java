@@ -103,7 +103,7 @@ final class Pictures
     Sprite scenery(String name)
     {
         final Sprite sprite = light(name);
-        sprite.setRaster(hours.bake(sprite.getImage()), hours.getColors());
+        hours.color(sprite, hours.bake(sprite.getImage()));
         return sprite;
     }
 
@@ -133,7 +133,7 @@ final class Pictures
         for (int i = 0; i < count; i++)
         {
             sprites[i] = new Sprite(sheet);
-            sprites[i].setRaster(map, hours.getColors());
+            hours.color(sprites[i], map);
         }
         return sprites;
     }

@@ -16,13 +16,14 @@
  */
 package com.b3dgs.lionengine.showcase.fell.app.stage;
 
-import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.camera.Projection;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.ThemeCycle;
 
 /**
  * Everything the stage draws, in the order it is drawn, and the time of what lives on it: the land, the lights of the
- * sky, what stands on the moor, the crows, the torches, the leaves and the fireflies.
+ * sky, the weather, what stands on the moor, the crows, the torches, the leaves and the fireflies.
  */
 final class Scenery
 {
@@ -32,7 +33,7 @@ final class Scenery
     private final Pictures pictures;
     /** The sky and the land. */
     private final Landscape landscape;
-    /** The sun and the moon. */
+    /** The sun, the moon, the low clouds and the lightnings. */
     private final Sky sky;
     /** What stands on the moor. */
     private final Moor moor;
@@ -42,33 +43,46 @@ final class Scenery
     private final Torches torches;
     /** The leaves and the fireflies. */
     private final Motes motes;
+    /** The weather. */
+    private final Weather weather;
+    /** The rain and the snow. */
+    private final Showers showers;
     /** Time of what lives on the stage, in seconds. */
     private double time;
     /** The last step, in seconds. */
     private double step;
     /** Time of the last frame sampled, in seconds. */
     private double frameTime;
+    /** The same for what the wind moves. */
+    private double blownTime;
+    /** Position of the last frame sampled between the last two steps. */
+    private double frame;
 
     /**
      * Loads the pictures and places them.
      *
      * @param resources The resources of the game.
-     * @param cache The image cache over the same resources.
+     * @param pictures The pictures.
      * @param hours The hours, whose owner releases them after the scenery.
      * @param camera The camera.
+     * @param weather The weather.
      */
-    Scenery(Resources resources, ImageCache cache, Hours hours, StageCamera camera)
+    Scenery(Resources resources, Pictures pictures, Hours hours, StageCamera camera, Weather weather)
     {
         super();
 
         this.hours = hours;
-        pictures = new Pictures(resources, cache, hours);
-        landscape = new Landscape(pictures, hours, camera);
-        sky = new Sky(pictures, hours.getCycle());
-        moor = new Moor(pictures, camera);
+        this.pictures = pictures;
+        this.weather = weather;
+        final ThemeCycle cycle = hours.getCycle();
+        final Projection projection = camera.getProjection();
+        landscape = new Landscape(pictures, hours, camera, weather);
+        sky = new Sky(pictures, hours, weather);
+        moor = new Moor(pictures, camera, weather);
         crows = new Crows(pictures, moor.getBack());
-        torches = new Torches(pictures, hours.getCycle(), camera.getProjection());
-        motes = new Motes(pictures, hours.getCycle(), camera.getProjection());
+        torches = new Torches(pictures, cycle, projection, weather);
+        motes = new Motes(pictures, cycle, projection, weather);
+        showers = new Showers(resources, pictures, weather, cycle, projection);
     }
 
     /**
@@ -80,13 +94,14 @@ final class Scenery
     {
         crows.start(seed);
         torches.start();
+        showers.start();
         time = 0.0;
         step = 0.0;
         sample(1.0);
     }
 
     /**
-     * Advances what lives by a step.
+     * Advances what lives by a step, the projection set to the camera at the end of the step.
      *
      * @param stepSeconds The step, in seconds.
      */
@@ -95,7 +110,10 @@ final class Scenery
         step = stepSeconds;
         time += stepSeconds;
         torches.update(stepSeconds);
-        crows.update(stepSeconds);
+        crows.update(stepSeconds, weather.isStormy());
+        landscape.update();
+        sky.update(stepSeconds);
+        showers.update(stepSeconds);
     }
 
     /**
@@ -117,7 +135,10 @@ final class Scenery
     {
         final double lag = (alpha - 1.0) * step;
         crows.place(lag);
+        frame = alpha;
         frameTime = time + lag;
+        blownTime = weather.getBlown() + lag * weather.getPace();
+        weather.sample();
     }
 
     /**
@@ -128,12 +149,14 @@ final class Scenery
      */
     void renderBack(CommandBuffer commands, int layer)
     {
-        hours.resolve();
+        hours.resolve(weather.getLight());
+        hours.setFlash(weather.getFlash() > 0.0);
         landscape.render(commands, layer);
         sky.render(commands, layer);
-        moor.renderBack(commands, layer, hours.getCycle(), frameTime);
-        torches.render(commands, layer, frameTime);
-        motes.renderBack(commands, layer, frameTime);
+        moor.renderBack(commands, layer, hours.getCycle(), blownTime);
+        torches.render(commands, layer, blownTime);
+        motes.renderBack(commands, layer, blownTime, frameTime);
+        showers.renderBack(commands, layer, frame);
     }
 
     /**
@@ -145,7 +168,8 @@ final class Scenery
     void renderFront(CommandBuffer commands, int layer)
     {
         moor.renderFront(commands, layer);
-        motes.renderFront(commands, layer, frameTime);
+        showers.renderFront(commands, layer, frame);
+        motes.renderFront(commands, layer, blownTime);
     }
 
     /**
@@ -156,6 +180,16 @@ final class Scenery
     Crows getCrows()
     {
         return crows;
+    }
+
+    /**
+     * Returns the rain and the snow.
+     *
+     * @return The showers.
+     */
+    Showers getShowers()
+    {
+        return showers;
     }
 
     /**
@@ -173,6 +207,7 @@ final class Scenery
      */
     void release()
     {
+        showers.release();
         pictures.release();
     }
 }

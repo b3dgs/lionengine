@@ -37,7 +37,7 @@ final class TorchesTest
     /** The rig. */
     private final StageRig rig = new StageRig();
     /** The torches. */
-    private final Torches torches = new Torches(rig.pictures, rig.hours.getCycle(), rig.camera.getProjection());
+    private final Torches torches = new Torches(rig.pictures, rig.hours.getCycle(), rig.camera.getProjection(), rig.weather);
 
     /**
      * Creates the test.
@@ -91,6 +91,28 @@ final class TorchesTest
         rig.hour(StageRig.DAY);
         torches.update(1.0);
         assertEquals(0.0, torches.getFire(), 0.0);
+    }
+
+    /**
+     * A storm by day is dark enough for the torches; its wind bends the flames.
+     */
+    @Test
+    void testStorm()
+    {
+        rig.hour(StageRig.DAY);
+        torches.start();
+        assertEquals(0.0, torches.getFire(), 0.0);
+        rig.weather(Stage.WEATHER_STORM);
+        torches.update(1.0);
+        assertEquals(1.0, torches.getFire(), 0.0);
+
+        torches.render(rig.commands, 0, 1.0);
+        boolean bent = false;
+        for (final RecordedCommand command : rig.present())
+        {
+            bent |= command.getLayer() == Layers.FLAMES && command.getRotation() < -20.0F;
+        }
+        assertTrue(bent);
     }
 
     /**

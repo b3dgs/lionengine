@@ -35,7 +35,7 @@ final class SkyTest
     /** The rig. */
     private final StageRig rig = new StageRig();
     /** The sky. */
-    private final Sky sky = new Sky(rig.pictures, rig.hours.getCycle());
+    private final Sky sky = new Sky(rig.pictures, rig.hours, rig.weather);
 
     /**
      * Creates the test.
@@ -136,6 +136,31 @@ final class SkyTest
         assertEquals(2, night.size());
         assertEquals(Layers.SKY_GLOWS, night.get(0).getLayer());
         assertEquals(Layers.SKY_LIGHTS, night.get(1).getLayer());
+    }
+
+    /**
+     * Under a storm nothing of the sky is drawn but the low clouds; a lightning adds its glow and its line.
+     */
+    @Test
+    void testStorm()
+    {
+        rig.weather(Stage.WEATHER_STORM);
+        sky.update(StageRig.STEP);
+        boolean lightning = false;
+        for (int i = 0; i < 1200; i++)
+        {
+            rig.weather.update(StageRig.STEP);
+            int bolts = 0;
+            for (final RecordedCommand command : render(StageRig.DAY))
+            {
+                assertTrue(command.getLayer() == Layers.OVERCAST || command.getLayer() == Layers.BOLT);
+                bolts += command.getLayer() == Layers.BOLT ? 1 : 0;
+            }
+            assertEquals(rig.weather.getFlash() > 0.0 ? 2 : 0, bolts);
+            lightning |= bolts > 0;
+        }
+
+        assertTrue(lightning);
     }
 
     /**

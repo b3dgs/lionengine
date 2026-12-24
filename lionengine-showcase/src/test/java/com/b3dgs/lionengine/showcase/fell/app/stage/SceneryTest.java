@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.fell.app.stage;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -86,7 +87,7 @@ final class SceneryTest
     @Test
     void testStars()
     {
-        final Landscape landscape = new Landscape(rig.pictures, rig.hours, rig.camera);
+        final Landscape landscape = new Landscape(rig.pictures, rig.hours, rig.camera, rig.weather);
         rig.hour(StageRig.DAY);
         assertTrue(isSky(landscape, 0));
         assertTrue(isSky(landscape, 60));
@@ -103,7 +104,7 @@ final class SceneryTest
      */
     private boolean isSky(Landscape landscape, int line)
     {
-        rig.hours.resolve();
+        rig.hours.resolve(rig.weather.getLight());
         landscape.render(rig.commands, 0);
         final List<RecordedCommand> drawn = rig.present();
         int sky = 0;
@@ -130,9 +131,9 @@ final class SceneryTest
     @Test
     void testLand()
     {
-        final Landscape landscape = new Landscape(rig.pictures, rig.hours, rig.camera);
+        final Landscape landscape = new Landscape(rig.pictures, rig.hours, rig.camera, rig.weather);
         rig.hour(StageRig.DUSK);
-        rig.hours.resolve();
+        rig.hours.resolve(rig.weather.getLight());
         landscape.render(rig.commands, 3);
         int ground = 0;
         for (final RecordedCommand command : rig.present())
@@ -159,7 +160,7 @@ final class SceneryTest
     @Test
     void testShadows()
     {
-        final Moor moor = new Moor(rig.pictures, rig.camera);
+        final Moor moor = new Moor(rig.pictures, rig.camera, rig.weather);
         final RecordedCommand dawn = shadow(moor, StageRig.DAWN);
         final RecordedCommand day = shadow(moor, StageRig.DAY);
         final RecordedCommand dusk = shadow(moor, StageRig.DUSK);
@@ -192,7 +193,7 @@ final class SceneryTest
     @Test
     void testNear()
     {
-        final Moor moor = new Moor(rig.pictures, rig.camera);
+        final Moor moor = new Moor(rig.pictures, rig.camera, rig.weather);
         assertEquals(1.0F, near(moor).get(0).getAlpha(), 0.0F);
 
         rig.camera.closeUp(0.0, 10.0);
@@ -227,7 +228,7 @@ final class SceneryTest
     @Test
     void testMotes()
     {
-        final Motes motes = new Motes(rig.pictures, rig.hours.getCycle(), rig.camera.getProjection());
+        final Motes motes = new Motes(rig.pictures, rig.hours.getCycle(), rig.camera.getProjection(), rig.weather);
         assertEquals(LEAVES, motes(motes, StageRig.DAY));
         assertEquals(FIREFLIES, motes(motes, StageRig.NIGHT));
         assertEquals(LEAVES + FIREFLIES, motes(motes, 150.0));
@@ -240,6 +241,81 @@ final class SceneryTest
     }
 
     /**
+     * Neither leaves nor fireflies float in the snow.
+     */
+    @Test
+    void testMotesInSnow()
+    {
+        final Motes motes = new Motes(rig.pictures, rig.hours.getCycle(), rig.camera.getProjection(), rig.weather);
+        rig.weather(Stage.WEATHER_SNOW);
+        assertEquals(0, motes(motes, StageRig.DAY));
+        final int clear = FIREFLIES;
+        rig.weather(Stage.WEATHER_STORM);
+        assertTrue(motes(motes, StageRig.NIGHT) < clear);
+    }
+
+    /**
+     * The colors of the landscape go under the light of the weather; a lightning gives them those of the day, whatever
+     * the hour, and the hour takes them back.
+     */
+    @Test
+    void testLight()
+    {
+        final Landscape landscape = new Landscape(rig.pictures, rig.hours, rig.camera, rig.weather);
+        rig.hour(StageRig.NIGHT);
+        final int[] night = colors(landscape, 0xFFFFFFFF);
+        final int[] dark = colors(landscape, 0xFF808080);
+        final int[] again = colors(landscape, 0xFFFFFFFF);
+        rig.hours.setFlash(true);
+        final int[] flash = colors(landscape, 0xFFFFFFFF);
+        rig.hours.setFlash(false);
+        final int[] after = colors(landscape, 0xFFFFFFFF);
+
+        assertArrayEquals(night, again);
+        assertArrayEquals(night, after);
+        assertTrue(sum(dark) < sum(night) * 0.6);
+        assertTrue(sum(flash) > sum(night) * 2.0);
+    }
+
+    /**
+     * Returns the colors the mountains are drawn with.
+     *
+     * @param landscape The land.
+     * @param light The light of the weather.
+     * @return The colors of every line.
+     */
+    private int[] colors(Landscape landscape, int light)
+    {
+        rig.hours.resolve(light);
+        landscape.render(rig.commands, 0);
+        int palette = 0;
+        for (final RecordedCommand command : rig.present())
+        {
+            if (command.getLayer() == Layers.MOUNTAINS)
+            {
+                palette = command.getLinePalette();
+            }
+        }
+        return rig.backend.getLineColors(palette).clone();
+    }
+
+    /**
+     * Adds the greens of colors.
+     *
+     * @param colors The colors.
+     * @return The sum.
+     */
+    private static long sum(int... colors)
+    {
+        long sum = 0L;
+        for (final int color : colors)
+        {
+            sum += color >> 8 & 0xFF;
+        }
+        return sum;
+    }
+
+    /**
      * Draws the motes behind the soldiers.
      *
      * @param motes The motes.
@@ -249,7 +325,7 @@ final class SceneryTest
     private int motes(Motes motes, double second)
     {
         rig.hour(second);
-        motes.renderBack(rig.commands, 0, 1.0);
+        motes.renderBack(rig.commands, 0, 1.0, 1.0);
         return rig.present().size();
     }
 }

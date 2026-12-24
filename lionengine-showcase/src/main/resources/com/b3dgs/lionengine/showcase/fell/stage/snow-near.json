@@ -1,0 +1,38 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The flakes of the snow nearer than the soldiers: the stage gives the wind, the density and the place.",
+  "direction": {
+    "angle": 0,
+    "spread": 360
+  },
+  "speed": [
+    0.0,
+    0.6
+  ],
+  "life": 40,
+  "gravity": [
+    0,
+    -9.8
+  ],
+  "drag": 7,
+  "size": {
+    "start": [
+      0.06,
+      0.1
+    ],
+    "end": [
+      0.06,
+      0.1
+    ]
+  },
+  "opacity": {
+    "start": 0.9,
+    "end": 0.9
+  },
+  "frames": {
+    "first": 0,
+    "last": 2,
+    "choice": "RANDOM"
+  }
+}

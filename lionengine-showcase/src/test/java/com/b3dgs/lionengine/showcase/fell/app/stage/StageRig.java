@@ -65,6 +65,8 @@ final class StageRig implements AutoCloseable
     final StageCamera camera = new StageCamera();
     /** The hours. */
     final Hours hours;
+    /** The weather, clear until a test chooses another one. */
+    final Weather weather;
     /** The pictures of the parts made by a test. */
     final Pictures pictures;
 
@@ -80,6 +82,9 @@ final class StageRig implements AutoCloseable
         final ImageCache cache = new ImageCache(resources, backend);
         hours = new Hours(resources, cache, backend, StageCamera.HEIGHT);
         pictures = new Pictures(resources, cache, hours);
+        weather = new Weather(hours.getCycle());
+        weather.choose(Stage.WEATHER_CLEAR);
+        weather.start(1L);
     }
 
     /**
@@ -90,6 +95,22 @@ final class StageRig implements AutoCloseable
     void hour(double second)
     {
         hours.setPosition(second / PERIOD);
+    }
+
+    /**
+     * Holds a weather, at its full strength.
+     *
+     * @param kind The constant of the stage.
+     */
+    void weather(int kind)
+    {
+        weather.choose(kind);
+        weather.start(1L);
+        for (int i = 0; i < Math.ceil(Weather.QUICK_FADE / STEP) + 1; i++)
+        {
+            weather.update(STEP);
+        }
+        weather.sample();
     }
 
     /**

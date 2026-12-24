@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "A drop of rain, a streak that points to the right.",
+  "image": "stage/raindrop.png",
+  "cellWidth": 16,
+  "cellHeight": 1
+}

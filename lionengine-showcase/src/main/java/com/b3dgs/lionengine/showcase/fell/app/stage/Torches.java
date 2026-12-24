@@ -77,6 +77,10 @@ final class Torches
     private static final double EMBER_CLIMB = 1.5;
     /** Way of an ember with the wind, in meters. */
     private static final double EMBER_WIND = 0.5;
+    /** Way the strongest wind adds, in meters. */
+    private static final double EMBER_GALE = 2.6;
+    /** Degrees the strongest wind bends a flame by. */
+    private static final double BEND = 42.0;
     /** Sway of an ember, in meters. */
     private static final double EMBER_SWAY = 0.1;
     /** Degrees of the sway of an ember in its life. */
@@ -88,6 +92,8 @@ final class Torches
     private final ThemeCycle cycle;
     /** The projection. */
     private final Projection projection;
+    /** The weather. */
+    private final Weather weather;
     /** The flames. */
     private final Sprite flame;
     /** The embers. */
@@ -103,13 +109,15 @@ final class Torches
      * @param pictures The pictures.
      * @param cycle The cycle of the hours.
      * @param projection The projection.
+     * @param weather The weather.
      */
-    Torches(Pictures pictures, ThemeCycle cycle, Projection projection)
+    Torches(Pictures pictures, ThemeCycle cycle, Projection projection, Weather weather)
     {
         super();
 
         this.cycle = cycle;
         this.projection = projection;
+        this.weather = weather;
         final SpriteSheet sheet = pictures.sheet("flame");
         flame = new Sprite(sheet);
         flame.setPivot(sheet.getCellWidth() / 2.0, sheet.getCellHeight());
@@ -128,11 +136,11 @@ final class Torches
     /**
      * Tells whether it is dark enough for the torches.
      *
-     * @return {@code true} from the middle of the fall of the day to the middle of the end of the dawn.
+     * @return {@code true} from the middle of the fall of the day to the middle of the end of the dawn, and in a storm.
      */
     private boolean isDark()
     {
-        return cycle.getPresence(Hours.DAY) < DARK;
+        return cycle.getPresence(Hours.DAY) < DARK || weather.isStormy();
     }
 
     /**
@@ -160,7 +168,7 @@ final class Torches
      *
      * @param commands The render commands.
      * @param layer The first layer of the stage.
-     * @param time The time of the stage, in seconds.
+     * @param time The time of what the wind moves, in seconds.
      */
     void render(CommandBuffer commands, int layer, double time)
     {
@@ -173,6 +181,8 @@ final class Torches
                 flame.setFrame((int) (time * RATE + i * SHIFT) % flame.getFrameCount());
                 final double scale = projection.getScale(DEPTH) * DISTANCE / StageCamera.DISTANCE;
                 flame.setScale(scale, scale * fire);
+                // Counter-clockwise: the wind to the right bends the flame to the right.
+                flame.setRotation(-BEND * weather.getWind());
                 flame.setLayer(layer + Layers.FLAMES);
                 flame.render(commands, projection.toScreenX(x, DEPTH), projection.toScreenY(BASKET, DEPTH));
                 renderEmbers(commands, layer + Layers.MOTES, x, time * EMBER_RATE + i * DARK);
@@ -217,6 +227,7 @@ final class Torches
     private void renderEmbers(CommandBuffer commands, int layer, double x, double lives)
     {
         ember.setLayer(layer);
+        final double way = EMBER_WIND + EMBER_GALE * weather.getWind();
         for (int i = 0; i < EMBERS; i++)
         {
             final double age = (lives + i * EMBER_SHIFT) % 1.0;
@@ -224,7 +235,7 @@ final class Torches
             ember.setFrame((int) (age * ember.getFrameCount()));
             ember.setAlpha(fire * (1.0 - age * age));
             ember.render(commands,
-                         projection.toScreenX(x + sway + age * age * EMBER_WIND, DEPTH),
+                         projection.toScreenX(x + sway + age * age * way, DEPTH),
                          projection.toScreenY(BASKET + DARK + age * EMBER_CLIMB, DEPTH));
         }
     }

@@ -118,6 +118,8 @@ final class Moor
     {
         2.6, 1.1, -2.6, -1.5
     };
+    /** Part of the shadows a whole cover takes. */
+    private static final double SHADE = 0.65;
     /** Zoom the near things start to fade at. */
     private static final double FADE_ZOOM = 1.04;
     /** Zoom added until they are gone. */
@@ -125,6 +127,8 @@ final class Moor
 
     /** The camera. */
     private final StageCamera camera;
+    /** The weather. */
+    private final Weather weather;
     /** The things behind the soldiers. */
     private final DepthLayer back;
     /** Their shadows, in the same order. */
@@ -143,12 +147,14 @@ final class Moor
      *
      * @param pictures The pictures.
      * @param camera The camera.
+     * @param weather The weather.
      */
-    Moor(Pictures pictures, StageCamera camera)
+    Moor(Pictures pictures, StageCamera camera, Weather weather)
     {
         super();
 
         this.camera = camera;
+        this.weather = weather;
         back = new DepthLayer(camera.getProjection(), BACK.length + BANNERS.length + Crows.COUNT);
         shadows = new DepthLayer(camera.getProjection(), BACK.length);
         front = new DepthLayer(camera.getProjection(), FRONT.length);
@@ -211,7 +217,7 @@ final class Moor
      * @param commands The render commands.
      * @param layer The first layer of the stage.
      * @param cycle The cycle of the hours.
-     * @param time The time of the stage, in seconds.
+     * @param time The time of what the wind moves, in seconds.
      */
     void renderBack(CommandBuffer commands, int layer, ThemeCycle cycle, double time)
     {
@@ -227,6 +233,7 @@ final class Moor
         {
             shadows.setPosition(i, BACK[i].x + shift * widths[i], 0.0, BACK[i].z);
             shadows.setScale(i, scales[i] * stretch, SHADOW_FLAT);
+            shadows.setAlpha(i, 1.0 - SHADE * weather.getCover());
         }
         for (int i = 0; i < banners.length; i++)
         {

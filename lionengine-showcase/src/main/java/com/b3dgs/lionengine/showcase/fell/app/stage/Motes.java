@@ -28,6 +28,9 @@ import com.b3dgs.lionengine.scenery.ThemeCycle;
  */
 final class Motes
 {
+    /** Group of the tint of what floats and falls. */
+    static final String PARTICLES = "particles";
+
     /** Leaves behind the soldiers. */
     private static final int LEAVES = 6;
     /** Leaves nearer than the soldiers. */
@@ -36,6 +39,8 @@ final class Motes
     private static final int FIREFLIES = 9;
     /** Part of a turn between two motes: they never look alike. */
     private static final double SPREAD = 0.618;
+    /** Part of the leaves the heaviest rain takes. */
+    private static final double WET = 0.6;
     /** Half the way of a leaf, in meters. */
     private static final double WAY = 9.0;
     /** Speed of the slowest leaf, in meters per second. */
@@ -75,6 +80,8 @@ final class Motes
     private final ThemeCycle cycle;
     /** The projection. */
     private final Projection projection;
+    /** The weather. */
+    private final Weather weather;
     /** The leaves. */
     private final Sprite leaf;
     /** The fireflies. */
@@ -86,13 +93,15 @@ final class Motes
      * @param pictures The pictures.
      * @param cycle The cycle of the hours.
      * @param projection The projection.
+     * @param weather The weather.
      */
-    Motes(Pictures pictures, ThemeCycle cycle, Projection projection)
+    Motes(Pictures pictures, ThemeCycle cycle, Projection projection, Weather weather)
     {
         super();
 
         this.cycle = cycle;
         this.projection = projection;
+        this.weather = weather;
         leaf = new Sprite(pictures.sheet("leaves"));
         firefly = new Sprite(pictures.sheet("fireflies"));
     }
@@ -102,26 +111,28 @@ final class Motes
      *
      * @param commands The render commands.
      * @param layer The first layer of the stage.
-     * @param time The time of the stage, in seconds.
+     * @param time The time of what the wind moves, in seconds.
+     * @param still The time of what flies by itself, in seconds.
      */
-    void renderBack(CommandBuffer commands, int layer, double time)
+    void renderBack(CommandBuffer commands, int layer, double time, double still)
     {
-        final double night = cycle.getPresence(Hours.NIGHT);
-        if (night < 1.0)
+        final double leaves = getLeaves();
+        if (leaves > 0.0)
         {
-            startLeaves(layer + Layers.MOTES, 1.0 - night);
+            startLeaves(layer + Layers.MOTES, leaves);
             for (int i = 0; i < LEAVES; i++)
             {
                 renderLeaf(commands, i, DEPTH + DEPTH_RANGE * (i * SPREAD % 1.0), time);
             }
         }
-        if (night > 0.0)
+        final double fireflies = cycle.getPresence(Hours.NIGHT) * (1.0 - weather.getCover());
+        if (fireflies > 0.0)
         {
             firefly.setLayer(layer + Layers.MOTES);
-            firefly.setAlpha(night);
+            firefly.setAlpha(fireflies);
             for (int i = 0; i < FIREFLIES; i++)
             {
-                renderFirefly(commands, i, time);
+                renderFirefly(commands, i, still);
             }
         }
     }
@@ -135,15 +146,26 @@ final class Motes
      */
     void renderFront(CommandBuffer commands, int layer, double time)
     {
-        final double night = cycle.getPresence(Hours.NIGHT);
-        if (night < 1.0)
+        final double leaves = getLeaves();
+        if (leaves > 0.0)
         {
-            startLeaves(layer + Layers.NEAR_MOTES, 1.0 - night);
+            startLeaves(layer + Layers.NEAR_MOTES, leaves);
             for (int i = 0; i < NEAR_LEAVES; i++)
             {
                 renderLeaf(commands, LEAVES + i, NEAR, time);
             }
         }
+    }
+
+    /**
+     * Tells how much the leaves show: by day, and neither under the snow nor much in the rain.
+     *
+     * @return Their opacity, in {@code [0, 1]}.
+     */
+    private double getLeaves()
+    {
+        final double dry = 1.0 - Math.max(weather.getSnow(), WET * weather.getRain());
+        return (1.0 - cycle.getPresence(Hours.NIGHT)) * dry;
     }
 
     /**
@@ -156,7 +178,7 @@ final class Motes
     {
         leaf.setLayer(layer);
         leaf.setAlpha(alpha);
-        leaf.setTint(cycle.getTintColor("particles"));
+        leaf.setTint(weather.getTint(PARTICLES));
     }
 
     /**

@@ -33,6 +33,7 @@ Each picture is drawn at the size it shows at the closest view, the camera at 10
     ------------  ----------  ---------  ------------------------------------  --------------------  -------
     stars          640 x 196  infinite   top on the line 0                     palette               sideways
     clouds        1024 x 120  640 m      top on the line 24, drifts            palette               sideways
+    overcast      1024 x 206  infinite   top on the line 0, under a cover      palette               sideways
     mountains      768 x 150  160 m      foot on the line 206                  palette               sideways
     hills          768 x 100  80 m       foot on the line 212                  palette               sideways
     forest         768 x 84   45 m       foot on the line 224                  palette               sideways
@@ -246,6 +247,11 @@ def palette():
     result.fixed("cloud.top", "#EEF5FD", ("#F6B4AC", "#EEF6FE", "#F28A5C", "#27396C"))
     result.fixed("cloud.body", "#D8E7F7", ("#C48CAE", "#D6E8F8", "#BE5266", "#1B2A58"))
     result.fixed("cloud.base", "#BCD3EC", ("#8C6CA2", "#B8D2EE", "#803264", "#121E46"))
+    # The low clouds of a bad weather are gray at every hour: they leave little of the colors of the sky.
+    result.fixed("cover.top", "#DCE4EE", ("#B9A9BC", "#DCE4EE", "#A67C86", "#2A3554"))
+    result.fixed("cover.body", "#C8D2E0", ("#A596B0", "#C8D2E0", "#8E6979", "#222C4A"))
+    result.fixed("cover.base", "#B4C0D2", ("#9084A2", "#B4C0D2", "#77596C", "#1A243F"))
+    result.fixed("cover.dark", "#A0ADC2", ("#7C7293", "#A0ADC2", "#624B60", "#131B33"))
     for name, albedo, glow in (("peak.snow", "#FAFCFF", 1.12), ("peak.rock", "#7C80A0", 1.0)):
         result.matter(name, albedo, haze=0.10, foot=0.62, glow=glow, faces=("left", "up", "front", "right", "under"))
     for name, albedo in (("hill.turf", "#8A9A52"), ("hill.heath", "#8C6A74"), ("hill.rock", "#74747E"),
@@ -383,6 +389,27 @@ def clouds():
         cells[body & ((level > 0.86) | edge)] = number("cloud.rim")
         cells[body & (y > base - max(1.5, tall * 0.14))] = number("cloud.base")
     return cleaned(cells, 1)
+
+
+def overcast():
+    """The cover of the sky under a rain, a storm or a snow: low clouds from side to side, their rolls
+    drawn out and closer together toward the horizon."""
+    height = 206
+    y, x = np.mgrid[0:height, 0:STRIP].astype(float)
+    # The rolls are seen from under: the lower on the frame, the farther and the flatter.
+    depth = 46 / (1.10 - y / height * 0.88)
+
+    def roll(shift):
+        far = depth + shift
+        return 0.46 * noise(x, far * 2.4, 128, STRIP, 91, 3.4) + 0.32 * noise(x, far * 2.4, 54, STRIP, 92, 3.0) + \
+            0.22 * noise(x, far * 2.4, 23, STRIP, 93, 2.4)
+
+    body = roll(0.0)
+    # Each roll is lit on its upper side and dark underneath.
+    side = (body - roll(-2.6)) * 3.4 + (body - 0.5) * 0.9
+    cells = np.select([side > 0.24, side > 0.04, side > -0.20],
+                      [number("cover.top"), number("cover.body"), number("cover.base")], number("cover.dark"))
+    return cleaned(cells, 2)
 
 
 def relief(size, peaks, folds, seed):
@@ -1237,6 +1264,119 @@ def embers():
     return strip_of(cells)
 
 
+# --- The weather ------------------------------------------------------------------------------------------------------
+
+BOLT = (96, 176)
+
+
+def bolt(seed):
+    """A lightning in the far sky: a broken line that forks, white, in a thin blue light."""
+    width, height = BOLT
+    rng = np.random.default_rng(seed)
+    image = Image.new("RGBA", BOLT)
+    draw = ImageDraw.Draw(image)
+
+    def broken(start, end, rough):
+        points = [start, end]
+        while rough > 1.2:
+            middle = []
+            for (ax, ay), (bx, by) in zip(points, points[1:]):
+                middle += [(ax, ay), ((ax + bx) / 2 + (rng.random() - 0.5) * rough * 2, (ay + by) / 2
+                                      + (rng.random() - 0.5) * rough * 0.5)]
+            points = middle + [points[-1]]
+            rough *= 0.60
+        return points
+
+    trunk = broken((width / 2 + (rng.random() - 0.5) * 20, 0), (width / 2 + (rng.random() - 0.5) * 36, height - 1), 15)
+    forks = []
+    for _ in range(3):
+        spot = trunk[int(len(trunk) * (0.2 + 0.5 * rng.random()))]
+        way = 1 if rng.random() < 0.5 else -1
+        end = (spot[0] + way * (14 + 22 * rng.random()), min(height - 4, spot[1] + 28 + 34 * rng.random()))
+        forks.append(broken(spot, end, 7))
+    for wide, color in ((7, (92, 118, 236, 46)), (4, (150, 178, 255, 120))):
+        layer = Image.new("RGBA", BOLT)
+        pen = ImageDraw.Draw(layer)
+        pen.line(trunk, fill=color, width=wide)
+        for fork in forks:
+            pen.line(fork, fill=color, width=max(1, wide - 3))
+        image.alpha_composite(layer)
+    for fork in forks:
+        draw.line(fork, fill=(214, 226, 255, 255), width=1)
+    draw.line(trunk, fill=(255, 255, 255, 255), width=2)
+    return image
+
+
+def raindrop():
+    """A drop of rain drawn as a streak that points to the right, its head brighter."""
+    image = Image.new("RGBA", (16, 1))
+    for x in range(16):
+        image.putpixel((x, 0), (206, 222, 244, int(60 + 13 * x)))
+    return image
+
+
+def snowflakes():
+    """Three flakes of snow, in cells of 6 pixels."""
+    cells = []
+    for shape in (("..", "22", "22"), (".121.", "12221", "22222", "12221", ".121."),
+                  ("..2..", ".121.", "21212", ".121.", "..2..")):
+        cell = Image.new("RGBA", (6, 6))
+        for y, row in enumerate(shape):
+            for x, dot in enumerate(row):
+                if dot in "12":
+                    cell.putpixel((x + (6 - len(row)) // 2, y), (248, 251, 255, 255 if dot == "2" else 168))
+        cells.append(cell)
+    return strip_of(cells)
+
+
+def splash():
+    """The splash of a drop on the ground: a point, a crown, a ring that opens, in cells of 12 by 7 pixels, the middle
+    of its bottom where the drop fell."""
+    shapes = ((".....22.....",), ("....2..2....", "...2.22.2...", "....2222...."),
+              ("..2......2..", ".2..1111..2.", "..11....11.."), ("..11111111..", ".1........1.", "..11111111.."))
+    cells = []
+    for shape in shapes:
+        cell = Image.new("RGBA", (12, 7))
+        for y, row in enumerate(shape):
+            for x, dot in enumerate(row):
+                if dot in "12":
+                    cell.putpixel((x, 7 - len(shape) + y), (214, 228, 246, 210 if dot == "2" else 110))
+        cells.append(cell)
+    return strip_of(cells)
+
+
+# The rain and the snow at three depths: how large, how opaque, and how scattered the drops and the flakes are.
+FALLS = {
+    "rain-far": ("far drops of the rain", 0.55, 0.62, 0.42), "rain-middle": ("drops of the rain behind the soldiers",
+                                                                            0.52, 0.60, 0.46),
+    "rain-near": ("drops of the rain nearer than the soldiers", 0.50, 0.60, 0.40),
+    "snow-far": ("far flakes of the snow", 0.10, 0.17, 0.85), "snow-middle": ("flakes of the snow behind the soldiers",
+                                                                             0.08, 0.13, 0.95),
+    "snow-near": ("flakes of the snow nearer than the soldiers", 0.06, 0.10, 0.90),
+}
+
+
+def falls():
+    """Writes the particle files of the rain and of the snow."""
+    for name, (what, small, large, opacity) in FALLS.items():
+        rain = name.startswith("rain")
+        document = {"format": "lionengine.particles", "version": 1,
+                    "comment": "The " + what + ": the stage gives the wind, the density and the place."}
+        if rain:
+            document.update({"direction": {"angle": -90, "spread": 4}, "speed": [11.0, 13.5], "life": 12})
+            document.update({"gravity": [0, -9.8], "drag": 0.8})
+        else:
+            document.update({"direction": {"angle": 0, "spread": 360}, "speed": [0.0, 0.6], "life": 40})
+            document.update({"gravity": [0, -9.8], "drag": 7})
+        document.update({"size": {"start": [small, large], "end": [small, large]},
+                         "opacity": {"start": opacity, "end": opacity}})
+        if rain:
+            document["rotation"] = {"aligned": True}
+        else:
+            document["frames"] = {"first": 0, "last": 2, "choice": "RANDOM"}
+        write_json(name + ".json", document)
+
+
 # --- The sun, the moon and the glows ----------------------------------------------------------------------------------
 
 def disc(size, tone):
@@ -1342,14 +1482,14 @@ PLACES = (
 # when the camera is in the middle), and the line of its foot, or of its top for the sky, at the closest view.
 LAYERS = (("stars", None, 0, 0), ("clouds", 640.0, 150, 24), ("mountains", 160.0, 64, 206), ("hills", 80.0, 64, 212),
           ("forest", 45.0, 64, 224))
-CLOUD_DRIFT = 3.0
+CLOUD_DRIFT = -3.0
 
 
 def far_layers():
     """The pictures of the far layers. The camera only moves a little: of the land, 768 columns are all it ever shows,
     and of the stars, which do not move, the width of the frame. The clouds drift, and go round their whole picture."""
     first = (STRIP - SHOWN) // 2
-    result = {"stars": stars()[:, :WIDTH], "clouds": clouds()}
+    result = {"stars": stars()[:, :WIDTH], "clouds": clouds(), "overcast": overcast()}
     for name, cells in (("mountains", mountains()), ("hills", hills()), ("forest", forest())):
         result[name] = cells[:, first:first + SHOWN]
     return result
@@ -1384,6 +1524,8 @@ def lights():
             "horizon-glow": glow(640, 220, 1.4, 22, 0.72).crop((0, 0, 640, 126)),
             "flame": strip_of([flame(frame) for frame in range(FLAME_FRAMES)]), "leaves": leaves(),
             "fireflies": fireflies(),
+            "bolt": strip_of([bolt(seed) for seed in (511, 514, 520)]), "raindrop": raindrop(),
+            "snowflakes": snowflakes(), "splash": splash(),
             "embers": embers(), "shadow": shadow()}
 
 
@@ -1510,6 +1652,10 @@ SHEETS = {
     "leaves": ((8, 8), "A dry leaf the wind carries: six frames of a leaf that turns over."),
     "fireflies": ((9, 9), "A firefly of the night, four frames from its faintest to its brightest: play them there and "
                           "back; its color does not change with the hour."),
+    "bolt": (BOLT, "Three lightnings of the far sky, from its top to behind the mountains."),
+    "raindrop": ((16, 1), "A drop of rain, a streak that points to the right."),
+    "snowflakes": ((6, 6), "Three flakes of snow."),
+    "splash": ((12, 7), "The splash of a drop on the ground, four frames; the drop fell at the middle of its bottom."),
     "embers": ((4, 4), "The embers of a torch, from the hottest to the coldest."),
 }
 
@@ -1527,7 +1673,7 @@ def provenance():
         "comment": "The stage of the Crimson Fell showcase game: the stars, the clouds, the mountains, the hills with "
                    "their ruined keep, the firs, the ground in perspective, the camps of the two armies, the standing "
                    "stones, the dead tree, the foreground, the banners, the crow, the torches, the leaves, "
-                   "the fireflies, "
+                   "the fireflies, the rain, the snow and the lightnings, "
                    "the sun, the moon and their glows; the palette of their colors, the theme of each hour, the "
                    "background file and the sheets. The signs of the two armies are plain shapes made up for the "
                    "game. No picture holds letters or words. Run the script again to regenerate everything."})
@@ -1551,6 +1697,7 @@ def main():
     for name, (cell, comment) in SHEETS.items():
         write_json(name + "-sheet.json", {"format": "lionengine.sheet", "version": 1, "comment": comment,
                                           "image": KEY + name + ".png", "cellWidth": cell[0], "cellHeight": cell[1]})
+    falls()
     provenance()
     if "--preview" in sys.argv:
         previews(sys.argv[sys.argv.index("--preview") + 1], cells, pictures)

@@ -26,6 +26,8 @@ import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -50,7 +52,7 @@ final class StageTest
     /** The backend. */
     private final RecordingBackend backend = new RecordingBackend();
     /** The commands. */
-    private final CommandBuffer commands = new CommandBuffer(StageCamera.WIDTH, StageCamera.HEIGHT, 512);
+    private final CommandBuffer commands = new CommandBuffer(StageCamera.WIDTH, StageCamera.HEIGHT, 2048);
     /** The stage. */
     private final Stage stage = new Stage(StageRig.resources(), backend);
 
@@ -152,6 +154,7 @@ final class StageTest
     @Test
     void testHours()
     {
+        stage.setWeather(Stage.WEATHER_CLEAR);
         stage.start(SEED);
         double most = 0.0;
         double least = 1.0;
@@ -251,6 +254,39 @@ final class StageTest
     }
 
     /**
+     * The weather chosen is that of the matches to come and of the one that runs, without a jump of the hour; the
+     * scenes hear it.
+     */
+    @Test
+    void testWeather()
+    {
+        assertEquals(Stage.WEATHER_RANDOM, stage.getWeather());
+        stage.setWeather(Stage.WEATHER_CLEAR);
+        stage.start(SEED);
+        hold(-1.0, 1.0, 300);
+        final double hour = stage.getHour();
+        stage.setWeather(Stage.WEATHER_STORM);
+        assertEquals(hour, stage.getHour(), 0.0);
+        assertEquals(0.0, stage.getRain(), 0.0);
+        hold(-1.0, 1.0, 200);
+        assertEquals(1.0, stage.getRain(), 0.0);
+        assertTrue(stage.getWind() > 0.6);
+        double thunder = 0.0;
+        for (int i = 0; i < 1800; i++)
+        {
+            hold(-1.0, 1.0, 1);
+            thunder = Math.max(thunder, stage.pollThunder());
+        }
+        assertTrue(thunder > 0.0);
+        stage.start(SEED);
+        hold(-1.0, 1.0, 200);
+        assertEquals(1.0, stage.getRain(), 0.0);
+        assertThrows(IllegalArgumentException.class, () -> stage.setWeather(4));
+        assertThrows(IllegalArgumentException.class, () -> stage.setWeather(-2));
+        assertEquals(Stage.WEATHER_STORM, stage.getWeather());
+    }
+
+    /**
      * A step and a time that are not positive are refused.
      */
     @Test
@@ -290,11 +326,18 @@ final class StageTest
 
     /**
      * Steps and frames of a match allocate nothing, from the day to the night: the camera, the hours, the crows, the
-     * torches, a blow and a close-up.
+     * torches, a blow and a close-up, under each weather.
+     *
+     * @param kind The weather.
      */
-    @Test
-    void testAllocation()
+    @ParameterizedTest
+    @ValueSource(ints =
     {
+        Stage.WEATHER_CLEAR, Stage.WEATHER_RAIN, Stage.WEATHER_STORM, Stage.WEATHER_SNOW
+    })
+    void testAllocation(int kind)
+    {
+        stage.setWeather(kind);
         final Runnable round = () ->
         {
             stage.start(SEED);
@@ -307,7 +350,7 @@ final class StageTest
                     stage.shake(1.0);
                     stage.closeUp(away, 0.5);
                 }
-                stage.update(StageRig.PERIOD / STEPS);
+                stage.update(i % 8 == 0 ? StageRig.PERIOD / STEPS : StageRig.STEP);
                 stage.sample(0.5);
                 stage.pollCaw();
                 commands.clear();

@@ -149,7 +149,7 @@ final class Crows
         {
             for (final Crow crow : crows)
             {
-                if (crow.isPerched())
+                if (crow.isPerched() && crow.isThere())
                 {
                     crow.scare(random);
                     caw = crow.getPerchX();
@@ -162,18 +162,22 @@ final class Crows
      * Advances the crows by a step.
      *
      * @param step The step, in seconds.
+     * @param stormy Whether there is a storm: they leave the moor, and come back after it.
      */
-    void update(double step)
+    void update(double step, boolean stormy)
     {
         for (final Crow crow : crows)
         {
-            if (crow.update(step, random) && random.nextDouble() < CHATTER)
+            crow.leave(step, stormy);
+            final boolean moved = crow.update(step, random) && random.nextDouble() < CHATTER;
+            if (moved && crow.isThere())
             {
                 caw = crow.getPerchX();
             }
         }
         final double before = way;
-        way += PASSAGE_SPEED * step;
+        // None starts to cross the sky in a storm.
+        way += stormy && way <= 0.0 ? 0.0 : PASSAGE_SPEED * step;
         if (before < PASSAGE_WAY && way >= PASSAGE_WAY)
         {
             caw = 0.0;

@@ -1,0 +1,36 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The drops of the rain behind the soldiers: the stage gives the wind, the density and the place.",
+  "direction": {
+    "angle": -90,
+    "spread": 4
+  },
+  "speed": [
+    11.0,
+    13.5
+  ],
+  "life": 12,
+  "gravity": [
+    0,
+    -9.8
+  ],
+  "drag": 0.8,
+  "size": {
+    "start": [
+      0.52,
+      0.6
+    ],
+    "end": [
+      0.52,
+      0.6
+    ]
+  },
+  "opacity": {
+    "start": 0.46,
+    "end": 0.46
+  },
+  "rotation": {
+    "aligned": true
+  }
+}

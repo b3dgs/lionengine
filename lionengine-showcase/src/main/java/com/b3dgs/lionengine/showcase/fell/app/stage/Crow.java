@@ -65,6 +65,12 @@ final class Crow
     private static final double TURNS = 720.0;
     /** A turn, in degrees. */
     private static final double TURN = 360.0;
+    /** Seconds a crow takes to leave the moor, and to come back. */
+    private static final double JOURNEY = 3.2;
+    /** Way it goes, in meters: out of the widest view. */
+    private static final double FAR = 17.0;
+    /** Height it climbs, in meters. */
+    private static final double HIGH = 3.6;
     /** Time between two places compared for the way the crow looks, in seconds. */
     private static final double AHEAD = 0.05;
 
@@ -104,6 +110,8 @@ final class Crow
     private double still;
     /** Its pose. */
     private int pose;
+    /** How far it is from the moor, {@code 1} when it is gone. */
+    private double gone;
 
     /**
      * Puts a crow on its perch.
@@ -132,6 +140,28 @@ final class Crow
         flight = 0.0;
         still = 0.0;
         pose = 0;
+        gone = 0.0;
+    }
+
+    /**
+     * Makes the crow leave the moor, or come back to it.
+     *
+     * @param step The step, in seconds.
+     * @param leaving Whether it leaves.
+     */
+    void leave(double step, boolean leaving)
+    {
+        gone = Math.clamp(gone + (leaving ? step : -step) / JOURNEY, 0.0, 1.0);
+    }
+
+    /**
+     * Tells whether the crow is on the moor.
+     *
+     * @return {@code false} once it is gone.
+     */
+    boolean isThere()
+    {
+        return gone < 1.0;
     }
 
     /**
@@ -210,7 +240,12 @@ final class Crow
     {
         final double scale = DISTANCE / StageCamera.DISTANCE;
         final double at = flown + lag;
-        if (isPerched() || at <= 0.0)
+        layer.setVisible(handle, isThere());
+        if (gone > 0.0)
+        {
+            travel();
+        }
+        else if (isPerched() || at <= 0.0)
         {
             sprite.setFrame(BEAT + pose);
             layer.setPosition(handle, perchX, perchY, perchZ);
@@ -229,6 +264,19 @@ final class Crow
                               perchZ + away * Math.abs(radius) * DEPTH * (1.0 - Angles.cos(angle)));
             layer.setScale(handle, getOffset(part + AHEAD / flight) < x ? -scale : scale, scale);
         }
+    }
+
+    /**
+     * Places the crow on its way to or from the moor.
+     */
+    private void travel()
+    {
+        final double scale = DISTANCE / StageCamera.DISTANCE;
+        final double away = gone * gone;
+        final double side = perchX > 0.0 ? 1.0 : -1.0;
+        sprite.setFrame((int) (gone * JOURNEY * RATE) % BEAT);
+        layer.setPosition(handle, perchX + side * away * FAR, perchY + gone * HIGH, perchZ);
+        layer.setScale(handle, side * scale, scale);
     }
 
     /**

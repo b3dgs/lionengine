@@ -40,6 +40,18 @@ final class Landscape
     {
         Layers.STARS, Layers.CLOUDS, Layers.MOUNTAINS, Layers.HILLS, Layers.FOREST
     };
+    /** Place of the clouds in them. */
+    private static final int CLOUDS = 1;
+    /** Speed of the clouds without wind, in pixels per second. */
+    private static final double DRIFT = 2.0;
+    /** Speed the strongest wind adds, in pixels per second. */
+    private static final double GALE = 26.0;
+    /** Largest value of a channel. */
+    private static final double CHANNEL = 255.0;
+    /** Bits before the alpha of a color. */
+    private static final int ALPHA_SHIFT = 24;
+    /** Color that changes nothing, without its alpha. */
+    private static final int WHITE = 0xFFFFFF;
     /** Group of the tint of the ground, and name of its picture. */
     private static final String GROUND = "ground";
     /** Texels of the ground in a meter along the arena. */
@@ -57,8 +69,12 @@ final class Landscape
     private final StageCamera camera;
     /** The far layers. */
     private final ParallaxLayer[] layers = new ParallaxLayer[NAMES.length];
+    /** Line of the clouds. */
+    private final double cloudsY;
     /** The ground. */
     private final DepthFloor ground;
+    /** The weather. */
+    private final Weather weather;
 
     /**
      * Prepares the land.
@@ -66,24 +82,49 @@ final class Landscape
      * @param pictures The pictures.
      * @param hours The hours, whose themes name the background.
      * @param camera The camera.
+     * @param weather The weather.
      */
-    Landscape(Pictures pictures, Hours hours, StageCamera camera)
+    Landscape(Pictures pictures, Hours hours, StageCamera camera, Weather weather)
     {
         super();
 
         this.hours = hours;
         this.camera = camera;
+        this.weather = weather;
         final Background background = hours.getCycle().getBackground();
         for (int i = 0; i < layers.length; i++)
         {
             layers[i] = background.getParallax(NAMES[i]);
-            layers[i].setRaster(hours.bake(layers[i].getImage()), hours.getColors());
+            hours.color(layers[i]);
         }
+        cloudsY = layers[CLOUDS].getOffsetY();
         final Image image = pictures.load(GROUND);
         ground = new DepthFloor(camera.getProjection(), image, DENSITY_X);
         ground.setDensity(DENSITY_X, DENSITY_Z);
         ground.setOrigin(LEFT, NEAR);
         ground.setWrap(WrapMode.REPEAT, WrapMode.CLAMP);
+    }
+
+    /**
+     * Gives the clouds the speed of the wind, before the hours advance.
+     */
+    void update()
+    {
+        layers[CLOUDS].setDrift(DRIFT + GALE * weather.getWind(), 0.0);
+    }
+
+    /**
+     * Hides a layer of the sky as the low clouds of a bad weather come before it. Once hidden it is out of the frame,
+     * so that nothing is drawn for it.
+     *
+     * @param layer The layer.
+     */
+    private void veil(ParallaxLayer layer)
+    {
+        final int alpha = (int) Math.rint((1.0 - weather.getVeil()) * CHANNEL);
+        final double home = layer == layers[CLOUDS] ? cloudsY : 0.0;
+        layer.setOffset(layer.getOffsetX(), alpha > 0 ? home : -StageCamera.HEIGHT);
+        layer.setTint(alpha << ALPHA_SHIFT | WHITE);
     }
 
     /**
@@ -98,10 +139,12 @@ final class Landscape
         {
             layers[i].setLayer(layer + LAYERS[i]);
         }
+        veil(layers[0]);
+        veil(layers[CLOUDS]);
         final ThemeCycle cycle = hours.getCycle();
         cycle.render(commands, camera.getScrollX(), camera.getScrollY(), StageCamera.WIDTH, StageCamera.HEIGHT);
         ground.setLayer(layer + Layers.GROUND);
-        ground.setTint(cycle.getTintColor(GROUND));
+        ground.setTint(weather.getTint(GROUND));
         ground.render(commands);
     }
 }

@@ -26,9 +26,11 @@ import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.LineProgram;
 import com.b3dgs.lionengine.graphics.RasterPalette;
 import com.b3dgs.lionengine.graphics.RasterPaletteLoader;
+import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.ParallaxLayer;
 import com.b3dgs.lionengine.scenery.Theme;
 import com.b3dgs.lionengine.scenery.ThemeCycle;
 import com.b3dgs.lionengine.scenery.ThemeLoader;
@@ -74,6 +76,12 @@ final class Hours
 
     /** The themes, in the order of the cycle. */
     private final List<Theme> themes = new ArrayList<>();
+    /** The sprites drawn with the colors of the hour. */
+    private final List<Sprite> sprites = new ArrayList<>();
+    /** The layers drawn with the colors of the hour. */
+    private final List<ParallaxLayer> layers = new ArrayList<>();
+    /** Whether everything has the colors of the day, under a lightning. */
+    private boolean flash;
     /** The index maps baked for the pictures. */
     private final List<IndexMap> maps = new ArrayList<>();
     /** The cycle. */
@@ -84,6 +92,8 @@ final class Hours
     private final LineProgram program;
     /** The image cache. */
     private final ImageCache cache;
+    /** What puts the colors under the light of the weather. */
+    private final LitColors lit;
 
     /**
      * Loads the hours, at the start of the dawn.
@@ -98,24 +108,29 @@ final class Hours
         super();
 
         this.cache = cache;
+        lit = LitColors.over(textures);
         final ThemeLoader loader = new ThemeLoader(resources);
         final List<ThemeCycle.Phase> phases = new ArrayList<>();
         for (int i = 0; i < FILES.length; i++)
         {
-            final Theme theme = new Theme(loader.load(FILES[i]), cache, textures, lines);
+            final Theme theme = new Theme(loader.load(FILES[i]), cache, lit, lines);
             themes.add(theme);
             phases.add(new ThemeCycle.Phase(theme, HOLDS[i], FADES[i]));
         }
         cycle = new ThemeCycle(phases);
         palette = new RasterPaletteLoader(resources).load(PALETTE);
         program = new LineProgram(lines);
+        // The colors of the day do not change: they are written once.
+        final Theme day = themes.get(DAY);
+        day.apply(program, 0);
+        day.getLinePalette().resolve(program);
     }
 
     /**
      * Bakes the index map of a picture of the landscape, released with the hours.
      *
      * @param image The picture.
-     * @return The index map, to draw it with {@link #getColors()}.
+     * @return The index map.
      */
     IndexMap bake(Image image)
     {
@@ -125,20 +140,60 @@ final class Hours
     }
 
     /**
-     * Returns the colors of the hour, line by line.
+     * Gives a sprite the colors of the hour.
      *
-     * @return The line palette, the same one for the life of the hours.
+     * @param sprite The sprite.
+     * @param map The index map of its image.
      */
-    LinePalette getColors()
+    void color(Sprite sprite, IndexMap map)
     {
-        return cycle.getLinePalette();
+        sprite.setRaster(map, cycle.getLinePalette());
+        sprites.add(sprite);
     }
 
     /**
-     * Writes the colors of the hour, once per frame.
+     * Gives a layer the colors of the hour.
+     *
+     * @param layer The layer.
      */
-    void resolve()
+    void color(ParallaxLayer layer)
     {
+        layer.setRaster(bake(layer.getImage()), cycle.getLinePalette());
+        layers.add(layer);
+    }
+
+    /**
+     * Gives everything the colors of the day while a lightning lights the moor, then those of the hour again.
+     *
+     * @param lit Whether a lightning lights the moor.
+     */
+    void setFlash(boolean lit)
+    {
+        if (lit != flash)
+        {
+            flash = lit;
+            final LinePalette colors = lit ? themes.get(DAY).getLinePalette() : cycle.getLinePalette();
+            for (int i = 0; i < sprites.size(); i++)
+            {
+                final Sprite sprite = sprites.get(i);
+                sprite.setRaster(sprite.getIndexMap(), colors);
+            }
+            for (int i = 0; i < layers.size(); i++)
+            {
+                final ParallaxLayer layer = layers.get(i);
+                layer.setRaster(layer.getIndexMap(), colors);
+            }
+        }
+    }
+
+    /**
+     * Writes the colors of the hour under a light, once per frame.
+     *
+     * @param light The light of the weather, which multiplies them.
+     */
+    void resolve(int light)
+    {
+        lit.setLight(light);
         program.clear();
         cycle.apply(program, 0);
         cycle.getLinePalette().resolve(program);

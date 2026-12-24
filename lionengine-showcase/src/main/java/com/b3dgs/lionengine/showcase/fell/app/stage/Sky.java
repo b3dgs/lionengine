@@ -95,18 +95,25 @@ final class Sky
     private final Sprite wide;
     /** The cycle of the hours. */
     private final ThemeCycle cycle;
+    /** The weather. */
+    private final Weather weather;
+    /** The low clouds of a bad weather, and the lightnings. */
+    private final Overcast overcast;
 
     /**
      * Loads the lights.
      *
      * @param pictures The pictures.
-     * @param cycle The cycle of the hours.
+     * @param hours The hours.
+     * @param weather The weather.
      */
-    Sky(Pictures pictures, ThemeCycle cycle)
+    Sky(Pictures pictures, Hours hours, Weather weather)
     {
         super();
 
-        this.cycle = cycle;
+        cycle = hours.getCycle();
+        overcast = new Overcast(pictures, hours, weather);
+        this.weather = weather;
         sun = pictures.light(SUN);
         moon = pictures.light(MOON);
         glow = pictures.light("glow");
@@ -174,27 +181,41 @@ final class Sky
     }
 
     /**
-     * Draws the lights that are up.
+     * Moves the low clouds.
+     *
+     * @param step The step, in seconds.
+     */
+    void update(double step)
+    {
+        overcast.update(step);
+    }
+
+    /**
+     * Draws the lights that are up, then the low clouds over them.
      *
      * @param commands The render commands.
      * @param layer The first layer of the stage.
      */
     void render(CommandBuffer commands, int layer)
     {
-        if (isSunUp())
+        // Under a whole cover, nothing of the sky shows: nothing is drawn.
+        final double clear = 1.0 - weather.getVeil();
+        if (clear > 0.0 && isSunUp())
         {
             final int light = cycle.getTintColor(SUN);
             final double low = cycle.getPresence(Hours.DAWN) + cycle.getPresence(Hours.DUSK);
-            draw(commands, wide, light, HORIZON_GLOW * low, layer + Layers.SKY_GLOWS, getSunX(), GLOW_LINE);
-            draw(commands, glow, light, SUN_GLOW, layer + Layers.SKY_GLOWS, getSunX(), getSunY());
+            draw(commands, wide, light, HORIZON_GLOW * low * clear, layer + Layers.SKY_GLOWS, getSunX(), GLOW_LINE);
+            draw(commands, glow, light, SUN_GLOW * clear, layer + Layers.SKY_GLOWS, getSunX(), getSunY());
             draw(commands, sun, light, 1.0, layer + Layers.SKY_LIGHTS, getSunX(), getSunY());
         }
-        if (isMoonUp())
+        if (clear > 0.0 && isMoonUp())
         {
             final double night = cycle.getPresence(Hours.NIGHT);
-            draw(commands, glow, MOON_LIGHT, MOON_GLOW * night, layer + Layers.SKY_GLOWS, getMoonX(), getMoonY());
+            final double halo = MOON_GLOW * night * clear;
+            draw(commands, glow, MOON_LIGHT, halo, layer + Layers.SKY_GLOWS, getMoonX(), getMoonY());
             draw(commands, moon, cycle.getTintColor(MOON), 1.0, layer + Layers.SKY_LIGHTS, getMoonX(), getMoonY());
         }
+        overcast.render(commands, layer);
     }
 
     /**

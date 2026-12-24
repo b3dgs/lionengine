@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * The stage of a match, as the scenes use it: the sky of the hour, the landscape, what stands on the moor and in front
- * of it, the camera that frames the two soldiers, and the hours that run (REQ-DOC-001, ADR-0504).
+ * of it, the camera that frames the two soldiers, the hours that run and the weather (REQ-DOC-001, ADR-0504).
  *
  * <p>
  * A step: {@link #frame(double, double, double, double)} with the places of the two soldiers, then
@@ -67,8 +67,8 @@ public final class Stage
     private final RandomSource random = new RandomSource(0L);
     /** What is drawn. */
     private final Scenery scenery;
-    /** Weather asked for the matches to come. */
-    private int weather = WEATHER_RANDOM;
+    /** The weather. */
+    private final Weather weather;
     /** Whether the files are released. */
     private boolean released;
 
@@ -84,7 +84,8 @@ public final class Stage
 
         final ImageCache cache = new ImageCache(resources, textures);
         hours = new Hours(resources, cache, textures, StageCamera.HEIGHT);
-        scenery = new Scenery(resources, cache, hours, camera);
+        weather = new Weather(hours.getCycle());
+        scenery = new Scenery(resources, new Pictures(resources, cache, hours), hours, camera, weather);
         start(0L);
     }
 
@@ -98,7 +99,9 @@ public final class Stage
         random.reseed(seed);
         hours.setPosition(random.nextDouble());
         camera.start((int) random.nextLong());
-        scenery.start(random.nextLong());
+        final long seedOfLife = random.nextLong();
+        weather.start(random.nextLong());
+        scenery.start(seedOfLife);
     }
 
     /**
@@ -123,7 +126,9 @@ public final class Stage
     {
         Checks.positive(stepSeconds, "Step");
         hours.getCycle().update(stepSeconds);
+        weather.update(stepSeconds);
         camera.update(stepSeconds);
+        camera.sample(1.0);
         scenery.update(stepSeconds);
     }
 
@@ -216,13 +221,13 @@ public final class Stage
     }
 
     /**
-     * Returns the light of the hour on the soldiers.
+     * Returns the light on the soldiers: that of the hour under the weather, or that of a lightning.
      *
      * @return The color to multiply their pictures with, {@code 0xAARRGGBB}.
      */
     public int getFigureTint()
     {
-        return hours.getCycle().getTintColor(FIGURES);
+        return weather.getTint(FIGURES);
     }
 
     /**
@@ -246,7 +251,8 @@ public final class Stage
     }
 
     /**
-     * Chooses the weather of the matches to come, read by {@link #start(long)}.
+     * Chooses the weather: of the matches to come, and of the one that runs, where it comes from this step on by a fade
+     * of a few seconds. The hour goes on. With {@link #WEATHER_RANDOM}, the sequence goes on from the weather shown.
      *
      * @param kind {@link #WEATHER_RANDOM} for a weather drawn from the seed of the match and changing while it is
      *            played, or one weather held for the whole match: {@link #WEATHER_CLEAR}, {@link #WEATHER_RAIN},
@@ -259,17 +265,17 @@ public final class Stage
         {
             throw new IllegalArgumentException("Weather unknown: " + kind);
         }
-        weather = kind;
+        weather.choose(kind);
     }
 
     /**
-     * Returns the weather asked for the matches to come.
+     * Returns the weather asked for.
      *
      * @return The kind given to {@link #setWeather(int)}, {@link #WEATHER_RANDOM} by default.
      */
     public int getWeather()
     {
-        return weather;
+        return weather.getAsked();
     }
 
     /**
@@ -279,7 +285,7 @@ public final class Stage
      */
     public double getRain()
     {
-        return 0.0;
+        return weather.getRain();
     }
 
     /**
@@ -289,7 +295,7 @@ public final class Stage
      */
     public double getWind()
     {
-        return 0.0;
+        return weather.getWind();
     }
 
     /**
@@ -300,7 +306,7 @@ public final class Stage
      */
     public double pollThunder()
     {
-        return 0.0;
+        return weather.getLightning().pollThunder();
     }
 
     /**
