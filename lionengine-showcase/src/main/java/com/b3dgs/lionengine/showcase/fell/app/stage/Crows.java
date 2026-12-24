@@ -40,7 +40,7 @@ final class Crows
             -4.76, 2.56, 7.39
         },
         {
-            4.31, 3.15, 7.99
+            4.31, 3.16, 7.99
         },
         {
             6.84, 3.46, 7.99
@@ -80,7 +80,7 @@ final class Crows
     /** The layer they are drawn on. */
     private final DepthLayer layer;
     /** Those with a perch. */
-    private final Crow[] crows = new Crow[PERCHES.length];
+    private final Crow[] perched = new Crow[PERCHES.length];
     /** The picture of the one that passes. */
     private final Sprite passing;
     /** Its handle in the layer. */
@@ -104,9 +104,9 @@ final class Crows
 
         this.layer = layer;
         final Sprite[] sprites = pictures.scenery("crow", COUNT);
-        for (int i = 0; i < crows.length; i++)
+        for (int i = 0; i < perched.length; i++)
         {
-            crows[i] = new Crow(layer, sprites[i], PERCHES[i]);
+            perched[i] = new Crow(layer, sprites[i], PERCHES[i]);
         }
         passing = sprites[COUNT - 1];
         handle = layer.add(passing, 0.0, PASSAGE_HEIGHT, PASSAGE_DEPTH);
@@ -121,7 +121,7 @@ final class Crows
     void start(long seed)
     {
         random.reseed(seed);
-        for (final Crow crow : crows)
+        for (final Crow crow : perched)
         {
             crow.perch();
         }
@@ -147,7 +147,7 @@ final class Crows
     {
         if (strength >= SCARE)
         {
-            for (final Crow crow : crows)
+            for (final Crow crow : perched)
             {
                 if (crow.isPerched() && crow.isThere())
                 {
@@ -162,11 +162,11 @@ final class Crows
      * Advances the crows by a step.
      *
      * @param step The step, in seconds.
-     * @param stormy Whether there is a storm: they leave the moor, and come back after it.
+     * @param stormy Whether there is a storm or a gale of dust: they leave the moor, and come back after it.
      */
     void update(double step, boolean stormy)
     {
-        for (final Crow crow : crows)
+        for (final Crow crow : perched)
         {
             crow.leave(step, stormy);
             final boolean moved = crow.update(step, random) && random.nextDouble() < CHATTER;
@@ -208,7 +208,7 @@ final class Crows
     int getFlying()
     {
         int flying = 0;
-        for (final Crow crow : crows)
+        for (final Crow crow : perched)
         {
             if (!crow.isPerched())
             {
@@ -225,7 +225,7 @@ final class Crows
      */
     void place(double lag)
     {
-        for (final Crow crow : crows)
+        for (final Crow crow : perched)
         {
             crow.place(lag);
         }

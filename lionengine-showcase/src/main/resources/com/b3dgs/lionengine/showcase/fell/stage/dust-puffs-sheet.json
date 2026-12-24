@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "Three rolling puffs of dust.",
+  "image": "stage/dust-puffs.png",
+  "cellWidth": 40,
+  "cellHeight": 24
+}

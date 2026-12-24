@@ -59,7 +59,7 @@ final class Overcast
     /** The lightnings. */
     private final Sprite bolt;
     /** The glow around them. */
-    private final Sprite glow;
+    private final Sprite halo;
 
     /**
      * Loads the cover.
@@ -78,9 +78,9 @@ final class Overcast
         hours.color(clouds);
         bolt = new Sprite(pictures.sheet("bolt"));
         bolt.setPivot(bolt.getWidth() / 2.0, 0.0);
-        glow = pictures.light("glow");
-        glow.setTint(BLUE);
-        glow.setScale(GLOW_WIDTH, GLOW_HEIGHT);
+        halo = pictures.light("glow");
+        halo.setTint(BLUE);
+        halo.setScale(GLOW_WIDTH, GLOW_HEIGHT);
     }
 
     /**
@@ -113,9 +113,9 @@ final class Overcast
         if (flash > 0.0)
         {
             final Lightning lightning = weather.getLightning();
-            glow.setAlpha(GLOW * flash);
-            glow.setLayer(layer + Layers.BOLT);
-            glow.render(commands, lightning.getColumn(), HEART);
+            halo.setAlpha(GLOW * flash);
+            halo.setLayer(layer + Layers.BOLT);
+            halo.render(commands, lightning.getColumn(), HEART);
             commands.blend(BlendMode.ADDITIVE);
             bolt.setFrame(lightning.getShape() % bolt.getFrameCount());
             bolt.setAlpha(flash);

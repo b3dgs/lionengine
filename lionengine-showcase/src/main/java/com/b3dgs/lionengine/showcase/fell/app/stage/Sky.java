@@ -66,6 +66,8 @@ final class Sky
     private static final double HORIZON_GLOW = 0.6;
     /** Strength of the glow of the sun. */
     private static final double SUN_GLOW = 0.9;
+    /** Part of the glows a fog or a dust takes: they leave pale discs. */
+    private static final double PALE = 0.75;
     /** Strength of the glow of the moon. */
     private static final double MOON_GLOW = 0.42;
     /** Color of the glow of the moon. */
@@ -86,9 +88,9 @@ final class Sky
     }
 
     /** The sun. */
-    private final Sprite sun;
+    private final Sprite sunDisc;
     /** The moon. */
-    private final Sprite moon;
+    private final Sprite moonDisc;
     /** The glow around them. */
     private final Sprite glow;
     /** The glow of the horizon. */
@@ -114,8 +116,8 @@ final class Sky
         cycle = hours.getCycle();
         overcast = new Overcast(pictures, hours, weather);
         this.weather = weather;
-        sun = pictures.light(SUN);
-        moon = pictures.light(MOON);
+        sunDisc = pictures.light(SUN);
+        moonDisc = pictures.light(MOON);
         glow = pictures.light("glow");
         wide = pictures.light("horizon-glow");
     }
@@ -203,19 +205,30 @@ final class Sky
         if (clear > 0.0 && isSunUp())
         {
             final int light = cycle.getTintColor(SUN);
+            final double halo = clear * getHalo();
             final double low = cycle.getPresence(Hours.DAWN) + cycle.getPresence(Hours.DUSK);
-            draw(commands, wide, light, HORIZON_GLOW * low * clear, layer + Layers.SKY_GLOWS, getSunX(), GLOW_LINE);
-            draw(commands, glow, light, SUN_GLOW * clear, layer + Layers.SKY_GLOWS, getSunX(), getSunY());
-            draw(commands, sun, light, 1.0, layer + Layers.SKY_LIGHTS, getSunX(), getSunY());
+            draw(commands, wide, light, HORIZON_GLOW * low * halo, layer + Layers.SKY_GLOWS, getSunX(), GLOW_LINE);
+            draw(commands, glow, light, SUN_GLOW * halo, layer + Layers.SKY_GLOWS, getSunX(), getSunY());
+            draw(commands, sunDisc, light, 1.0, layer + Layers.SKY_LIGHTS, getSunX(), getSunY());
         }
         if (clear > 0.0 && isMoonUp())
         {
             final double night = cycle.getPresence(Hours.NIGHT);
-            final double halo = MOON_GLOW * night * clear;
+            final double halo = MOON_GLOW * night * clear * getHalo();
             draw(commands, glow, MOON_LIGHT, halo, layer + Layers.SKY_GLOWS, getMoonX(), getMoonY());
-            draw(commands, moon, cycle.getTintColor(MOON), 1.0, layer + Layers.SKY_LIGHTS, getMoonX(), getMoonY());
+            draw(commands, moonDisc, cycle.getTintColor(MOON), 1.0, layer + Layers.SKY_LIGHTS, getMoonX(), getMoonY());
         }
         overcast.render(commands, layer);
+    }
+
+    /**
+     * Tells how much of their glows the haze leaves to the lights.
+     *
+     * @return The part.
+     */
+    private double getHalo()
+    {
+        return 1.0 - PALE * Math.min(1.0, weather.getFog() + weather.getDust());
     }
 
     /**

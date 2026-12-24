@@ -27,8 +27,8 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.scenery.Precipitation;
 
 /**
- * The rain or the snow at one depth of the stage: it fills what the camera shows at that depth, whatever its place and
- * its zoom, down to the ground.
+ * The rain, the snow or the dust at one depth of the stage: it fills what the camera shows at that depth, whatever its
+ * place and its zoom, down to the ground.
  */
 final class Fall
 {
@@ -41,10 +41,8 @@ final class Fall
     private final ParticleEmitter emitter;
     /** What fills the view with them. */
     private final Precipitation precipitation;
-    /** Depth, in meters. */
-    private final double depth;
-    /** Drops or flakes in a square meter at full strength. */
-    private final double density;
+    /** What it is. */
+    private final Falling kind;
     /** Whether something falls. */
     private boolean falling;
 
@@ -52,23 +50,21 @@ final class Fall
      * Loads a fall.
      *
      * @param resources The resources of the game.
-     * @param name The name of its particle file, without folder and extension.
-     * @param sheet The pictures of its drops or flakes.
-     * @param capacity The most drops or flakes in flight, over the widest view.
-     * @param place Its depth, in meters, then its drops or flakes in a square meter at full strength.
+     * @param kind What it is.
+     * @param sheet The pictures of its drops, flakes, grains or puffs.
      */
-    Fall(Resources resources, String name, SpriteSheet sheet, int capacity, double... place)
+    Fall(Resources resources, Falling kind, SpriteSheet sheet)
     {
         super();
 
-        emitter = new ParticleEmitter(new ParticleLoader(resources).load(new ResourceKey(FOLDER + name + FILE)),
-                                      capacity,
-                                      new RandomSource(capacity),
+        this.kind = kind;
+        final ResourceKey file = new ResourceKey(FOLDER + kind.getFile() + FILE);
+        emitter = new ParticleEmitter(new ParticleLoader(resources).load(file),
+                                      kind.getCapacity(),
+                                      new RandomSource(kind.ordinal()),
                                       sheet);
         emitter.setGround(0.0);
         precipitation = new Precipitation(emitter);
-        depth = place[0];
-        density = place[1];
     }
 
     /**
@@ -94,15 +90,17 @@ final class Fall
         if (strength > 0.0 || emitter.getCount() > 0)
         {
             falling = true;
+            final double depth = kind.getZ();
             final double left = projection.toWorldX(0.0, depth);
-            final double bottom = projection.toWorldY(StageCamera.HEIGHT, depth);
+            final double bottom = Math.min(0.0, projection.toWorldY(StageCamera.HEIGHT, depth));
+            final double top = Math.min(kind.getCeiling(), projection.toWorldY(0.0, depth));
             emitter.setWind(wind, 0.0);
-            precipitation.setDensity(density * strength);
+            precipitation.setDensity(kind.getDensity() * strength);
             precipitation.update(step,
                                  left,
                                  bottom,
                                  projection.toWorldX(StageCamera.WIDTH, depth) - left,
-                                 projection.toWorldY(0.0, depth) - bottom);
+                                 top - bottom);
         }
         else if (falling)
         {
@@ -133,6 +131,7 @@ final class Fall
     {
         if (falling)
         {
+            final double depth = kind.getZ();
             emitter.setLayer(layer);
             emitter.setTint(tint);
             emitter.render(commands,

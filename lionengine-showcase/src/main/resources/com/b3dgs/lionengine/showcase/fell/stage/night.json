@@ -166,6 +166,9 @@
     {"group": "ground", "color": "#4266D6", "amount": 1.0},
     {"group": "figures", "color": "#859EE0", "amount": 1.0},
     {"group": "particles", "color": "#99B8F5", "amount": 1.0},
+    {"group": "fog", "color": "#2B3B61", "amount": 1.0},
+    {"group": "dust", "color": "#47404A", "amount": 1.0},
+    {"group": "gust", "color": "#807580", "amount": 1.0},
     {"group": "sun", "color": "#FF703D", "amount": 1.0},
     {"group": "moon", "color": "#E0F0FF", "amount": 1.0}
   ],

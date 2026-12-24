@@ -116,6 +116,41 @@ final class TorchesTest
     }
 
     /**
+     * A thick fog lights the torches by day, and their light is larger in it.
+     */
+    @Test
+    void testFog()
+    {
+        rig.hour(StageRig.NIGHT);
+        torches.start();
+        final double clear = halo();
+        rig.weather(Stage.WEATHER_FOG);
+        assertTrue(halo() > clear * 1.3);
+        rig.hour(StageRig.DAY);
+        torches.start();
+        assertEquals(1.0, torches.getFire(), 0.0);
+    }
+
+    /**
+     * Measures the light around the torches.
+     *
+     * @return The largest scale of its picture.
+     */
+    private double halo()
+    {
+        torches.render(rig.commands, 0, 1.0);
+        double scale = 0.0;
+        for (final RecordedCommand command : rig.present())
+        {
+            if (command.getLayer() == Layers.HALOS)
+            {
+                scale = Math.max(scale, command.getScaleX());
+            }
+        }
+        return scale;
+    }
+
+    /**
      * Torches that are out draw nothing; those that burn draw their flames, their embers, and their light, added to the
      * picture, on the ground and around them, stronger in the night than at dusk.
      */

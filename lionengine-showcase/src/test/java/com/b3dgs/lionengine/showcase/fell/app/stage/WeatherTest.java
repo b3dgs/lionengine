@@ -29,8 +29,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.scenery.ThemeCycle;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 
 /**
@@ -42,6 +44,8 @@ final class WeatherTest
 {
     /** Seconds in a minute. */
     private static final double MINUTE = 60.0;
+    /** Seconds of the cycle of the hours between the starts of two matches. */
+    private static final double HOUR_STEP = 37.0;
 
     /** The rig. */
     private final StageRig rig = new StageRig();
@@ -90,6 +94,7 @@ final class WeatherTest
     private List<Climate> list(long seed, int minutes, List<Double> times)
     {
         weather.choose(Stage.WEATHER_RANDOM);
+        rig.hour(seed * HOUR_STEP % StageRig.PERIOD);
         weather.start(seed);
         final List<Climate> climates = new ArrayList<>();
         for (int i = 0; i < minutes * MINUTE / StageRig.STEP; i++)
@@ -97,11 +102,26 @@ final class WeatherTest
             if (climates.isEmpty() || climates.get(climates.size() - 1) != weather.getClimate())
             {
                 climates.add(weather.getClimate());
+                checkHour(weather.getClimate());
                 times.add(i * StageRig.STEP);
             }
             weather.update(StageRig.STEP);
+            rig.hour((seed * HOUR_STEP + i * StageRig.STEP) % StageRig.PERIOD);
         }
         return climates;
+    }
+
+    /**
+     * Checks the hour a weather starts to come at: a fog in the calm hours, a dust in the others.
+     *
+     * @param climate The weather.
+     */
+    private void checkHour(Climate climate)
+    {
+        final ThemeCycle cycle = rig.hours.getCycle();
+        final double calm = cycle.getPresence(0) + cycle.getPresence(Hours.NIGHT);
+        assertTrue(climate != Climate.FOG || calm > 0.49);
+        assertTrue(climate != Climate.DUST || calm < 0.51);
     }
 
     /**
@@ -133,8 +153,9 @@ final class WeatherTest
     }
 
     /**
-     * A storm comes out of a rain and goes back to it, a snow comes and goes by a clear sky, each lasts from half a
-     * minute to a minute and a half once it is there, the clear sky is the most frequent and the storm the rarest.
+     * A storm comes out of a rain and goes back to it, a snow, a fog and a dust come and go by a clear sky, each
+     * lasts from half a minute to a minute and a half once it is there, the clear sky is the most frequent, and the fog
+     * and the dust are rarer than the rain.
      */
     @Test
     void testRules()
@@ -161,7 +182,10 @@ final class WeatherTest
         assertTrue(counts[Climate.CLEAR.ordinal()] > counts[Climate.RAIN.ordinal()] * 0.9);
         assertTrue(counts[Climate.CLEAR.ordinal()] > counts[Climate.SNOW.ordinal()]);
         assertTrue(counts[Climate.STORM.ordinal()] > 0);
-        assertTrue(counts[Climate.STORM.ordinal()] < counts[Climate.SNOW.ordinal()]);
+        assertTrue(counts[Climate.FOG.ordinal()] > 0);
+        assertTrue(counts[Climate.DUST.ordinal()] > 0);
+        assertTrue(counts[Climate.FOG.ordinal()] < counts[Climate.RAIN.ordinal()] * 0.8);
+        assertTrue(counts[Climate.DUST.ordinal()] < counts[Climate.RAIN.ordinal()] * 0.8);
     }
 
     /**
@@ -176,9 +200,12 @@ final class WeatherTest
         {
             assertTrue(from == Climate.RAIN || to == Climate.RAIN);
         }
-        if (from == Climate.SNOW || to == Climate.SNOW)
+        for (final Climate lone : List.of(Climate.SNOW, Climate.FOG, Climate.DUST))
         {
-            assertTrue(from == Climate.CLEAR || to == Climate.CLEAR);
+            if (from == lone || to == lone)
+            {
+                assertTrue(from == Climate.CLEAR || to == Climate.CLEAR);
+            }
         }
     }
 
@@ -194,7 +221,8 @@ final class WeatherTest
     @ParameterizedTest
     @CsvSource(
     {
-        "0, 0.0, 0.0, 0.04, 0.1", "1, 0.6, 0.0, 0.3, 0.45", "2, 1.0, 0.0, 0.65, 1.0", "3, 0.0, 1.0, 0.46, 0.6"
+        "0, 0.0, 0.0, 0.04, 0.1", "1, 0.6, 0.0, 0.3, 0.45", "2, 1.0, 0.0, 0.65, 1.0", "3, 0.0, 1.0, 0.46, 0.6",
+        "4, 0.0, 0.0, 0.0, 0.03", "5, 0.0, 0.0, 0.6, 1.0"
     })
     void testHeld(int kind, double rain, double snow, double low, double high)
     {
@@ -211,6 +239,8 @@ final class WeatherTest
         }
 
         assertEquals(kind, weather.getAsked());
+        assertEquals(kind == Stage.WEATHER_FOG ? 1.0 : 0.0, weather.getFog(), 0.0);
+        assertEquals(kind == Stage.WEATHER_DUST ? 1.0 : 0.0, weather.getDust(), 0.0);
         assertTrue(calmest >= low);
         assertTrue(strongest <= high + 1.0e-9);
         assertTrue(strongest > high - 0.04);
@@ -237,7 +267,7 @@ final class WeatherTest
             green = weather.getLight() >> 8 & 0xFF;
         }
         assertEquals(1.0, rain, 1.0e-3);
-        assertEquals(0x8A, green, 2);
+        assertEquals(0x8A, (double) green, 2.0);
 
         weather.choose(Stage.WEATHER_RANDOM);
         assertSame(Climate.STORM, weather.getClimate());
@@ -274,6 +304,38 @@ final class WeatherTest
     }
 
     /**
+     * The light goes to that of a fog, nearly the same, and to that of a dust, warm, without a jump, and comes back.
+     *
+     * @param kind The weather.
+     * @param red The red it ends at.
+     * @param blue The blue.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "4, 230, 245", "5, 240, 168"
+    })
+    void testFade(int kind, int red, int blue)
+    {
+        rig.hour(StageRig.DAY);
+        rig.weather(Stage.WEATHER_CLEAR);
+        weather.choose(kind);
+        int last = 0xFF;
+        for (int i = 0; i < Weather.QUICK_FADE / StageRig.STEP; i++)
+        {
+            run(StageRig.STEP);
+            final int now = weather.getTint("figures") & 0xFF;
+            assertTrue(now <= last && now >= last - 2);
+            last = now;
+        }
+        assertEquals(red, (double) (weather.getTint("figures") >> 16 & 0xFF), 1.0);
+        assertEquals(blue, (double) last, 1.0);
+        weather.choose(Stage.WEATHER_CLEAR);
+        run(Weather.QUICK_FADE + StageRig.STEP);
+        assertEquals(CommandBuffer.NO_TINT, weather.getTint("figures"));
+    }
+
+    /**
      * Returns the green of a color.
      *
      * @param argb The color.
@@ -285,19 +347,33 @@ final class WeatherTest
     }
 
     /**
-     * Each lightning of a storm is followed by one thunder, later and weaker when it is far; there is none under
-     * another weather, and never two lightnings close to each other.
+     * There is neither a lightning nor a thunder out of a storm.
+     *
+     * @param kind The weather.
      */
-    @Test
-    void testThunder()
+    @ParameterizedTest
+    @ValueSource(ints =
     {
-        rig.weather(Stage.WEATHER_RAIN);
+        Stage.WEATHER_CLEAR, Stage.WEATHER_RAIN, Stage.WEATHER_SNOW, Stage.WEATHER_FOG, Stage.WEATHER_DUST
+    })
+    void testNoThunder(int kind)
+    {
+        rig.weather(kind);
         for (int i = 0; i < 7200; i++)
         {
             run(StageRig.STEP);
             assertEquals(0.0, weather.getFlash(), 0.0);
             assertEquals(0.0, weather.getLightning().pollThunder(), 0.0);
         }
+    }
+
+    /**
+     * Each lightning of a storm is followed by one thunder, later and weaker when it is far; there are never two
+     * lightnings close to each other.
+     */
+    @Test
+    void testThunder()
+    {
         rig.weather(Stage.WEATHER_STORM);
         int lightnings = 0;
         int claps = 0;
@@ -332,7 +408,7 @@ final class WeatherTest
     }
 
     /**
-     * The rain and the snow fill the frame at the closest view, at the widest, and at an end of the arena, the near
+     * The rain, the snow and the dust fill the frame at the closest view, at the widest, and at an end of the arena, the near
      * ones apart, over the soldiers; nothing is left once the weather is clear.
      *
      * @param kind The weather.
@@ -342,7 +418,8 @@ final class WeatherTest
     @ParameterizedTest
     @CsvSource(
     {
-        "2, -1.0, 1.0", "2, -5.975, 5.975", "2, 4.9, 5.975", "3, -1.0, 1.0", "3, -5.975, 5.975", "3, 4.9, 5.975"
+        "2, -1.0, 1.0", "2, -5.975, 5.975", "2, 4.9, 5.975", "3, -1.0, 1.0", "3, -5.975, 5.975", "3, 4.9, 5.975",
+        "5, -1.0, 1.0", "5, -5.975, 5.975", "5, 4.9, 5.975"
     })
     void testShowers(int kind, double left, double right)
     {
@@ -418,7 +495,34 @@ final class WeatherTest
     }
 
     /**
-     * The rain splashes on the ground, the snow does not.
+     * The dust stays close to the ground: nothing of it is nearer to the top of the frame than the mountains.
+     */
+    @Test
+    void testDust()
+    {
+        final Showers showers = new Showers(StageRig.resources(),
+                                            rig.pictures,
+                                            weather,
+                                            rig.hours.getCycle(),
+                                            rig.camera.getProjection());
+        rig.weather(Stage.WEATHER_DUST);
+        for (int i = 0; i < 600; i++)
+        {
+            step(showers);
+        }
+        showers.renderBack(rig.commands, 0, 1.0);
+        showers.renderFront(rig.commands, 0, 1.0);
+        final List<RecordedCommand> drawn = rig.present();
+        assertTrue(drawn.size() > 100);
+        for (final RecordedCommand command : drawn)
+        {
+            assertTrue(command.getY() > 80.0F);
+        }
+        showers.release();
+    }
+
+    /**
+     * The rain splashes on the ground, the snow and the dust do not.
      */
     @Test
     void testSplashes()
@@ -432,6 +536,8 @@ final class WeatherTest
         assertTrue(splashes(showers) > 20);
         showers.start();
         rig.weather(Stage.WEATHER_SNOW);
+        assertEquals(0, splashes(showers));
+        rig.weather(Stage.WEATHER_DUST);
         assertEquals(0, splashes(showers));
         showers.release();
     }

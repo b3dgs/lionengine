@@ -24,23 +24,33 @@ enum Climate
     /** A clear sky: a breath of wind. */
     CLEAR(new double[]
     {
-        0.0, 0.0, 0.0, 0.0, 0.05, 0.05
+        0.0, 0.0, 0.0, 0.0, 0.05, 0.05, 0.0, 0.0
     }, 45.0, 90.0),
     /** A plain rain under a grey cover. */
     RAIN(new double[]
     {
-        0.85, 0.6, 0.6, 0.0, 0.30, 0.12
+        0.85, 0.6, 0.6, 0.0, 0.30, 0.12, 0.0, 0.0
     }, 30.0, 70.0),
     /** A storm: the heaviest rain, gusts, a black cover and lightnings. */
     STORM(new double[]
     {
-        1.0, 1.0, 1.0, 0.0, 0.68, 0.32
+        1.0, 1.0, 1.0, 0.0, 0.68, 0.32, 0.0, 0.0
     }, 30.0, 50.0),
     /** A snowfall under a pale cover: nothing settles. */
     SNOW(new double[]
     {
-        0.85, 0.0, 0.0, 1.0, 0.47, 0.11
-    }, 30.0, 75.0);
+        0.85, 0.0, 0.0, 1.0, 0.47, 0.11, 0.0, 0.0
+    }, 30.0, 75.0),
+    /** A fog in a still air, thicker with the distance. */
+    FOG(new double[]
+    {
+        0.0, 0.0, 0.0, 0.0, 0.0, 0.03, 1.0, 0.0
+    }, 35.0, 75.0),
+    /** A dry gale full of dust, in gusts. */
+    DUST(new double[]
+    {
+        0.0, 0.0, 0.0, 0.0, 0.62, 0.38, 0.0, 1.0
+    }, 30.0, 60.0);
 
     /** Strength: how much of the sky the clouds cover. */
     static final int COVER = 0;
@@ -54,8 +64,12 @@ enum Climate
     static final int WIND = 4;
     /** Strength a gust adds. */
     static final int GUST = 5;
+    /** Strength of the fog. */
+    static final int MIST = 6;
+    /** Strength of the dust. */
+    static final int GRIT = 7;
     /** Number of strengths. */
-    static final int STRENGTHS = 6;
+    static final int STRENGTHS = 8;
 
     /** Every weather. */
     private static final Climate[] VALUES = values();
@@ -72,7 +86,7 @@ enum Climate
     }
 
     /** The strengths, in {@code [0, 1]}. */
-    private final double[] strengths;
+    private final double[] force;
     /** Shortest time it lasts, in seconds. */
     private final double shortest;
     /** Longest time it lasts, in seconds. */
@@ -87,7 +101,7 @@ enum Climate
      */
     Climate(double[] strengths, double shortest, double longest)
     {
-        this.strengths = strengths;
+        this.force = strengths;
         this.shortest = shortest;
         this.longest = longest;
     }
@@ -100,7 +114,7 @@ enum Climate
      */
     double getStrength(int index)
     {
-        return strengths[index];
+        return force[index];
     }
 
     /**

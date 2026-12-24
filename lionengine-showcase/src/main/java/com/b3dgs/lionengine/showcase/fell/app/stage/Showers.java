@@ -24,43 +24,19 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.scenery.ThemeCycle;
 
 /**
- * What falls from the sky, at three depths: far, behind the soldiers, and nearer than them, where it is sparse; and the
- * splashes of the rain. The snow dies where it lands: the moor stays green.
+ * What the weather carries: the rain with its splashes, the snow, which dies where it lands so that the moor stays
+ * green, and the dust, which runs along the ground.
  */
 final class Showers
 {
-    /** The rain far, behind the soldiers and near, then the snow. */
-    private static final String[] NAMES =
-    {
-        "rain-far", "rain-middle", "rain-near", "snow-far", "snow-middle", "snow-near"
-    };
-    /** Depth and density of each. */
-    private static final double[][] PLACES =
-    {
-        {
-            10.0, 1.7
-        },
-        {
-            2.5, 0.9
-        },
-        {
-            -2.2, 0.45
-        },
-        {
-            10.0, 1.7
-        },
-        {
-            2.5, 1.2
-        },
-        {
-            -2.2, 0.6
-        }
-    };
-    /** Room for each. */
-    private static final int[] CAPACITIES =
-    {
-        900, 300, 128, 900, 384, 160
-    };
+    /** Group of the color of what a dust carries. */
+    private static final String GUST = "gust";
+    /** Bits before the alpha of a color. */
+    private static final int ALPHA_SHIFT = 24;
+    /** Largest value of a channel. */
+    private static final double CHANNEL = 255.0;
+    /** The color of a light without its alpha. */
+    private static final int COLOR = 0xFFFFFF;
     /** Depths of the splashes of each rain, from the nearest to the farthest, in meters. */
     private static final double[][] WET =
     {
@@ -74,8 +50,6 @@ final class Showers
             -4.0, 0.4
         }
     };
-    /** Number of depths. */
-    private static final int DEPTHS = 3;
     /** Layer of each depth behind the soldiers. */
     private static final int[] LAYERS =
     {
@@ -85,9 +59,16 @@ final class Showers
     private static final double RAIN_WIND = 8.5;
     /** Speed of the strongest wind on the snow, in meters per second. */
     private static final double SNOW_WIND = 3.2;
+    /** Speed of the strongest wind on the grains of the dust, in meters per second. */
+    private static final double GRIT_WIND = 15.0;
+    /** Speed of the strongest wind on the puffs of the dust, in meters per second. */
+    private static final double PUFF_WIND = 6.5;
 
-    /** The falls, in the order of {@link #NAMES}. */
-    private final Fall[] falls = new Fall[NAMES.length];
+    /** What is carried. */
+    private static final Falling[] KINDS = Falling.values();
+
+    /** The falls, in the order of the kinds. */
+    private final Fall[] falls = new Fall[KINDS.length];
     /** The splashes. */
     private final Splashes splashes;
     /** The weather. */
@@ -115,11 +96,27 @@ final class Showers
         this.projection = projection;
         final SpriteSheet drop = pictures.sheet("raindrop");
         final SpriteSheet flake = pictures.sheet("snowflakes");
+        final SpriteSheet grain = pictures.sheet("grit");
+        final SpriteSheet puff = pictures.sheet("dust-puffs");
         for (int i = 0; i < falls.length; i++)
         {
-            falls[i] = new Fall(resources, NAMES[i], i < DEPTHS ? drop : flake, CAPACITIES[i], PLACES[i]);
+            final Falling kind = KINDS[i];
+            final SpriteSheet wet = kind.isRain() ? drop : flake;
+            final SpriteSheet dry = kind.isPuff() ? puff : grain;
+            falls[i] = new Fall(resources, kind, isWet(kind) ? wet : dry);
         }
         splashes = new Splashes(new Sprite(pictures.sheet("splash")));
+    }
+
+    /**
+     * Tells whether a kind falls from the sky.
+     *
+     * @param kind The kind.
+     * @return {@code true} for a rain and a snow, {@code false} for a dust.
+     */
+    private static boolean isWet(Falling kind)
+    {
+        return kind.isRain() || kind.isSnow();
     }
 
     /**
@@ -143,26 +140,67 @@ final class Showers
         splashes.update(step);
         for (int i = 0; i < falls.length; i++)
         {
-            final boolean rain = i < DEPTHS;
-            falls[i].update(step,
-                            projection,
-                            rain ? weather.getRain() : weather.getSnow(),
-                            weather.getWind() * (rain ? RAIN_WIND : SNOW_WIND));
-            if (rain)
+            final Falling kind = KINDS[i];
+            falls[i].update(step, projection, getStrength(kind), weather.getWind() * getSpeed(kind));
+            if (kind.isRain())
             {
-                splashes.add(falls[i].getEmitter(), WET[i][0], WET[i][1]);
+                final double[] wet = WET[kind.getDepth()];
+                splashes.add(falls[i].getEmitter(), wet[0], wet[1]);
             }
         }
     }
 
     /**
-     * Returns the light on what falls: that of the hour, without the shade of the cover, so that the rain shows on it.
+     * Returns the strength of what falls.
      *
+     * @param kind What falls.
+     * @return The strength, in {@code [0, 1]}.
+     */
+    private double getStrength(Falling kind)
+    {
+        final double strength;
+        if (kind.isRain())
+        {
+            strength = weather.getRain();
+        }
+        else if (kind.isSnow())
+        {
+            strength = weather.getSnow();
+        }
+        else
+        {
+            strength = weather.getDust();
+        }
+        return strength;
+    }
+
+    /**
+     * Returns the speed of the strongest wind on what falls.
+     *
+     * @param kind What falls.
+     * @return The speed, in meters per second.
+     */
+    private static double getSpeed(Falling kind)
+    {
+        final double wet = kind.isRain() ? RAIN_WIND : SNOW_WIND;
+        final double dry = kind.isPuff() ? PUFF_WIND : GRIT_WIND;
+        return isWet(kind) ? wet : dry;
+    }
+
+    /**
+     * Returns the light on what falls: that of the hour, without the shade of the weather, so that it shows. A dust
+     * that ends thins out where it is, since no wind is left to carry it away.
+     *
+     * @param kind What falls.
      * @return The color to multiply with.
      */
-    private int getTint()
+    private int getTint(Falling kind)
     {
-        return weather.getFlash() > 0.0 ? weather.getLight() : cycle.getTintColor(Motes.PARTICLES);
+        final boolean wet = isWet(kind);
+        final int hour = cycle.getTintColor(wet ? Motes.PARTICLES : GUST);
+        final int light = weather.getFlash() > 0.0 ? weather.getLight() : hour;
+        final double left = wet ? 1.0 : weather.getDust();
+        return light & COLOR | (int) Math.rint(left * CHANNEL) << ALPHA_SHIFT;
     }
 
     /**
@@ -174,13 +212,13 @@ final class Showers
      */
     void renderBack(CommandBuffer commands, int layer, double alpha)
     {
-        final int tint = getTint();
-        splashes.render(commands, projection, layer + Layers.SPLASHES, tint);
+        splashes.render(commands, projection, layer + Layers.SPLASHES, getTint(Falling.RAIN_FAR));
         for (int i = 0; i < falls.length; i++)
         {
-            if (i % DEPTHS < LAYERS.length)
+            final Falling kind = KINDS[i];
+            if (kind.getDepth() != Falling.NEAR)
             {
-                falls[i].render(commands, projection, layer + LAYERS[i % DEPTHS], tint, alpha);
+                falls[i].render(commands, projection, layer + LAYERS[kind.getDepth()], getTint(kind), alpha);
             }
         }
     }
@@ -194,17 +232,19 @@ final class Showers
      */
     void renderFront(CommandBuffer commands, int layer, double alpha)
     {
-        final int tint = getTint();
-        for (int i = DEPTHS - 1; i < falls.length; i += DEPTHS)
+        for (int i = 0; i < falls.length; i++)
         {
-            falls[i].render(commands, projection, layer + Layers.NEAR_FALL, tint, alpha);
+            if (KINDS[i].getDepth() == Falling.NEAR)
+            {
+                falls[i].render(commands, projection, layer + Layers.NEAR_FALL, getTint(KINDS[i]), alpha);
+            }
         }
     }
 
     /**
      * Counts what the falls had no room for, for the tests.
      *
-     * @return The number of drops and flakes dropped since the creation.
+     * @return The number of drops, flakes, grains and puffs dropped since the creation.
      */
     long getDropped()
     {

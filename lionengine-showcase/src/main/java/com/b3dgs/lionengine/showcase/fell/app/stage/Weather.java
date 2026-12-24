@@ -34,7 +34,7 @@ final class Weather
 
     /** Darkness the storm lightnings start at. */
     private static final double STORM = 0.95;
-    /** Darkness the sky counts as that of a storm for what lives on the moor. */
+    /** Strength from which what lives on the moor minds a weather. */
     private static final double SHELTER = 0.8;
     /** How soon the clouds hide the sky. */
     private static final double EARLY = 1.18;
@@ -47,6 +47,16 @@ final class Weather
     private static final double[] PALE_COVER =
     {
         0.86, 0.91, 1.0
+    };
+    /** Light left by a fog. */
+    private static final double[] PALE_FOG =
+    {
+        0.90, 0.94, 0.96
+    };
+    /** Light left by a dust. */
+    private static final double[] WARM_DUST =
+    {
+        0.94, 0.82, 0.66
     };
     /** Part of the darkness the night does not take, so that the fight stays readable. */
     private static final double NIGHT_PART = 0.45;
@@ -78,7 +88,7 @@ final class Weather
     /** The cycle of the hours. */
     private final ThemeCycle cycle;
     /** The sequence. */
-    private final Forecast forecast = new Forecast();
+    private final Forecast forecast;
     /** The lightnings. */
     private final Lightning lightning = new Lightning();
     /** The strengths the weather comes from. */
@@ -90,7 +100,7 @@ final class Weather
     /** The weather asked for, or that of a sequence. */
     private int asked = Stage.WEATHER_RANDOM;
     /** Seconds of the fade. */
-    private double fade = FADE;
+    private double coming = FADE;
     /** Seconds since the weather started to come. */
     private double age;
     /** Seconds the weather lasts once it is there, in a sequence. */
@@ -114,6 +124,7 @@ final class Weather
         super();
 
         this.cycle = cycle;
+        forecast = new Forecast(cycle);
         start(0L);
     }
 
@@ -180,7 +191,7 @@ final class Weather
     {
         System.arraycopy(now, 0, from, 0, now.length);
         climate = next;
-        fade = seconds;
+        coming = seconds;
         age = 0.0;
     }
 
@@ -192,12 +203,12 @@ final class Weather
     void update(double step)
     {
         age += step;
-        if (asked == Stage.WEATHER_RANDOM && age >= fade + lasting)
+        if (asked == Stage.WEATHER_RANDOM && age >= coming + lasting)
         {
             turn(forecast.next(climate), FADE);
             lasting = forecast.drawTime(climate);
         }
-        final double part = Easing.SMOOTHSTEP.apply(Math.min(1.0, age / fade));
+        final double part = Easing.SMOOTHSTEP.apply(Math.min(1.0, age / coming));
         for (int i = 0; i < now.length; i++)
         {
             now[i] = from[i] + (climate.getStrength(i) - from[i]) * part;
@@ -250,11 +261,26 @@ final class Weather
             else
             {
                 final double dark = now[Climate.DARK] * (1.0 - NIGHT_PART * cycle.getPresence(Hours.NIGHT));
-                channel = (1.0 - dark * (1.0 - BLACK_COVER[i])) * (1.0 - now[Climate.FLAKES] * (1.0 - PALE_COVER[i]));
+                channel = shade(dark, BLACK_COVER[i])
+                          * shade(now[Climate.FLAKES], PALE_COVER[i])
+                          * shade(now[Climate.MIST], PALE_FOG[i])
+                          * shade(now[Climate.GRIT], WARM_DUST[i]);
             }
             light = light << BITS | (int) Math.rint(channel * CHANNEL);
         }
         light |= Argb.OPAQUE;
+    }
+
+    /**
+     * Returns what a weather leaves of a light.
+     *
+     * @param strength The strength of the weather.
+     * @param left What it leaves at its full strength.
+     * @return The factor.
+     */
+    private static double shade(double strength, double left)
+    {
+        return 1.0 - strength * (1.0 - left);
     }
 
     /**
@@ -340,6 +366,26 @@ final class Weather
     }
 
     /**
+     * Tells how thick the fog is.
+     *
+     * @return The strength, in {@code [0, 1]}.
+     */
+    double getFog()
+    {
+        return now[Climate.MIST];
+    }
+
+    /**
+     * Tells how much dust the wind carries.
+     *
+     * @return The strength, in {@code [0, 1]}.
+     */
+    double getDust()
+    {
+        return now[Climate.GRIT];
+    }
+
+    /**
      * Tells how hard the wind blows, always to the right.
      *
      * @return The strength, in {@code [0, 1]}.
@@ -350,13 +396,23 @@ final class Weather
     }
 
     /**
-     * Tells whether the sky is as dark as that of a storm: the torches are lit and the crows leave.
+     * Tells whether it is dark enough for the torches at any hour.
      *
-     * @return {@code true} in a storm, and at the end of the rain that turns into it.
+     * @return {@code true} in a storm and in a fog.
      */
-    boolean isStormy()
+    boolean isDark()
     {
-        return now[Climate.DARK] > SHELTER;
+        return now[Climate.DARK] > SHELTER || now[Climate.MIST] > SHELTER;
+    }
+
+    /**
+     * Tells whether the crows leave the moor.
+     *
+     * @return {@code true} in a storm and in a dust.
+     */
+    boolean isRough()
+    {
+        return now[Climate.DARK] > SHELTER || now[Climate.GRIT] > SHELTER;
     }
 
     /**

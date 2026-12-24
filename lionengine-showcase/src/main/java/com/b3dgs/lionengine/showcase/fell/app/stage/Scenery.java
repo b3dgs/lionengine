@@ -110,8 +110,8 @@ final class Scenery
         step = stepSeconds;
         time += stepSeconds;
         torches.update(stepSeconds);
-        crows.update(stepSeconds, weather.isStormy());
-        landscape.update();
+        crows.update(stepSeconds, weather.isRough());
+        landscape.update(stepSeconds);
         sky.update(stepSeconds);
         showers.update(stepSeconds);
     }
@@ -168,6 +168,7 @@ final class Scenery
     void renderFront(CommandBuffer commands, int layer)
     {
         moor.renderFront(commands, layer);
+        landscape.renderFront(commands, layer);
         showers.renderFront(commands, layer, frame);
         motes.renderFront(commands, layer, blownTime);
     }

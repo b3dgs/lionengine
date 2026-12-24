@@ -1,0 +1,44 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The puffs of the dust nearer than the soldiers: the stage gives the wind, the density and the place.",
+  "direction": {
+    "angle": 0,
+    "spread": 40
+  },
+  "speed": [
+    0.0,
+    1.6
+  ],
+  "life": 14,
+  "drag": 0.6,
+  "size": {
+    "start": [
+      0.9,
+      1.5
+    ],
+    "end": [
+      0.9,
+      1.5
+    ]
+  },
+  "opacity": {
+    "start": 0.3,
+    "end": 0.3
+  },
+  "rotation": {
+    "start": [
+      -14,
+      14
+    ],
+    "spin": [
+      -16,
+      -4
+    ]
+  },
+  "frames": {
+    "first": 0,
+    "last": 2,
+    "choice": "RANDOM"
+  }
+}

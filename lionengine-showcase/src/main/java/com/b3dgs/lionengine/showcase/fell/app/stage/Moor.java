@@ -120,6 +120,14 @@ final class Moor
     };
     /** Part of the shadows a whole cover takes. */
     private static final double SHADE = 0.65;
+    /** Depth behind the fight things start to fade from in a haze, in meters. */
+    private static final double HAZE_FROM = 2.6;
+    /** Depth they are the faintest at, in meters. */
+    private static final double HAZE_TO = 15.0;
+    /** Part of the farthest things a fog hides. */
+    private static final double FOG_HIDES = 0.82;
+    /** Part of them a dust hides. */
+    private static final double DUST_HIDES = 0.5;
     /** Zoom the near things start to fade at. */
     private static final double FADE_ZOOM = 1.04;
     /** Zoom added until they are gone. */
@@ -130,17 +138,17 @@ final class Moor
     /** The weather. */
     private final Weather weather;
     /** The things behind the soldiers. */
-    private final DepthLayer back;
+    private final DepthLayer standing;
     /** Their shadows, in the same order. */
-    private final DepthLayer shadows;
+    private final DepthLayer cast;
     /** Width of each shadow, in meters. */
     private final double[] widths = new double[BACK.length];
     /** Scale of each shadow. */
     private final double[] scales = new double[BACK.length];
     /** The things nearer than the soldiers. */
-    private final DepthLayer front;
+    private final DepthLayer nearest;
     /** The banners. */
-    private final Sprite[] banners = new Sprite[BANNERS.length];
+    private final Sprite[] flags = new Sprite[BANNERS.length];
 
     /**
      * Loads the things and places them.
@@ -155,9 +163,9 @@ final class Moor
 
         this.camera = camera;
         this.weather = weather;
-        back = new DepthLayer(camera.getProjection(), BACK.length + BANNERS.length + Crows.COUNT);
-        shadows = new DepthLayer(camera.getProjection(), BACK.length);
-        front = new DepthLayer(camera.getProjection(), FRONT.length);
+        standing = new DepthLayer(camera.getProjection(), BACK.length + BANNERS.length + Crows.COUNT);
+        cast = new DepthLayer(camera.getProjection(), BACK.length);
+        nearest = new DepthLayer(camera.getProjection(), FRONT.length);
         final Sprite[] sprites = new Sprite[Prop.count()];
         for (int i = 0; i < sprites.length; i++)
         {
@@ -167,23 +175,23 @@ final class Moor
         for (int i = 0; i < BACK.length; i++)
         {
             final Place place = BACK[i];
-            add(back, sprites, place);
+            add(standing, sprites, place);
             final double distance = place.prop.getDistance();
             final double width = Math.min(sprites[place.prop.ordinal()].getWidth(), SHADOW_LIMIT) * SHADOW_PART;
             scales[i] = distance / StageCamera.DISTANCE * width / SHADOW_WIDTH;
             widths[i] = distance * width / StageCamera.WIDTH;
-            final int handle = shadows.add(shadow, place.x, 0.0, place.z);
-            shadows.setAnchor(handle, DepthLayer.DEFAULT_ANCHOR_X, DepthLayer.DEFAULT_ANCHOR_X);
+            final int handle = cast.add(shadow, place.x, 0.0, place.z);
+            cast.setAnchor(handle, DepthLayer.DEFAULT_ANCHOR_X, DepthLayer.DEFAULT_ANCHOR_X);
         }
         for (final Place place : FRONT)
         {
-            add(front, sprites, place);
+            add(nearest, sprites, place);
         }
         for (int i = 0; i < BANNERS.length; i++)
         {
-            banners[i] = pictures.scenery(BANNERS[i], 1)[0];
-            final int handle = back.add(banners[i], i == 0 ? -BANNER_X : BANNER_X, 0.0, BANNER_Z);
-            back.setScale(handle, BANNER_DISTANCE / StageCamera.DISTANCE, BANNER_DISTANCE / StageCamera.DISTANCE);
+            flags[i] = pictures.scenery(BANNERS[i], 1)[0];
+            final int handle = standing.add(flags[i], i == 0 ? -BANNER_X : BANNER_X, 0.0, BANNER_Z);
+            standing.setScale(handle, BANNER_DISTANCE / StageCamera.DISTANCE, BANNER_DISTANCE / StageCamera.DISTANCE);
         }
     }
 
@@ -208,7 +216,7 @@ final class Moor
      */
     DepthLayer getBack()
     {
-        return back;
+        return standing;
     }
 
     /**
@@ -231,18 +239,32 @@ final class Moor
         final double shift = Math.copySign((stretch - 1.0) / 2.0, length);
         for (int i = 0; i < BACK.length; i++)
         {
-            shadows.setPosition(i, BACK[i].x + shift * widths[i], 0.0, BACK[i].z);
-            shadows.setScale(i, scales[i] * stretch, SHADOW_FLAT);
-            shadows.setAlpha(i, 1.0 - SHADE * weather.getCover());
+            cast.setPosition(i, BACK[i].x + shift * widths[i], 0.0, BACK[i].z);
+            cast.setScale(i, scales[i] * stretch, SHADOW_FLAT);
+            cast.setAlpha(i, 1.0 - SHADE * Math.max(weather.getCover(), weather.getFog()));
         }
-        for (int i = 0; i < banners.length; i++)
+        for (int i = 0; i < flags.length; i++)
         {
-            banners[i].setFrame((int) (time * BANNER_RATE + i * BANNER_SHIFT) % banners[i].getFrameCount());
+            flags[i].setFrame((int) (time * BANNER_RATE + i * BANNER_SHIFT) % flags[i].getFrameCount());
         }
-        shadows.setLayer(layer + Layers.SHADOWS);
-        shadows.render(commands);
-        back.setLayer(layer + Layers.PROPS);
-        back.render(commands);
+        dim(standing);
+        dim(cast);
+        cast.setLayer(layer + Layers.SHADOWS);
+        cast.render(commands);
+        standing.setLayer(layer + Layers.PROPS);
+        standing.render(commands);
+    }
+
+    /**
+     * Makes the far things fade in a fog or in a dust: they take the color of the haze behind them.
+     *
+     * @param layer The things.
+     */
+    private void dim(DepthLayer layer)
+    {
+        final double haze = Math.max(weather.getFog() * FOG_HIDES, weather.getDust() * DUST_HIDES);
+        final double fight = -camera.getProjection().getCameraZ();
+        layer.setDepthCue(fight + HAZE_FROM, fight + HAZE_TO, CommandBuffer.NO_TINT, 1.0 - haze);
     }
 
     /**
@@ -258,10 +280,10 @@ final class Moor
         {
             for (int i = 0; i < FRONT.length; i++)
             {
-                front.setAlpha(i, alpha);
+                nearest.setAlpha(i, alpha);
             }
-            front.setLayer(layer + Layers.NEAR_PROPS);
-            front.render(commands);
+            nearest.setLayer(layer + Layers.NEAR_PROPS);
+            nearest.render(commands);
         }
     }
 

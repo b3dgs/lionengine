@@ -36,37 +36,45 @@ final class Layers
     static final int CLOUDS = 5;
     /** The mountains. */
     static final int MOUNTAINS = 6;
+    /** The fog or the dust before the sky and the mountains. */
+    static final int FAR_HAZE = 7;
     /** The hills. */
-    static final int HILLS = 7;
+    static final int HILLS = 8;
     /** The ground. */
-    static final int GROUND = 8;
+    static final int GROUND = 9;
     /** The forest, over the far edge of the ground. */
-    static final int FOREST = 9;
+    static final int FOREST = 10;
+    /** The fog or the dust before the hills and the forest. */
+    static final int MIDDLE_HAZE = 11;
     /** The shadows of the things. */
-    static final int SHADOWS = 10;
+    static final int SHADOWS = 12;
     /** The light of the torches on the ground. */
-    static final int POOLS = 11;
+    static final int POOLS = 13;
     /** The splashes of the rain. */
-    static final int SPLASHES = 12;
-    /** The far rain and the far snow. */
-    static final int FAR_FALL = 13;
+    static final int SPLASHES = 14;
+    /** The far rain, the far snow and the far dust. */
+    static final int FAR_FALL = 15;
     /** The things that stand on the moor, and the crows. */
-    static final int PROPS = 14;
+    static final int PROPS = 16;
     /** The flames of the torches. */
-    static final int FLAMES = 15;
+    static final int FLAMES = 17;
     /** The light of the torches around them, over what stands near. */
-    static final int HALOS = 16;
-    /** The rain and the snow just behind the soldiers. */
-    static final int MIDDLE_FALL = 17;
-    /** The embers, the leaves and the fireflies. */
-    static final int MOTES = 18;
+    static final int HALOS = 18;
+    /** The low banks of fog or of dust just behind the soldiers. */
+    static final int LOW_HAZE = 19;
+    /** The rain, the snow and the dust just behind the soldiers. */
+    static final int MIDDLE_FALL = 20;
+    /** The embers, the leaves, the fireflies and the tufts the dust rolls. */
+    static final int MOTES = 21;
 
     /** The things nearer than the soldiers, from the first layer over them. */
     static final int NEAR_PROPS = 0;
-    /** The rain and the snow nearer than the soldiers. */
+    /** The rain, the snow and the dust nearer than the soldiers. */
     static final int NEAR_FALL = 1;
+    /** A thin bank of fog or of dust, over the ground before the soldiers. */
+    static final int NEAR_HAZE = 2;
     /** The leaves nearer than the soldiers. */
-    static final int NEAR_MOTES = 2;
+    static final int NEAR_MOTES = 3;
 
     /**
      * Private constructor.

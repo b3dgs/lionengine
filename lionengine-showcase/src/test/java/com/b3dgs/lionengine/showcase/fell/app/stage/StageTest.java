@@ -281,7 +281,7 @@ final class StageTest
         stage.start(SEED);
         hold(-1.0, 1.0, 200);
         assertEquals(1.0, stage.getRain(), 0.0);
-        assertThrows(IllegalArgumentException.class, () -> stage.setWeather(4));
+        assertThrows(IllegalArgumentException.class, () -> stage.setWeather(6));
         assertThrows(IllegalArgumentException.class, () -> stage.setWeather(-2));
         assertEquals(Stage.WEATHER_STORM, stage.getWeather());
     }
@@ -333,7 +333,8 @@ final class StageTest
     @ParameterizedTest
     @ValueSource(ints =
     {
-        Stage.WEATHER_CLEAR, Stage.WEATHER_RAIN, Stage.WEATHER_STORM, Stage.WEATHER_SNOW
+        Stage.WEATHER_CLEAR, Stage.WEATHER_RAIN, Stage.WEATHER_STORM, Stage.WEATHER_SNOW,
+        Stage.WEATHER_FOG, Stage.WEATHER_DUST
     })
     void testAllocation(int kind)
     {

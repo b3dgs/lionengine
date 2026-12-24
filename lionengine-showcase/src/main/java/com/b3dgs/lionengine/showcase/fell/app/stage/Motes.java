@@ -41,6 +41,20 @@ final class Motes
     private static final double SPREAD = 0.618;
     /** Part of the leaves the heaviest rain takes. */
     private static final double WET = 0.6;
+    /** Part of the fireflies a fog hides. */
+    private static final double DIM = 0.6;
+    /** Tufts the dust rolls. */
+    private static final int TUFTS = 3;
+    /** Speed of the slowest tuft, in meters per second of the time of the wind. */
+    private static final double ROLL = 2.1;
+    /** Degrees a tuft turns by in a meter. */
+    private static final double ROLL_TURN = 150.0;
+    /** Height of the leaps of a tuft, in meters. */
+    private static final double BOUND = 0.5;
+    /** Degrees of its leaps in a meter. */
+    private static final double BOUND_TURN = 62.0;
+    /** Radius of a tuft, in meters. */
+    private static final double TUFT_RADIUS = 0.17;
     /** Half the way of a leaf, in meters. */
     private static final double WAY = 9.0;
     /** Speed of the slowest leaf, in meters per second. */
@@ -86,6 +100,8 @@ final class Motes
     private final Sprite leaf;
     /** The fireflies. */
     private final Sprite firefly;
+    /** The tufts. */
+    private final Sprite tuft;
 
     /**
      * Loads the motes.
@@ -104,6 +120,7 @@ final class Motes
         this.weather = weather;
         leaf = new Sprite(pictures.sheet("leaves"));
         firefly = new Sprite(pictures.sheet("fireflies"));
+        tuft = pictures.light("tumbleweed");
     }
 
     /**
@@ -125,7 +142,9 @@ final class Motes
                 renderLeaf(commands, i, DEPTH + DEPTH_RANGE * (i * SPREAD % 1.0), time);
             }
         }
-        final double fireflies = cycle.getPresence(Hours.NIGHT) * (1.0 - weather.getCover());
+        renderTufts(commands, layer + Layers.MOTES, time);
+        final double calm = 1.0 - Math.max(weather.getFog() * DIM, weather.getDust());
+        final double fireflies = cycle.getPresence(Hours.NIGHT) * (1.0 - weather.getCover()) * calm;
         if (fireflies > 0.0)
         {
             firefly.setLayer(layer + Layers.MOTES);
@@ -164,7 +183,7 @@ final class Motes
      */
     private double getLeaves()
     {
-        final double dry = 1.0 - Math.max(weather.getSnow(), WET * weather.getRain());
+        final double dry = 1.0 - Math.max(Math.max(weather.getSnow(), weather.getFog()), WET * weather.getRain());
         return (1.0 - cycle.getPresence(Hours.NIGHT)) * dry;
     }
 
@@ -200,6 +219,37 @@ final class Motes
         leaf.render(commands,
                     projection.toScreenX(way - WAY, z),
                     projection.toScreenY(LEAF_LOW + LEAP * own * leap * leap, z));
+    }
+
+    /**
+     * Draws the tufts the dust rolls over the moor, leap after leap.
+     *
+     * @param commands The render commands.
+     * @param layer Their layer.
+     * @param time The time of what the wind moves, in seconds.
+     */
+    private void renderTufts(CommandBuffer commands, int layer, double time)
+    {
+        final double dust = weather.getDust();
+        if (dust > 0.0)
+        {
+            tuft.setLayer(layer);
+            tuft.setAlpha(dust);
+            tuft.setTint(weather.getTint(PARTICLES));
+            for (int i = 0; i < TUFTS; i++)
+            {
+                final double own = i * SPREAD % 1.0;
+                final double z = DEPTH + DEPTH_RANGE * own;
+                final double way = (own * 2.0 * WAY + time * (ROLL + own)) % (2.0 * WAY);
+                final double leap = Math.abs(Angles.sin((way * BOUND_TURN + own * TURN) % TURN));
+                final double scale = projection.getScale(z);
+                tuft.setScale(scale, scale);
+                tuft.setRotation(-(way * ROLL_TURN) % TURN);
+                tuft.render(commands,
+                            projection.toScreenX(way - WAY, z),
+                            projection.toScreenY(TUFT_RADIUS + BOUND * leap, z));
+            }
+        }
     }
 
     /**

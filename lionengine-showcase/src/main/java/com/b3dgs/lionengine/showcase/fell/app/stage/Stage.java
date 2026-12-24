@@ -55,6 +55,10 @@ public final class Stage
     public static final int WEATHER_STORM = 2;
     /** Weather of a snowfall, held for a whole match. */
     public static final int WEATHER_SNOW = 3;
+    /** Weather of a fog, held for a whole match: banks that drift, the far things gone, a still air. */
+    public static final int WEATHER_FOG = 4;
+    /** Weather of a dry gale that carries dust, held for a whole match. */
+    public static final int WEATHER_DUST = 5;
 
     /** Group of the tint of the soldiers. */
     private static final String FIGURES = "figures";
@@ -256,12 +260,12 @@ public final class Stage
      *
      * @param kind {@link #WEATHER_RANDOM} for a weather drawn from the seed of the match and changing while it is
      *            played, or one weather held for the whole match: {@link #WEATHER_CLEAR}, {@link #WEATHER_RAIN},
-     *            {@link #WEATHER_STORM} or {@link #WEATHER_SNOW}.
+     *            {@link #WEATHER_STORM}, {@link #WEATHER_SNOW}, {@link #WEATHER_FOG} or {@link #WEATHER_DUST}.
      * @throws IllegalArgumentException If the kind is none of these.
      */
     public void setWeather(int kind)
     {
-        if (kind < WEATHER_RANDOM || kind > WEATHER_SNOW)
+        if (kind < WEATHER_RANDOM || kind > WEATHER_DUST)
         {
             throw new IllegalArgumentException("Weather unknown: " + kind);
         }

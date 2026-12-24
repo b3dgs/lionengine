@@ -160,14 +160,32 @@ final class LitColors implements TextureStore
 
     /**
      * A line palette.
-     *
-     * @param handle Its handle in the store of the game.
-     * @param colors The number of colors of a line.
-     * @param source The colors of the hour, written by their owner.
-     * @param lit The same under the light, read by the renderer.
      */
-    private record Table(int handle, int colors, int[] source, int[] lit)
+    private static final class Table
     {
-        // Only values.
+        /** Its handle in the store of the game. */
+        private final int handle;
+        /** The number of colors of a line. */
+        private final int colors;
+        /** The colors of the hour, written by their owner. */
+        private final int[] source;
+        /** The same under the light, read by the renderer. */
+        private final int[] lit;
+
+        /**
+         * Creates a line palette over two arrays, which are shared.
+         *
+         * @param handle Its handle in the store of the game.
+         * @param colors The number of colors of a line.
+         * @param source The colors of the hour.
+         * @param lit The same under the light.
+         */
+        Table(int handle, int colors, int[] source, int[] lit)
+        {
+            this.handle = handle;
+            this.colors = colors;
+            this.source = source;
+            this.lit = lit;
+        }
     }
 }

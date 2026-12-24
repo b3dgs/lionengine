@@ -63,6 +63,10 @@ final class Torches
     private static final double FLICKER = 0.08;
     /** Speed of the flicker, in degrees per second. */
     private static final double FLICKER_SPEED = 780.0;
+    /** Strength a fog adds to the light around a torch. */
+    private static final double FOG_LIGHT = 0.7;
+    /** Width it adds. */
+    private static final double FOG_WIDTH = 0.35;
     /** Width of the light on the ground, for that of its picture. */
     private static final double POOL_WIDTH = 1.5;
     /** Height of the light on the ground, for that of its picture. */
@@ -136,11 +140,12 @@ final class Torches
     /**
      * Tells whether it is dark enough for the torches.
      *
-     * @return {@code true} from the middle of the fall of the day to the middle of the end of the dawn, and in a storm.
+     * @return {@code true} from the middle of the fall of the day to the middle of the end of the dawn, in a
+     *         storm and in a fog.
      */
     private boolean isDark()
     {
-        return cycle.getPresence(Hours.DAY) < DARK || weather.isStormy();
+        return cycle.getPresence(Hours.DAY) < DARK || weather.isDark();
     }
 
     /**
@@ -203,9 +208,12 @@ final class Torches
         final double flicker = 1.0 - FLICKER * (1.0 + Angles.sin(time * FLICKER_SPEED % TURN));
         final double night = DUSK_LIGHT + NIGHT_LIGHT * cycle.getPresence(Hours.NIGHT);
         final double scale = projection.getScale(DEPTH);
-        glow.setAlpha(fire * night * flicker);
+        // In a fog the light hangs in the air around the torch.
+        final double fog = weather.getFog();
+        final double wide = scale * (1.0 + FOG_WIDTH * fog);
+        glow.setAlpha(fire * night * flicker * (1.0 + FOG_LIGHT * fog));
         glow.setTint(HALO_LIGHT);
-        glow.setScale(scale, scale);
+        glow.setScale(wide, wide);
         glow.setLayer(layer + Layers.HALOS);
         glow.render(commands, projection.toScreenX(x, DEPTH), projection.toScreenY(HEART, DEPTH));
         commands.blend(BlendMode.ADDITIVE);

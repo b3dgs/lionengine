@@ -87,7 +87,7 @@ final class Hours
     /** The cycle. */
     private final ThemeCycle cycle;
     /** The colors of the pictures. */
-    private final RasterPalette palette;
+    private final RasterPalette artColors;
     /** The row of the palette each line of the frame takes. */
     private final LineProgram program;
     /** The image cache. */
@@ -118,7 +118,7 @@ final class Hours
             phases.add(new ThemeCycle.Phase(theme, HOLDS[i], FADES[i]));
         }
         cycle = new ThemeCycle(phases);
-        palette = new RasterPaletteLoader(resources).load(PALETTE);
+        artColors = new RasterPaletteLoader(resources).load(PALETTE);
         program = new LineProgram(lines);
         // The colors of the day do not change: they are written once.
         final Theme day = themes.get(DAY);
@@ -134,7 +134,7 @@ final class Hours
      */
     IndexMap bake(Image image)
     {
-        final IndexMap map = cache.bakeIndexMap(image, palette);
+        final IndexMap map = cache.bakeIndexMap(image, artColors);
         maps.add(map);
         return map;
     }

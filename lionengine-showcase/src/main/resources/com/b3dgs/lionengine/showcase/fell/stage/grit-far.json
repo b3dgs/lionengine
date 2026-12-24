@@ -1,0 +1,36 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The far grains of the dust: the stage gives the wind, the density and the place.",
+  "direction": {
+    "angle": 0,
+    "spread": 24
+  },
+  "speed": [
+    1.0,
+    4.0
+  ],
+  "life": 12,
+  "gravity": [
+    0,
+    -1.2
+  ],
+  "drag": 2.5,
+  "size": {
+    "start": [
+      0.25,
+      0.6
+    ],
+    "end": [
+      0.25,
+      0.6
+    ]
+  },
+  "opacity": {
+    "start": 0.7,
+    "end": 0.7
+  },
+  "rotation": {
+    "aligned": true
+  }
+}

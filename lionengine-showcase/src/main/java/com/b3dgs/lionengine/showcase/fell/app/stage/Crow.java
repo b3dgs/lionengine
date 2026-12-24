@@ -101,15 +101,15 @@ final class Crow
     /** Seconds since it took off, below {@code 0} before. */
     private double flown;
     /** Seconds of its flight, {@code 0} when it is perched. */
-    private double flight;
+    private double airTime;
     /** Radius of its circle, in meters, below {@code 0} the other way around. */
-    private double radius;
+    private double turnRadius;
     /** Rise over the perch, in meters. */
-    private double rise;
+    private double climb;
     /** Seconds it keeps its pose. */
     private double still;
     /** Its pose. */
-    private int pose;
+    private int stance;
     /** How far it is from the moor, {@code 1} when it is gone. */
     private double gone;
 
@@ -137,9 +137,9 @@ final class Crow
      */
     void perch()
     {
-        flight = 0.0;
+        airTime = 0.0;
         still = 0.0;
-        pose = 0;
+        stance = 0;
         gone = 0.0;
     }
 
@@ -171,7 +171,7 @@ final class Crow
      */
     boolean isPerched()
     {
-        return flight <= 0.0;
+        return airTime <= 0.0;
     }
 
     /**
@@ -193,10 +193,10 @@ final class Crow
     {
         if (isPerched())
         {
-            flight = draw(random, FLIGHT);
+            airTime = draw(random, FLIGHT);
             flown = -random.nextDouble() * SURPRISE;
-            radius = draw(random, RADIUS) * (random.nextBoolean() ? 1.0 : -1.0);
-            rise = draw(random, RISE);
+            turnRadius = draw(random, RADIUS) * (random.nextBoolean() ? 1.0 : -1.0);
+            climb = draw(random, RISE);
         }
     }
 
@@ -216,14 +216,14 @@ final class Crow
             if (still <= 0.0)
             {
                 still = draw(random, POSE);
-                pose = random.nextInt(POSES);
+                stance = random.nextInt(POSES);
                 moved = true;
             }
         }
         else
         {
             flown += step;
-            if (flown >= flight)
+            if (flown >= airTime)
             {
                 perch();
             }
@@ -247,22 +247,22 @@ final class Crow
         }
         else if (isPerched() || at <= 0.0)
         {
-            sprite.setFrame(BEAT + pose);
+            sprite.setFrame(BEAT + stance);
             layer.setPosition(handle, perchX, perchY, perchZ);
             layer.setScale(handle, perchX > 0.0 ? -scale : scale, scale);
         }
         else
         {
-            final double part = at / flight;
+            final double part = at / airTime;
             final double away = getAway(part);
             final double angle = part * TURNS;
             final double x = getOffset(part);
             sprite.setFrame((int) (at * RATE) % BEAT);
             layer.setPosition(handle,
                               perchX + x,
-                              perchY + away * (rise + DEPTH * Angles.sin(angle)),
-                              perchZ + away * Math.abs(radius) * DEPTH * (1.0 - Angles.cos(angle)));
-            layer.setScale(handle, getOffset(part + AHEAD / flight) < x ? -scale : scale, scale);
+                              perchY + away * (climb + DEPTH * Angles.sin(angle)),
+                              perchZ + away * Math.abs(turnRadius) * DEPTH * (1.0 - Angles.cos(angle)));
+            layer.setScale(handle, getOffset(part + AHEAD / airTime) < x ? -scale : scale, scale);
         }
     }
 
@@ -298,6 +298,6 @@ final class Crow
      */
     private double getOffset(double part)
     {
-        return getAway(part) * radius * Angles.sin(part * TURNS % TURN);
+        return getAway(part) * turnRadius * Angles.sin(part * TURNS % TURN);
     }
 }

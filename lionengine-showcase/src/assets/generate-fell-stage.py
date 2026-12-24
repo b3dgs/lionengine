@@ -120,6 +120,12 @@ TINTS = {
                 "night": (0.52, 0.62, 0.88)},
     "particles": {"dawn": (1.0, 0.90, 0.92), "day": (1.0, 1.0, 1.0), "dusk": (1.0, 0.82, 0.80),
                   "night": (0.60, 0.72, 0.96)},
+    "fog": {"dawn": (0.90, 0.78, 0.82), "day": (0.84, 0.88, 0.91), "dusk": (0.70, 0.53, 0.54),
+            "night": (0.17, 0.23, 0.38)},
+    "dust": {"dawn": (0.80, 0.62, 0.50), "day": (0.83, 0.70, 0.50), "dusk": (0.74, 0.44, 0.27),
+             "night": (0.28, 0.25, 0.29)},
+    "gust": {"dawn": (1.0, 0.84, 0.70), "day": (1.0, 0.91, 0.70), "dusk": (1.0, 0.68, 0.42),
+             "night": (0.50, 0.46, 0.50)},
     "sun": {"dawn": (1.0, 0.80, 0.52), "day": (1.0, 0.98, 0.86), "dusk": (1.0, 0.62, 0.28), "night": (1.0, 0.44, 0.24)},
     "moon": {"dawn": (0.96, 0.86, 0.90), "day": (0.90, 0.96, 1.0), "dusk": (1.0, 0.84, 0.76),
              "night": (0.88, 0.94, 1.0)},
@@ -1345,7 +1351,76 @@ def splash():
     return strip_of(cells)
 
 
-# The rain and the snow at three depths: how large, how opaque, and how scattered the drops and the flakes are.
+def veil(rows):
+    """A veil of haze over the whole width of the frame, white, its opacity by line: (line, opacity) stops."""
+    image = Image.new("RGBA", (4, rows[-1][0] + 1))
+    for y in range(image.height):
+        for (start, first), (end, second) in zip(rows, rows[1:]):
+            if start <= y <= end:
+                part = (y - start) / (end - start)
+                opacity = round((first + (second - first) * part) * 48) / 48
+        for x in range(4):
+            image.putpixel((x, y), (255, 255, 255, int(opacity * 255 + 0.5)))
+    return image
+
+
+def mist():
+    """Banks of mist or of dust, white, long and flat, thin on their upper and lower edges."""
+    height = 80
+    y, x = np.mgrid[0:height, 0:STRIP].astype(float)
+    body = 0.55 * noise(x, y, 200, STRIP, 601, 5.0) + 0.30 * noise(x, y, 78, STRIP, 602, 3.6)
+    body += 0.15 * noise(x, y, 30, STRIP, 603, 2.6)
+    edge = np.sin(math.pi * (y + 0.5) / height) ** 0.8
+    value = np.clip((body - 0.34) * 2.4, 0, 1) * edge
+    image = np.full((height, STRIP, 4), 255, np.uint8)
+    image[..., 3] = np.floor(np.floor(value * 18 + 0.5) / 18 * 255 + 0.5)
+    return Image.fromarray(image, "RGBA")
+
+
+def grit():
+    """A grain the gale carries: a short streak that points to the right."""
+    image = Image.new("RGBA", (10, 1))
+    for x in range(10):
+        image.putpixel((x, 0), (255, 242, 212, 70 + 18 * x))
+    return image
+
+
+def dust_puffs():
+    """Rolling puffs of dust, three shapes, in cells of 40 by 24 pixels."""
+    cells = []
+    for seed in (611, 612, 613):
+        rng = np.random.default_rng(seed)
+        y, x = np.mgrid[0:24, 0:40].astype(float)
+        body = np.zeros(x.shape)
+        for _ in range(7):
+            cx, cy, size = 9 + 22 * rng.random(), 10 + 6 * rng.random(), 5 + 4.5 * rng.random()
+            body = np.maximum(body, 1 - np.hypot((x - cx) / 1.35, y - cy) / size)
+        body -= 0.16 * noise(x, y, 6, 40, seed, 1.0)
+        image = np.zeros((24, 40, 4), np.uint8)
+        for limit, color, alpha in ((0.02, (226, 202, 164), 90), (0.18, (240, 220, 186), 150),
+                                    (0.40, (255, 240, 210), 200)):
+            image[body > limit] = color + (alpha,)
+        cells.append(Image.fromarray(image, "RGBA"))
+    return strip_of(cells)
+
+
+def tumbleweed():
+    """A dry tuft the gale rolls over the moor: a ball of crossed twigs."""
+    size = 22
+    image = Image.new("RGBA", (size, size))
+    draw = ImageDraw.Draw(image)
+    rng = np.random.default_rng(621)
+    middle = size / 2 - 0.5
+    for index in range(34):
+        first, turn = rng.random() * 2 * math.pi, 1.2 + 1.8 * rng.random()
+        reach = 1.5 + 8.4 * rng.random() ** 0.6
+        points = [(middle + math.cos(first + turn * part / 5) * reach * (0.75 + 0.25 * math.sin(part)),
+                   middle + math.sin(first + turn * part / 5) * reach) for part in range(6)]
+        draw.line(points, fill=((96, 70, 40, 255), (146, 112, 62, 255), (184, 148, 88, 255))[index % 3], width=1)
+    return image
+
+
+# What the weather carries at each depth: what it is, how large (from, to, in meters) and how opaque.
 FALLS = {
     "rain-far": ("far drops of the rain", 0.55, 0.62, 0.42), "rain-middle": ("drops of the rain behind the soldiers",
                                                                             0.52, 0.60, 0.46),
@@ -1353,25 +1428,39 @@ FALLS = {
     "snow-far": ("far flakes of the snow", 0.10, 0.17, 0.85), "snow-middle": ("flakes of the snow behind the soldiers",
                                                                              0.08, 0.13, 0.95),
     "snow-near": ("flakes of the snow nearer than the soldiers", 0.06, 0.10, 0.90),
+    "grit-far": ("far grains of the dust", 0.25, 0.60, 0.70), "grit-middle": ("grains of the dust behind the soldiers",
+                                                                            0.20, 0.50, 0.85),
+    "grit-near": ("grains of the dust nearer than the soldiers", 0.18, 0.36, 0.80),
+    "puffs-middle": ("puffs of the dust behind the soldiers", 1.3, 2.6, 0.55),
+    "puffs-near": ("puffs of the dust nearer than the soldiers", 0.9, 1.5, 0.30),
 }
 
 
 def falls():
-    """Writes the particle files of the rain and of the snow."""
+    """Writes the particle files of the rain, of the snow and of the dust."""
     for name, (what, small, large, opacity) in FALLS.items():
-        rain = name.startswith("rain")
+        rain, grit_of, puffs = name.startswith("rain"), name.startswith("grit"), name.startswith("puffs")
         document = {"format": "lionengine.particles", "version": 1,
                     "comment": "The " + what + ": the stage gives the wind, the density and the place."}
         if rain:
             document.update({"direction": {"angle": -90, "spread": 4}, "speed": [11.0, 13.5], "life": 12})
             document.update({"gravity": [0, -9.8], "drag": 0.8})
+        elif grit_of:
+            document.update({"direction": {"angle": 0, "spread": 24}, "speed": [1.0, 4.0], "life": 12})
+            document.update({"gravity": [0, -1.2], "drag": 2.5})
+        elif puffs:
+            document.update({"direction": {"angle": 0, "spread": 40}, "speed": [0.0, 1.6], "life": 14})
+            document.update({"drag": 0.6})
         else:
             document.update({"direction": {"angle": 0, "spread": 360}, "speed": [0.0, 0.6], "life": 40})
             document.update({"gravity": [0, -9.8], "drag": 7})
         document.update({"size": {"start": [small, large], "end": [small, large]},
                          "opacity": {"start": opacity, "end": opacity}})
-        if rain:
+        if rain or grit_of:
             document["rotation"] = {"aligned": True}
+        elif puffs:
+            document["rotation"] = {"start": [-14, 14], "spin": [-16, -4]}
+            document["frames"] = {"first": 0, "last": 2, "choice": "RANDOM"}
         else:
             document["frames"] = {"first": 0, "last": 2, "choice": "RANDOM"}
         write_json(name + ".json", document)
@@ -1525,7 +1614,10 @@ def lights():
             "flame": strip_of([flame(frame) for frame in range(FLAME_FRAMES)]), "leaves": leaves(),
             "fireflies": fireflies(),
             "bolt": strip_of([bolt(seed) for seed in (511, 514, 520)]), "raindrop": raindrop(),
-            "snowflakes": snowflakes(), "splash": splash(),
+            "snowflakes": snowflakes(), "splash": splash(), "mist": mist(),
+            "veil-far": veil(((0, 0.58), (90, 0.76), (190, 0.97), (212, 0.97))),
+            "veil-near": veil(((0, 0.0), (30, 0.56), (80, 0.82), (110, 0.78), (150, 0.18), (174, 0.0))),
+            "grit": grit(), "dust-puffs": dust_puffs(), "tumbleweed": tumbleweed(),
             "embers": embers(), "shadow": shadow()}
 
 
@@ -1655,6 +1747,8 @@ SHEETS = {
     "bolt": (BOLT, "Three lightnings of the far sky, from its top to behind the mountains."),
     "raindrop": ((16, 1), "A drop of rain, a streak that points to the right."),
     "snowflakes": ((6, 6), "Three flakes of snow."),
+    "grit": ((10, 1), "A grain of dust, a short streak that points to the right."),
+    "dust-puffs": ((40, 24), "Three rolling puffs of dust."),
     "splash": ((12, 7), "The splash of a drop on the ground, four frames; the drop fell at the middle of its bottom."),
     "embers": ((4, 4), "The embers of a torch, from the hottest to the coldest."),
 }
@@ -1673,7 +1767,7 @@ def provenance():
         "comment": "The stage of the Crimson Fell showcase game: the stars, the clouds, the mountains, the hills with "
                    "their ruined keep, the firs, the ground in perspective, the camps of the two armies, the standing "
                    "stones, the dead tree, the foreground, the banners, the crow, the torches, the leaves, "
-                   "the fireflies, the rain, the snow and the lightnings, "
+                   "the fireflies, the rain, the snow, the lightnings, the mist and the dust, "
                    "the sun, the moon and their glows; the palette of their colors, the theme of each hour, the "
                    "background file and the sheets. The signs of the two armies are plain shapes made up for the "
                    "game. No picture holds letters or words. Run the script again to regenerate everything."})
