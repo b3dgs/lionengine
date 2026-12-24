@@ -42,11 +42,15 @@ final class Bout
 {
     /** The two sides. */
     private static final Side[] SIDES = Side.values();
+    /** Share of the walk of the soldiers the camera follows, for a duel that stands aside. */
+    private static final double FOLLOW = 0.6;
 
     /** The game. */
     private final Game game;
-    /** The distance the camera looks to the left of the soldiers, in meters: it moves them to the right. */
-    private final double shift;
+    /** Where the middle of the duel stands on the stage, in meters: {@code 0} for a match. */
+    private final double place;
+    /** Half the ground the computer players keep to, in meters. */
+    private final double pitch;
     /** The rules. */
     private final Duel duel = new Duel();
     /** The computer player of each side. */
@@ -61,17 +65,30 @@ final class Bout
     };
 
     /**
-     * Creates a duel on the stage of the game.
+     * Creates the duel of a match, in the middle of the stage, framed by the camera, on the whole arena.
      *
      * @param game The game.
-     * @param shift The distance the camera looks to the left of the soldiers, in meters; {@code 0} to center them.
      */
-    Bout(Game game, double shift)
+    Bout(Game game)
+    {
+        this(game, 0.0, Tuning.ARENA_HALF);
+    }
+
+    /**
+     * Creates a duel that stands aside: the camera stays by the middle of the stage at its closest view, so that the
+     * soldiers are seen beside the middle of the frame, on a small ground.
+     *
+     * @param game The game.
+     * @param place Where the middle of the duel stands on the stage, in meters.
+     * @param pitch Half the ground the computer players keep to, in meters: past it they only walk back.
+     */
+    Bout(Game game, double place, double pitch)
     {
         super();
 
         this.game = game;
-        this.shift = shift;
+        this.place = place;
+        this.pitch = pitch;
     }
 
     /**
@@ -120,6 +137,7 @@ final class Bout
             if (!isPlayer(side))
             {
                 cpus[side.ordinal()].update(duel, intents[side.ordinal()], stepSeconds);
+                keep(duel.getSoldier(side), intents[side.ordinal()]);
             }
         }
         final Intent left = intents[Side.LEFT.ordinal()];
@@ -129,6 +147,24 @@ final class Bout
         forget(right);
         hold(stepSeconds);
         game.getFigures().update(duel, stepSeconds);
+    }
+
+    /**
+     * Keeps a computer player on its ground: past an end it walks back only.
+     *
+     * @param soldier Its soldier.
+     * @param intent What it asks for.
+     */
+    private void keep(Soldier soldier, Intent intent)
+    {
+        if (soldier.getX() > pitch)
+        {
+            intent.setWalk(Math.min(0.0, intent.getWalk()));
+        }
+        else if (soldier.getX() < -pitch)
+        {
+            intent.setWalk(Math.max(0.0, intent.getWalk()));
+        }
     }
 
     /**
@@ -152,19 +188,16 @@ final class Bout
         final Stage stage = game.getStage();
         final Soldier left = duel.getSoldier(Side.LEFT);
         final Soldier right = duel.getSoldier(Side.RIGHT);
-        stage.frame(getLooked(left), left.getHeight(), getLooked(right), right.getHeight());
+        if (place > 0.0)
+        {
+            final double looked = (left.getX() + right.getX()) / 2.0 * FOLLOW;
+            stage.frame(looked, 0.0, looked, 0.0);
+        }
+        else
+        {
+            stage.frame(left.getX(), left.getHeight(), right.getX(), right.getHeight());
+        }
         stage.update(stepSeconds);
-    }
-
-    /**
-     * Returns the place the camera looks at for a soldier.
-     *
-     * @param soldier The soldier.
-     * @return The place, in meters, within the arena.
-     */
-    private double getLooked(Soldier soldier)
-    {
-        return Math.max(-Tuning.ARENA_HALF, soldier.getX() - shift);
     }
 
     /**
@@ -175,13 +208,29 @@ final class Bout
      */
     void render(double stageAlpha, double duelAlpha)
     {
+        render(stageAlpha, duelAlpha, true);
+    }
+
+    /**
+     * Draws the stage, with or without the soldiers.
+     *
+     * @param stageAlpha The position of the frame between the last two steps of the stage, in {@code [0, 1]}.
+     * @param duelAlpha The position of the frame between the last two steps of the duel, {@code 1} while it holds.
+     * @param soldiers {@code true} to draw the soldiers, {@code false} for the stage alone.
+     */
+    void render(double stageAlpha, double duelAlpha, boolean soldiers)
+    {
         final CommandBuffer commands = game.getCommands();
         final Stage stage = game.getStage();
         final Figures figures = game.getFigures();
         stage.sample(stageAlpha);
         stage.renderBack(commands, Layers.BACK);
-        figures.setView(stage.getOriginX(), stage.getGroundY(), stage.getPixelsPerMeter(), stage.getFigureTint());
-        figures.render(commands, duel, duelAlpha, Layers.FIGURES);
+        if (soldiers)
+        {
+            final double scale = stage.getPixelsPerMeter();
+            figures.setView(stage.getOriginX() + place * scale, stage.getGroundY(), scale, stage.getFigureTint());
+            figures.render(commands, duel, duelAlpha, Layers.FIGURES);
+        }
         stage.renderFront(commands, Layers.FRONT);
     }
 

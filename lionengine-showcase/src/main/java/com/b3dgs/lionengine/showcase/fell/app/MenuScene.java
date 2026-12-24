@@ -37,8 +37,8 @@ import com.b3dgs.lionengine.showcase.fell.app.save.Mode;
  *
  * <p>
  * The main page holds what changes the play, then play, the options and quit; under it, the keys of the players and
- * how to aim. A page that arms a soldier shows it beside its options ({@link Armory}). Display, volume and gore changes
- * apply at once.
+ * how to aim. A page that arms a soldier shows it beside its options, in place of the duel, which waits
+ * ({@link Armory}). Display, volume and gore changes apply at once.
  * </p>
  */
 final class MenuScene extends ShowcaseMenu<Game>
@@ -175,8 +175,15 @@ final class MenuScene extends ShowcaseMenu<Game>
     @Override
     public void update(double stepSeconds)
     {
-        getGame().getAttract().update(stepSeconds);
-        armory.update(stepSeconds);
+        if (getArmed() == null)
+        {
+            getGame().getAttract().update(stepSeconds);
+        }
+        else
+        {
+            getGame().getAttract().hold(stepSeconds);
+            armory.update(stepSeconds);
+        }
         super.update(stepSeconds);
     }
 
@@ -184,7 +191,16 @@ final class MenuScene extends ShowcaseMenu<Game>
     public void render(double alpha, double unscaledDeltaSeconds)
     {
         final Game game = getGame();
-        game.getAttract().render(alpha);
+        final Side armed = getArmed();
+        if (armed == null)
+        {
+            game.getAttract().render(alpha);
+        }
+        else
+        {
+            game.getAttract().renderStage(alpha);
+            armory.render(armed);
+        }
         final GameText text = game.getText();
         final GameStrings strings = game.getStrings();
         text.drawTitle(TITLE_START,
@@ -198,15 +214,22 @@ final class MenuScene extends ShowcaseMenu<Game>
         text.drawCentered(strings.get(HEADINGS[getPage()]), CENTER, HEADING_Y, 1, Palette.WHITE);
         drawFrame(game.getAssets().getWhite());
         drawOptions(Layers.PANEL);
-        if (getPage() == MenuPages.ARM_LEFT)
-        {
-            armory.render(Side.LEFT);
-        }
-        else if (getPage() == MenuPages.ARM_RIGHT)
-        {
-            armory.render(Side.RIGHT);
-        }
         renderHelp(text, strings);
+    }
+
+    /**
+     * Returns the soldier armed by the page shown, which takes the place of the duel.
+     *
+     * @return The side, {@code null} on the other pages.
+     */
+    private Side getArmed()
+    {
+        return switch (getPage())
+        {
+            case MenuPages.ARM_LEFT -> Side.LEFT;
+            case MenuPages.ARM_RIGHT -> Side.RIGHT;
+            default -> null;
+        };
     }
 
     /**

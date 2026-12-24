@@ -31,6 +31,7 @@ import com.b3dgs.lionengine.showcase.fell.Fights;
 import com.b3dgs.lionengine.showcase.fell.Loadout;
 import com.b3dgs.lionengine.showcase.fell.Phase;
 import com.b3dgs.lionengine.showcase.fell.Side;
+import com.b3dgs.lionengine.showcase.fell.Tuning;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
 import com.b3dgs.lionengine.showcase.fell.Zone;
 
@@ -42,6 +43,9 @@ final class NoticesTest
 {
     /** The loadout of a soldier that kills fast. */
     private static final Loadout KILLER = Loadout.of(Weapon.GREATAXE, false, ArmorGrade.NONE);
+
+    /** Distance two soldiers strike each other from, in meters: a little more than in contact. */
+    private static final double NEAR = Tuning.BODY + 0.1;
 
     /** The game. */
     private FellRig rig;
@@ -104,7 +108,7 @@ final class NoticesTest
         fights.forget();
         while (fights.count(EventKind.DEATH) == 0)
         {
-            fights.face(1.0);
+            fights.face(NEAR);
             fights.attack(Side.LEFT, Zone.HIGH);
             step(fights);
         }
@@ -135,7 +139,7 @@ final class NoticesTest
         fights.forget();
         while (fights.count(EventKind.DEATH) == 0)
         {
-            fights.face(1.0);
+            fights.face(NEAR);
             fights.attack(Side.RIGHT, Zone.HIGH);
             step(fights);
         }
@@ -178,7 +182,7 @@ final class NoticesTest
     void testShouts()
     {
         final Fights fights = new Fights(KILLER, Loadout.DEFAULT);
-        fights.face(1.0);
+        fights.face(NEAR);
         fights.attack(Side.LEFT, Zone.MID);
         while (fights.count(EventKind.SWING) == 0)
         {
@@ -189,7 +193,7 @@ final class NoticesTest
         fights.forget();
         for (int i = 0; i < 6000 && notices.getShout(Side.RIGHT) == null; i++)
         {
-            fights.face(1.0);
+            fights.face(NEAR);
             fights.attack(Side.LEFT, Zone.MID);
             step(fights);
         }

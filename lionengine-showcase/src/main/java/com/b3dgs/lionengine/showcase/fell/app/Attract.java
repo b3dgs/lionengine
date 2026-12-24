@@ -29,8 +29,10 @@ import com.b3dgs.lionengine.showcase.fell.Phase;
  */
 final class Attract
 {
-    /** The distance the camera looks to the left of the soldiers, in meters: the options are on the left. */
-    private static final double SHIFT = 1.6;
+    /** Where the middle of the duel stands on the stage, in meters: in the free part of the frame, by the options. */
+    static final double PLACE = 3.1;
+    /** Half the ground of the duel, in meters: what is free beside the options shows it whole. */
+    private static final double PITCH = 1.3;
     /** Time the winner stands over the fallen before the next duel, in seconds. */
     private static final double REST = 5.0;
 
@@ -49,7 +51,7 @@ final class Attract
         super();
 
         this.game = game;
-        bout = new Bout(game, SHIFT);
+        bout = new Bout(game, PLACE, PITCH);
     }
 
     /**
@@ -73,6 +75,26 @@ final class Attract
                                      Difficulty.HARD,
                                      1,
                                      random.nextLong()));
+    }
+
+    /**
+     * Lets the stage live for one step, the duel still: a page that shows a soldier of its own takes its place.
+     *
+     * @param stepSeconds The step, in seconds.
+     */
+    void hold(double stepSeconds)
+    {
+        bout.hold(stepSeconds);
+    }
+
+    /**
+     * Draws the stage without the duel.
+     *
+     * @param alpha The position of the frame between the last two steps, in {@code [0, 1]}.
+     */
+    void renderStage(double alpha)
+    {
+        bout.render(alpha, alpha, false);
     }
 
     /**

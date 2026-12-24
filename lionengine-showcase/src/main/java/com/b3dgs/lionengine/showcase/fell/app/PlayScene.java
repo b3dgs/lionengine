@@ -61,9 +61,9 @@ final class PlayScene implements Scene
     /** Scale of the title of the pause. */
     private static final int PAUSE_SCALE = 5;
     /** Top of the title of the pause, in pixels. */
-    private static final int PAUSE_Y = 130;
+    private static final int PAUSE_Y = 148;
     /** Top of the line under the title of the pause, in pixels. */
-    private static final int RESUME_Y = 184;
+    private static final int RESUME_Y = 202;
     /** Top of the line that offers a new match, in pixels. */
     private static final int AGAIN_Y = 336;
     /** Margin of the veil around a line, in pixels. */
@@ -94,7 +94,7 @@ final class PlayScene implements Scene
         super();
 
         this.game = game;
-        bout = new Bout(game, 0.0);
+        bout = new Bout(game);
         blows = new Blows(game);
         notices = new Notices(game);
     }

@@ -38,6 +38,7 @@ import com.b3dgs.lionengine.showcase.fell.app.input.PlayerKeys;
 import com.b3dgs.lionengine.showcase.fell.app.save.Gore;
 import com.b3dgs.lionengine.showcase.fell.app.save.Mode;
 import com.b3dgs.lionengine.showcase.fell.app.save.Settings;
+import com.b3dgs.lionengine.showcase.fell.app.stage.Stage;
 
 /**
  * Tests of {@link MenuScene}, {@link MenuPages}, {@link Armory} and {@link Attract}: every page and every option, the
@@ -298,6 +299,59 @@ final class MenuSceneTest
         assertEquals(MenuPages.KEYS_RIGHT, menu.getPage());
         assertEquals("LEFT", menu.getValue(PlayerKeys.WALK_LEFT));
         assertEquals("J", menu.getValue(PlayerKeys.ATTACK));
+    }
+
+    /**
+     * The duel is fought beside the options: the feet of both soldiers are in the free part of the frame for almost all
+     * of the fights, over several duels.
+     */
+    @Test
+    void testDuelBeside()
+    {
+        final Duel duel = rig.getGame().getAttract().getDuel();
+        final int edge = rig.getMenu().getFrame()[2];
+        int steps = 0;
+        int hidden = 0;
+        for (int i = 0; i < 12_000; i++)
+        {
+            rig.frames(1);
+            if (duel.getPhase() == Phase.FIGHT)
+            {
+                steps++;
+                for (final Side side : Side.values())
+                {
+                    final Stage stage = rig.getGame().getStage();
+                    final double place = Attract.PLACE + duel.getSoldier(side).getX();
+                    final double column = stage.getOriginX() + place * stage.getPixelsPerMeter();
+                    hidden += column < edge || column > Game.WIDTH ? 1 : 0;
+                }
+            }
+        }
+
+        assertTrue(steps > 1000);
+        assertTrue(hidden < steps / 20, hidden + " of " + steps);
+    }
+
+    /**
+     * On a page that arms a soldier, that soldier stands where the duel is fought: the duel waits and is not drawn,
+     * while the hours go on; it resumes on the other pages.
+     */
+    @Test
+    void testDuelWaits()
+    {
+        final Duel duel = rig.getGame().getAttract().getDuel();
+        rig.openPage(Options.LEFT);
+        final double time = duel.getPhaseTime();
+        final double hour = rig.getGame().getStage().getHour();
+        rig.frames(30);
+        assertEquals(time, duel.getPhaseTime());
+        assertNotEquals(hour, rig.getGame().getStage().getHour());
+        assertTrue(rig.getDrawn(Layers.FIGURES).size() > 5, "The soldier armed");
+        assertTrue(Armory.BOTTOM < 180, "The bars are over the raised weapon");
+
+        rig.tap(Key.ESCAPE);
+        rig.frames(10);
+        assertTrue(duel.getPhaseTime() > time);
     }
 
     /**

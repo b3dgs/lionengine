@@ -26,10 +26,12 @@ import com.b3dgs.lionengine.showcase.fell.Loadout;
 import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
 import com.b3dgs.lionengine.showcase.fell.Zone;
+import com.b3dgs.lionengine.showcase.fell.app.stage.Stage;
 
 /**
- * The panel beside the page that arms a soldier: the soldier in its loadout, and what the loadout is worth as labelled
- * bars, each between the least and the most any loadout gives.
+ * What is beside the page that arms a soldier: the soldier in its loadout, standing on the stage where the duel of the
+ * menu is fought, and over it a panel that tells what the loadout is worth as labelled bars, each between the least and
+ * the most any loadout gives.
  *
  * <p>
  * The bars of what the weight makes worse, the weight itself and the endurance an attack costs, have their own color.
@@ -45,14 +47,8 @@ final class Armory
 
     /** Top of the panel, in pixels. */
     private static final int TOP = MenuScene.HEADING_Y - MenuFrame.MARGIN;
-    /** Bottom of the panel, in pixels. */
-    private static final int BOTTOM = 322;
-    /** Column of the feet of the soldier, in pixels. */
-    private static final double FEET_X = LEFT + WIDTH / 2.0;
-    /** Line of the feet of the soldier, in pixels. */
-    private static final double FEET_Y = 210.0;
     /** Top of the first bar, in pixels. */
-    private static final int BARS_Y = 226;
+    private static final int BARS_Y = MenuScene.HEADING_Y;
     /** Height of a row of the bars, in pixels. */
     private static final int ROW = 13;
     /** Height of a bar, in pixels. */
@@ -71,6 +67,8 @@ final class Armory
     private static final float ALPHA = 0.8F;
     /** What the bars show. */
     private static final Stat[] STATS = Stat.values();
+    /** Bottom of the panel, in pixels: over the raised weapon of the soldier. */
+    static final int BOTTOM = BARS_Y + STATS.length * ROW + MenuFrame.MARGIN - 2;
     /** Pieces of an armor. */
     private static final ArmorSlot[] SLOTS = ArmorSlot.values();
 
@@ -182,7 +180,7 @@ final class Armory
     }
 
     /**
-     * Draws the panel of a soldier.
+     * Draws a soldier on the stage, whose camera was read for the frame, and its panel.
      *
      * @param side The side of the soldier.
      */
@@ -190,8 +188,16 @@ final class Armory
     {
         final Loadout loadout = game.getSettings().getLoadout(side);
         fill(LEFT, TOP, WIDTH, (double) BOTTOM - TOP, Palette.NIGHT).alpha(ALPHA).layer(Layers.VEIL);
+        final Stage stage = game.getStage();
         game.getFigures()
-            .renderPreview(game.getCommands(), side, loadout, time, FEET_X, FEET_Y, 1.0, Layers.PANEL);
+            .renderPreview(game.getCommands(),
+                           side,
+                           loadout,
+                           time,
+                           stage.getOriginX() + Attract.PLACE * stage.getPixelsPerMeter(),
+                           stage.getGroundY(),
+                           1.0,
+                           Layers.FIGURES);
         final GameText text = game.getText();
         for (final Stat stat : STATS)
         {
