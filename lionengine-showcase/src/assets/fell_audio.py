@@ -11,7 +11,7 @@ without third-party material and without generative audio model, so the sounds s
 
 Struck things are banks of decaying partials: the modes of a bent bar for a blade (inharmonic, long), of a sheet for a
 plate (dense, damped by the padding), of a panel for a shield (low, very short), of a skin for a drum. Wet, windy and
-snowy things are noises whose spectrum moves, and clouds of small grains. The blown and bowed instruments of the music
+grassy things are noises whose spectrum moves, and clouds of small grains. The blown and bowed instruments of the music
 are sums of harmonics, coloured by the resonances of their body. The loops (music, wind) are computed on a circle: every
 tail, echo and filter that passes the end goes on at the start, so the last sample joins the first by construction.
 
@@ -185,7 +185,7 @@ def contact(moments, low, high, speed, seed):
 
 
 def crackle(moments, low, high, count, begin, end, seed, length=0.010, fall=1.5):
-    """A cloud of small breaks: snow under a boot, fibres of wood, bone. They thin out from begin to end, in seconds."""
+    """A cloud of small breaks: grass and grit under a boot, fibres of wood, bone. They thin out from begin to end, in seconds."""
     rng = np.random.default_rng(seed)
     out = np.zeros(len(moments))
     grain = times(length)
@@ -399,7 +399,7 @@ def head_bounce():
 
 
 def body_fall():
-    """An armored body that falls: the knees, then all of it, the plates that rattle and settle, the snow."""
+    """An armored body that falls: the knees, then all of it, the plates that rattle and settle, the turf."""
     moments = times(0.78)
     out = np.zeros(len(moments))
     for start, gain, base in ((0.0, 0.55, 120.0), (0.15, 0.9, 88.0)):
@@ -414,7 +414,7 @@ def body_fall():
 
 
 def step(seed, low, base):
-    """A boot in snow over frozen grass: the crust that gives way, then the snow that packs."""
+    """A boot on rough grass over hard earth: the stems that give way, then the turf that packs."""
     moments = times(0.15)
     out = crackle(moments, low, low * 4.6, 46, 0.0, 0.10, seed, 0.009, 1.2)
     out += 0.35 * unit(noise(len(moments), low * 0.8, low * 3.0, seed + 1, 1.3) * np.sin(
@@ -433,7 +433,7 @@ def jump():
 
 
 def land():
-    """The boots that come back: a thud, the snow, the armor that settles."""
+    """The boots that come back: a thud, the turf, the armor that settles."""
     moments = times(0.24)
     out = 0.8 * thump(230.0, 96.0, 36.0, moments) * np.exp(-moments * 26.0)
     out += 0.8 * unit(noise(len(moments), 220.0, 1300.0, 379, 1.4) * np.exp(-moments * 36.0))
