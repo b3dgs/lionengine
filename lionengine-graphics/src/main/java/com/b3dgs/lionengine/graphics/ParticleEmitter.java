@@ -946,20 +946,20 @@ public final class ParticleEmitter implements AutoCloseable
         final double life = pool.ages[i] / pool.lives[i];
         final double eased = definition.getEasing().apply(life);
         final double size = Math.max(0.0, ParticleLook.lerp(pool.sizeStarts[i], pool.sizeEnds[i], eased));
-        final double shown = ParticleLook.lerp(definition.getOpacityStart(), definition.getOpacityEnd(), eased);
-        final double opacity = Math.clamp(shown, 0.0, 1.0);
+        final double faded = ParticleLook.lerp(definition.getOpacityStart(), definition.getOpacityEnd(), eased);
+        final double opacity = Math.clamp(faded, 0.0, 1.0);
         final int base = ParticleLook.frame(definition, frameCount, pool.frames[i], life) * SheetCells.STRIDE;
         final int width = frames[base + SheetCells.WIDTH];
         final int height = frames[base + SheetCells.HEIGHT];
         if (size > 0.0 && opacity > 0.0 && width > 0 && height > 0)
         {
             final double spriteScale = size * scale / frameWidth;
-            final double x = ParticleLook.lerp(pool.previousXs[i], pool.xs[i], factor);
-            final double y = ParticleLook.lerp(pool.previousYs[i], pool.ys[i], factor);
+            final double shownX = ParticleLook.lerp(pool.previousXs[i], pool.xs[i], factor);
+            final double shownY = ParticleLook.lerp(pool.previousYs[i], pool.ys[i], factor);
             final double turn = ParticleLook.lerp(pool.previousRotations[i], pool.rotations[i], factor);
             final double heading = ParticleLook.heading(definition, pool.velocityXs[i], pool.velocityYs[i]);
             commands.add(texture, frames[base + SheetCells.LEFT], frames[base + SheetCells.TOP], width, height)
-                    .position((float) (offsetX + x * scale), (float) (offsetY - y * scale))
+                    .position((float) (offsetX + shownX * scale), (float) (offsetY - shownY * scale))
                     .scale((float) spriteScale, (float) spriteScale)
                     .rotation((float) (turn + heading))
                     .pivot((float) (frameWidth * HALF - frames[base + SheetCells.OFFSET_X]),
