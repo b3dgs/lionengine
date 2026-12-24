@@ -128,7 +128,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 ## Images, sprites and animations
 <!-- area-state: Available | phase: 2 -->
 
-[`features/sprite-sheet.md`](features/sprite-sheet.md), [`features/sprite.md`](features/sprite.md), [`features/animated-sprite.md`](features/animated-sprite.md), [`features/background-file.md`](features/background-file.md)
+[`features/sprite-sheet.md`](features/sprite-sheet.md), [`features/sprite.md`](features/sprite.md), [`features/animated-sprite.md`](features/animated-sprite.md), [`features/skeleton.md`](features/skeleton.md), [`features/background-file.md`](features/background-file.md)
 
 - PNG and GIF images give the same pixels on every platform (example `ImageDecodingExample`); JPEG and BMP on the desktop, and WebP too on Android, by an optional decoder (example `ImageFormatsExample`).
 - An image is decoded once, shared between scenes and freed with its last user, with an optional limit of memory; a changed image is reloaded during development (example `ImageCacheExample`).
@@ -136,6 +136,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - Many sprites share one image; each is moved, scaled, mirrored, turned around its pivot, tinted and faded at each frame (examples `SpriteExample`, `SpriteSharingExample`), or flashed to a silhouette and color-graded once (example `ColorTransformExample`).
 - Color variants of a sprite, such as team colors, come from a color template, without another image file (example `TeamColorExample`).
 - Animations play once, in a loop or back and forth, pause, resume and stop; they advance with the simulation (examples `AnimationDefinitionExample`, `AnimatorExample`, `AnimatedSpriteExample`).
+- A figure made of several pictures moves by its joints: its bones, its pictures and its keyed animations come from a file or from code; each figure blends from an animation to the next, plays a second one over some bones, aims a bone, changes a piece of gear, loses a limb and tells where its parts are (example `SkeletonExample`).
 - Backgrounds scroll in parallax, repeat and drift by themselves (`ParallaxLayer`, example `ParallaxExample`); a whole background, its layers, floors and ceilings, is read from a file (example `BackgroundExample`).
 - A color is laid over the whole screen, for a flash or a fade (example `ScreenFlashExample`).
 

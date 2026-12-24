@@ -50,6 +50,7 @@ final class SchemaCommandTest
         "lionengine.items",
         "lionengine.panel",
         "lionengine.sheet",
+        "lionengine.skeleton",
         "lionengine.background",
         "lionengine.water",
         "lionengine.theme",

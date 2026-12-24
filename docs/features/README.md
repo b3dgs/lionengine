@@ -20,6 +20,7 @@ The table and the list below are generated from the head and the `batch-status` 
 | [`sprite-sheet.md`](sprite-sheet.md) | Available | `graphics`, `graphics-imageio` (desktop), `graphics-android`, `examples` | `REQ-SHEET-001` to `REQ-SHEET-003`, `REQ-SPRITE-002`, `REQ-SPRITE-009`, `REQ-RES-004`, `REQ-RES-005`, `REQ-DEF-001`, `REQ-DEF-002` |
 | [`sprite.md`](sprite.md) | Available | `graphics`, `scenery` (`ParallaxLayer`), `render-api`, `examples` | `REQ-SPRITE-001` to `REQ-SPRITE-013`, `REQ-SPR-001` |
 | [`animated-sprite.md`](animated-sprite.md) | Available | `graphics` | `REQ-ANIM-001` to `REQ-ANIM-003`, `REQ-SPR-002` |
+| [`skeleton.md`](skeleton.md) | Available | `graphics` (package `graphics.skeleton`), `examples` | `REQ-SKEL-001` to `REQ-SKEL-007` |
 | [`display-modes.md`](display-modes.md) | Available | `platform-api`, `render-api`, `platform-awt`, `platform-lwjgl`, `platform-android` | `REQ-DISPLAY-001` to `REQ-DISPLAY-012`, `REQ-PLATFORM-001`, `REQ-PLATFORM-002` |
 | [`output-filtering.md`](output-filtering.md) | Available | `render-api`, `render-awt`, `render-opengl`, `render-libretro`, with `platform-api` (chain of a display request) | `REQ-FILTER-001` to `REQ-FILTER-008`, `REQ-DISPLAY-004`, `REQ-DISPLAY-005`, `REQ-DISPLAY-008` |
 | [`audio-short-and-long-sounds.md`](audio-short-and-long-sounds.md) | Available | `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android`, `audio-codec-ogg` | `REQ-AUDIO-001` to `REQ-AUDIO-013`, `REQ-AUDIO-017`, `REQ-RES-004`, `REQ-RES-005` |

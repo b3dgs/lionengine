@@ -32,6 +32,11 @@
  * </ul>
  *
  * <p>
+ * The figures made of parts that move by their joints are in the package
+ * {@code com.b3dgs.lionengine.graphics.skeleton}, over this one (ADR-0501).
+ * </p>
+ *
+ * <p>
  * The scenery of a level (backgrounds, parallax, waters, themes) is in the package {@code com.b3dgs.lionengine.scenery}
  * of its own module, over this one (ADR-0483).
  * </p>
