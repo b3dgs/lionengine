@@ -102,7 +102,7 @@ Signatures: [`lionengine-scenery.txt`](../agent-pack/api/lionengine-scenery.txt)
 | `LineTable`, `WrapMode`, `CommandBuffer.lines`, `CommandBuffer.lineScroll` | `render-api` | a source walked line by line |
 | `RecordedLineTable` | `test-support` | the table of a recorded entry or stage, for a test |
 
-Example: `PerspectiveFloorExample`, a floor, a ceiling and mountains tuned with the keys, run by `PerspectiveFloorDesktop` (AWT) and `PerspectiveFloorLwjgl`; `DepthFloorExample`, a paved ground under pillars, seen by a camera that moves and pulls back. In the showcase, Fox Hop shows two planes and a ceiling, and Copper Coast writes the table of its road itself.
+Example: `PerspectiveFloorExample`, a floor, a ceiling and mountains tuned with the keys, run by `PerspectiveFloorDesktop` (AWT) and `PerspectiveFloorLwjgl`; `DepthFloorExample`, a paved ground under pillars, seen by a camera that moves and pulls back. In the showcase, Fox Hop shows two planes and a ceiling, Copper Coast writes the table of its road itself, and Crimson Fell fights on a `DepthFloor`.
 
 ## Files and formats
 

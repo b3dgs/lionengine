@@ -46,3 +46,12 @@ Read only for a batch on a showcase game or on a `ui` window test, with
   file read with `Class.getResourceAsStream` beside an application class is not found (the files are one folder up:
   use `PackagedResources`); a rules test that needs a level takes it from the rules fixture of the game, never from
   `Assets`; and a member of the rules read only by a rules test stays package-private.
+- A game whose application is split by subject (`fell.app.<subject>`, ADR-0504): the classes of `<game>.app` are left
+  out of the package rule by an `exclude` of `lionengine-showcase/pom.xml` (a regular expression on class names, one
+  line per game), and a subject package, main or test, that names another one fails in `process-classes`. Commit first
+  the public class of each subject with its signatures as a stub: the scenes and the subjects are then written at the
+  same time.
+- A part of a game that asks its `SheetGroup` or its `ImageCache` for something while the loop runs passes every
+  headless test driven by the thread that created the game, and stops the game in a window: keep the sheets when they
+  are loaded, and give the game a headless test whose loop runs on a thread of its own, from the menu to a match
+  (`GameTest.testRuntimeThread` of Crimson Fell).

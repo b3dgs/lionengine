@@ -106,7 +106,7 @@ Lengths in pixels, times in seconds, angles in degrees.
 
 ## API
 
-Package `com.b3dgs.lionengine.graphics.skeleton` of the module `graphics`; signatures: [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.txt). Example: `SkeletonExample`.
+Package `com.b3dgs.lionengine.graphics.skeleton` of the module `graphics`; signatures: [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.txt). Example: `SkeletonExample`. In the showcase, the soldiers of Crimson Fell are one skeleton file: their gear are attachments, a cut limb a hidden slot.
 
 | Type | Role |
 |---|---|

@@ -131,15 +131,17 @@ final class ShowcaseRoundTripTest
         }
 
         assertEquals(Map.ofEntries(Map.entry("lionengine.autotile", Integer.valueOf(6)),
-                                   Map.entry("lionengine.background", Integer.valueOf(1)),
+                                   Map.entry("lionengine.background", Integer.valueOf(2)),
                                    Map.entry("lionengine.items", Integer.valueOf(1)),
                                    Map.entry("lionengine.level", Integer.valueOf(1)),
                                    Map.entry("lionengine.object", Integer.valueOf(2)),
                                    Map.entry("lionengine.panel", Integer.valueOf(3)),
-                                   Map.entry("lionengine.particles", Integer.valueOf(29)),
+                                   Map.entry("lionengine.particles", Integer.valueOf(31)),
                                    Map.entry("lionengine.playtest", Integer.valueOf(2)),
-                                   Map.entry("lionengine.sheet", Integer.valueOf(35)),
-                                   Map.entry("lionengine.strings", Integer.valueOf(48)),
+                                   Map.entry("lionengine.sheet", Integer.valueOf(61)),
+                                   Map.entry("lionengine.skeleton", Integer.valueOf(1)),
+                                   Map.entry("lionengine.strings", Integer.valueOf(54)),
+                                   Map.entry("lionengine.theme", Integer.valueOf(4)),
                                    Map.entry("lionengine.tileset", Integer.valueOf(1)),
                                    Map.entry("lionengine.water", Integer.valueOf(1))),
                      counts);

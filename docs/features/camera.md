@@ -140,6 +140,8 @@ Module `camera`; signatures: [`lionengine-camera.txt`](../agent-pack/api/lioneng
 | `CameraBounds` (`getBounds()`) | bounds of the view | `CameraBoundsExample` |
 | `CameraShake` (`getShake()`) | shake | `CameraShakeExample` |
 
+In the showcase, Crimson Fell frames its two soldiers.
+
 The adapter of `FollowLookup` over a `World` is `WorldFollowLookup` of `composition` (ADR-0150). `Projection`, the perspective of the depth, is in [`two-and-a-half-d.md`](two-and-a-half-d.md).
 
 ## Lifecycle and threads

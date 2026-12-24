@@ -68,11 +68,12 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 | Grim Hollow (ADR-0183, ADR-0184, ADR-0188, ADR-0313, ADR-0320, ADR-0352, ADR-0353) | a hack and slash seen from above | the inventory and its screen, several tile layers, terrains and animated tiles, distance maps and steering, a texture atlas, a cursor of its own, camera zoom by wheel and pinch |
 | Bog and Bone ([`features/real-time-strategy.md`](features/real-time-strategy.md)) | a real-time strategy game | A* paths, group moves, fog and minimap, command panels, network play |
 | Copper Coast (ADR-0455) | an arcade road racer | line tables for the road, positional sounds, a pitch that follows the speed, a muffled music |
+| Crimson Fell (ADR-0504) | a medieval duel, sword or axe, one against one, for one player, two or none | skeleton figures with a chosen gear and limbs that come off, a camera that frames two soldiers and moves back, the hours of a day in a loop with raster palettes on the scenery, a projected ground, two gamepads |
 
 - They speak English, French, Spanish, German, Portuguese and Italian, their texts in strings files, the language chosen in the options (ADR-0204).
 - The settings that change the play are on the main page of the menu, above `PLAY`; the options page holds the technical ones (ADR-0305).
 - Their menus offer the CRT and its levels, with every renderer (ADR-0143). Their options, keys, display and CRT levels are kept between two runs.
-- Fox Hop, Star Moth and Copper Coast rumble the gamepad, and the phone, with an option to turn it off (ADR-0202).
+- Fox Hop, Star Moth, Copper Coast and Crimson Fell rumble the gamepad, and the phone, with an option to turn it off (ADR-0202).
 - Moonlit Colonnade (ADR-0304) is a demo of the depth of 2D sprites, on the desktop, with no menu and no text.
 
 ## Game loop and timing

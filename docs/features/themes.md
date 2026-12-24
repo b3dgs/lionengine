@@ -84,6 +84,8 @@ Modules `scenery` and `editor`; signatures: [`lionengine-scenery.txt`](../agent-
 | `ThemeColors` | quantization and interpolation | |
 | `ThemeGenerator` | theme from key colors | `ThemeGenerateExample` |
 
+In the showcase, Crimson Fell runs through dawn, day, dusk and night in a cycle of four minutes.
+
 ## Files and formats
 
 `"format": "lionengine.theme"`, version `1`, one theme per file, read by `new ThemeLoader(resources).load(key)`. Each member is optional but those marked required.

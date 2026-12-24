@@ -105,7 +105,7 @@ A **line** is a row of pixels of the logical frame, `0` at the top, counted down
 | `CommandBuffer.raster`, `lineScroll`, `setGuard` | `render-api` | an entry, a stage and the band of a frame | `RasterEffectsExample` |
 | `TextureStore.createIndexMap`, `createLinePalette`, `update`, `RasterResources` | `render-api` | the resources of a backend and their checks | |
 
-Signatures: [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.txt), [`lionengine-scenery.txt`](../agent-pack/api/lionengine-scenery.txt), [`lionengine-render-api.txt`](../agent-pack/api/lionengine-render-api.txt). The launchers of the example are `RasterEffectsDesktop` and `RasterEffectsLwjgl`.
+Signatures: [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.txt), [`lionengine-scenery.txt`](../agent-pack/api/lionengine-scenery.txt), [`lionengine-render-api.txt`](../agent-pack/api/lionengine-render-api.txt). The launchers of the example are `RasterEffectsDesktop` and `RasterEffectsLwjgl`. In the showcase, Crimson Fell gives one palette of the hour to the layers of its background and to the sprites of its stage.
 
 ### For a render backend
 

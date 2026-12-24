@@ -14,3 +14,4 @@
 + REQ-FLOOR-001 | Tests | `PerspectiveLayerTest.testGetters` (each value set read back, ADR-0483)
 + REQ-FLOOR-001 | ADR | ADR-0498
 + REQ-FLOOR-003 | ADR | ADR-0498
++ REQ-FLOOR-004 | Tests | `SceneryTest.testLand` of the showcase package `fell.app.stage` (the moor of Crimson Fell on a `DepthFloor`, ADR-0504)

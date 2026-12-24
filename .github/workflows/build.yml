@@ -348,6 +348,7 @@ jobs:
           main=$launcher.GrimHollowEditor run "$data/hollow" "$data/hollow/levels/hollow.autotile"
           main=$launcher.BogAndBoneEditor run "$data/bog" "$data"/bog/levels/*.autotile
           main=$launcher.CopperCoastEditor run "$data/coast"
+          main=$launcher.CrimsonFellEditor run "$data/fell"
           exit $status
 
       # Also run by docs-check.yml; here so that the merge job, which needs this job, never merges a pull request

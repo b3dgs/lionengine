@@ -14,7 +14,7 @@ The front-end that runs a game on Android from API 26: the platform over an acti
 - Reads the files of the game from the assets of the application, and decodes every image format the device knows.
 - Plays with touch, keys, a hardware keyboard and gamepads, with their rumble and that of the phone.
 - Plays sounds and OGG or WAV music, silent in the background or without the audio focus.
-- Runs seven showcase games.
+- Runs eight showcase games.
 
 ## Rules
 
@@ -120,6 +120,7 @@ The front-end that runs a game on Android from API 26: the platform over an acti
 | `GrimHollowAndroid` | `hollow` | a pad, run and pause buttons, the inventory by touch (ADR-0184, ADR-0186) |
 | `BogAndBoneAndroid` | `bog` | taps select and order, a held finger draws a box, a moved one drags the view (ADR-0290) |
 | `CopperCoastAndroid` | `coast` | steer, turbo, brake and pause buttons, automatic throttle (ADR-0455) |
+| `CrimsonFellAndroid` | `fell` | against the computer, a cross that walks and aims, attack, block, jump and pause buttons; two players need gamepads or a keyboard (ADR-0504) |
 
 Bog and Bone, the one game on the network, holds the multicast lock while it hosts.
 
