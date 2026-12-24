@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.showcase.GameText;
 final class Notice
 {
     /** Middle of the band, in pixels from the top. */
-    static final int BAND_Y = 112;
+    static final int BAND_Y = 120;
     /** Height of the open band, in pixels. */
     static final int BAND_HEIGHT = 46;
     /** Time the letters are larger, in seconds. */
