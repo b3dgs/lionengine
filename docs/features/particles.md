@@ -130,7 +130,7 @@ Signatures: [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.tx
 | `Precipitation` (`scenery`) | a rain or a snow that fills a view | `PrecipitationExample` |
 | `ParticleLoader` | the definition from a file | `ParticleLoaderExample` |
 
-In the showcase, the dust and the splinters of Crimson Fell take the light of the hour, and the splinters bounce on three grounds, one behind the other. Its rain and its snow are a precipitation at each of three depths, leaning with the gusts of its weather.
+In the showcase, the blood, the splinters and the dust of Crimson Fell take the light of the hour, and the blood and the splinters fall on a ground with a depth, the drops leaving a spot where they land. Its rain, its snow and the grains of its gales are a precipitation at each of three depths, in the gusts of its weather.
 
 ## Files and formats
 

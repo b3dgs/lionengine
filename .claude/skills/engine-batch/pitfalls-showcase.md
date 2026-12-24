@@ -58,4 +58,5 @@ Read only for a batch on a showcase game or on a `ui` window test, with
   (`GameTest.testRuntimeThread` of Crimson Fell).
 - A light that changes over a whole scene (an hour, a weather, a lightning): on the AWT renderer a tint on many large
   pictures costs several times more than the same pictures drawn with a line palette that already holds the light. Give
-  the layers and the sprites one `LinePalette`, change its colors, and keep the tints for the few pictures without one.
+  the layers and the sprites the `LinePalette` of one theme view, set the light on that view (`ThemeView.setLight`),
+  and keep the tints for the few pictures without a palette.

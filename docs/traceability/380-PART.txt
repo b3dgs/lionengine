@@ -16,6 +16,7 @@
 + REQ-EDIT-004 | Tests | `ParticleEmitterTest` (`testSetDefinitionRate`, `testSetDefinitionKeepsLiving`, `testSetDefinitionRefused`, `testSetDefinitionNoAllocation`) for `ParticleEmitter.setDefinition`
 + REQ-EDIT-004 | Tests | `ParticleSchemaTest.testBasic` (the basic parameters of the particle schema: `rate`, `speed`, `life`, `gravity` and `drag`, and no other; in-game-editor)
 + REQ-PART-005 | Tests | `EffectsTest.testLight`, `testSplinters` of the showcase package `fell.app.figure` (the splashes and the splinters of Crimson Fell tinted by the hour, the flashes not, ADR-0504)
-+ REQ-PART-006 | Tests | `EffectsTest.testSplinters` of the showcase package `fell.app.figure` (the splinters of a shield of Crimson Fell at rest on their three grounds, ADR-0504)
-+ REQ-PART-009 | Tests | `ShowcaseDataTest`, `ShowcaseRoundTripTest` of `showcase-editor` (the drops of the rain of Crimson Fell, `stage/rain-*.json`, their images aligned, ADR-0504)
++ REQ-PART-006 | Tests | `EffectsTest.testBlood`, `testSplinters` of the showcase package `fell.app.figure` (the drops of blood of Crimson Fell gone where they land, a spot left by a part of them, the splinters of a shield at rest on the ground until they fade, ADR-0504)
++ REQ-PART-009 | Tests | `EffectsTest.testStreaks` of the showcase package `fell.app.figure` (a drop of blood of Crimson Fell turned along its way as it falls, ADR-0504)
 + REQ-PART-010 | Tests | `WeatherTest.testShowers` of the showcase package `fell.app.stage` (the rain and the snow of Crimson Fell filling its view at three depths, in the wind and while the camera moves back, ADR-0504)
++ REQ-PART-011 | Tests | `EffectsTest.testBlood`, `testSplinters` of the showcase package `fell.app.figure` (the spots of the blood and the splinters of Crimson Fell spread in the depth of their ground), `WeatherTest.testLanding` of `fell.app.stage` (its rains landing across a band of the moor, each drop splashing where it landed), ADR-0504

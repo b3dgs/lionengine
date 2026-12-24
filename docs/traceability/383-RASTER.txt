@@ -42,3 +42,4 @@
 + REQ-RASTER-006 | Tests | `ThemeFadeTest.testRowsInLowDepth` (a fade from a theme in 4 bits starts with the colors of that theme, a source color neither theme changes never rounded, ADR-0503)
 + REQ-RASTER-009 | Tests | `SceneryTest.testCycle`, `StageTest.testHours`, `SkyTest`, `TorchesTest` of the showcase package `fell.app.stage` (the four hours of Crimson Fell in a cycle, the sun, the moon and the torches following it, ADR-0504)
 + REQ-RASTER-010 | Tests | `SceneryTest.testLand`, `testStars` of the showcase package `fell.app.stage` (the layers of the background of Crimson Fell and its sprites with the palette of the hour, ADR-0504)
++ REQ-RASTER-011 | Tests | `SceneryTest.testLight`, `testUnlit` of the showcase package `fell.app.stage` (the landscape of Crimson Fell under the light of its weather and of its lightnings, the sky and the tints of the hour left as they are, ADR-0504)

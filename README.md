@@ -88,7 +88,7 @@ A fox hops through a meadow. Swap the class to try the rest of the showcase, all
 | Bog and Bone | `bog.app.BogAndBone` | a real-time strategy game, goblins against skeletons, against the computer (three levels) or over the network |
 | Moonlit Colonnade | `colonnade.MoonlitColonnade` | a depth demo: an endless night walk between columns (arrows steer, escape quits) |
 | Copper Coast | `coast.app.CopperCoast` | a road racer on a coast road |
-| Crimson Fell | `fell.app.CrimsonFell` | a medieval duel, one against one, for one or two players, by day or night, in fair weather, rain, storm or snow |
+| Crimson Fell | `fell.app.CrimsonFell` | a medieval duel, one against one, for one or two players, by day or night, in fair weather, rain, storm, snow, fog or dust |
 
 <details>
 <summary>More ways to play: OpenGL, debug overlay, Android, no Java at all</summary>
