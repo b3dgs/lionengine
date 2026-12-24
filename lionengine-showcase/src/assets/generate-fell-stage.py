@@ -11,14 +11,14 @@ reads the clock: two runs give the same files. With --preview, writes in that fo
 stage composed at each hour, and each picture enlarged.
 
 How the hours change the pictures. Every picture of the landscape is drawn with the materials of one palette of less
-than 255 colors: a material is a matter (snow, rock, bark) on a face turned one way (to the left, up, to the viewer, to
+than 255 colors: a material is a matter (grass, rock, bark) on a face turned one way (to the left, up, to the viewer, to
 the right, under). The picture holds the colors of the day, and each theme file gives every material its color at its
 hour, computed from one light (the ambient light, the light of the sun or of the moon and the faces it reaches, the haze
 of the distance): at dawn the faces turned to the left catch the sun, at dusk those turned to the right. The colors go
 by lines of the frame, so the haze thickens toward the foot of the mountains, and the stars take the color of the sky
 behind them by day: they are there at every hour, and seen at night. The ground is drawn line by line, without raster
 palette: a tint of its group, multiplied, gives it the light of the hour, and its materials take the same tint in the
-palette, so that the snow at the foot of the forest, that at the foot of the things and the snow of the ground are one.
+palette, so that the grass at the foot of the forest, that at the foot of the things and the ground are one.
 A tint is a light: its color multiplies the picture, as the tint of a sprite does, and is not a mask laid on it.
 
 The camera of the stage. The frame is 640 by 360, 64 pixels a meter at the distance of 10 m, where the soldiers fight
@@ -42,8 +42,8 @@ Each picture is drawn at the size it shows at the closest view, the camera at 10
     glows         see lights  as shown   behind the sun, on the torches        tint, additive        no
     particles     see SHEETS  as shown   placed by the game                    tint `particles`      no
 
-The flame and the embers keep their colors at every hour. The middle of the bottom edge of the picture of a thing is on
-the ground.
+The flame, the embers and the fireflies keep their colors at every hour. The middle of the bottom edge of the picture of
+a thing is on the ground.
 """
 import importlib.util
 import json
@@ -105,7 +105,7 @@ LIGHT = {
     "dawn": Hour((0.42, 0.47, 0.76), (0.72, 0.42, 0.12), (1.0, 0.60, 0.30, 0.02, 0.0), "#E2A8B4", 0.80),
     "day": Hour((0.55, 0.67, 0.87), (0.46, 0.36, 0.17), (0.94, 1.0, 0.66, 0.30, 0.0), "#B4D4F0", 1.0),
     "dusk": Hour((0.38, 0.32, 0.60), (0.82, 0.40, 0.08), (0.02, 0.50, 0.28, 1.0, 0.0), "#B8606E", 0.80),
-    "night": Hour((0.13, 0.19, 0.38), (0.24, 0.31, 0.38), (0.30, 1.0, 0.45, 0.85, 0.0), "#1C3266", 1.05),
+    "night": Hour((0.10, 0.18, 0.41), (0.20, 0.30, 0.44), (0.30, 1.0, 0.45, 0.85, 0.0), "#1C3266", 1.05),
 }
 
 # The tint of each group, at each hour: the factor of the red, of the green and of the blue of what is drawn. `ground`,
@@ -116,8 +116,8 @@ TINTS = {
                   "night": (0.27, 0.36, 0.62)},
     "forest": {"dawn": (0.86, 0.74, 0.86), "day": (1.0, 1.0, 1.0), "dusk": (0.82, 0.56, 0.62),
                "night": (0.26, 0.36, 0.60)},
-    "ground": {"dawn": (0.96, 0.80, 0.86), "day": (1.0, 1.0, 1.0), "dusk": (0.94, 0.66, 0.70),
-               "night": (0.31, 0.43, 0.72)},
+    "ground": {"dawn": (0.95, 0.84, 0.94), "day": (1.0, 1.0, 1.0), "dusk": (1.0, 0.68, 0.56),
+               "night": (0.26, 0.40, 0.84)},
     "props": {"dawn": (0.96, 0.82, 0.86), "day": (1.0, 1.0, 1.0), "dusk": (0.92, 0.66, 0.68),
               "night": (0.36, 0.46, 0.74)},
     "figures": {"dawn": (1.0, 0.90, 0.90), "day": (1.0, 1.0, 1.0), "dusk": (1.0, 0.80, 0.76),
@@ -248,27 +248,27 @@ def palette():
     result.fixed("cloud.base", "#BCD3EC", ("#8C6CA2", "#B8D2EE", "#803264", "#121E46"))
     for name, albedo, glow in (("peak.snow", "#FAFCFF", 1.12), ("peak.rock", "#7C80A0", 1.0)):
         result.matter(name, albedo, haze=0.10, foot=0.62, glow=glow, faces=("left", "up", "front", "right", "under"))
-    for name, albedo in (("hill.snow", "#F4F8FF"), ("hill.rock", "#646C80"), ("keep.wall", "#6E6C80")):
+    for name, albedo in (("hill.turf", "#8A9A52"), ("hill.heath", "#8C6A74"), ("hill.rock", "#74747E"),
+                         ("keep.wall", "#76727E")):
         result.matter(name, albedo, haze=0.10, foot=0.34)
     result.fixed("keep.window", "#3E4666", ("#E8B070", "#4A587C", "#FFC060", "#FFD468"))
     result.fixed("keep.fire", "#3E4460", ("#E88850", "#46547A", "#FF9840", "#FFA83C"))
-    for name, albedo, haze in (("wood.far", "#5C7488", 0.26), ("wood.near", "#36505A", 0.05)):
+    for name, albedo, haze in (("wood.far", "#4C7466", 0.26), ("wood.near", "#335C44", 0.05)):
         result.matter(name, albedo, haze=haze, faces=("left", "up", "front", "right", "under"))
-    for name, albedo, haze in (("bough.far", "#E4ECF6", 0.30), ("bough.near", "#E8F0FA", 0.08)):
-        result.matter(name, albedo, haze=haze, faces=("left", None, "front", "right", None))
-    for name, color in (("snow.crest", "#F6FAFF"), ("snow.plain", "#E8F0FB"), ("snow.hollow", "#D4E2F4"),
-                        ("snow.shade", "#BACFEA"), ("pack.light", "#D9DEE7"), ("pack.plain", "#C3C9D5"),
-                        ("pack.dark", "#A5ACBC"), ("earth.light", "#93847A"), ("earth.plain", "#756861"),
-                        ("earth.dark", "#585055"), ("grass.pale", "#B5AE8E"), ("grass.plain", "#858065"),
-                        ("grass.dark", "#5A5C50")):
+    for name, color in (("turf.mist", "#A3AC76"), ("turf.light", "#A2AA58"), ("turf.plain", "#8A994C"),
+                        ("turf.hollow", "#748546"), ("turf.shade", "#5F7140"), ("bracken.light", "#ADA052"),
+                        ("bracken.dark", "#969048"), ("heath.light", "#A07A86"), ("heath.dark", "#75605E"),
+                        ("dirt.light", "#C2A47A"), ("dirt.plain", "#AC8E67"), ("dirt.dark", "#927654"),
+                        ("earth.light", "#7F664C"), ("earth.dark", "#665040"), ("pebble.light", "#B9B4A8"),
+                        ("pebble.dark", "#7C7874")):
         result.tinted(name, color, "ground")
-    for name, albedo in (("snow", "#F6FAFF"), ("stone", "#8C90A0"), ("timber", "#94704E"), ("bark", "#625460"),
+    for name, albedo in (("moss", "#7E8C46"), ("stone", "#92929A"), ("timber", "#94704E"), ("bark", "#6C5A58"),
                          ("canvas", "#E4D8BE"), ("crimson", "#CC2A36"), ("azure", "#2F6CD0"), ("cream", "#F2E6C4"),
-                         ("iron", "#7E8AA2"), ("straw", "#B8A878"), ("crow", "#3A3C50")):
+                         ("iron", "#7E8AA2"), ("straw", "#B4AC5E"), ("crow", "#3A3C50")):
         result.matter(name, albedo)
-    for name, albedo, shade in (("near.snow", "#EAF1FC", 0.84), ("near.stone", "#6C7084", 0.74),
+    for name, albedo, shade in (("near.moss", "#76823E", 0.80), ("near.stone", "#74747E", 0.76),
                                 ("near.bark", "#6C5A60", 0.80), ("near.timber", "#86664A", 0.74),
-                                ("near.straw", "#9C9478", 0.74), ("near.iron", "#747E94", 0.80),
+                                ("near.straw", "#8E9048", 0.80), ("near.iron", "#747E94", 0.80),
                                 ("near.azure", "#2F64BC", 0.80)):
         result.matter(name, albedo, shade=shade)
     if len(result.materials) > 255:
@@ -423,14 +423,14 @@ def seen(field, matter, height, foot, tilt):
 
 
 def mountains():
-    """The far range: a high peak on the left, a broad one on the right, a pass between them; snow above a line that
-    comes down in the hollows, rock under it and on the steepest faces."""
+    """The far range: a high peak on the left, a broad one on the right, a pass between them; snow on their tops
+    only, above a line that comes down a little in the hollows, rock under it."""
     z, x = np.mgrid[0:260, 0:STRIP].astype(float)
     peaks = [(30, 150, 74, 120), (150, 150, 96, 130), (285, 150, 126, 150), (384, 130, 82, 100), (486, 165, 66, 130),
              (580, 130, 74, 110), (706, 160, 112, 160), (812, 120, 82, 110), (915, 160, 100, 130)]
     field = relief((x, z), peaks, ((64, 30), (30, 16), (13, 5)), 1)
     face, steep = faces(field)
-    line = 40 + 30 * (noise(x, z, 40, STRIP, 21) - 0.5) + 18 * (noise(x, z, 11, STRIP, 22) - 0.5)
+    line = 60 + 24 * (noise(x, z, 40, STRIP, 21) - 0.5) + 20 * (noise(x, z, 11, STRIP, 22) - 0.5)
     hollow = sum(np.roll(np.roll(field, dy, 0), dx, 1) for dx in (-7, 0, 7) for dy in (-7, 0, 7)) / 9 - field
     snow = field + 2.6 * np.clip(hollow, -8, 8) - 12 * np.clip(steep - 1.0, 0, 2) > line
     matter = np.where(snow, number("peak.snow.left"), number("peak.rock.left")) + face
@@ -454,21 +454,24 @@ def keep(cells, x, foot):
     block(7, 17, 16, -8)
     for column, top in ((7, 21), (8, 20), (9, 19), (13, 18)):
         cells[foot - top:foot - 17, x + column] = first + FRONT
-    cells[foot - 10:foot - 9, x - 6:x + 7] = number("hill.snow.up")
+    cells[foot - 10:foot - 9, x - 6:x + 7] = number("hill.turf.up")
     for column, row in ((-12, 21), (-12, 14), (10, 13)):
         cells[foot - row:foot - row + 3, x + column] = number("keep.window")
     cells[foot - 4:foot, x + 1:x + 3] = number("keep.fire")
 
 
 def hills():
-    """Nearer hills under the snow, their rocks bare on the steep faces, spotted with far trees, and the ruined keep."""
+    """Nearer hills of grass and heather, their rocks bare on the steep faces, spotted with far trees, and the ruined
+    keep."""
     z, x = np.mgrid[0:200, 0:STRIP].astype(float)
     peaks = [(70, 110, 72, 170), (240, 100, 54, 140), (390, 90, 34, 130), (520, 120, 30, 160), (660, 100, 50, 130),
              (800, 110, 68, 170), (950, 100, 60, 150)]
     field = relief((x, z), peaks, ((80, 20), (34, 9), (15, 3)), 40)
     face, steep = faces(field * 1.25)
+    heath = noise(x, z, 52, STRIP, 50) + 0.35 * noise(x, z, 13, STRIP, 51) > 0.86
     bare = steep * 1.25 + 0.9 * noise(x, z, 14, STRIP, 47) - field * 0.004 > 1.42
-    matter = np.where(bare, number("hill.rock.left"), number("hill.snow.left")) + face
+    matter = np.where(bare, number("hill.rock.left"),
+                      np.where(heath, number("hill.heath.left"), number("hill.turf.left"))) + face
     cells = cleaned(seen(field, matter, 100, 2, 0.14), 2)
     tops = np.argmax(cells > 0, axis=0)
     rng = np.random.default_rng(48)
@@ -489,13 +492,12 @@ def hills():
 
 
 def fir(cells, x, foot, height, seed, row):
-    """A fir under the snow: tiers of boughs wider toward its foot, lit on each side, snow on their shoulders."""
+    """A dark fir: tiers of boughs wider toward its foot, lit on the side and on the shoulders of each."""
     rng = np.random.default_rng(seed)
-    wood, bough = number("wood." + row + ".left"), number("bough." + row + ".left")
+    wood = number("wood." + row + ".left")
     tiers = max(3, int(round(height / 7.5)))
     reach = height * (0.24 + 0.05 * rng.random())
     lean = rng.integers(-1, 2)
-    snowy = {LEFT: bough, FRONT: bough + 1, RIGHT: bough + 2}
     for line in range(height):
         part = line / height
         place = part ** 0.92 * tiers
@@ -511,15 +513,16 @@ def fir(cells, x, foot, height, seed, row):
             side = (column - center) / max(1.0, half)
             face = LEFT if side < -0.48 else RIGHT if side > 0.52 else FRONT if side < 0.16 else UNDER
             shoulder = within < 0.42 and abs(side) > 0.30 + 0.5 * within
-            if (part < 0.10 or shoulder and rng.random() < 0.90) and line > 0:
-                cells[y, column % STRIP] = snowy[LEFT if side < -0.1 else RIGHT if side > 0.3 else FRONT]
-            else:
-                cells[y, column % STRIP] = wood + (UNDER if within > 0.86 and abs(side) < 0.8 else face)
+            if shoulder and rng.random() < 0.80:
+                face = LEFT if side < -0.55 else RIGHT if side > 0.62 else UP
+            elif within > 0.80 and abs(side) < 0.84:
+                face = UNDER
+            cells[y, column % STRIP] = wood + face
 
 
 def forest():
     """The line of firs at the foot of the mountains, low before the pass in the middle and high at the sides, over a
-    bank of snow whose colors are those of the ground."""
+    bank of grass whose colors are those of the ground."""
     height = 84
     cells = np.zeros((height, STRIP), int)
     rng = np.random.default_rng(60)
@@ -550,11 +553,11 @@ def forest():
     bank = 70 + 4 * noise(columns, columns * 0, 90, STRIP, 61) + 3 * noise(columns, columns * 0, 23, STRIP, 62) - 3
     for column in range(STRIP):
         top = int(bank[column])
-        cells[top:, column] = number("snow.plain")
-        cells[top:top + 2, column] = number("snow.crest")
+        cells[top:, column] = number("turf.hollow")
+        cells[top:top + 1 + column * 7 % 3 // 2, column] = number("turf.plain")
         lower = 80 + int(3 * noise(np.array([column]), np.array([9.0]), 40, STRIP, 63)[0])
         if noise(np.array([column]), np.array([4.0]), 30, STRIP, 64)[0] > 0.5:
-            cells[top + 5:, column] = number("snow.hollow")
+            cells[top + 5:, column] = number("turf.mist")
         cells[lower:, column] = 0
     return cells
 
@@ -569,37 +572,62 @@ GROUND_WIDTH = 1536
 def ground():
     """The ground, seen in perspective at the closest view: the row i shows the ground on the line 204 + i, at the
     distance 1020 / (8 + i), and every row has 64 texels a meter. The camera that goes back shows the rows under the
-    frame. Snow in soft drifts, a strip trodden to the earth where the soldiers fight, heather lying behind it."""
+    frame. Rough grass in soft patches of green and ochre, heather, a strip of dirt trodden where the soldiers fight."""
     period = GROUND_WIDTH / METER
     rows = GROUND_TOP + np.arange(GROUND_ROWS) + 0.5
     z = (FLOOR / rows - FIGHT)[:, None] * np.ones(GROUND_WIDTH)
     x = np.ones(GROUND_ROWS)[:, None] * ((np.arange(GROUND_WIDTH) + 0.5) / METER)
     drift = 0.55 * noise(x, z + 9, 3.0, period, 101, 1.3) + 0.30 * noise(x, z + 9, 1.2, period, 102, 1.6)
     drift += 0.15 * noise(x, z + 9, 0.5, period, 103, 2.0)
-    cells = np.select([drift > 0.60, drift > 0.43, drift > 0.31],
-                      [number("snow.crest"), number("snow.plain"), number("snow.hollow")], number("snow.shade"))
-    # The trodden strip: packed snow, then earth in patches, between the two camps.
+    # The short grass roughens the tones near the viewer; far away it is smooth, and paler in the haze.
+    drift += 0.24 * (noise(x, z + 9, 0.10, period, 115, 0.6) - 0.5) * np.clip(1.5 - np.maximum(z, 0) / 8, 0, 1)
+    far = np.clip((z - 14) / 40, 0, 1)
+    drift += 0.22 * far
+    cells = np.select([(drift > 0.62) & (z > 16), drift > 0.60, drift > 0.45, drift > 0.33],
+                      [number("turf.mist"), number("turf.light"), number("turf.plain"), number("turf.hollow")],
+                      number("turf.shade"))
+    fern = noise(x, z + 9, 2.4, period, 116, 1.4) + 0.4 * noise(x, z + 9, 0.16, period, 117, 0.8)
+    cells = np.where(fern > 0.98, number("bracken.light"), np.where(fern > 0.91, number("bracken.dark"), cells))
+    # Heather lies in patches behind the strip; what stands up is a thing of its own, since a blade
+    # drawn on the ground would lean away from the middle of the frame.
+    patch = noise(x, z + 9, 2.1, period, 111, 1.5) + 0.25 * noise(x, z + 9, 0.6, period, 112, 1.5)
+    # Near the viewer the ground stays plain, under the last things of the foreground.
+    speck = noise(x, z + 9, 0.11, period, 113, 0.9) + 0.6 * np.clip(patch - 0.84, -0.2, 0.2)
+    lying = (z > 1.6) & (z < 16.0) & (patch > 0.70) & (speck > 0.60)
+    cells = np.where(lying, np.where(speck > 0.74, number("heath.light"), number("heath.dark")), cells)
+    # The trodden strip: bare dirt, darker earth in patches, between the two camps, the grass torn along its sides.
     middle = np.abs(x - period / 2)
     ragged = 0.8 * (noise(x, z + 9, 0.9, period, 104, 1.4) - 0.5) + 0.35 * (noise(x, z + 9, 0.3, period, 105) - 0.5)
     strip = 1.45 - np.abs(z - 0.05) * np.where(z > 0, 0.80, 1.0) - np.clip(middle - 7.6, 0, 9) * 0.55 + ragged
     pack = 0.6 * noise(x, z + 9, 0.8, period, 106, 1.8) + 0.4 * noise(x, z + 9, 0.26, period, 107, 1.8)
-    packed = np.select([pack > 0.60, pack > 0.42], [number("pack.light"), number("pack.plain")], number("pack.dark"))
-    cells = np.where(strip > 0.32, packed, cells)
-    cells = np.where((strip > 0.12) & (strip <= 0.32), number("snow.hollow"), cells)
+    dirt = np.select([pack > 0.60, pack > 0.38], [number("dirt.light"), number("dirt.plain")], number("dirt.dark"))
+    cells = np.where((strip > 0.10) & (strip <= 0.30), number("turf.shade"), cells)
+    cells = np.where(strip > 0.30, dirt, cells)
+    cells = np.where((strip > 0.30) & (strip <= 0.42), number("dirt.dark"), cells)
     soil = 0.65 * noise(x, z + 9, 1.1, period, 108, 2.0) + 0.35 * noise(x, z + 9, 0.3, period, 109, 2.0)
     soil += 0.10 * np.clip(strip - 0.8, 0, 1)
-    earth = np.select([soil > 0.76, soil > 0.70], [number("earth.dark"), number("earth.plain")], number("earth.light"))
-    cells = np.where((strip > 0.55) & (soil > 0.645), earth, cells)
+    cells = np.where((strip > 0.55) & (soil > 0.68),
+                     np.where(soil > 0.75, number("earth.dark"), number("earth.light")), cells)
     cells = cleaned(cells, 1)
-    # Heather lying flat under the snow, in patches behind the strip; what stands up is a thing of its own, since a
-    # blade drawn on the ground would lean away from the middle of the frame.
-    patch = noise(x, z + 9, 2.1, period, 111, 1.5) + 0.25 * noise(x, z + 9, 0.6, period, 112, 1.5)
-    speck = noise(x, z + 9, 0.17, period, 113, 1.1) + 0.6 * np.clip(patch - 0.84, -0.2, 0.2)
-    dry = np.where(noise(x, z + 9, 0.34, period, 114) > 0.5, number("grass.plain"), number("grass.pale"))
-    lying = (z > 1.7) & (z < 11.0) & (patch > 0.74) & (speck > 0.70)
-    cells = np.where(lying, np.where(speck > 0.84, number("grass.dark"), dry), cells)
+    pebbles(cells, period)
     return cells
 
+
+def pebbles(cells, period):
+    """A few flat stones along the strip and in the grass, lit on their upper edge."""
+    rng = np.random.default_rng(118)
+    for _ in range(150):
+        z = -2.6 + 6.5 * rng.random()
+        row = int(FLOOR / (FIGHT + z) - GROUND_TOP)
+        column = int(rng.random() * period * METER)
+        wide = 2 + int(rng.integers(0, 6))
+        tall = max(1, int(wide * 0.42 * (row + GROUND_TOP) / EYE))
+        for line in range(tall + 1):
+            inset = 1 if line in (0, tall) and wide > 3 else 0
+            for step in range(inset, wide - inset):
+                if 0 <= row + line < GROUND_ROWS:
+                    cells[row + line, (column + step) % GROUND_WIDTH] = \
+                        number("pebble.light" if line < max(1, tall * 0.6) else "pebble.dark")
 
 # --- The things of the fell -------------------------------------------------------------------------------------------
 
@@ -691,8 +719,8 @@ class Thing:
         if matter:
             self.matter[there] = number(self.prefix + matter + ".left")
 
-    def snow(self, thick, seed, box=None, slope=2):
-        """Lays snow on what looks up."""
+    def moss(self, thick, seed, box=None, slope=2):
+        """Grows moss here and there on what looks up."""
         solid = self.matter > 0
         left, top, right, bottom = box or (0, 0, self.width, self.height)
         tops = np.where(solid.any(0), solid.argmax(0), self.height)
@@ -701,22 +729,26 @@ class Thing:
             near = [tops[k] for k in (x - 2, x + 2) if 0 <= k < self.width]
             if not top <= y < bottom or y >= self.height or min(abs(y - value) for value in near) > slope:
                 continue
+            if noise(np.array([x]), np.array([5.0]), 13, 256, seed + 1)[0] < 0.48:
+                continue
             deep = max(1, int(round(thick * (0.55 + 0.9 * noise(np.array([x]), np.array([0]), 7, 256, seed)[0]))))
-            for line in range(-(thick > 2), deep):
-                if 0 <= y + line < self.height and (line < 0 or solid[y + line, x]):
-                    self.matter[y + line, x] = number(self.prefix + "snow.left")
+            for line in range(deep):
+                if y + line < self.height and solid[y + line, x]:
+                    self.matter[y + line, x] = number(self.prefix + "moss.left")
                     self.face[y + line, x] = UP if line < deep - 1 or deep < 2 else FRONT
 
-    def mound(self, left, right, tall, seed, foot=0):
-        """A drift of snow at the foot of what is drawn, in the materials of the ground; nothing is left under it."""
+    def turf(self, left, right, tall, seed):
+        """The grass at the foot of what is drawn, in the materials of the ground: short blades of uneven heights over
+        a low bank; nothing is left under it."""
+        rng = np.random.default_rng(seed)
         for x in range(max(0, left), min(self.width, right)):
             part = (x - left) / (right - left)
-            up = tall * math.sin(math.pi * part) ** 0.7 * (0.65 + 0.6 * noise(np.array([x]), np.array([0]), 11, 256,
-                                                                              seed)[0])
-            top = int(self.height - foot - up)
-            low = self.height - foot - int(tall * 0.3 * (1 - math.sin(math.pi * part)))
-            self.matter[top:low, x] = number("snow.plain") - FRONT
-            self.matter[top:top + 2, x] = number("snow.crest") - FRONT
+            bank = tall * 0.45 * math.sin(math.pi * part) ** 0.7
+            top = int(self.height - bank - tall * 0.75 * rng.random() ** 1.6 * (0.35 + math.sin(math.pi * part)))
+            low = self.height - int(tall * 0.3 * (1 - math.sin(math.pi * part)))
+            tone = ("turf.hollow", "turf.plain", "turf.hollow", "turf.shade", "turf.light")[int(rng.integers(0, 5))]
+            self.matter[top:low, x] = number("turf.hollow") - FRONT
+            self.matter[top:int(self.height - bank), x] = number(tone) - FRONT
             self.face[top:low, x] = FRONT
             self.matter[max(low, top):, x] = 0
 
@@ -757,7 +789,7 @@ def boulder(thing, box, matter, seed, facets=9, depth=6):
 
 
 def standing_stone(width, height, seed, lean):
-    """A standing stone of a lost age, worn, some snow on its head."""
+    """A standing stone of a lost age, worn, some moss on its head."""
     thing = Thing(width, height, seed=seed)
     rng = np.random.default_rng(seed)
     half = width * 0.30
@@ -769,8 +801,8 @@ def standing_stone(width, height, seed, lean):
     mask = thing.polygon(left + [(cx + lean - half * 0.2, 4)] + right)
     thing.part(mask, "stone", 4)
     thing.grain(mask, seed + 3, 8, 0.7, 0.24, 0.80)
-    thing.snow(3, seed)
-    thing.mound(1, width - 1, 7, seed)
+    thing.moss(4, seed)
+    thing.turf(1, width - 1, 7, seed)
     return thing.cells()
 
 
@@ -789,8 +821,8 @@ def ring_stone():
             lit[1:, 1:] = ring[:-1, :-1]
             thing.mark(lit & mask & ~ring, LEFT)
             thing.mark(ring & mask, UNDER)
-    thing.snow(4, 231)
-    thing.mound(2, width - 2, 10, 232)
+    thing.moss(6, 231)
+    thing.turf(2, width - 2, 10, 232)
     return thing.cells()
 
 
@@ -824,8 +856,7 @@ def dead_tree():
     branch(thing, 65, 82, 0.85, 34, 6.5, "bark", 4, rng)
     branch(thing, 59, 102, 2.7, 24, 4, "bark", 2, rng)
     thing.grain(thing.matter > 0, 307, 5, 0.35, 0.26, 0.86)
-    thing.snow(2, 308, box=(0, 0, 130, 118), slope=1)
-    thing.mound(38, 84, 9, 309)
+    thing.turf(38, 84, 9, 309)
     return thing.cells()
 
 
@@ -861,15 +892,12 @@ def tent(army):
     flap = thing.polygon([(cx - 3, eave + 9), (cx + 8, foot + 2), (cx + 17, foot + 1)])
     thing.part(flap, "canvas", 3)
     thing.part(thing.polygon([(cx + 2, 5), (cx + 27, 10), (cx + 2, 16)]), army, 2)
-    snow = roof & (noise(x, y, 26, 160, 333, 1.4) + 0.9 * (1 - down) > 1.02)
-    thing.matter[snow] = number("snow.left")
-    thing.face[snow] = np.where(x < cx - 12, LEFT, np.where(x < cx + 14, UP, RIGHT))[snow]
-    thing.mound(4, width - 4, 9, 334)
+    thing.turf(4, width - 4, 9, 334)
     return thing.cells()
 
 
 def palisade():
-    """A stretch of palisade: pointed logs of uneven heights, tied by ropes, snow on their points."""
+    """A stretch of palisade: pointed logs of uneven heights, tied by ropes."""
     width, height = 150, 84
     thing = Thing(width, height)
     rng = np.random.default_rng(340)
@@ -886,13 +914,12 @@ def palisade():
             rope = log & thing.polygon([(x, line), (x + wide, line - 1), (x + wide, line + 3), (x, line + 4)])
             thing.part(rope, "straw", 2, cast=1)
         x += wide + 1
-    thing.snow(4, 342, slope=5)
-    thing.mound(1, width - 1, 11, 343)
+    thing.turf(1, width - 1, 11, 343)
     return thing.cells()
 
 
 def spears(army):
-    """Spears planted in the snow, a round shield of the army against them."""
+    """Spears planted in the ground, a round shield of the army against them."""
     width, height = 84, 132
     thing = Thing(width, height)
     for foot, head in (((26, 128), (14, 12)), ((40, 129), (44, 4)), ((54, 128), (70, 17))):
@@ -904,7 +931,7 @@ def spears(army):
         thing.part(thing.polygon([head, (neck[0] - dy * 4, neck[1] + dx * 4), (neck[0] - dx * 5, neck[1] - dy * 5),
                                   (neck[0] + dy * 4, neck[1] - dx * 4)]), "iron", 2)
     round_shield(thing, 42, 100, 20, army)
-    thing.mound(8, 76, 9, 351)
+    thing.turf(8, 76, 9, 351)
     return thing.cells()
 
 
@@ -924,7 +951,7 @@ def round_shield(thing, cx, cy, size, army, squash=1.0):
 
 
 def torch():
-    """A torch planted in the snow: a pole and its iron basket. The flame is another picture."""
+    """A torch planted in the ground: a pole and its iron basket. The flame is another picture."""
     thing = Thing(26, 104)
     thing.part(thing.stroke([(13, 102), (13, 18)], 5, 4), "timber", 2)
     thing.grain(thing.matter > 0, 361, 4, 0.3)
@@ -934,7 +961,7 @@ def torch():
     for x in (8, 12, 16):
         thing.mark(thing.polygon([(x, 11), (x + 1, 11), (x + 1, 18), (x, 18)]), UNDER, "bark")
     thing.part(thing.polygon([(4, 7), (22, 7), (22, 9), (4, 9)]), "iron", 2)
-    thing.mound(3, 24, 6, 362)
+    thing.turf(3, 24, 6, 362)
     return thing.cells()
 
 
@@ -989,23 +1016,22 @@ def banner(army, frame):
     thing.part(thing.stroke([(11, 19), (65, 19)], 4, 4), "timber", 2, cast=2)
     for x in (10, 66):
         thing.part(thing.oval(x - 2, 17, x + 2, 21), "iron", 2)
-    thing.snow(1, 371, box=(12, 14, 65, 24))
-    thing.mound(26, 52, 7, 372)
+    thing.turf(26, 52, 7, 372)
     return thing.cells()
 
 
 def rocks(width, height, prefix, seed, boxes):
-    """A group of rocks half under the snow."""
+    """A group of rocks half buried in the grass, moss on their tops."""
     thing = Thing(width, height, prefix)
     for index, box in enumerate(boxes):
         boulder(thing, box, "stone", seed + index * 5)
-    thing.snow(5 if prefix else 4, seed + 1, slope=4)
-    thing.mound(2, width - 2, height * 0.17, seed + 2)
+    thing.moss(6 if prefix else 4, seed + 1, slope=4)
+    thing.turf(2, width - 2, height * 0.17, seed + 2)
     return thing.cells()
 
 
 def grass(width, height, seed, blades, prefix="near."):
-    """A tuft of frozen grass."""
+    """A tuft of high grass."""
     thing = Thing(width, height, prefix)
     rng = np.random.default_rng(seed)
     for index in range(blades):
@@ -1016,7 +1042,7 @@ def grass(width, height, seed, blades, prefix="near."):
         mask = thing.stroke(points, 2.6 if prefix else 1.6, 1.0)
         thing.matter[mask] = number(prefix + "straw.left")
         thing.face[mask] = (LEFT, FRONT, RIGHT, UNDER, UP)[index % 5]
-    thing.mound(2, width - 2, 6 if prefix else 4, seed + 1)
+    thing.turf(2, width - 2, 6 if prefix else 4, seed + 1)
     return thing.cells()
 
 
@@ -1039,13 +1065,12 @@ def wheel():
     thing.part(band, "iron", 1, cast=1)
     thing.part(thing.oval(cx - 8, cy - 8, cx + 8, cy + 8), "timber", 4)
     thing.part(thing.oval(cx - 3, cy - 3, cx + 3, cy + 3), "iron", 2)
-    thing.snow(3, 401, slope=2)
-    thing.mound(0, width, 15, 402)
+    thing.turf(0, width, 15, 402)
     return thing.cells()
 
 
 def lost_shield():
-    """A shield left in the snow, tilted, a broken arrow in it."""
+    """A shield left in the grass, tilted, a broken arrow in it."""
     width, height = 72, 50
     thing = Thing(width, height, "near.")
     y, x = np.mgrid[0:height, 0:width]
@@ -1056,17 +1081,16 @@ def lost_shield():
     for line in range(16, 60, 7):
         thing.mark(inside & (x == line), UNDER)
     band = inside & (np.abs((x - 35) * 0.5 + (y - 27)) < 4)
-    thing.part(band, "straw", 2, cast=1)
+    thing.part(band, "timber", 2, cast=1)
     thing.part(thing.oval(28, 20, 42, 33), "iron", 4)
     thing.part(thing.stroke([(48, 20), (60, 4)], 2, 2), "timber", 1)
-    thing.snow(3, 411, box=(0, 8, 46, 26), slope=2)
-    thing.mound(2, width - 2, 15, 412)
+    thing.turf(2, width - 2, 15, 412)
     return thing.cells()
 
 
 def great_tree():
     """The great tree at the edge of the arena, very near: its trunk, which leaves the frame by the top at every view,
-    and one long branch over the fell, bare but for a few twigs, with snow on what looks up."""
+    and one long branch over the fell, bare but for a few twigs, with moss on its bark."""
     width, height = 300, 440
     thing = Thing(width, height, "near.")
     rng = np.random.default_rng(420)
@@ -1083,10 +1107,10 @@ def great_tree():
     thing.part(thing.oval(47, 260, 75, 304) & ~thing.oval(52, 266, 71, 298), "bark", 3, cast=0)
     y, x = np.mgrid[0:height, 0:width]
     crust = whole_tree & (x < 32 + 16 * noise(x, y, 18, 300, 426, 0.7)) & (noise(x, y, 24, 300, 423, 0.6) > 0.60)
-    thing.matter[crust] = number("near.snow.left")
+    thing.matter[crust] = number("near.moss.left")
     thing.face[crust] = np.where(x[crust] < 36, LEFT, FRONT)
-    thing.snow(6, 424, box=(98, 88, 300, 198), slope=3)
-    thing.mound(0, 146, 20, 425)
+    thing.moss(5, 424, box=(98, 88, 300, 198), slope=3)
+    thing.turf(0, 146, 20, 425)
     return thing.cells()
 
 
@@ -1168,18 +1192,35 @@ def strip_of(frames):
     return result
 
 
-def flakes():
-    """The snow that falls: six flakes, from a point to a small star, in cells of 8 pixels."""
-    shapes = (("1",), ("11", "11"), ("010", "111", "010"), ("0110", "1111", "1111", "0110"),
-              ("10101", "01110", "11111", "01110", "10101"), ("0010100", "0101010", "1011101", "0111110", "1011101",
-                                                              "0101010", "0010100"))
+def leaves():
+    """The dry leaves the wind carries over the moor: six frames of a leaf that turns over, in cells of 8 pixels."""
+    shapes = (("..DDL..", ".DMMLL.", "DMMLLL.", ".DMML.."), (".DDLL..", "DMMMLL.", ".DDDL.."), ("DDMMLL.", ".DDDL.."),
+              ("DDDDMM.",), (".DDDM..", "DDMMMM.", "..DDD.."), ("..DMM..", ".DDMMM.", "DDDMMM.", "..DDM.."))
+    colors = {"D": (126, 74, 38, 255), "M": (184, 114, 48, 255), "L": (222, 164, 74, 255)}
     cells = []
     for shape in shapes:
         cell = Image.new("RGBA", (8, 8))
         for y, row in enumerate(shape):
             for x, dot in enumerate(row):
-                if dot == "1":
-                    cell.putpixel((x + (8 - len(row)) // 2, y + (8 - len(shape)) // 2), (250, 253, 255, 255))
+                if dot in colors:
+                    cell.putpixel((x, y + (8 - len(shape)) // 2), colors[dot])
+        cells.append(cell)
+    return strip_of(cells)
+
+
+def fireflies():
+    """A firefly of the night: four frames, from its faintest to its brightest, in cells of 9 pixels. It gives its own
+    light."""
+    cells = []
+    for halo, core in ((0, 150), (36, 210), (78, 255), (120, 255)):
+        cell = Image.new("RGBA", (9, 9))
+        draw = ImageDraw.Draw(cell)
+        if halo:
+            draw.ellipse([1, 1, 7, 7], fill=(150, 214, 84, halo // 2))
+            draw.ellipse([2, 2, 6, 6], fill=(182, 236, 104, halo))
+        draw.rectangle([4, 3, 4, 5], fill=(214, 250, 132, core))
+        draw.rectangle([3, 4, 5, 4], fill=(214, 250, 132, core))
+        draw.point((4, 4), fill=(250, 255, 214, core))
         cells.append(cell)
     return strip_of(cells)
 
@@ -1195,7 +1236,7 @@ def embers():
 
 
 def puff():
-    """The snow a foot throws up: five frames, from a small ball to thin shreds, in cells of 24 by 16 pixels."""
+    """The dust a foot throws up: five frames, from a small ball to thin shreds, in cells of 24 by 16 pixels."""
     cells = []
     for frame in range(5):
         y, x = np.mgrid[0:16, 0:24].astype(float)
@@ -1206,9 +1247,9 @@ def puff():
             body = np.maximum(body, 1 - away / (size * (0.75 + grow * 0.5)))
         body -= (0.02 + 0.16 * frame) * (0.4 + 1.3 * noise(x, y, 5, 24, 441, 1.1))
         image = np.zeros((16, 24, 4), np.uint8)
-        image[body > 0.05] = (196, 212, 236, 255)
-        image[body > 0.20] = (226, 236, 250, 255)
-        image[body > 0.38] = (250, 253, 255, 255)
+        image[body > 0.05] = (138, 116, 88, 255)
+        image[body > 0.20] = (180, 154, 116, 255)
+        image[body > 0.38] = (212, 188, 148, 255)
         cells.append(Image.fromarray(image, "RGBA"))
     return strip_of(cells)
 
@@ -1271,11 +1312,11 @@ def glow(width, height, power, steps, strength):
 
 
 def shadow():
-    """The shadow of a thing on the snow: a flat dark blue oval, softer at its border."""
+    """The shadow of a thing on the ground: a flat dark blue oval, softer at its border."""
     image = Image.new("RGBA", (96, 16))
     draw = ImageDraw.Draw(image)
-    draw.ellipse([0, 0, 95, 15], fill=(38, 52, 104, 46))
-    draw.ellipse([9, 2, 86, 13], fill=(38, 52, 104, 84))
+    draw.ellipse([0, 0, 95, 15], fill=(16, 22, 44, 52))
+    draw.ellipse([9, 2, 86, 13], fill=(16, 22, 44, 96))
     return image
 
 
@@ -1350,7 +1391,8 @@ def lights():
     """The pictures that keep their colors, or take a tint: the sky lights, the fire, the particles."""
     return {"sun": sun(), "moon": moon(), "glow": glow(192, 192, 1.7, 18, 0.80),
             "horizon-glow": glow(640, 220, 1.4, 22, 0.72),
-            "flame": strip_of([flame(frame) for frame in range(FLAME_FRAMES)]), "flakes": flakes(),
+            "flame": strip_of([flame(frame) for frame in range(FLAME_FRAMES)]), "leaves": leaves(),
+            "fireflies": fireflies(),
             "embers": embers(), "puff": puff(), "shadow": shadow()}
 
 
@@ -1402,10 +1444,12 @@ def tint(hour, group):
 
 
 COMMENTS = {
-    "dawn": "The dawn of Crimson Fell: gold and rose low on the horizon, the faces turned to the left lit.",
-    "day": "The day of Crimson Fell: a clear blue sky, the snow bright.",
-    "dusk": "The dusk of Crimson Fell: orange and purple, the faces turned to the right lit, the snow rose.",
-    "night": "The night of Crimson Fell: deep blue, the snow under the moon, the stars, the windows of the keep lit.",
+    "dawn": "The dawn of Crimson Fell: gold and rose low on the horizon, cold dew on the grass, the "
+            "faces turned to the left lit.",
+    "day": "The day of Crimson Fell: a clear blue sky, the greens clear.",
+    "dusk": "The dusk of Crimson Fell: orange and purple, the faces turned to the right lit, the grass burning.",
+    "night": "The night of Crimson Fell: a deep blue-green moor under the moon, the stars, the windows of "
+             "the keep lit.",
 }
 
 
@@ -1457,9 +1501,11 @@ SHEETS = {
     "banner-azure": (BANNER, "The banner of the azure army in the wind, eight frames that loop."),
     "crow": (CROW, "A crow looking to the right: the frames 0 to 5 are a wing beat, 6 stands, 7 looks back, 8 pecks."),
     "flame": (FLAME, "The flame of a torch, eight frames that loop; the middle of its bottom is in the basket."),
-    "flakes": ((8, 8), "The snow that falls, six flakes from a point to a small star."),
+    "leaves": ((8, 8), "A dry leaf the wind carries: six frames of a leaf that turns over."),
+    "fireflies": ((9, 9), "A firefly of the night, four frames from its faintest to its brightest: play them there and "
+                          "back; its color does not change with the hour."),
     "embers": ((4, 4), "The embers of a torch, from the hottest to the coldest."),
-    "puff": ((24, 16), "The snow a foot throws up, five frames; it leaves the middle of its bottom."),
+    "puff": ((24, 16), "The dust a foot throws up, five frames; it leaves the middle of its bottom."),
 }
 
 
@@ -1475,7 +1521,8 @@ def provenance():
         "date": DATE,
         "comment": "The stage of the Crimson Fell showcase game: the stars, the clouds, the mountains, the hills with "
                    "their ruined keep, the firs, the ground in perspective, the camps of the two armies, the standing "
-                   "stones, the dead tree, the foreground, the banners, the crow, the torches, the particles of snow, "
+                   "stones, the dead tree, the foreground, the banners, the crow, the torches, the leaves, "
+                   "the dust and the fireflies, "
                    "the sun, the moon and their glows; the palette of their colors, the theme of each hour, the "
                    "background file and the sheets. The signs of the two armies are plain shapes made up for the "
                    "game. No picture holds letters or words. Run the script again to regenerate everything."})

@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "A dry leaf the wind carries: six frames of a leaf that turns over.",
+  "image": "stage/leaves.png",
+  "cellWidth": 8,
+  "cellHeight": 8
+}
