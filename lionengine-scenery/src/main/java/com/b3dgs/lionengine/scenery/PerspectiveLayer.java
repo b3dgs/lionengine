@@ -144,6 +144,8 @@ public final class PerspectiveLayer
     private int width;
     /** Layer of the entry. */
     private int layer;
+    /** Tint of the entry, {@code 0xAARRGGBB}. */
+    private int tint = CommandBuffer.NO_TINT;
     /** Opacity of the entry, in {@code [0, 1]}. */
     private float alpha = 1.0F;
 
@@ -502,8 +504,31 @@ public final class PerspectiveLayer
         image.draw(commands)
              .position((float) Math.floor(offsetX), (float) Math.floor(offsetY + scrollY * factorY))
              .layer(layer)
+             .tint(tint)
              .alpha(alpha)
              .lines(table, planeWidth, WrapMode.REPEAT);
+    }
+
+    /**
+     * Sets the tint of the entry of the plane, multiplied with the colors and the opacity of the image: the color of
+     * the hour for a layer of a background ({@link ThemeView#getTintColor(String)}), its opacity by the alpha of the
+     * tint. A new definition of the background keeps it.
+     *
+     * @param argb The tint, packed {@code 0xAARRGGBB}; {@link CommandBuffer#NO_TINT} for none.
+     */
+    public void setTint(int argb)
+    {
+        tint = argb;
+    }
+
+    /**
+     * Returns the tint of the entry of the plane.
+     *
+     * @return The tint, {@code 0xAARRGGBB}, {@link CommandBuffer#NO_TINT} by default.
+     */
+    public int getTint()
+    {
+        return tint;
     }
 
     /**

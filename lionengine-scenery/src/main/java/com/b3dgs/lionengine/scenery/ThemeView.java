@@ -22,19 +22,21 @@ import com.b3dgs.lionengine.graphics.LineProgram;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
- * What a level draws and tints itself with: a {@link Theme}, or the {@link ThemeFade} from one to another while it
- * changes (REQ-RASTER-006, ADR-0439, ADR-0461).
+ * What a level draws and tints itself with: a {@link Theme}, the {@link ThemeFade} from one to another while it
+ * changes, or the {@link ThemeCycle} of the themes that follow each other (REQ-RASTER-006, REQ-RASTER-009, ADR-0439,
+ * ADR-0461, ADR-0503).
  *
  * <p>
  * A game keeps one field of this type: the fade during the change, the second theme alone after it. Each frame it
  * updates the view, draws it, writes its colors into the line program of the tiles and reads its tints, whichever it
- * is. Closing the view releases what it owns only: a fade leaves its two themes open, for the code that built them.
+ * is. Closing the view releases what it owns only: a fade and a cycle leave their themes open, for the code that built
+ * them.
  * </p>
  *
  * <p>
  * The background is not here: a theme gives its own ({@link Theme#getBackground()}), while a fade may draw two, one
  * over the other. The line palette is not the same object in a theme and in a fade: the owner of a tile map gives it
- * the one of the new view when the view changes. Runtime thread only.
+ * the one of the new view when the view changes; the one of a cycle stays the same. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
@@ -75,13 +77,31 @@ public interface ThemeView extends AutoCloseable
     void apply(LineProgram program, int cameraY);
 
     /**
-     * Returns the tint of a group of drawn objects. Allocates nothing.
+     * Returns the tint of a group of drawn objects, a mask to bake into a variant of an image. Allocates nothing.
      *
      * @param group The group, as the theme file names it.
      * @return The color transform of the group, {@link ColorTransform#NONE} for a group that is not listed.
      * @throws IllegalStateException If the view is closed.
      */
     ColorTransform getTint(String group);
+
+    /**
+     * Returns the tint of a group as a color to multiply the pixels with, for what is tinted again at each frame:
+     * {@code Sprite.setTint}, {@link ParallaxLayer#setTint(int)}, {@link PerspectiveLayer#setTint(int)} or
+     * {@link CommandBuffer#tint(int)}. It is white moved toward the color of the group by its amount, each component
+     * {@code 255 + (component - 255) * amount} rounded to the nearest, whatever the color depth: a white pixel gets
+     * the same color as by the mask of {@link #getTint(String)}, a darker one keeps its shade in place of moving
+     * toward the color. Allocates nothing.
+     *
+     * @param group The group, as the theme file names it.
+     * @return The tint, {@code 0xFFRRGGBB}; {@link CommandBuffer#NO_TINT} for a group that is not listed.
+     * @throws IllegalStateException If the view is closed.
+     */
+    default int getTintColor(String group)
+    {
+        final ColorTransform tint = getTint(group);
+        return ThemeColors.toTint(tint.getMaskColor(), tint.getMaskAmount());
+    }
 
     /**
      * Returns the line palette of the gradation, for the opt-in of a tile map (ADR-0249): resolved by its owner with

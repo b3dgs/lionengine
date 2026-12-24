@@ -1,0 +1,24 @@
+{
+  "format": "lionengine.theme",
+  "version": 1,
+  "comment": "The dusk of ThemeCycleExample: a sky from purple to orange, the hills and the ground in a red light.",
+  "steps": 64,
+  "sky": {
+    "anchor": "HORIZON",
+    "band": 4,
+    "stops": [
+      { "line": -200, "color": "#30204C" },
+      { "line": -120, "color": "#88405C" },
+      { "line": -50, "color": "#E06838" },
+      { "line": 0, "color": "#F8B048" }
+    ]
+  },
+  "tints": [
+    { "group": "clouds", "color": "#F08050", "amount": 0.9 },
+    { "group": "mountains", "color": "#C06060", "amount": 0.8 },
+    { "group": "hills", "color": "#A05860", "amount": 0.8 },
+    { "group": "ground", "color": "#503830", "amount": 1.0 },
+    { "group": "hero", "color": "#D08868", "amount": 0.7 }
+  ],
+  "background": "raster/cycle/hills.json"
+}

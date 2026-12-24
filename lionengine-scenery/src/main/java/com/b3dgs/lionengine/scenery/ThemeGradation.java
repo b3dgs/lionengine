@@ -169,29 +169,39 @@ final class ThemeGradation
     /**
      * Writes the rows of one step of a fade into the pixels of a palette image: the bands of this gradation, each
      * color the interpolation of the colors of both gradations on the first level line of the band, quantized to the
-     * color depth of this one.
+     * color depth of this one. The colors of this gradation are kept as they are on the step {@code 0}, and a color
+     * both gradations share is kept on every step: a source color without stops is not quantized.
      *
      * @param other The gradation faded to, of the same source colors.
      * @param otherDepth The color depth of the other gradation.
      * @param target The pixels, as wide as the palette has source colors.
-     * @param step The step, in {@code [0, steps]}: its rows start at the row {@code 1 + step * getBandCount()}.
+     * @param firstRow The row of the first band of the step.
+     * @param step The step, in {@code [0, steps]}.
      * @param steps The number of steps.
      * @param depth The color depth of this gradation.
      */
-    void writeFade(ThemeGradation other, int otherDepth, PixelBuffer target, int step, int steps, int depth)
+    void writeFade(ThemeGradation other,
+                   int otherDepth,
+                   PixelBuffer target,
+                   int firstRow,
+                   int step,
+                   int steps,
+                   int depth)
     {
         final int count = palette.getColorCount();
-        final int firstRow = 1 + step * bandCount;
         for (int i = 0; i < bandCount; i++)
         {
             final long line = (long) i * band;
             for (int column = 0; column < count; column++)
             {
-                final int mixed = ThemeColors.mix(getColor(column, line, depth),
-                                                  other.getColor(column, line, otherDepth),
-                                                  step,
-                                                  steps);
-                target.setPixel(column, firstRow + i, Argb.OPAQUE | ThemeColors.quantize(mixed, depth));
+                final int from = getColor(column, line, depth);
+                final int to = other.getColor(column, line, otherDepth);
+                int rgb = from;
+                if (step > 0 && from != to)
+                {
+                    rgb = ThemeColors.quantize(ThemeColors.mix(from, to, step, steps), depth);
+                }
+                target.setPixel(column, firstRow + i, Argb.OPAQUE | rgb);
             }
         }
     }

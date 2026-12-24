@@ -455,8 +455,8 @@ final class BackgroundTest
     /**
      * A new definition of the same layers gives the commands of the next render: the planes keep their place at the
      * scroll of the last render, the parallax layers go to the place of their new factors, the hills follow the far
-     * edge of the plain with its new values, the drift accumulated is kept and the new speeds apply from the next
-     * advance, and the clouds take back the width of the frame and its center.
+     * edge of the plain with its new values, the drift accumulated and the tint of a layer are kept and the new speeds
+     * apply from the next advance, and the clouds take back the width of the frame and its center.
      */
     @Test
     void testNewDefinition()
@@ -470,7 +470,10 @@ final class BackgroundTest
         advance(0.5);
         final BackgroundDefinition second = second();
 
+        background.getParallax("sky").setTint(0xFF8090A0);
         background.setDefinition(second);
+        assertEquals(0xFF8090A0, background.getParallax("sky").getTint());
+        background.getParallax("sky").setTint(CommandBuffer.NO_TINT);
         twinSecond(LAST_SCROLL);
 
         assertSame(second, background.getDefinition());

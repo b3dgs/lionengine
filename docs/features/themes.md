@@ -1,17 +1,19 @@
 # Themes of a level
 
-A file that gives a level its look (sky, colors of the tiles by height, tints, background, water), a fade from one theme to another, and a generator of themes in the editor.
+A file that gives a level its look (sky, colors of the tiles by height, tints, background, water), a fade from one theme to another, a cycle of themes such as the hours of a day, and a generator of themes in the editor.
 
 - State: Available
 - Modules: `scenery`, `editor`, `editor-swing`
-- Requirements: `REQ-RASTER-006`, `REQ-RASTER-007`
-- Decision records (the reasons, opened by number): ADR-0245, ADR-0249, ADR-0355, ADR-0357, ADR-0439, ADR-0441, ADR-0461, ADR-0480, ADR-0483
+- Requirements: `REQ-RASTER-006`, `REQ-RASTER-007`, `REQ-RASTER-009`
+- Decision records (the reasons, opened by number): ADR-0245, ADR-0249, ADR-0355, ADR-0357, ADR-0439, ADR-0441, ADR-0461, ADR-0480, ADR-0483, ADR-0503
 
 ## What it does
 
 - Draws a sky in bands of colors, and gives the tiles colors that change with the height in the level.
 - Gives a tint for each group of drawn objects a game names, and owns the background and the water it names.
 - Fades from a theme to another, over a time or as the camera moves, without allocating.
+- Lets themes follow each other in a ring with the time, at any speed: the hours of a day, the seasons.
+- Tints at each frame, with the hour, what a game draws and the layers of its background.
 - Limits the colors to 4 bits per component when the file asks.
 - In the editor: a tab with the colors, a preview over a level, a fade slider and a generator from a few key colors.
 
@@ -28,21 +30,41 @@ Units: colors are `0xRRGGBB`, opaque; times are seconds. A frame line counts fro
 
 ### A theme
 
-- `new Theme(definition, cache, textures, lines)`: `lines` is the number of lines of the line programs of the game, the height of the frame. `Theme` and `ThemeFade` are both a `ThemeView`: a game keeps one field, the fade during the change, the second theme after it.
+- `new Theme(definition, cache, textures, lines)`: `lines` is the number of lines of the line programs of the game, the height of the frame. `Theme`, `ThemeFade` and `ThemeCycle` are each a `ThemeView`: a game keeps one field, the fade during the change, the second theme after it.
 - `update(seconds)` advances the background and the time `getTime()`, with which the game resolves the water `getWater()`.
 - `render(commands, scrollX, scrollY, width, height)` draws the sky, then the background. The sky is one tinted rectangle of the width of the frame per band, on the layer `Theme.SKY_LAYER`, under every other one; its last band reaches the bottom of the frame.
 - With the anchor `HORIZON`, the lines of the sky count from the horizon of the background, from the top of the frame without background.
 - `apply(program, cameraY)` writes the bands of the gradation into the line program of the tiles, anchored to the world: the same colors stay on the same rows of the level when the camera moves, and the last band continues below. A tile map draws them with `getLinePalette()` ([`raster-effects.md`](raster-effects.md)). Without gradation, it writes nothing and the palette is `null`.
-- `getTint(group)` is the color transform of a group, `ColorTransform.NONE` for a group the theme does not list.
+- `getTint(group)` is the color transform of a group, a mask toward its color, `ColorTransform.NONE` for a group the theme does not list. A mask is baked into an image ([`sprite.md`](sprite.md)): it is for what is baked once per theme.
+- `getTintColor(group)` is the same tint as a color to multiply with, `0xFFRRGGBB`, for what is tinted at each frame: `Sprite.setTint`, `Shapes.color`, `CommandBuffer.tint`, or `setTint` of a layer. Each component is `255 + (component - 255) * amount`, rounded to the nearest, never quantized; `CommandBuffer.NO_TINT` for a group that is not listed. White becomes the same color as by the mask; a multiplication never lightens, and black stays black.
+
+### The tint of a background
+
+- `ParallaxLayer.setTint(argb)` and `PerspectiveLayer.setTint(argb)` multiply the colors and the opacity of the image, `CommandBuffer.NO_TINT` by default. The tint is not in the background file, and a new definition keeps it.
+- No tint is applied by itself: the game gives each layer the tint of the group it chooses, before it renders the view: `background.getParallax("hills").setTint(view.getTintColor("hills"))`. The alpha of the tint shows a layer by the hour, such as a layer of stars.
 
 ### A fade
 
 - `new ThemeFade(first, second)`: refused with an `IllegalArgumentException` when the themes have another number of lines, when one only has a gradation, or when the source colors of their palettes differ.
 - `start(duration)`, a duration above `0`, then `update(seconds)` moves the weight from `0` to `1` in that time. `follow(from, to, position)` sets it from a position between two others, clamped, so walking back fades back; equal or non-finite positions are refused. It stops a fade by time. `update` advances the two themes too.
-- The weight is rounded to the `steps` of the first theme. The colors of the sky, the rows of the gradation and the tints of every step are computed when the fade is made, at the color depth of the first theme.
+- The weight is rounded to the `steps` of the first theme. The colors of the sky, the rows of the gradation and the tints of every step are computed when the fade is made, at the color depth of the first theme. At the step `0`, the colors are those of the first theme; a source color that neither theme changes is never rounded.
 - The bands of the sky and of the gradation are those of the first theme, their number too: a stop of the second theme below the last band of the first is seen only after the fade. A sky of one theme only is drawn at the opacity of its theme; a tint of one theme only keeps its color and its amount goes from or to `0`.
 - When both themes name the same background file, the one of the first theme is drawn; otherwise both, at the opacities `1 - weight` and `weight`.
 - The water and its time are those of the second theme from the half of the fade.
+
+### A cycle
+
+- `new ThemeCycle(phases)` takes a list of `ThemeCycle.Phase(theme, hold, fade)`, at least one: the theme is shown alone for `hold` seconds, at least `0`, then fades to the theme of the next phase in `fade` seconds, above `0`; the last phase fades to the first. The period is the sum of these times. A theme may be in several phases, and a ring of one phase shows its theme.
+- Each pair of neighbours, the last and the first included, follows the rules of a fade and is refused the same way.
+- The time in the cycle, `getCycleTime()`, is in `[0, getPeriod())` and starts at `0`, the start of the first phase. `setCycleTime(seconds)` takes any finite time, wrapped into the period; `getStart(phase)` is the time a phase starts at.
+- `update(seconds)` advances each theme once by the time given (the drift of the background, the time of the water) and the cycle by that time multiplied by `setSpeed(factor)`, `1` by default, `0` to stop the hour. So the hours run faster than the clouds.
+- In a hold, the cycle shows what the theme alone shows; in a fade, what a `ThemeFade` between the two themes shows at that weight, rounded to the `steps` of the theme it leaves, on its bands and at its color depth. The time in the cycle is not rounded.
+- `getIndex()` is the phase the cycle is in, `getNextIndex()` the one after it, `getWeight()` the weight of the next theme, `0` in a hold. `getPresence(phase)` is the part of one phase in what is shown, `0` when it is neither of the two: the opacity of the stars, the strength of a torch. A sun is placed from `getCycleTime()`.
+- `getLinePalette()` is one palette for the life of the cycle: a tile map takes it once. It holds the bands of every step of every fade; only the row a line takes changes.
+- When every theme names the same background file, the background of the first theme is the only one drawn, opaque, and `getBackground()` gives it, to tint its layers with the hour. Otherwise `getBackground()` is `null`, two neighbours draw theirs as in a fade, and the game tints the layers of each theme.
+- The water is that of the theme the cycle leaves, then, from the half of the fade, that of the next one: themes that name the same water file show no change.
+- So that nothing jumps at the end of a fade, the themes of a cycle use the same bands and the same anchor of the sky, the same `band` and last line of the gradation, and the same `colorDepth`. A slow fade uses `64` steps: over 30 seconds, a step lasts half a second.
+- A cycle is made in code, over theme files.
 
 ### The generator
 
@@ -58,6 +80,7 @@ Modules `scenery` and `editor`; signatures: [`lionengine-scenery.txt`](../agent-
 |---|---|---|
 | `ThemeLoader`, `ThemeDefinition` | the file | `ThemeFadeExample` |
 | `Theme`, `ThemeView`, `ThemeFade` | the look of a level, and its change | `ThemeFadeExample`, `ThemeChangeExample` |
+| `ThemeCycle` | themes that follow each other with the time | `ThemeCycleExample` |
 | `ThemeColors` | quantization and interpolation | |
 | `ThemeGenerator` | theme from key colors | `ThemeGenerateExample` |
 
@@ -79,9 +102,9 @@ The parallax groups of `lionengine.background` have an optional list `bands` of 
 ## Lifecycle and threads
 
 - Runtime thread only.
-- A theme owns its background, its water, its line palette and the shapes of its sky; `close()` releases them, once; a closed theme or fade throws an `IllegalStateException` when it is updated, drawn, applied or asked for a tint, a palette or the water. A theme that cannot be built keeps nothing loaded.
-- A fade owns its line palette only: the two themes stay open for the code that made them. The owner of a tile map gives it the line palette of the new view when the view changes.
-- Drawing, applying, tinting and fading allocate nothing.
+- A theme owns its background, its water, its line palette and the shapes of its sky; `close()` releases them, once; a closed theme, fade or cycle throws an `IllegalStateException` when it is updated, drawn, applied or asked for a tint, a palette or the water. A theme that cannot be built keeps nothing loaded.
+- A fade and a cycle own their line palette only: the themes stay open for the code that made them, which closes them after. The owner of a tile map gives it the line palette of the new view when the view changes.
+- Drawing, applying, tinting, fading and moving in a cycle allocate nothing.
 
 ## Platforms
 
@@ -89,6 +112,7 @@ The parallax groups of `lionengine.background` have an optional list `bands` of 
 
 ## Editor impact
 
+- A cycle and the tint of a layer are code: they have no file, no schema and no view.
 - The format is registered with its schema: `validate` and `apply` handle its files and they round trip.
 - The tab of a theme shows its inspector, a grid of its colors (the stops of the sky, the source colors, their color in each band), and a preview drawn as a game draws it: over a level the user chooses, faded to a second theme by a slider, the camera moved by dragging. The level, the second theme, the camera and the weight are not in the file.
 - The preview follows the files its theme, its level and its second theme name, as edited. A theme that cannot be built leaves the view as it was and shows the refusal.
@@ -98,13 +122,16 @@ The parallax groups of `lionengine.background` have an optional list `bands` of 
 
 - `ThemeLoaderTest`, `ThemeColorsTest`, `ThemeSchemaContractTest`: the members, their defaults, each refusal, the 4-bit rounding.
 - `ThemeTest`, `ThemeFadeTest`: the frames at the start, the half and the end of a fade, the rows of the gradation, by time and by position, no allocation.
+- `ThemeCycleTest`: in each hold, in each fade and at the wrap, what the matching theme or fade shows; any time, the speed, rings of one, two and four phases, one background or several, each refusal, no allocation. `ParallaxLayerTest`, `PerspectiveLayerTest`, `BackgroundTest`: the tint of a layer.
 - `ThemeGeneratorTest`; `LevelThemePreviewTest` and `LevelThemeTabTest`: the preview, the slider, the dialog undone as one, the files followed.
-- `ThemeFadeExampleTest`, `ThemeChangeExampleTest`, `ThemeGenerateExampleTest`; on an Android device or emulator, `ThemesTest` of `android/verification`.
+- `ThemeFadeExampleTest`, `ThemeChangeExampleTest`, `ThemeCycleExampleTest`, `ThemeGenerateExampleTest`; on an Android device or emulator, `ThemesTest` of `android/verification`.
 
 ## Not done
 
 - Reloading a theme in the in-game editor while the game runs.
-- A fade between more than two themes at once: a game chains the fades.
+- A file of a cycle, and its preview in the editor.
+- A theme mixed from more than two themes at once.
+- A layer of a background drawn with a raster palette, and a mask toward a color at each frame.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 535

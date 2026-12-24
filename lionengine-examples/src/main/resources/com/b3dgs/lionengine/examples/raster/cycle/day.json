@@ -1,0 +1,24 @@
+{
+  "format": "lionengine.theme",
+  "version": 1,
+  "comment": "The day of ThemeCycleExample: a blue sky, white clouds, every drawing in its own colors.",
+  "steps": 64,
+  "sky": {
+    "anchor": "HORIZON",
+    "band": 4,
+    "stops": [
+      { "line": -200, "color": "#2858B0" },
+      { "line": -120, "color": "#4888D8" },
+      { "line": -50, "color": "#88B8E8" },
+      { "line": 0, "color": "#D0E8F0" }
+    ]
+  },
+  "tints": [
+    { "group": "clouds", "color": "#FFFFFF", "amount": 0.0 },
+    { "group": "mountains", "color": "#FFFFFF", "amount": 0.0 },
+    { "group": "hills", "color": "#FFFFFF", "amount": 0.0 },
+    { "group": "ground", "color": "#587840", "amount": 1.0 },
+    { "group": "hero", "color": "#FFFFFF", "amount": 0.0 }
+  ],
+  "background": "raster/cycle/hills.json"
+}

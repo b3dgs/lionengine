@@ -21,6 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.graphics.ColorTransform;
+
 /**
  * Test {@link ThemeColors}: the quantization to a color depth and the interpolation of two colors (ADR-0439).
  */
@@ -67,5 +69,21 @@ final class ThemeColorsTest
         assertThrows(IllegalArgumentException.class, () -> ThemeColors.mix(0, 0, -1L, 4L));
         assertThrows(IllegalArgumentException.class, () -> ThemeColors.mix(0, 0, 5L, 4L));
         assertThrows(IllegalArgumentException.class, () -> ThemeColors.mix(0, 0, 0L, 0L));
+    }
+
+    /**
+     * A tint to multiply with goes from white to the color by the amount, opaque: a white pixel gets the color a mask
+     * of the same color and amount gives it.
+     */
+    @Test
+    void testToTint()
+    {
+        assertEquals(0xFFFFFFFF, ThemeColors.toTint(0x102030, 0.0));
+        assertEquals(0xFF102030, ThemeColors.toTint(0x80102030, 1.0));
+        for (int i = 0; i <= 10; i++)
+        {
+            final int tint = ThemeColors.toTint(0x40A0E7, i / 10.0);
+            assertEquals(ColorTransform.NONE.withMask(0x40A0E7, i / 10.0).apply(0xFFFFFFFF), tint);
+        }
     }
 }

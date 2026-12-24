@@ -1,0 +1,24 @@
+{
+  "format": "lionengine.theme",
+  "version": 1,
+  "comment": "The dawn of ThemeCycleExample: a violet sky warm at the horizon, the hills still dark.",
+  "steps": 64,
+  "sky": {
+    "anchor": "HORIZON",
+    "band": 4,
+    "stops": [
+      { "line": -200, "color": "#2C3468" },
+      { "line": -120, "color": "#7C5C90" },
+      { "line": -50, "color": "#E89080" },
+      { "line": 0, "color": "#F8D0A0" }
+    ]
+  },
+  "tints": [
+    { "group": "clouds", "color": "#F0A8A0", "amount": 0.8 },
+    { "group": "mountains", "color": "#8878B8", "amount": 0.8 },
+    { "group": "hills", "color": "#8C78A8", "amount": 0.8 },
+    { "group": "ground", "color": "#584C50", "amount": 1.0 },
+    { "group": "hero", "color": "#C8A8B0", "amount": 0.6 }
+  ],
+  "background": "raster/cycle/hills.json"
+}

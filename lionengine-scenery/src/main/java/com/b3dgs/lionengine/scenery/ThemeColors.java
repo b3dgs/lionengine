@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.scenery;
 
+import com.b3dgs.lionengine.graphics.Argb;
+
 /**
  * The arithmetic of the colors of a theme (ADR-0439): the quantization to a color depth and the linear interpolation
  * of two colors, component by component, rounded to the nearest.
@@ -95,6 +97,24 @@ public final class ThemeColors
             final long to = second >>> shift & COMPONENT;
             final long value = (from * (whole - part) * 2 + to * part * 2 + whole) / (whole * 2);
             result |= (int) value << shift;
+        }
+        return result;
+    }
+
+    /**
+     * Returns the color to multiply pixels with for a tint: white moved toward a color by an amount.
+     *
+     * @param rgb The color, {@code 0xRRGGBB}.
+     * @param amount The amount, in {@code [0, 1]}.
+     * @return The tint, {@code 0xFFRRGGBB}, white for the amount {@code 0}.
+     */
+    static int toTint(int rgb, double amount)
+    {
+        int result = Argb.OPAQUE;
+        for (int shift = 0; shift <= RED_SHIFT; shift += COMPONENT_SHIFT)
+        {
+            final int component = rgb >>> shift & COMPONENT;
+            result |= (int) Math.round(COMPONENT + (component - COMPONENT) * amount) << shift;
         }
         return result;
     }

@@ -192,7 +192,7 @@ final class ParallaxLayerTest
 
     /**
      * The factors scale the scroll, the vertical one moving the layer down when the view rises; the offset moves it;
-     * a factor of {@code 0} keeps it still.
+     * a factor of {@code 0} keeps it still; the entries take the layer and the tint.
      */
     @Test
     void testFactorAndOffset()
@@ -200,6 +200,8 @@ final class ParallaxLayerTest
         layer.setFactor(0.5, 0.25);
         layer.setOffset(10.0, 120.0);
         layer.setLayer(3);
+        assertEquals(CommandBuffer.NO_TINT, layer.getTint());
+        layer.setTint(0x80FF8040);
         layer.render(commands, 60.0, 40.0, WIDTH, HEIGHT);
 
         assertEquals("-20 80 180 280", xs());
@@ -208,6 +210,8 @@ final class ParallaxLayerTest
         assertEquals(130.0F, command.getY());
         assertEquals(3, command.getLayer());
         assertEquals(3, layer.getLayer());
+        assertEquals(0x80FF8040, command.getTint());
+        assertEquals(0x80FF8040, layer.getTint());
 
         commands.clear();
         layer.setFactor(0.0, 0.0);
