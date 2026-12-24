@@ -71,7 +71,7 @@ final class Stains
     /** Their sizes, a share of the largest one. */
     private final double[] poolSize = new double[POOLS];
     /** Number of pools made. */
-    private int pools;
+    private int poolCount;
 
     /**
      * Creates the ground without a mark.
@@ -91,7 +91,7 @@ final class Stains
     void clear()
     {
         marks = 0;
-        pools = 0;
+        poolCount = 0;
     }
 
     /**
@@ -144,11 +144,11 @@ final class Stains
      */
     void pool(double place, double size)
     {
-        final int index = pools % POOLS;
+        final int index = poolCount % POOLS;
         poolX[index] = place;
         poolAge[index] = 0.0;
         poolSize[index] = size;
-        pools++;
+        poolCount++;
     }
 
     /**
@@ -158,7 +158,7 @@ final class Stains
      */
     void update(double step)
     {
-        for (int i = 0; i < Math.min(pools, POOLS); i++)
+        for (int i = 0; i < Math.min(poolCount, POOLS); i++)
         {
             poolAge[i] = Math.min(GROWTH, poolAge[i] + step);
         }
@@ -186,7 +186,7 @@ final class Stains
     void render(CommandBuffer commands, View view, int layer)
     {
         final SpriteSheet sheet = art.getSheet(Art.POOLS);
-        for (int i = 0; i < Math.min(pools, POOLS); i++)
+        for (int i = 0; i < Math.min(poolCount, POOLS); i++)
         {
             final double width = getWidth(i);
             int cell = 0;
@@ -227,6 +227,6 @@ final class Stains
      */
     int getPools()
     {
-        return Math.min(pools, POOLS);
+        return Math.min(poolCount, POOLS);
     }
 }

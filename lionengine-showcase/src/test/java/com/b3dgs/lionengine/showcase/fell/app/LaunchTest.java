@@ -260,7 +260,7 @@ final class LaunchTest
         }
         try (VirtualGamepad pad = new VirtualGamepad(NAME))
         {
-            if (!await(() -> player.isGamepadConnected()))
+            if (!await(player::isGamepadConnected))
             {
                 failure.set("The gamepad never connected");
                 return;

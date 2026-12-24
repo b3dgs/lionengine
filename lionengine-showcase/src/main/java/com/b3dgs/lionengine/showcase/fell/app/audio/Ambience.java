@@ -69,16 +69,18 @@ final class Ambience
 
     /** The loops. */
     private final LongSound[] loops = new LongSound[FILES.length];
-    /** {@code true} for a loop whose file is missing or broken. */
-    private final boolean[] broken = new boolean[FILES.length];
+    /** Cause of a loop whose file is missing or broken, {@code null} for the others. */
+    private final RuntimeException[] failures = new RuntimeException[FILES.length];
     /** {@code true} for a loop that is not heard now. */
     private final boolean[] silent = new boolean[FILES.length];
     /** Strength of the rain heard. */
-    private double rain;
+    private double rainHeard;
     /** Strength of the gale heard. */
-    private double gale;
+    private double galeHeard;
     /** {@code true} once the game asked for the loops. */
     private boolean wanted;
+    /** {@code true} once the loops are released: they are not started again. */
+    private boolean released;
 
     /**
      * Creates the loops; their files are opened when they start.
@@ -111,9 +113,9 @@ final class Ambience
         wanted = true;
         for (int i = 0; i < loops.length; i++)
         {
-            if (!broken[i] && !loops[i].isPlaying())
+            if (!released && failures[i] == null && !loops[i].isPlaying())
             {
-                broken[i] = !start(audio, loops[i]);
+                failures[i] = start(audio, loops[i]);
                 if (silent[i])
                 {
                     loops[i].pause();
@@ -130,18 +132,18 @@ final class Ambience
      */
     void setWeather(double rainStrength, double windStrength)
     {
-        final double nextRain = approach(rain, Math.clamp(rainStrength, 0.0, 1.0));
-        if (Double.compare(nextRain, rain) != 0)
+        final double nextRain = approach(rainHeard, Math.clamp(rainStrength, 0.0, 1.0));
+        if (Double.compare(nextRain, rainHeard) != 0)
         {
-            rain = nextRain;
-            hear(RAIN, RAIN_GAIN * rain * (1.0 + DRIZZLE - DRIZZLE * rain));
+            rainHeard = nextRain;
+            hear(RAIN, RAIN_GAIN * rainHeard * (1.0 + DRIZZLE - DRIZZLE * rainHeard));
         }
         final double wind = Math.clamp((windStrength - CALM) / (1.0 - CALM), 0.0, 1.0);
-        final double nextGale = approach(gale, wind);
-        if (Double.compare(nextGale, gale) != 0)
+        final double nextGale = approach(galeHeard, wind);
+        if (Double.compare(nextGale, galeHeard) != 0)
         {
-            gale = nextGale;
-            hear(GALE, GALE_GAIN * gale);
+            galeHeard = nextGale;
+            hear(GALE, GALE_GAIN * galeHeard);
         }
     }
 
@@ -203,20 +205,21 @@ final class Ambience
      *
      * @param audio The audio system.
      * @param loop The loop.
-     * @return {@code false} if its file is missing or broken: it is not tried again, and the game goes on without it.
+     * @return {@code null}, or the cause if its file is missing or broken: it is not tried again, and the game goes on
+     *         without it.
      */
-    private static boolean start(Audio audio, LongSound loop)
+    private static RuntimeException start(Audio audio, LongSound loop)
     {
-        boolean readable = true;
+        RuntimeException failure = null;
         try
         {
             audio.play(loop);
         }
         catch (final ResourceException | AudioDecodingException exception)
         {
-            readable = false;
+            failure = exception;
         }
-        return readable;
+        return failure;
     }
 
     /**
@@ -224,10 +227,10 @@ final class Ambience
      */
     void release()
     {
-        for (int i = 0; i < loops.length; i++)
+        released = true;
+        for (final LongSound loop : loops)
         {
-            broken[i] = true;
-            loops[i].release();
+            loop.release();
         }
     }
 }

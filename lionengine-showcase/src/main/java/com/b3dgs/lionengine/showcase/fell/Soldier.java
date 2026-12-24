@@ -58,12 +58,8 @@ public final class Soldier
     private double pause;
     /** Time left held in the guard by a blow. */
     private double held;
-    /** Time an attack asked for is still kept. */
-    private double wantedAttack;
-    /** Time a hop asked for is still kept. */
-    private double wantedJump;
-    /** Zone of the attack asked for. */
-    private Zone wantedZone = Zone.MID;
+    /** Attack and hop asked for. */
+    private final Orders orders = new Orders();
     /** {@code true} once the strike met something: a strike lands once. */
     private boolean spent;
     /** Attacks started in the round, for an opponent that watches. */
@@ -110,8 +106,7 @@ public final class Soldier
      */
     void forget()
     {
-        wantedAttack = 0.0;
-        wantedJump = 0.0;
+        orders.forget();
     }
 
     /**
@@ -135,7 +130,7 @@ public final class Soldier
     {
         body.keep();
         count(step);
-        keep(intent);
+        orders.keep(intent);
         advance(step, events);
         if (move.isFree() && held <= 0.0 && !body.isAirborne())
         {
@@ -155,26 +150,7 @@ public final class Soldier
         parry -= step;
         pause -= step;
         held -= step;
-        wantedAttack -= step;
-        wantedJump -= step;
-    }
-
-    /**
-     * Keeps the attack and the hop asked for, until the soldier is free to start them.
-     *
-     * @param intent What it is asked to do.
-     */
-    private void keep(Intent intent)
-    {
-        if (intent.isAttack())
-        {
-            wantedAttack = Tuning.BUFFER_TIME;
-            wantedZone = intent.getAim();
-        }
-        if (intent.isJump())
-        {
-            wantedJump = Tuning.BUFFER_TIME;
-        }
+        orders.count(step);
     }
 
     /**
@@ -222,12 +198,12 @@ public final class Soldier
      */
     private void act(Intent intent, EventList events)
     {
-        final boolean attacking = wantedAttack > 0.0 && attack(events);
+        final boolean attacking = orders.isAttack() && attack(events);
         if (attacking)
         {
-            wantedJump = 0.0;
+            orders.dropJump();
         }
-        else if (wantedJump > 0.0)
+        else if (orders.isJump())
         {
             hop(intent.getWalk(), events);
         }
@@ -253,11 +229,12 @@ public final class Soldier
      */
     private boolean attack(EventList events)
     {
-        final double cost = loadout.getAttackCost(wantedZone);
+        final Zone wanted = orders.getZone();
+        final double cost = loadout.getAttackCost(wanted);
         final boolean able = endurance >= cost;
         if (able)
         {
-            zone = wantedZone;
+            zone = wanted;
             endurance -= cost;
             spent = false;
             attacks++;
@@ -265,9 +242,9 @@ public final class Soldier
         }
         else
         {
-            events.add(EventKind.TIRED, this, wantedZone, 1.0, wantedZone.getHeight());
+            events.add(EventKind.TIRED, this, wanted, 1.0, wanted.getHeight());
         }
-        wantedAttack = 0.0;
+        orders.dropAttack();
         return able;
     }
 
@@ -279,7 +256,7 @@ public final class Soldier
      */
     private void hop(double walk, EventList events)
     {
-        wantedJump = 0.0;
+        orders.dropJump();
         body.hop(loadout.getJumpSpeed(), getSpeed(walk));
         change(Move.JUMP, 0.0);
         events.add(EventKind.JUMP, this, Zone.LOW, 1.0, 0.0);
@@ -531,29 +508,6 @@ public final class Soldier
     boolean isStriking()
     {
         return move == Move.STRIKE && !spent;
-    }
-
-    /**
-     * Tells whether the weapon swings toward a zone: during a strike, or at the end of the windup.
-     *
-     * @param target The zone.
-     * @return {@code true} if a strike of that zone meets this weapon.
-     */
-    boolean isSwinging(Zone target)
-    {
-        final boolean end = move == Move.WINDUP && getRemaining() <= Tuning.CLASH_WINDOW + Tuning.EPSILON;
-        return zone == target && (isStriking() || end);
-    }
-
-    /**
-     * Tells whether a zone is guarded.
-     *
-     * @param target The zone.
-     * @return {@code true} if a strike of that zone is stopped.
-     */
-    boolean isGuarding(Zone target)
-    {
-        return move == Move.GUARD && zone == target;
     }
 
     /**

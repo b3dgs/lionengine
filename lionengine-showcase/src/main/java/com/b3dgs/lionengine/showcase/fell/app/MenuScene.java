@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.showcase.MenuLook;
 import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.ShowcaseMenu;
 import com.b3dgs.lionengine.showcase.fell.Side;
+import com.b3dgs.lionengine.showcase.fell.app.input.Controls;
 import com.b3dgs.lionengine.showcase.fell.app.input.PlayerKeys;
 import com.b3dgs.lionengine.showcase.fell.app.save.Mode;
 
@@ -109,7 +110,7 @@ final class MenuScene extends ShowcaseMenu<Game>
     {
         super(game,
               game.getControls().getInput(),
-              game.getControls().getMenuActions(),
+              Controls.getMenuActions(),
               new MenuLook(game.getAssets().getFont(),
                            game.getAssets().getCache(),
                            LAYOUT,

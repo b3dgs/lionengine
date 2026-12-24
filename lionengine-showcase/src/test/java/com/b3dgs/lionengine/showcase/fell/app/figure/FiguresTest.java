@@ -365,7 +365,7 @@ final class FiguresTest
             {
                 left = true;
                 final Figure figure = figures.getBodies().getLeaving(0);
-                assertTrue(figure.getX() > figure.getX(0.0) == camp > 0);
+                assertEquals(camp > 0, figure.getX() > figure.getX(0.0));
                 assertEquals(camp < 0, figure.getSkeleton().isMirrored());
                 final boolean here = troupe.getDuel().getPhase() == Phase.INTRO
                                      && Math.abs(fresh.getX()) < 2.0;

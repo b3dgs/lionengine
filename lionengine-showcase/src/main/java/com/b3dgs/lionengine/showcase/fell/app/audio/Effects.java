@@ -16,6 +16,9 @@
  */
 package com.b3dgs.lionengine.showcase.fell.app.audio;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.AudioDecodingException;
@@ -54,6 +57,8 @@ final class Effects
     private static final int SHADE_STRIDE = 3;
     /** Pitch between two steps. */
     private static final double SHADE = 0.015;
+    /** Step that leaves the pitch as it is. */
+    private static final int MIDDLE_SHADE = SHADES / 2;
 
     /** Handles, by effect; an empty array for an effect without a file. */
     private final ShortSound[][] sounds = new ShortSound[Cue.values().length][];
@@ -63,8 +68,10 @@ final class Effects
     private final SoundEmitter[] emitters = new SoundEmitter[Audio.DEFAULT_MAX_VOICES + 1];
     /** Voice of each emitter. */
     private final int[] voices = new int[emitters.length];
+    /** Cause of each file that could not be loaded: it is not tried again. */
+    private final Map<String, RuntimeException> failures = new HashMap<>();
     /** Effects played, around the steps of the change of pitch. */
-    private int shade;
+    private int shadeStep;
 
     /**
      * Loads the effects.
@@ -105,16 +112,19 @@ final class Effects
      * @return The handle, or {@code null} for a file missing or broken: a game is played without a sound rather than
      *         not at all.
      */
-    private static ShortSound load(ShortSoundCache cache, String file)
+    private ShortSound load(ShortSoundCache cache, String file)
     {
-        ShortSound sound;
-        try
+        ShortSound sound = null;
+        if (!failures.containsKey(file))
         {
-            sound = cache.load(new ResourceKey(FOLDER + file + EXTENSION));
-        }
-        catch (final ResourceException | AudioDecodingException exception)
-        {
-            sound = null;
+            try
+            {
+                sound = cache.load(new ResourceKey(FOLDER + file + EXTENSION));
+            }
+            catch (final ResourceException | AudioDecodingException exception)
+            {
+                failures.put(file, exception);
+            }
         }
         return sound;
     }
@@ -171,8 +181,8 @@ final class Effects
      */
     private double vary()
     {
-        shade = (shade + SHADE_STRIDE) % SHADES;
-        return (shade - SHADES / 2) * SHADE;
+        shadeStep = (shadeStep + SHADE_STRIDE) % SHADES;
+        return (shadeStep - MIDDLE_SHADE) * SHADE;
     }
 
     /**

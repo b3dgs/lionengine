@@ -55,7 +55,7 @@ final class Notices
     /** The game. */
     private final Game game;
     /** The notice of each round. */
-    private final String[] rounds = new String[ROUNDS];
+    private final String[] roundNames = new String[ROUNDS];
     /** Revision of the texts of the rounds. */
     private int revision = -1;
     /** The last shout beside each soldier, by side. */
@@ -100,7 +100,7 @@ final class Notices
             revision = strings.getRevision();
             for (int round = 0; round < ROUNDS; round++)
             {
-                rounds[round] = strings.append(new StringBuilder(), ROUND, Integer.toString(round + 1)).toString();
+                roundNames[round] = strings.append(new StringBuilder(), ROUND, Integer.toString(round + 1)).toString();
             }
         }
     }
@@ -159,7 +159,7 @@ final class Notices
     {
         final int rest = duel.getSettings().rounds() - 1;
         final boolean last = rest > 0 && duel.getWins(Side.LEFT) == rest && duel.getWins(Side.RIGHT) == rest;
-        return last ? game.getStrings().get("notice.round.last") : rounds[duel.getRound() - 1];
+        return last ? game.getStrings().get("notice.round.last") : roundNames[duel.getRound() - 1];
     }
 
     /**

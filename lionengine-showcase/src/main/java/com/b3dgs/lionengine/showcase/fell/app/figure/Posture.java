@@ -92,7 +92,7 @@ final class Posture
     /** {@code true} for an animation whose time goes round. */
     private boolean round;
     /** {@code true} if the last ground covered was behind. */
-    private boolean back;
+    private boolean backward;
     /** {@code true} while the strike of the soldier is stopped by a guard. */
     private boolean stopped;
     /** {@code true} while the soldier is shaken by a clash. */
@@ -100,7 +100,7 @@ final class Posture
     /** What the last blow cut, {@code null} for nothing. */
     private Cut cut;
     /** Time left to a landing. */
-    private double landing;
+    private double landingTime;
     /** Time since the body fell on the ground. */
     private double lying;
 
@@ -125,11 +125,11 @@ final class Posture
         player.setSpeed(0.0);
         player.stop();
         name = null;
-        back = false;
+        backward = false;
         stopped = false;
         clash = false;
         cut = null;
-        landing = 0.0;
+        landingTime = 0.0;
         lying = 0.0;
     }
 
@@ -154,7 +154,7 @@ final class Posture
      */
     void land()
     {
-        landing = LANDING;
+        landingTime = LANDING;
     }
 
     /**
@@ -175,11 +175,11 @@ final class Posture
      */
     void update(Soldier soldier, double step)
     {
-        landing -= step;
+        landingTime -= step;
         clash &= soldier.getMove() == Move.STAGGER;
         stopped &= soldier.getMove() == Move.STRIKE || soldier.getMove() == Move.RECOVER;
         final double way = (soldier.getX() - soldier.getPreviousX()) * soldier.getFacing();
-        back = way < 0.0 || back && way <= 0.0;
+        backward = way < 0.0 || backward && way <= 0.0;
         final String before = name;
         final double past = time;
         choose(soldier, step);
@@ -215,7 +215,7 @@ final class Posture
         final double progress = soldier.getProgress();
         switch (soldier.getMove())
         {
-            case WALK -> walk(stance.getWalk(back), soldier.getStride());
+            case WALK -> walk(stance.getWalk(backward), soldier.getStride());
             case JUMP -> set(stance.getHop(), getHop(soldier), FAST, false);
             case WINDUP, STRIKE, RECOVER ->
                 set(stance.getAttack(soldier.getZone(), soldier.getLoadout().weapon().isAxe()),
@@ -280,7 +280,7 @@ final class Posture
      */
     private void walk(String newName, double stride)
     {
-        set(newName, (back ? 1.0 - stride : stride) * art.getDuration(newName), SOFT, true);
+        set(newName, (backward ? 1.0 - stride : stride) * art.getDuration(newName), SOFT, true);
     }
 
     /**
@@ -291,10 +291,10 @@ final class Posture
      */
     private void rest(Stance stance, double seconds)
     {
-        if (landing > 0.0)
+        if (landingTime > 0.0)
         {
             final double end = art.getDuration(stance.getHop());
-            set(stance.getHop(), mix(end, TOUCH, landing / LANDING), FAST, false);
+            set(stance.getHop(), mix(end, TOUCH, landingTime / LANDING), FAST, false);
         }
         else
         {

@@ -88,7 +88,7 @@ final class Effects
     /** Marks on the ground. */
     private final Stains stains;
     /** Blood in the air. */
-    private final Drops drops;
+    private final Drops spatter;
     /** Sparks, flashes, dust and splinters. */
     private final Sprays sprays;
     /** {@code true} if blood is shown. */
@@ -104,7 +104,7 @@ final class Effects
     Effects(Resources resources, TextureStore textures, Art art)
     {
         stains = new Stains(art, random);
-        drops = new Drops(art, random, stains);
+        spatter = new Drops(art, random, stains);
         sprays = new Sprays(resources, textures, art, random);
     }
 
@@ -125,7 +125,7 @@ final class Effects
     {
         random.reseed(SEED);
         stains.clear();
-        drops.clear();
+        spatter.clear();
         sprays.clear();
     }
 
@@ -230,7 +230,7 @@ final class Effects
         }
         if (blood)
         {
-            drops.bleed(DROPS_MIN + (int) (DROPS * strength), x, height, WOUND, back * SPEED, RISE);
+            spatter.bleed(DROPS_MIN + (int) (DROPS * strength), x, height, WOUND, back * SPEED, RISE);
             if (strength > SPLASH)
             {
                 sprays.burst(SprayKind.SPLASH, 1, x + back * GUARD, DUST);
@@ -250,7 +250,7 @@ final class Effects
     {
         if (blood)
         {
-            drops.bleed((int) (LEAK * strength + random.nextDouble()),
+            spatter.bleed((int) (LEAK * strength + random.nextDouble()),
                          getWoundX(figure, zone),
                          getWoundHeight(figure, zone),
                          WOUND,
@@ -337,7 +337,7 @@ final class Effects
         final int up = cut == Cut.HEAD ? 1 : -1;
         final double beat = Math.abs(Angles.sin(left * PULSE));
         final double speed = SPURT * left * (1.0 + beat) / 2.0;
-        drops.bleed((int) (SPURT_DROPS * left * beat + random.nextDouble()),
+        spatter.bleed((int) (SPURT_DROPS * left * beat + random.nextDouble()),
                      figure.getBoneX(cut.getStump()),
                      figure.getBoneHeight(cut.getStump()),
                      0.0,
@@ -369,7 +369,7 @@ final class Effects
     void update(double step)
     {
         stains.update(step);
-        drops.update(step);
+        spatter.update(step);
         sprays.update(step);
     }
 
@@ -396,7 +396,7 @@ final class Effects
     void render(CommandBuffer commands, View view, double alpha, int layer)
     {
         sprays.render(commands, view, alpha, layer);
-        drops.render(commands, view, alpha, layer);
+        spatter.render(commands, view, alpha, layer);
     }
 
     /**
@@ -416,7 +416,7 @@ final class Effects
      */
     Drops getDrops()
     {
-        return drops;
+        return spatter;
     }
 
     /**

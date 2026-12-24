@@ -117,7 +117,7 @@ final class Art
         {
             art.dye(cache, sheet);
             final ColorTransform white = ColorTransform.NONE.withMask(WHITE, WHITENESS);
-            art.white.put(sheet, cache.bake(sheets.get(sheet).getImage(), white));
+            art.whiteImages.put(sheet, cache.bake(sheets.get(sheet).getImage(), white));
         }
         return art;
     }
@@ -129,9 +129,9 @@ final class Art
     /** The sheets by key, read while the loop runs: the group belongs to the thread that loads it. */
     private final Map<ResourceKey, SpriteSheet> loaded = new HashMap<>();
     /** Images in the colors of the right army, for the sheets that wear those of the left one. */
-    private final Map<ResourceKey, Image> azure = new HashMap<>();
+    private final Map<ResourceKey, Image> azureImages = new HashMap<>();
     /** Images of a soldier hit. */
-    private final Map<ResourceKey, Image> white = new HashMap<>();
+    private final Map<ResourceKey, Image> whiteImages = new HashMap<>();
     /** Slots of the skeleton by name. */
     private final Map<String, SkeletonSlot> slots = new HashMap<>();
 
@@ -162,7 +162,8 @@ final class Art
         final SpriteSheet sheet = sheets.get(key);
         if (sheet.hasTemplate(AZURE))
         {
-            azure.put(key, cache.bake(sheet.getImage(), ColorTransform.NONE.withMapping(sheet.getTemplate(AZURE))));
+            final ColorTransform tint = ColorTransform.NONE.withMapping(sheet.getTemplate(AZURE));
+            azureImages.put(key, cache.bake(sheet.getImage(), tint));
         }
     }
 
@@ -207,7 +208,7 @@ final class Art
      */
     Image getImage(ResourceKey key, Side side)
     {
-        final Image dyed = side == Side.RIGHT ? azure.get(key) : null;
+        final Image dyed = side == Side.RIGHT ? azureImages.get(key) : null;
         return dyed == null ? loaded.get(key).getImage() : dyed;
     }
 
@@ -219,7 +220,7 @@ final class Art
      */
     Image getWhite(ResourceKey key)
     {
-        return white.get(key);
+        return whiteImages.get(key);
     }
 
     /**
@@ -270,7 +271,7 @@ final class Art
         for (int i = 0; i < definition.getSheets().size(); i++)
         {
             final ResourceKey sheet = definition.getSheets().get(i);
-            skeleton.setVariant(sheet, white.get(sheet));
+            skeleton.setVariant(sheet, whiteImages.get(sheet));
         }
     }
 
@@ -279,11 +280,11 @@ final class Art
      */
     void release()
     {
-        for (final Image image : azure.values())
+        for (final Image image : azureImages.values())
         {
             image.release();
         }
-        for (final Image image : white.values())
+        for (final Image image : whiteImages.values())
         {
             image.release();
         }

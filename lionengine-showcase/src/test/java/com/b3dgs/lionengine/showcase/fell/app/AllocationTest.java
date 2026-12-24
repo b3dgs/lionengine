@@ -65,7 +65,7 @@ final class AllocationTest
             final Runnable start = attract::start;
             final long started = AllocationMeasure.steadyState(start, NOTHING);
 
-            assertEquals(started, AllocationMeasure.steadyState(round, NOTHING), 512.0);
+            assertEquals((double) started, (double) AllocationMeasure.steadyState(round, NOTHING), 512.0);
         }
     }
 

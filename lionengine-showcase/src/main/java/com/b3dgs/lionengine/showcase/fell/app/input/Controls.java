@@ -78,7 +78,7 @@ public final class Controls
     /** Virtual buttons. */
     private final TouchPad touch;
     /** The second gamepad, {@code null} without one: it rumbles for the azure player. */
-    private InputDevice second;
+    private InputDevice secondDevice;
     /** {@code true} once the game is played on a touch screen. */
     private boolean touchScreen;
     /** {@code true} while one player alone fights, whom the virtual buttons are for. */
@@ -132,7 +132,7 @@ public final class Controls
         }
         if (slots.size() > SECOND)
         {
-            second = slots.get(SECOND);
+            secondDevice = slots.get(SECOND);
         }
         seats.attach(slots);
     }
@@ -334,9 +334,9 @@ public final class Controls
         {
             input.getPlayer().rumble(low, high, seconds);
         }
-        else if (second != null && isRumble() && second.canRumble())
+        else if (secondDevice != null && isRumble() && secondDevice.canRumble())
         {
-            second.rumble(low, high, seconds);
+            secondDevice.rumble(low, high, seconds);
         }
     }
 
@@ -346,9 +346,9 @@ public final class Controls
     public void stopRumble()
     {
         input.getPlayer().stopRumble();
-        if (second != null)
+        if (secondDevice != null)
         {
-            second.stopRumble();
+            secondDevice.stopRumble();
         }
     }
 
@@ -395,7 +395,7 @@ public final class Controls
      *
      * @return The actions.
      */
-    public UiActions getMenuActions()
+    public static UiActions getMenuActions()
     {
         return new UiActions(Actions.UP,
                              Actions.DOWN,

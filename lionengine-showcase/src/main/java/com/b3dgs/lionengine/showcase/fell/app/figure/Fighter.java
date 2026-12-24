@@ -69,9 +69,9 @@ final class Fighter
     /** What it carries. */
     private Loadout loadout = Loadout.DEFAULT;
     /** Time left white. */
-    private double flash;
+    private double flashTime;
     /** Time left shaken. */
-    private double jolt;
+    private double joltTime;
     /** Strength of the blow that shakes it. */
     private double force;
     /** Side the blow shakes it to. */
@@ -87,9 +87,9 @@ final class Fighter
     /** {@code true} once its body is given up. */
     private boolean away = true;
     /** Time left to the spurt of a stump. */
-    private double bleeding;
+    private double bleedingTime;
     /** How much the feet step behind a guard, in {@code [0, 1]}. */
-    private double shuffle;
+    private double shuffleRaise;
     /** Speed along the ground, in meters per second. */
     private double speed;
 
@@ -120,14 +120,14 @@ final class Fighter
         figure.place(soldier.getX(), soldier.getHeight());
         posture.reset(figure.getSkeleton().getBase());
         trail.clear();
-        flash = 0.0;
-        jolt = 0.0;
+        flashTime = 0.0;
+        joltTime = 0.0;
         cut = null;
         dead = false;
         away = false;
-        bleeding = 0.0;
+        bleedingTime = 0.0;
         wound = 0.0;
-        shuffle = 0.0;
+        shuffleRaise = 0.0;
         lift(0.0);
     }
 
@@ -162,7 +162,7 @@ final class Fighter
     {
         away = true;
         trail.clear();
-        shuffle = 0.0;
+        shuffleRaise = 0.0;
         lift(0.0);
         figure.setWhite(false);
         return figure;
@@ -177,7 +177,7 @@ final class Fighter
     {
         dead = true;
         cut = newCut;
-        bleeding = newCut == null ? 0.0 : BLEEDING;
+        bleedingTime = newCut == null ? 0.0 : BLEEDING;
         posture.cut(newCut);
     }
 
@@ -189,8 +189,8 @@ final class Fighter
      */
     double bleed(double step)
     {
-        bleeding = Math.max(0.0, bleeding - step);
-        return bleeding / BLEEDING;
+        bleedingTime = Math.max(0.0, bleedingTime - step);
+        return bleedingTime / BLEEDING;
     }
 
     /**
@@ -201,11 +201,11 @@ final class Fighter
      */
     void take(double strength, boolean white)
     {
-        jolt = JOLT;
+        joltTime = JOLT;
         force = strength;
         if (white)
         {
-            flash = FLASH;
+            flashTime = FLASH;
             figure.setWhite(true);
         }
     }
@@ -233,15 +233,15 @@ final class Fighter
         speed = (soldier.getX() - soldier.getPreviousX()) / step;
         figure.move(soldier.getX(), soldier.getHeight());
         hold(soldier);
-        if (flash > 0.0)
+        if (flashTime > 0.0)
         {
-            flash -= step;
-            if (flash <= 0.0)
+            flashTime -= step;
+            if (flashTime <= 0.0)
             {
                 figure.setWhite(false);
             }
         }
-        jolt = Math.max(0.0, jolt - step);
+        joltTime = Math.max(0.0, joltTime - step);
         wound = Math.max(0.0, wound - step * CLOSING);
         sway = -sway;
         shuffle(soldier, step);
@@ -286,7 +286,7 @@ final class Fighter
             default -> false;
         };
         final double way = dragged ? SHUFFLE_RATE * step : -SHUFFLE_RATE * step;
-        shuffle = Math.clamp(shuffle + way, 0.0, 1.0);
+        shuffleRaise = Math.clamp(shuffleRaise + way, 0.0, 1.0);
         lift(soldier.getStride());
     }
 
@@ -301,7 +301,8 @@ final class Fighter
         for (int i = 0; i < LEGS.length; i++)
         {
             final double part = stride * 2.0 - i;
-            final double raised = part >= 0.0 && part < 1.0 ? SHUFFLE * shuffle * Angles.sin(part * HALF_TURN) : 0.0;
+            final boolean stepping = part >= 0.0 && part < 1.0;
+            final double raised = stepping ? SHUFFLE * shuffleRaise * Angles.sin(part * HALF_TURN) : 0.0;
             skeleton.setBoneOffset(LEGS[i][0], raised);
             skeleton.setBoneOffset(LEGS[i][1], -raised - raised);
             skeleton.setBoneOffset(LEGS[i][2], raised);
@@ -319,7 +320,7 @@ final class Fighter
     void render(CommandBuffer commands, View view, double alpha, int layer)
     {
         trail.render(commands, view, layer);
-        final double shaken = sway * force * JOLT_REACH * jolt / JOLT;
+        final double shaken = sway * force * JOLT_REACH * joltTime / JOLT;
         figure.render(commands, view, alpha, shaken, layer);
     }
 
@@ -454,6 +455,6 @@ final class Fighter
      */
     boolean isWhite()
     {
-        return flash > 0.0;
+        return flashTime > 0.0;
     }
 }

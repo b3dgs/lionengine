@@ -142,10 +142,23 @@ public record Loadout(Weapon weapon,
     {
         return new Loadout(weapon,
                            shield,
-                           slot == ArmorSlot.HELMET ? grade : helmet,
-                           slot == ArmorSlot.CUIRASS ? grade : cuirass,
-                           slot == ArmorSlot.GREAVES ? grade : greaves,
-                           slot == ArmorSlot.GAUNTLETS ? grade : gauntlets);
+                           getArmor(ArmorSlot.HELMET, slot, grade),
+                           getArmor(ArmorSlot.CUIRASS, slot, grade),
+                           getArmor(ArmorSlot.GREAVES, slot, grade),
+                           getArmor(ArmorSlot.GAUNTLETS, slot, grade));
+    }
+
+    /**
+     * Returns the grade of a piece once another grade is given to one of them.
+     *
+     * @param piece The piece.
+     * @param changed The piece that takes the other grade.
+     * @param grade The other grade.
+     * @return The grade of the piece.
+     */
+    private ArmorGrade getArmor(ArmorSlot piece, ArmorSlot changed, ArmorGrade grade)
+    {
+        return piece == changed ? grade : getArmor(piece);
     }
 
     /**

@@ -230,7 +230,7 @@ final class Bout
         {
             final double scale = stage.getPixelsPerMeter();
             figures.setView(stage.getOriginX() + place * scale, stage.getGroundY(), scale, stage.getFigureTint());
-            figures.render(commands, duel, duelAlpha, Layers.FIGURES);
+            figures.render(commands, duelAlpha, Layers.FIGURES);
         }
         stage.renderFront(commands, Layers.FRONT);
     }

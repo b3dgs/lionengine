@@ -148,7 +148,7 @@ final class BodiesTest
         {
             assertSame(figure, bodies.getLeaving(0));
             assertTrue(figure.getOpacity() <= opacity);
-            assertTrue(Math.abs(figure.getX()) < 6.6 == figure.getOpacity() >= 1.0);
+            assertEquals(Math.abs(figure.getX()) < 6.6, figure.getOpacity() >= 1.0);
             opacity = figure.getOpacity();
             bodies.update(Fights.STEP);
         }

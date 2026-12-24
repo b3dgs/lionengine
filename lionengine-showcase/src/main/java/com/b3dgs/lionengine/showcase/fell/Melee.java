@@ -66,7 +66,7 @@ final class Melee
     {
         final boolean leftLands = isLanding(left, right);
         final boolean rightLands = isLanding(right, left);
-        if (leftLands && right.isSwinging(left.getZone()) || rightLands && left.isSwinging(right.getZone()))
+        if (leftLands && isSwinging(right, left.getZone()) || rightLands && isSwinging(left, right.getZone()))
         {
             clash();
         }
@@ -100,6 +100,20 @@ final class Melee
     }
 
     /**
+     * Tells whether the weapon of a soldier swings toward a zone: during a strike, or at the end of the windup.
+     *
+     * @param soldier The soldier.
+     * @param zone The zone.
+     * @return {@code true} if a strike of that zone meets this weapon.
+     */
+    private static boolean isSwinging(Soldier soldier, Zone zone)
+    {
+        final boolean end = soldier.getMove() == Move.WINDUP
+                            && soldier.getRemaining() <= Tuning.CLASH_WINDOW + Tuning.EPSILON;
+        return soldier.getZone() == zone && (soldier.isStriking() || end);
+    }
+
+    /**
      * Throws both soldiers back, their weapons met.
      */
     private void clash()
@@ -122,7 +136,7 @@ final class Melee
         attacker.spend();
         final double damage = attacker.getLoadout().getDamage(zone);
         final int direction = attacker.getFacing();
-        final boolean guarded = target.isGuarding(zone);
+        final boolean guarded = target.getMove() == Move.GUARD && target.getZone() == zone;
         if (guarded && target.isParrying())
         {
             events.add(EventKind.PARRY, target, zone, damage / Tuning.FULL_DAMAGE, zone.getHeight());

@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.showcase.fell.Soldier;
  *
  * <p>
  * A match: {@link #start(Duel)}. A step: {@link #update(Duel, double)} after the step of the rules, whose events it
- * reads. A frame: {@link #render(CommandBuffer, Duel, double, int)} after {@link #setView(double, double, double, int)}
+ * reads. A frame: {@link #render(CommandBuffer, double, int)} after {@link #setView(double, double, double, int)}
  * gave the place of the arena on the frame. The images are loaded by the constructor, on the thread that creates the
  * game, and released by {@link #release()}. Runtime thread only; a step and a frame allocate nothing.
  * </p>
@@ -43,7 +43,7 @@ import com.b3dgs.lionengine.showcase.fell.Soldier;
  */
 public final class Figures
 {
-    /** Layers drawn on, counted from the layer given to {@link #render(CommandBuffer, Duel, double, int)}. */
+    /** Layers drawn on, counted from the layer given to {@link #render(CommandBuffer, double, int)}. */
     public static final int LAYERS = 8;
 
     /** Time after the end of a round when the winner leaves, in seconds. */
@@ -441,7 +441,7 @@ public final class Figures
 
     /**
      * Gives the place of the arena on the frame and the light of the hour, before
-     * {@link #render(CommandBuffer, Duel, double, int)}.
+     * {@link #render(CommandBuffer, double, int)}.
      *
      * @param originX The frame column of the middle of the arena, in pixels.
      * @param groundY The frame line of the ground under the soldiers, in pixels.
@@ -458,11 +458,10 @@ public final class Figures
      * Draws what lies on the ground, the soldiers and what flies.
      *
      * @param commands The render commands.
-     * @param duel The duel.
      * @param alpha The position of the frame between the last two steps, in {@code [0, 1]}.
      * @param layer The first of the {@value #LAYERS} layers to draw on.
      */
-    public void render(CommandBuffer commands, Duel duel, double alpha, int layer)
+    public void render(CommandBuffer commands, double alpha, int layer)
     {
         effects.renderGround(commands, view, layer + GROUND);
         pieces.renderShadows(commands, view, alpha, layer + GROUND);

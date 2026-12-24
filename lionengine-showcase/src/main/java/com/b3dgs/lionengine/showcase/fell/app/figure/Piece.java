@@ -84,9 +84,9 @@ final class Piece
     /** Places of the corners from the center, up. */
     private final double[] cornerY = new double[CORNERS];
     /** Number of pictures. */
-    private int pictures;
+    private int pictureCount;
     /** Number of corners, {@code 0} for a part that rolls. */
-    private int corners;
+    private int cornerCount;
     /** Radius of a part that rolls. */
     private double radius;
     /** Square of the distance of the mass from the center. */
@@ -114,7 +114,7 @@ final class Piece
     /** Turn, in degrees per second. */
     private double turn;
     /** Time without a motion. */
-    private double still;
+    private double stillTime;
     /** Opacity. */
     private double opacity;
 
@@ -135,8 +135,8 @@ final class Piece
      */
     void start(double centerX, double centerY, boolean facesLeft)
     {
-        pictures = 0;
-        corners = 0;
+        pictureCount = 0;
+        cornerCount = 0;
         radius = 0.0;
         inertia = 0.0;
         mirrored = facesLeft;
@@ -145,7 +145,7 @@ final class Piece
         y = centerY;
         angle = 0.0;
         keep();
-        still = 0.0;
+        stillTime = 0.0;
         opacity = 1.0;
     }
 
@@ -171,13 +171,13 @@ final class Piece
      */
     void add(SpriteSheet sheet, int frame, Image image, double placeX, double placeY, double turned)
     {
-        sheets[pictures] = sheet;
-        frames[pictures] = frame;
-        images[pictures] = image;
-        pictureX[pictures] = placeX - x;
-        pictureY[pictures] = placeY - y;
-        pictureAngle[pictures] = turned;
-        pictures++;
+        sheets[pictureCount] = sheet;
+        frames[pictureCount] = frame;
+        images[pictureCount] = image;
+        pictureX[pictureCount] = placeX - x;
+        pictureY[pictureCount] = placeY - y;
+        pictureAngle[pictureCount] = turned;
+        pictureCount++;
     }
 
     /**
@@ -188,11 +188,11 @@ final class Piece
      */
     void addCorner(double placeX, double placeY)
     {
-        cornerX[corners] = placeX - x;
-        cornerY[corners] = placeY - y;
-        final double reach = cornerX[corners] * cornerX[corners] + cornerY[corners] * cornerY[corners];
-        inertia = (inertia * corners + reach * SPREAD) / (corners + 1);
-        corners++;
+        cornerX[cornerCount] = placeX - x;
+        cornerY[cornerCount] = placeY - y;
+        final double reach = cornerX[cornerCount] * cornerX[cornerCount] + cornerY[cornerCount] * cornerY[cornerCount];
+        inertia = (inertia * cornerCount + reach * SPREAD) / (cornerCount + 1);
+        cornerCount++;
     }
 
     /**
@@ -219,7 +219,7 @@ final class Piece
         speedX = newSpeedX;
         speedY = newSpeedY;
         turn = newTurn;
-        still = 0.0;
+        stillTime = 0.0;
     }
 
     /**
@@ -242,7 +242,7 @@ final class Piece
                 x = Math.copySign(WALL, x);
                 speedX = -speedX * BOUNCE;
             }
-            if (corners == 0)
+            if (cornerCount == 0)
             {
                 touch(0.0, -radius, step, bounces);
             }
@@ -266,7 +266,7 @@ final class Piece
         double lowX = 0.0;
         double low = Double.POSITIVE_INFINITY;
         double second = Double.POSITIVE_INFINITY;
-        for (int i = 0; i < corners; i++)
+        for (int i = 0; i < cornerCount; i++)
         {
             final double cornerHeight = cornerX[i] * sin + cornerY[i] * cos;
             if (cornerHeight < low)
@@ -283,7 +283,7 @@ final class Piece
         touch(lowX, low, step, bounces);
         if (second - low > FLAT)
         {
-            still = 0.0;
+            stillTime = 0.0;
         }
         else if (y + low <= FLAT)
         {
@@ -312,12 +312,12 @@ final class Piece
             {
                 hit(armX, armY, fall, bounces);
             }
-            final double kept = corners == 0 ? Math.max(0.0, 1.0 - (1.0 - ROLL) * step * 2.0) : 1.0 - step;
+            final double kept = cornerCount == 0 ? Math.max(0.0, 1.0 - (1.0 - ROLL) * step * 2.0) : 1.0 - step;
             speedX *= kept;
             turn *= kept;
         }
         final boolean quiet = Math.abs(speedX) < STILL && Math.abs(speedY) < STILL * 2.0 && Math.abs(turn) < STILL_TURN;
-        still = quiet && depth > -FLAT ? still + step : 0.0;
+        stillTime = quiet && depth > -FLAT ? stillTime + step : 0.0;
     }
 
     /**
@@ -371,7 +371,7 @@ final class Piece
      */
     boolean isResting()
     {
-        return still >= REST;
+        return stillTime >= REST;
     }
 
     /**
@@ -440,7 +440,7 @@ final class Piece
         final double shown = Posture.mix(previousAngle, angle, alpha);
         final double cos = Angles.cos(shown);
         final double sin = Angles.sin(shown);
-        for (int i = 0; i < pictures; i++)
+        for (int i = 0; i < pictureCount; i++)
         {
             view.stamp(commands,
                        sheets[i],

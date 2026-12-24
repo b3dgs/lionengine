@@ -97,7 +97,7 @@ final class FiguresAllocationTest
                 figures.update(duel, Fights.STEP);
                 severed += figures.isSevered() ? 1 : 0;
                 commands.clear();
-                figures.render(commands, duel, 0.5, 1);
+                figures.render(commands, 0.5, 1);
                 figures.renderPreview(commands, Side.LEFT, settings.left(), i, 100.0, 300.0, 1.0, 1);
             }
         };

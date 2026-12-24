@@ -75,7 +75,7 @@ final class Armory
     /** The game. */
     private final Game game;
     /** The least each bar shows, by ordinal. */
-    private final double[] least = new double[STATS.length];
+    private final double[] lowest = new double[STATS.length];
     /** The most each bar shows, by ordinal. */
     private final double[] most = new double[STATS.length];
     /** Time since the menu opened, in seconds. */
@@ -93,7 +93,7 @@ final class Armory
         this.game = game;
         for (int i = 0; i < STATS.length; i++)
         {
-            least[i] = Double.MAX_VALUE;
+            lowest[i] = Double.MAX_VALUE;
             most[i] = -Double.MAX_VALUE;
         }
         for (final Weapon weapon : Weapon.values())
@@ -114,7 +114,7 @@ final class Armory
         for (final Stat stat : STATS)
         {
             final double value = getValue(stat, loadout);
-            least[stat.ordinal()] = Math.min(least[stat.ordinal()], value);
+            lowest[stat.ordinal()] = Math.min(lowest[stat.ordinal()], value);
             most[stat.ordinal()] = Math.max(most[stat.ordinal()], value);
         }
     }
@@ -166,7 +166,7 @@ final class Armory
     double getShare(Stat stat, Loadout loadout)
     {
         final int rank = stat.ordinal();
-        return LEAST + (1.0 - LEAST) * (getValue(stat, loadout) - least[rank]) / (most[rank] - least[rank]);
+        return LEAST + (1.0 - LEAST) * (getValue(stat, loadout) - lowest[rank]) / (most[rank] - lowest[rank]);
     }
 
     /**

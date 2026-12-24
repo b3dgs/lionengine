@@ -57,6 +57,8 @@ public final class Sounds
 
     /** Places of the sky a thunder comes from. */
     private static final int CLAP_PLACES = 5;
+    /** Place of a clap in the middle of the sky. */
+    private static final int MIDDLE_PLACE = CLAP_PLACES / 2;
     /** Order these places are taken in. */
     private static final int CLAP_STRIDE = 3;
     /** Pan between two of these places. */
@@ -76,7 +78,7 @@ public final class Sounds
     /** Gain of the effects. */
     private double effectsGain = 1.0;
     /** {@code true} while the music is muffled. */
-    private boolean muffled;
+    private boolean pauseMuffled;
     /** Steps left before the blood of the last death, {@code 0} for none. */
     private int spurt;
     /** Place of the last thunder. */
@@ -114,7 +116,7 @@ public final class Sounds
     {
         audio = new Audio(backend);
         applyVolumes();
-        setMuffled(muffled);
+        setMuffled(pauseMuffled);
         ambience.move(audio);
     }
 
@@ -160,7 +162,7 @@ public final class Sounds
      */
     public void setMuffled(boolean paused)
     {
-        muffled = paused;
+        pauseMuffled = paused;
         audio.getGroup(MixerGroup.MUSIC).setLowPass(paused ? MUFFLED : Audio.NO_LOW_PASS);
     }
 
@@ -244,7 +246,7 @@ public final class Sounds
     public void playThunder(double strength)
     {
         claps = (claps + CLAP_STRIDE) % CLAP_PLACES;
-        final double pan = (claps - CLAP_PLACES / 2) * CLAP_PAN;
+        final double pan = (claps - MIDDLE_PLACE) * CLAP_PAN;
         final Cue far = strength >= THUNDER_MIDDLE ? Cue.THUNDER_MIDDLE : Cue.THUNDER_FAR;
         play(strength >= THUNDER_NEAR ? Cue.THUNDER_NEAR : far, strength, pan);
     }

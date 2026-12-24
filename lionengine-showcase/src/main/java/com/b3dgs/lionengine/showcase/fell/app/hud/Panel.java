@@ -159,9 +159,9 @@ final class Panel
     /** Time left to the shout. */
     private double shoutTime;
     /** Health of the last step. */
-    private double health = Tuning.HEALTH;
+    private double healthSeen = Tuning.HEALTH;
     /** End of the health just lost. */
-    private double loss = Tuning.HEALTH;
+    private double lossShown = Tuning.HEALTH;
     /** Time left before the health just lost shrinks. */
     private double hold;
     /** Time left to the flash of a refused attack. */
@@ -198,8 +198,8 @@ final class Panel
      */
     void start(Soldier soldier)
     {
-        health = soldier.getHealth();
-        loss = health;
+        healthSeen = soldier.getHealth();
+        lossShown = healthSeen;
         hold = 0.0;
         refused = 0.0;
         shoutTime = 0.0;
@@ -234,7 +234,7 @@ final class Panel
     {
         shoutTime = Math.max(0.0, shoutTime - step);
         refused = Math.max(0.0, refused - step);
-        if (soldier.getHealth() < health)
+        if (soldier.getHealth() < healthSeen)
         {
             hold = LOSS_HOLD;
         }
@@ -244,10 +244,10 @@ final class Panel
         }
         else
         {
-            loss -= LOSS_RATE * step;
+            lossShown -= LOSS_RATE * step;
         }
-        health = soldier.getHealth();
-        loss = Math.max(loss, health);
+        healthSeen = soldier.getHealth();
+        lossShown = Math.max(lossShown, healthSeen);
     }
 
     /**
@@ -305,7 +305,7 @@ final class Panel
             .tint(TRACK)
             .layer(layer);
         final int left = getWidth(soldier.getHealth(), Tuning.HEALTH, HEALTH_WIDTH);
-        final int lost = getWidth(loss, Tuning.HEALTH, HEALTH_WIDTH) - left;
+        final int lost = getWidth(lossShown, Tuning.HEALTH, HEALTH_WIDTH) - left;
         if (lost > 0)
         {
             art.drawHealth(commands, mirror(HEALTH_X + left, lost), HEALTH_Y, lost).tint(LOSS).layer(layer + 1);

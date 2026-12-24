@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.resources.Resources;
 final class Sprays
 {
     /** Sprays, by kind. */
-    private final Spray[] sprays;
+    private final Spray[] all;
 
     /**
      * Creates the emitters.
@@ -43,10 +43,10 @@ final class Sprays
     {
         final ParticleLoader loader = new ParticleLoader(resources);
         final SprayKind[] kinds = SprayKind.values();
-        sprays = new Spray[kinds.length];
+        all = new Spray[kinds.length];
         for (int i = 0; i < kinds.length; i++)
         {
-            sprays[i] = new Spray(kinds[i], loader.load(kinds[i].getFile()), art, textures, random);
+            all[i] = new Spray(kinds[i], loader.load(kinds[i].getFile()), art, textures, random);
         }
     }
 
@@ -60,7 +60,7 @@ final class Sprays
      */
     void burst(SprayKind kind, int count, double x, double height)
     {
-        sprays[kind.ordinal()].burst(count, x, height);
+        all[kind.ordinal()].burst(count, x, height);
     }
 
     /**
@@ -70,7 +70,7 @@ final class Sprays
      */
     void update(double step)
     {
-        for (final Spray spray : sprays)
+        for (final Spray spray : all)
         {
             spray.update(step);
         }
@@ -86,7 +86,7 @@ final class Sprays
      */
     void render(CommandBuffer commands, View view, double alpha, int layer)
     {
-        for (final Spray spray : sprays)
+        for (final Spray spray : all)
         {
             spray.render(commands, view, alpha, spray.getKind().isLight() ? layer + 1 : layer);
         }
@@ -100,7 +100,7 @@ final class Sprays
      */
     int getCount(SprayKind kind)
     {
-        return sprays[kind.ordinal()].getCount();
+        return all[kind.ordinal()].getCount();
     }
 
     /**
@@ -108,7 +108,7 @@ final class Sprays
      */
     void clear()
     {
-        for (final Spray spray : sprays)
+        for (final Spray spray : all)
         {
             spray.clear();
         }
@@ -119,7 +119,7 @@ final class Sprays
      */
     void release()
     {
-        for (final Spray spray : sprays)
+        for (final Spray spray : all)
         {
             spray.release();
         }

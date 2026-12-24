@@ -57,7 +57,7 @@ final class Drops
     /** What the drops leave. */
     private final Stains stains;
     /** Drops. */
-    private final Drop[] drops = new Drop[CAPACITY];
+    private final Drop[] pool = new Drop[CAPACITY];
     /** Next one to write. */
     private int next;
 
@@ -75,7 +75,7 @@ final class Drops
         this.stains = stains;
         for (int i = 0; i < CAPACITY; i++)
         {
-            drops[i] = new Drop();
+            pool[i] = new Drop();
         }
     }
 
@@ -84,7 +84,7 @@ final class Drops
      */
     void clear()
     {
-        for (final Drop drop : drops)
+        for (final Drop drop : pool)
         {
             drop.stop();
         }
@@ -105,7 +105,7 @@ final class Drops
     {
         for (int i = 0; i < count; i++)
         {
-            final Drop drop = drops[next];
+            final Drop drop = pool[next];
             next = (next + 1) % CAPACITY;
             final boolean clot = i % CLOT == CLOT - 1;
             final int frame = clot ? CLOT + random.nextInt(2) : random.nextInt(SIZES);
@@ -124,7 +124,7 @@ final class Drops
      */
     void update(double step)
     {
-        for (final Drop drop : drops)
+        for (final Drop drop : pool)
         {
             if (drop.isFlying() && drop.update(step) && random.nextDouble() < MARKS)
             {
@@ -146,7 +146,7 @@ final class Drops
         final SpriteSheet sheet = art.getSheet(Art.BLOOD);
         for (int i = 0; i < CAPACITY; i++)
         {
-            final Drop drop = drops[(next + i) % CAPACITY];
+            final Drop drop = pool[(next + i) % CAPACITY];
             if (drop.isFlying())
             {
                 drop.render(commands, view, sheet, alpha, layer);
@@ -162,7 +162,7 @@ final class Drops
     int getCount()
     {
         int count = 0;
-        for (final Drop drop : drops)
+        for (final Drop drop : pool)
         {
             count += drop.isFlying() ? 1 : 0;
         }

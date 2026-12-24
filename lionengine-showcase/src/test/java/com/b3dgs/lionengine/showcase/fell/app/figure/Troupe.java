@@ -226,7 +226,7 @@ final class Troupe implements AutoCloseable
     List<RecordedCommand> draw()
     {
         commands.clear();
-        figures.render(commands, getDuel(), 1.0, 0);
+        figures.render(commands, 1.0, 0);
         backend.present(commands);
         return backend.getLastFrame();
     }

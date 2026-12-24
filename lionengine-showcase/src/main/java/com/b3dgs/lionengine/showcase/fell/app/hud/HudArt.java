@@ -71,15 +71,15 @@ final class HudArt
     /** The sheets. */
     private final SheetGroup sheets;
     /** The frame of the bars. */
-    private final Image frame;
+    private final Image frameImage;
     /** The board of the clock. */
-    private final Image plaque;
+    private final Image plaqueImage;
     /** The strips. */
-    private final Image bars;
+    private final Image barsImage;
     /** The arms of the armies. */
-    private final SpriteSheet emblems;
+    private final SpriteSheet emblemSheet;
     /** The marks. */
-    private final SpriteSheet marks;
+    private final SpriteSheet markSheet;
     /** {@code true} once released. */
     private boolean released;
 
@@ -94,11 +94,11 @@ final class HudArt
         final ImageCache cache = new ImageCache(resources, textures);
         final SheetLoader loader = new SheetLoader(resources);
         sheets = new SheetGroup(cache);
-        emblems = loader.load(sheets, EMBLEMS);
-        marks = loader.load(sheets, MARKS);
-        frame = cache.load(FRAME);
-        plaque = cache.load(PLAQUE);
-        bars = cache.load(BARS);
+        emblemSheet = loader.load(sheets, EMBLEMS);
+        markSheet = loader.load(sheets, MARKS);
+        frameImage = cache.load(FRAME);
+        plaqueImage = cache.load(PLAQUE);
+        barsImage = cache.load(BARS);
     }
 
     /**
@@ -112,7 +112,7 @@ final class HudArt
      */
     void drawFrame(CommandBuffer commands, Side side, int edge, int y, int layer)
     {
-        frame.draw(commands).position((float) edge, (float) y).scale((float) side.getFacing(), 1.0F).layer(layer);
+        frameImage.draw(commands).position((float) edge, (float) y).scale((float) side.getFacing(), 1.0F).layer(layer);
     }
 
     /**
@@ -126,7 +126,7 @@ final class HudArt
      */
     void drawEmblem(CommandBuffer commands, Side side, int x, int y, int layer)
     {
-        emblems.draw(commands, side.ordinal()).position((float) x, (float) y).layer(layer);
+        emblemSheet.draw(commands, side.ordinal()).position((float) x, (float) y).layer(layer);
     }
 
     /**
@@ -138,7 +138,7 @@ final class HudArt
      */
     void drawPlaque(CommandBuffer commands, int center, int layer)
     {
-        plaque.draw(commands).position((float) (center - plaque.getWidth() / 2.0), 0.0F).layer(layer);
+        plaqueImage.draw(commands).position((float) (center - plaqueImage.getWidth() / 2.0), 0.0F).layer(layer);
     }
 
     /**
@@ -152,7 +152,7 @@ final class HudArt
      */
     void drawMark(CommandBuffer commands, int mark, int x, int y, int layer)
     {
-        marks.draw(commands, mark).position((float) x, (float) y).layer(layer);
+        markSheet.draw(commands, mark).position((float) x, (float) y).layer(layer);
     }
 
     /**
@@ -212,9 +212,9 @@ final class HudArt
      */
     private CommandBuffer stretch(CommandBuffer commands, int row, int rows, int x, int y, int width, int height)
     {
-        return bars.draw(commands, 0, row, bars.getWidth(), rows)
+        return barsImage.draw(commands, 0, row, barsImage.getWidth(), rows)
                    .position((float) x, (float) y)
-                   .scale((float) (width / (double) bars.getWidth()), (float) (height / (double) rows));
+                   .scale((float) (width / (double) barsImage.getWidth()), (float) (height / (double) rows));
     }
 
     /**
@@ -226,9 +226,9 @@ final class HudArt
         {
             released = true;
             sheets.release();
-            frame.release();
-            plaque.release();
-            bars.release();
+            frameImage.release();
+            plaqueImage.release();
+            barsImage.release();
         }
     }
 }

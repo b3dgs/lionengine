@@ -52,9 +52,9 @@ final class Assets
     /** The sheets of the font. */
     private final SheetGroup sheets;
     /** The font. */
-    private final BitmapFont font;
+    private final BitmapFont bitmapFont;
     /** The white image. */
-    private final Image white;
+    private final Image whiteImage;
 
     /**
      * Loads the images.
@@ -68,8 +68,8 @@ final class Assets
 
         cache = new ImageCache(resources, textures);
         sheets = new SheetGroup(cache);
-        font = new FontLoader(resources).load(sheets, FONT);
-        white = cache.load(WHITE);
+        bitmapFont = new FontLoader(resources).load(sheets, FONT);
+        whiteImage = cache.load(WHITE);
     }
 
     /**
@@ -89,7 +89,7 @@ final class Assets
      */
     BitmapFont getFont()
     {
-        return font;
+        return bitmapFont;
     }
 
     /**
@@ -99,7 +99,7 @@ final class Assets
      */
     Image getWhite()
     {
-        return white;
+        return whiteImage;
     }
 
     /**
@@ -108,6 +108,6 @@ final class Assets
     void release()
     {
         sheets.release();
-        white.release();
+        whiteImage.release();
     }
 }

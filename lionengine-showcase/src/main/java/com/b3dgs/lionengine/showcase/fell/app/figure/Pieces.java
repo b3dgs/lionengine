@@ -122,7 +122,7 @@ final class Pieces
     /** Bounces of the step. */
     private final Bounces bounces = new Bounces();
     /** Parts. */
-    private final Piece[] pieces = new Piece[CAPACITY];
+    private final Piece[] pool = new Piece[CAPACITY];
     /** Number of parts made. */
     private int made;
     /** Time before another kick. */
@@ -138,7 +138,7 @@ final class Pieces
         this.art = art;
         for (int i = 0; i < CAPACITY; i++)
         {
-            pieces[i] = new Piece();
+            pool[i] = new Piece();
         }
     }
 
@@ -160,7 +160,7 @@ final class Pieces
      */
     private Piece take()
     {
-        final Piece piece = pieces[made % CAPACITY];
+        final Piece piece = pool[made % CAPACITY];
         made++;
         return piece;
     }
@@ -191,13 +191,7 @@ final class Pieces
                 start(piece, figure, Bones.WEAPON_HAND, ARM_CENTER);
                 addWeapon(piece, figure, weapon);
             }
-            default ->
-            {
-                start(piece, figure, joint, LEG_CENTER);
-                addCorner(piece, figure, joint, 0.0, 0.0);
-                addCorner(piece, figure, Bones.FOOT, HEEL, SOLE);
-                addCorner(piece, figure, Bones.FOOT, TOE, SOLE);
-            }
+            default -> startLeg(piece, figure, joint);
         }
         final List<String> slots = cut.getSlots();
         for (int i = 0; i < slots.size(); i++)
@@ -210,6 +204,21 @@ final class Pieces
         addPicture(piece, figure, Art.WOUNDS, cut.getCap(), joint);
         cut.open(skeleton);
         launch(piece, cut, direction, strength);
+    }
+
+    /**
+     * Starts a piece that is a leg, which lands on its joint and its foot.
+     *
+     * @param piece The piece.
+     * @param figure The body.
+     * @param joint The bone the leg is cut at.
+     */
+    private void startLeg(Piece piece, Figure figure, String joint)
+    {
+        start(piece, figure, joint, LEG_CENTER);
+        addCorner(piece, figure, joint, 0.0, 0.0);
+        addCorner(piece, figure, Bones.FOOT, HEEL, SOLE);
+        addCorner(piece, figure, Bones.FOOT, TOE, SOLE);
     }
 
     /**
@@ -342,7 +351,7 @@ final class Pieces
         boolean kicked = false;
         for (int i = 0; i < Math.min(made, CAPACITY) && pause <= 0.0; i++)
         {
-            final Piece piece = pieces[i];
+            final Piece piece = pool[i];
             final double gap = piece.getX() - figure.getX();
             final double direction = Math.signum(speed);
             if (piece.isHead()
@@ -384,11 +393,11 @@ final class Pieces
         pause -= step;
         for (int i = 0; i < Math.min(made, CAPACITY); i++)
         {
-            pieces[i].update(step, bounces);
+            pool[i].update(step, bounces);
         }
         for (int i = Math.max(0, made - CAPACITY); i < made - KEPT; i++)
         {
-            final Piece old = pieces[i % CAPACITY];
+            final Piece old = pool[i % CAPACITY];
             old.setOpacity(Math.max(0.0, old.getOpacity() - step));
         }
     }
@@ -406,7 +415,7 @@ final class Pieces
     {
         for (int i = Math.max(0, made - CAPACITY); i < made; i++)
         {
-            final Piece piece = pieces[i % CAPACITY];
+            final Piece piece = pool[i % CAPACITY];
             if (piece.getOpacity() > 0.0)
             {
                 piece.render(commands, view, alpha, piece.isResting() ? behind : before);
@@ -427,7 +436,7 @@ final class Pieces
         final SpriteSheet sheet = art.getSheet(Art.SHADOW);
         for (int i = Math.max(0, made - CAPACITY); i < made; i++)
         {
-            final Piece piece = pieces[i % CAPACITY];
+            final Piece piece = pool[i % CAPACITY];
             final double share = SHADE * Math.max(0.0, 1.0 - piece.getY() / SHADE_HEIGHT);
             view.stamp(commands, sheet, 0, sheet.getImage(), piece.getX(alpha), 0.0)
                 .scale((float) (view.getFactor() * share), (float) (view.getFactor() * share))
@@ -464,6 +473,6 @@ final class Pieces
      */
     Piece get(int index)
     {
-        return pieces[(Math.max(0, made - CAPACITY) + index) % CAPACITY];
+        return pool[(Math.max(0, made - CAPACITY) + index) % CAPACITY];
     }
 }
