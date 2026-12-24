@@ -1,0 +1,1 @@
+index: - [`ADR-0513`](0513-the-linux-arm64-job-builds-on-bellsoft-liberica.md) — The job `architectures (linux-arm64)` of `build.yml` asks for the 64-bit BellSoft Liberica JDK 21 instead of Temurin 21: its runner holds no JDK 21, and the Adoptium API it downloaded one through went offline; the packages keep their JDK (owner decision of 2026-12-24, ACCEPTED).

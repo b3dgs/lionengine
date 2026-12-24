@@ -3,7 +3,8 @@
 # auto-merge-agent-prs.yml used to repeat these steps in each job.
 # The JDK is Eclipse Temurin of the architecture of the runner unless the job asks for another distribution or
 # architecture (ADR-0394): the 32-bit JDK 21 of Windows x86 is BellSoft Liberica (distribution liberica, architecture
-# x86) on a 64-bit Windows runner, Temurin having no 32-bit build.
+# x86) on a 64-bit Windows runner, Temurin having no 32-bit build; the Linux ARM64 job of build.yml asks for Liberica
+# too, its runner holding no JDK 21 (ADR-0513).
 # The Maven distribution is cached, so that a hit downloads nothing from Maven Central; a miss downloads it and
 # retries twice when Maven Central limits the rate (HTTP 429), after 60 s then 180 s.
 # Actions are pinned to commits (docs/dependencies.md).

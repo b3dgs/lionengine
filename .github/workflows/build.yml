@@ -515,7 +515,10 @@ jobs:
     #   That JVM is the client VM, which compiles with C1 only: an allocation test fails here for an object that the
     #   C2 compiler removes on the other systems, and the object is then removed from the code (ADR-0394 decision 4).
     #   Its heap is 256 MB by default and it has no option of the C2 compiler (ADR-0394 decision 7).
-    # - windows-arm64 and linux-arm64: Temurin 21 on the ARM64 runners of GitHub.
+    # - windows-arm64: Temurin 21 on the ARM64 Windows runner of GitHub, which holds it.
+    # - linux-arm64: the 64-bit BellSoft Liberica JDK 21 on the ARM64 Linux runner of GitHub. That runner holds no
+    #   JDK 21, so the job downloads one; Liberica comes from BellSoft, and the job does not depend on the Adoptium
+    #   API, whose outage stopped it before its build (ADR-0513).
     # - linux-x86: the 32-bit BellSoft Liberica JDK 21 on a 64-bit Linux runner, with the 32-bit system libraries the
     #   JVM and its fonts need (ADR-0395). LWJGL has no natives for Linux x86: the system is claimed for the AWT
     #   platform only, and the tests that load the SDL natives of LWJGL are skipped there by an assumption on the
@@ -542,7 +545,7 @@ jobs:
             architecture: ''
           - system: linux-arm64
             os: ubuntu-24.04-arm
-            distribution: temurin
+            distribution: liberica
             architecture: ''
           - system: linux-x86
             os: ubuntu-latest
