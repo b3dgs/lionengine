@@ -28,7 +28,7 @@ import com.b3dgs.lionengine.render.BlendMode;
  * Reading of a particle definition file through the parameters of {@link ParticleSchema}: each member is optional and
  * read in the words of the {@link ParticleDefinitionBuilder} method of the same name, a member missing keeping the
  * default of the builder (REQ-PART-004, REQ-EDIT-002, ADR-0211, ADR-0032, ADR-0331, ADR-0339,
- * ADR-0508).
+ * ADR-0508, ADR-0509).
  *
  * <p>
  * Every range and the "not below" rule of the frames are enforced by the parameters (see {@link ParticleSchema}): a
@@ -188,6 +188,7 @@ final class ParticleDefinitionFile
         {
             builder.rotation(toRange(ParticleSchema.ROTATION_START.read(rotation)),
                              toRange(ParticleSchema.SPIN.read(rotation)));
+            builder.aligned(ParticleSchema.ALIGNED.readBoolean(rotation));
         }
         final Configuration frames = ParticleSchema.FRAMES_GROUP.read(file);
         if (frames != null)

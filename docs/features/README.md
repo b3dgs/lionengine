@@ -46,7 +46,7 @@ The table and the list below are generated from the head and the `batch-status` 
 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | Available | `render-api`, `render-awt`, `render-opengl`, `graphics` and `tilemap` (the helpers), `test-support` (the recording) | `REQ-FILTER-009`, `REQ-SPRITE-016`, `REQ-SPRITE-017` |
 | [`collision.md`](collision.md) | Available | `physics`, `traits`, `multiplayer` | `REQ-PHYS-001`, `REQ-PHYS-002`, `REQ-STD-005`, `REQ-STD-009` to `REQ-STD-012`, `REQ-STD-014` to `REQ-STD-017`, `REQ-STD-022`, `REQ-MAP-008`, `REQ-MAP-009`, `REQ-DET-001`, `REQ-PERF-001` |
 | [`rigid-bodies.md`](rigid-bodies.md) | Available | `physics` (shapes, mass, manifolds), `dynamics` (optional), `traits`, `multiplayer` (the codec), `examples`; `showcase` (Fox Hop) | `REQ-PHYS-003`, `REQ-DYN-001` to `REQ-DYN-005` |
-| [`particles.md`](particles.md) | Available | `graphics` | `REQ-PART-001` to `REQ-PART-006` |
+| [`particles.md`](particles.md) | Available | `graphics`, `scenery` | `REQ-PART-001` to `REQ-PART-010` |
 | [`texture-atlas.md`](texture-atlas.md) | Available | `graphics`; its drawers in `tilemap`, `scenery`, `ui`, `inventory-ui` | `REQ-ATLAS-001` to `REQ-ATLAS-004` |
 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | Available | `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android` | `REQ-AUDIO-009`, `REQ-AUDIO-012`, `REQ-AUDIO-014` to `REQ-AUDIO-016` |
 | [`audio-codec-sc68.md`](audio-codec-sc68.md) | Available | `audio-codec-sc68` | `REQ-AUDIO-002`, `REQ-AUDIO-006`, `REQ-AUDIO-009`, `REQ-AUDIO-011` |

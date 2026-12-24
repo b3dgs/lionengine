@@ -125,6 +125,7 @@ final class ParticleLoaderTest
                          Arguments.of("\"easing\": 1", "$.easing", "easing"),
                          Arguments.of("\"rotation\": {\"spin\": [3, 1]}", "$.rotation.spin", "rotation.spin"),
                          Arguments.of("\"rotation\": {\"start\": \"a\"}", "$.rotation.start", "rotation.start"),
+                         Arguments.of("\"rotation\": {\"aligned\": 1}", "$.rotation.aligned", "rotation.aligned"),
                          Arguments.of("\"frames\": {\"first\": 2, \"last\": 1}", "$.frames.last", "frames.last"),
                          Arguments.of("\"frames\": {\"first\": -1}", "$.frames.first", "frames.first"),
                          Arguments.of("\"frames\": {\"first\": 1.5}", "$.frames.first", "frames.first"),
@@ -205,6 +206,7 @@ final class ParticleLoaderTest
         assertEquals(expected.getEasing(), actual.getEasing());
         assertEquals(expected.getRotation(), actual.getRotation());
         assertEquals(expected.getSpin(), actual.getSpin());
+        assertEquals(expected.isAligned(), actual.isAligned());
         assertEquals(expected.getFirstFrame(), actual.getFirstFrame());
         assertEquals(expected.getLastFrame(), actual.getLastFrame());
         assertEquals(expected.getFrames(), actual.getFrames());
@@ -235,7 +237,7 @@ final class ParticleLoaderTest
               "color": {"start": "#FFE060", "end": "#c02000"},
               "opacity": {"start": 1, "end": 0.25},
               "easing": "QUAD_OUT",
-              "rotation": {"start": [0, 360], "spin": [-90, 90]},
+              "rotation": {"start": [0, 360], "spin": [-90, 90], "aligned": true},
               "frames": {"first": 1, "last": 4, "choice": "LIFE"},
               "blend": "ADDITIVE"
             }
@@ -255,6 +257,7 @@ final class ParticleLoaderTest
                                                                            .easing(Easing.QUAD_OUT)
                                                                            .rotation(new ParticleRange(0.0, 360.0),
                                                                                      new ParticleRange(-90.0, 90.0))
+                                                                           .aligned(true)
                                                                            .frames(1, 4, ParticleFrames.LIFE)
                                                                            .blend(BlendMode.ADDITIVE)
                                                                            .build();

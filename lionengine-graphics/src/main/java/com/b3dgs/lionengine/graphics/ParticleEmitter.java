@@ -24,7 +24,8 @@ import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * A pool of particles of one {@link ParticleDefinition}: sparks, smoke, dust, rain or fire, moved by the update step
- * and drawn as render commands (REQ-PART-001 to REQ-PART-003, REQ-PART-005, REQ-PART-006, ADR-0211, ADR-0508).
+ * and drawn as render commands (REQ-PART-001 to REQ-PART-003, REQ-PART-005 to REQ-PART-010, ADR-0211,
+ * ADR-0508, ADR-0509, ADR-0510).
  *
  * <p>
  * Pool: the capacity is fixed at creation and the particles are kept in parallel arrays of primitives, so that no call
@@ -34,22 +35,31 @@ import com.b3dgs.lionengine.render.TextureStore;
  *
  * <p>
  * Emission: {@link #burst(int)} adds particles at once; between {@link #start()} and {@link #stop()}, each update adds
- * the particles of the rate of the definition for its seconds, the fraction of a particle left being carried to the
- * next update. A new particle appears in the area of the definition around the position of the emitter
- * ({@link #setPosition(double, double)}), leaves in the direction of the definition within its spread, and draws its
- * values from the ranges of the definition with the random source of the emitter, in this order: the place in the area
- * (none for a point, two numbers otherwise), the direction, the speed, the life, the start size, the end size, the
- * rotation, the spin, then the frame for {@link ParticleFrames#RANDOM} with more than one frame. The same seed, the
- * same calls and the same steps give the same particles on every platform: the sines and cosines give the same bits
- * everywhere (REQ-DET-003).
+ * the particles of the rate of the definition for its seconds, times the scale of the rate
+ * ({@link #setRateScale(double)}), the fraction of a particle left being carried to the next update. A new particle
+ * appears in the area of the definition around the position of the emitter ({@link #setPosition(double, double)}),
+ * leaves in the direction of the definition within its spread, and draws its values from the ranges of the definition
+ * with the random source of the emitter, in this order: the place in the area (none for a point, two numbers
+ * otherwise), the direction, the speed, the life, the start size, the end size, the rotation, the spin, then the frame
+ * for {@link ParticleFrames#RANDOM} with more than one frame. The same seed, the same calls and the same steps give the
+ * same particles on every platform: the sines and cosines give the same bits everywhere (REQ-DET-003). An emitter that
+ * moves may give its velocity to its particles ({@link #setVelocity(double, double)}).
  * </p>
  *
  * <p>
  * Motion: positions are in meters, the Y axis up (ADR-0013). {@link #update(double)} takes the seconds of the update
  * step, scaled by the time scale of the loop (a paused loop gives none, ADR-0017). For each particle it adds the
  * seconds to its age and removes it once its age reaches its life; otherwise it adds the gravity times the seconds to
- * its velocity, divides the velocity by {@code 1 + drag * seconds}, adds the velocity times the seconds to its position
+ * its velocity, brings it to the velocity of the air by the drag, adds the velocity times the seconds to its position
  * and the spin times the seconds to its rotation. Then it emits. Moving the emitter moves the next particles only.
+ * </p>
+ *
+ * <p>
+ * Wind: the velocity of the air around the particles ({@link #setWind(double, double)}), at rest by default. The drag
+ * of the definition divides the difference between the velocity of a particle and that of the air by
+ * {@code 1 + drag * seconds} at each update, so that every particle tends to {@code wind + gravity / drag}: light
+ * flakes, of a large drag, follow a gust at once, heavy drops lean little by little. A definition without drag ignores
+ * the wind, and a particle that landed does not move.
  * </p>
  *
  * <p>
@@ -71,7 +81,9 @@ import com.b3dgs.lionengine.render.TextureStore;
  * frame: {@code screenX = x * scale + offsetX}, {@code screenY = offsetY - y * scale}, the scale in pixels per meter,
  * zoom included (the values of {@code camera.CameraView}). The frame is drawn about its center, scaled so that its
  * width spans the size of the particle. The tint of the emitter ({@link #setTint(int)}) multiplies the color and the
- * opacity of each particle, whatever the blend mode: the light of a scene, given again whenever it changes.
+ * opacity of each particle, whatever the blend mode: the light of a scene, given again whenever it changes. The image
+ * of a definition that is aligned ({@link ParticleDefinitionBuilder#aligned(boolean)}) is turned to the velocity its
+ * particle has after the last update, its rotation added.
  * </p>
  *
  * <p>
@@ -107,6 +119,8 @@ public final class ParticleEmitter implements AutoCloseable
     private static final double TURN = 360.0;
     /** Name of the definition, for a message. */
     private static final String NAME_DEFINITION = "Definition";
+    /** Name of a number of particles, for a message. */
+    private static final String BURST = "Burst";
     /** Message of a use after the close. */
     private static final String ERROR_CLOSED = "Particle emitter is closed";
     /** Separator of the values of a message. */
@@ -202,6 +216,16 @@ public final class ParticleEmitter implements AutoCloseable
     private int tint = CommandBuffer.NO_TINT;
     /** Height of the ground, in meters. */
     private double ground = NO_GROUND;
+    /** Scale of the rate. */
+    private double rateScale = 1.0;
+    /** Horizontal velocity of the air, in meters per second. */
+    private double windX;
+    /** Vertical velocity of the air, in meters per second. */
+    private double windY;
+    /** Horizontal velocity given to the new particles, in meters per second. */
+    private double velocityX;
+    /** Vertical velocity given to the new particles, in meters per second. */
+    private double velocityY;
     /** {@code true} once closed. */
     private boolean closed;
 
@@ -297,12 +321,13 @@ public final class ParticleEmitter implements AutoCloseable
     /**
      * Gives the emitter a new definition, used from the next update, for example when the file it was loaded from was
      * edited (REQ-EDIT-004). The capacity, the position, the layer, the random source, the texture or the sheet, the
-     * tint, the ground, the fraction of a particle carried and the emitting state are kept, so that an emitter that
+     * tint, the ground, the wind, the velocity, the scale of the rate, the fraction of a particle carried and the
+     * emitting state are kept, so that an emitter that
      * emits keeps emitting at the rate of the new definition from the next {@link #update(double)}. The particles alive
      * keep what was drawn for them when they appeared (position, velocity, age, life, sizes, rotation, spin and frame),
      * and those that landed stay; what the definition gives to every particle at each update or drawing (gravity, drag,
-     * what happens on the ground, colors, opacities, curve, blend mode and the way the frames are chosen) follows the
-     * new definition from then on. Nothing is allocated.
+     * what happens on the ground, colors, opacities, curve, blend mode, image turned to the velocity and the way the
+     * frames are chosen) follows the new definition from then on. Nothing is allocated.
      *
      * <p>
      * The emitter built its table of frames from the first and last frames of its first definition: a definition with
@@ -393,6 +418,83 @@ public final class ParticleEmitter implements AutoCloseable
     public double getY()
     {
         return y;
+    }
+
+    /**
+     * Sets the velocity of the emitter, given to the next particles in addition to the one their definition draws: that
+     * of the thing that throws them, such as a cart that leaves dust or a ship that loses sparks. {@code (0, 0)} by
+     * default. It moves neither the emitter nor the particles alive.
+     *
+     * @param metersPerSecondX The horizontal velocity, in meters per second, finite.
+     * @param metersPerSecondY The vertical velocity, in meters per second, Y up, finite.
+     * @throws IllegalArgumentException If a value is not finite.
+     * @throws IllegalStateException If the emitter is closed.
+     */
+    public void setVelocity(double metersPerSecondX, double metersPerSecondY)
+    {
+        checkOpen();
+        Checks.finite(metersPerSecondX, metersPerSecondY, "Velocity");
+        velocityX = metersPerSecondX;
+        velocityY = metersPerSecondY;
+    }
+
+    /**
+     * Returns the horizontal velocity given to the next particles.
+     *
+     * @return The velocity, in meters per second; {@code 0} by default.
+     */
+    public double getVelocityX()
+    {
+        return velocityX;
+    }
+
+    /**
+     * Returns the vertical velocity given to the next particles.
+     *
+     * @return The velocity, in meters per second, Y up; {@code 0} by default.
+     */
+    public double getVelocityY()
+    {
+        return velocityY;
+    }
+
+    /**
+     * Sets the wind, from the next update: the velocity of the air, to which the drag of the definition brings every
+     * particle in flight, those alive too. It may change at every step, for example for gusts, and allocates nothing. A
+     * definition without drag ignores it.
+     *
+     * @param metersPerSecondX The horizontal velocity of the air, in meters per second, finite; {@code 0} by default.
+     * @param metersPerSecondY The vertical velocity of the air, in meters per second, Y up, finite; {@code 0} by
+     *            default.
+     * @throws IllegalArgumentException If a value is not finite.
+     * @throws IllegalStateException If the emitter is closed.
+     */
+    public void setWind(double metersPerSecondX, double metersPerSecondY)
+    {
+        checkOpen();
+        Checks.finite(metersPerSecondX, metersPerSecondY, "Wind");
+        windX = metersPerSecondX;
+        windY = metersPerSecondY;
+    }
+
+    /**
+     * Returns the horizontal velocity of the air.
+     *
+     * @return The velocity, in meters per second; {@code 0} by default.
+     */
+    public double getWindX()
+    {
+        return windX;
+    }
+
+    /**
+     * Returns the vertical velocity of the air.
+     *
+     * @return The velocity, in meters per second, Y up; {@code 0} by default.
+     */
+    public double getWindY()
+    {
+        return windY;
     }
 
     /**
@@ -500,6 +602,46 @@ public final class ParticleEmitter implements AutoCloseable
     }
 
     /**
+     * Returns how far the image of a particle reaches from its place, whatever its rotation: half the diagonal of the
+     * frame at the largest size the definition gives, a curve that goes past its end values apart. A particle farther
+     * than that from the edge of a view is not seen.
+     *
+     * @return The distance, in meters, at least {@code 0}.
+     */
+    public double getReach()
+    {
+        final double size = Math.max(definition.getSizeStart().max(), definition.getSizeEnd().max());
+        final double ratio = (double) frameHeight / frameWidth;
+        return size * HALF * Math.sqrt(1.0 + ratio * ratio);
+    }
+
+    /**
+     * Sets the scale of the rate of the definition, from the next update: a rain that thickens and thins, a chimney
+     * that dies down. {@code 0} stops the emission while the particles alive live on and {@link #isEmitting()} stays as
+     * it was; the fraction of a particle carried is kept. It may change at every step and allocates nothing. The bursts
+     * ({@link #burst(int)}) are not scaled.
+     *
+     * @param scale The scale, finite and at least {@code 0}; {@code 1} by default.
+     * @throws IllegalArgumentException If the scale is negative or not finite.
+     * @throws IllegalStateException If the emitter is closed.
+     */
+    public void setRateScale(double scale)
+    {
+        checkOpen();
+        rateScale = Checks.notNegative(scale, "Rate scale");
+    }
+
+    /**
+     * Returns the scale of the rate of the definition.
+     *
+     * @return The scale, at least {@code 0}; {@code 1} by default.
+     */
+    public double getRateScale()
+    {
+        return rateScale;
+    }
+
+    /**
      * Starts emitting at the rate of the definition, from the next update. Starting a running emitter changes
      * nothing.
      *
@@ -544,13 +686,61 @@ public final class ParticleEmitter implements AutoCloseable
     public void burst(int particles)
     {
         checkOpen();
-        Checks.notNegative(particles, "Burst");
-        emit(particles);
+        Checks.notNegative(particles, BURST);
+        emit(particles, definition.getArea(), definition.getAreaWidth(), definition.getAreaHeight());
     }
 
     /**
-     * Advances the particles by the seconds of an update step, removes those at the end of their life, makes those that
-     * reach the ground bounce or land, then emits at the rate while the emitter runs.
+     * Adds particles at once, uniformly in a rectangle centered on the current position instead of the area of the
+     * definition, with an age of {@code 0}; those the pool has no room for are dropped and counted. For an area known
+     * only while the game runs, such as a part of what a camera shows.
+     *
+     * @param particles The number of particles, at least {@code 0}.
+     * @param width The width of the rectangle, in meters, finite and at least {@code 0}.
+     * @param height The height of the rectangle, in meters, finite and at least {@code 0}.
+     * @throws IllegalArgumentException If the number is negative, or a size is negative or not finite.
+     * @throws IllegalStateException If the emitter is closed.
+     */
+    public void burst(int particles, double width, double height)
+    {
+        checkOpen();
+        Checks.notNegative(particles, BURST);
+        Checks.notNegative(width, "Burst width");
+        Checks.notNegative(height, "Burst height");
+        emit(particles, ParticleArea.RECTANGLE, width, height);
+    }
+
+    /**
+     * Removes the particles whose place is outside a rectangle, its edges inside, such as those that left what a camera
+     * shows and would take the room of others until the end of their life. They are neither dropped nor landed ones,
+     * and the landings of the last update stay.
+     *
+     * @param left The left edge, in meters; infinite for no limit on that side, as the others.
+     * @param bottom The bottom edge, in meters, Y up.
+     * @param right The right edge, in meters, at least {@code left}.
+     * @param top The top edge, in meters, Y up, at least {@code bottom}.
+     * @throws IllegalArgumentException If the edges are not in order or one is not a number.
+     * @throws IllegalStateException If the emitter is closed.
+     */
+    public void keepInside(double left, double bottom, double right, double top)
+    {
+        checkOpen();
+        if (!(left <= right && bottom <= top))
+        {
+            throw new IllegalArgumentException("Rectangle not in order: " + left
+                                               + SEPARATOR
+                                               + bottom
+                                               + SEPARATOR
+                                               + right
+                                               + SEPARATOR
+                                               + top);
+        }
+        pool.keepInside(left, bottom, right, top);
+    }
+
+    /**
+     * Advances the particles by the seconds of an update step, the wind included, removes those at the end of their
+     * life, makes those that reach the ground bounce or land, then emits at the rate while the emitter runs.
      *
      * @param seconds The seconds of the step, scaled by the time scale, finite and at least {@code 0}.
      * @throws IllegalArgumentException If the seconds are negative or not finite.
@@ -560,13 +750,13 @@ public final class ParticleEmitter implements AutoCloseable
     {
         checkOpen();
         Checks.notNegative(seconds, "Step");
-        pool.update(seconds, definition, ground);
+        pool.update(seconds, definition, ground, windX, windY);
         if (emitting)
         {
-            carry += definition.getRate() * seconds;
+            carry += definition.getRate() * rateScale * seconds;
             final double whole = Math.floor(carry);
             carry -= whole;
-            emit(whole);
+            emit(whole, definition.getArea(), definition.getAreaWidth(), definition.getAreaHeight());
         }
     }
 
@@ -634,29 +824,32 @@ public final class ParticleEmitter implements AutoCloseable
      * Adds particles, as many as the pool has room for, and counts the others as dropped.
      *
      * @param wanted The particles asked for, a whole number at least {@code 0}.
+     * @param area The shape of the area they appear in.
+     * @param width The width of the area, in meters.
+     * @param height The height of the area, in meters.
      */
-    private void emit(double wanted)
+    private void emit(double wanted, ParticleArea area, double width, double height)
     {
         final int free = pool.getFree();
         final int made = (int) Math.min(wanted, free);
         for (int i = 0; i < made; i++)
         {
+            place(pool.count, area, width, height);
             spawn();
         }
         dropped += (long) (wanted - made);
     }
 
     /**
-     * Adds one particle at the end of the pool, which has room for it.
+     * Adds one particle at the end of the pool, which has room for it and holds its place.
      */
     private void spawn()
     {
         final int i = pool.count;
-        place(i);
         final double angle = definition.getDirection() + definition.getSpread() * (random.nextDouble() - HALF);
         final double speed = definition.getSpeed().draw(random);
-        pool.velocityXs[i] = Angles.cos(angle) * speed;
-        pool.velocityYs[i] = Angles.sin(angle) * speed;
+        pool.velocityXs[i] = velocityX + Angles.cos(angle) * speed;
+        pool.velocityYs[i] = velocityY + Angles.sin(angle) * speed;
         pool.ages[i] = 0.0;
         pool.bounces[i] = 0;
         pool.lives[i] = definition.getLife().draw(random);
@@ -677,15 +870,16 @@ public final class ParticleEmitter implements AutoCloseable
     }
 
     /**
-     * Places a new particle in the area around the emitter, its previous position the same.
+     * Places a new particle in an area around the emitter, its previous position the same.
      *
      * @param i The index of the particle.
+     * @param area The shape of the area.
+     * @param width The width of the area, in meters.
+     * @param height The height of the area, in meters.
      */
-    private void place(int i)
+    private void place(int i, ParticleArea area, double width, double height)
     {
-        final double width = definition.getAreaWidth();
-        final double height = definition.getAreaHeight();
-        switch (definition.getArea())
+        switch (area)
         {
             case RECTANGLE ->
             {
@@ -753,7 +947,7 @@ public final class ParticleEmitter implements AutoCloseable
                     .position((float) (offsetX + lerp(pool.previousXs[i], pool.xs[i], factor) * scale),
                               (float) (offsetY - lerp(pool.previousYs[i], pool.ys[i], factor) * scale))
                     .scale((float) spriteScale, (float) spriteScale)
-                    .rotation((float) lerp(pool.previousRotations[i], pool.rotations[i], factor))
+                    .rotation((float) (lerp(pool.previousRotations[i], pool.rotations[i], factor) + headingOf(i)))
                     .pivot((float) (frameWidth * HALF - frames[base + SheetCells.OFFSET_X]),
                            (float) (frameHeight * HALF - frames[base + SheetCells.OFFSET_Y]))
                     .tint(colorOf(eased))
@@ -761,6 +955,17 @@ public final class ParticleEmitter implements AutoCloseable
                     .layer(layer)
                     .blend(definition.getBlend());
         }
+    }
+
+    /**
+     * Returns the angle a particle goes to, when its image is turned to it.
+     *
+     * @param i The index of the particle.
+     * @return The angle, in degrees, counter-clockwise from the right; {@code 0} for an image that is not aligned.
+     */
+    private double headingOf(int i)
+    {
+        return definition.isAligned() ? Math.toDegrees(StrictMath.atan2(pool.velocityYs[i], pool.velocityXs[i])) : 0.0;
     }
 
     /**

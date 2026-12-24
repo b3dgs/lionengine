@@ -20,14 +20,15 @@ import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.render.BlendMode;
 
 /**
- * What the particles of an emitter look like and how they move, immutable (REQ-PART-002, REQ-PART-003, ADR-0211).
+ * What the particles of an emitter look like and how they move, immutable (REQ-PART-002, REQ-PART-003, REQ-PART-009,
+ * ADR-0211, ADR-0509).
  *
  * <p>
  * Built in code by {@link ParticleDefinitionBuilder}, which gives every value not set the default of this class: no
  * continuous emission, a point, every direction, {@value #DEFAULT_SPEED} m/s, a life of {@value #DEFAULT_LIFE} s, no
  * gravity and no drag, a particle that dies on the ground without a bounce, a size of {@value #DEFAULT_SIZE} m, white
- * and opaque from start to end along {@link Easing#LINEAR}, no rotation and no spin, the first frame only,
- * drawn {@link BlendMode#NORMAL}.
+ * and opaque from start to end along {@link Easing#LINEAR}, no rotation, no spin and an image that does not
+ * follow the path of its particle, the first frame only, drawn {@link BlendMode#NORMAL}.
  * </p>
  *
  * <p>
@@ -107,6 +108,8 @@ public final class ParticleDefinition
     private final ParticleRange rotation;
     /** Spin, in degrees per second. */
     private final ParticleRange spin;
+    /** {@code true} when the image is turned to the velocity of its particle. */
+    private final boolean aligned;
     /** First frame. */
     private final int firstFrame;
     /** Last frame. */
@@ -149,6 +152,7 @@ public final class ParticleDefinition
         easing = builder.easing;
         rotation = builder.rotation;
         spin = builder.spin;
+        aligned = builder.aligned;
         firstFrame = builder.firstFrame;
         lastFrame = builder.lastFrame;
         frames = builder.frames;
@@ -393,6 +397,16 @@ public final class ParticleDefinition
     public ParticleRange getSpin()
     {
         return spin;
+    }
+
+    /**
+     * Tells whether the image of a particle is turned to its velocity, its rotation added.
+     *
+     * @return {@code true} for an image that follows the path of its particle; {@code false} by default.
+     */
+    public boolean isAligned()
+    {
+        return aligned;
     }
 
     /**

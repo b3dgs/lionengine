@@ -161,6 +161,12 @@ final class PerspectiveLayer
   double getRowScale(int row)
   int getRowStart(int row)
   int getRowStep(int row)
+final class Precipitation
+  Precipitation(ParticleEmitter emitter)
+  void setDensity(double particlesPerSquareMeter)
+  double getDensity()
+  void update(double seconds, double viewLeft, double viewBottom, double viewWidth, double viewHeight)
+  void clear()
 final class Theme implements ThemeView
   static final int SKY_LAYER
   Theme(ThemeDefinition definition, ImageCache cache, TextureStore textures, int lines)

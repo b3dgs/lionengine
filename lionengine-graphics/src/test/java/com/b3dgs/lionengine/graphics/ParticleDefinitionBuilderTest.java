@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.graphics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -136,6 +137,7 @@ final class ParticleDefinitionBuilderTest
         assertEquals(Easing.LINEAR, definition.getEasing());
         assertEquals(ParticleRange.of(0.0), definition.getRotation());
         assertEquals(ParticleRange.of(0.0), definition.getSpin());
+        assertFalse(definition.isAligned());
         assertEquals(0, definition.getFirstFrame());
         assertEquals(0, definition.getLastFrame());
         assertEquals(ParticleFrames.RANDOM, definition.getFrames());

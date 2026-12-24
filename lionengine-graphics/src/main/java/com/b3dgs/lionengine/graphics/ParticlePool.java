@@ -18,13 +18,13 @@ package com.b3dgs.lionengine.graphics;
 
 /**
  * The state of the particles of an emitter, in parallel arrays of primitives allocated once (REQ-PART-001,
- * REQ-PART-006, ADR-0211, ADR-0508).
+ * REQ-PART-006, REQ-PART-007, REQ-PART-010, ADR-0211, ADR-0508, ADR-0509).
  *
  * <p>
  * The particles alive are the first {@link #count} of each array, the oldest first;
- * {@link #update(double, ParticleDefinition, double)} removes those at the end of their life, or that die on the
- * ground, and keeps the order of the others. Read and written by {@link ParticleEmitter} only; runtime thread
- * only.
+ * {@link #update(double, ParticleDefinition, double, double, double)} removes those at the end of their life, or that
+ * die on the ground, {@link #keepInside(double, double, double, double)} those outside a rectangle, and both keep the
+ * order of the others. Read and written by {@link ParticleEmitter} only; runtime thread only.
  * </p>
  */
 final class ParticlePool
@@ -113,10 +113,15 @@ final class ParticlePool
      * @param seconds The seconds of the step.
      * @param definition The definition of the particles.
      * @param ground The height of the ground, in meters; negative infinity for none.
+     * @param windX The horizontal velocity of the air, in meters per second.
+     * @param windY The vertical velocity of the air, in meters per second.
      */
-    void update(double seconds, ParticleDefinition definition, double ground)
+    void update(double seconds, ParticleDefinition definition, double ground, double windX, double windY)
     {
-        final double slow = 1.0 / (1.0 + definition.getDrag() * seconds);
+        final double drag = definition.getDrag();
+        final double slow = 1.0 / (1.0 + drag * seconds);
+        final double gainX = (definition.getGravityX() + drag * windX) * seconds;
+        final double gainY = (definition.getGravityY() + drag * windY) * seconds;
         landings = 0;
         int kept = 0;
         for (int i = 0; i < count; i++)
@@ -129,10 +134,37 @@ final class ParticlePool
                     move(i, kept);
                 }
                 ages[kept] = age;
-                if (advance(kept, seconds, slow, definition, ground))
+                accelerate(kept, gainX, gainY, slow);
+                if (advance(kept, seconds, definition, ground))
                 {
                     kept++;
                 }
+            }
+        }
+        count = kept;
+    }
+
+    /**
+     * Removes the particles outside a rectangle, its edges inside.
+     *
+     * @param left The left edge, in meters.
+     * @param bottom The bottom edge, in meters.
+     * @param right The right edge, in meters.
+     * @param top The top edge, in meters.
+     */
+    void keepInside(double left, double bottom, double right, double top)
+    {
+        int kept = 0;
+        for (int i = 0; i < count; i++)
+        {
+            final boolean inWidth = xs[i] >= left && xs[i] <= right;
+            if (inWidth && ys[i] >= bottom && ys[i] <= top)
+            {
+                if (kept != i)
+                {
+                    move(i, kept);
+                }
+                kept++;
             }
         }
         count = kept;
@@ -148,6 +180,10 @@ final class ParticlePool
     {
         xs[to] = xs[from];
         ys[to] = ys[from];
+        previousXs[to] = previousXs[from];
+        previousYs[to] = previousYs[from];
+        previousRotations[to] = previousRotations[from];
+        ages[to] = ages[from];
         velocityXs[to] = velocityXs[from];
         velocityYs[to] = velocityYs[from];
         lives[to] = lives[from];
@@ -160,17 +196,33 @@ final class ParticlePool
     }
 
     /**
-     * Accelerates a particle, then moves it by its velocity and turns it by its spin, up to the ground if it reaches
-     * it, keeping where it was. A particle that landed stays.
+     * Accelerates a particle that did not land.
+     *
+     * @param i The index of the particle.
+     * @param gainX The horizontal velocity the gravity and the air give it in the step, in meters per second.
+     * @param gainY The vertical velocity the gravity and the air give it in the step, in meters per second.
+     * @param slow The factor of the drag: {@code 1 / (1 + drag * seconds)}.
+     */
+    private void accelerate(int i, double gainX, double gainY, double slow)
+    {
+        if (bounces[i] != LANDED)
+        {
+            velocityXs[i] = (velocityXs[i] + gainX) * slow;
+            velocityYs[i] = (velocityYs[i] + gainY) * slow;
+        }
+    }
+
+    /**
+     * Moves a particle by its velocity and turns it by its spin, up to the ground if it reaches it, keeping where it
+     * was. A particle that landed stays.
      *
      * @param i The index of the particle.
      * @param seconds The seconds of the step.
-     * @param slow The factor of the drag: {@code 1 / (1 + drag * seconds)}.
      * @param definition The definition of the particles.
      * @param ground The height of the ground, in meters.
      * @return {@code true} if the particle lives on, {@code false} if it died on the ground.
      */
-    private boolean advance(int i, double seconds, double slow, ParticleDefinition definition, double ground)
+    private boolean advance(int i, double seconds, ParticleDefinition definition, double ground)
     {
         previousXs[i] = xs[i];
         previousYs[i] = ys[i];
@@ -178,8 +230,6 @@ final class ParticlePool
         boolean alive = true;
         if (bounces[i] != LANDED)
         {
-            velocityXs[i] = (velocityXs[i] + definition.getGravityX() * seconds) * slow;
-            velocityYs[i] = (velocityYs[i] + definition.getGravityY() * seconds) * slow;
             final double rise = velocityYs[i] * seconds;
             if (rise < 0.0 && ys[i] + rise <= ground)
             {

@@ -70,7 +70,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Read a proportional font from a BMFont text file: letters of their own widths, kerning | `graphics`, `core`, `resources` | `FontLoader`, `BitmapFont`, `SheetGroup`, `DefinitionException` | `ProportionalFontExample`
 - Lay out text in a box: wrapped at spaces and line breaks, aligned, paged for a dialogue box | `graphics` | `TextBox`, `VerticalAlign`, `TextAlign`, `BitmapFont` | `TextBoxExample`
 - Flash the screen on a hit, or fade to a color between scenes | `graphics`, `render-api` | `ScreenFlash`, `Easing`, `CommandBuffer`, `TextureStore` | `ScreenFlashExample`
-- Draw particles: sparks, smoke, dust, rain, fire | `graphics`, `core`, `render-api` | `ParticleEmitter`, `ParticleDefinitionBuilder`, `ParticleDefinition`, `ParticleRange`, `ParticleArea`, `ParticleFrames`, `ParticleContact`, `ParticleLoader` | `ParticleExample`, `ParticleLoaderExample`, `ParticleGroundExample`
+- Draw particles: sparks, smoke, dust, rain, fire | `graphics`, `core`, `render-api` | `ParticleEmitter`, `ParticleDefinitionBuilder`, `ParticleDefinition`, `ParticleRange`, `ParticleArea`, `ParticleFrames`, `ParticleContact`, `ParticleLoader` | `ParticleExample`, `ParticleLoaderExample`, `ParticleGroundExample`, `ParticleWindExample`
 - Share one image between many sprites and users, and draw a modified copy | `graphics` | `Sprite`, `Image`, `ImageCache`, `PixelBuffer` | `SpriteSharingExample`
 - Tint, fade, flash or gray a sprite with a color transform | `graphics`, `render-api` | `ColorTransform`, `ColorMatrix`, `ImageCache`, `Sprite` | `ColorTransformExample`
 - Draw color variants of one sprite, such as team colors, from the templates of its sheet | `graphics` | `ColorMapping`, `SpriteSheet`, `ColorTransform`, `ImageCache`, `Sprite` | `TeamColorExample`
@@ -98,6 +98,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Let themes follow each other in a loop with the time, such as the hours of a day (dawn, day, dusk, night), and tint the sprites and the background with the hour | `scenery`, `graphics`, `render-api` | `ThemeCycle`, `Theme`, `ThemeView`, `ParallaxLayer`, `PerspectiveLayer`, `Background`, `Sprite` | `ThemeCycleExample`
 - Recolor the layers of a background and the props of a stage line by line of the screen, with the hour: a palette per line on a parallax layer, on a layer of a background file and on the sprites of a depth layer | `scenery`, `graphics` | `ParallaxLayer`, `Background`, `DepthLayer`, `ThemeCycle`, `ImageCache`, `IndexMap`, `LinePalette`, `RasterPalette` | `RasterBackgroundExample`
 - Fill the offsets and the source rows of a line scroll: a wave, steps travelling from strip to strip, a reflection | `scenery`, `render-api` | `LineScroll`, `CommandBuffer` | `RasterEffectsExample`
+- Fill what a camera shows with a rain, a snow or a drifting mist, at the same density wherever it moves and however it zooms, leaning with the wind | `scenery`, `graphics`, `camera` | `Precipitation`, `ParticleEmitter`, `CameraView`, `Projection` | `PrecipitationExample`
 
 ## Input ([`areas/060-input.md`](areas/060-input.md))
 

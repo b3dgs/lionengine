@@ -182,6 +182,7 @@ final class ParticleSchemaTest
                        definition.getEasing(),
                        definition.getRotation(),
                        definition.getSpin(),
+                       definition.isAligned(),
                        definition.getFirstFrame(),
                        definition.getLastFrame(),
                        definition.getFrames(),

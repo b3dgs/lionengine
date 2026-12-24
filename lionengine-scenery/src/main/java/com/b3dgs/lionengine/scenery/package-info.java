@@ -29,7 +29,8 @@
  * <li>waters: the surface of a level, its tide and its ripple, their loader and their definition;</li>
  * <li>themes: the sky, the gradation, the tints, the background and the water of a level, their loader and the fade
  * from one theme to another;</li>
- * <li>line scrolls: the horizontal offset of each line of an image.</li>
+ * <li>line scrolls: the horizontal offset of each line of an image;</li>
+ * <li>precipitations: a rain or a snow that fills what a view shows, over a particle emitter.</li>
  * </ul>
  */
 package com.b3dgs.lionengine.scenery;
