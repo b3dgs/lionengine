@@ -16,8 +16,8 @@ the right, under). The picture holds the colors of the day, and each theme file 
 hour, computed from one light (the ambient light, the light of the sun or of the moon and the faces it reaches, the haze
 of the distance): at dawn the faces turned to the left catch the sun, at dusk those turned to the right. The colors go
 by lines of the frame, so the haze thickens toward the foot of the mountains, and the stars take the color of the sky
-behind them by day: they are there at every hour, and seen at night. The ground is drawn line by line, without raster
-palette: a tint of its group, multiplied, gives it the light of the hour, and its materials take the same tint in the
+behind them by day: they are there at every hour, and seen at night. The ground is a floor drawn by a projection, without
+raster palette: a tint of its group, multiplied, gives it the light of the hour, and its materials take the same tint in the
 palette, so that the grass at the foot of the forest, that at the foot of the things and the ground are one.
 A tint is a light: its color multiplies the picture, as the tint of a sprite does, and is not a mask laid on it.
 
@@ -35,12 +35,12 @@ Each picture is drawn at the size it shows at the closest view, the camera at 10
     mountains     1024 x 150  160 m      foot on the line 206                  palette               sideways
     hills         1024 x 100  80 m       foot on the line 212                  palette               sideways
     forest        1024 x 84   45 m       foot on the line 224                  palette               sideways
-    ground        1536 x 312  floor      first row on the line 204             tint `ground`         sideways
+    ground        1536 x 640  floor      seen from above, see ground()         tint `ground`         sideways
     things        see PROPS   PROPS      standing on the ground                palette               no
     foreground    see PROPS   7 to 7.5   standing on the ground                palette               no
     sun, moon     44, 46      infinite   placed by the game on their arc       tint `sun`, `moon`    no
     glows         see lights  as shown   behind the sun, on the torches        tint, additive        no
-    particles     see SHEETS  as shown   placed by the game                    tint `particles`      no
+    leaves        see SHEETS  as shown   placed by the game                    tint `particles`      no
 
 The flame, the embers and the fireflies keep their colors at every hour. The middle of the bottom edge of the picture of
 a thing is on the ground.
@@ -69,7 +69,7 @@ EYE = 102
 FLOOR = EYE * FIGHT
 STRIP = 1024
 BAND = 6
-STEPS = 40
+STEPS = 64
 HOURS = ("dawn", "day", "dusk", "night")
 
 
@@ -108,22 +108,13 @@ LIGHT = {
     "night": Hour((0.10, 0.18, 0.41), (0.20, 0.30, 0.44), (0.30, 1.0, 0.45, 0.85, 0.0), "#1C3266", 1.05),
 }
 
-# The tint of each group, at each hour: the factor of the red, of the green and of the blue of what is drawn. `ground`,
-# `figures`, `particles`, `sun` and `moon` are for what no raster palette recolors. `mountains` (with the hills and the
-# clouds), `forest`, `props` and `foreground` are for a layer drawn without it: never both.
+# The tint of each group, at each hour: the factor of the red, of the green and of the blue of what is drawn, for what
+# no raster palette recolors.
 TINTS = {
-    "mountains": {"dawn": (0.96, 0.76, 0.84), "day": (1.0, 1.0, 1.0), "dusk": (0.86, 0.54, 0.62),
-                  "night": (0.27, 0.36, 0.62)},
-    "forest": {"dawn": (0.86, 0.74, 0.86), "day": (1.0, 1.0, 1.0), "dusk": (0.82, 0.56, 0.62),
-               "night": (0.26, 0.36, 0.60)},
     "ground": {"dawn": (0.95, 0.84, 0.94), "day": (1.0, 1.0, 1.0), "dusk": (1.0, 0.68, 0.56),
                "night": (0.26, 0.40, 0.84)},
-    "props": {"dawn": (0.96, 0.82, 0.86), "day": (1.0, 1.0, 1.0), "dusk": (0.92, 0.66, 0.68),
-              "night": (0.36, 0.46, 0.74)},
     "figures": {"dawn": (1.0, 0.90, 0.90), "day": (1.0, 1.0, 1.0), "dusk": (1.0, 0.80, 0.76),
                 "night": (0.52, 0.62, 0.88)},
-    "foreground": {"dawn": (0.78, 0.68, 0.80), "day": (0.90, 0.92, 0.96), "dusk": (0.72, 0.50, 0.58),
-                   "night": (0.22, 0.29, 0.50)},
     "particles": {"dawn": (1.0, 0.90, 0.92), "day": (1.0, 1.0, 1.0), "dusk": (1.0, 0.82, 0.80),
                   "night": (0.60, 0.72, 0.96)},
     "sun": {"dawn": (1.0, 0.80, 0.52), "day": (1.0, 0.98, 0.86), "dusk": (1.0, 0.62, 0.28), "night": (1.0, 0.44, 0.24)},
@@ -564,18 +555,19 @@ def forest():
 
 # --- The ground -------------------------------------------------------------------------------------------------------
 
-GROUND_TOP = 8
-GROUND_ROWS = 312
 GROUND_WIDTH = 1536
+GROUND_ROWS = 640
+GROUND_DENSITY = 20
+GROUND_NEAR = -7.0
 
 
 def ground():
-    """The ground, seen in perspective at the closest view: the row i shows the ground on the line 204 + i, at the
-    distance 1020 / (8 + i), and every row has 64 texels a meter. The camera that goes back shows the rows under the
-    frame. Rough grass in soft patches of green and ochre, heather, a strip of dirt trodden where the soldiers fight."""
+    """The ground, seen from above, for a floor drawn by the projection of the stage: 64 texels a meter along the arena,
+    x = 0 on the column 768, and 20 texels a meter in depth, the bottom row at z = -7 m, the top one at z = 25 m, under
+    the foot of the forest. Its last rows have one color, which goes on to the horizon. Rough grass in soft patches of
+    green and ochre, heather, a strip of dirt trodden where the soldiers fight."""
     period = GROUND_WIDTH / METER
-    rows = GROUND_TOP + np.arange(GROUND_ROWS) + 0.5
-    z = (FLOOR / rows - FIGHT)[:, None] * np.ones(GROUND_WIDTH)
+    z = (GROUND_NEAR + (GROUND_ROWS - np.arange(GROUND_ROWS) - 0.5) / GROUND_DENSITY)[:, None] * np.ones(GROUND_WIDTH)
     x = np.ones(GROUND_ROWS)[:, None] * ((np.arange(GROUND_WIDTH) + 0.5) / METER)
     drift = 0.55 * noise(x, z + 9, 3.0, period, 101, 1.3) + 0.30 * noise(x, z + 9, 1.2, period, 102, 1.6)
     drift += 0.15 * noise(x, z + 9, 0.5, period, 103, 2.0)
@@ -610,6 +602,7 @@ def ground():
                      np.where(soil > 0.75, number("earth.dark"), number("earth.light")), cells)
     cells = cleaned(cells, 1)
     pebbles(cells, period)
+    cells[:3] = number("turf.mist")
     return cells
 
 
@@ -618,16 +611,16 @@ def pebbles(cells, period):
     rng = np.random.default_rng(118)
     for _ in range(150):
         z = -2.6 + 6.5 * rng.random()
-        row = int(FLOOR / (FIGHT + z) - GROUND_TOP)
+        row = int(GROUND_ROWS - (z - GROUND_NEAR) * GROUND_DENSITY)
         column = int(rng.random() * period * METER)
-        wide = 2 + int(rng.integers(0, 6))
-        tall = max(1, int(wide * 0.42 * (row + GROUND_TOP) / EYE))
-        for line in range(tall + 1):
-            inset = 1 if line in (0, tall) and wide > 3 else 0
+        wide = 3 + int(rng.integers(0, 6))
+        tall = 2 + wide // 3
+        for line in range(tall):
+            inset = 1 if line in (0, tall - 1) and wide > 4 else 0
             for step in range(inset, wide - inset):
-                if 0 <= row + line < GROUND_ROWS:
-                    cells[row + line, (column + step) % GROUND_WIDTH] = \
-                        number("pebble.light" if line < max(1, tall * 0.6) else "pebble.dark")
+                cells[row + line, (column + step) % GROUND_WIDTH] = \
+                    number("pebble.light" if line < tall - 1 else "pebble.dark")
+
 
 # --- The things of the fell -------------------------------------------------------------------------------------------
 
@@ -1235,25 +1228,6 @@ def embers():
     return strip_of(cells)
 
 
-def puff():
-    """The dust a foot throws up: five frames, from a small ball to thin shreds, in cells of 24 by 16 pixels."""
-    cells = []
-    for frame in range(5):
-        y, x = np.mgrid[0:16, 0:24].astype(float)
-        grow = 0.42 + 0.15 * frame
-        body = np.zeros(x.shape)
-        for cx, cy, size in ((12, 11, 6.0), (7, 12, 4.2), (17, 12, 4.4), (11, 8, 3.6)):
-            away = np.hypot((x - 12 - (cx - 12) * (0.7 + 0.22 * frame)) / 1.15, y - cy + 0.8 * frame)
-            body = np.maximum(body, 1 - away / (size * (0.75 + grow * 0.5)))
-        body -= (0.02 + 0.16 * frame) * (0.4 + 1.3 * noise(x, y, 5, 24, 441, 1.1))
-        image = np.zeros((16, 24, 4), np.uint8)
-        image[body > 0.05] = (138, 116, 88, 255)
-        image[body > 0.20] = (180, 154, 116, 255)
-        image[body > 0.38] = (212, 188, 148, 255)
-        cells.append(Image.fromarray(image, "RGBA"))
-    return strip_of(cells)
-
-
 # --- The sun, the moon and the glows ----------------------------------------------------------------------------------
 
 def disc(size, tone):
@@ -1346,10 +1320,10 @@ PLACES = (
     ("tuft-low", 6.9, 4.8), ("tuft", 7.4, 5.4), ("tuft-low", 0.9, 5.2),
     ("spears-crimson", -6.6, 3.2), ("spears-azure", 6.6, 3.2),
     ("banner-crimson", -5.25, 2.5), ("banner-azure", 5.25, 2.5), ("torch", -4.2, 2.0), ("torch", 4.2, 2.0),
-    ("near-rocks", 5.0, -2.5), ("near-grass", 3.75, -2.5), ("near-tuft", 2.75, -2.5), ("near-wheel", -4.45, -2.5),
-    ("near-tuft", -3.3, -2.5), ("near-shield", -2.55, -2.5), ("near-rock", -6.1, -2.5), ("near-grass", 6.4, -2.5),
-    ("near-tree", -4.1, -3.0),
-    ("near-rocks", -3.0, -5.0), ("near-tuft", -1.3, -4.9), ("near-grass", 2.4, -4.8), ("near-rock", 3.7, -5.0),
+    ("near-rocks", 5.7, -2.5), ("near-grass", 3.75, -2.5), ("near-tuft", 2.75, -2.5), ("near-wheel", -5.1, -2.5),
+    ("near-tuft", -3.3, -2.5), ("near-shield", -2.9, -3.6), ("near-rock", -6.1, -2.5), ("near-grass", 6.4, -2.5),
+    ("near-tree", -4.35, -3.0),
+    ("near-rock", -3.2, -5.0), ("near-tuft", -1.3, -4.9), ("near-grass", 2.4, -4.8), ("near-rock", 3.7, -5.0),
 )
 
 # The far layers: the distance of each, its offset sideways (the column of the picture on the left side of the frame
@@ -1390,10 +1364,10 @@ def things():
 def lights():
     """The pictures that keep their colors, or take a tint: the sky lights, the fire, the particles."""
     return {"sun": sun(), "moon": moon(), "glow": glow(192, 192, 1.7, 18, 0.80),
-            "horizon-glow": glow(640, 220, 1.4, 22, 0.72),
+            "horizon-glow": glow(640, 220, 1.4, 22, 0.72).crop((0, 0, 640, 126)),
             "flame": strip_of([flame(frame) for frame in range(FLAME_FRAMES)]), "leaves": leaves(),
             "fireflies": fireflies(),
-            "embers": embers(), "puff": puff(), "shadow": shadow()}
+            "embers": embers(), "shadow": shadow()}
 
 
 # --- The files --------------------------------------------------------------------------------------------------------
@@ -1471,7 +1445,7 @@ def theme(hour):
         "sky": {"anchor": "TOP", "band": BAND,
                 "stops": [{"line": line, "color": color} for line, color in SKY[hour]]},
         "gradation": {"palette": KEY + "landscape-palette.png", "band": BAND, "colors": colors},
-        "tints": tints}, ("stops", "colors", "tints"))
+        "tints": tints, "background": KEY + "background.json"}, ("stops", "colors", "tints"))
 
 
 def background():
@@ -1479,7 +1453,7 @@ def background():
     parallax = []
     for index, (name, distance, shift, line) in enumerate(LAYERS):
         factor = 0.0 if distance is None else FIGHT / distance
-        entry = {"name": name, "image": KEY + name + ".png", "factor": {"x": round(factor, 6), "y": 0.0}, "x": -shift}
+        entry = {"name": name, "image": KEY + name + ".png", "factor": {"x": round(factor, 6), "y": round(factor, 6)}, "x": -shift}
         if name in ("stars", "clouds"):
             entry["y"] = line
         else:
@@ -1490,9 +1464,9 @@ def background():
         parallax.append(entry)
     write_json("background.json", {
         "format": "lionengine.background", "version": 1,
-        "comment": "The far layers of Crimson Fell at the closest view, in the colors of the day, without the ground, "
-                   "which the game draws line by line. The scroll is the X of the camera in pixels, 0 in the middle of "
-                   "the arena.",
+        "comment": "The far layers of Crimson Fell, in the colors of the day: the game gives them the palette of the "
+                   "hour and draws the ground between the hills and the forest. The scroll is the place of the camera "
+                   "in pixels, 0 in the middle of the arena at the height of the eye.",
         "horizon": HORIZON, "parallax": parallax})
 
 
@@ -1505,7 +1479,6 @@ SHEETS = {
     "fireflies": ((9, 9), "A firefly of the night, four frames from its faintest to its brightest: play them there and "
                           "back; its color does not change with the hour."),
     "embers": ((4, 4), "The embers of a torch, from the hottest to the coldest."),
-    "puff": ((24, 16), "The dust a foot throws up, five frames; it leaves the middle of its bottom."),
 }
 
 
@@ -1522,7 +1495,7 @@ def provenance():
         "comment": "The stage of the Crimson Fell showcase game: the stars, the clouds, the mountains, the hills with "
                    "their ruined keep, the firs, the ground in perspective, the camps of the two armies, the standing "
                    "stones, the dead tree, the foreground, the banners, the crow, the torches, the leaves, "
-                   "the dust and the fireflies, "
+                   "the fireflies, "
                    "the sun, the moon and their glows; the palette of their colors, the theme of each hour, the "
                    "background file and the sheets. The signs of the two armies are plain shapes made up for the "
                    "game. No picture holds letters or words. Run the script again to regenerate everything."})
@@ -1615,18 +1588,14 @@ class Frame:
         self.pixels[place] = np.minimum(255, under + color * weight) if add else under + (color - under) * weight
 
     def ground(self, camera, back):
-        """Draws the ground line by line for a camera that went back."""
+        """Draws the ground line by line, as the floor of the projection."""
         source = np.asarray(self.pictures["ground"].convert("RGB")).astype(float) * self.light("ground")
-        for line in range(HORIZON + GROUND_TOP, HEIGHT):
+        for line in range(HORIZON, HEIGHT):
             away = FLOOR / (line - HORIZON + 0.5)
-            if away <= back:
-                continue
-            row = int(FLOOR / (away - back)) - GROUND_TOP
-            if not 0 <= row < GROUND_ROWS:
-                continue
+            row = GROUND_ROWS - 1 - math.floor((away - FIGHT - back - GROUND_NEAR) * GROUND_DENSITY)
             columns = np.floor(GROUND_WIDTH / 2 + camera * METER
                                + (np.arange(WIDTH) + 0.5 - WIDTH / 2) * away / FIGHT).astype(int)
-            self.pixels[line] = source[row, columns % GROUND_WIDTH]
+            self.pixels[line] = source[min(max(row, 0), GROUND_ROWS - 1), columns % GROUND_WIDTH]
 
     def result(self):
         """The frame as an image."""
@@ -1661,7 +1630,7 @@ def compose(hour, cells, pictures, camera, back, fighters=(-1.2, 1.2)):
     frame.raster(cells["stars"], 0, 0, repeat=True)
     if wide:
         glow_of = pictures["horizon-glow"]
-        frame.image(glow_of, sky_x - glow_of.width / 2, 168 - glow_of.height / 2, 1.0, sunlight, 0.62 * wide)
+        frame.image(glow_of, sky_x - glow_of.width / 2, 58, 1.0, sunlight, 0.62 * wide)
     if hour != "night":
         frame.image(pictures["glow"], sky_x - 96, sky_y - 96, 1.0, sunlight, 0.9)
     else:
@@ -1669,12 +1638,13 @@ def compose(hour, cells, pictures, camera, back, fighters=(-1.2, 1.2)):
     light = pictures[kind]
     frame.image(light, sky_x - light.width / 2, sky_y - light.height / 2, 1.0, sunlight)
     for name, distance, shift, line in LAYERS[1:]:
+        if name == "forest":
+            frame.ground(camera, back)
         height = cells[name].shape[0]
         away = distance + back
         left = -shift - camera * METER * FIGHT / away
         top = line if name == "clouds" else line - height - FLOOR / distance + FLOOR / away
         frame.raster(cells[name], math.floor(left), math.floor(top), repeat=True)
-    frame.ground(camera, back)
     drawn = False
     # The shadows lie away from the light, longer when it is low.
     stretch = {"dawn": 2.6, "day": 1.1, "dusk": -2.6, "night": -1.5}[hour]

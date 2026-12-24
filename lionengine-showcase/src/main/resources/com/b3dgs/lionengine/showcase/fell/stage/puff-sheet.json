@@ -1,8 +1,0 @@
-{
-  "format": "lionengine.sheet",
-  "version": 1,
-  "comment": "The dust a foot throws up, five frames; it leaves the middle of its bottom.",
-  "image": "stage/puff.png",
-  "cellWidth": 24,
-  "cellHeight": 16
-}

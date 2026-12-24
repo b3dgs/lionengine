@@ -1,0 +1,254 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.fell.app.stage;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.List;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.testsupport.RecordedCommand;
+
+/**
+ * Tests of {@link Hours}, {@link Landscape}, {@link Moor} and {@link Motes}: the cycle, the colors of the hour and what
+ * they are given to, the shadows, the near things that fade, the leaves and the fireflies.
+ */
+final class SceneryTest
+{
+    /** Leaves behind the soldiers. */
+    private static final int LEAVES = 6;
+    /** Fireflies. */
+    private static final int FIREFLIES = 9;
+
+    /** The rig. */
+    private final StageRig rig = new StageRig();
+
+    /**
+     * Creates the test.
+     */
+    SceneryTest()
+    {
+        super();
+    }
+
+    /**
+     * Releases the rig.
+     */
+    @AfterEach
+    void close()
+    {
+        rig.close();
+    }
+
+    /**
+     * The four hours follow each other in four minutes, over one background.
+     */
+    @Test
+    void testCycle()
+    {
+        assertEquals(StageRig.PERIOD, rig.hours.getCycle().getPeriod(), 0.0);
+        assertFalse(rig.hours.getCycle().getBackground().isClosed());
+        final double[] seconds =
+        {
+            StageRig.DAWN, StageRig.DAY, StageRig.DUSK, StageRig.NIGHT
+        };
+        for (int i = 0; i < seconds.length; i++)
+        {
+            rig.hour(seconds[i]);
+            assertEquals(1.0, rig.hours.getCycle().getPresence(i), 0.0);
+            assertEquals(seconds[i] / StageRig.PERIOD, rig.hours.getPosition(), 1.0e-9);
+        }
+    }
+
+    /**
+     * By day the stars have the very color of the sky behind them; in the night they do not.
+     */
+    @Test
+    void testStars()
+    {
+        final Landscape landscape = new Landscape(rig.pictures, rig.hours, rig.camera);
+        rig.hour(StageRig.DAY);
+        assertTrue(isSky(landscape, 0));
+        assertTrue(isSky(landscape, 60));
+        rig.hour(StageRig.NIGHT);
+        assertFalse(isSky(landscape, 0));
+    }
+
+    /**
+     * Compares the brightest star of a line with the sky.
+     *
+     * @param landscape The land.
+     * @param line The line, the first one of a band.
+     * @return {@code true} if they have the same color.
+     */
+    private boolean isSky(Landscape landscape, int line)
+    {
+        rig.hours.resolve();
+        landscape.render(rig.commands, 0);
+        final List<RecordedCommand> drawn = rig.present();
+        int sky = 0;
+        int palette = CommandBuffer.NO_RASTER;
+        for (final RecordedCommand command : drawn)
+        {
+            if (command.getLayer() < 0 && Math.round(command.getY()) <= line)
+            {
+                sky = command.getTint();
+            }
+            if (command.getLayer() == Layers.STARS)
+            {
+                palette = command.getLinePalette();
+            }
+        }
+        final int star = rig.backend.getLineColors(palette)[line * 155];
+        return (star & 0xFFFFFF) == (sky & 0xFFFFFF);
+    }
+
+    /**
+     * The far layers take the colors of the hour, the ground its tint; the ground is between the hills and the forest.
+     */
+    @Test
+    void testLand()
+    {
+        final Landscape landscape = new Landscape(rig.pictures, rig.hours, rig.camera);
+        rig.hour(StageRig.DUSK);
+        rig.hours.resolve();
+        landscape.render(rig.commands, 3);
+        int ground = 0;
+        for (final RecordedCommand command : rig.present())
+        {
+            final int layer = command.getLayer() - 3;
+            if (layer == Layers.GROUND)
+            {
+                ground++;
+                assertEquals(rig.hours.getCycle().getTintColor("ground"), command.getTint());
+                assertEquals(CommandBuffer.NO_RASTER, command.getIndexMap());
+            }
+            else if (command.getLayer() >= 0)
+            {
+                assertNotEquals(CommandBuffer.NO_RASTER, command.getIndexMap());
+                assertTrue(layer <= Layers.FOREST);
+            }
+        }
+        assertEquals(1, ground);
+    }
+
+    /**
+     * The shadows are long and to the right at dawn, short by day, long and to the left at dusk.
+     */
+    @Test
+    void testShadows()
+    {
+        final Moor moor = new Moor(rig.pictures, rig.camera);
+        final RecordedCommand dawn = shadow(moor, StageRig.DAWN);
+        final RecordedCommand day = shadow(moor, StageRig.DAY);
+        final RecordedCommand dusk = shadow(moor, StageRig.DUSK);
+
+        assertTrue(dawn.getScaleX() > 2.0F * day.getScaleX());
+        assertEquals(dawn.getScaleX(), dusk.getScaleX(), 1.0e-6F);
+        assertTrue(dawn.getX() > day.getX());
+        assertTrue(dusk.getX() < day.getX());
+    }
+
+    /**
+     * Draws the things behind the soldiers at an hour.
+     *
+     * @param moor The moor.
+     * @param second The second of the cycle.
+     * @return The first shadow.
+     */
+    private RecordedCommand shadow(Moor moor, double second)
+    {
+        rig.hour(second);
+        moor.renderBack(rig.commands, 0, rig.hours.getCycle(), 0.0);
+        final RecordedCommand first = rig.present().get(0);
+        assertEquals(Layers.SHADOWS, first.getLayer());
+        return first;
+    }
+
+    /**
+     * The near things are drawn while the soldiers fight, fade when the camera comes close, and are gone near a blow.
+     */
+    @Test
+    void testNear()
+    {
+        final Moor moor = new Moor(rig.pictures, rig.camera);
+        assertEquals(1.0F, near(moor).get(0).getAlpha(), 0.0F);
+
+        rig.camera.closeUp(0.0, 10.0);
+        boolean faded = false;
+        for (int i = 0; i < 120; i++)
+        {
+            rig.camera.update(StageRig.STEP);
+            rig.camera.sample(1.0);
+            final List<RecordedCommand> drawn = near(moor);
+            faded |= !drawn.isEmpty() && drawn.get(0).getAlpha() < 0.8F;
+        }
+
+        assertTrue(faded);
+        assertTrue(near(moor).isEmpty());
+    }
+
+    /**
+     * Draws the near things.
+     *
+     * @param moor The moor.
+     * @return The commands.
+     */
+    private List<RecordedCommand> near(Moor moor)
+    {
+        moor.renderFront(rig.commands, 0);
+        return rig.present();
+    }
+
+    /**
+     * Leaves float by day and fireflies in the night, both while the night falls.
+     */
+    @Test
+    void testMotes()
+    {
+        final Motes motes = new Motes(rig.pictures, rig.hours.getCycle(), rig.camera.getProjection());
+        assertEquals(LEAVES, motes(motes, StageRig.DAY));
+        assertEquals(FIREFLIES, motes(motes, StageRig.NIGHT));
+        assertEquals(LEAVES + FIREFLIES, motes(motes, 150.0));
+
+        motes.renderFront(rig.commands, 0, 1.0);
+        assertEquals(2, rig.present().size());
+        rig.hour(StageRig.NIGHT);
+        motes.renderFront(rig.commands, 0, 1.0);
+        assertTrue(rig.present().isEmpty());
+    }
+
+    /**
+     * Draws the motes behind the soldiers.
+     *
+     * @param motes The motes.
+     * @param second The second of the cycle.
+     * @return The number of commands.
+     */
+    private int motes(Motes motes, double second)
+    {
+        rig.hour(second);
+        motes.renderBack(rig.commands, 0, 1.0);
+        return rig.present().size();
+    }
+}

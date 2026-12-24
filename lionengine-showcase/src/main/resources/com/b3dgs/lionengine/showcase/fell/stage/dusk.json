@@ -2,7 +2,7 @@
   "format": "lionengine.theme",
   "version": 1,
   "comment": "The dusk of Crimson Fell: orange and purple, the faces turned to the right lit, the grass burning. Written by generate-fell-stage.py. The gradation goes by lines of the frame (a camera line of 0), for the pictures drawn with landscape-palette.png; the tints are lights, whose color multiplies the pictures of the group.",
-  "steps": 40,
+  "steps": 64,
   "sky": {
     "anchor": "TOP",
     "band": 6,
@@ -177,14 +177,11 @@
     ]
   },
   "tints": [
-    {"group": "mountains", "color": "#DB8A9E", "amount": 1.0},
-    {"group": "forest", "color": "#D18F9E", "amount": 1.0},
     {"group": "ground", "color": "#FFAD8F", "amount": 1.0},
-    {"group": "props", "color": "#EBA8AD", "amount": 1.0},
     {"group": "figures", "color": "#FFCCC2", "amount": 1.0},
-    {"group": "foreground", "color": "#B88094", "amount": 1.0},
     {"group": "particles", "color": "#FFD1CC", "amount": 1.0},
     {"group": "sun", "color": "#FF9E47", "amount": 1.0},
     {"group": "moon", "color": "#FFD6C2", "amount": 1.0}
-  ]
+  ],
+  "background": "stage/background.json"
 }

@@ -2,7 +2,7 @@
   "format": "lionengine.theme",
   "version": 1,
   "comment": "The dawn of Crimson Fell: gold and rose low on the horizon, cold dew on the grass, the faces turned to the left lit. Written by generate-fell-stage.py. The gradation goes by lines of the frame (a camera line of 0), for the pictures drawn with landscape-palette.png; the tints are lights, whose color multiplies the pictures of the group.",
-  "steps": 40,
+  "steps": 64,
   "sky": {
     "anchor": "TOP",
     "band": 6,
@@ -177,14 +177,11 @@
     ]
   },
   "tints": [
-    {"group": "mountains", "color": "#F5C2D6", "amount": 1.0},
-    {"group": "forest", "color": "#DBBDDB", "amount": 1.0},
     {"group": "ground", "color": "#F2D6F0", "amount": 1.0},
-    {"group": "props", "color": "#F5D1DB", "amount": 1.0},
     {"group": "figures", "color": "#FFE6E6", "amount": 1.0},
-    {"group": "foreground", "color": "#C7ADCC", "amount": 1.0},
     {"group": "particles", "color": "#FFE6EB", "amount": 1.0},
     {"group": "sun", "color": "#FFCC85", "amount": 1.0},
     {"group": "moon", "color": "#F5DBE6", "amount": 1.0}
-  ]
+  ],
+  "background": "stage/background.json"
 }

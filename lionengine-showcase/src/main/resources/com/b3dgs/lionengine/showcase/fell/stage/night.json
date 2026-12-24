@@ -2,7 +2,7 @@
   "format": "lionengine.theme",
   "version": 1,
   "comment": "The night of Crimson Fell: a deep blue-green moor under the moon, the stars, the windows of the keep lit. Written by generate-fell-stage.py. The gradation goes by lines of the frame (a camera line of 0), for the pictures drawn with landscape-palette.png; the tints are lights, whose color multiplies the pictures of the group.",
-  "steps": 40,
+  "steps": 64,
   "sky": {
     "anchor": "TOP",
     "band": 6,
@@ -175,14 +175,11 @@
     ]
   },
   "tints": [
-    {"group": "mountains", "color": "#455C9E", "amount": 1.0},
-    {"group": "forest", "color": "#425C99", "amount": 1.0},
     {"group": "ground", "color": "#4266D6", "amount": 1.0},
-    {"group": "props", "color": "#5C75BD", "amount": 1.0},
     {"group": "figures", "color": "#859EE0", "amount": 1.0},
-    {"group": "foreground", "color": "#384A80", "amount": 1.0},
     {"group": "particles", "color": "#99B8F5", "amount": 1.0},
     {"group": "sun", "color": "#FF703D", "amount": 1.0},
     {"group": "moon", "color": "#E0F0FF", "amount": 1.0}
-  ]
+  ],
+  "background": "stage/background.json"
 }

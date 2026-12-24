@@ -16,6 +16,10 @@
  */
 package com.b3dgs.lionengine.showcase.fell.app.stage;
 
+import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.RandomSource;
+import com.b3dgs.lionengine.camera.Projection;
+import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
@@ -42,17 +46,19 @@ public final class Stage
     /** Layers drawn over the soldiers, counted from the layer given to {@link #renderFront(CommandBuffer, int)}. */
     public static final int FRONT_LAYERS = 4;
 
-    /** Frame column of the middle of the arena at the closest view. */
-    private static final double ORIGIN_X = 320.0;
-    /** Frame line of the ground under the soldiers at the closest view. */
-    private static final double GROUND_Y = 298.0;
-    /** Frame pixels per meter at the depth of the fight, at the closest view. */
-    private static final double PIXELS_PER_METER = 64.0;
-    /** Color that leaves a picture as it is drawn. */
-    private static final int NO_TINT = 0xFFFFFFFF;
+    /** Group of the tint of the soldiers. */
+    private static final String FIGURES = "figures";
 
-    /** Position in the cycle of the hours, in {@code [0, 1)}. */
-    private double hour;
+    /** The camera. */
+    private final StageCamera camera = new StageCamera();
+    /** The hours. */
+    private final Hours hours;
+    /** What the seed of a match draws. */
+    private final RandomSource random = new RandomSource(0L);
+    /** What is drawn. */
+    private final Scenery scenery;
+    /** Whether the files are released. */
+    private boolean released;
 
     /**
      * Creates the stage and loads its files.
@@ -63,6 +69,11 @@ public final class Stage
     public Stage(Resources resources, TextureStore textures)
     {
         super();
+
+        final ImageCache cache = new ImageCache(resources, textures);
+        hours = new Hours(resources, cache, textures, StageCamera.HEIGHT);
+        scenery = new Scenery(resources, cache, hours, camera);
+        start(0L);
     }
 
     /**
@@ -72,7 +83,10 @@ public final class Stage
      */
     public void start(long seed)
     {
-        hour = (seed & Integer.MAX_VALUE) / (double) Integer.MAX_VALUE % 1.0;
+        random.reseed(seed);
+        hours.setPosition(random.nextDouble());
+        camera.start((int) random.nextLong());
+        scenery.start(random.nextLong());
     }
 
     /**
@@ -85,7 +99,7 @@ public final class Stage
      */
     public void frame(double leftX, double leftHeight, double rightX, double rightHeight)
     {
-        // Scaffold: the stage is written by its own batch.
+        camera.frame(leftX, leftHeight, rightX, rightHeight);
     }
 
     /**
@@ -95,7 +109,10 @@ public final class Stage
      */
     public void update(double stepSeconds)
     {
-        // Scaffold: the stage is written by its own batch.
+        Checks.positive(stepSeconds, "Step");
+        hours.getCycle().update(stepSeconds);
+        camera.update(stepSeconds);
+        scenery.update(stepSeconds);
     }
 
     /**
@@ -105,7 +122,8 @@ public final class Stage
      */
     public void shake(double strength)
     {
-        // Scaffold: the stage is written by its own batch.
+        camera.shake(strength);
+        scenery.shake(strength);
     }
 
     /**
@@ -116,7 +134,8 @@ public final class Stage
      */
     public void closeUp(double x, double seconds)
     {
-        // Scaffold: the stage is written by its own batch.
+        Checks.positive(seconds, "Time");
+        camera.closeUp(x, seconds);
     }
 
     /**
@@ -126,7 +145,8 @@ public final class Stage
      */
     public void sample(double alpha)
     {
-        // Scaffold: the stage is written by its own batch.
+        camera.sample(alpha);
+        scenery.sample(alpha);
     }
 
     /**
@@ -137,7 +157,7 @@ public final class Stage
      */
     public void renderBack(CommandBuffer commands, int layer)
     {
-        // Scaffold: the stage is written by its own batch.
+        scenery.renderBack(commands, layer);
     }
 
     /**
@@ -148,7 +168,7 @@ public final class Stage
      */
     public void renderFront(CommandBuffer commands, int layer)
     {
-        // Scaffold: the stage is written by its own batch.
+        scenery.renderFront(commands, layer);
     }
 
     /**
@@ -158,7 +178,7 @@ public final class Stage
      */
     public double getOriginX()
     {
-        return ORIGIN_X;
+        return camera.getProjection().toScreenX(0.0, 0.0);
     }
 
     /**
@@ -168,7 +188,7 @@ public final class Stage
      */
     public double getGroundY()
     {
-        return GROUND_Y;
+        return camera.getProjection().toScreenY(0.0, 0.0);
     }
 
     /**
@@ -179,7 +199,8 @@ public final class Stage
      */
     public double getPixelsPerMeter()
     {
-        return PIXELS_PER_METER;
+        final Projection projection = camera.getProjection();
+        return projection.getScale(0.0) * projection.getPixelsPerUnit();
     }
 
     /**
@@ -189,7 +210,7 @@ public final class Stage
      */
     public int getFigureTint()
     {
-        return NO_TINT;
+        return hours.getCycle().getTintColor(FIGURES);
     }
 
     /**
@@ -199,7 +220,7 @@ public final class Stage
      */
     public double getHour()
     {
-        return hour;
+        return hours.getPosition();
     }
 
     /**
@@ -209,7 +230,18 @@ public final class Stage
      */
     public double getNight()
     {
-        return 0.0;
+        return hours.getCycle().getPresence(Hours.NIGHT);
+    }
+
+    /**
+     * Returns the place of the caw of a crow heard since the last call, for its sound, and forgets it: a crow caws when
+     * a strong blow scares it, when it crosses the sky, and sometimes on its perch.
+     *
+     * @return The place along the arena, in meters; {@link Double#NaN} for none.
+     */
+    public double pollCaw()
+    {
+        return scenery.getCrows().pollCaw();
     }
 
     /**
@@ -217,6 +249,11 @@ public final class Stage
      */
     public void release()
     {
-        // Scaffold: the stage is written by its own batch.
+        if (!released)
+        {
+            released = true;
+            scenery.release();
+            hours.release();
+        }
     }
 }

@@ -1,0 +1,265 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.fell.app.stage;
+
+import com.b3dgs.lionengine.graphics.Sprite;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.scenery.DepthLayer;
+import com.b3dgs.lionengine.scenery.ThemeCycle;
+
+/**
+ * What stands on the moor, in the colors of the hour: the standing stones, the dead tree, the camp of each army with
+ * its banner in the wind, and, nearer than the soldiers, the rocks, the grass and the great tree; with the shadows,
+ * long and away from the light when it is low.
+ *
+ * <p>
+ * The near things fade while the camera comes close to a blow: they would hide it.
+ * </p>
+ */
+final class Moor
+{
+    /** The things behind the soldiers, and their places. */
+    private static final Place[] BACK =
+    {
+        new Place(Prop.STONE_LOW, -5.4, 15.0),
+        new Place(Prop.STONE_TALL, -3.7, 14.0),
+        new Place(Prop.STONE_BENT, 3.1, 14.0),
+        new Place(Prop.STONE_TALL, 4.8, 14.6),
+        new Place(Prop.STONE_LOW, 6.5, 15.4),
+        new Place(Prop.DEAD_TREE, 5.6, 8.0),
+        new Place(Prop.STONE_RING, -4.8, 7.4),
+        new Place(Prop.PALISADE, -11.2, 7.0),
+        new Place(Prop.PALISADE, 11.2, 7.0),
+        new Place(Prop.TENT_CRIMSON, -8.3, 6.0),
+        new Place(Prop.TENT_AZURE, 8.3, 6.0),
+        new Place(Prop.ROCKS, -7.7, 4.4),
+        new Place(Prop.ROCKS, 9.6, 4.0),
+        new Place(Prop.TUFT_LOW, -2.2, 9.5),
+        new Place(Prop.TUFT, -3.1, 8.6),
+        new Place(Prop.TUFT_LOW, 0.4, 11.0),
+        new Place(Prop.TUFT_LOW, 2.1, 8.4),
+        new Place(Prop.TUFT, 3.7, 6.8),
+        new Place(Prop.TUFT_LOW, 3.2, 6.4),
+        new Place(Prop.TUFT, -2.9, 4.6),
+        new Place(Prop.TUFT_LOW, -3.4, 4.2),
+        new Place(Prop.TUFT, 4.7, 3.4),
+        new Place(Prop.TUFT, -5.8, 5.2),
+        new Place(Prop.TUFT_LOW, 6.9, 4.8),
+        new Place(Prop.TUFT, 7.4, 5.4),
+        new Place(Prop.TUFT_LOW, 0.9, 5.2),
+        new Place(Prop.SPEARS_CRIMSON, -6.6, 3.2),
+        new Place(Prop.SPEARS_AZURE, 6.6, 3.2),
+        new Place(Prop.TORCH, -Torches.PLACE, Torches.DEPTH),
+        new Place(Prop.TORCH, Torches.PLACE, Torches.DEPTH)
+    };
+    /** The things nearer than the soldiers, and their places: the last ones come into the frame when it opens. */
+    private static final Place[] FRONT =
+    {
+        new Place(Prop.NEAR_ROCKS, 5.7, -2.5),
+        new Place(Prop.NEAR_GRASS, 3.75, -2.5),
+        new Place(Prop.NEAR_TUFT, 2.75, -2.5),
+        new Place(Prop.NEAR_WHEEL, -5.1, -2.5),
+        new Place(Prop.NEAR_TUFT, -3.3, -2.5),
+        new Place(Prop.NEAR_SHIELD, -2.9, -3.6),
+        new Place(Prop.NEAR_ROCK, -6.1, -2.5),
+        new Place(Prop.NEAR_GRASS, 6.4, -2.5),
+        new Place(Prop.NEAR_TREE, -4.35, -3.0),
+        new Place(Prop.NEAR_ROCK, -3.2, -5.0),
+        new Place(Prop.NEAR_TUFT, -1.3, -4.9),
+        new Place(Prop.NEAR_GRASS, 2.4, -4.8),
+        new Place(Prop.NEAR_ROCK, 3.7, -5.0)
+    };
+    /** The banners. */
+    private static final String[] BANNERS =
+    {
+        "banner-crimson", "banner-azure"
+    };
+    /** Place of the banner of the right, in meters; the other one is on the other side. */
+    private static final double BANNER_X = 5.25;
+    /** Depth of the banners, in meters. */
+    private static final double BANNER_Z = 2.5;
+    /** Distance the banners are drawn for, in meters. */
+    private static final double BANNER_DISTANCE = 12.5;
+    /** Frames of a banner in a second. */
+    private static final double BANNER_RATE = 9.0;
+    /** Frames between the two banners, which do not wave together. */
+    private static final int BANNER_SHIFT = 3;
+    /** Width of the picture of a shadow, in pixels. */
+    private static final double SHADOW_WIDTH = 96.0;
+    /** Largest width of a thing that counts for its shadow, in pixels. */
+    private static final double SHADOW_LIMIT = 110.0;
+    /** Width of a shadow for that of its thing. */
+    private static final double SHADOW_PART = 0.8;
+    /** Thickness of a shadow, for that of its picture. */
+    private static final double SHADOW_FLAT = 0.9;
+    /** Length of the shadows of the hours: above {@code 0} to the right, for a light on the left. */
+    private static final double[] SHADOWS =
+    {
+        2.6, 1.1, -2.6, -1.5
+    };
+    /** Zoom the near things start to fade at. */
+    private static final double FADE_ZOOM = 1.04;
+    /** Zoom added until they are gone. */
+    private static final double FADE_RANGE = 0.2;
+
+    /** The camera. */
+    private final StageCamera camera;
+    /** The things behind the soldiers. */
+    private final DepthLayer back;
+    /** Their shadows, in the same order. */
+    private final DepthLayer shadows;
+    /** Width of each shadow, in meters. */
+    private final double[] widths = new double[BACK.length];
+    /** Scale of each shadow. */
+    private final double[] scales = new double[BACK.length];
+    /** The things nearer than the soldiers. */
+    private final DepthLayer front;
+    /** The banners. */
+    private final Sprite[] banners = new Sprite[BANNERS.length];
+
+    /**
+     * Loads the things and places them.
+     *
+     * @param pictures The pictures.
+     * @param camera The camera.
+     */
+    Moor(Pictures pictures, StageCamera camera)
+    {
+        super();
+
+        this.camera = camera;
+        back = new DepthLayer(camera.getProjection(), BACK.length + BANNERS.length + Crows.COUNT);
+        shadows = new DepthLayer(camera.getProjection(), BACK.length);
+        front = new DepthLayer(camera.getProjection(), FRONT.length);
+        final Sprite[] sprites = new Sprite[Prop.count()];
+        for (int i = 0; i < sprites.length; i++)
+        {
+            sprites[i] = pictures.scenery(Prop.get(i).getPicture());
+        }
+        final Sprite shadow = pictures.light("shadow");
+        for (int i = 0; i < BACK.length; i++)
+        {
+            final Place place = BACK[i];
+            add(back, sprites, place);
+            final double distance = place.prop.getDistance();
+            final double width = Math.min(sprites[place.prop.ordinal()].getWidth(), SHADOW_LIMIT) * SHADOW_PART;
+            scales[i] = distance / StageCamera.DISTANCE * width / SHADOW_WIDTH;
+            widths[i] = distance * width / StageCamera.WIDTH;
+            final int handle = shadows.add(shadow, place.x, 0.0, place.z);
+            shadows.setAnchor(handle, DepthLayer.DEFAULT_ANCHOR_X, DepthLayer.DEFAULT_ANCHOR_X);
+        }
+        for (final Place place : FRONT)
+        {
+            add(front, sprites, place);
+        }
+        for (int i = 0; i < BANNERS.length; i++)
+        {
+            banners[i] = pictures.scenery(BANNERS[i], 1)[0];
+            final int handle = back.add(banners[i], i == 0 ? -BANNER_X : BANNER_X, 0.0, BANNER_Z);
+            back.setScale(handle, BANNER_DISTANCE / StageCamera.DISTANCE, BANNER_DISTANCE / StageCamera.DISTANCE);
+        }
+    }
+
+    /**
+     * Adds a thing to a layer.
+     *
+     * @param layer The layer.
+     * @param sprites The sprite of each thing.
+     * @param place The thing and its place.
+     */
+    private static void add(DepthLayer layer, Sprite[] sprites, Place place)
+    {
+        final double scale = place.prop.getDistance() / StageCamera.DISTANCE;
+        final int handle = layer.add(sprites[place.prop.ordinal()], place.x, 0.0, place.z);
+        layer.setScale(handle, scale, scale);
+    }
+
+    /**
+     * Returns the layer of the things behind the soldiers, where the crows are drawn among them.
+     *
+     * @return The layer.
+     */
+    DepthLayer getBack()
+    {
+        return back;
+    }
+
+    /**
+     * Draws the things behind the soldiers and their shadows.
+     *
+     * @param commands The render commands.
+     * @param layer The first layer of the stage.
+     * @param cycle The cycle of the hours.
+     * @param time The time of the stage, in seconds.
+     */
+    void renderBack(CommandBuffer commands, int layer, ThemeCycle cycle, double time)
+    {
+        double length = 0.0;
+        for (int i = 0; i < SHADOWS.length; i++)
+        {
+            length += SHADOWS[i] * cycle.getPresence(i);
+        }
+        // A light that goes from one side to the other passes overhead: a shadow is never shorter than its thing.
+        final double stretch = Math.max(1.0, Math.abs(length));
+        final double shift = Math.copySign((stretch - 1.0) / 2.0, length);
+        for (int i = 0; i < BACK.length; i++)
+        {
+            shadows.setPosition(i, BACK[i].x + shift * widths[i], 0.0, BACK[i].z);
+            shadows.setScale(i, scales[i] * stretch, SHADOW_FLAT);
+        }
+        for (int i = 0; i < banners.length; i++)
+        {
+            banners[i].setFrame((int) (time * BANNER_RATE + i * BANNER_SHIFT) % banners[i].getFrameCount());
+        }
+        shadows.setLayer(layer + Layers.SHADOWS);
+        shadows.render(commands);
+        back.setLayer(layer + Layers.PROPS);
+        back.render(commands);
+    }
+
+    /**
+     * Draws the things nearer than the soldiers.
+     *
+     * @param commands The render commands.
+     * @param layer The first layer over the soldiers.
+     */
+    void renderFront(CommandBuffer commands, int layer)
+    {
+        final double alpha = 1.0 - Math.clamp((camera.getZoom() - FADE_ZOOM) / FADE_RANGE, 0.0, 1.0);
+        if (alpha > 0.0)
+        {
+            for (int i = 0; i < FRONT.length; i++)
+            {
+                front.setAlpha(i, alpha);
+            }
+            front.setLayer(layer + Layers.NEAR_PROPS);
+            front.render(commands);
+        }
+    }
+
+    /**
+     * A thing at its place.
+     *
+     * @param prop The thing.
+     * @param x Its place along the arena, in meters.
+     * @param z Its depth, in meters.
+     */
+    private record Place(Prop prop, double x, double z)
+    {
+        // Only values.
+    }
+}
