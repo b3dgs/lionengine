@@ -20,4 +20,4 @@
 + REQ-CAM-009 | ADR | ADR-0484
 + REQ-CAM-010 | ADR | ADR-0484
 + REQ-CAM-009 | Tests | `ViewsTest.testNoAllocation`, `WorldSceneTest.testNoAllocation` (a frame of `composition` allocates nothing, ADR-0484)
-+ REQ-CAM-011 | Tests | `StageCameraTest` of the showcase package `fell.app.stage` (two soldiers framed: the closest view when they meet, the whole arena when they stand at its ends, the bounds, the smoothing, the close-up of the last blow; Crimson Fell, ADR-0504)
++ REQ-CAM-011 | Tests | `StageCameraTest` of the showcase package `fell.app.stage` (two soldiers framed: the closest view when they meet, the whole arena and the bodies beyond its ends when they stand there, the bounds, the smoothing, the close-up of the last blow; Crimson Fell, ADR-0504)

@@ -114,7 +114,7 @@ Signatures: [`lionengine-camera.txt`](../agent-pack/api/lionengine-camera.txt), 
 | `DepthObjects` | `composition` | the same two |
 
 - The scene, the corridor and the flight have launchers for AWT and for LWJGL (`DepthSceneDesktop`, `DepthSceneLwjgl` and the others): [the scene](../images/example-depth-scene-desktop.png), the corridor [at its entrance](../images/example-depth-corridor-entrance-desktop.png), [halfway](../images/example-depth-corridor-desktop.png) and [at the door](../images/example-depth-corridor-door-desktop.png), [the flight](../images/example-depth-flight-desktop.png).
-- A larger scene is `MoonlitColonnade` of the showcase, an endless walk between two rows of columns ([a frame](../images/showcase-moonlit-colonnade.png)).
+- A larger scene is `MoonlitColonnade` of the showcase, an endless walk between two rows of columns ([a frame](../images/showcase-moonlit-colonnade.png)). In the showcase too, Crimson Fell frames its two soldiers with `setCameraDolly`.
 
 ## Files and formats
 

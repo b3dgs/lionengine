@@ -98,6 +98,8 @@ Module `graphics`; signatures: [`lionengine-graphics.txt`](../agent-pack/api/lio
 | `ParticleContact`, `ParticleEmitter.setGround`, `getLandingCount`, `getLandingX`, `setTint` | the ground, where particles land, the tint | `ParticleGroundExample` |
 | `ParticleLoader` | the definition from a file | `ParticleLoaderExample` |
 
+In the showcase, the dust and the splinters of Crimson Fell take the light of the hour, and the splinters bounce on three grounds, one behind the other.
+
 ## Files and formats
 
 - `"format": "lionengine.particles"`, version `1`, one definition per file, every other member optional with the default above.

@@ -10,3 +10,5 @@
 + REQ-PART-004 | Tests | `EffectsTest.testBattleParticles` (Bog and Bone: the files `ichor`, `bones`, `debris` and `pebble` set off by the events of a fight, `fire` and `smoke` over a building damaged that the side knows; ADR-0286)
 + REQ-EDIT-004 | Tests | `ParticleEmitterTest` (`testSetDefinitionRate`, `testSetDefinitionKeepsLiving`, `testSetDefinitionRefused`, `testSetDefinitionNoAllocation`) for `ParticleEmitter.setDefinition`
 + REQ-EDIT-004 | Tests | `ParticleSchemaTest.testBasic` (the basic parameters of the particle schema: `rate`, `speed`, `life`, `gravity` and `drag`, and no other; in-game-editor)
++ REQ-PART-005 | Tests | `EffectsTest.testLight`, `testSplinters` of the showcase package `fell.app.figure` (the splashes and the splinters of Crimson Fell tinted by the hour, the flashes not, ADR-0504)
++ REQ-PART-006 | Tests | `EffectsTest.testSplinters` of the showcase package `fell.app.figure` (the splinters of a shield of Crimson Fell at rest on their three grounds, ADR-0504)

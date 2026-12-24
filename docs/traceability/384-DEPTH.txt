@@ -29,3 +29,4 @@
 + REQ-DEPTH-002 | Tests | `LayerRasterTest.testDepthLayer` (the raster of a sprite on its command, ADR-0505)
 + REQ-DOC-001 | Tests | `DepthDollyExampleTest` (two fighters framed by a camera that pulls back in `DepthDollyExample`: the distance of the camera close and apart, their feet on the ground, the pillars shrinking less, the mountains still, ADR-0507)
 + REQ-RT-006 | Tests | `ProjectionAllocationTest` (the camera taken from a zooming `Camera` as a lens and as a distance) and `DepthDollyExampleTest` (600 steps and frames of the fighters parting and meeting, under 1 KiB), ADR-0507
++ REQ-DEPTH-006 | Tests | `StageCameraTest.testApart` of the showcase package `fell.app.stage` (the soldiers of Crimson Fell who part: the scale of the fight is the zoom of the framing, the zoom of the projection stays 1, a far thing hardly changes, ADR-0504)
