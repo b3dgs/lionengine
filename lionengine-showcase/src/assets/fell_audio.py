@@ -1,19 +1,21 @@
 #!/usr/bin/env python3
 """Synthesizes the sound effects and the music of the Crimson Fell showcase game, deterministically.
 
-Usage (from the repository root, Python 3 with numpy, and ffmpeg with libvorbis for the music and the wind):
+Usage (from the repository root, Python 3 with numpy, and ffmpeg with libvorbis for the music and the weather):
     python3 -I lionengine-showcase/src/assets/fell_audio.py
 
 Writes into lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase/fell/sounds/: *.wav, music.ogg,
-wind.ogg and provenance.json, then reads every file back, prints a table of checks (level, offset, spectrum, decay,
-seam of the loops) and fails when one of them is out of its range. Everything is composed and synthesized here,
-without third-party material and without generative audio model, so the sounds share the license of the repository.
+wind.ogg, gale.ogg, rain.ogg and provenance.json, then reads every file back, prints a table of checks (level, offset,
+spectrum, decay, seam and movement of the loops) and fails when one of them is out of its range. Everything is composed
+and synthesized here, without third-party material and without generative audio model, so the sounds share the license
+of the repository.
 
 Struck things are banks of decaying partials: the modes of a bent bar for a blade (inharmonic, long), of a sheet for a
 plate (dense, damped by the padding), of a panel for a shield (low, very short), of a skin for a drum. Wet, windy and
 grassy things are noises whose spectrum moves, and clouds of small grains. The blown and bowed instruments of the music
-are sums of harmonics, coloured by the resonances of their body. The loops (music, wind) are computed on a circle: every
-tail, echo and filter that passes the end goes on at the start, so the last sample joins the first by construction.
+are sums of harmonics, coloured by the resonances of their body. The loops (music, wind, gale, rain) are computed on a
+circle: every tail, echo and filter that passes the end goes on at the start, so the last sample joins the first by
+construction.
 
 The music is an original tune in E minor, dorian where its chord of A is major, in 12/8 at 138 beats a minute, 52 bars.
 Its chords and melodies are the tables of the section "Music" below, one string for each bar.
@@ -185,7 +187,8 @@ def contact(moments, low, high, speed, seed):
 
 
 def crackle(moments, low, high, count, begin, end, seed, length=0.010, fall=1.5):
-    """A cloud of small breaks: grass and grit under a boot, fibres of wood, bone. They thin out from begin to end, in seconds."""
+    """A cloud of small breaks: grass and grit under a boot, fibres of wood, bone. They thin out from begin to end, in
+    seconds."""
     rng = np.random.default_rng(seed)
     out = np.zeros(len(moments))
     grain = times(length)
@@ -541,6 +544,32 @@ def crow():
     return out + 0.10 * hall(out, 0.4, 466)
 
 
+def thunder(seconds, crack, roll, top, seed):
+    """A clap of thunder. The lightning is long, so its noise comes piece after piece: first the pieces of the crack (as
+    many as asked, in a quarter of a second), then the roll, whose pieces are lower, softer and longer the later they
+    come. The distance takes the highs (the top, in Hz) and rounds the attacks."""
+    rng = np.random.default_rng(seed)
+    moments = times(seconds)
+    out = np.zeros(len(moments))
+    for index in range(roll):
+        share = (index + rng.random()) / roll
+        start = 0.86 * seconds * share ** 1.35 if index else 0.0
+        length = rng.uniform(0.35, 0.75) * (0.7 + 0.8 * share)
+        piece = times(min(seconds - start, 2.2 * length))
+        high = max(150.0, top * math.exp(-2.6 * share) * rng.uniform(0.7, 1.2))
+        rise = rng.uniform(0.012, 0.05) * (1.0 + 2.5 * share) * (1.0 if crack else 3.5)
+        boom = noise(len(piece), 38.0, high, seed * 50 + index, 1.7) * np.minimum(1.0, piece / rise) ** 1.5
+        swell = 1.0 if crack else 0.45 + 0.75 * math.sin(math.pi * min(1.0, 0.25 + share)) ** 2
+        place(out, start, boom * np.exp(-piece * 2.6 / length), rng.uniform(0.2, 1.0) * swell * math.exp(-2.1 * share))
+    for index in range(crack):
+        start = 0.26 * (index / crack) ** 1.3 + rng.uniform(0.0, 0.012)
+        piece = times(0.16)
+        snap = noise(len(piece), 220.0, 2.6 * top, seed * 70 + index, 1.2) * np.exp(-piece * rng.uniform(28.0, 70.0))
+        place(out, start, snap * np.minimum(1.0, piece / 0.0006), rng.uniform(0.6, 1.5) * (1.0 - 0.5 * index / crack))
+        place(out, start, thump(150.0, 48.0, 22.0, piece) * np.exp(-piece * 12.0) * hold(len(piece), 0.001, 0.03), 0.8)
+    return np.tanh(0.45 * out)
+
+
 def menu():
     """A knuckle on a small piece of wood."""
     moments = times(0.06)
@@ -605,6 +634,9 @@ EFFECTS = {
     "victory": (victory, -13.0, 0.2, (2.0, 3.2), (200, 1500)),
     "warning": (warning, -12.5, 0.15, (0.6, 1.2), (100, 800)),
     "crow": (crow, -20.0, 0.08, (0.4, 0.9), (900, 2700)),
+    "thunder-1": (lambda: thunder(3.8, 9, 22, 1500.0, 900), -10.0, 1.0, (2.5, 6.0), (450, 2600)),
+    "thunder-2": (lambda: thunder(4.3, 3, 24, 800.0, 901), -12.5, 1.1, (2.5, 6.0), (250, 1300)),
+    "thunder-3": (lambda: thunder(4.6, 0, 24, 420.0, 902), -16.0, 1.2, (2.5, 6.0), (120, 600)),
     "menu": (menu, -24.0, 0.02, (0.03, 0.1), (500, 2400)),
     "select": (select, -22.0, 0.03, (0.05, 0.2), (2200, 6500)),
 }
@@ -684,9 +716,12 @@ def effects():
     return pushed
 
 
-# --- Wind -------------------------------------------------------------------------------------------------------------
+# --- Weather ----------------------------------------------------------------------------------------------------------
 
+# Three lengths without a common measure, so that the loops never meet twice at the same place in a match.
 WIND_SECONDS = 20
+GALE_SECONDS = 23
+RAIN_SECONDS = 19
 
 
 def wind():
@@ -707,6 +742,66 @@ def wind():
     out = np.array(sides)
     out = np.roll(out, -quiet_seam(out), axis=1)
     return out / np.max(np.abs(out)) * 0.40
+
+
+def gusts(count, seed):
+    """The strength of a gale, from 0 to 1, on a circle: waves of random heights and phases whose periods, from 2 to 12
+    seconds, share no rhythm, bent so that the lulls are long and the gusts stand out, and a quick flutter."""
+    rng = np.random.default_rng(seed)
+    turn = math.tau * np.arange(count) / count
+    slow = sum(rng.uniform(0.6, 1.2) / order ** 0.35 * np.sin(order * turn + rng.uniform(0.0, math.tau))
+               for order in (2, 3, 5, 7, 8, 11))
+    slow = (slow - np.min(slow)) / (np.max(slow) - np.min(slow))
+    quick = sum(np.sin(order * turn + rng.uniform(0.0, math.tau)) for order in (29, 41, 53, 67)) / 4.0
+    return np.clip(slow ** 1.35 + 0.10 * quick * slow, 0.0, 1.1)
+
+
+def gale():
+    """The wind of a storm: a roar near the ground, gusts that rise and fall, the howl of the banners and the ropes at
+    the top of each one, the hiss of the grass that lies down. The gusts reach the right side a little later."""
+    count = GALE_SECONDS * RATE
+    strength = gusts(count, 950)
+    sides = []
+    for side in range(2):
+        gust = np.roll(strength, int(0.22 * side * RATE))
+        seed = 960 + 300 * side
+        out = 0.75 * noise(count, 70.0, 330.0, seed, 1.2) * (0.30 + 0.70 * gust)
+        out += 0.95 * moving(count, 300.0 + 850.0 * gust, 0.75, seed + 1, 140.0, 5000.0, 26) * (0.16 + gust ** 1.4)
+        for index, (low, rise) in enumerate(((430.0, 330.0), (690.0, 420.0))):
+            howl = moving(count, low + rise * gust, 0.06, seed + 40 + 100 * index, 380.0, 1300.0, 70)
+            out += (0.80 - 0.25 * index) * howl * gust ** 2.4
+        out += 0.30 * noise(count, 2400.0, 7500.0, seed + 30, 1.2) * gust ** 2.2
+        sides.append(out)
+    out = np.array(sides)
+    out = np.roll(out, -quiet_seam(out), axis=1)
+    return out / np.max(np.abs(out)) * 0.65
+
+
+def rain():
+    """A full rain on grass and leaves: the wash of the far drops, one for each side, and thousands of near ones, bright
+    ticks on the leaves and dull pats in the grass. No drop is much louder than the others, so none is heard again when
+    the loop comes back."""
+    count = RAIN_SECONDS * RATE
+    rng = np.random.default_rng(980)
+    both = noise(count, 450.0, 3600.0, 981, 0.9)
+    out = np.array([0.75 * noise(count, 400.0, 3800.0, 982 + side, 0.9) + 0.35 * both
+                    + 0.22 * noise(count, 180.0, 700.0, 984 + side, 1.2) for side in range(2)])
+    out /= np.sqrt(np.mean(out ** 2))
+    near = ((110, 1800.0, 4400.0, 0.007, 4.2, 1000), (70, 700.0, 2200.0, 0.012, 4.2, 1100),
+            (28, 350.0, 1100.0, 0.020, 3.0, 1200))
+    for density, low, high, length, gain, seed in near:
+        grain = times(length)
+        shape = np.exp(-grain * 5.0 / length) * hold(len(grain), 0.0004, 0.002)
+        drops = [unit(noise(len(grain), low * scale, high * scale, seed + index, 1.5) * shape)
+                 for index, scale in enumerate(np.linspace(0.75, 1.3, 48))]
+        for _ in range(density * RAIN_SECONDS):
+            index = (rng.integers(count) + np.arange(len(grain))) % count
+            angle = rng.uniform(0.1, 0.9) * math.pi / 2.0
+            drop = drops[rng.integers(len(drops))] * gain * rng.uniform(0.35, 1.0)
+            out[0, index] += drop * math.cos(angle)
+            out[1, index] += drop * math.sin(angle)
+    out = np.roll(out, -quiet_seam(out), axis=1)
+    return np.tanh(out * 0.16) * 0.60
 
 
 def quiet_seam(channels):
@@ -1289,6 +1384,34 @@ def seam(channels):
             float(np.max(np.abs(np.diff(whole, n=2, axis=1))) / bend), level)
 
 
+def swell(channels):
+    """How a loop moves: the levels of its half seconds, from the quiet tenth to the loud tenth, in decibels, then the
+    likeness of these levels with themselves later in the loop (1 for gusts that come back all alike), and the loudest
+    20 ms above the usual ones, in decibels: an event that would be heard at each turn."""
+    def levels(seconds):
+        size = int(seconds * RATE)
+        whole = channels[:, :channels.shape[1] // size * size].reshape(2, -1, size)
+        return 10.0 * np.log10(np.mean(whole ** 2, axis=(0, 2)) + 1e-12)
+
+    slow = levels(0.5)
+    power = np.abs(np.fft.rfft(slow - np.mean(slow))) ** 2
+    alike = np.fft.irfft(power, len(slow))
+    alike /= alike[0]
+    quick = levels(0.02)
+    return (float(np.quantile(slow, 0.9) - np.quantile(slow, 0.1)), float(np.max(alike[4:-3])),
+            float(np.max(quick) - np.median(quick)))
+
+
+# The loops: their frames, their shortest and longest duration in seconds, and for the weather how much they may move
+# (see swell()): the least and the most range of their levels, and the most their loudest instant may stand out.
+LOOPS = {
+    "music": (TOTAL, (80.0, 110.0), None),
+    "wind": (WIND_SECONDS * RATE, (15.0, 25.0), (3.0, 16.0, 14.0)),
+    "gale": (GALE_SECONDS * RATE, (15.0, 25.0), (7.0, 20.0, 18.0)),
+    "rain": (RAIN_SECONDS * RATE, (15.0, 25.0), (0.0, 1.0, 3.0)),
+}
+
+
 def check(pushed):
     """Reads every file back, prints the table and returns the problems."""
     problems = []
@@ -1328,12 +1451,15 @@ def check(pushed):
         expect(seconds[0] <= length <= seconds[1], name, f"{length:.2f} s, not in {seconds}")
         expect(center[0] <= middle <= center[1], name, f"center of the spectrum {middle:.0f} Hz, not in {center}")
         expect(high >= 0.10, name, "lost on a small loudspeaker: less than 10 % of its energy above 250 Hz")
+    claps = [loud.get(f"thunder-{distance}", 0.0) for distance in (1, 2, 3)]
+    expect(claps == sorted(claps, reverse=True), "thunder", "a far clap louder than a near one")
     for family in FAMILIES:
         members = [value for name, value in loud.items() if name[:-2] == family]
         expect(len(members) > 1 and max(members) - min(members) <= 1.0, family, "variants of different loudness")
 
-    print(f"\n{'loop':<18}{'sec':>6}{'KB':>6}{'peak':>7}{'RMS':>7}{'DC':>9}{'step':>7}{'bend':>7}{'level':>7}")
-    for name, frames, limits in (("music", TOTAL, (80.0, 110.0)), ("wind", WIND_SECONDS * RATE, (15.0, 25.0))):
+    print(f"\n{'loop':<18}{'sec':>6}{'KB':>6}{'peak':>7}{'RMS':>7}{'DC':>9}{'step':>7}{'bend':>7}{'level':>7}"
+          f"{'loud':>7}{'center':>8}{'>250':>6}{'range':>7}{'alike':>7}{'event':>7}")
+    for name, (frames, limits, moves) in LOOPS.items():
         path = os.path.join(SOUNDS, name + ".ogg")
         if not os.path.isfile(path):
             problems.append(name + ": missing")
@@ -1345,12 +1471,22 @@ def check(pushed):
         jump_size, bend, level = seam(channels)
         print(f"{name + '.ogg':<18}{length:>6.2f}{os.path.getsize(path) / 1024:>6.0f}{decibels(peak):>7.1f}"
               f"{decibels(np.sqrt(np.mean(channels ** 2))):>7.1f}{offset:>9.5f}{jump_size:>7.2f}{bend:>7.2f}"
-              f"{level:>7.1f}")
+              f"{level:>7.1f}", end="")
+        power = np.sum(np.abs(np.fft.rfft(channels)) ** 2, axis=0)
+        high = np.sum(power[np.fft.rfftfreq(channels.shape[1], 1.0 / RATE) > 250.0]) / np.sum(power)
+        reach, alike, event = swell(channels)
+        print(f"{loudness(np.mean(channels, axis=0)):>7.1f}{spectrum_center(channels[0]):>8.0f}{100 * high:>5.0f}%"
+              f"{reach:>7.1f}{alike:>7.2f}{event:>7.1f}")
         expect(channels.shape[1] == frames, name, f"{channels.shape[1]} frames decoded, not {frames}")
         expect(limits[0] <= length <= limits[1], name, f"{length:.1f} s, not in {limits}")
         expect(peak <= 0.98, name, f"peak {peak:.3f}")
         expect(offset <= 0.001, name, f"offset {offset:.5f}")
         expect(jump_size <= 1.0 and bend <= 1.0, name, "the seam of the loop is heard")
+        expect(high >= 0.10, name, "lost on a small loudspeaker: less than 10 % of its energy above 250 Hz")
+        if moves:
+            expect(moves[0] <= reach <= moves[1], name, f"levels that move by {reach:.1f} dB, not in {moves[:2]}")
+            expect(event <= moves[2], name, f"an instant {event:.1f} dB above the others, heard at each turn")
+            expect(alike <= 0.6, name, f"movements that come back too alike ({alike:.2f})")
         if name == "music":
             print(f"\n{'section':<18}{'bars':>8}{'from':>7}{'RMS':>7}")
             bars = np.sqrt(np.mean(channels.reshape(2, BARS, BAR) ** 2, axis=(0, 2)))
@@ -1373,12 +1509,12 @@ def provenance():
         "source": "generated",
         "author": "LionEngine project",
         "license": "GPL-3.0-or-later",
-        "tool": "Python 3 with numpy 2.5.3, and ffmpeg 6.1.1 with libvorbis for music.ogg and wind.ogg: "
+        "tool": "Python 3 with numpy 2.5.3, and ffmpeg 6.1.1 with libvorbis for the *.ogg files: "
                 "lionengine-showcase/src/assets/fell_audio.py, deterministic (fixed seeds)",
         "model": "none: composed and synthesized by the script, no generative audio model, no third-party material; "
                  "the script itself was written with an AI coding agent",
         "date": "2026-12-24",
-        "comment": "Sound effects, ambience and music of the Crimson Fell showcase game. The tune, in E minor with a "
+        "comment": "Sound effects, weather and music of the Crimson Fell showcase game. The tune, in E minor with a "
                    "dorian turn, is written as tables of chords and notes in the script; run the script again to "
                    "regenerate everything.",
     }
@@ -1390,6 +1526,8 @@ def main():
     os.makedirs(SOUNDS, exist_ok=True)
     pushed = effects()
     write_ogg("wind", wind(), 1, 971)
+    write_ogg("gale", gale(), 1, 972)
+    write_ogg("rain", rain(), 1, 973)
     write_ogg("music", master(sum(tracks().values())), 3, 970)
     provenance()
     problems = check(pushed)
