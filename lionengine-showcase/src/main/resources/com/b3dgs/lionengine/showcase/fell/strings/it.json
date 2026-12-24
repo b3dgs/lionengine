@@ -38,6 +38,8 @@
     "weather.rain": "PIOGGIA",
     "weather.storm": "TEMPESTA",
     "weather.snow": "NEVE",
+    "weather.fog": "NEBBIA",
+    "weather.dust": "POLVERE",
     "weapon.sword": "SPADA",
     "weapon.axe": "ASCIA",
     "weapon.greatsword": "SPADONE",

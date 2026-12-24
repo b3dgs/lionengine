@@ -38,6 +38,8 @@
     "weather.rain": "RAIN",
     "weather.storm": "STORM",
     "weather.snow": "SNOW",
+    "weather.fog": "FOG",
+    "weather.dust": "DUST",
     "weapon.sword": "SWORD",
     "weapon.axe": "AXE",
     "weapon.greatsword": "GREATSWORD",

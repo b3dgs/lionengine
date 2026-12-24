@@ -32,5 +32,9 @@ public enum Weather
     /** A storm, for the whole match. */
     STORM,
     /** Snow that falls, for the whole match. */
-    SNOW
+    SNOW,
+    /** Fog, for the whole match. */
+    FOG,
+    /** A dry gale full of dust, for the whole match. */
+    DUST
 }

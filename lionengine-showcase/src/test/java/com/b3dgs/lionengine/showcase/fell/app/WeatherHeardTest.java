@@ -31,6 +31,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.audio.PcmBuffer;
@@ -41,7 +42,7 @@ import com.b3dgs.lionengine.showcase.fell.app.save.Weather;
 
 /**
  * Tests of the weather from the stage to the audio output, behind the menu as in a match: the loops of the rain and of
- * the gale, and one thunder for each lightning; nothing under a clear sky.
+ * the gale, and one thunder for each lightning; nothing under a clear sky nor in a fog, and the gale alone in a dust.
  */
 final class WeatherHeardTest
 {
@@ -194,7 +195,31 @@ final class WeatherHeardTest
     }
 
     /**
-     * Under a clear sky neither loop is heard and no thunder comes.
+     * Under a clear sky and in a fog neither loop is heard and no thunder comes.
+     *
+     * @param weather The weather.
+     * @param match {@code true} for a match, {@code false} for the duel behind the menu.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "CLEAR, false", "CLEAR, true", "FOG, false", "FOG, true"
+    })
+    void testQuiet(Weather weather, boolean match)
+    {
+        show(weather, match);
+        for (int i = 0; i < STORM; i += APART)
+        {
+            rig.frames(APART);
+            assertEquals(0.0, getGain(RAIN));
+            assertEquals(0.0, getGain(GALE));
+        }
+
+        assertEquals(0, countThunders());
+    }
+
+    /**
+     * In a dust the gale rises alone, without rain nor thunder.
      *
      * @param match {@code true} for a match, {@code false} for the duel behind the menu.
      */
@@ -203,14 +228,15 @@ final class WeatherHeardTest
     {
         false, true
     })
-    void testClear(boolean match)
+    void testDust(boolean match)
     {
-        show(Weather.CLEAR, match);
+        show(Weather.DUST, match);
+        rig.frames(APART * 6);
         for (int i = 0; i < STORM; i += APART)
         {
             rig.frames(APART);
+            assertTrue(getGain(GALE) > 0.0);
             assertEquals(0.0, getGain(RAIN));
-            assertEquals(0.0, getGain(GALE));
         }
 
         assertEquals(0, countThunders());

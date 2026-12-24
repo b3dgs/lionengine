@@ -38,6 +38,8 @@
     "weather.rain": "PLUIE",
     "weather.storm": "ORAGE",
     "weather.snow": "NEIGE",
+    "weather.fog": "BROUILLARD",
+    "weather.dust": "POUSSIÈRE",
     "weapon.sword": "ÉPÉE",
     "weapon.axe": "HACHE",
     "weapon.greatsword": "ESPADON",

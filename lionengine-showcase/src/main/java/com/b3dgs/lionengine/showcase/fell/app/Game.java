@@ -238,6 +238,8 @@ public final class Game extends ShowcaseGame
             case RAIN -> Stage.WEATHER_RAIN;
             case STORM -> Stage.WEATHER_STORM;
             case SNOW -> Stage.WEATHER_SNOW;
+            case FOG -> Stage.WEATHER_FOG;
+            case DUST -> Stage.WEATHER_DUST;
             default -> Stage.WEATHER_RANDOM;
         };
         getStage().setWeather(kind);

@@ -38,6 +38,8 @@
     "weather.rain": "LLUVIA",
     "weather.storm": "TORMENTA",
     "weather.snow": "NIEVE",
+    "weather.fog": "NIEBLA",
+    "weather.dust": "POLVO",
     "weapon.sword": "ESPADA",
     "weapon.axe": "HACHA",
     "weapon.greatsword": "MANDOBLE",

@@ -98,9 +98,9 @@ final class SettingsSaveTest
             assertEquals(Mode.TWO_PLAYERS, settings.getMode());
             assertEquals(Difficulty.HARD, settings.getDifficulty());
             assertEquals(3, settings.getRounds());
-            assertEquals(Weather.SNOW, settings.getWeather());
+            assertEquals(Weather.DUST, settings.getWeather());
             assertEquals(Gore.BLOOD, settings.getGore());
-            assertEquals(Stage.WEATHER_SNOW, rig.getGame().getStage().getWeather());
+            assertEquals(Stage.WEATHER_DUST, rig.getGame().getStage().getWeather());
             assertEquals(7, settings.getMusic());
             assertEquals(9, settings.getEffects());
             assertFalse(settings.isRumble());
@@ -161,7 +161,8 @@ final class SettingsSaveTest
     void testNotOffered()
     {
         saves.put(NAME,
-                  "{\"format\": \"showcase.fell.settings\", \"version\": 1, \"mode\": \"ARENA\", \"rounds\": 9, \"weather\": \"HAIL\","
+                  "{\"format\": \"showcase.fell.settings\", \"version\": 1, \"mode\": \"ARENA\", \"rounds\": 9,"
+                        + " \"weather\": \"HAIL\","
                         + " \"music\": 2, \"crimson\": {\"weapon\": \"GREATSWORD\", \"shield\": true,"
                         + " \"helmet\": \"MITHRIL\", \"greaves\": \"PLATE\"}, \"keys\": [\"KEY_A\"]}");
         try (FellRig rig = start())

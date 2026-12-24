@@ -38,6 +38,8 @@
     "weather.rain": "REGEN",
     "weather.storm": "GEWITTER",
     "weather.snow": "SCHNEE",
+    "weather.fog": "NEBEL",
+    "weather.dust": "STAUB",
     "weapon.sword": "SCHWERT",
     "weapon.axe": "AXT",
     "weapon.greatsword": "ZWEIHÄNDER",

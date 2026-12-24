@@ -161,10 +161,16 @@ final class MenuSceneTest
         final long seed = duel.getSettings().seed();
         rig.choose(Options.WEATHER);
         assertEquals("WEATHER", menu.getLabel(3));
-        final String[] values = {"CLEAR", "RAIN", "STORM", "SNOW", "RANDOM"};
+        final String[] values = {"CLEAR", "RAIN", "STORM", "SNOW", "FOG", "DUST", "RANDOM"};
         final int[] kinds =
         {
-            Stage.WEATHER_CLEAR, Stage.WEATHER_RAIN, Stage.WEATHER_STORM, Stage.WEATHER_SNOW, Stage.WEATHER_RANDOM
+            Stage.WEATHER_CLEAR,
+            Stage.WEATHER_RAIN,
+            Stage.WEATHER_STORM,
+            Stage.WEATHER_SNOW,
+            Stage.WEATHER_FOG,
+            Stage.WEATHER_DUST,
+            Stage.WEATHER_RANDOM
         };
         for (int i = 0; i < values.length; i++)
         {

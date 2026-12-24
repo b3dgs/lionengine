@@ -38,6 +38,8 @@
     "weather.rain": "CHUVA",
     "weather.storm": "TEMPESTADE",
     "weather.snow": "NEVE",
+    "weather.fog": "NÉVOA",
+    "weather.dust": "POEIRA",
     "weapon.sword": "ESPADA",
     "weapon.axe": "MACHADO",
     "weapon.greatsword": "MONTANTE",
