@@ -82,7 +82,7 @@ Units: meters, seconds, Hz; the zoom is a dimensionless multiplier. Every value 
 - `Camera.snap()` puts the center and the zoom on the desired ones without a sweep, clamped to the bounds; a running animation keeps the zoom. Without point, it does nothing.
 - With bounds, the center is clamped after the framing, as after the follow: the points whose margins are inside the bounds stay in the view. Bounds smaller than the view at the highest zoom keep the highest zoom, the view centered on them. Both axes count: bounds as low as the view at zoom `1` keep the camera from zooming out, so a game gives them the height of the view at the lowest zoom.
 - `capture()` and the shake are as for a follow: the frames interpolate the center and the zoom of the framing, and the shake never moves them.
-- A `Projection` set from the camera at each frame (`setCamera(camera, alpha, z)`) follows the framing with its zoom: the far layers move and scale less than the near ones.
+- A `Projection` set from the camera at each frame follows the framing with its zoom: as a lens with `setCamera(camera, alpha, z)`, as a distance with `setCameraDolly(camera, alpha, z)`, the far layers then hardly changing ([`two-and-a-half-d.md`](two-and-a-half-d.md)).
 
 ### Bounds
 

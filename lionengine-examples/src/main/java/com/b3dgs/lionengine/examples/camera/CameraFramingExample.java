@@ -35,9 +35,10 @@ import com.b3dgs.lionengine.camera.CameraView;
  * </p>
  *
  * <p>
- * A game with a perspective gives this camera to its projection at each frame,
- * {@link com.b3dgs.lionengine.camera.Projection#setCamera(Camera, double, double)}: the far layers then move and scale
- * less than the near ones, with nothing more to compute.
+ * A game with a perspective gives this camera to its projection at each frame: as a lens with
+ * {@link com.b3dgs.lionengine.camera.Projection#setCamera(Camera, double, double)}, which scales every depth alike, or
+ * as a distance with {@link com.b3dgs.lionengine.camera.Projection#setCameraDolly(Camera, double, double)}, the far
+ * layers then hardly changing while the near ones follow the zoom.
  * </p>
  *
  * @since 11.0.0
