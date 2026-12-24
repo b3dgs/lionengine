@@ -131,7 +131,7 @@ The parallax groups of `lionengine.background` have an optional list `bands` of 
 - Reloading a theme in the in-game editor while the game runs.
 - A file of a cycle, and its preview in the editor.
 - A theme mixed from more than two themes at once.
-- A layer of a background drawn with a raster palette, and a mask toward a color at each frame.
+- A mask toward a color at each frame.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 535
