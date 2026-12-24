@@ -17,7 +17,9 @@
 package com.b3dgs.lionengine.examples.raster;
 
 import java.util.List;
+import java.util.Objects;
 
+import com.b3dgs.lionengine.graphics.Argb;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.Sprite;
@@ -33,17 +35,18 @@ import com.b3dgs.lionengine.scenery.ThemeLoader;
 
 /**
  * A landscape whose hours follow each other in a loop of {@value #PERIOD} seconds: the dawn, the day, the dusk, the
- * night, and the dawn again (REQ-RASTER-009, REQ-DOC-001, ADR-0503, features/themes.md).
+ * night, and the dawn again (REQ-RASTER-009, REQ-RASTER-011, REQ-DOC-001, ADR-0503, ADR-0511, features/themes.md).
  *
  * <p>
  * Four theme files give the sky and the tints of the hours, and name the same background file,
  * {@code raster/cycle/hills.json}, which the {@link ThemeCycle} draws once: each frame gives its layers, the ground
  * and the hero the tint of the hour ({@link ThemeCycle#getTintColor(String)}). The sun crosses the sky from the start
  * of the dawn to the start of the night, the moon and the stars take its place, the stars as bright as the night is
- * present. No colors are computed and nothing is allocated while the hours pass: each fade has 64 steps, made with the
- * cycle. A game with a tile map gives it the line palette of the cycle once, as {@link ThemeFadeExample} does with the
- * one of its fade. Headless: the caller owns the resources, the image cache and the texture store; {@link #close()}
- * releases the rest.
+ * present. Clouds dim the hour ({@link #setClouds(double)}): one light over the cycle, which its sky and its tints
+ * follow, and which the example gives to the lights it draws. Nothing is allocated while the hours pass: the colors of
+ * the sky are computed when the hour goes to another of the 64 steps of a fade, or when the light changes. A game with
+ * a tile map gives it the line palette of the cycle once, as {@link ThemeFadeExample} does with the one of its fade.
+ * Headless: the caller owns the resources, the image cache and the texture store; {@link #close()} releases the rest.
  * </p>
  *
  * @since 11.0.0
@@ -87,6 +90,16 @@ public final class ThemeCycleExample implements AutoCloseable
     private static final double FADE = 30.0;
     /** Seconds of the fade from the night to the dawn. */
     private static final double SUNRISE = 20.0;
+    /** Top of the ground, in pixels: the horizon. */
+    private static final float GROUND_TOP = 200.0F;
+    /** Width of the ground, in pixels: that of the frame. */
+    private static final float GROUND_WIDTH = 320.0F;
+    /** Height of the ground, in pixels: to the bottom of the frame. */
+    private static final float GROUND_HEIGHT = 40.0F;
+    /** Part of the light the thickest clouds take. */
+    private static final double OVERCAST = 0.6;
+    /** The darkest grey over black: a level multiplied by it gives a grey. */
+    private static final int GREY = 0x010101;
     /** Color of the sun. */
     private static final int SUN = 0xFFFFE8A0;
     /** Color of the moon. */
@@ -179,6 +192,19 @@ public final class ThemeCycleExample implements AutoCloseable
     }
 
     /**
+     * Sets how thick the clouds are: the light of every hour goes from white to a grey.
+     *
+     * @param amount The amount, in {@code [0, 1]}: {@code 0} for a clear sky, the default.
+     */
+    public void setClouds(double amount)
+    {
+        // #region theme-light
+        final int level = (int) Math.round(OPAQUE * (1.0 - amount * OVERCAST));
+        cycle.setLight(level * GREY);
+        // #endregion theme-light
+    }
+
+    /**
      * Draws a frame in the light of the hour.
      *
      * @param commands The render commands of the frame (never {@code null}).
@@ -187,7 +213,7 @@ public final class ThemeCycleExample implements AutoCloseable
     public void render(CommandBuffer commands, double scrollX)
     {
         // #region theme-tint
-        final Background background = cycle.getBackground();
+        final Background background = Objects.requireNonNull(cycle.getBackground());
         background.getParallax(CLOUDS).setTint(cycle.getTintColor(CLOUDS));
         background.getParallax(MOUNTAINS).setTint(cycle.getTintColor(MOUNTAINS));
         background.getParallax(HILLS).setTint(cycle.getTintColor(HILLS));
@@ -208,8 +234,8 @@ public final class ThemeCycleExample implements AutoCloseable
         }
         shapes.layer(GROUND_LAYER)
               .color(cycle.getTintColor("ground"))
-              .fillRectangle(commands, 0.0F, (float) HORIZON, (float) WIDTH, (float) (HEIGHT - HORIZON));
-        hero.render(commands, WIDTH / 2, HORIZON + 1);
+              .fillRectangle(commands, 0.0F, GROUND_TOP, GROUND_WIDTH, GROUND_HEIGHT);
+        hero.render(commands, WIDTH / 2.0, HORIZON + 1.0);
     }
 
     /**
@@ -222,7 +248,7 @@ public final class ThemeCycleExample implements AutoCloseable
         final int opacity = (int) Math.round(cycle.getPresence(NIGHT) * OPAQUE);
         if (opacity > 0)
         {
-            shapes.layer(LIGHTS_LAYER).color(opacity << ALPHA_SHIFT | WHITE);
+            shapes.layer(LIGHTS_LAYER).color(Argb.multiply(opacity << ALPHA_SHIFT | WHITE, cycle.getLight()));
             for (int i = 0; i < STARS; i++)
             {
                 final int x = i * STAR_COLUMNS % WIDTH;
@@ -242,7 +268,7 @@ public final class ThemeCycleExample implements AutoCloseable
     private void renderLight(CommandBuffer commands, int color, double part)
     {
         final double height = PATH_HEIGHT * PARABOLA * part * (1.0 - part);
-        shapes.layer(LIGHTS_LAYER).color(color);
+        shapes.layer(LIGHTS_LAYER).color(Argb.multiply(color, cycle.getLight()));
         shapes.fillCircle(commands, (float) (part * WIDTH), (float) (HORIZON - height), RADIUS);
     }
 

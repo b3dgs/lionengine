@@ -40,8 +40,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Runs {@link ThemeCycleExample} on the files packaged with the examples: the sky and the tints of each hour, the sun,
- * the moon and the stars, a whole turn without a jump of the sky, and no allocation (REQ-RASTER-009, REQ-DOC-001,
- * ADR-0503).
+ * the moon and the stars, a whole turn without a jump of the sky, the light under the clouds, and no allocation
+ * (REQ-RASTER-009, REQ-RASTER-011, REQ-DOC-001, ADR-0503, ADR-0511).
  */
 final class ThemeCycleExampleTest
 {
@@ -183,7 +183,33 @@ final class ThemeCycleExampleTest
     }
 
     /**
-     * A turn of the hours allocates nothing.
+     * The clouds dim everything of the day, the sun included, and the hour comes back when they leave.
+     */
+    @Test
+    void testClouds()
+    {
+        final ThemeCycle cycle = example.getCycle();
+        cycle.setCycleTime(cycle.getStart(ThemeCycleExample.DAY));
+        final int sun = present(ThemeCycleExample.LIGHTS_LAYER).get(0).getTint();
+
+        example.setClouds(1.0);
+
+        assertEquals("ff102346", tint(present(Theme.SKY_LAYER), 0));
+        assertEquals("ff666666", tint(present(2), 0));
+        final List<RecordedCommand> front = present(ThemeCycleExample.GROUND_LAYER);
+        assertEquals("ff23301a", tint(front, 0));
+        assertEquals("ff666666", tint(front, 1));
+        assertEquals("ff665d40", tint(present(ThemeCycleExample.LIGHTS_LAYER), 0));
+        example.setClouds(0.5);
+        assertEquals("ffb3b3b3", tint(present(2), 0));
+
+        example.setClouds(0.0);
+        assertEquals("ff2858b0", tint(present(Theme.SKY_LAYER), 0));
+        assertEquals(sun, present(ThemeCycleExample.LIGHTS_LAYER).get(0).getTint());
+    }
+
+    /**
+     * A turn of the hours, under clouds that change, allocates nothing.
      */
     @Test
     void testAllocatesNothing()
@@ -193,6 +219,7 @@ final class ThemeCycleExampleTest
             for (double time = 0.0; time < ThemeCycleExample.PERIOD; time += STEP)
             {
                 example.update(STEP);
+                example.setClouds(time / ThemeCycleExample.PERIOD);
                 commands.clear();
                 example.render(commands, time);
             }

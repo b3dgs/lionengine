@@ -81,7 +81,7 @@ The table and the list below are generated from the head and the `batch-status` 
 | [`reference-checks.md`](reference-checks.md) | Available | `graphics`, `examples` | `REQ-FE-005`, `REQ-EDIT-013` (the rate of a playtest) |
 | [`learnt-tiling-and-blocks.md`](learnt-tiling-and-blocks.md) | Available | `tilemap`, `level` (the blocks file) | `REQ-MAP-024`, `REQ-MAP-025` |
 | [`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md) | Available | `editor` (the logic, headless), `editor-swing` (the components), `edit` (the operations of a level document), `edit-live` (the live reloader) | `REQ-EDIT-015`, `REQ-EDIT-016` |
-| [`themes.md`](themes.md) | Available | `scenery`, `editor`, `editor-swing` | `REQ-RASTER-006`, `REQ-RASTER-007`, `REQ-RASTER-009` |
+| [`themes.md`](themes.md) | Available | `scenery`, `editor`, `editor-swing` | `REQ-RASTER-006`, `REQ-RASTER-007`, `REQ-RASTER-009`, `REQ-RASTER-011` |
 | [`level-streaming.md`](level-streaming.md) | Available | `level` (the preload), `composition` (the change) | `REQ-SCENE-009` |
 
 <!-- generated:end feature-pages -->

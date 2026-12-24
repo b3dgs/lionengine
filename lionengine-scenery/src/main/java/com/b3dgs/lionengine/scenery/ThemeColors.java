@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.scenery;
 
 import com.b3dgs.lionengine.graphics.Argb;
+import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
  * The arithmetic of the colors of a theme (ADR-0439): the quantization to a color depth and the linear interpolation
@@ -115,6 +116,25 @@ public final class ThemeColors
         {
             final int component = rgb >>> shift & COMPONENT;
             result |= (int) Math.round(COMPONENT + (component - COMPONENT) * amount) << shift;
+        }
+        return result;
+    }
+
+    /**
+     * Returns a color under a light: the product of both, component by component, rounded to the nearest, then
+     * quantized to a color depth.
+     *
+     * @param argb The color, {@code 0xAARRGGBB} or {@code 0xRRGGBB}: its alpha is kept.
+     * @param light The light, opaque: {@link CommandBuffer#NO_TINT} keeps the color as it is, not quantized.
+     * @param depth The color depth, {@link #DEPTH_FULL} or {@link #DEPTH_LOW} bits per component.
+     * @return The color under the light, with the alpha of the color.
+     */
+    static int light(int argb, int light, int depth)
+    {
+        int result = argb;
+        if (light != CommandBuffer.NO_TINT)
+        {
+            result = argb & Argb.OPAQUE | quantize(Argb.multiply(argb, light), depth);
         }
         return result;
     }

@@ -24,13 +24,19 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 /**
  * What a level draws and tints itself with: a {@link Theme}, the {@link ThemeFade} from one to another while it
  * changes, or the {@link ThemeCycle} of the themes that follow each other (REQ-RASTER-006, REQ-RASTER-009, ADR-0439,
- * ADR-0461, ADR-0503).
+ * ADR-0461, ADR-0503, ADR-0511).
  *
  * <p>
  * A game keeps one field of this type: the fade during the change, the second theme alone after it. Each frame it
  * updates the view, draws it, writes its colors into the line program of the tiles and reads its tints, whichever it
  * is. Closing the view releases what it owns only: a fade and a cycle leave their themes open, for the code that built
  * them.
+ * </p>
+ *
+ * <p>
+ * A light ({@link #setLight(int)}), such as the grey of a cloudy sky or a lightning, multiplies the colors the view
+ * gives, whichever it is. It is a value of the view: a fade and a cycle neither read nor change the light of their
+ * themes, and the game gives its light to the new view when the view changes.
  * </p>
  *
  * <p>
@@ -91,21 +97,51 @@ public interface ThemeView extends AutoCloseable
      * {@link CommandBuffer#tint(int)}. It is white moved toward the color of the group by its amount, each component
      * {@code 255 + (component - 255) * amount} rounded to the nearest, whatever the color depth: a white pixel gets
      * the same color as by the mask of {@link #getTint(String)}, a darker one keeps its shade in place of moving
-     * toward the color. Allocates nothing.
+     * toward the color. It is then multiplied by the light ({@link #getLight()}), also for a group that is not listed.
+     * Allocates nothing.
      *
      * @param group The group, as the theme file names it.
-     * @return The tint, {@code 0xFFRRGGBB}; {@link CommandBuffer#NO_TINT} for a group that is not listed.
+     * @return The tint, {@code 0xFFRRGGBB}; the light, {@link CommandBuffer#NO_TINT} without one, for a group that is
+     *         not listed.
      * @throws IllegalStateException If the view is closed.
      */
     default int getTintColor(String group)
     {
         final ColorTransform tint = getTint(group);
-        return ThemeColors.toTint(tint.getMaskColor(), tint.getMaskAmount());
+        final int argb = ThemeColors.toTint(tint.getMaskColor(), tint.getMaskAmount());
+        return ThemeColors.light(argb, getLight(), ThemeColors.DEPTH_FULL);
     }
 
     /**
+     * Sets the light: a color that multiplies, component by component, the colors the view gives, those of the sky, of
+     * every line of its line palette and of {@link #getTintColor(String)}. Any time, a lightning of a few frames as
+     * well as a weather of a minute: the tints follow at once, the sky and the line palette at the next
+     * {@link #render(CommandBuffer, double, double, int, int)}, the line palette also at the next
+     * {@link #apply(LineProgram, int)}. Their colors are computed again when the light changes only. Allocates nothing.
+     *
+     * <p>
+     * The colors of a theme in 4 bits are rounded again to 4 bits under a light. What does not come from the view keeps
+     * its colors: the mask of {@link #getTint(String)}, the water, and a layer of the background with neither the line
+     * palette of the view nor a tint.
+     * </p>
+     *
+     * @param argb The light, {@code 0xRRGGBB}: white, {@link CommandBuffer#NO_TINT}, for none, the default. Its alpha
+     *            is ignored.
+     * @throws IllegalStateException If the view is closed.
+     */
+    void setLight(int argb);
+
+    /**
+     * Returns the light.
+     *
+     * @return The light, {@code 0xFFRRGGBB}; {@link CommandBuffer#NO_TINT} for none.
+     */
+    int getLight();
+
+    /**
      * Returns the line palette of the gradation, for the opt-in of a tile map (ADR-0249): resolved by its owner with
-     * the line program {@link #apply(LineProgram, int)} wrote.
+     * the line program {@link #apply(LineProgram, int)} wrote. {@link LinePalette#getColor(int, int)} gives the colors
+     * drawn, under the light; the rows of its raster palette hold no light.
      *
      * @return The line palette, owned by the view; {@code null} without gradation.
      * @throws IllegalStateException If the view is closed.

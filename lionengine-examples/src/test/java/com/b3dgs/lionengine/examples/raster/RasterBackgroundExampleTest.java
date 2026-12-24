@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.graphics.Argb;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -47,7 +48,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Runs {@link RasterBackgroundExample} on the files packaged with the examples: the raster of the layers of the
  * background and of the pillars on the recording backend, their pixels at each hour drawn by the AWT renderer against
- * the colors of the line palette, the releases and no allocation (REQ-RASTER-010, REQ-DOC-001, ADR-0505).
+ * the colors of the line palette, under a light too, the releases and no allocation (REQ-RASTER-010, REQ-RASTER-011,
+ * REQ-DOC-001, ADR-0505, ADR-0511).
  */
 final class RasterBackgroundExampleTest
 {
@@ -182,6 +184,36 @@ final class RasterBackgroundExampleTest
         }
         assertEquals(0x161C3C, palette.getColor(HORIZON - 2, 3) & RGB);
         assertEquals(0x90A0D0, palette.getColor(HORIZON - 40, 2) & RGB);
+        example.close();
+    }
+
+    /**
+     * Under a light, every pixel of a mountain has on the AWT renderer the color of the hour multiplied by it, and the
+     * ground its tint multiplied by it.
+     */
+    @Test
+    void testLight()
+    {
+        final AwtRenderBackend backend = awt();
+        final ImageCache cache = new ImageCache(resources, backend.getTextureStore());
+        final RasterBackgroundExample example = new RasterBackgroundExample(resources,
+                                                                            cache,
+                                                                            backend.getTextureStore());
+        final ThemeCycle cycle = example.getHours().getCycle();
+        final LinePalette palette = cycle.getLinePalette();
+        cycle.setCycleTime(cycle.getStart(1));
+        final int ground = cycle.getTintColor("ground");
+        final int[] frame = new int[WIDTH * HEIGHT];
+
+        cycle.setLight(0x808080);
+        example.render(commands, 100.0);
+        backend.present(commands);
+        backend.capture(FrameSource.LOGICAL, frame);
+
+        assertEquals(0x0B0E1E, palette.getColor(HORIZON - 2, 3));
+        assertEquals(0x485068, palette.getColor(HORIZON - 40, 2));
+        assertEquals(COLUMNS, countOf(frame, HORIZON - 2, palette, 4) + countOf(frame, HORIZON - 2, palette, 3));
+        assertEquals(Argb.multiply(ground, 0xFF808080) & RGB, frame[(HEIGHT - 1) * WIDTH] & RGB);
         example.close();
     }
 

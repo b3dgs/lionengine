@@ -369,6 +369,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - After a chosen layer, the lines of the picture are shifted, as a wave, or show another line, as a reflection; the heads-up display drawn after does not move (`LineScroll`). Columns drawn beyond the edges of the screen fill its borders (`CommandBuffer.setGuard`).
 - A water is read from a file: its rest line, tide, waves, tint and surface line (`Water`, example `WaterExample`).
 - A theme file gives a level its look: sky, colors by height, tints, background and water. A game fades from one theme to another, over a time or as the camera moves (example `ThemeFadeExample`), or lets themes follow each other in a loop, as the hours of a day, with the tint of the hour on what it draws and on its background (`ThemeCycle`, example `ThemeCycleExample`). A theme is generated from a few key colors (`ThemeGenerator`, a tool of the desktop editor, example `ThemeGenerateExample`).
+- One light dims or colors a theme, a fade or a whole cycle at any frame, for a cloudy sky or a lightning, with everything drawn with their colors (`ThemeView.setLight`, example `ThemeCycleExample`).
 - The layers of a background and the sprites placed in depth take such a palette too: with the one of a theme cycle, a whole stage changes its colors with the hour, line by line (`ParallaxLayer.setRaster`, example `RasterBackgroundExample`).
 - The pixels are the same on every renderer (examples `RasterEffectsExample`, `RasterEffectsDesktop`, `RasterEffectsLwjgl`). No hardware graphics card is tested.
 

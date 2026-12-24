@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.graphics.Argb;
 import com.b3dgs.lionengine.graphics.ColorTransform;
 import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.LineProgram;
@@ -41,10 +42,16 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * </p>
  *
  * <p>
- * The colors of every fade are computed when the cycle is made, in one line palette that stays the same for the life
- * of the cycle: a tile map takes it once. When every theme names the same background file, the background of the first
- * theme is the only one drawn, and {@link #getBackground()} gives it, to tint its layers with the hour; otherwise two
- * neighbours draw theirs as a fade does.
+ * The colors of the sky and of the gradation are computed when the cycle reaches a step, in arrays kept for its life:
+ * making a cycle costs little, however many steps its fades have. Its line palette stays the same, a tile map takes it
+ * once. The band {@code i} of the gradation is always the row {@code 1 + i}, whose colors change with the step:
+ * {@link LinePalette#getColor(int, int)} gives those shown, the rows of its raster palette hold the source colors only.
+ * </p>
+ *
+ * <p>
+ * When every theme names the same background file, the background of the first theme is the only one drawn, and
+ * {@link #getBackground()} gives it, to tint its layers with the hour; otherwise two neighbours draw theirs as a fade
+ * does.
  * </p>
  *
  * <p>
@@ -117,8 +124,8 @@ public final class ThemeCycle implements ThemeView
     private final double period;
     /** {@code true} if every theme names the same background file. */
     private final boolean oneBackground;
-    /** The line palette of the gradation of every step of every fade, {@code null} for none. */
-    private final LinePalette linePalette;
+    /** The line palette of the gradation of the step shown, {@code null} for none. */
+    private final ThemeLines colors;
     /** The time in the cycle, in seconds, in {@code [0, period)}. */
     private double cycleTime;
     /** Seconds of the cycle per second of an update. */
@@ -127,11 +134,17 @@ public final class ThemeCycle implements ThemeView
     private int index;
     /** The step reached in the fade of the phase, {@code 0} while its theme is alone. */
     private int step;
+    /** The phase whose colors are in the rows of the line palette, {@code -1} for none. */
+    private int shownIndex = -1;
+    /** The step whose colors are in the rows of the line palette. */
+    private int shownStep;
+    /** The light, opaque. */
+    private int light = CommandBuffer.NO_TINT;
     /** Whether the cycle is closed. */
     private boolean closed;
 
     /**
-     * Creates a cycle at the start of its first phase, at the speed {@code 1}: computes the colors of every step of
+     * Creates a cycle at the start of its first phase, at the speed {@code 1}: computes the tints of every step of
      * every fade and creates the line palette of the gradations in the texture store of the first theme.
      *
      * @param phases The phases, in their order, at least one, the last one fading to the first (never {@code null}).
@@ -155,12 +168,10 @@ public final class ThemeCycle implements ThemeView
         fadeStarts = new double[count];
         fades = new double[count];
         double time = 0.0;
-        int row = 1;
         for (int i = 0; i < count; i++)
         {
             final Phase phase = phases.get(i);
-            blends[i] = new ThemeBlend(phase.theme(), phases.get((i + 1) % count).theme(), row);
-            row = blends[i].getEndRow();
+            blends[i] = new ThemeBlend(phase.theme(), phases.get((i + 1) % count).theme());
             starts[i] = time;
             fadeStarts[i] = time + phase.hold();
             fades[i] = phase.fade();
@@ -169,7 +180,7 @@ public final class ThemeCycle implements ThemeView
         period = Checks.finite(time, "Period");
         themes = getThemes(phases);
         oneBackground = hasOneBackground(themes);
-        linePalette = ThemeBlend.createLinePalette(blends);
+        colors = ThemeBlend.createCycleLines(blends);
     }
 
     /**
@@ -334,7 +345,7 @@ public final class ThemeCycle implements ThemeView
         checkOpen();
         Theme.checkFrame(commands, scrollX, scrollY, width, height);
         final ThemeBlend blend = blends[index];
-        blend.renderSky(commands, step, width, height);
+        blend.renderSky(commands, step, light, width, height);
         if (oneBackground)
         {
             themes[0].renderBackground(commands, scrollX, scrollY, width, height, 1.0F);
@@ -343,12 +354,13 @@ public final class ThemeCycle implements ThemeView
         {
             blend.renderBackgrounds(commands, step, scrollX, scrollY, width, height);
         }
+        showColors();
     }
 
     /**
      * Writes the bands of the gradation of the time into the line program of the tiles, anchored to the world from
-     * the camera line, as {@link Theme#apply(LineProgram, int)} does, at the rows of the step in the line palette of
-     * the cycle. Nothing is written without gradation.
+     * the camera line, as {@link Theme#apply(LineProgram, int)} does, and gives the rows of the line palette the colors
+     * of the time. Nothing is written without gradation.
      *
      * @param program The line program of the tiles (never {@code null}).
      * @param cameraY The level line shown by the line {@code 0} of the frame, Y down.
@@ -360,7 +372,8 @@ public final class ThemeCycle implements ThemeView
     {
         checkOpen();
         Checks.notNull(program, "Program");
-        blends[index].apply(program, cameraY, step);
+        blends[index].apply(program, cameraY, 1);
+        showColors();
     }
 
     /**
@@ -378,6 +391,19 @@ public final class ThemeCycle implements ThemeView
         return blends[index].getTint(group, step);
     }
 
+    @Override
+    public void setLight(int argb)
+    {
+        checkOpen();
+        light = Argb.OPAQUE | argb;
+    }
+
+    @Override
+    public int getLight()
+    {
+        return light;
+    }
+
     /**
      * Returns the line palette of the cycle, the same until it is closed, for the opt-in of a tile map: resolved by
      * its owner with the line program {@link #apply(LineProgram, int)} wrote.
@@ -389,7 +415,7 @@ public final class ThemeCycle implements ThemeView
     public LinePalette getLinePalette()
     {
         checkOpen();
-        return linePalette;
+        return colors == null ? null : colors.getPalette();
     }
 
     /**
@@ -450,10 +476,30 @@ public final class ThemeCycle implements ThemeView
         if (!closed)
         {
             closed = true;
-            if (linePalette != null)
+            if (colors != null)
             {
-                linePalette.close();
+                colors.getPalette().close();
             }
+        }
+    }
+
+    /**
+     * Shows the colors of the step under the light in the line palette: computes the rows when the step changed.
+     * Nothing without gradation.
+     */
+    private void showColors()
+    {
+        if (colors != null)
+        {
+            final ThemeBlend blend = blends[index];
+            final boolean changed = index != shownIndex || step != shownStep;
+            if (changed)
+            {
+                shownIndex = index;
+                shownStep = step;
+                blend.writeRows(colors.getRows(), 1, step);
+            }
+            colors.show(light, blend.getColorDepth(), changed);
         }
     }
 

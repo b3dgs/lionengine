@@ -86,4 +86,17 @@ final class ThemeColorsTest
             assertEquals(ColorTransform.NONE.withMask(0x40A0E7, i / 10.0).apply(0xFFFFFFFF), tint);
         }
     }
+
+    /**
+     * A light multiplies each component, rounded to the nearest, and keeps the alpha of the color; the product is
+     * quantized to the color depth, and white changes nothing, a color that is not a color of 4 bits included.
+     */
+    @Test
+    void testLight()
+    {
+        assertEquals(0x080806, ThemeColors.light(0x102030, 0xFF804020, ThemeColors.DEPTH_FULL));
+        assertEquals(0x40804020, ThemeColors.light(0x40FFFFFF, 0xFF804020, ThemeColors.DEPTH_FULL));
+        assertEquals(0xFF884422, ThemeColors.light(0xFFFFFFFF, 0xFF804020, ThemeColors.DEPTH_LOW));
+        assertEquals(0xFF102030, ThemeColors.light(0xFF102030, 0xFFFFFFFF, ThemeColors.DEPTH_LOW));
+    }
 }

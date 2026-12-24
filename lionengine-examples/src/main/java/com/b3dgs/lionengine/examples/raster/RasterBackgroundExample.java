@@ -65,6 +65,12 @@ public final class RasterBackgroundExample implements AutoCloseable
     /** Number of pillars. */
     public static final int PILLARS = 6;
 
+    /** Top of the ground, in pixels: the horizon. */
+    private static final float GROUND_TOP = 120.0F;
+    /** Width of the ground, in pixels: that of the frame. */
+    private static final float GROUND_WIDTH = 320.0F;
+    /** Height of the ground, in pixels: to the bottom of the frame. */
+    private static final float GROUND_HEIGHT = 60.0F;
     /** Width of the view at the reference depth, in meters: 16 pixels per meter. */
     private static final double VIEW_WIDTH = 20.0;
     /** Height of the camera, in meters. */
@@ -120,7 +126,7 @@ public final class RasterBackgroundExample implements AutoCloseable
             props.add(pillar, i % 2 == 0 ? -SIDE : SIDE, 0.0, FIRST_Z + i * SPACING);
         }
         props.setLayer(PROPS_LAYER);
-        projection.setVanishingPoint(WIDTH / 2, HORIZON);
+        projection.setVanishingPoint(WIDTH / 2.0, HORIZON);
     }
 
     /**
@@ -146,7 +152,7 @@ public final class RasterBackgroundExample implements AutoCloseable
         cycle.render(commands, cameraX * projection.getPixelsPerUnit(), 0.0, WIDTH, HEIGHT);
         shapes.layer(GROUND_LAYER)
               .color(cycle.getTintColor("ground"))
-              .fillRectangle(commands, 0.0F, (float) HORIZON, (float) WIDTH, (float) (HEIGHT - HORIZON));
+              .fillRectangle(commands, 0.0F, GROUND_TOP, GROUND_WIDTH, GROUND_HEIGHT);
         projection.setCamera(cameraX, EYE, 0.0);
         props.render(commands);
     }

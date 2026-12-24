@@ -326,9 +326,9 @@ final class ThemeCycleTest
         final Background background = cycle.getBackground();
         assertSame(themes.get(0).getBackground(), background);
 
-        for (double time = 0.5; time < PERIOD; time++)
+        for (int second = 0; second < (int) PERIOD; second++)
         {
-            cycle.setCycleTime(time);
+            cycle.setCycleTime(second + 0.5);
             final int tint = cycle.getTintColor("hills");
             background.getParallax("hills").setTint(tint);
             final List<String> hills = present(cycle).stream().filter(entry -> entry.startsWith("1 ")).toList();
@@ -397,10 +397,13 @@ final class ThemeCycleTest
         final Theme white = theme(sky.formatted("#FFFFFF"));
         final ThemeCycle.Phase twilight = new ThemeCycle.Phase(black, 0.0, 2.0);
         cycle = new ThemeCycle(List.of(twilight, new ThemeCycle.Phase(white, 0.0, 2.0)));
+        final String opaque = " tint ff";
         final StringBuilder tints = new StringBuilder();
         for (int i = 0; i < 5; i++)
         {
-            tints.append(present(cycle).get(0).replaceAll(".*tint ff(..).*", "$1 "));
+            final String band = present(cycle).get(0);
+            final int start = band.indexOf(opaque) + opaque.length();
+            tints.append(band, start, start + 2).append(' ');
             cycle.update(1.0);
         }
         assertEquals("00 80 ff 80 00 ", tints.toString());

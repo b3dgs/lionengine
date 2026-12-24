@@ -56,6 +56,15 @@ JSON file of format `lionengine.theme`, version `1` (ADR-0439), every member opt
 
 `new ThemeCycle(List.of(new ThemeCycle.Phase(theme, hold, fade), ...))` over open `Theme`s (seconds, `hold` at least `0`, `fade` above `0`; each neighbour, the last and the first included, as for a `ThemeFade`); each step `update(seconds)`, the hours advanced by `seconds * getSpeed()` (`setSpeed(factor)`, `1` by default, `0` stops them) and the clouds by `seconds`; `setCycleTime(seconds)` any time, wrapped, such as `getStart(phase)`; a `ThemeView`: `render`, `apply`, `getTint`, `getWater` and `getTime` as a theme, `getLinePalette()` the same for the life of the cycle; where it is: `getCycleTime()`, `getPeriod()`, `getIndex()`, `getNextIndex()`, `getWeight()`, `getPresence(phase)` in [0, 1]. The tint of a group at each frame: `getTintColor(group)` of any `ThemeView` (`0xFFRRGGBB`, multiplied) to `Sprite.setTint`, `Shapes.color`, `ParallaxLayer.setTint` or `PerspectiveLayer.setTint`; themes that all name the same background file draw one background, `getBackground()`, whose layers the game tints before `render`. It owns its line palette, not the themes; nothing is allocated while it runs; no file (REQ-RASTER-009, ADR-0503)
 
+## Dim or color a whole theme, sky, background and tints, by the weather or for a lightning: one light over a theme, a fade or a cycle
+
+- Module: `scenery`, `graphics`, `render-api`
+- Types: `ThemeView`, `ThemeCycle`, `ThemeFade`, `Theme`, `CommandBuffer`
+- Example: `ThemeCycleExample`
+- Since: 11.0.0
+
+`view.setLight(0xRRGGBB)` of any `ThemeView`, before the frame is drawn, at any frame; the alpha is ignored, white (`CommandBuffer.NO_TINT`, the default) removes it; `getLight()`. It multiplies the bands of the sky (`render`), every line of `getLinePalette()` (`apply` then `resolve`, so every layer and sprite with that palette) and `getTintColor(group)`, which is the light itself for a group that is not listed. Not `getTint(group)` nor the water. A layer with the raster of the view takes no tint of the view besides: it would be lit twice. What the game draws with its own colors takes `Argb.multiply(color, view.getLight())`. A fade and a cycle do not read the light of their themes; a new view starts without light. Computed only when the light or the step changes, without allocation (REQ-RASTER-011, ADR-0511)
+
 ## Recolor the layers of a background and the props of a stage line by line of the screen, with the hour: a palette per line on a parallax layer, on a layer of a background file and on the sprites of a depth layer
 
 - Module: `scenery`, `graphics`
