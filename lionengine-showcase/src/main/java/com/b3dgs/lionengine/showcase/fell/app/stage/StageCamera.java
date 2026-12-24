@@ -29,8 +29,16 @@ import com.b3dgs.lionengine.showcase.fell.Tuning;
  * The engine camera frames the soldiers on the line of the fight. The projection takes its zoom as a distance
  * ({@link Projection#setCameraDolly(Camera, double, double)}): the camera goes back along the depth, so that the near
  * things shrink much and the far ones hardly do. At the closest view the eye is {@value #DISTANCE} m from the soldiers
- * and the frame shows as many meters of the fight. It sees {@value #BEYOND} m beyond each end of the arena: a soldier
- * is knocked back there, and falls with its whole length.
+ * and the frame shows as many meters of the fight.
+ * </p>
+ *
+ * <p>
+ * <b>The ends of the arena.</b> The camera follows the middle of the two soldiers, but never beyond {@value #SCROLL} m
+ * from the middle of the arena, 15 % of the closest view: there it goes back instead, until both are in the frame with
+ * {@value #MARGIN} m on their outer side. Toward an end this margin grows by {@value #ROOM} m, the length a soldier
+ * falls with its weapon in hand: up to {@value #BEYOND} m are seen beyond each end. A fight against an end is so seen
+ * at a zoom of about 0.7, and soldiers at both ends at about 0.58, the widest view. The close-up of the last blow is
+ * the only view that goes farther, up to where the blow falls.
  * </p>
  */
 final class StageCamera
@@ -52,12 +60,14 @@ final class StageCamera
     private static final double BOUND_X = Tuning.ARENA_HALF + BEYOND;
     /** Half the height of the world the camera moves in: more than half the view at the widest zoom. */
     private static final double BOUND_Y = 5.0;
+    /** Farthest the camera goes from the middle of the arena to follow the soldiers, in meters. */
+    static final double SCROLL = 1.5;
     /** Meters kept between a soldier and the side of the frame: a raised weapon and a step. */
-    private static final double MARGIN = 1.6;
+    static final double MARGIN = 1.6;
     /** Distance from the middle a soldier starts to need room beyond it. */
     private static final double ROOM_FROM = 4.0;
     /** Meters added to the margin beyond a soldier who stands at an end of the arena: the length of its fall. */
-    private static final double ROOM = 0.7;
+    static final double ROOM = 1.1;
     /** Zoom of the whole arena and what is seen beyond its ends. */
     private static final double WIDEST = DISTANCE / (2.0 * BOUND_X);
     /** Zoom of the closest view of the fight. */
@@ -185,8 +195,13 @@ final class StageCamera
         }
         else
         {
-            framing.add(reach(leftX), EYE + leftHeight * HOP);
-            framing.add(reach(rightX), EYE + rightHeight * HOP);
+            final double low = Math.min(reach(leftX), reach(rightX));
+            final double high = Math.max(reach(leftX), reach(rightX));
+            // Two points around the center allowed, that hold both soldiers: the framing centers on them and opens.
+            final double center = Math.clamp((low + high) / 2.0, -SCROLL, SCROLL);
+            final double half = Math.max(center - low, high - center);
+            framing.add(center - half, EYE + leftHeight * HOP);
+            framing.add(center + half, EYE + rightHeight * HOP);
         }
         camera.update(step);
     }

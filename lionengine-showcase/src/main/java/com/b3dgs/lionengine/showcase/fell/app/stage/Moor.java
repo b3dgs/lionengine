@@ -82,7 +82,13 @@ final class Moor
         new Place(Prop.NEAR_ROCK, -3.2, -5.0),
         new Place(Prop.NEAR_TUFT, -1.3, -4.9),
         new Place(Prop.NEAR_GRASS, 2.4, -4.8),
-        new Place(Prop.NEAR_ROCK, 3.7, -5.0)
+        new Place(Prop.NEAR_ROCK, 3.7, -5.0),
+        new Place(Prop.NEAR_GRASS, -3.6, -7.6),
+        new Place(Prop.NEAR_ROCK, 2.7, -8.2),
+        new Place(Prop.NEAR_TUFT, 0.2, -8.4),
+        new Place(Prop.NEAR_TUFT, 5.6, -7.3),
+        new Place(Prop.NEAR_GRASS, 6.6, -8.6),
+        new Place(Prop.NEAR_ROCK, -7.0, -8.3)
     };
     /** The banners. */
     private static final String[] BANNERS =

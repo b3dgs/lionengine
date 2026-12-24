@@ -49,7 +49,7 @@ final class Landscape
     /** Place of the left edge of the picture of the ground, in meters. */
     private static final double LEFT = -12.0;
     /** Depth of its nearest edge, in meters. */
-    private static final double NEAR = -10.0;
+    private static final double NEAR = -11.5;
 
     /** The hours. */
     private final Hours hours;

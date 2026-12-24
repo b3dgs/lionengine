@@ -121,7 +121,7 @@ final class StageTest
         hold(-5.975, 5.975, STEPS);
 
         final double scale = stage.getPixelsPerMeter();
-        assertEquals(64.0 * 0.605, scale, 0.5);
+        assertEquals(64.0 * 0.576, scale, 0.5);
         assertEquals(196.0 + 1.59375 * scale, stage.getGroundY(), 1.0e-6);
         assertTrue(stage.getOriginX() - 5.975 * scale > 0.0);
         assertTrue(stage.getOriginX() + 5.975 * scale < StageCamera.WIDTH);

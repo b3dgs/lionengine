@@ -23,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.camera.Projection;
 import com.b3dgs.lionengine.showcase.fell.Tuning;
 
@@ -39,7 +40,7 @@ final class StageCameraTest
     /** Farthest place the rules let a soldier stand at. */
     private static final double END = Tuning.ARENA_HALF - Tuning.BODY_HALF;
     /** Length of a fallen body and of its weapon beyond its feet, in meters. */
-    private static final double FALLEN = 2.1;
+    private static final double FALLEN = 2.53;
 
     /** The camera. */
     private final StageCamera camera = new StageCamera();
@@ -97,7 +98,8 @@ final class StageCameraTest
     }
 
     /**
-     * Close soldiers are seen at the closest view, the camera on their middle, held a little beyond the arena.
+     * Close soldiers are seen at the closest view, the camera on their middle, which it follows to
+     * 15 % of the view and no farther.
      *
      * @param left The place of the left one.
      * @param right The place of the right one.
@@ -106,7 +108,7 @@ final class StageCameraTest
     @ParameterizedTest
     @CsvSource(
     {
-        "-1.0, 1.0, 0.0", "0.2, 1.8, 1.0", "-5.975, -4.925, -3.7", "4.925, 5.975, 3.7"
+        "-1.0, 1.0, 0.0", "0.2, 1.8, 1.0", "-3.0, -1.0, -1.5", "3.0, 4.05, 1.5"
     })
     void testClose(double left, double right, double center)
     {
@@ -170,9 +172,48 @@ final class StageCameraTest
     {
         hold(-END, END, SETTLED);
 
-        assertEquals(10.0 / (2.0 * (END + 0.7 + 1.6)), camera.getZoom(), 1.0e-6);
-        assertTrue(camera.getZoom() > 0.6);
+        assertEquals(10.0 / (2.0 * (END + 1.1 + 1.6)), camera.getZoom(), 1.0e-6);
+        assertTrue(camera.getZoom() > 0.57);
         assertEquals(320.0, column(0.0), 1.0e-6);
+    }
+
+    /**
+     * A fight against an end is seen by going back, not by scrolling: the camera stays at its limit, and both soldiers
+     * are in the frame.
+     */
+    @Test
+    void testCorner()
+    {
+        hold(END - Tuning.BODY, END, SETTLED);
+
+        assertEquals(1.5, camera.getProjection().getCameraX(), 1.0e-6);
+        assertEquals(10.0 / (2.0 * (END + 1.1 + 1.6 - 1.5)), camera.getZoom(), 1.0e-6);
+        assertTrue(column(END - Tuning.BODY) > StageCamera.WIDTH / 2.0);
+    }
+
+    /**
+     * Wherever the soldiers go in the arena, and however fast, the camera never scrolls beyond its limit, and never
+     * comes closer than the closest view.
+     */
+    @Test
+    void testScroll()
+    {
+        final RandomSource random = new RandomSource(9L);
+        double farthest = 0.0;
+        for (int i = 0; i < 400; i++)
+        {
+            final double left = random.nextDouble(-END, END);
+            final double right = i % 2 == 0 ? random.nextDouble(-END, END) : Math.clamp(left + 1.2, -END, END);
+            for (int j = 0; j < 40; j++)
+            {
+                hold(left, right, 1);
+                farthest = Math.max(farthest, Math.abs(camera.getProjection().getCameraX()));
+                assertTrue(camera.getZoom() <= 1.0 + 1.0e-9);
+            }
+        }
+
+        assertTrue(farthest <= 1.5 + 1.0e-9);
+        assertTrue(farthest > 1.4);
     }
 
     /**
@@ -229,6 +270,26 @@ final class StageCameraTest
         hold(1.0, 3.0, SETTLED);
 
         assertEquals(1.0, camera.getZoom(), 1.0e-6);
+    }
+
+    /**
+     * At an end of the arena the close-up goes to the blow, the body that falls there in the frame, then the camera
+     * comes back within its limit.
+     */
+    @Test
+    void testCloseUpAtEnd()
+    {
+        hold(END - Tuning.BODY, END, SETTLED);
+        camera.closeUp(END, 1.5);
+        hold(END - Tuning.BODY, END, 85);
+
+        assertTrue(camera.getZoom() > 1.35);
+        assertTrue(column(END - Tuning.BODY) > 0.0);
+        assertTrue(column(END + FALLEN) < StageCamera.WIDTH);
+
+        hold(END - Tuning.BODY, END, SETTLED);
+
+        assertEquals(1.5, camera.getProjection().getCameraX(), 1.0e-6);
     }
 
     /**

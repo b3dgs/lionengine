@@ -36,7 +36,7 @@ Each picture is drawn at the size it shows at the closest view, the camera at 10
     mountains      768 x 150  160 m      foot on the line 206                  palette               sideways
     hills          768 x 100  80 m       foot on the line 212                  palette               sideways
     forest         768 x 84   45 m       foot on the line 224                  palette               sideways
-    ground        1536 x 700  floor      seen from above, see ground()         tint `ground`         sideways
+    ground        1536 x 730  floor      seen from above, see ground()         tint `ground`         sideways
     things        see PROPS   PROPS      standing on the ground                palette               no
     foreground    see PROPS   7 to 7.5   standing on the ground                palette               no
     sun, moon     44, 46      infinite   placed by the game on their arc       tint `sun`, `moon`    no
@@ -565,16 +565,16 @@ def forest():
 # --- The ground -------------------------------------------------------------------------------------------------------
 
 GROUND_WIDTH = 1536
-GROUND_ROWS = 700
+GROUND_ROWS = 730
 GROUND_DENSITY = 20
-GROUND_NEAR = -10.0
+GROUND_NEAR = -11.5
 
 
 def ground():
     """The ground, seen from above, for a floor drawn by the projection of the stage: 64 texels a meter along the arena,
-    x = 0 on the column 768, and 20 texels a meter in depth, the bottom row at z = -10 m, the top one at z = 25 m, under
-    the foot of the forest. Its last rows have one color, which goes on to the horizon. Rough grass in soft patches of
-    green and ochre, heather, a strip of dirt trodden where the soldiers fight."""
+    x = 0 on the column 768, and 20 texels a meter in depth, the bottom row at z = -11.5 m, the top one at z = 25 m,
+    under the foot of the forest. Its last rows have one color, which goes on to the horizon. Rough grass in soft
+    patches of green and ochre, heather, a strip of dirt trodden where the soldiers fight."""
     period = GROUND_WIDTH / METER
     z = (GROUND_NEAR + (GROUND_ROWS - np.arange(GROUND_ROWS) - 0.5) / GROUND_DENSITY)[:, None] * np.ones(GROUND_WIDTH)
     x = np.ones(GROUND_ROWS)[:, None] * ((np.arange(GROUND_WIDTH) + 0.5) / METER)
@@ -1318,7 +1318,7 @@ PROPS = {
 
 # The places the pictures were composed for: x in meters, 0 in the middle of the arena, to the right; z in meters, 0
 # under the soldiers, away from the viewer. The foreground (z below 0) stays under the feet or at the sides; the last
-# four come into the frame when the camera goes back.
+# ones come into the frame when the camera goes back.
 PLACES = (
     ("stone-low", -5.4, 15.0), ("stone-tall", -3.7, 14.0), ("stone-bent", 3.1, 14.0), ("stone-tall", 4.8, 14.6),
     ("stone-low", 6.5, 15.4), ("dead-tree", 5.6, 8.0), ("stone-ring", -4.8, 7.4),
@@ -1334,6 +1334,8 @@ PLACES = (
     ("near-tree", -6.55, -3.0),
     ("near-rocks", -6.3, -5.2), ("near-rock", -3.2, -5.0), ("near-tuft", -1.3, -4.9), ("near-grass", 2.4, -4.8),
     ("near-rock", 3.7, -5.0),
+    ("near-grass", -3.6, -7.6), ("near-rock", 2.7, -8.2), ("near-tuft", 0.2, -8.4),
+    ("near-tuft", 5.6, -7.3), ("near-grass", 6.6, -8.6), ("near-rock", -7.0, -8.3),
 )
 
 # The far layers: the distance of each, its offset sideways (the column of the picture on the left side of the frame
