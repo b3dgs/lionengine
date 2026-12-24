@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The shadow of a soldier on the ground.",
+  "image": "figures/shadow.png",
+  "cellWidth": 64,
+  "cellHeight": 16,
+  "pivotX": 32,
+  "pivotY": 8
+}

@@ -1,0 +1,22 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The round shield: on the arm seen from the side, whole then battered; its face, whole then battered, for a shield on the ground; its two halves once broken.",
+  "image": "figures/shields.png",
+  "cellWidth": 56,
+  "cellHeight": 56,
+  "pivotX": 28,
+  "pivotY": 28,
+  "templates": {
+    "azure": {
+      "#27101A": "#151834",
+      "#3C111C": "#17224D",
+      "#410C14": "#10225A",
+      "#5B101A": "#163075",
+      "#7B1620": "#1D4293",
+      "#B8222C": "#2C64C8",
+      "#D24C51": "#5787DB",
+      "#E67473": "#7FA8E0"
+    }
+  }
+}

@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
+import com.b3dgs.lionengine.graphics.skeleton.SkeletonLoader;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
 import com.b3dgs.lionengine.inventory.ui.PanelLayout;
@@ -52,9 +53,10 @@ import com.b3dgs.lionengine.traits.StandardTraits;
  * <li>the engine formats, each checked by its engine reader: {@value ObjectDefinition#FORMAT} (over the trait
  * factories of the registry, a game adding its own), {@value ParticleLoader#FORMAT}, {@value ItemCatalog#FORMAT},
  * {@value PanelLayout#FORMAT}, {@value StringTable#FORMAT}, {@value SheetLoader#FORMAT} (its image loaded from the
- * resource root of the file, {@link EditorRegistry#addRoot(String)}), {@value BackgroundLoader#FORMAT} (its images
- * not loaded), {@value WaterLoader#FORMAT}, {@value ThemeLoader#FORMAT} (its palette image, background file and water
- * file read from the resource root of the file, a missing one an error at the member that names it, ADR-0439),
+ * resource root of the file, {@link EditorRegistry#addRoot(String)}), {@value SkeletonLoader#FORMAT} (its sheets not
+ * loaded, ADR-0501), {@value BackgroundLoader#FORMAT} (its images not loaded), {@value WaterLoader#FORMAT},
+ * {@value ThemeLoader#FORMAT} (its palette image, background file and water file read from the resource root of the
+ * file, a missing one an error at the member that names it, ADR-0439),
  * {@value Bindings#FORMAT} (for the actions the game gives,
  * {@link EditorRegistry#addAction(com.b3dgs.lionengine.input.Action)}) and
  * {@value AutoTileRulesLoader#FORMAT} (for the tile count of the tilesets of the project that name it, or the one the
@@ -111,6 +113,9 @@ public final class EngineExtension implements EditorExtension
         registry.addFormat(PanelLayout.FORMAT, PanelLayout.getSchema(), file -> PanelLayout.read(file.root()));
         registry.addFormat(StringTable.FORMAT, file -> StringTable.read(file.root()));
         registry.addFormat(SheetLoader.FORMAT, SheetLoader.getSchema(), SheetReader.sheets());
+        registry.addFormat(SkeletonLoader.FORMAT,
+                           SkeletonLoader.getSchema(),
+                           file -> new SkeletonLoader(file.resources()).load(file.key()));
         registry.addFormat(BackgroundLoader.FORMAT,
                            BackgroundLoader.getSchema(),
                            SceneryReaders::readBackground);

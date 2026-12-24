@@ -112,13 +112,20 @@ final class LaunchTest
     /**
      * Tells whether a game offers a seat to the gamepads exactly where its launcher has slots.
      *
+     * <p>
+     * The label of the seats belongs to the loop thread, which builds it while it draws the menu for the first time:
+     * read from the thread of the watcher at that moment, it is still the empty label of a game without slots. So the
+     * answer is awaited rather than read once.
+     * </p>
+     *
      * @param started The game.
      * @return {@code true} if it does.
      */
     private boolean hasSeats(Game started)
     {
-        final boolean offered = !started.getControls().getSeats().getLabel(started.getStrings()).isEmpty();
-        return offered == (slots.get() > 0);
+        final boolean expected = slots.get() > 0;
+        return await(() -> expected != started.getControls().getSeats().getLabel(started.getStrings()).isEmpty(),
+                     SHORT);
     }
 
     /**
@@ -271,7 +278,7 @@ final class LaunchTest
             failure.set("The CRT is not offered in the menu: " + menu.getPage());
             return;
         }
-        if (running.getControls().getSeats().getLabel(running.getStrings()).isEmpty())
+        if (slots.get() == 0 || !hasSeats(running))
         {
             return;
         }

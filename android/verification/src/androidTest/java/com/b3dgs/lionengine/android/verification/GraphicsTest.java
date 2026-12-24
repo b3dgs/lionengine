@@ -64,6 +64,9 @@ import com.b3dgs.lionengine.graphics.TextAlign;
 import com.b3dgs.lionengine.graphics.TextBox;
 import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.graphics.VerticalAlign;
+import com.b3dgs.lionengine.graphics.skeleton.Skeleton;
+import com.b3dgs.lionengine.graphics.skeleton.SkeletonDefinition;
+import com.b3dgs.lionengine.graphics.skeleton.SkeletonLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -75,11 +78,12 @@ import com.b3dgs.lionengine.scenery.ParallaxLayer;
 /**
  * Runs {@code graphics} on Android API 26 (ADR-0044): the pixel buffer, the PNG decoder with its size limits
  * (ADR-0054), whose {@code java.util.zip.Inflater} and {@code CRC32} are verified by the probes, the GIF decoder
- * (ADR-0120), the image cache over the memory provider, the sheets, the animations, the sprites, the color transforms
- * and the template color variants. The PNG images are written here with streams and arrays only, as the JVM fixture
- * {@code PngWriter} writes them, and the GIF image is a file written by Pillow; expected values are the ones of the JVM
- * tests (PixelBufferTest, PngDecoderTest, PngDecoderContractTest, GifDecoderTest, ImageCacheTest, SpriteTest,
- * ColorTransformTest, ColorMappingTest, TemplateVariantTest, AnimationTest, AnimatorTest, AnimatedSpriteTest).
+ * (ADR-0120), the image cache over the memory provider, the sheets, the animations, the sprites, the skeleton figures,
+ * the color transforms and the template color variants. The PNG images are written here with streams and arrays only,
+ * as the JVM fixture {@code PngWriter} writes them, and the GIF image is a file written by Pillow; expected values are
+ * the ones of the JVM tests (PixelBufferTest, PngDecoderTest, PngDecoderContractTest, GifDecoderTest, ImageCacheTest,
+ * SpriteTest, SkeletonTest, ColorTransformTest, ColorMappingTest, TemplateVariantTest, AnimationTest, AnimatorTest,
+ * AnimatedSpriteTest).
  */
 @RunWith(AndroidJUnit4.class)
 public final class GraphicsTest
@@ -1224,6 +1228,86 @@ public final class GraphicsTest
         assertEquals(2.0, sheet.getPivotY(), 0.0);
         assertEquals("$.animations.wave.frames[0]", error.getPath());
         assertEquals(1, group.size());
+        group.release();
+    }
+
+    /**
+     * A skeleton read from its file is posed, blended, mirrored and drawn at the places computed by hand for the JVM
+     * tests (SkeletonTest, SkeletonPlayerTest), and a bone that is not declared is refused with its position
+     * (REQ-SKEL-001 to REQ-SKEL-007).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testSkeleton() throws IOException
+    {
+        final ResourceKey image = new ResourceKey("images/parts.png");
+        final ResourceKey key = new ResourceKey("skeletons/chain.json");
+        final ResourceKey broken = new ResourceKey("skeletons/broken.json");
+        final MemoryProvider memory = new MemoryProvider();
+        try (OutputStream output = memory.openWrite(image))
+        {
+            output.write(png(4, 2, 8, GRAY, 0, null, null, 0, 0, 0, 0, 0, 0, 0, 0));
+        }
+        final String bones = "{\"format\": \"lionengine.skeleton\", \"version\": 1, \"sheet\": \"sheets/parts\", "
+                             + "\"bones\": [{\"name\": \"a\", \"x\": 10, \"rotation\": 90}, "
+                             + "{\"name\": \"b\", \"parent\": \"a\", \"x\": 20, \"rotation\": -90}, "
+                             + "{\"name\": \"c\", \"parent\": \"b\", \"y\": 30, \"rotation\": 45}], ";
+        try (OutputStream output = memory.openWrite(key))
+        {
+            output.write((bones + "\"slots\": [{\"name\": \"back\", \"bone\": \"c\", "
+                          + "\"attachments\": {\"p\": {\"frame\": 1}}}, "
+                          + "{\"name\": \"front\", \"bone\": \"b\", \"attachments\": {\"p\": {\"frame\": 0}}}], "
+                          + "\"animations\": {\"turn\": {\"duration\": 0.5, \"loop\": \"once\", "
+                          + "\"bones\": {\"b\": [{\"time\": 0}, {\"time\": 0.5, \"rotation\": 90}]}}}}")
+                                  .getBytes(StandardCharsets.UTF_8));
+        }
+        try (OutputStream output = memory.openWrite(broken))
+        {
+            output.write((bones + "\"slots\": [{\"name\": \"s\", \"bone\": \"d\", "
+                          + "\"attachments\": {\"p\": {\"frame\": 0}}}]}").getBytes(StandardCharsets.UTF_8));
+        }
+        final Resources resources = new Resources(memory);
+        final SheetGroup group = new SheetGroup(new ImageCache(resources, new Textures()));
+        final SkeletonLoader loader = new SkeletonLoader(resources);
+        final SkeletonDefinition definition = loader.load(key);
+        group.add(definition.getSheets().get(0), image, new SheetGrid(2, 2));
+        final Skeleton figure = new Skeleton(definition, group);
+        final CommandBuffer commands = new CommandBuffer(320, 180, 4);
+        final RenderCommand command = new RenderCommand();
+        final DefinitionException error = assertThrows(DefinitionException.class, () -> loader.load(broken));
+
+        figure.setPosition(100.0, 50.0);
+        figure.setScale(2.0);
+        figure.setMirrored(true);
+        assertEquals(80.0, figure.getBoneX("c"), 1.0e-9);
+        assertEquals(70.0, figure.getBoneY("c"), 1.0e-9);
+        assertEquals(-45.0, figure.getBoneRotation("c"), 1.0e-9);
+
+        figure.getBase().play("turn", 0.25);
+        for (int i = 0; i < 30; i++)
+        {
+            figure.update(1.0 / 60.0);
+        }
+        figure.render(commands);
+        commands.read(0, command);
+
+        assertTrue(figure.getBase().isFinished());
+        assertFalse(figure.getBase().isBlending());
+        assertEquals(20.0, figure.getBoneX("c"), 1.0e-9);
+        assertEquals(10.0, figure.getBoneY("c"), 1.0e-9);
+        assertEquals(2, commands.size());
+        assertEquals(20.0F, command.getX(), 1.0e-4F);
+        assertEquals(10.0F, command.getY(), 1.0e-4F);
+        assertEquals(-135.0F, command.getRotation(), 1.0e-4F);
+        assertEquals(-2.0F, command.getScaleX(), 0.0F);
+        assertEquals(2, command.getSourceX());
+        assertEquals("$.slots[0].bone", error.getPath());
+
+        figure.setBoneVisible("b", false);
+        commands.clear();
+        figure.render(commands);
+        assertEquals(0, commands.size());
         group.release();
     }
 

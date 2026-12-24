@@ -27,7 +27,8 @@ import com.b3dgs.lionengine.render.BlendMode;
 /**
  * Reading of a particle definition file through the parameters of {@link ParticleSchema}: each member is optional and
  * read in the words of the {@link ParticleDefinitionBuilder} method of the same name, a member missing keeping the
- * default of the builder (REQ-PART-004, REQ-EDIT-002, ADR-0211, ADR-0032, ADR-0331, ADR-0339).
+ * default of the builder (REQ-PART-004, REQ-EDIT-002, ADR-0211, ADR-0032, ADR-0331, ADR-0339,
+ * ADR-0508, ADR-0509).
  *
  * <p>
  * Every range and the "not below" rule of the frames are enforced by the parameters (see {@link ParticleSchema}): a
@@ -66,6 +67,7 @@ final class ParticleDefinitionFile
         final ParticleDefinitionBuilder builder = new ParticleDefinitionBuilder();
         readEmission(file, builder);
         readMotion(file, builder);
+        readGround(file, builder);
         readAppearance(file, builder);
         readImage(file, builder);
         file.checkAllRead();
@@ -125,6 +127,25 @@ final class ParticleDefinitionFile
     }
 
     /**
+     * Reads what happens on the ground.
+     *
+     * @param file The configuration of the document.
+     * @param builder The builder.
+     */
+    private static void readGround(Configuration file, ParticleDefinitionBuilder builder)
+    {
+        final Configuration ground = ParticleSchema.GROUND_GROUP.read(file);
+        if (ground != null)
+        {
+            final ParticleContact contact = ParticleContact.valueOf(ParticleSchema.CONTACT.read(ground));
+            final int bounces = ParticleSchema.BOUNCES.readInt(ground);
+            final double restitution = ParticleSchema.RESTITUTION.readDouble(ground);
+            final double friction = ParticleSchema.FRICTION.readDouble(ground);
+            builder.ground(contact, bounces, restitution, friction);
+        }
+    }
+
+    /**
      * Reads the size, the color, the opacity and the easing.
      *
      * @param file The configuration of the document.
@@ -167,6 +188,7 @@ final class ParticleDefinitionFile
         {
             builder.rotation(toRange(ParticleSchema.ROTATION_START.read(rotation)),
                              toRange(ParticleSchema.SPIN.read(rotation)));
+            builder.aligned(ParticleSchema.ALIGNED.readBoolean(rotation));
         }
         final Configuration frames = ParticleSchema.FRAMES_GROUP.read(file);
         if (frames != null)

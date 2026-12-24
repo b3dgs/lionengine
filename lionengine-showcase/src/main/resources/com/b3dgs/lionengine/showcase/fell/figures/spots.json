@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "What a drop of blood leaves on the ground, seen flat, in four sizes.",
+  "image": "figures/spots.png",
+  "cellWidth": 16,
+  "cellHeight": 8,
+  "pivotX": 8,
+  "pivotY": 4
+}

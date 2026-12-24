@@ -28,7 +28,8 @@ import com.b3dgs.lionengine.render.BlendMode;
 
 /**
  * The parameters of a particle definition file, declared once: names, types, units, ranges and defaults, read through
- * them by {@link ParticleDefinitionFile} (REQ-PART-004, REQ-EDIT-002, ADR-0211, ADR-0331, ADR-0339).
+ * them by {@link ParticleDefinitionFile} (REQ-PART-004, REQ-EDIT-002, ADR-0211, ADR-0331, ADR-0339, ADR-0508,
+ * ADR-0509).
  *
  * <p>
  * The defaults are those of {@link ParticleDefinitionBuilder} and the ranges its checks. A speed, a life, a size, a
@@ -82,6 +83,33 @@ final class ParticleSchema
                                                      .min(0.0)
                                                      .max(ParticleDefinition.DEFAULT_SPREAD)
                                                      .defaultValue(ParticleDefinition.DEFAULT_SPREAD);
+
+    /** The members of the {@code ground} group. */
+    static final Schema GROUND = new Schema();
+    /** What becomes of a particle that lands. */
+    static final Parameter<String> CONTACT = GROUND.choice("contact", DefinitionValues.names(ParticleContact.values()))
+                                                   .description("What becomes of a particle that lands, once its"
+                                                                + " bounces are used.")
+                                                   .defaultValue(ParticleContact.DIE.name());
+    /** The bounces before a particle lands. */
+    static final Parameter<Integer> BOUNCES = GROUND.integer("bounces")
+                                                    .description("Bounces on the ground before a particle lands.")
+                                                    .min(0)
+                                                    .defaultValue(0);
+    /** The restitution of a bounce. */
+    static final Parameter<Double> RESTITUTION = GROUND.real("restitution")
+                                                       .description("Share of the speed towards the ground that a"
+                                                                    + " bounce gives back.")
+                                                       .min(0.0)
+                                                       .max(1.0)
+                                                       .defaultValue(ParticleDefinition.DEFAULT_RESTITUTION);
+    /** The friction of a bounce. */
+    static final Parameter<Double> FRICTION = GROUND.real("friction")
+                                                    .description("Share of the speed along the ground, and of the spin,"
+                                                                 + " that a bounce takes.")
+                                                    .min(0.0)
+                                                    .max(1.0)
+                                                    .defaultValue(ParticleDefinition.DEFAULT_FRICTION);
 
     /** The members of the {@code size} group. */
     static final Schema SIZE = new Schema();
@@ -146,6 +174,11 @@ final class ParticleSchema
                                                         .description("Rotation in degrees per second, or a range of"
                                                                      + " two speeds.")
                                                         .defaultValue(twice(0.0));
+    /** The image turned to the velocity. */
+    static final Parameter<Boolean> ALIGNED = ROTATION.bool("aligned")
+                                                      .description("Turn the image, drawn pointing to the right, where"
+                                                                   + " the particle goes.")
+                                                      .defaultValue(Boolean.FALSE);
 
     /** The members of the {@code frames} group. */
     static final Schema FRAMES = new Schema();
@@ -212,10 +245,16 @@ final class ParticleSchema
                                                          .defaultValue(List.of(0.0, 0.0));
     /** The drag. */
     static final Parameter<Double> DRAG = SCHEMA.real("drag")
-                                                .description("Speed lost per second, as a rate.")
+                                                .description("Rate at which a particle takes the speed of the air.")
                                                 .basic()
                                                 .min(0.0)
                                                 .defaultValue(0.0);
+    /** The ground. */
+    static final Parameter<Configuration> GROUND_GROUP = SCHEMA.object("ground", GROUND)
+                                                               .dottedNames()
+                                                               .description("What happens on the ground, for an"
+                                                                            + " emitter that has one.")
+                                                               .optional();
     /** The size. */
     static final Parameter<Configuration> SIZE_GROUP = SCHEMA.object("size", SIZE)
                                                              .dottedNames()
@@ -238,7 +277,7 @@ final class ParticleSchema
     /** The rotation. */
     static final Parameter<Configuration> ROTATION_GROUP = SCHEMA.object("rotation", ROTATION)
                                                                  .dottedNames()
-                                                                 .description("Rotation at birth and spin.")
+                                                                 .description("Rotation at birth, spin and alignment.")
                                                                  .optional();
     /** The frames. */
     static final Parameter<Configuration> FRAMES_GROUP = SCHEMA.object("frames", FRAMES)

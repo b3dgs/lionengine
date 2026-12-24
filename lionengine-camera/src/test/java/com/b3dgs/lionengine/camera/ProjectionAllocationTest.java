@@ -23,8 +23,9 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
- * Allocation measure of {@link Projection}: setting its camera, by coordinates or from a {@link Camera}, its settings
- * and every read allocate nothing (REQ-DEPTH-001, REQ-RT-006, ADR-0250, ADR-0251).
+ * Allocation measure of {@link Projection}: setting its camera, by coordinates or from a {@link Camera}, its zoom as a
+ * lens or as a distance, its settings and every read allocate nothing (REQ-DEPTH-001, REQ-DEPTH-006, REQ-RT-006,
+ * ADR-0250, ADR-0251, ADR-0507).
  */
 final class ProjectionAllocationTest
 {
@@ -47,8 +48,8 @@ final class ProjectionAllocationTest
     }
 
     /**
-     * A frame, the camera set by coordinates and from a 2D camera in turn, with every setting and every read,
-     * allocates nothing in steady state.
+     * A frame, the camera set by coordinates and from a 2D camera in turn, its zoom as a lens and as a distance, with
+     * every setting and every read, allocates nothing in steady state.
      */
     @Test
     void testNoAllocation()
@@ -91,7 +92,10 @@ final class ProjectionAllocationTest
             camera.capture();
             camera.translate(0.01, 0.0);
             camera.update(1.0 / 60.0);
+            camera.getZoom().set(1.0 + frame % 3 * 0.25);
             projection.setCamera(camera, 0.5, cameraZ);
+            sink += projection.getZoom();
+            projection.setCameraDolly(camera, 0.5, cameraZ);
         }
         projection.setVanishingPoint(160.0 + frame % 3, 90.0);
         projection.setReferenceDepth(20.0 + frame % 5);

@@ -47,16 +47,18 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  *
  * <p>
  * <b>Drawing.</b> {@link #render(CommandBuffer)} reads each sprite as it is at that moment (its frame, scale, rotation,
- * pivot, tint, alpha and normal map) and writes one render command per object drawn, at the render layer of this
- * layer ({@link #setLayer(int)}; the layer of the sprite is not used). With {@code s} the scale the projection gives
- * to the depth of the object:
+ * pivot, tint, alpha, normal map and raster) and writes one render command per object drawn, at the render layer of
+ * this layer ({@link #setLayer(int)}; the layer of the sprite is not used). With {@code s} the scale the projection
+ * gives to the depth of the object:
  * </p>
  * <ul>
  * <li>the scale of the command is the scale of the sprite, times the scale of the object, times {@code s};</li>
  * <li>the command is placed so that the anchor of the scaled frame, before any rotation, is at the projected point; a
  * rotated sprite turns about its own pivot from there. The anchor is a fraction of the frame from its top-left corner,
  * {@code (0.5, 1.0)} by default: the bottom center, so that an object stands on its world point;</li>
- * <li>the tint and the alpha are those of the sprite, of the object and of the depth cue multiplied together.</li>
+ * <li>the tint and the alpha are those of the sprite, of the object and of the depth cue multiplied together;</li>
+ * <li>a sprite with a raster ({@link Sprite#setRaster}) is recolored by the lines of the frame it is drawn on, before
+ * its tint: objects of one palette take the colors of the hour with the background (REQ-RASTER-010, ADR-0505).</li>
  * </ul>
  *
  * <p>
@@ -585,8 +587,8 @@ public final class DepthLayer
      *
      * @param commands The command buffer of the frame (never {@code null}).
      * @throws IllegalArgumentException If the buffer is {@code null}.
-     * @throws IllegalStateException If the image or the normal map of a sprite to draw is released: the objects
-     *             before it are written.
+     * @throws IllegalStateException If the image, the normal map or the raster of a sprite to draw is released: the
+     *             objects before it are written.
      */
     public void render(CommandBuffer commands)
     {

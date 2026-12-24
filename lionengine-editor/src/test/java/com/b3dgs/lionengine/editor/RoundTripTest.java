@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -43,6 +44,7 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.graphics.RasterPalette;
 import com.b3dgs.lionengine.graphics.RasterPaletteLoader;
+import com.b3dgs.lionengine.graphics.skeleton.SkeletonLoader;
 import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -63,6 +65,44 @@ final class RoundTripTest
     /** A file whose format is {@code lionengine.strings}, without schema. */
     private static final String STRINGS = "{\"format\": \"lionengine.strings\", \"version\": 1,"
                                           + " \"languages\": [\"en\"], \"strings\": {\"a\": {\"en\": \"A\"}}}";
+
+    /** A skeleton with every member of its format. */
+    private static final String SKELETON = """
+        {
+          "format": "lionengine.skeleton",
+          "version": 1,
+          "comment": "A robot",
+          "sheet": "sheets/robot.json",
+          "bones": [
+            {"name": "body", "x": 1, "y": -40.5, "rotation": 5},
+            {"name": "arm", "parent": "body", "x": 8}
+          ],
+          "slots": [
+            {"name": "body", "bone": "body", "attachments": {"plain": {"frame": 2}}},
+            {
+              "name": "tool",
+              "bone": "arm",
+              "empty": true,
+              "attachments": {"saw": {"sheet": "sheets/tools.json", "frame": 0, "pivotX": 3, "pivotY": -1.5}}
+            }
+          ],
+          "animations": {
+            "work": {
+              "duration": 1.5,
+              "loop": "ping-pong",
+              "bones": {
+                "arm": [
+                  {
+                    "time": 0, "rotation": 10, "x": 2, "y": 3, "scaleX": 2, "scaleY": 0.5, "easing": "QUAD_IN",
+                    "turn": "AS_WRITTEN"
+                  },
+                  {"time": 1.5, "rotation": 730}
+                ]
+              }
+            }
+          }
+        }
+        """;
 
     /**
      * Test every data file of the examples of a registered format: the three conditions of the round trip hold, and
@@ -93,7 +133,7 @@ final class RoundTripTest
             }
         }
 
-        assertEquals(Map.ofEntries(Map.entry("lionengine.background", Integer.valueOf(4)),
+        assertEquals(Map.ofEntries(Map.entry("lionengine.background", Integer.valueOf(6)),
                                    Map.entry("lionengine.items", Integer.valueOf(1)),
                                    Map.entry("lionengine.level", Integer.valueOf(5)),
                                    Map.entry("lionengine.object", Integer.valueOf(5)),
@@ -101,7 +141,7 @@ final class RoundTripTest
                                    Map.entry("lionengine.particles", Integer.valueOf(1)),
                                    Map.entry("lionengine.playtest", Integer.valueOf(3)),
                                    Map.entry("lionengine.sheet", Integer.valueOf(2)),
-                                   Map.entry("lionengine.theme", Integer.valueOf(2)),
+                                   Map.entry("lionengine.theme", Integer.valueOf(8)),
                                    Map.entry("lionengine.tileset", Integer.valueOf(2)),
                                    Map.entry("lionengine.water", Integer.valueOf(2))),
                      counts);
@@ -144,6 +184,33 @@ final class RoundTripTest
             assertEquals(depth, definition.getColorDepth());
             assertEquals(palette, definition.getPaletteKey());
         }
+    }
+
+    /**
+     * Test a skeleton file with every member round trips: no data file of the examples is one, their skeleton being
+     * written in memory (REQ-SKEL-007, ADR-0330 decision 9, ADR-0501).
+     *
+     * @param temp The folder of the file.
+     * @throws IOException If the file cannot be written.
+     */
+    @Test
+    void testSkeletonRoundTrip(@TempDir Path temp) throws IOException
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        new EngineExtension().register(registry);
+        final EditFormat format = registry.getEditFormat(SkeletonLoader.FORMAT);
+        final Resources resources = new Resources(new FileProvider(temp.toFile()));
+        final ResourceKey key = new ResourceKey("robot.json");
+        final File file = Files.writeString(temp.resolve(key.path()), SKELETON, StandardCharsets.UTF_8).toFile();
+        final byte[] lost = SKELETON.replace("\"parent\": \"body\"", "\"parent\": \"legs\"")
+                                    .getBytes(StandardCharsets.UTF_8);
+
+        assertDoesNotThrow(() -> RoundTrip.check(file, format, resources, key));
+
+        Files.write(file.toPath(), lost);
+        final DefinitionException error = assertThrows(DefinitionException.class,
+                                                       () -> RoundTrip.check(file, format, resources, key));
+        assertEquals("$.bones[1].parent", error.getPath());
     }
 
     /**

@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "A firefly of the night, four frames from its faintest to its brightest: play them there and back; its color does not change with the hour.",
+  "image": "stage/fireflies.png",
+  "cellWidth": 9,
+  "cellHeight": 9
+}

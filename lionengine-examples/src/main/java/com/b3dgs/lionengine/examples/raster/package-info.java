@@ -19,6 +19,6 @@
  * the Amiga did with their Copper, and the lines of the frame shifted one by one. A scene with a sky gradient by bands
  * anchored to the world, a water surface that recolors the tiles and the hero under it at a line that moves every
  * frame, a line scroll that makes the water wave, and a heads-up display that nothing changes, with its launcher in an
- * AWT window and in a window drawn with OpenGL.
+ * AWT window and in a window drawn with OpenGL. A landscape whose background and props take the colors of the hour.
  */
 package com.b3dgs.lionengine.examples.raster;

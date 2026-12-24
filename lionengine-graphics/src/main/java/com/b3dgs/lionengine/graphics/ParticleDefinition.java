@@ -20,13 +20,15 @@ import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.render.BlendMode;
 
 /**
- * What the particles of an emitter look like and how they move, immutable (REQ-PART-002, REQ-PART-003, ADR-0211).
+ * What the particles of an emitter look like and how they move, immutable (REQ-PART-002, REQ-PART-003, REQ-PART-009,
+ * ADR-0211, ADR-0509).
  *
  * <p>
  * Built in code by {@link ParticleDefinitionBuilder}, which gives every value not set the default of this class: no
  * continuous emission, a point, every direction, {@value #DEFAULT_SPEED} m/s, a life of {@value #DEFAULT_LIFE} s, no
- * gravity and no drag, a size of {@value #DEFAULT_SIZE} m, white and opaque from start to end along
- * {@link Easing#LINEAR}, no rotation and no spin, the first frame only, drawn {@link BlendMode#NORMAL}.
+ * gravity and no drag, a particle that dies on the ground without a bounce, a size of {@value #DEFAULT_SIZE} m, white
+ * and opaque from start to end along {@link Easing#LINEAR}, no rotation, no spin and an image that does not
+ * follow the path of its particle, the first frame only, drawn {@link BlendMode#NORMAL}.
  * </p>
  *
  * <p>
@@ -53,6 +55,10 @@ public final class ParticleDefinition
     public static final double DEFAULT_SIZE = 0.25;
     /** Default color at the start and at the end of the life, {@code 0xRRGGBB}: white. */
     public static final int DEFAULT_COLOR = 0xFFFFFF;
+    /** Default share of the speed towards the ground given back by a bounce. */
+    public static final double DEFAULT_RESTITUTION = 0.5;
+    /** Default share of the speed along the ground, and of the spin, lost by a bounce. */
+    public static final double DEFAULT_FRICTION = 0.5;
 
     /** Particles per second. */
     private final double rate;
@@ -76,6 +82,8 @@ public final class ParticleDefinition
     private final double gravityY;
     /** Drag, per second. */
     private final double drag;
+    /** What happens on the ground. */
+    private final ParticleGround ground;
     /** Size at the start, in meters. */
     private final ParticleRange sizeStart;
     /** Size at the end, in meters. */
@@ -94,12 +102,10 @@ public final class ParticleDefinition
     private final ParticleRange rotation;
     /** Spin, in degrees per second. */
     private final ParticleRange spin;
-    /** First frame. */
-    private final int firstFrame;
-    /** Last frame. */
-    private final int lastFrame;
-    /** Choice of the frames. */
-    private final ParticleFrames frames;
+    /** {@code true} when the image is turned to the velocity of its particle. */
+    private final boolean aligned;
+    /** Frames. */
+    private final ParticleFrameRange frames;
     /** Blend mode. */
     private final BlendMode blend;
 
@@ -123,6 +129,7 @@ public final class ParticleDefinition
         gravityX = builder.gravityX;
         gravityY = builder.gravityY;
         drag = builder.drag;
+        ground = builder.ground;
         sizeStart = builder.sizeStart;
         sizeEnd = builder.sizeEnd;
         colorStart = builder.colorStart;
@@ -132,8 +139,7 @@ public final class ParticleDefinition
         easing = builder.easing;
         rotation = builder.rotation;
         spin = builder.spin;
-        firstFrame = builder.firstFrame;
-        lastFrame = builder.lastFrame;
+        aligned = builder.aligned;
         frames = builder.frames;
         blend = builder.blend;
     }
@@ -249,6 +255,46 @@ public final class ParticleDefinition
     }
 
     /**
+     * Returns what becomes of a particle that lands on the ground of its emitter.
+     *
+     * @return The end of a particle once its bounces are used.
+     */
+    public ParticleContact getContact()
+    {
+        return ground.contact();
+    }
+
+    /**
+     * Returns the times a particle bounces on the ground before it lands.
+     *
+     * @return The number of bounces, at least {@code 0}.
+     */
+    public int getBounces()
+    {
+        return ground.bounces();
+    }
+
+    /**
+     * Returns the share of the speed towards the ground that a bounce gives back.
+     *
+     * @return The restitution, in {@code [0, 1]}.
+     */
+    public double getRestitution()
+    {
+        return ground.restitution();
+    }
+
+    /**
+     * Returns the share of the speed along the ground, and of the spin, that a bounce takes.
+     *
+     * @return The friction, in {@code [0, 1]}.
+     */
+    public double getFriction()
+    {
+        return ground.friction();
+    }
+
+    /**
      * Returns the size of a particle when it appears: the width of its frame, its height following the frame.
      *
      * @return The size, in meters, at least {@code 0}.
@@ -339,13 +385,23 @@ public final class ParticleDefinition
     }
 
     /**
+     * Tells whether the image of a particle is turned to its velocity, its rotation added.
+     *
+     * @return {@code true} for an image that follows the path of its particle; {@code false} by default.
+     */
+    public boolean isAligned()
+    {
+        return aligned;
+    }
+
+    /**
      * Returns the first frame shown by the particles.
      *
      * @return The frame, at least {@code 0}: a cell of the sheet of the emitter.
      */
     public int getFirstFrame()
     {
-        return firstFrame;
+        return frames.first();
     }
 
     /**
@@ -355,7 +411,7 @@ public final class ParticleDefinition
      */
     public int getLastFrame()
     {
-        return lastFrame;
+        return frames.last();
     }
 
     /**
@@ -365,7 +421,7 @@ public final class ParticleDefinition
      */
     public ParticleFrames getFrames()
     {
-        return frames;
+        return frames.choice();
     }
 
     /**

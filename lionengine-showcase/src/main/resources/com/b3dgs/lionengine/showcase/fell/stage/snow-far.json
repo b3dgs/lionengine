@@ -1,0 +1,38 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The far flakes of the snow: the stage gives the wind, the density and the place.",
+  "direction": {
+    "angle": 0,
+    "spread": 360
+  },
+  "speed": [
+    0.0,
+    0.6
+  ],
+  "life": 40,
+  "gravity": [
+    0,
+    -9.8
+  ],
+  "drag": 7,
+  "size": {
+    "start": [
+      0.1,
+      0.17
+    ],
+    "end": [
+      0.1,
+      0.17
+    ]
+  },
+  "opacity": {
+    "start": 0.85,
+    "end": 0.85
+  },
+  "frames": {
+    "first": 0,
+    "last": 2,
+    "choice": "RANDOM"
+  }
+}

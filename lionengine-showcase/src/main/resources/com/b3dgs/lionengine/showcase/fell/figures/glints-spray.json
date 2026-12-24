@@ -1,0 +1,12 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Glints of steel among the sparks: small stars that open and die where they are thrown.",
+  "direction": {"angle": 90, "spread": 360},
+  "speed": [0.4, 2.4],
+  "life": [0.1, 0.24],
+  "drag": 5,
+  "size": {"start": [0.14, 0.26], "end": 0.1},
+  "frames": {"first": 0, "last": 3, "choice": "LIFE"},
+  "blend": "ADDITIVE"
+}

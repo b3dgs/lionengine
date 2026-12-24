@@ -108,7 +108,7 @@ final class ShowcaseStringsTest
     @ParameterizedTest
     @ValueSource(strings =
     {
-        "common", "rally", "reef", "meadow", "nebula", "hollow", "bog", "coast"
+        "common", "rally", "reef", "meadow", "nebula", "hollow", "bog", "coast", "fell"
     })
     void testComplete(String folder)
     {
@@ -132,7 +132,7 @@ final class ShowcaseStringsTest
     @ParameterizedTest
     @ValueSource(strings =
     {
-        "common", "rally", "reef", "meadow", "nebula", "hollow", "bog", "coast"
+        "common", "rally", "reef", "meadow", "nebula", "hollow", "bog", "coast", "fell"
     })
     void testCharacters(String folder)
     {

@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The thighs, the shins and the feet by greaves, the near side then the far side.",
+  "image": "figures/legs.png",
+  "cellWidth": 32,
+  "cellHeight": 44,
+  "pivotX": 14,
+  "pivotY": 10
+}

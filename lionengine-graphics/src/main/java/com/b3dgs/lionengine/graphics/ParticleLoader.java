@@ -41,13 +41,16 @@ import com.b3dgs.lionengine.resources.Resources;
  * <li>{@code speed} (zero or positive), {@code life} (positive): meters per second and seconds, each a number or a
  * range {@code [min, max]};</li>
  * <li>{@code gravity}: {@code [x, y]} in meters per second squared; {@code drag}: per second, zero or positive;</li>
+ * <li>{@code ground}: what happens to a particle that meets the ground of its emitter, an object of {@code contact}
+ * ({@code DIE} or {@code STAY}), {@code bounces} (a whole number, from {@code 0}), {@code restitution} and
+ * {@code friction}, in {@code [0, 1]};</li>
  * <li>{@code size}: an object of {@code start} and {@code end}, each a number or a range in meters, zero or
  * positive;</li>
  * <li>{@code color}: an object of {@code start} and {@code end}, written {@code "#RRGGBB"};</li>
  * <li>{@code opacity}: an object of {@code start} and {@code end}, in {@code [0, 1]};</li>
  * <li>{@code easing}: the name of an {@link com.b3dgs.lionengine.Easing};</li>
  * <li>{@code rotation}: an object of {@code start} (degrees) and {@code spin} (degrees per second), each a number or a
- * range;</li>
+ * range, and {@code aligned} (a boolean, the image turned where the particle goes);</li>
  * <li>{@code frames}: an object of {@code first} and {@code last} (whole numbers, from {@code 0}, in order) and
  * {@code choice} ({@code RANDOM} or {@code LIFE});</li>
  * <li>{@code blend}: the name of a {@link com.b3dgs.lionengine.render.BlendMode};</li>

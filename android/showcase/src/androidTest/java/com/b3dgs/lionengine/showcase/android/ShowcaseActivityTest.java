@@ -54,13 +54,14 @@ import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.FrameTimes;
 import com.b3dgs.lionengine.showcase.Showcase;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
+import com.b3dgs.lionengine.showcase.ShowcaseMenu;
 import com.b3dgs.lionengine.showcase.meadow.app.DevelopmentBuild;
 import com.b3dgs.lionengine.showcase.meadow.app.Game;
 
 /**
  * Device tests of the showcase games on Android (ADR-0145): each activity starts its game on the GL thread, shows its
- * menu, plays its game scene and finishes, releasing the game, Bog and Bone by taps too (ADR-0290); and, on the
- * reference device only, the frame-time and allocation measurement of REQ-PERF-002 during a game (ADR-0117).
+ * menu, plays its game scene and finishes, releasing the game, Bog and Bone by taps too (ADR-0290), Crimson Fell by taps
+ * and the back key (ADR-0504); and, on the reference device only, the frame-time and allocation measurement of REQ-PERF-002 during a game (ADR-0117).
  *
  * <p>
  * The test thread reaches the game through events posted to the inbox of its loop, delivered on the GL thread: it
@@ -102,6 +103,12 @@ public final class ShowcaseActivityTest
     private static final double BOG_WORLD_X = 384.0;
     /** The middle of the world of Bog and Bone, in pixels of its logical frame. */
     private static final double BOG_WORLD_Y = 186.0;
+    /** The key of the text of the option {@code PLAY} of a menu. */
+    private static final String PLAY = "option.play";
+    /** The middle of the button that attacks of Crimson Fell, in pixels of its logical frame. */
+    private static final double FELL_ATTACK_X = 596.0;
+    /** The middle of the button that attacks of Crimson Fell, in pixels of its logical frame. */
+    private static final double FELL_ATTACK_Y = 316.0;
     /** Frames of the game scene before the measurement. */
     private static final int WARMUP = 600;
     /** Duration of the measurement, in milliseconds: about 1,800 frames at 60 frames per second. */
@@ -400,7 +407,7 @@ public final class ShowcaseActivityTest
      * @param game The game.
      * @throws InterruptedException If interrupted.
      */
-    private static void back(Game game) throws InterruptedException
+    private static void back(Showcase game) throws InterruptedException
     {
         onRuntime(game, () -> game.getInput().press(Key.BACK));
         waitFrames(game, 2);
@@ -560,6 +567,66 @@ public final class ShowcaseActivityTest
     }
 
     /**
+     * Taps the option {@code PLAY} of the menu shown, in the middle of its row, wherever the menu puts it.
+     *
+     * @param game The game, its menu active.
+     * @throws InterruptedException If interrupted.
+     */
+    private static void tapPlay(ShowcaseGame game) throws InterruptedException
+    {
+        final double[] point = read(game, () ->
+        {
+            final ShowcaseMenu<?> menu = (ShowcaseMenu<?>) game.getScenes().getActive();
+            final String play = game.getStrings().get(PLAY);
+            int row = 0;
+            while (!play.equals(menu.getLabel(row)))
+            {
+                row++;
+            }
+            final int[] frame = menu.getFrame();
+            final int[] bounds = menu.getBounds(row);
+            return new double[]
+            {
+                (frame[0] + frame[2]) / 2.0, (bounds[0] + bounds[1]) / 2.0
+            };
+        });
+        touch(game, point[0], point[1], SMOKE_FRAMES / 10);
+    }
+
+    /**
+     * Crimson Fell starts, plays a match by touch and finishes (ADR-0504): a tap on {@code PLAY} starts a match against
+     * the computer, a finger held on the button that attacks plays on, and the back key pauses the match, then leaves
+     * it for the menu.
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    public void testCrimsonFell() throws InterruptedException
+    {
+        try (ActivityScenario<CrimsonFellAndroid> scenario = ActivityScenario.launch(CrimsonFellAndroid.class))
+        {
+            final ShowcaseGame game = game(scenario);
+            waitFrames(game, SMOKE_FRAMES);
+            final Scene menu = active(game);
+            assertNotNull(menu);
+
+            tapPlay(game);
+            waitFrames(game, SMOKE_FRAMES);
+            final Scene match = active(game);
+            assertNotNull(match);
+            assertNotSame(menu, match);
+
+            touch(game, FELL_ATTACK_X, FELL_ATTACK_Y, SMOKE_FRAMES);
+            assertEquals(match, active(game));
+
+            back(game);
+            assertEquals(match, active(game));
+            back(game);
+            assertEquals(menu, active(game));
+        }
+    }
+
+    /**
      * Touches the frame with the first finger, holds it, then lifts it.
      *
      * @param game The game.
@@ -612,6 +679,7 @@ public final class ShowcaseActivityTest
         worst = Math.max(worst, measure(GrimHollowAndroid.class, "Grim Hollow", report));
         worst = Math.max(worst, measure(BogAndBoneAndroid.class, "Bog and Bone", report));
         worst = Math.max(worst, measure(CopperCoastAndroid.class, "Copper Coast", report));
+        worst = Math.max(worst, measure(CrimsonFellAndroid.class, "Crimson Fell", report));
         Log.i(TAG, report.toString());
         assertTrue(report.toString(), worst <= BUDGET);
     }

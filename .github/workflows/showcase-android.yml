@@ -2,7 +2,7 @@
 # installs the engine modules in the local Maven repository, as the android job of build.yml does, and builds the debug
 # APK of android/showcase with the Gradle property showcase.game: an application of that game alone, with its own
 # application id, so that several games can be installed side by side. The choice "all" builds the application of the
-# seven games of the CI. Moonlit Colonnade has no Android activity (ADR-0304). The APK is signed with the debug key of
+# eight games of the CI. Moonlit Colonnade has no Android activity (ADR-0304). The APK is signed with the debug key of
 # the runner: it installs on a device that allows applications from unknown sources (adb install or the file itself),
 # and a later build signed with another debug key replaces it only after the earlier one is uninstalled.
 # The cache has a key of its own, not the one of the android job of build.yml, which downloads more (the scheme is
@@ -24,6 +24,7 @@ on:
           - grim-hollow
           - bog-and-bone
           - copper-coast
+          - crimson-fell
           - all
 
 permissions:
@@ -69,6 +70,7 @@ jobs:
             grim-hollow) folder=hollow; name=GrimHollow ;;
             bog-and-bone) folder=bog; name=BogAndBone ;;
             copper-coast) folder=coast; name=CopperCoast ;;
+            crimson-fell) folder=fell; name=CrimsonFell ;;
             all) folder=""; name=LionEngineShowcase ;;
             *) echo "Unknown game $GAME" >&2; exit 2 ;;
           esac

@@ -17,11 +17,10 @@
 package com.b3dgs.lionengine.scenery;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.graphics.Argb;
 import com.b3dgs.lionengine.graphics.ColorTransform;
 import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.LineProgram;
-import com.b3dgs.lionengine.graphics.PixelBuffer;
-import com.b3dgs.lionengine.graphics.RasterPalette;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
@@ -30,12 +29,12 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * {@link #update(double)}) or by a position of the camera ({@link #follow(double, double, double)}).
  *
  * <p>
- * The weight is quantized to the steps of the first theme ({@link ThemeDefinition#getSteps()}): the colors of the sky,
- * the rows of the gradation and the tints of every step are computed once, when the fade is made, the colors
- * interpolated linearly component by component and quantized to the color depth of the first theme. So a fade
- * allocates nothing and creates no texture while it fades: its gradation is one line palette whose rows are the bands
- * of the first theme for every step, {@code bands * (steps + 1)} rows after the source colors, both themes cut into
- * the bands of the first, and a step only changes which rows {@link #apply(LineProgram, int)} writes.
+ * The weight is quantized to the steps of the first theme ({@link ThemeDefinition#getSteps()}). The colors are
+ * interpolated linearly component by component and quantized to the color depth of the first theme: the rows of the
+ * gradation and the tints of every step are computed once, when the fade is made, the colors of the sky when their step
+ * is drawn. A fade allocates nothing and creates no texture while it fades: its gradation is one line palette whose
+ * rows are the bands of the first theme for every step, {@code bands * (steps + 1)} rows after the source colors, both
+ * themes cut into the bands of the first, and a step only changes which rows {@link #apply(LineProgram, int)} writes.
  * </p>
  *
  * <p>
@@ -60,41 +59,31 @@ public final class ThemeFade implements ThemeView
     private static final String ERROR_CLOSED = "Fade is closed";
     /** Separator of the parts of a message. */
     private static final String SEPARATOR = ", ";
-    /** Start of the expected value of a message. */
-    private static final String EXPECTED = ", expected ";
 
     /** The first theme. */
     private final Theme first;
     /** The second theme. */
     private final Theme second;
-    /** Number of steps. */
-    private final int steps;
-    /** {@code true} if both themes name the same background file. */
-    private final boolean sameBackground;
-    /** The bands of the sky, {@code null} for none. */
-    private final SkyBands sky;
-    /** The tints of every step. */
-    private final ThemeFadeTints tints;
+    /** The colors of every step. */
+    private final ThemeBlend blend;
     /** The line palette of the gradation of every step, {@code null} for none. */
-    private final LinePalette linePalette;
-    /** Height of a band of the gradation, in level lines; {@code 0} without gradation. */
-    private final int band;
-    /** Number of bands of the gradation of one step; {@code 0} without gradation. */
-    private final int bandCount;
+    private final ThemeLines colors;
     /** The step reached, in {@code [0, steps]}. */
     private int step;
     /** Duration of a fade by time, in seconds. */
     private double duration;
     /** Time elapsed in a fade by time, in seconds. */
     private double elapsed;
+    /** The light, opaque. */
+    private int light = CommandBuffer.NO_TINT;
     /** {@code true} while a fade by time runs. */
     private boolean running;
     /** Whether the fade is closed. */
     private boolean closed;
 
     /**
-     * Creates a fade at the weight {@code 0}: computes the colors of every step and creates the line palette of the
-     * gradation in the texture store of the first theme.
+     * Creates a fade at the weight {@code 0}: computes the rows of the gradation and the tints of every step, and
+     * creates the line palette of the gradation in the texture store of the first theme.
      *
      * @param first The theme at the weight {@code 0}, open (never {@code null}).
      * @param second The theme at the weight {@code 1}, open, of the same number of lines (never {@code null}).
@@ -104,84 +93,10 @@ public final class ThemeFade implements ThemeView
      */
     public ThemeFade(Theme first, Theme second)
     {
-        Checks.notNull(first, "First");
-        Checks.notNull(second, "Second");
-        first.checkOpen();
-        second.checkOpen();
-        if (first.getLineCount() != second.getLineCount())
-        {
-            throw new IllegalArgumentException("Other lines: "
-                                               + second.getLineCount()
-                                               + EXPECTED
-                                               + first.getLineCount());
-        }
-        final ThemeDefinition from = first.getDefinition();
-        final ThemeDefinition to = second.getDefinition();
-        final ThemeGradation gradation = checkGradations(from.getGradation(), to.getGradation());
+        blend = new ThemeBlend(first, second);
         this.first = first;
         this.second = second;
-        steps = from.getSteps();
-        sameBackground = from.getBackgroundKey() != null && from.getBackgroundKey().equals(to.getBackgroundKey());
-        sky = SkyBands.fade(from, to, steps, first.getLineCount());
-        tints = new ThemeFadeTints(from.getTints(), to.getTints(), steps, from.getColorDepth());
-        if (gradation == null)
-        {
-            band = 0;
-            bandCount = 0;
-            linePalette = null;
-        }
-        else
-        {
-            band = gradation.getBand();
-            bandCount = gradation.getBandCount();
-            linePalette = createLinePalette(first, to, steps);
-        }
-    }
-
-    /**
-     * Checks that two gradations can fade.
-     *
-     * @param from The gradation of the first theme, maybe {@code null}.
-     * @param to The gradation of the second theme, maybe {@code null}.
-     * @return The gradation of the first theme, {@code null} if neither theme has one.
-     * @throws IllegalArgumentException If one only is {@code null} or they have other source colors.
-     */
-    private static ThemeGradation checkGradations(ThemeGradation from, ThemeGradation to)
-    {
-        if ((from == null) != (to == null))
-        {
-            throw new IllegalArgumentException("Gradation in one theme only");
-        }
-        if (from != null && !from.getPalette().getSourceKey().equals(to.getPalette().getSourceKey()))
-        {
-            throw new IllegalArgumentException("Other source colors: "
-                                               + to.getPalette().getSourceKey()
-                                               + EXPECTED
-                                               + from.getPalette().getSourceKey());
-        }
-        return from;
-    }
-
-    /**
-     * Creates the line palette of a fade: the source colors, then the bands of every step.
-     *
-     * @param first The first theme, which has a gradation.
-     * @param to The definition of the second theme, which has a gradation.
-     * @param steps The number of steps.
-     * @return The line palette.
-     */
-    private static LinePalette createLinePalette(Theme first, ThemeDefinition to, int steps)
-    {
-        final ThemeDefinition from = first.getDefinition();
-        final ThemeGradation gradation = from.getGradation();
-        final PixelBuffer pixels = new PixelBuffer(gradation.getPalette().getColorCount(),
-                                                   1 + gradation.getBandCount() * (steps + 1));
-        gradation.writeSources(pixels);
-        for (int i = 0; i <= steps; i++)
-        {
-            gradation.writeFade(to.getGradation(), to.getColorDepth(), pixels, i, steps, from.getColorDepth());
-        }
-        return new LinePalette(first.getTextures(), RasterPalette.of(pixels), first.getLineCount());
+        colors = blend.createLines();
     }
 
     /**
@@ -263,20 +178,9 @@ public final class ThemeFade implements ThemeView
     {
         checkOpen();
         Theme.checkFrame(commands, scrollX, scrollY, width, height);
-        if (sky != null)
-        {
-            sky.render(commands, first.getShapes(), step, width, height);
-        }
-        if (sameBackground)
-        {
-            first.renderBackground(commands, scrollX, scrollY, width, height, 1.0F);
-        }
-        else
-        {
-            final double weight = getWeight();
-            first.renderBackground(commands, scrollX, scrollY, width, height, (float) (1.0 - weight));
-            second.renderBackground(commands, scrollX, scrollY, width, height, (float) weight);
-        }
+        blend.renderSky(commands, step, light, width, height);
+        blend.renderBackgrounds(commands, step, scrollX, scrollY, width, height);
+        showLight();
     }
 
     /**
@@ -294,10 +198,8 @@ public final class ThemeFade implements ThemeView
     {
         checkOpen();
         Checks.notNull(program, "Program");
-        if (linePalette != null)
-        {
-            Theme.writeBands(program, cameraY, band, bandCount, 1 + step * bandCount);
-        }
+        blend.apply(program, cameraY, blend.getRow(step));
+        showLight();
     }
 
     /**
@@ -311,7 +213,20 @@ public final class ThemeFade implements ThemeView
     public ColorTransform getTint(String group)
     {
         checkOpen();
-        return tints.get(group, step);
+        return blend.getTint(group, step);
+    }
+
+    @Override
+    public void setLight(int argb)
+    {
+        checkOpen();
+        light = Argb.OPAQUE | argb;
+    }
+
+    @Override
+    public int getLight()
+    {
+        return light;
     }
 
     /**
@@ -325,7 +240,7 @@ public final class ThemeFade implements ThemeView
     public LinePalette getLinePalette()
     {
         checkOpen();
-        return linePalette;
+        return colors == null ? null : colors.getPalette();
     }
 
     /**
@@ -339,7 +254,7 @@ public final class ThemeFade implements ThemeView
     public Water getWater()
     {
         checkOpen();
-        return isSecondHalf() ? second.getWater() : first.getWater();
+        return blend.getWaterTheme(step).getWater();
     }
 
     /**
@@ -350,7 +265,7 @@ public final class ThemeFade implements ThemeView
     @Override
     public double getTime()
     {
-        return isSecondHalf() ? second.getTime() : first.getTime();
+        return blend.getWaterTheme(step).getTime();
     }
 
     /**
@@ -360,7 +275,7 @@ public final class ThemeFade implements ThemeView
      */
     public double getWeight()
     {
-        return (double) step / steps;
+        return blend.getWeight(step);
     }
 
     /**
@@ -380,7 +295,7 @@ public final class ThemeFade implements ThemeView
      */
     public int getSteps()
     {
-        return steps;
+        return blend.getSteps();
     }
 
     /**
@@ -414,10 +329,21 @@ public final class ThemeFade implements ThemeView
         if (!closed)
         {
             closed = true;
-            if (linePalette != null)
+            if (colors != null)
             {
-                linePalette.close();
+                colors.getPalette().close();
             }
+        }
+    }
+
+    /**
+     * Shows the light in the line palette, nothing without gradation.
+     */
+    private void showLight()
+    {
+        if (colors != null)
+        {
+            colors.show(light, blend.getColorDepth(), false);
         }
     }
 
@@ -428,17 +354,7 @@ public final class ThemeFade implements ThemeView
      */
     private void setWeight(double weight)
     {
-        step = (int) Math.round(weight * steps);
-    }
-
-    /**
-     * Tells whether the step reached the half of the fade.
-     *
-     * @return {@code true} from the half on.
-     */
-    private boolean isSecondHalf()
-    {
-        return step * 2 >= steps;
+        step = (int) Math.round(weight * blend.getSteps());
     }
 
     /**

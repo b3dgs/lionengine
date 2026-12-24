@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.graphics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
@@ -82,6 +83,12 @@ final class ParticleDefinitionBuilderTest
                          refusal("gravity y infinite", b -> b.gravity(1.0, Double.POSITIVE_INFINITY)),
                          refusal("drag negative", b -> b.drag(-0.5)),
                          refusal("drag NaN", b -> b.drag(Double.NaN)),
+                         refusal("contact null", b -> b.ground(null, 1, 0.25, 0.25)),
+                         refusal("bounces negative", b -> b.ground(ParticleContact.STAY, -1, 0.25, 0.25)),
+                         refusal("restitution above", b -> b.ground(ParticleContact.STAY, 1, 1.1, 0.25)),
+                         refusal("restitution NaN", b -> b.ground(ParticleContact.STAY, 1, Double.NaN, 0.25)),
+                         refusal("friction below", b -> b.ground(ParticleContact.STAY, 1, 0.25, -0.1)),
+                         refusal("friction NaN", b -> b.ground(ParticleContact.STAY, 1, 0.25, Double.NaN)),
                          refusal("size start null", b -> b.size(null, one)),
                          refusal("size end null", b -> b.size(one, null)),
                          refusal("size start negative", b -> b.size(negative, one)),
@@ -117,6 +124,10 @@ final class ParticleDefinitionBuilderTest
         assertEquals(0.0, definition.getGravityX(), EPSILON);
         assertEquals(0.0, definition.getGravityY(), EPSILON);
         assertEquals(0.0, definition.getDrag(), EPSILON);
+        assertEquals(ParticleContact.DIE, definition.getContact());
+        assertEquals(0, definition.getBounces());
+        assertEquals(0.5, definition.getRestitution(), EPSILON);
+        assertEquals(0.5, definition.getFriction(), EPSILON);
         assertEquals(ParticleRange.of(0.25), definition.getSizeStart());
         assertEquals(ParticleRange.of(0.25), definition.getSizeEnd());
         assertEquals(0xFFFFFF, definition.getColorStart());
@@ -126,6 +137,7 @@ final class ParticleDefinitionBuilderTest
         assertEquals(Easing.LINEAR, definition.getEasing());
         assertEquals(ParticleRange.of(0.0), definition.getRotation());
         assertEquals(ParticleRange.of(0.0), definition.getSpin());
+        assertFalse(definition.isAligned());
         assertEquals(0, definition.getFirstFrame());
         assertEquals(0, definition.getLastFrame());
         assertEquals(ParticleFrames.RANDOM, definition.getFrames());
@@ -150,17 +162,13 @@ final class ParticleDefinitionBuilderTest
     }
 
     /**
-     * Each setter stores its values.
+     * Each setter of what a particle is thrown with, and of what moves it, stores its values.
      */
     @Test
-    void testSetters()
+    void testMotionSetters()
     {
         final ParticleRange speed = new ParticleRange(2.0, 4.0);
         final ParticleRange life = new ParticleRange(0.5, 1.5);
-        final ParticleRange sizeStart = new ParticleRange(0.1, 0.2);
-        final ParticleRange sizeEnd = new ParticleRange(0.0, 0.05);
-        final ParticleRange rotation = new ParticleRange(-10.0, 10.0);
-        final ParticleRange spin = new ParticleRange(30.0, 60.0);
 
         final ParticleDefinition definition = new ParticleDefinitionBuilder().rate(25.0)
                                                                              .area(ParticleArea.RECTANGLE, 2.0, 3.0)
@@ -169,13 +177,10 @@ final class ParticleDefinitionBuilderTest
                                                                              .life(life)
                                                                              .gravity(0.5, -9.8)
                                                                              .drag(0.75)
-                                                                             .size(sizeStart, sizeEnd)
-                                                                             .color(0xFF8000, 0x400000)
-                                                                             .opacity(0.9, 0.0)
-                                                                             .easing(Easing.SINE_IN_OUT)
-                                                                             .rotation(rotation, spin)
-                                                                             .frames(2, 5, ParticleFrames.LIFE)
-                                                                             .blend(BlendMode.ADDITIVE)
+                                                                             .ground(ParticleContact.STAY,
+                                                                                     3,
+                                                                                     0.25,
+                                                                                     0.75)
                                                                              .build();
 
         assertEquals(25.0, definition.getRate(), EPSILON);
@@ -189,6 +194,32 @@ final class ParticleDefinitionBuilderTest
         assertEquals(0.5, definition.getGravityX(), EPSILON);
         assertEquals(-9.8, definition.getGravityY(), EPSILON);
         assertEquals(0.75, definition.getDrag(), EPSILON);
+        assertEquals(ParticleContact.STAY, definition.getContact());
+        assertEquals(3, definition.getBounces());
+        assertEquals(0.25, definition.getRestitution(), EPSILON);
+        assertEquals(0.75, definition.getFriction(), EPSILON);
+    }
+
+    /**
+     * Each setter of what a particle looks like stores its values.
+     */
+    @Test
+    void testLookSetters()
+    {
+        final ParticleRange sizeStart = new ParticleRange(0.1, 0.2);
+        final ParticleRange sizeEnd = new ParticleRange(0.0, 0.05);
+        final ParticleRange rotation = new ParticleRange(-10.0, 10.0);
+        final ParticleRange spin = new ParticleRange(30.0, 60.0);
+
+        final ParticleDefinition definition = new ParticleDefinitionBuilder().size(sizeStart, sizeEnd)
+                                                                             .color(0xFF8000, 0x400000)
+                                                                             .opacity(0.9, 0.0)
+                                                                             .easing(Easing.SINE_IN_OUT)
+                                                                             .rotation(rotation, spin)
+                                                                             .frames(2, 5, ParticleFrames.LIFE)
+                                                                             .blend(BlendMode.ADDITIVE)
+                                                                             .build();
+
         assertEquals(sizeStart, definition.getSizeStart());
         assertEquals(sizeEnd, definition.getSizeEnd());
         assertEquals(0xFF8000, definition.getColorStart());

@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "Blood in the air: three drops drawn out along a flight to the right, two clots.",
+  "image": "figures/blood.png",
+  "cellWidth": 16,
+  "cellHeight": 16,
+  "pivotX": 8,
+  "pivotY": 8
+}

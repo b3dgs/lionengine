@@ -348,6 +348,7 @@ jobs:
           main=$launcher.GrimHollowEditor run "$data/hollow" "$data/hollow/levels/hollow.autotile"
           main=$launcher.BogAndBoneEditor run "$data/bog" "$data"/bog/levels/*.autotile
           main=$launcher.CopperCoastEditor run "$data/coast"
+          main=$launcher.CrimsonFellEditor run "$data/fell"
           exit $status
 
       # Also run by docs-check.yml; here so that the merge job, which needs this job, never merges a pull request
@@ -453,6 +454,9 @@ jobs:
     # tests having been green on both; a failure here fails the run and keeps the merge job from merging.
     # Windows in the standard and the full tier, macOS in the full tier only (ADR-0395): the changes job gives the
     # systems of the tier.
+    # The JDK is Temurin 21 on Windows, whose runner holds it, and the 64-bit BellSoft Liberica JDK 21 on macOS: that
+    # runner holds no JDK 21, so the job downloads one, and Liberica comes from BellSoft rather than through the
+    # Adoptium API, whose outage stopped the job before its build (ADR-0513).
     needs: changes
     env:
       CI_PLAN: ${{ needs.changes.outputs.plan }}
@@ -480,6 +484,8 @@ jobs:
 
       - name: Java and Maven
         uses: ./.github/actions/setup-build
+        with:
+          distribution: ${{ matrix.os == 'macos-latest' && 'liberica' || 'temurin' }}
 
       - name: Build and tests
         env:
@@ -514,7 +520,10 @@ jobs:
     #   That JVM is the client VM, which compiles with C1 only: an allocation test fails here for an object that the
     #   C2 compiler removes on the other systems, and the object is then removed from the code (ADR-0394 decision 4).
     #   Its heap is 256 MB by default and it has no option of the C2 compiler (ADR-0394 decision 7).
-    # - windows-arm64 and linux-arm64: Temurin 21 on the ARM64 runners of GitHub.
+    # - windows-arm64: Temurin 21 on the ARM64 Windows runner of GitHub, which holds it.
+    # - linux-arm64: the 64-bit BellSoft Liberica JDK 21 on the ARM64 Linux runner of GitHub. That runner holds no
+    #   JDK 21, so the job downloads one; Liberica comes from BellSoft, and the job does not depend on the Adoptium
+    #   API, whose outage stopped it before its build (ADR-0513).
     # - linux-x86: the 32-bit BellSoft Liberica JDK 21 on a 64-bit Linux runner, with the 32-bit system libraries the
     #   JVM and its fonts need (ADR-0395). LWJGL has no natives for Linux x86: the system is claimed for the AWT
     #   platform only, and the tests that load the SDL natives of LWJGL are skipped there by an assumption on the
@@ -541,7 +550,7 @@ jobs:
             architecture: ''
           - system: linux-arm64
             os: ubuntu-24.04-arm
-            distribution: temurin
+            distribution: liberica
             architecture: ''
           - system: linux-x86
             os: ubuntu-latest

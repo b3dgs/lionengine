@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The flame of a torch, eight frames that loop; the middle of its bottom is in the basket.",
+  "image": "stage/flame.png",
+  "cellWidth": 28,
+  "cellHeight": 40
+}

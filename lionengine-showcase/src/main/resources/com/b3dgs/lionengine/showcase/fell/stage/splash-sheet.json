@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The splash of a drop on the ground, four frames; the drop fell at the middle of its bottom.",
+  "image": "stage/splash.png",
+  "cellWidth": 12,
+  "cellHeight": 7
+}

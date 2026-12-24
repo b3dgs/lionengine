@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "A crow looking to the right: the frames 0 to 5 are a wing beat, 6 stands, 7 looks back, 8 pecks.",
+  "image": "stage/crow.png",
+  "cellWidth": 32,
+  "cellHeight": 24
+}

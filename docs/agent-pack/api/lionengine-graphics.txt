@@ -235,6 +235,8 @@ final class LineProgram
   int getRow(int line)
 enum ParticleArea
   POINT, RECTANGLE, CIRCLE
+enum ParticleContact
+  DIE, STAY
 final class ParticleDefinition
   static final double DEFAULT_RATE
   static final double DEFAULT_DIRECTION
@@ -243,6 +245,8 @@ final class ParticleDefinition
   static final double DEFAULT_LIFE
   static final double DEFAULT_SIZE
   static final int DEFAULT_COLOR
+  static final double DEFAULT_RESTITUTION
+  static final double DEFAULT_FRICTION
   double getRate()
   ParticleArea getArea()
   double getAreaWidth()
@@ -254,6 +258,10 @@ final class ParticleDefinition
   double getGravityX()
   double getGravityY()
   double getDrag()
+  ParticleContact getContact()
+  int getBounces()
+  double getRestitution()
+  double getFriction()
   ParticleRange getSizeStart()
   ParticleRange getSizeEnd()
   int getColorStart()
@@ -263,6 +271,7 @@ final class ParticleDefinition
   Easing getEasing()
   ParticleRange getRotation()
   ParticleRange getSpin()
+  boolean isAligned()
   int getFirstFrame()
   int getLastFrame()
   ParticleFrames getFrames()
@@ -276,15 +285,18 @@ final class ParticleDefinitionBuilder
   ParticleDefinitionBuilder life(ParticleRange seconds)
   ParticleDefinitionBuilder gravity(double x, double y)
   ParticleDefinitionBuilder drag(double perSecond)
+  ParticleDefinitionBuilder ground(ParticleContact end, int count, double restitutionShare, double frictionShare)
   ParticleDefinitionBuilder size(ParticleRange start, ParticleRange end)
   ParticleDefinitionBuilder color(int startRgb, int endRgb)
   ParticleDefinitionBuilder opacity(double start, double end)
   ParticleDefinitionBuilder easing(Easing curve)
   ParticleDefinitionBuilder rotation(ParticleRange startDegrees, ParticleRange spinDegreesPerSecond)
+  ParticleDefinitionBuilder aligned(boolean value)
   ParticleDefinitionBuilder frames(int first, int last, ParticleFrames choice)
   ParticleDefinitionBuilder blend(BlendMode mode)
   ParticleDefinition build()
 final class ParticleEmitter implements AutoCloseable
+  static final double NO_GROUND
   ParticleEmitter(ParticleDefinition definition, int capacity, RandomSource random, TextureStore textures)
   ParticleEmitter(ParticleDefinition definition, int capacity, RandomSource random, SpriteSheet sheet)
   ParticleDefinition getDefinition()
@@ -295,12 +307,33 @@ final class ParticleEmitter implements AutoCloseable
   void setPosition(double metersX, double metersY)
   double getX()
   double getY()
+  void setVelocity(double metersPerSecondX, double metersPerSecondY)
+  double getVelocityX()
+  double getVelocityY()
+  void setWind(double metersPerSecondX, double metersPerSecondY)
+  double getWindX()
+  double getWindY()
   void setLayer(int value)
   int getLayer()
+  void setTint(int argb)
+  int getTint()
+  void setGround(double metersY)
+  void setGround(double lowY, double highY)
+  double getGround()
+  double getGroundHigh()
+  int getLandingCount()
+  double getLandingX(int index)
+  double getLandingY(int index)
+  double getReach()
+  void setRateScale(double scale)
+  double getRateScale()
   void start()
   void stop()
   boolean isEmitting()
   void burst(int particles)
+  void burst(int particles, double width, double height)
+  void keepInside(double left, double bottom, double right, double top)
+  void keepAboveGround()
   void update(double seconds)
   void clear()
   void render(CommandBuffer commands, double scale, double offsetX, double offsetY, double factor)
@@ -490,3 +523,102 @@ final class TextStyle
   int getLayer()
 enum VerticalAlign
   TOP, MIDDLE, BOTTOM
+
+package com.b3dgs.lionengine.graphics.skeleton
+
+final class Skeleton
+  Skeleton(SkeletonDefinition definition, SheetGroup sheets)
+  SkeletonDefinition getDefinition()
+  SkeletonPlayer getBase()
+  SkeletonPlayer getOverlay()
+  void update(double step)
+  double getX()
+  double getY()
+  void setPosition(double newX, double newY)
+  double getRotation()
+  void setRotation(double degrees)
+  double getScale()
+  void setScale(double value)
+  boolean isMirrored()
+  void setMirrored(boolean mirrored)
+  int getTint()
+  void setTint(int argb)
+  double getAlpha()
+  void setAlpha(double value)
+  int getLayer()
+  void setLayer(int value)
+  void setVariant(ResourceKey sheet, Image variant)
+  String getAttachment(String slot)
+  void setAttachment(String slot, String attachment)
+  boolean isSlotVisible(String slot)
+  void setSlotVisible(String slot, boolean visible)
+  boolean isBoneVisible(String bone)
+  void setBoneVisible(String bone, boolean visible)
+  void setBoneOffset(String bone, double degrees)
+  void setBoneAim(String bone, double degrees)
+  void clearBoneAim(String bone)
+  double getBoneX(String bone)
+  double getBoneY(String bone)
+  double getBoneRotation(String bone)
+  double getBoneScaleX(String bone)
+  double getBoneScaleY(String bone)
+  Sprite createSprite(String slot)
+  void render(CommandBuffer commands)
+  void render(CommandBuffer commands, double frameX, double frameY)
+  void render(CommandBuffer commands, double frameX, double frameY, double frameScale)
+final class SkeletonAnimation
+  double getDuration()
+  AnimationLoop getLoop()
+  List<String> getBones()
+final class SkeletonAnimationBuilder
+  SkeletonAnimationBuilder(double duration, AnimationLoop loop)
+  SkeletonAnimationBuilder bone(String name)
+  SkeletonAnimationBuilder key(double seconds)
+  SkeletonAnimationBuilder rotation(double degrees)
+  SkeletonAnimationBuilder move(double x, double y)
+  SkeletonAnimationBuilder scale(double x, double y)
+  SkeletonAnimationBuilder easing(Easing curve)
+  SkeletonAnimationBuilder turn(SkeletonTurn way)
+  SkeletonAnimation build()
+record SkeletonBone(String name, String parent, double x, double y, double rotation)
+final class SkeletonDefinition
+  List<SkeletonBone> getBones()
+  boolean hasBone(String name)
+  List<SkeletonSlot> getSlots()
+  boolean hasSlot(String name)
+  List<String> getAnimationNames()
+  boolean hasAnimation(String name)
+  SkeletonAnimation getAnimation(String name)
+  List<ResourceKey> getSheets()
+final class SkeletonDefinitionBuilder
+  SkeletonDefinitionBuilder()
+  SkeletonDefinitionBuilder bone(SkeletonBone bone)
+  SkeletonDefinitionBuilder slot(SkeletonSlot slot)
+  SkeletonDefinitionBuilder animation(String name, SkeletonAnimation animation)
+  SkeletonDefinition build()
+final class SkeletonLoader
+  static final String FORMAT
+  static final int VERSION
+  static Schema getSchema()
+  SkeletonLoader(Resources resources)
+  SkeletonLoader(Resources resources, JsonReader reader)
+  SkeletonDefinition load(ResourceKey key)
+record SkeletonPicture(ResourceKey sheet, int frame, double pivotX, double pivotY)
+  static final double SHEET_PIVOT
+  SkeletonPicture(ResourceKey sheet, int frame)
+final class SkeletonPlayer
+  void play(String name)
+  void play(String name, double blendSeconds)
+  void stop()
+  void stop(double blendSeconds)
+  String getAnimation()
+  boolean isFinished()
+  double getTime()
+  void setTime(double seconds)
+  double getSpeed()
+  void setSpeed(double factor)
+  boolean isBlending()
+record SkeletonSlot(String name, String bone, Map<String, SkeletonPicture> attachments, boolean empty)
+  SkeletonSlot(String name, String bone, SkeletonPicture picture)
+enum SkeletonTurn
+  SHORTEST, AS_WRITTEN

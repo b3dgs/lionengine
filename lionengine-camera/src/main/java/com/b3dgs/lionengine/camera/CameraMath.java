@@ -17,7 +17,8 @@
 package com.b3dgs.lionengine.camera;
 
 /**
- * Test of a positive value and interpolation shared by the classes of the camera (REQ-CAM-008, ADR-0091).
+ * Checks, interpolation and smoothing shared by the classes of the camera (REQ-CAM-005, REQ-CAM-008, REQ-CAM-011,
+ * ADR-0029, ADR-0091, ADR-0502).
  * Package-private.
  */
 final class CameraMath
@@ -42,6 +43,51 @@ final class CameraMath
     static boolean isPositive(double value)
     {
         return value > 0.0 && Double.isFinite(value);
+    }
+
+    /**
+     * Checks a zoom range.
+     *
+     * @param lowest The lowest zoom.
+     * @param highest The highest zoom.
+     * @param name The name of the range in the message, with a capital first letter.
+     * @throws IllegalArgumentException If a bound is not positive and finite, or {@code lowest} is above
+     *             {@code highest}.
+     */
+    static void checkRange(double lowest, double highest, String name)
+    {
+        if (!isPositive(lowest) || !isPositive(highest) || lowest > highest)
+        {
+            throw new IllegalArgumentException(name
+                                               + " not positive, finite and ordered: "
+                                               + lowest
+                                               + SEPARATOR
+                                               + highest);
+        }
+    }
+
+    /**
+     * Moves a value towards the desired one by one step of exponential smoothing: by {@code (desired - current) * (1 -
+     * exp(-stepSeconds / timeConstant))}, or onto it when the time constant is {@code 0}.
+     *
+     * @param current The current value.
+     * @param desired The desired value.
+     * @param timeConstant The time constant, in seconds, zero or positive and finite.
+     * @param stepSeconds The duration of the step, in seconds, positive and finite.
+     * @return The value after the step.
+     */
+    static double approach(double current, double desired, double timeConstant, double stepSeconds)
+    {
+        final double next;
+        if (Double.compare(timeConstant, 0.0) == 0)
+        {
+            next = desired;
+        }
+        else
+        {
+            next = current + (desired - current) * -StrictMath.expm1(-stepSeconds / timeConstant);
+        }
+        return next;
     }
 
     /**

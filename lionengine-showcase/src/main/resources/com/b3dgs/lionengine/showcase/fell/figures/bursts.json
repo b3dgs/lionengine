@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The flash of two blades that meet, or of a parry: five frames of a star that opens and breaks.",
+  "image": "figures/bursts.png",
+  "cellWidth": 64,
+  "cellHeight": 64,
+  "pivotX": 32,
+  "pivotY": 32
+}

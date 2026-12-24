@@ -1,0 +1,33 @@
+{
+  "format": "lionengine.theme",
+  "version": 1,
+  "comment": "The night of RasterBackgroundExample: every color of the art replaced, the snow and the stone lit by the moon, the foot of the mountains fading into the dark.",
+  "steps": 64,
+  "sky": {
+    "band": 4,
+    "stops": [
+      { "line": 0, "color": "#040818" },
+      { "line": 120, "color": "#24305C" }
+    ]
+  },
+  "gradation": {
+    "palette": "raster/hours/palette.png",
+    "band": 4,
+    "colors": [
+      { "source": "#E8ECF4", "stops": [ { "line": 0, "color": "#38446C" } ] },
+      { "source": "#ACB8D0", "stops": [ { "line": 0, "color": "#242C50" } ] },
+      { "source": "#E4E8F4", "stops": [ { "line": 0, "color": "#90A0D0" } ] },
+      { "source": "#626C96", "stops": [ { "line": 64, "color": "#303A6C" }, { "line": 116, "color": "#161C3C" } ] },
+      { "source": "#404870", "stops": [ { "line": 64, "color": "#1C2450" }, { "line": 116, "color": "#0E1430" } ] },
+      { "source": "#CEC6B4", "stops": [ { "line": 0, "color": "#7880A8" } ] },
+      { "source": "#AAA296", "stops": [ { "line": 0, "color": "#5C6490" } ] },
+      { "source": "#787270", "stops": [ { "line": 0, "color": "#404868" } ] },
+      { "source": "#545058", "stops": [ { "line": 0, "color": "#2C3050" } ] },
+      { "source": "#241E2E", "stops": [ { "line": 0, "color": "#100E20" } ] }
+    ]
+  },
+  "tints": [
+    { "group": "ground", "color": "#141C2C", "amount": 1.0 }
+  ],
+  "background": "raster/hours/range.json"
+}

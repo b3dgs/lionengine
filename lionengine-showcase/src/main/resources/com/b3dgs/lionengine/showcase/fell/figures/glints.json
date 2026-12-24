@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "A glint of steel that dies, four frames.",
+  "image": "figures/glints.png",
+  "cellWidth": 16,
+  "cellHeight": 16,
+  "pivotX": 8,
+  "pivotY": 8
+}

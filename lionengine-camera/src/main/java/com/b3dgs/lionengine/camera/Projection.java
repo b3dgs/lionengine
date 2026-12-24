@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.Checks;
 /**
  * Projection of a world with depth onto the logical frame: gives a world point {@code (x, y, z)} its place and its
  * scale on screen by one law, so that ordinary 2D sprites and background layers are drawn in perspective
- * (REQ-DEPTH-001, ADR-0250, ADR-0251).
+ * (REQ-DEPTH-001, REQ-DEPTH-006, ADR-0250, ADR-0251, ADR-0507).
  *
  * <p>
  * Units and axes (ADR-0013, ADR-0014): the world is in meters, X to the right, Y up and Z away from the viewer, a
@@ -71,11 +71,12 @@ import com.b3dgs.lionengine.Checks;
  *
  * <p>
  * The camera of the projection is a presentation value: the game sets it before drawing a frame, by its coordinates
- * or from a {@link Camera} with {@link #setCamera(Camera, double, double)}; the projection keeps no previous state and
- * interpolates nothing. Every refusal is an {@link IllegalArgumentException} and changes nothing. The reads check
- * nothing but what they document: for a visible point, a coordinate that is not finite gives a result that is not
- * finite, and so does a value beyond the range of {@code double}. {@code double}
- * arithmetic only, the same results on every platform; nothing allocates. Not thread-safe: runtime thread only.
+ * or from a {@link Camera}, whose zoom is that of a lens with {@link #setCamera(Camera, double, double)} and a distance
+ * with {@link #setCameraDolly(Camera, double, double)}; the projection keeps no previous state and interpolates
+ * nothing. Every refusal is an {@link IllegalArgumentException} and changes nothing. The reads check nothing but what
+ * they document: for a visible point, a coordinate that is not finite gives a result that is not finite, and so does a
+ * value beyond the range of {@code double}. {@code double} arithmetic only, the same results on every platform; nothing
+ * allocates. Not thread-safe: runtime thread only.
  * </p>
  *
  * @since 11.0.0
@@ -389,6 +390,11 @@ public final class Projection
      * flat scene and a scene in depth line up on that plane.
      *
      * <p>
+     * The zoom is that of a lens: every scale is multiplied by it, that of the far things as much as that of the near
+     * ones. {@link #setCameraDolly(Camera, double, double)} moves the camera along Z instead.
+     * </p>
+     *
+     * <p>
      * The camera is read during the call and not kept: call it each frame, before drawing. It replaces the zoom set
      * with {@link #setZoom(double)} and does not move the vanishing point. Allocates nothing.
      * </p>
@@ -409,6 +415,73 @@ public final class Projection
      */
     public void setCamera(Camera camera, double alpha, double z)
     {
+        final double cameraZoom = sample(camera, alpha);
+        setCamera(view.getCenterX(), view.getCenterY(), z);
+        zoom = cameraZoom;
+    }
+
+    /**
+     * Takes the camera of the projection from a 2D camera, for one frame, its zoom as a distance: the camera pulls back
+     * along Z when the 2D camera zooms out and moves forward when it zooms in, as a film camera on its dolly, where
+     * {@link #setCamera(Camera, double, double)} changes the lens (REQ-DEPTH-006, ADR-0507).
+     *
+     * <p>
+     * With {@code zoom} the scale of the view of the camera divided by {@link #getPixelsPerUnit()}, as that other call
+     * reads it, the camera of the projection is at the same center, the shake included, at the depth
+     * </p>
+     *
+     * <pre>
+     * z + (referenceDepth - referenceDepth / zoom)
+     * </pre>
+     *
+     * <p>
+     * and the zoom of the projection is {@link #DEFAULT_ZOOM}. The plane at the world depth {@code z + referenceDepth},
+     * the one a flat scene lines up with, is therefore at the distance {@code referenceDepth / zoom} and drawn
+     * as with the other call, at the scale {@code zoom}, up to the rounding of {@code double} arithmetic; what is
+     * farther changes less than it, all the less as it is far, and what is nearer changes more. With a zoom of
+     * {@code 1} both calls do the same.
+     * </p>
+     *
+     * <p>
+     * The limits stay distances from the camera, which moves: pulled back, it shows nearer things and loses those that
+     * pass the far limit; moved forward, it loses those that come under the near limit. The plane itself is seen while
+     * {@code near < referenceDepth / zoom <= far}, for a zoom from {@code 1 / 64} to less than {@code 16} by default.
+     * What is drawn at a distance from the camera keeps its scale and its parallax whatever the zoom; what stands at a
+     * world depth is at {@link #getDistance(double)}.
+     * </p>
+     *
+     * <p>
+     * The camera is read during the call and not kept: call it each frame, before drawing. It replaces the zoom set
+     * with {@link #setZoom(double)}, reads the reference depth of the moment and moves neither it, the limits nor the
+     * vanishing point. A game that wants another height for the eye sets the coordinates again with
+     * {@link #setCamera(double, double, double)}, which keeps the zoom. Allocates nothing.
+     * </p>
+     *
+     * @param camera The 2D camera, of the frame of the projection ({@link #setFrame(int, int, double)}).
+     * @param alpha The presentation factor of the loop, in [0, 1].
+     * @param z The depth of the camera of the projection at a zoom of {@code 1}, in meters, finite.
+     * @throws IllegalArgumentException If the camera is {@code null} or of another frame size, {@code alpha} is outside
+     *             [0, 1], the depth or the one it gives is not finite, the view of the camera overflows
+     *             {@code double}, or its scale gives a zoom that is not positive and finite; nothing is changed.
+     */
+    public void setCameraDolly(Camera camera, double alpha, double z)
+    {
+        final double cameraZoom = sample(camera, alpha);
+        // In this order, a zoom of 1 gives z to the bit.
+        setCamera(view.getCenterX(), view.getCenterY(), z + (referenceDepth - referenceDepth / cameraZoom));
+        zoom = DEFAULT_ZOOM;
+    }
+
+    /**
+     * Reads a 2D camera for a frame into the view.
+     *
+     * @param camera The 2D camera.
+     * @param alpha The presentation factor of the loop, in [0, 1].
+     * @return Its zoom for this projection: the scale of its view divided by the pixels per unit, positive and finite.
+     * @throws IllegalArgumentException If the camera, its frame size, its view, its scale or {@code alpha} is refused.
+     */
+    private double sample(Camera camera, double alpha)
+    {
         Checks.notNull(camera, "Camera");
         if (camera.getFrameWidth() != frameWidth || camera.getFrameHeight() != frameHeight)
         {
@@ -422,16 +495,12 @@ public final class Projection
                                                + frameHeight);
         }
         view.sample(camera, alpha);
-        checkCamera(view.getCenterX(), view.getCenterY(), z);
         final double cameraZoom = view.getScale() / pixelsPerUnit;
         if (!CameraMath.isPositive(cameraZoom))
         {
             throw new IllegalArgumentException("Camera scale not positive and finite: " + view.getScale());
         }
-        cameraX = view.getCenterX();
-        cameraY = view.getCenterY();
-        cameraZ = z;
-        zoom = cameraZoom;
+        return cameraZoom;
     }
 
     /**

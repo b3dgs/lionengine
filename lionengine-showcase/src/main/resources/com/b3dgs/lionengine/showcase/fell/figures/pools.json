@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "Blood on the ground, seen flat: a pool in four sizes, then four stains of thrown drops. The grass and the earth drink the edge of a pool, which lets them through there.",
+  "image": "figures/pools.png",
+  "cellWidth": 96,
+  "cellHeight": 24,
+  "pivotX": 48,
+  "pivotY": 12
+}

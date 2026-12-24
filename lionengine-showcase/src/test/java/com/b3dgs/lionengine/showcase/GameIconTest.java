@@ -41,6 +41,7 @@ import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.showcase.bog.app.BogAndBone;
 import com.b3dgs.lionengine.showcase.coast.app.CopperCoast;
 import com.b3dgs.lionengine.showcase.colonnade.MoonlitColonnade;
+import com.b3dgs.lionengine.showcase.fell.app.CrimsonFell;
 import com.b3dgs.lionengine.showcase.hollow.app.GrimHollow;
 import com.b3dgs.lionengine.showcase.meadow.app.FoxHop;
 import com.b3dgs.lionengine.showcase.nebula.app.StarMoth;
@@ -66,7 +67,8 @@ final class GameIconTest
                                                         GrimHollow.class,
                                                         BogAndBone.class,
                                                         MoonlitColonnade.class,
-                                                        CopperCoast.class);
+                                                        CopperCoast.class,
+                                                        CrimsonFell.class);
 
     /**
      * Creates a headless platform.

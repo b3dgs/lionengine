@@ -103,6 +103,8 @@ final class TouchGameTest
                                         DisplayOptions.initialRequest(ScreenMode.FULL_WINDOW, Game.WIDTH, Game.HEIGHT),
                                         new Log().getSink());
         renderer = new RecordingBackend();
+        // A test plays a whole round: every frame kept is over 200 MB, the heap of the 32-bit job (ADR-0394, ADR-0396).
+        renderer.keepLastFrames(1);
         platform.attach(renderer);
         game = Game.create(GameContexts.create(platform, renderer, () -> now[0], new Log()),
                            Assets.createResources(),

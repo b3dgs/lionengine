@@ -21,7 +21,8 @@ import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.render.BlendMode;
 
 /**
- * Builds a {@link ParticleDefinition} in code (REQ-PART-002, REQ-PART-003, ADR-0211).
+ * Builds a {@link ParticleDefinition} in code (REQ-PART-002, REQ-PART-003, REQ-PART-009, ADR-0211,
+ * ADR-0509).
  *
  * <p>
  * Every value starts at the default of {@link ParticleDefinition}. Each setter checks its own values, throws
@@ -76,6 +77,11 @@ public final class ParticleDefinitionBuilder
     double gravityY;
     /** Drag, per second. */
     double drag;
+    /** What happens on the ground. */
+    ParticleGround ground = new ParticleGround(ParticleContact.DIE,
+                                               0,
+                                               ParticleDefinition.DEFAULT_RESTITUTION,
+                                               ParticleDefinition.DEFAULT_FRICTION);
     /** Size at the start, in meters. */
     ParticleRange sizeStart = ParticleRange.of(ParticleDefinition.DEFAULT_SIZE);
     /** Size at the end, in meters. */
@@ -94,12 +100,10 @@ public final class ParticleDefinitionBuilder
     ParticleRange rotation = ParticleRange.of(0.0);
     /** Spin, in degrees per second. */
     ParticleRange spin = ParticleRange.of(0.0);
-    /** First frame. */
-    int firstFrame;
-    /** Last frame. */
-    int lastFrame;
-    /** Choice of the frames. */
-    ParticleFrames frames = ParticleFrames.RANDOM;
+    /** Image turned to the velocity of its particle. */
+    boolean aligned;
+    /** Frames. */
+    ParticleFrameRange frames = new ParticleFrameRange(0, 0, ParticleFrames.RANDOM);
     /** Blend mode. */
     BlendMode blend = BlendMode.NORMAL;
 
@@ -199,7 +203,8 @@ public final class ParticleDefinitionBuilder
     }
 
     /**
-     * Sets the acceleration of the particles, such as a gravity or a wind.
+     * Sets the acceleration of the particles, such as a gravity. A wind is given to the emitter
+     * ({@link ParticleEmitter#setWind(double, double)}).
      *
      * @param x The horizontal acceleration, in meters per second squared, finite.
      * @param y The vertical acceleration, in meters per second squared, Y up (a fall is negative), finite.
@@ -215,8 +220,10 @@ public final class ParticleDefinitionBuilder
     }
 
     /**
-     * Sets the drag that slows the particles: each update of {@code s} seconds divides their speed by
-     * {@code 1 + drag * s}.
+     * Sets the drag that brings the particles to the velocity of the air, at rest unless the emitter has a wind ({@link
+     * ParticleEmitter#setWind(double, double)}): each update of {@code s} seconds divides the difference by {@code 1 +
+     * drag * s}. With a gravity, a particle reaches the velocity {@code wind + gravity / drag}: a light flake has a
+     * large drag, a heavy drop a small one.
      *
      * @param perSecond The drag, per second, finite and at least {@code 0}; {@code 0} for none.
      * @return This builder.
@@ -226,6 +233,33 @@ public final class ParticleDefinitionBuilder
     {
         Checks.notNegative(perSecond, "Drag");
         drag = perSecond;
+        return this;
+    }
+
+    /**
+     * Sets what happens to a particle that meets the ground, for an emitter that has one
+     * ({@link ParticleEmitter#setGround(double)}): it bounces some times, then it lands.
+     *
+     * @param end What becomes of a particle that lands, at its first contact after its bounces (never {@code null}).
+     * @param count The number of bounces before it lands, at least {@code 0}.
+     * @param restitutionShare The share of the speed towards the ground that a bounce gives back upwards, in
+     *            {@code [0, 1]}.
+     * @param frictionShare The share of the speed along the ground, and of the spin, that a bounce takes, in
+     *            {@code [0, 1]}.
+     * @return This builder.
+     * @throws IllegalArgumentException If the contact is {@code null}, the number is negative, or a share is not in
+     *             {@code [0, 1]}.
+     */
+    public ParticleDefinitionBuilder ground(ParticleContact end,
+                                            int count,
+                                            double restitutionShare,
+                                            double frictionShare)
+    {
+        Checks.notNull(end, "Contact");
+        Checks.notNegative(count, "Bounces");
+        Checks.unit(restitutionShare, "Restitution");
+        Checks.unit(frictionShare, "Friction");
+        ground = new ParticleGround(end, count, restitutionShare, frictionShare);
         return this;
     }
 
@@ -314,6 +348,21 @@ public final class ParticleDefinitionBuilder
     }
 
     /**
+     * Sets whether the image of a particle is turned to its velocity, as a drop of rain, a tracer or a spark drawn as a
+     * streak: an image drawn pointing to the right points where the particle goes. The rotation of the particle and its
+     * spin are added to it.
+     *
+     * @param value {@code true} for an image that follows the path of its particle, {@code false} (the default) for one
+     *            that only takes its rotation.
+     * @return This builder.
+     */
+    public ParticleDefinitionBuilder aligned(boolean value)
+    {
+        aligned = value;
+        return this;
+    }
+
+    /**
      * Sets the frames shown by the particles: cells of the sheet of the emitter, from the first to the last.
      *
      * @param first The first frame, at least {@code 0}.
@@ -330,9 +379,7 @@ public final class ParticleDefinitionBuilder
             throw new IllegalArgumentException("Frames not in order from 0: " + first + SEPARATOR + last);
         }
         Checks.notNull(choice, "Frame choice");
-        firstFrame = first;
-        lastFrame = last;
-        frames = choice;
+        frames = new ParticleFrameRange(first, last, choice);
         return this;
     }
 

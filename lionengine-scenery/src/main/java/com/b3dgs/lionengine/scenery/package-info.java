@@ -23,13 +23,14 @@
  * </p>
  *
  * <ul>
- * <li>layers: the parallax layer, the perspective layer (a floor or a ceiling) and the depth layer, whose objects are
- * drawn from the farthest to the nearest;</li>
+ * <li>layers: the parallax layer, the perspective layer (a floor or a ceiling), the depth layer, whose objects are
+ * drawn from the farthest to the nearest, and the depth floor, the ground under them;</li>
  * <li>backgrounds: the layers of a background file, its loader and its definition;</li>
  * <li>waters: the surface of a level, its tide and its ripple, their loader and their definition;</li>
  * <li>themes: the sky, the gradation, the tints, the background and the water of a level, their loader and the fade
  * from one theme to another;</li>
- * <li>line scrolls: the horizontal offset of each line of an image.</li>
+ * <li>line scrolls: the horizontal offset of each line of an image;</li>
+ * <li>precipitations: a rain or a snow that fills what a view shows, over a particle emitter.</li>
  * </ul>
  */
 package com.b3dgs.lionengine.scenery;

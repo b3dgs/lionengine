@@ -20,10 +20,10 @@ import com.b3dgs.lionengine.Checks;
 
 /**
  * A headless camera: the visible area of the world, its position, its zoom and the conversion between meters and
- * pixels of the logical frame, the follow of an object with its smoothing, dead zone and offset, the animated zoom,
- * the bounds and the shake (REQ-CAM-001, REQ-CAM-002, REQ-CAM-003, REQ-CAM-004, REQ-CAM-005, REQ-CAM-006, REQ-CAM-007,
- * REQ-CAM-008, REQ-CAM-009, REQ-CAM-010, ADR-0010, ADR-0014, ADR-0029, ADR-0034, ADR-0091, ADR-0092, ADR-0093,
- * ADR-0094, ADR-0095, ADR-0484).
+ * pixels of the logical frame, the follow of an object with its smoothing, dead zone and offset, the framing of several
+ * points, the animated zoom, the bounds and the shake (REQ-CAM-001, REQ-CAM-002, REQ-CAM-003, REQ-CAM-004,
+ * REQ-CAM-005, REQ-CAM-006, REQ-CAM-007, REQ-CAM-008, REQ-CAM-009, REQ-CAM-010, REQ-CAM-011, ADR-0010, ADR-0014,
+ * ADR-0029, ADR-0034, ADR-0091, ADR-0092, ADR-0093, ADR-0094, ADR-0095, ADR-0484, ADR-0502).
  *
  * <p>
  * <b>Scale.</b> The camera is created with the size of the logical frame in pixels (ADR-0002) and the width of the
@@ -73,11 +73,18 @@ import com.b3dgs.lionengine.Checks;
  * </p>
  *
  * <p>
+ * <b>Framing.</b> The {@link CameraFraming} of the camera ({@link #getFraming()}) keeps several points in view: it
+ * centers the view on their box and zooms out when they go apart, back in when they come close, smoothed by
+ * {@link #update(double)}. The follow and the framing never run together: the last one started stops the other
+ * (REQ-CAM-011).
+ * </p>
+ *
+ * <p>
  * <b>Bounds.</b> Optional bounds in meters, in the {@link CameraBounds} of the camera ({@link #getBounds()}), none by
- * default, keep the view inside them: {@link #update(double)} clamps the center after the follow, its smoothing and the
- * zoom, before the shake, so a shake may show a little outside the bounds. The clamp applies at each update, following
- * or not, and in {@link #snap()}; {@link #setPosition(double, double)} and {@link #translate(double, double)} are exact
- * until the next update clamps them.
+ * default, keep the view inside them: {@link #update(double)} clamps the center after the follow or the framing, their
+ * smoothing and the zoom, before the shake, so a shake may show a little outside the bounds. The clamp applies at each
+ * update, following or not, and in {@link #snap()}; {@link #setPosition(double, double)} and
+ * {@link #translate(double, double)} are exact until the next update clamps them.
  * </p>
  *
  * <p>
@@ -125,7 +132,9 @@ public final class Camera
     /** The shake. */
     private final CameraShake shake = new CameraShake();
     /** The follow. */
-    private final CameraFollow follow = new CameraFollow();
+    private final CameraFollow follow = new CameraFollow(this);
+    /** The framing. */
+    private final CameraFraming framing = new CameraFraming(this);
     /** The bounds. */
     private final CameraBounds bounds = new CameraBounds();
 
@@ -213,6 +222,36 @@ public final class Camera
             x = bounds.clampX(x, halfWidth);
             y = bounds.clampY(y, halfWidth * frameHeight / frameWidth);
         }
+    }
+
+    /**
+     * Moves the center and the zoom by one step towards those the framing desires; the zoom stays to a running
+     * animation.
+     *
+     * @param stepSeconds The duration of the step, in seconds, positive and finite.
+     * @throws IllegalArgumentException If the resulting position is not finite; the camera is left unchanged.
+     */
+    private void frame(double stepSeconds)
+    {
+        final double constant = framing.getCenterTimeConstant();
+        setPosition(CameraMath.approach(x, framing.getDesiredX(), constant, stepSeconds),
+                    CameraMath.approach(y, framing.getDesiredY(), constant, stepSeconds));
+        if (!zoom.isRunning())
+        {
+            zoom.drive(CameraMath.approach(zoom.getValue(),
+                                           framing.getDesiredZoom(),
+                                           framing.getZoomTimeConstant(),
+                                           stepSeconds));
+        }
+    }
+
+    /**
+     * Makes the center the one of the step start too: a cut without sweep.
+     */
+    private void cut()
+    {
+        previousX = x;
+        previousY = y;
     }
 
     /**
@@ -345,6 +384,17 @@ public final class Camera
     }
 
     /**
+     * Returns the framing of the camera: the points it keeps in view, their margin, the zoom range, the offset and the
+     * smoothing. The same instance for the life of the camera, stopped and without point at first.
+     *
+     * @return The framing.
+     */
+    public CameraFraming getFraming()
+    {
+        return framing;
+    }
+
+    /**
      * Returns the zoom of the camera: its value, its range and its animation. The same instance for the life of the
      * camera.
      *
@@ -377,9 +427,9 @@ public final class Camera
     }
 
     /**
-     * Advances the follow, then the zoom animation, then the bounds clamp, then the shake, by one update step: called
-     * by the game at the end of each step, after the world's systems and flush, so that the target is sampled where the
-     * step left it. Without follow, zoom animation, bounds and shake, it does nothing.
+     * Advances the follow or the framing, then the zoom animation, then the bounds clamp, then the shake, by one update
+     * step: called by the game at the end of each step, after the world's systems and flush, so that the target is
+     * sampled where the step left it. Without follow, framing, zoom animation, bounds and shake, it does nothing.
      *
      * <p>
      * The {@linkplain #getFollow() follow} samples the target; if the lookup reports it absent, the follow stops and
@@ -393,10 +443,15 @@ public final class Camera
      * </p>
      *
      * <p>
+     * A running {@linkplain #getFraming() framing} that has points moves the center and the zoom towards those that
+     * show them, each with its time constant; it leaves the zoom to a running animation.
+     * </p>
+     *
+     * <p>
      * A running zoom animation then adds the step to its elapsed time: the zoom becomes
      * {@code start + (target - start) * curve(elapsed / duration)}, and the target exactly on the step where the
      * elapsed time reaches the duration (within one nanosecond), which ends the animation. With an anchor and no
-     * follow, the center moves so that the anchor keeps its place on the screen at each step.
+     * follow nor framing, the center moves so that the anchor keeps its place on the screen at each step.
      * </p>
      *
      * <p>
@@ -423,12 +478,15 @@ public final class Camera
         {
             setPosition(follow.getNextX(), follow.getNextY());
         }
+        else if (framing.aim())
+        {
+            frame(stepSeconds);
+        }
         zoom.update(stepSeconds);
         clampToBounds();
         if (follow.isCut())
         {
-            previousX = x;
-            previousY = y;
+            cut();
         }
         shake.update(stepSeconds);
     }
@@ -438,7 +496,12 @@ public final class Camera
      * center becomes that point, clamped to the bounds, also the position of the step start, for a teleport of the
      * target; the zoom is not captured, so an animated zoom stays smooth. Samples the target at the call, so it is
      * called once the target is in place, after the world's flush. Stops the follow if the lookup reports the target
-     * absent; does nothing if the camera does not follow. Allocates nothing.
+     * absent.
+     *
+     * <p>
+     * While the framing runs and has points, the center and the zoom become those it desires, both without sweep; a
+     * running zoom animation keeps the zoom. Does nothing if the camera neither follows nor frames. Allocates nothing.
+     * </p>
      *
      * @throws IllegalArgumentException If the point is not finite (an offset overflowing); the camera is left
      *             unchanged.
@@ -450,8 +513,17 @@ public final class Camera
         {
             setPosition(follow.getPointX(), follow.getPointY());
             clampToBounds();
-            previousX = x;
-            previousY = y;
+            cut();
+        }
+        else if (framing.aim())
+        {
+            setPosition(framing.getDesiredX(), framing.getDesiredY());
+            if (!zoom.isRunning())
+            {
+                zoom.set(framing.getDesiredZoom());
+            }
+            clampToBounds();
+            cut();
         }
     }
 

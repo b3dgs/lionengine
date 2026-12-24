@@ -1,0 +1,36 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The grains of the dust nearer than the soldiers: the stage gives the wind, the density and the place.",
+  "direction": {
+    "angle": 0,
+    "spread": 24
+  },
+  "speed": [
+    1.0,
+    4.0
+  ],
+  "life": 12,
+  "gravity": [
+    0,
+    -1.2
+  ],
+  "drag": 2.5,
+  "size": {
+    "start": [
+      0.18,
+      0.36
+    ],
+    "end": [
+      0.18,
+      0.36
+    ]
+  },
+  "opacity": {
+    "start": 0.8,
+    "end": 0.8
+  },
+  "rotation": {
+    "aligned": true
+  }
+}

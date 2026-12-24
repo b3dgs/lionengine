@@ -250,6 +250,32 @@ final class ThemeFadeTest
     }
 
     /**
+     * A fade from a theme in 4 bits has at the weight 0 the colors of that theme, and a source color neither theme
+     * changes keeps its color on every step: a color that is not a color of 4 bits is not rounded.
+     */
+    @Test
+    void testRowsInLowDepth()
+    {
+        final String colors = """
+            "gradation": {"palette": "theme/palette.png",
+                          "colors": [{"source": "%s", "stops": [{"line": 0, "color": "#FFFFFF"}]}]}
+            """;
+        create("\"steps\": 2, \"colorDepth\": 4, " + colors.formatted("#405060"), colors.formatted("#102030"));
+        final RasterPalette rows = fade.getLinePalette().getPalette();
+
+        assertEquals(3, rows.getRowCount());
+        assertEquals(ThemeFixture.DARK, rows.getColor(1, 0));
+        assertEquals(0x888899, rows.getColor(2, 0));
+        assertEquals(0xFFFFFF, rows.getColor(3, 0));
+        assertEquals(0xFFFFFF, rows.getColor(1, 1));
+        assertEquals(0x445566, rows.getColor(3, 1));
+        for (int row = 1; row < 4; row++)
+        {
+            assertEquals(ThemeFixture.LIGHT, rows.getColor(row, 2));
+        }
+    }
+
+    /**
      * By time, the weight goes from 0 to 1 in the duration, by steps, then the fade stops.
      */
     @Test

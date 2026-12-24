@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The flash of a parry, or of two strikes that meet.",
+  "speed": 0,
+  "life": 0.17,
+  "size": {"start": [1.0, 1.2], "end": [1.0, 1.2]},
+  "rotation": {"start": [0, 360]},
+  "frames": {"first": 0, "last": 4, "choice": "LIFE"}
+}

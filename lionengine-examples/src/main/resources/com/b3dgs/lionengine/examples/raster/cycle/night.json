@@ -1,0 +1,24 @@
+{
+  "format": "lionengine.theme",
+  "version": 1,
+  "comment": "The night of ThemeCycleExample: a dark blue sky, every drawing in the blue light of the moon.",
+  "steps": 64,
+  "sky": {
+    "anchor": "HORIZON",
+    "band": 4,
+    "stops": [
+      { "line": -200, "color": "#040818" },
+      { "line": -120, "color": "#081028" },
+      { "line": -50, "color": "#101C40" },
+      { "line": 0, "color": "#182C58" }
+    ]
+  },
+  "tints": [
+    { "group": "clouds", "color": "#283860", "amount": 1.0 },
+    { "group": "mountains", "color": "#30447C", "amount": 0.9 },
+    { "group": "hills", "color": "#30447C", "amount": 0.9 },
+    { "group": "ground", "color": "#141C2C", "amount": 1.0 },
+    { "group": "hero", "color": "#6078B0", "amount": 0.9 }
+  ],
+  "background": "raster/cycle/hills.json"
+}

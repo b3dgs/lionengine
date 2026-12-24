@@ -68,11 +68,12 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 | Grim Hollow (ADR-0183, ADR-0184, ADR-0188, ADR-0313, ADR-0320, ADR-0352, ADR-0353) | a hack and slash seen from above | the inventory and its screen, several tile layers, terrains and animated tiles, distance maps and steering, a texture atlas, a cursor of its own, camera zoom by wheel and pinch |
 | Bog and Bone ([`features/real-time-strategy.md`](features/real-time-strategy.md)) | a real-time strategy game | A* paths, group moves, fog and minimap, command panels, network play |
 | Copper Coast (ADR-0455) | an arcade road racer | line tables for the road, positional sounds, a pitch that follows the speed, a muffled music |
+| Crimson Fell (ADR-0504) | a medieval duel, sword or axe, one against one, for one player, two or none | skeleton figures with a chosen gear and limbs that come off, a camera that frames two soldiers and moves back, the hours of a day in a loop with raster palettes on the scenery, a projected ground, particles tinted by the hour that land on it, a weather of rain, storm, snow, fog and dust in the wind, two gamepads |
 
 - They speak English, French, Spanish, German, Portuguese and Italian, their texts in strings files, the language chosen in the options (ADR-0204).
 - The settings that change the play are on the main page of the menu, above `PLAY`; the options page holds the technical ones (ADR-0305).
 - Their menus offer the CRT and its levels, with every renderer (ADR-0143). Their options, keys, display and CRT levels are kept between two runs.
-- Fox Hop, Star Moth and Copper Coast rumble the gamepad, and the phone, with an option to turn it off (ADR-0202).
+- Fox Hop, Star Moth, Copper Coast and Crimson Fell rumble the gamepad, and the phone, with an option to turn it off (ADR-0202).
 - Moonlit Colonnade (ADR-0304) is a demo of the depth of 2D sprites, on the desktop, with no menu and no text.
 
 ## Game loop and timing
@@ -128,7 +129,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 ## Images, sprites and animations
 <!-- area-state: Available | phase: 2 -->
 
-[`features/sprite-sheet.md`](features/sprite-sheet.md), [`features/sprite.md`](features/sprite.md), [`features/animated-sprite.md`](features/animated-sprite.md), [`features/background-file.md`](features/background-file.md)
+[`features/sprite-sheet.md`](features/sprite-sheet.md), [`features/sprite.md`](features/sprite.md), [`features/animated-sprite.md`](features/animated-sprite.md), [`features/skeleton.md`](features/skeleton.md), [`features/background-file.md`](features/background-file.md)
 
 - PNG and GIF images give the same pixels on every platform (example `ImageDecodingExample`); JPEG and BMP on the desktop, and WebP too on Android, by an optional decoder (example `ImageFormatsExample`).
 - An image is decoded once, shared between scenes and freed with its last user, with an optional limit of memory; a changed image is reloaded during development (example `ImageCacheExample`).
@@ -136,6 +137,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - Many sprites share one image; each is moved, scaled, mirrored, turned around its pivot, tinted and faded at each frame (examples `SpriteExample`, `SpriteSharingExample`), or flashed to a silhouette and color-graded once (example `ColorTransformExample`).
 - Color variants of a sprite, such as team colors, come from a color template, without another image file (example `TeamColorExample`).
 - Animations play once, in a loop or back and forth, pause, resume and stop; they advance with the simulation (examples `AnimationDefinitionExample`, `AnimatorExample`, `AnimatedSpriteExample`).
+- A figure made of several pictures moves by its joints: its bones, its pictures and its keyed animations come from a file or from code; each figure blends from an animation to the next, plays a second one over some bones, aims a bone, changes a piece of gear, loses a limb and tells where its parts are (example `SkeletonExample`).
 - Backgrounds scroll in parallax, repeat and drift by themselves (`ParallaxLayer`, example `ParallaxExample`); a whole background, its layers, floors and ceilings, is read from a file (example `BackgroundExample`).
 - A color is laid over the whole screen, for a flash or a fade (example `ScreenFlashExample`).
 
@@ -195,6 +197,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 
 - A camera shows a width of the world in meters and turns meters (Y up) into pixels (Y down) and back, for a click or a touch; one reader gives every number of a frame (`CameraView`, example `CameraExample`).
 - It follows an object, or a point the game gives, rigidly or smoothed (example `CameraFollowExample`), with a dead zone and an offset, and stays inside the bounds of the level (example `CameraBoundsExample`).
+- It frames several points, centered on them, zooming out when they go apart and back in when they come close, smoothly and inside the bounds, for a versus game or several players on one screen (example `CameraFramingExample`).
 - It zooms at once or along an easing curve, on the center or on a point of the world (example `CameraZoomExample`).
 - It shakes for an explosion or a hit, the same shake on every platform for the same seed (example `CameraShakeExample`).
 
@@ -323,6 +326,9 @@ Several players on one machine are covered by [Input](#input) and the views of [
 
 - Sparks, smoke, dust, rain or fire: many small images that appear by bursts or at a rate from a point, a rectangle or a circle, move, turn, grow, change color, fade and die (`ParticleEmitter`, example `ParticleExample`).
 - They live in the world, in meters, and move with the simulation; they are squares of a color or the frames of a sheet, glowing if wanted.
+- They take the light of the scene, a tint that may change at every frame, and may meet a ground, where they die, stay or bounce, on one line or across the depth of a floor seen from the side; the game reads where they landed, to leave a mark (example `ParticleGroundExample`).
+- A wind carries them, light flakes at once and heavy drops little by little, and the rate of an emitter goes up and down while the game runs (example `ParticleWindExample`). A streak points where it goes.
+- A rain or a snow fills what the camera shows, at the same density wherever it moves and however it zooms, leaning with the gusts (`Precipitation`, example `PrecipitationExample`); a game makes a weather of it with the tints, the flashes and the sounds.
 - An emitter holds a fixed number of them: the extra ones are dropped and counted. The same seed gives the same particles.
 - They are described in a file (`ParticleLoader`, example `ParticleLoaderExample`), and an emitter takes a new definition while the game runs.
 
@@ -362,7 +368,9 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - The few colors of an image are replaced line by line of the screen: a vertical gradient by bands, or the underwater colors below a line that moves. Each object has its own palette, and no image is baked per variant.
 - After a chosen layer, the lines of the picture are shifted, as a wave, or show another line, as a reflection; the heads-up display drawn after does not move (`LineScroll`). Columns drawn beyond the edges of the screen fill its borders (`CommandBuffer.setGuard`).
 - A water is read from a file: its rest line, tide, waves, tint and surface line (`Water`, example `WaterExample`).
-- A theme file gives a level its look: sky, colors by height, tints, background and water. A game fades from one theme to another, over a time or as the camera moves (example `ThemeFadeExample`). A theme is generated from a few key colors (`ThemeGenerator`, a tool of the desktop editor, example `ThemeGenerateExample`).
+- A theme file gives a level its look: sky, colors by height, tints, background and water. A game fades from one theme to another, over a time or as the camera moves (example `ThemeFadeExample`), or lets themes follow each other in a loop, as the hours of a day, with the tint of the hour on what it draws and on its background (`ThemeCycle`, example `ThemeCycleExample`). A theme is generated from a few key colors (`ThemeGenerator`, a tool of the desktop editor, example `ThemeGenerateExample`).
+- One light dims or colors a theme, a fade or a whole cycle at any frame, for a cloudy sky or a lightning, with everything drawn with their colors (`ThemeView.setLight`, example `ThemeCycleExample`).
+- The layers of a background and the sprites placed in depth take such a palette too: with the one of a theme cycle, a whole stage changes its colors with the hour, line by line (`ParallaxLayer.setRaster`, example `RasterBackgroundExample`).
 - The pixels are the same on every renderer (examples `RasterEffectsExample`, `RasterEffectsDesktop`, `RasterEffectsLwjgl`). No hardware graphics card is tested.
 
 ## Depth (2.5D)
@@ -370,9 +378,10 @@ Several players on one machine are covered by [Input](#input) and the views of [
 
 [`features/two-and-a-half-d.md`](features/two-and-a-half-d.md)
 
-- A point with a depth gets its place and its size on the screen by one true perspective, and a tap is converted back; the perspective has its own camera or follows the 2D camera of the game (`Projection`, examples `ProjectionExample`, `DepthCameraExample`).
+- A point with a depth gets its place and its size on the screen by one true perspective, and a tap is converted back; the perspective has its own camera or follows the 2D camera of the game, whose zoom enlarges everything alike, as a lens, or moves the camera back and forth, the far scenery hardly changing (`Projection`, examples `ProjectionExample`, `DepthCameraExample`, `DepthDollyExample`).
 - Ordinary sprites are placed in depth: the engine sorts and scales them, leaves out those that cannot be seen, and fades the far ones if asked (`DepthLayer`, examples `DepthSceneExample`, `DepthCorridorExample`, `DepthFlightExample`).
 - A background layer takes a distance, and its parallax comes from it.
+- A ground seen from above is drawn under the sprites by the same perspective, wherever the camera goes (`DepthFloor`, example `DepthFloorExample`).
 - The objects of a world take a depth and are drawn in depth without sorting anything (`Depth`, `DepthObjects`).
 
 ## Perspective floor
@@ -381,6 +390,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 [`features/perspective-floor.md`](features/perspective-floor.md)
 
 - An image is shown as a floor that repeats forever, each row stretched and scrolled by its depth, or upside down as a ceiling of clouds (`PerspectiveLayer`, examples `PerspectiveFloorExample`, `PerspectiveFloorDesktop`, `PerspectiveFloorLwjgl`).
+- A ground follows the camera of a scene in depth, forward and backward too, from an image seen from above (`DepthFloor`, example `DepthFloorExample`).
 - A few independent values tune how deep the view is and how fast the plane goes, and change while it runs, without a seam nor a jump.
 - A game writes the table of lines itself, for a road that bends and climbs (`LineTable`).
 - The floors and ceilings of a background are read from its file (example `BackgroundExample`).

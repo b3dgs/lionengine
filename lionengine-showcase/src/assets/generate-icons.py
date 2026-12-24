@@ -14,9 +14,10 @@ Each icon is a rounded tile in the colors of the game, lit from the top left lik
 upper part, a border lighter toward the light), with its hero drawn on it over a soft shadow, scaled by whole factors
 so that its pixels stay sharp: the fox of Fox Hop, the moth of Star Moth, the puffer fish of Pearl Puff, the soldier
 of Grim Hollow in its leather armor with its sword and shield, the paddles and ball of Neon Rally, a goblin raider
-of Bog and Bone in the crimson of side 1 before the azure banner of a crypt, and the roadster of Copper Coast from
+of Bog and Bone in the crimson of side 1 before the azure banner of a crypt, the roadster of Copper Coast from
 behind, on the road toward the copper sun of the dusk (its asset script draws the car small for it, 144 by 96 being
-too large for the tile). Nothing third-party: the sprites come from the asset scripts of the same folder, so the icons
+too large for the tile), and the plumed helm of Crimson Fell before two crossed swords, over the colors of its two
+armies. Nothing third-party: the sprites come from the asset scripts of the same folder, so the icons
 share the license of the repository.
 """
 import importlib.util
@@ -84,9 +85,9 @@ def ring(size, color):
     return result.resize((size, size), Image.LANCZOS)
 
 
-def sprite(game, name, box):
+def sprite(game, name, box, folder="images"):
     """Returns a cell of a sprite sheet of a game."""
-    return Image.open(os.path.join(SHOWCASE, game, "images", name)).convert("RGBA").crop(box)
+    return Image.open(os.path.join(SHOWCASE, game, folder, name)).convert("RGBA").crop(box)
 
 
 def paste(tile, cell, scale, x, y):
@@ -303,6 +304,43 @@ def coast(size):
     return tile, (204, 112, 58)
 
 
+def turned(tile, cell, angle, x, y):
+    """Draws a sprite cell on the tile turned by an angle in degrees, counter-clockwise, its center at (x, y) in grid
+    units, smoothed: a turned pixel has no whole place."""
+    unit = tile.width // GRID
+    factor = unit * SUPERSAMPLE
+    side = GRID * factor
+    big = cell.resize((cell.width * factor, cell.height * factor), Image.NEAREST)
+    layer = Image.new("RGBA", (side, side), (0, 0, 0, 0))
+    layer.paste(big, (x * factor - big.width // 2, y * factor - big.height // 2))
+    layer = layer.rotate(angle, Image.BICUBIC, center=(x * factor, y * factor))
+    tile.alpha_composite(layer.resize(tile.size, Image.LANCZOS))
+
+
+def fell(size):
+    """Crimson Fell: the plumed helm of a soldier in plate before two crossed swords, on a tile parted between the
+    crimson of the first army and the azure of the second one, a warm light behind the helm."""
+    tile = gradient(size, (196, 44, 56), (104, 16, 34))
+    unit = size // GRID
+    azure = gradient(size, (52, 116, 206), (18, 46, 108))
+    parting = Image.new("L", (size, size), 0)
+    ImageDraw.Draw(parting).polygon([(40 * unit, 0), (size, 0), (size, size), (24 * unit, size)], fill=255)
+    tile.paste(azure, (0, 0), parting)
+    veil(tile, [("polygon", [(39.4, 0), (40.6, 0), (24.6, 64), (23.4, 64)], (244, 185, 66, 255))])
+    glow(tile, 32, 32, ((28, 22), (22, 30), (16, 44)), (255, 226, 160))
+    sword = sprite("fell", "weapons.png", (8, 28, 32, 102), "figures")
+    turned(tile, sword, 42, 32, 33)
+    turned(tile, sword.transpose(Image.FLIP_LEFT_RIGHT), -42, 32, 33)
+    helm = sprite("fell", "heads.png", (112, 0, 168, 48), "figures")
+    helm = helm.crop(helm.getbbox())
+    shade = Image.new("RGBA", helm.size, (0, 0, 0, 0))
+    shade.paste((16, 8, 20, 110), (0, 0), helm.getchannel("A"))
+    left, top = (GRID - helm.width) // 2 - 2, (GRID - helm.height) // 2 - 1
+    paste(tile, shade, 1, left + 2, top + 2)
+    paste(tile, helm, 1, left, top)
+    return tile, (186, 142, 62)
+
+
 GAMES = {
     "meadow": meadow,
     "nebula": nebula,
@@ -311,6 +349,7 @@ GAMES = {
     "rally": rally,
     "bog": bog,
     "coast": coast,
+    "fell": fell,
 }
 
 

@@ -1,0 +1,25 @@
+{
+  "format": "lionengine.theme",
+  "version": 1,
+  "comment": "The day of RasterBackgroundExample: the art keeps its colors but for the rock of the mountains, lost in the haze toward the horizon.",
+  "steps": 64,
+  "sky": {
+    "band": 4,
+    "stops": [
+      { "line": 0, "color": "#3060B8" },
+      { "line": 120, "color": "#B8D4F0" }
+    ]
+  },
+  "gradation": {
+    "palette": "raster/hours/palette.png",
+    "band": 4,
+    "colors": [
+      { "source": "#626C96", "stops": [ { "line": 64, "color": "#626C96" }, { "line": 116, "color": "#A0B4D8" } ] },
+      { "source": "#404870", "stops": [ { "line": 64, "color": "#404870" }, { "line": 116, "color": "#8498C4" } ] }
+    ]
+  },
+  "tints": [
+    { "group": "ground", "color": "#6C8450", "amount": 1.0 }
+  ],
+  "background": "raster/hours/range.json"
+}

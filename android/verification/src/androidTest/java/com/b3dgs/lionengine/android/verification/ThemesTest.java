@@ -50,17 +50,21 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.scenery.Theme;
 import com.b3dgs.lionengine.scenery.ThemeColors;
+import com.b3dgs.lionengine.scenery.ThemeCycle;
 import com.b3dgs.lionengine.scenery.ThemeDefinition;
 import com.b3dgs.lionengine.scenery.ThemeFade;
 import com.b3dgs.lionengine.scenery.ThemeLoader;
+import com.b3dgs.lionengine.scenery.ThemeView;
 
 /**
  * Runs the themes of {@code scenery} on Android API 26: a theme file read with its members, defaults and refusals
  * ({@code ThemeLoader}); the sky in bands of lines and the gradation of the colors of a palette through the line
  * palette ({@code Theme}); the fade between two themes by weight, by time and by position, its sky, its colors, its
- * backgrounds, its water and its tints ({@code ThemeFade}); the arithmetic of the colors ({@code ThemeColors}).
+ * backgrounds, its water and its tints ({@code ThemeFade}); the ring of themes, its time and its speed
+ * ({@code ThemeCycle}); the light over each ({@code ThemeView}); the arithmetic of the colors ({@code ThemeColors}).
  * Expected values are the ones of the JVM tests of {@code lionengine-scenery} (ThemeLoaderTest, ThemeTest,
- * ThemeFadeTest, ThemeColorsTest; REQ-RASTER-006, REQ-RASTER-007, ADR-0439, ADR-0441).
+ * ThemeFadeTest, ThemeCycleTest, ThemeLightTest, ThemeColorsTest; REQ-RASTER-006, REQ-RASTER-007, REQ-RASTER-009,
+ * REQ-RASTER-011, ADR-0439, ADR-0441, ADR-0503, ADR-0511).
  */
 @RunWith(AndroidJUnit4.class)
 public final class ThemesTest
@@ -523,16 +527,125 @@ public final class ThemesTest
     }
 
     /**
-     * Writes and resolves the gradation of a fade from the camera line {@code 0}.
+     * A cycle of two themes holds the first, fades to the second, then back at the end of its period: its sky, its
+     * rows in one line palette, its tints and its water, by time, by a time set beyond the period or negative, at
+     * another speed; a phase without fade is refused (ThemeCycleTest).
      *
-     * @param fade The fade.
+     * @throws IOException If a file cannot be written.
+     */
+    @Test
+    public void testCycle() throws IOException
+    {
+        final Theme first = create(FIRST, FIRST_MEMBERS);
+        final Theme second = create(SECOND, SECOND_MEMBERS);
+        final ThemeCycle cycle = new ThemeCycle(List.of(new ThemeCycle.Phase(first, 2.0, 4.0),
+                                                        new ThemeCycle.Phase(second, 1.0, 1.0)));
+        opened.add(cycle);
+        final LinePalette palette = cycle.getLinePalette();
+        final LineProgram program = new LineProgram(HEIGHT);
+
+        assertEquals(8.0, cycle.getPeriod(), 0.0);
+        cycle.update(1.0);
+        assertEquals(0, cycle.getIndex());
+        assertEquals(0.0, cycle.getWeight(), 0.0);
+        commands.clear();
+        cycle.render(commands, 0.0, 0.0, WIDTH, HEIGHT);
+        assertBand(0, 0, 16, OPAQUE);
+
+        cycle.setSpeed(3.0);
+        cycle.update(1.0);
+        assertEquals(4.0, cycle.getCycleTime(), 0.0);
+        assertEquals(2.0, cycle.getTime(), 0.0);
+        assertEquals(0.5, cycle.getWeight(), 0.0);
+        assertEquals(0.5, cycle.getPresence(1), 0.0);
+        commands.clear();
+        cycle.render(commands, 0.0, 0.0, WIDTH, HEIGHT);
+        assertBand(0, 0, 16, OPAQUE | 0x808080);
+        cycle.apply(program, 0);
+        palette.resolve(program);
+        assertEquals(0x808080, palette.getColor(0, 1));
+        assertEquals(0x889098, palette.getColor(0, 0));
+        assertEquals(ColorTransform.NONE.withMask(0x800000, 0.5), cycle.getTint("enemies"));
+        assertEquals(0xFFC08080, cycle.getTintColor("enemies"));
+        assertSame(second.getWater(), cycle.getWater());
+        assertNull(cycle.getBackground());
+
+        cycle.setCycleTime(-1.5);
+        assertEquals(6.5, cycle.getCycleTime(), 0.0);
+        assertEquals(1, cycle.getIndex());
+        assertEquals(0, cycle.getNextIndex());
+        cycle.apply(program, 0);
+        palette.resolve(program);
+        assertEquals(0xFFFFFF, palette.getColor(0, 1));
+        cycle.setCycleTime(8.0);
+        assertEquals(0.0, cycle.getCycleTime(), 0.0);
+        assertSame(palette, cycle.getLinePalette());
+        assertThrows(IllegalArgumentException.class, () -> new ThemeCycle.Phase(first, 1.0, 0.0));
+    }
+
+    /**
+     * A light multiplies the sky, the lines and the tints of a theme, of a fade at its half and of a cycle in a hold
+     * and in a fade, and white gives the colors back (ThemeLightTest).
+     *
+     * @throws IOException If a file cannot be written.
+     */
+    @Test
+    public void testLight() throws IOException
+    {
+        final Theme first = create(FIRST, FIRST_MEMBERS);
+        final Theme second = create(SECOND, SECOND_MEMBERS);
+        final ThemeFade fade = new ThemeFade(first, second);
+        opened.add(fade);
+        final ThemeCycle cycle = new ThemeCycle(List.of(new ThemeCycle.Phase(first, 2.0, 4.0),
+                                                        new ThemeCycle.Phase(second, 1.0, 1.0)));
+        opened.add(cycle);
+
+        second.setLight(0x804020);
+        assertEquals(0xFF804020, second.getLight());
+        assertLight(second, 0x804020, 0x804020);
+        fade.follow(0.0, 1.0, 0.5);
+        assertLight(fade, 0x808080, 0x889098);
+        fade.setLight(0x804020);
+        assertLight(fade, 0x402010, 0x442413);
+        assertEquals(0xFF804020, fade.getTintColor("nobody"));
+        cycle.setLight(0x804020);
+        assertLight(cycle, 0x000000, 0x080806);
+        cycle.setCycleTime(4.0);
+        assertLight(cycle, 0x402010, 0x442413);
+        cycle.setLight(0xFFFFFF);
+        assertLight(cycle, 0x808080, 0x889098);
+    }
+
+    /**
+     * Checks the first band of the sky and the first line of a view.
+     *
+     * @param view The view.
+     * @param color The color of the sky and of the middle source color.
+     * @param dark The color of the first source color.
+     */
+    private void assertLight(ThemeView view, int color, int dark)
+    {
+        commands.clear();
+        view.render(commands, 0.0, 0.0, WIDTH, HEIGHT);
+        final RenderCommand command = new RenderCommand();
+        commands.read(0, command);
+        assertEquals(OPAQUE | color, command.getTint());
+        final LinePalette palette = resolve(view);
+        assertEquals(color, palette.getColor(0, 1));
+        assertEquals(dark, palette.getColor(0, 0));
+    }
+
+    /**
+     * Writes and resolves the gradation of a view from the camera line {@code 0}.
+     *
+     * @param view The view.
      * @return The line palette.
      */
-    private static LinePalette resolve(ThemeFade fade)
+    private static LinePalette resolve(ThemeView view)
     {
         final LineProgram program = new LineProgram(HEIGHT);
-        fade.apply(program, 0);
-        final LinePalette palette = fade.getLinePalette();
+        view.apply(program, 0);
+        final LinePalette palette = view.getLinePalette();
         palette.resolve(program);
         return palette;
     }

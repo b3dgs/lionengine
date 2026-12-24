@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-fell-ui.py, deterministic",
+  "model": "none: drawn by the script, no generative image model, no third-party material; the script itself was written with an AI coding agent",
+  "date": "2026-12-24",
+  "comment": "White image of the Crimson Fell showcase game (ADR-0504), stretched and tinted by the fills of its menu, of its pause and of its virtual buttons. Run the script again to regenerate everything."
+}

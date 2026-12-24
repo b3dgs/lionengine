@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The flash of a blow on a shield or on a weapon.",
+  "speed": 0,
+  "life": 0.17,
+  "size": {"start": [0.55, 0.8], "end": [0.55, 0.8]},
+  "rotation": {"start": [0, 360]},
+  "frames": {"first": 0, "last": 4, "choice": "LIFE"}
+}

@@ -1,0 +1,72 @@
+{
+  "format": "lionengine.background",
+  "version": 1,
+  "comment": "The far layers of Crimson Fell, in the colors of the day: the game gives them the palette of the hour and draws the ground between the hills and the forest. The scroll is the place of the camera in pixels, 0 in the middle of the arena at the height of the eye.",
+  "horizon": 196,
+  "parallax": [
+    {
+      "name": "stars",
+      "image": "stage/stars.png",
+      "factor": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "x": 0,
+      "y": 0,
+      "layer": 0
+    },
+    {
+      "name": "clouds",
+      "image": "stage/clouds.png",
+      "factor": {
+        "x": 0.015625,
+        "y": 0.015625
+      },
+      "x": -150,
+      "y": 24,
+      "drift": {
+        "x": 3.0
+      },
+      "layer": 1
+    },
+    {
+      "name": "mountains",
+      "image": "stage/mountains.png",
+      "factor": {
+        "x": 0.0625,
+        "y": 0.0625
+      },
+      "x": -64,
+      "y": 10,
+      "anchor": "HORIZON",
+      "align": "BOTTOM",
+      "layer": 2
+    },
+    {
+      "name": "hills",
+      "image": "stage/hills.png",
+      "factor": {
+        "x": 0.125,
+        "y": 0.125
+      },
+      "x": -64,
+      "y": 16,
+      "anchor": "HORIZON",
+      "align": "BOTTOM",
+      "layer": 3
+    },
+    {
+      "name": "forest",
+      "image": "stage/forest.png",
+      "factor": {
+        "x": 0.222222,
+        "y": 0.222222
+      },
+      "x": -64,
+      "y": 28,
+      "anchor": "HORIZON",
+      "align": "BOTTOM",
+      "layer": 4
+    }
+  ]
+}

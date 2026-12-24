@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The marks of the display: the blade of a soldier with the endurance of an attack, the same blade without it, the same blade when an attack was refused, a round to win, a round won by the crimson army and by the azure one, then the shield of the crimson army from whole to nearly broken (four cells) and that of the azure army (four cells).",
+  "image": "hud/marks.png",
+  "cellWidth": 16,
+  "cellHeight": 16
+}

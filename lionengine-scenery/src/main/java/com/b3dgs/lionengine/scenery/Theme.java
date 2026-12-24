@@ -17,13 +17,13 @@
 package com.b3dgs.lionengine.scenery;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.graphics.Argb;
 import com.b3dgs.lionengine.graphics.ColorTransform;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.LineProgram;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
-import com.b3dgs.lionengine.graphics.RasterPalette;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -102,17 +102,19 @@ public final class Theme implements ThemeView
     /** The shapes drawing the sky and the water. */
     private final Shapes shapes;
     /** The bands of the sky, {@code null} for none. */
-    private final SkyBands sky;
+    private final ThemeSkyBands sky;
     /** The background, {@code null} for none. */
     private final Background background;
     /** The water, drawn with the shapes of the theme, {@code null} for none. */
     private final Water water;
     /** The line palette of the gradation, {@code null} for none. */
-    private final LinePalette linePalette;
+    private final ThemeLines colors;
     /** The color transform of each group of the tints, in their order. */
     private final ColorTransform[] tints;
     /** Seconds advanced since the theme was made. */
     private double time;
+    /** The light, opaque. */
+    private int light = CommandBuffer.NO_TINT;
     /** Whether the theme is closed. */
     private boolean closed;
 
@@ -144,17 +146,17 @@ public final class Theme implements ThemeView
         this.definition = definition;
         this.textures = textures;
         this.lines = lines;
-        sky = SkyBands.of(definition, lines);
+        sky = ThemeSkyBands.of(definition, lines);
         tints = createTints(definition.getTints());
         shapes = new Shapes(textures);
         water = definition.getWater() == null ? null : new Water(definition.getWater(), lines, shapes);
         Background loaded = null;
-        LinePalette created = null;
+        ThemeLines created = null;
         boolean built = false;
         try
         {
             loaded = createBackground(definition, cache);
-            created = createLinePalette(definition, textures, lines);
+            created = createColors(definition, textures, lines);
             built = true;
         }
         finally
@@ -165,7 +167,7 @@ public final class Theme implements ThemeView
             }
         }
         background = loaded;
-        linePalette = created;
+        colors = created;
     }
 
     /**
@@ -219,17 +221,17 @@ public final class Theme implements ThemeView
      * @param lines The number of lines of the frame.
      * @return The line palette, {@code null} if the theme has no gradation.
      */
-    private static LinePalette createLinePalette(ThemeDefinition definition, TextureStore textures, int lines)
+    private static ThemeLines createColors(ThemeDefinition definition, TextureStore textures, int lines)
     {
         final ThemeGradation gradation = definition.getGradation();
-        LinePalette created = null;
+        ThemeLines created = null;
         if (gradation != null)
         {
             final PixelBuffer pixels = new PixelBuffer(gradation.getPalette().getColorCount(),
                                                        1 + gradation.getBandCount());
             gradation.writeSources(pixels);
             gradation.writeRows(pixels, 1, definition.getColorDepth());
-            created = new LinePalette(textures, RasterPalette.of(pixels), lines);
+            created = ThemeLines.create(textures, pixels, lines, false);
         }
         return created;
     }
@@ -271,8 +273,9 @@ public final class Theme implements ThemeView
         checkFrame(commands, scrollX, scrollY, width, height);
         if (sky != null)
         {
-            sky.render(commands, shapes, 0, width, height);
+            sky.render(commands, shapes, 0, light, width, height);
         }
+        showLight();
         renderBackground(commands, scrollX, scrollY, width, height, 1.0F);
     }
 
@@ -296,6 +299,7 @@ public final class Theme implements ThemeView
         {
             writeBands(program, cameraY, gradation.getBand(), gradation.getBandCount(), 1);
         }
+        showLight();
     }
 
     /**
@@ -314,6 +318,19 @@ public final class Theme implements ThemeView
         return index < 0 ? ColorTransform.NONE : tints[index];
     }
 
+    @Override
+    public void setLight(int argb)
+    {
+        checkOpen();
+        light = Argb.OPAQUE | argb;
+    }
+
+    @Override
+    public int getLight()
+    {
+        return light;
+    }
+
     /**
      * Returns the line palette of the gradation, for the opt-in of a tile map (ADR-0249): resolved by its owner with
      * the line program {@link #apply(LineProgram, int)} wrote.
@@ -325,7 +342,7 @@ public final class Theme implements ThemeView
     public LinePalette getLinePalette()
     {
         checkOpen();
-        return linePalette;
+        return colors == null ? null : colors.getPalette();
     }
 
     /**
@@ -413,10 +430,21 @@ public final class Theme implements ThemeView
             {
                 water.close();
             }
-            if (linePalette != null)
+            if (colors != null)
             {
-                linePalette.close();
+                colors.getPalette().close();
             }
+        }
+    }
+
+    /**
+     * Shows the light in the line palette, nothing without gradation.
+     */
+    private void showLight()
+    {
+        if (colors != null)
+        {
+            colors.show(light, definition.getColorDepth(), false);
         }
     }
 

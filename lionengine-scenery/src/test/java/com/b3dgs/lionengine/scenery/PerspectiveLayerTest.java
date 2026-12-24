@@ -374,7 +374,7 @@ final class PerspectiveLayerTest
     /**
      * The entry of the layer: the whole image as source, drawn through the table of the layer over the width of the
      * frame or the width set, repeated, at the offset rounded down and moved vertically by the vertical scroll times
-     * its factor, on the layer set.
+     * its factor, on the layer and in the tint set.
      */
     @Test
     void testEntry()
@@ -382,6 +382,8 @@ final class PerspectiveLayerTest
         layer.setOffset(12.75, 200.5);
         layer.setFactor(1.0, 0.5);
         layer.setLayer(3);
+        assertEquals(CommandBuffer.NO_TINT, layer.getTint());
+        layer.setTint(0xFF8090A0);
         layer.render(commands, 0.0, 21.0, WIDTH, HEIGHT);
 
         final RenderCommand entry = new RenderCommand();
@@ -393,6 +395,8 @@ final class PerspectiveLayerTest
         assertEquals(12.0F, entry.getX());
         assertEquals(211.0F, entry.getY());
         assertEquals(3, entry.getLayer());
+        assertEquals(0xFF8090A0, entry.getTint());
+        assertEquals(0xFF8090A0, layer.getTint());
         assertEquals(ROWS, entry.getLineTable().getLineCount());
         assertEquals(WIDTH, entry.getLineWidth());
         assertEquals(WrapMode.REPEAT, entry.getLineWrap());

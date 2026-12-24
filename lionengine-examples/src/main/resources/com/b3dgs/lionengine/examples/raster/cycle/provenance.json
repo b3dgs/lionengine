@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2026-12-24",
+  "comment": "Theme files and background file of the example ThemeCycleExample (features/themes.md, ADR-0503): the dawn, the day, the dusk and the night of one landscape, over images of the other examples, written for the project."
+}

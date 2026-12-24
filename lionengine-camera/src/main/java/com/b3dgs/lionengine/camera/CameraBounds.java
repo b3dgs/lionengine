@@ -202,6 +202,18 @@ public final class CameraBounds
     }
 
     /**
+     * Returns the zoom under which the view is larger than the bounds on one axis at least.
+     *
+     * @param viewWidth The width of the view at zoom {@code 1}, in meters, positive.
+     * @param viewHeight The height of the view at zoom {@code 1}, in meters, positive.
+     * @return The zoom, {@code 0} without bounds, infinite for bounds without size on an axis.
+     */
+    double getLowestZoom(double viewWidth, double viewHeight)
+    {
+        return Math.max(viewWidth / (maxX - minX), viewHeight / (maxY - minY));
+    }
+
+    /**
      * Tells whether two edges of an axis are valid.
      *
      * @param min The lowest edge.

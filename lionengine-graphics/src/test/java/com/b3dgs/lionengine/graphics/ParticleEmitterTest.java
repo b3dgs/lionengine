@@ -629,6 +629,8 @@ final class ParticleEmitterTest
         assertThrows(IllegalStateException.class, emitter::stop);
         assertThrows(IllegalStateException.class, emitter::clear);
         assertThrows(IllegalStateException.class, () -> emitter.setLayer(1));
+        assertThrows(IllegalStateException.class, () -> emitter.setTint(0xFF000000));
+        assertThrows(IllegalStateException.class, () -> emitter.setGround(0.0));
         assertThrows(IllegalStateException.class, () -> emitter.setPosition(1.0, 1.0));
     }
 

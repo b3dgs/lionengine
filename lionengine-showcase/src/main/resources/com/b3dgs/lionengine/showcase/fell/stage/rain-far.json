@@ -1,0 +1,36 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The far drops of the rain: the stage gives the wind, the density and the place.",
+  "direction": {
+    "angle": -90,
+    "spread": 4
+  },
+  "speed": [
+    11.0,
+    13.5
+  ],
+  "life": 12,
+  "gravity": [
+    0,
+    -9.8
+  ],
+  "drag": 0.8,
+  "size": {
+    "start": [
+      0.55,
+      0.62
+    ],
+    "end": [
+      0.55,
+      0.62
+    ]
+  },
+  "opacity": {
+    "start": 0.42,
+    "end": 0.42
+  },
+  "rotation": {
+    "aligned": true
+  }
+}

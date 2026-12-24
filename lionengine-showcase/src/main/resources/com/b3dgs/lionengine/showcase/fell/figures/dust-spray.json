@@ -1,0 +1,14 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The dust of a landing, and of each part of a body that falls.",
+  "area": {"shape": "RECTANGLE", "width": 0.8, "height": 0.08},
+  "direction": {"angle": 90, "spread": 200},
+  "speed": [0.1, 0.9],
+  "life": [0.36, 0.46],
+  "drag": 3,
+  "size": {"start": [0.5, 0.7], "end": [0.5, 0.7]},
+  "opacity": {"start": 1, "end": 0},
+  "easing": "CUBIC_IN",
+  "frames": {"first": 0, "last": 5, "choice": "LIFE"}
+}

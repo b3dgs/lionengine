@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The pieces of a broken shield of the crimson army: four splinters of plank, two of them with paint, a bent piece of the rim, the boss.",
+  "image": "figures/splinters-crimson.png",
+  "cellWidth": 20,
+  "cellHeight": 20,
+  "pivotX": 10,
+  "pivotY": 10
+}

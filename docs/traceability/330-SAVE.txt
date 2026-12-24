@@ -15,3 +15,4 @@
 + REQ-SAVE-006 | Tests | `SavedDocumentTest` (a missing and a refused file, a value set then read, the background, a failing write logged once, a store that is off, the refusals), `ParameterWriteTest` (each type written and read back, each refusal, the members kept and replaced by the lenient read), `SaveOnBackgroundExampleTest.testBadMember` (ADR-0481)
 + REQ-SAVE-005 | ADR | ADR-0487
 + REQ-SAVE-005 | Tests | `GameLaunchTest.testStorage` and `testStorageOff` (the saves of a launch, by name, in memory and off; ADR-0487)
++ REQ-SAVE-007 | Tests | `SettingsSaveTest` of the showcase game Crimson Fell (the options, the loadouts and the keys of both players come back, a corrupt file and values no longer offered give the defaults, ADR-0504)
