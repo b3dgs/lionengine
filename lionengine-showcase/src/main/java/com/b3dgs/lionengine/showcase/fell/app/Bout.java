@@ -179,7 +179,7 @@ final class Bout
     }
 
     /**
-     * Lets the stage live for a step, the soldiers still.
+     * Lets the stage live for a step, its weather heard, the soldiers still.
      *
      * @param stepSeconds The step, in seconds.
      */
@@ -198,6 +198,7 @@ final class Bout
             stage.frame(left.getX(), left.getHeight(), right.getX(), right.getHeight());
         }
         stage.update(stepSeconds);
+        game.getVoice().update();
     }
 
     /**

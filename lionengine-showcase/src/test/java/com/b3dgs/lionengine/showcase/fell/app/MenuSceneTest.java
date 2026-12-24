@@ -94,13 +94,14 @@ final class MenuSceneTest
     {
         final MenuScene menu = rig.getMenu();
         assertEquals(Options.PLAY, menu.getSelected());
-        checkPage(8);
-        assertEquals(MenuScene.LAYOUT.row(), menu.getBounds(5)[0] - menu.getBounds(4)[1]);
+        checkPage(9);
+        assertEquals(MenuScene.LAYOUT.row(), menu.getBounds(6)[0] - menu.getBounds(5)[1]);
         assertEquals("VS CPU", menu.getValue(0));
         assertEquals("NORMAL", menu.getValue(1));
         assertEquals("2", menu.getValue(2));
-        assertEquals("SWORD", menu.getValue(3));
-        assertEquals("AXE", menu.getValue(4));
+        assertEquals("RANDOM", menu.getValue(3));
+        assertEquals("SWORD", menu.getValue(4));
+        assertEquals("AXE", menu.getValue(5));
         assertTrue(rig.isShown("page.main", Palette.WHITE));
         assertTrue(rig.isShown("menu.help.main", Palette.PARCHMENT));
         assertEquals("CRIMSON: W A S D   ATTACK: F   BLOCK: G   JUMP: H", menu.getKeyLine(Side.LEFT));
@@ -139,6 +140,37 @@ final class MenuSceneTest
         rig.tap(Key.RIGHT);
         assertEquals(Difficulty.HARD, settings.getDifficulty());
         assertEquals("HARD", menu.getValue(1));
+    }
+
+    /**
+     * The weather is chosen after the rounds, among five; the stage behind the menu shows it at once, at the hour it
+     * began with, the duel going on.
+     */
+    @Test
+    void testWeather()
+    {
+        final MenuScene menu = rig.getMenu();
+        final Stage stage = rig.getGame().getStage();
+        final Duel duel = rig.getGame().getAttract().getDuel();
+        assertEquals(Stage.WEATHER_RANDOM, stage.getWeather());
+        rig.frames(60);
+        final double hour = stage.getHour();
+        final long seed = duel.getSettings().seed();
+        rig.choose(Options.WEATHER);
+        assertEquals("WEATHER", menu.getLabel(3));
+        final String[] values = {"CLEAR", "RAIN", "STORM", "SNOW", "RANDOM"};
+        final int[] kinds =
+        {
+            Stage.WEATHER_CLEAR, Stage.WEATHER_RAIN, Stage.WEATHER_STORM, Stage.WEATHER_SNOW, Stage.WEATHER_RANDOM
+        };
+        for (int i = 0; i < values.length; i++)
+        {
+            rig.tap(Key.RIGHT);
+            assertEquals(values[i], menu.getValue(3));
+            assertEquals(kinds[i], stage.getWeather());
+            assertTrue(stage.getHour() < hour || stage.getHour() > hour + 0.5, "Back to its first hour");
+        }
+        assertEquals(seed, duel.getSettings().seed());
     }
 
     /**

@@ -116,7 +116,7 @@ final class PlayScene implements Scene
         setPaused(false);
         blows.clear();
         game.getControls().setAlone(game.getSettings().getMode() == Mode.VS_CPU);
-        game.getStage().start(seed);
+        game.startStage(seed);
         bout.start(game.getSettings().createMatch(seed));
         notices.start();
         game.getHud().start(bout.getDuel());

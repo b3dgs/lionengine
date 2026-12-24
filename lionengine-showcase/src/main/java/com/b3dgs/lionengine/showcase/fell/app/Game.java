@@ -108,6 +108,8 @@ public final class Game extends ShowcaseGame
     private final RandomSource random;
     /** The parts that hold files: the font and the fills, the stage, the soldiers, the display and the sounds. */
     private final Parts parts;
+    /** The weather of the stage, given to the sounds. */
+    private final WeatherVoice voice;
     /** Duel behind the menu, created with the scenes, once the game is built. */
     private Attract attract;
 
@@ -123,6 +125,7 @@ public final class Game extends ShowcaseGame
 
         random = new RandomSource(context.getClock().nanoTime());
         parts = Parts.create(resources, getTextures());
+        voice = WeatherVoice.create(parts.stage(), parts.sounds());
         setFont(parts.assets().getFont(), Layers.TEXT);
         applyGore();
     }
@@ -214,6 +217,25 @@ public final class Game extends ShowcaseGame
     }
 
     /**
+     * Starts the stage of a match, or of the duel behind the menu, in the weather of the settings.
+     *
+     * @param seed The seed of the match.
+     */
+    void startStage(long seed)
+    {
+        final int kind = switch (settings.getWeather())
+        {
+            case CLEAR -> Stage.WEATHER_CLEAR;
+            case RAIN -> Stage.WEATHER_RAIN;
+            case STORM -> Stage.WEATHER_STORM;
+            case SNOW -> Stage.WEATHER_SNOW;
+            default -> Stage.WEATHER_RANDOM;
+        };
+        getStage().setWeather(kind);
+        getStage().start(seed);
+    }
+
+    /**
      * Applies the gore option of the settings.
      */
     void applyGore()
@@ -300,6 +322,16 @@ public final class Game extends ShowcaseGame
     Sounds getSounds()
     {
         return parts.sounds();
+    }
+
+    /**
+     * Returns what gives the weather of the stage to the sounds.
+     *
+     * @return The voice of the weather.
+     */
+    WeatherVoice getVoice()
+    {
+        return voice;
     }
 
     /**

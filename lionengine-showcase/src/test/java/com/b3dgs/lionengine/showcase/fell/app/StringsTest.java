@@ -43,6 +43,7 @@ import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
 import com.b3dgs.lionengine.showcase.fell.app.save.Gore;
 import com.b3dgs.lionengine.showcase.fell.app.save.Mode;
+import com.b3dgs.lionengine.showcase.fell.app.save.Weather;
 
 /**
  * Tests of the texts of Crimson Fell (ADR-0204): every label and value of the menu and every text of a match has its
@@ -94,6 +95,7 @@ final class StringsTest
     /** The values of the options. */
     private static final List<Enum<?>[]> CHOICES = List.of(Mode.values(),
                                                            Difficulty.values(),
+                                                           Weather.values(),
                                                            Weapon.values(),
                                                            ArmorGrade.values(),
                                                            Gore.values(),
@@ -200,6 +202,7 @@ final class StringsTest
             strings.setLanguage(language);
             checkRow(language, room, "option.mode", Mode.values());
             checkRow(language, room, "option.difficulty", Difficulty.values());
+            checkRow(language, room, "option.weather", Weather.values());
             checkRow(language, room, "option.soldier.left", Weapon.values());
             checkRow(language, room, "option.soldier.right", Weapon.values());
             checkRow(language, room, "option.weapon", Weapon.values());
@@ -282,7 +285,7 @@ final class StringsTest
         rig.tap(Key.RIGHT);
         assertEquals(Language.FRENCH, strings.getLanguage());
         rig.tap(Key.ESCAPE);
-        assertEquals("JOUER", rig.getMenu().getLabel(5));
+        assertEquals("JOUER", rig.getMenu().getLabel(6));
         assertTrue(rig.getMenu().getKeyLine(Side.LEFT).startsWith("CRAMOISI : W A S D   ATTAQUER : F"));
     }
 }

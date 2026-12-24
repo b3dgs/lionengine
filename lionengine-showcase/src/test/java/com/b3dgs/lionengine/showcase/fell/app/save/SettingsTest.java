@@ -59,6 +59,11 @@ final class SettingsTest
         assertEquals(1, settings.getRounds());
         settings.cycleRounds(-1);
         assertEquals(3, settings.getRounds());
+        assertEquals(Weather.RANDOM, settings.getWeather());
+        settings.cycleWeather(-1);
+        assertEquals(Weather.SNOW, settings.getWeather());
+        settings.cycleWeather(2);
+        assertEquals(Weather.CLEAR, settings.getWeather());
         settings.cycleGore(1);
         assertEquals(Gore.OFF, settings.getGore());
         settings.changeMusic(-7);

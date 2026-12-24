@@ -32,6 +32,8 @@ final class Options
     static final MenuOption<Game> DIFFICULTY = find("option.difficulty");
     /** The rounds to win. */
     static final MenuOption<Game> ROUNDS = find("option.rounds");
+    /** The weather of a match. */
+    static final MenuOption<Game> WEATHER = find("option.weather");
     /** Opens the page that arms the crimson soldier. */
     static final MenuOption<Game> LEFT = find("option.soldier.left");
     /** Opens the page that arms the azure soldier. */

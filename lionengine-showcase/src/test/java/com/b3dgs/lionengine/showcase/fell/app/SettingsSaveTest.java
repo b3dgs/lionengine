@@ -36,6 +36,8 @@ import com.b3dgs.lionengine.showcase.fell.app.input.PlayerKeys;
 import com.b3dgs.lionengine.showcase.fell.app.save.Gore;
 import com.b3dgs.lionengine.showcase.fell.app.save.Mode;
 import com.b3dgs.lionengine.showcase.fell.app.save.Settings;
+import com.b3dgs.lionengine.showcase.fell.app.save.Weather;
+import com.b3dgs.lionengine.showcase.fell.app.stage.Stage;
 
 /**
  * Tests that Crimson Fell keeps its settings between two runs: every option comes back from the file of the last run
@@ -75,6 +77,7 @@ final class SettingsSaveTest
             assertEquals(0, saves.getWrites(NAME));
             settings.cycleDifficulty(1);
             settings.cycleRounds(1);
+            settings.cycleWeather(-1);
             settings.cycleGore(-1);
             settings.changeMusic(1);
             settings.changeEffects(1);
@@ -95,7 +98,9 @@ final class SettingsSaveTest
             assertEquals(Mode.TWO_PLAYERS, settings.getMode());
             assertEquals(Difficulty.HARD, settings.getDifficulty());
             assertEquals(3, settings.getRounds());
+            assertEquals(Weather.SNOW, settings.getWeather());
             assertEquals(Gore.BLOOD, settings.getGore());
+            assertEquals(Stage.WEATHER_SNOW, rig.getGame().getStage().getWeather());
             assertEquals(7, settings.getMusic());
             assertEquals(9, settings.getEffects());
             assertFalse(settings.isRumble());
@@ -156,15 +161,16 @@ final class SettingsSaveTest
     void testNotOffered()
     {
         saves.put(NAME,
-                  "{\"format\": \"showcase.fell.settings\", \"version\": 1, \"mode\": \"ARENA\", \"rounds\": 9,"
+                  "{\"format\": \"showcase.fell.settings\", \"version\": 1, \"mode\": \"ARENA\", \"rounds\": 9, \"weather\": \"HAIL\","
                         + " \"music\": 2, \"crimson\": {\"weapon\": \"GREATSWORD\", \"shield\": true,"
                         + " \"helmet\": \"MITHRIL\", \"greaves\": \"PLATE\"}, \"keys\": [\"KEY_A\"]}");
         try (FellRig rig = start())
         {
             final Settings settings = rig.getGame().getSettings();
-            assertEquals(4, saves.getWarnings(), saves.getMessages().toString());
+            assertEquals(5, saves.getWarnings(), saves.getMessages().toString());
             assertEquals(Mode.VS_CPU, settings.getMode());
             assertEquals(2, settings.getRounds());
+            assertEquals(Weather.RANDOM, settings.getWeather());
             assertEquals(2, settings.getMusic());
             final Loadout loadout = settings.getLoadout(Side.LEFT);
             assertEquals(Weapon.GREATSWORD, loadout.weapon());

@@ -32,9 +32,9 @@ import com.b3dgs.lionengine.showcase.fell.Tuning;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
 
 /**
- * The options of the game chosen in its menu: who plays, the difficulty, the rounds, the loadout of each soldier, the
- * gore, the volumes, the rumble and the keys of both players. The display options and the language belong to the
- * showcase. Kept in the settings file of the game between two runs (REQ-SAVE-006, ADR-0193, ADR-0504).
+ * The options of the game chosen in its menu: who plays, the difficulty, the rounds, the weather, the loadout of each
+ * soldier, the gore, the volumes, the rumble and the keys of both players. The display options and the language belong
+ * to the showcase. Kept in the settings file of the game between two runs (REQ-SAVE-006, ADR-0193, ADR-0504).
  *
  * @since 11.0.0
  */
@@ -54,6 +54,8 @@ public final class Settings implements SettingsContent
     private static final String MEMBER_DIFFICULTY = "difficulty";
     /** Member of the settings file: the rounds to win. */
     private static final String MEMBER_ROUNDS = "rounds";
+    /** Member of the settings file: the weather. */
+    private static final String MEMBER_WEATHER = "weather";
     /** Member of the settings file: the gore. */
     private static final String MEMBER_GORE = "gore";
     /** Member of the settings file: the music volume. */
@@ -138,6 +140,8 @@ public final class Settings implements SettingsContent
     private Difficulty difficulty = Difficulty.NORMAL;
     /** Rounds to win. */
     private int rounds = Tuning.DEFAULT_ROUNDS;
+    /** The weather of a match. */
+    private Weather weather = Weather.RANDOM;
     /** What a blow shows. */
     private Gore gore = Gore.FULL;
     /** Music volume. */
@@ -148,8 +152,9 @@ public final class Settings implements SettingsContent
     private boolean rumble = true;
 
     /**
-     * Creates the default settings: a player against the normal computer, two rounds to win, a shield and leather
-     * for both soldiers, a sword for the crimson one and an axe for the azure one, the full gore.
+     * Creates the default settings: a player against the normal computer, two rounds to win in a
+     * random weather, a shield and leather for both soldiers, a sword for the crimson one and an axe for the azure one,
+     * the full gore.
      *
      * @param keys The keys of both players, with their defaults, kept: the menu changes them.
      */
@@ -169,6 +174,8 @@ public final class Settings implements SettingsContent
               .value(difficulty.name())
               .name(MEMBER_ROUNDS)
               .value(rounds)
+              .name(MEMBER_WEATHER)
+              .value(weather.name())
               .name(MEMBER_GORE)
               .value(gore.name())
               .name(MEMBER_MUSIC)
@@ -207,6 +214,7 @@ public final class Settings implements SettingsContent
         mode = reader.getEnum(MEMBER_MODE, Mode.class, mode);
         difficulty = reader.getEnum(MEMBER_DIFFICULTY, Difficulty.class, difficulty);
         rounds = reader.getInt(MEMBER_ROUNDS, rounds, 1, Tuning.MAX_ROUNDS);
+        weather = reader.getEnum(MEMBER_WEATHER, Weather.class, weather);
         gore = reader.getEnum(MEMBER_GORE, Gore.class, gore);
         music = reader.getInt(MEMBER_MUSIC, music, 0, MAX_VOLUME);
         effects = reader.getInt(MEMBER_EFFECTS, effects, 0, MAX_VOLUME);
@@ -282,6 +290,16 @@ public final class Settings implements SettingsContent
     public void cycleRounds(int step)
     {
         rounds = Math.floorMod(rounds - 1 + step, Tuning.MAX_ROUNDS) + 1;
+    }
+
+    /**
+     * Changes the weather.
+     *
+     * @param step {@code 1} for the next one, {@code -1} for the previous one.
+     */
+    public void cycleWeather(int step)
+    {
+        weather = cycle(weather, step);
     }
 
     /**
@@ -408,6 +426,16 @@ public final class Settings implements SettingsContent
     public int getRounds()
     {
         return rounds;
+    }
+
+    /**
+     * Returns the weather of a match.
+     *
+     * @return The weather.
+     */
+    public Weather getWeather()
+    {
+        return weather;
     }
 
     /**

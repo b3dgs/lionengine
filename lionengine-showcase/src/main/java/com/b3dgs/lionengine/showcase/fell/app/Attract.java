@@ -25,7 +25,8 @@ import com.b3dgs.lionengine.showcase.fell.Phase;
 
 /**
  * The duel that plays by itself behind the menu: two computer players in loadouts drawn at random, one round after the
- * other, without a sound. The hours of the stage run on from one duel to the next (ADR-0504).
+ * other, without the sound of a blow: only the weather is heard, the one of the settings. The hours of the stage run on
+ * from one duel to the next (ADR-0504).
  */
 final class Attract
 {
@@ -40,6 +41,8 @@ final class Attract
     private final Game game;
     /** The duel. */
     private final Bout bout;
+    /** The seed of the stage. */
+    private long seed;
 
     /**
      * Creates the duel; {@link #start()} begins it.
@@ -59,8 +62,18 @@ final class Attract
      */
     void start()
     {
-        game.getStage().start(game.getRandom().nextLong());
+        seed = game.getRandom().nextLong();
+        game.startStage(seed);
         next();
+    }
+
+    /**
+     * Starts the stage again in the weather just chosen, at the hour it began with, the duel going on: the player sees
+     * what is chosen.
+     */
+    void applyWeather()
+    {
+        game.startStage(seed);
     }
 
     /**

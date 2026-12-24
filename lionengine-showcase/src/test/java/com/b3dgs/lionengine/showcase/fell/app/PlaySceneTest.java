@@ -40,6 +40,7 @@ import com.b3dgs.lionengine.showcase.fell.Soldier;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
 import com.b3dgs.lionengine.showcase.fell.Zone;
 import com.b3dgs.lionengine.showcase.fell.app.save.Settings;
+import com.b3dgs.lionengine.showcase.fell.app.stage.Stage;
 
 /**
  * Tests of {@link PlayScene}: who plays each soldier in each mode, the pause and the way out, the hit stop, the slow
@@ -300,6 +301,33 @@ final class PlaySceneTest
         assertEquals(1, duel.getRound());
         assertEquals(scene, rig.getPlay());
         assertEquals("ROUND 1", scene.getNotices().getShown());
+    }
+
+    /**
+     * Each match starts the stage in the weather of the settings, a new one asked for at its end included, and the menu
+     * after it.
+     */
+    @Test
+    void testWeather()
+    {
+        settings.cycleWeather(3);
+        final Stage stage = rig.getGame().getStage();
+        assertEquals(Stage.WEATHER_RANDOM, stage.getWeather());
+        final PlayScene scene = fight();
+        assertEquals(Stage.WEATHER_STORM, stage.getWeather());
+
+        strikeUntil(scene, EventKind.DEATH);
+        rig.until(scene::isAgainOffered);
+        settings.cycleWeather(1);
+        rig.tap(Key.ENTER);
+        assertEquals(Phase.INTRO, scene.getBout().getDuel().getPhase());
+        assertEquals(Stage.WEATHER_SNOW, stage.getWeather());
+
+        settings.cycleWeather(-2);
+        rig.tap(Key.ESCAPE);
+        rig.tap(Key.ESCAPE);
+        assertInstanceOf(MenuScene.class, rig.getGame().getScenes().getActive());
+        assertEquals(Stage.WEATHER_RAIN, stage.getWeather());
     }
 
     /**

@@ -41,7 +41,7 @@ import com.b3dgs.lionengine.showcase.fell.Zone;
 final class TouchGameTest
 {
     /** Middle of the row of play in the menu. */
-    private static final double PLAY_Y = 211.0;
+    private static final double PLAY_Y = 231.0;
     /** Middle of the menu. */
     private static final double MENU_X = 200.0;
     /** Column of the arm of the cross that walks left. */

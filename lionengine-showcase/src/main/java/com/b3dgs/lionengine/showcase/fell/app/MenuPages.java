@@ -50,7 +50,7 @@ final class MenuPages
     static final int CRT = KEYS_RIGHT + 1;
 
     /** Rank of the play option on the main page, the one chosen when the menu is entered. */
-    static final int PLAY_ROW = 5;
+    static final int PLAY_ROW = 6;
 
     /** The labels of the keys of a player, by key ({@link PlayerKeys}). */
     private static final String[] KEYS =
@@ -99,6 +99,13 @@ final class MenuPages
                        MenuOption.value("option.rounds",
                                         g -> Settings.getLabel(g.getSettings().getRounds()),
                                         (g, step) -> g.getSettings().cycleRounds(step)),
+                       MenuOption.value("option.weather",
+                                        g -> g.getStrings().getChoice(g.getSettings().getWeather()),
+                                        (g, step) ->
+                                        {
+                                            g.getSettings().cycleWeather(step);
+                                            g.getAttract().applyWeather();
+                                        }),
                        createSoldier("option.soldier.left", Side.LEFT, ARM_LEFT),
                        createSoldier("option.soldier.right", Side.RIGHT, ARM_RIGHT),
                        play.withGap(),
