@@ -1352,14 +1352,14 @@ def splash():
 
 
 def veil(rows):
-    """A veil of haze over the whole width of the frame, white, its opacity by line: (line, opacity) stops."""
-    image = Image.new("RGBA", (4, rows[-1][0] + 1))
+    """A veil of haze, white, repeated over the width of the frame, its opacity by line: (line, opacity) stops."""
+    image = Image.new("RGBA", (128, rows[-1][0] + 1))
     for y in range(image.height):
         for (start, first), (end, second) in zip(rows, rows[1:]):
             if start <= y <= end:
                 part = (y - start) / (end - start)
                 opacity = round((first + (second - first) * part) * 48) / 48
-        for x in range(4):
+        for x in range(image.width):
             image.putpixel((x, y), (255, 255, 255, int(opacity * 255 + 0.5)))
     return image
 
@@ -1437,7 +1437,7 @@ FALLS = {
 
 
 def falls():
-    """Writes the particle files of the rain, of the snow and of the dust."""
+    """Writes the particle files of the rain with its splashes, of the snow and of the dust."""
     for name, (what, small, large, opacity) in FALLS.items():
         rain, grit_of, puffs = name.startswith("rain"), name.startswith("grit"), name.startswith("puffs")
         document = {"format": "lionengine.particles", "version": 1,
@@ -1464,6 +1464,11 @@ def falls():
         else:
             document["frames"] = {"first": 0, "last": 2, "choice": "RANDOM"}
         write_json(name + ".json", document)
+    write_json("splash.json", {
+        "format": "lionengine.particles", "version": 1,
+        "comment": "The splashes of the rain: the stage bursts one where each drop lands.",
+        "speed": 0, "life": 0.28, "size": {"start": 0.225, "end": 0.225},
+        "frames": {"first": 0, "last": 3, "choice": "LIFE"}})
 
 
 # --- The sun, the moon and the glows ----------------------------------------------------------------------------------
@@ -1615,8 +1620,8 @@ def lights():
             "fireflies": fireflies(),
             "bolt": strip_of([bolt(seed) for seed in (511, 514, 520)]), "raindrop": raindrop(),
             "snowflakes": snowflakes(), "splash": splash(), "mist": mist(),
-            "veil-far": veil(((0, 0.58), (90, 0.76), (190, 0.97), (212, 0.97))),
-            "veil-near": veil(((0, 0.0), (30, 0.56), (80, 0.82), (110, 0.78), (150, 0.18), (174, 0.0))),
+            "veil-far": veil(((0, 0.58), (90, 0.76), (183, 0.96))),
+            "veil-near": veil(((0, 0.10), (20, 0.56), (70, 0.82), (100, 0.78), (140, 0.18), (160, 0.0))),
             "grit": grit(), "dust-puffs": dust_puffs(), "tumbleweed": tumbleweed(),
             "embers": embers(), "shadow": shadow()}
 

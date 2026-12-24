@@ -1,0 +1,16 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The splashes of the rain: the stage bursts one where each drop lands.",
+  "speed": 0,
+  "life": 0.28,
+  "size": {
+    "start": 0.225,
+    "end": 0.225
+  },
+  "frames": {
+    "first": 0,
+    "last": 3,
+    "choice": "LIFE"
+  }
+}

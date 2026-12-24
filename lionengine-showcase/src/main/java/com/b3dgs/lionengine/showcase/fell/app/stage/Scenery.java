@@ -149,8 +149,7 @@ final class Scenery
      */
     void renderBack(CommandBuffer commands, int layer)
     {
-        hours.resolve(weather.getLight());
-        hours.setFlash(weather.getFlash() > 0.0);
+        hours.resolve(weather.getLight(), weather.getFlash() > 0.0);
         landscape.render(commands, layer);
         sky.render(commands, layer);
         moor.renderBack(commands, layer, hours.getCycle(), blownTime);

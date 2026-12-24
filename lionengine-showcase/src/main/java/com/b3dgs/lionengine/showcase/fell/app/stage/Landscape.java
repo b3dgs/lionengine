@@ -48,6 +48,8 @@ final class Landscape
     private static final int ALPHA_SHIFT = 24;
     /** Color that changes nothing, without its alpha. */
     private static final int WHITE = 0xFFFFFF;
+    /** Lines of the frame the sky and the far layers are drawn in: the ground covers the others. */
+    private static final int SKY = 232;
     /** Group of the tint of the ground, and name of its picture. */
     private static final String GROUND = "ground";
     /** Texels of the ground in a meter along the arena. */
@@ -155,7 +157,7 @@ final class Landscape
         veil(stars, 0.0);
         veil(clouds, cloudsY);
         final ThemeCycle cycle = hours.getCycle();
-        cycle.render(commands, camera.getScrollX(), camera.getScrollY(), StageCamera.WIDTH, StageCamera.HEIGHT);
+        cycle.render(commands, camera.getScrollX(), camera.getScrollY(), StageCamera.WIDTH, SKY);
         floor.setLayer(layer + Layers.GROUND);
         floor.setTint(weather.getTint(GROUND));
         floor.render(commands);

@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.showcase.fell.app.stage;
 
 import com.b3dgs.lionengine.camera.Projection;
-import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.Resources;
@@ -37,19 +36,6 @@ final class Showers
     private static final double CHANNEL = 255.0;
     /** The color of a light without its alpha. */
     private static final int COLOR = 0xFFFFFF;
-    /** Depths of the splashes of each rain, from the nearest to the farthest, in meters. */
-    private static final double[][] WET =
-    {
-        {
-            4.0, 18.0
-        },
-        {
-            0.6, 5.0
-        },
-        {
-            -4.0, 0.4
-        }
-    };
     /** Layer of each depth behind the soldiers. */
     private static final int[] LAYERS =
     {
@@ -105,7 +91,7 @@ final class Showers
             final SpriteSheet dry = kind.isPuff() ? puff : grain;
             falls[i] = new Fall(resources, kind, isWet(kind) ? wet : dry);
         }
-        splashes = new Splashes(new Sprite(pictures.sheet("splash")));
+        splashes = new Splashes(resources, pictures.sheet("splash"));
     }
 
     /**
@@ -128,6 +114,7 @@ final class Showers
         {
             fall.clear();
         }
+        splashes.clear();
     }
 
     /**
@@ -137,15 +124,13 @@ final class Showers
      */
     void update(double step)
     {
-        splashes.update(step);
         for (int i = 0; i < falls.length; i++)
         {
             final Falling kind = KINDS[i];
             falls[i].update(step, projection, getStrength(kind), weather.getWind() * getSpeed(kind));
             if (kind.isRain())
             {
-                final double[] wet = WET[kind.getDepth()];
-                splashes.add(falls[i].getEmitter(), wet[0], wet[1]);
+                splashes.update(step, kind.getDepth(), falls[i].getEmitter());
             }
         }
     }
@@ -265,5 +250,6 @@ final class Showers
         {
             fall.release();
         }
+        splashes.release();
     }
 }

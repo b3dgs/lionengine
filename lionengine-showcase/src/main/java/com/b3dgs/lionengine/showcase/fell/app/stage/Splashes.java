@@ -19,102 +19,103 @@ package com.b3dgs.lionengine.showcase.fell.app.stage;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.camera.Projection;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
-import com.b3dgs.lionengine.graphics.Sprite;
+import com.b3dgs.lionengine.graphics.ParticleLoader;
+import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * The splashes of the rain on the ground of the moor. A drop falls in the plane of its rain; its splash is on the
- * ground around that plane, so that the whole moor is wet and not a line of it.
+ * The splashes of the rain on the ground of the moor: one where each drop lands, at the depth of its rain.
  */
 final class Splashes
 {
-    /** Most splashes at once: the oldest gives its place. */
-    private static final int CAPACITY = 128;
-    /** Seconds of a splash. */
-    private static final double LIFE = 0.28;
-    /** Scale of the picture at the depth of the fight. */
-    private static final double SCALE = 1.2;
+    /** The particle file. */
+    private static final ResourceKey FILE = new ResourceKey("stage/splash.json");
+    /** Most splashes at once of each rain, from the farthest to the nearest: the drops that land beyond make none. */
+    private static final int[] CAPACITIES =
+    {
+        80, 36, 16
+    };
+    /** Half the height of a splash, in meters: it stands on the ground. */
+    private static final double MIDDLE = 0.066;
 
-    /** The picture. */
-    private final Sprite sprite;
-    /** The source of the depths. */
-    private final RandomSource random = new RandomSource(CAPACITY);
-    /** Place of each, in meters. */
-    private final double[] xs = new double[CAPACITY];
-    /** Depth of each, in meters. */
-    private final double[] zs = new double[CAPACITY];
-    /** Seconds left to each. */
-    private final double[] lives = new double[CAPACITY];
-    /** The next place to use. */
-    private int next;
+    /** The splashes of each rain, from the farthest to the nearest. */
+    private final ParticleEmitter[] emitters = new ParticleEmitter[CAPACITIES.length];
 
     /**
-     * Creates the splashes.
+     * Loads the splashes.
      *
-     * @param sprite The picture, its frames in the order of a splash.
+     * @param resources The resources of the game.
+     * @param sheet The pictures of a splash, in their order.
      */
-    Splashes(Sprite sprite)
+    Splashes(Resources resources, SpriteSheet sheet)
     {
         super();
 
-        this.sprite = sprite;
-        sprite.setPivot(sprite.getWidth() / 2.0, sprite.getHeight());
-    }
-
-    /**
-     * Advances the splashes by a step.
-     *
-     * @param step The step, in seconds.
-     */
-    void update(double step)
-    {
-        for (int i = 0; i < CAPACITY; i++)
+        final ParticleLoader loader = new ParticleLoader(resources);
+        for (int i = 0; i < emitters.length; i++)
         {
-            lives[i] -= step;
+            emitters[i] = new ParticleEmitter(loader.load(FILE), CAPACITIES[i], new RandomSource(i), sheet);
         }
     }
 
     /**
-     * Splashes where the drops of a rain landed at its last step.
-     *
-     * @param rain The rain.
-     * @param near The nearest depth of the splashes, in meters.
-     * @param far The farthest depth, in meters.
+     * Clears the ground.
      */
-    void add(ParticleEmitter rain, double near, double far)
+    void clear()
     {
+        for (final ParticleEmitter emitter : emitters)
+        {
+            emitter.clear();
+        }
+    }
+
+    /**
+     * Advances the splashes of a rain by a step, and adds one for each drop that landed during it.
+     *
+     * @param step The step, in seconds.
+     * @param depth The depth of the rain among the three.
+     * @param rain The rain, updated.
+     */
+    void update(double step, int depth, ParticleEmitter rain)
+    {
+        final ParticleEmitter emitter = emitters[depth];
+        emitter.update(step);
         final int count = rain.getLandingCount();
         for (int i = 0; i < count; i++)
         {
-            xs[next] = rain.getLandingX(i);
-            zs[next] = random.nextDouble(near, far);
-            lives[next] = LIFE;
-            next = (next + 1) % CAPACITY;
+            emitter.setPosition(rain.getLandingX(i), rain.getLandingY(i) + MIDDLE);
+            emitter.burst(1);
         }
     }
 
     /**
-     * Draws the splashes.
+     * Draws the splashes, the far ones first.
      *
      * @param commands The render commands.
-     * @param projection The projection of the frame.
-     * @param layer Their layer.
+     * @param projection The projection.
+     * @param layer The layer.
      * @param tint The light on them.
      */
     void render(CommandBuffer commands, Projection projection, int layer, int tint)
     {
-        sprite.setLayer(layer);
-        sprite.setTint(tint);
-        final int frames = sprite.getFrameCount();
-        for (int i = 0; i < CAPACITY; i++)
+        for (int i = 0; i < emitters.length; i++)
         {
-            if (lives[i] > 0.0)
-            {
-                final double scale = SCALE * projection.getScale(zs[i]);
-                sprite.setFrame(Math.min(frames - 1, (int) ((1.0 - lives[i] / LIFE) * frames)));
-                sprite.setScale(scale, scale);
-                sprite.render(commands, projection.toScreenX(xs[i], zs[i]), projection.toScreenY(0.0, zs[i]));
-            }
+            emitters[i].setLayer(layer);
+            emitters[i].setTint(tint);
+            Fall.render(commands, projection, emitters[i], Falling.getRain(i).getZ(), 1.0);
+        }
+    }
+
+    /**
+     * Releases the emitters.
+     */
+    void release()
+    {
+        for (final ParticleEmitter emitter : emitters)
+        {
+            emitter.close();
         }
     }
 }

@@ -53,6 +53,36 @@ enum Falling
     /** Number of depths: that of the falls of a rain, and of a snow. */
     private static final int DEPTHS = 3;
 
+    /** The rains, by depth. */
+    private static final Falling[] RAINS =
+    {
+        RAIN_FAR, RAIN_MIDDLE, RAIN_NEAR
+    };
+    /** Depths of the ground each rain lands on, its nearest edge then its farthest one, in meters. */
+    private static final double[][] BANDS =
+    {
+        {
+            4.0, 18.0
+        },
+        {
+            0.6, 5.0
+        },
+        {
+            -4.0, 0.4
+        }
+    };
+
+    /**
+     * Returns a rain.
+     *
+     * @param depth Its depth among the three.
+     * @return The rain.
+     */
+    static Falling getRain(int depth)
+    {
+        return RAINS[depth];
+    }
+
     /** Name of its particle file. */
     private final String file;
     /** Its depth among the three. */
@@ -117,6 +147,26 @@ enum Falling
     double getZ()
     {
         return place[0];
+    }
+
+    /**
+     * Returns the depth of the nearest edge of the ground it lands on.
+     *
+     * @return The depth, in meters: its own for what is not a rain, whose particles end in one line.
+     */
+    double getNearest()
+    {
+        return isRain() ? BANDS[depth][0] : getZ();
+    }
+
+    /**
+     * Returns the depth of the farthest edge of the ground it lands on.
+     *
+     * @return The depth, in meters.
+     */
+    double getFarthest()
+    {
+        return isRain() ? BANDS[depth][1] : getZ();
     }
 
     /**

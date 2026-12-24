@@ -31,6 +31,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.b3dgs.lionengine.camera.Projection;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.scenery.ThemeCycle;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
@@ -519,6 +520,60 @@ final class WeatherTest
             assertTrue(command.getY() > 80.0F);
         }
         showers.release();
+    }
+
+    /**
+     * The drops of a rain land across a band of the moor, wherever the camera is, and each one splashes where it lands.
+     *
+     * @param kind The rain.
+     * @param away The place of the soldiers from the middle.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "RAIN_FAR, 1.0", "RAIN_MIDDLE, 1.0", "RAIN_NEAR, 1.0", "RAIN_FAR, 5.975", "RAIN_MIDDLE, 5.975"
+    })
+    void testLanding(Falling kind, double away)
+    {
+        final Projection projection = rig.camera.getProjection();
+        final Fall fall = new Fall(StageRig.resources(), kind, rig.pictures.sheet("raindrop"));
+        final Splashes splashes = new Splashes(StageRig.resources(), rig.pictures.sheet("splash"));
+        double low = StageCamera.HEIGHT * 2.0;
+        double high = 0.0;
+        int landed = 0;
+        for (int i = 0; i < 400; i++)
+        {
+            rig.camera.frame(-away, 0.0, away, 0.0);
+            rig.camera.update(StageRig.STEP);
+        }
+        rig.camera.sample(1.0);
+        for (int i = 0; i < 600; i++)
+        {
+            splashes.clear();
+            fall.update(StageRig.STEP, projection, 0.5, 2.0);
+            splashes.update(StageRig.STEP, kind.getDepth(), fall.getEmitter());
+            splashes.render(rig.commands, projection, 0, CommandBuffer.NO_TINT);
+            final List<RecordedCommand> drawn = rig.present();
+            final int count = fall.getEmitter().getLandingCount();
+            assertEquals(count, drawn.size());
+            for (int j = 0; j < count; j++)
+            {
+                final double line = projection.toScreenY(fall.getEmitter().getLandingY(j), kind.getZ());
+                final RecordedCommand splash = drawn.get(j);
+                assertEquals(projection.toScreenX(fall.getEmitter().getLandingX(j), kind.getZ()), splash.getX(), 0.01);
+                assertEquals(line, splash.getY() + splash.getPivotY() * splash.getScaleY(), 0.1);
+                low = Math.min(low, line);
+                high = Math.max(high, line);
+                landed++;
+            }
+        }
+        final double farthest = projection.toScreenY(0.0, kind.getFarthest());
+        final double nearest = projection.toScreenY(0.0, kind.getNearest());
+        assertTrue(landed > 20);
+        assertEquals(farthest, low, (nearest - farthest) * 0.2);
+        assertEquals(nearest, high, (nearest - farthest) * 0.2);
+        splashes.release();
+        fall.release();
     }
 
     /**

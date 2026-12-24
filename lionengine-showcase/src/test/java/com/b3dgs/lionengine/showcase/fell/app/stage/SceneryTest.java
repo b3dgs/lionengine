@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -104,7 +105,7 @@ final class SceneryTest
      */
     private boolean isSky(Landscape landscape, int line)
     {
-        rig.hours.resolve(rig.weather.getLight());
+        rig.hours.resolve(rig.weather.getLight(), false);
         landscape.render(rig.commands, 0);
         final List<RecordedCommand> drawn = rig.present();
         int sky = 0;
@@ -133,7 +134,7 @@ final class SceneryTest
     {
         final Landscape landscape = new Landscape(rig.pictures, rig.hours, rig.camera, rig.weather);
         rig.hour(StageRig.DUSK);
-        rig.hours.resolve(rig.weather.getLight());
+        rig.hours.resolve(rig.weather.getLight(), false);
         landscape.render(rig.commands, 3);
         int ground = 0;
         for (final RecordedCommand command : rig.present())
@@ -255,26 +256,69 @@ final class SceneryTest
     }
 
     /**
-     * The colors of the landscape go under the light of the weather; a lightning gives them those of the day, whatever
-     * the hour, and the hour takes them back.
+     * The colors of the landscape go under the light of the weather; a lightning gives them those of the day, under
+     * its own light, whatever the hour, and the hour takes them back.
      */
     @Test
     void testLight()
     {
         final Landscape landscape = new Landscape(rig.pictures, rig.hours, rig.camera, rig.weather);
         rig.hour(StageRig.NIGHT);
-        final int[] night = colors(landscape, 0xFFFFFFFF);
-        final int[] dark = colors(landscape, 0xFF808080);
-        final int[] again = colors(landscape, 0xFFFFFFFF);
-        rig.hours.setFlash(true);
-        final int[] flash = colors(landscape, 0xFFFFFFFF);
-        rig.hours.setFlash(false);
-        final int[] after = colors(landscape, 0xFFFFFFFF);
+        final int[] night = colors(landscape, 0xFFFFFFFF, false);
+        final int[] dark = colors(landscape, 0xFF804020, false);
+        final int[] again = colors(landscape, 0xFFFFFFFF, false);
+        final int[] flash = colors(landscape, 0xFFFFFFFF, true);
+        final int[] pale = colors(landscape, 0xFF808080, true);
+        final int[] after = colors(landscape, 0xFFFFFFFF, false);
+        rig.hour(StageRig.DAY);
+        final int[] day = colors(landscape, 0xFFFFFFFF, false);
 
         assertArrayEquals(night, again);
         assertArrayEquals(night, after);
-        assertTrue(sum(dark) < sum(night) * 0.6);
+        assertTrue(sum(night) > 0L);
+        assertEquals(sum(night) * 0x40 / 255.0, (double) sum(dark), night.length);
         assertTrue(sum(flash) > sum(night) * 2.0);
+        assertEquals(sum(flash) * 0x80 / 255.0, (double) sum(pale), flash.length);
+        assertArrayEquals(day, flash);
+    }
+
+    /**
+     * The light of the weather leaves the sky and the tints of the hour as they are: a cover, a fog or a dust comes
+     * before the sky, and what is lit by the hour alone, such as the rain, still shows.
+     */
+    @Test
+    void testUnlit()
+    {
+        final Landscape landscape = new Landscape(rig.pictures, rig.hours, rig.camera, rig.weather);
+        rig.hour(StageRig.DUSK);
+        final List<Integer> clear = sky(landscape, 0xFFFFFFFF);
+        final int tint = rig.hours.getCycle().getTintColor(Motes.PARTICLES);
+
+        assertTrue(clear.size() > 20);
+        assertEquals(clear, sky(landscape, 0xFF404040));
+        assertEquals(tint, rig.hours.getCycle().getTintColor(Motes.PARTICLES));
+    }
+
+    /**
+     * Returns the colors of the bands of the sky.
+     *
+     * @param landscape The land.
+     * @param light The light of the weather.
+     * @return The colors, from the top.
+     */
+    private List<Integer> sky(Landscape landscape, int light)
+    {
+        rig.hours.resolve(light, false);
+        landscape.render(rig.commands, 0);
+        final List<Integer> colors = new ArrayList<>();
+        for (final RecordedCommand command : rig.present())
+        {
+            if (command.getLayer() < 0)
+            {
+                colors.add(command.getTint());
+            }
+        }
+        return colors;
     }
 
     /**
@@ -282,11 +326,12 @@ final class SceneryTest
      *
      * @param landscape The land.
      * @param light The light of the weather.
+     * @param lightning Whether a lightning lights the moor.
      * @return The colors of every line.
      */
-    private int[] colors(Landscape landscape, int light)
+    private int[] colors(Landscape landscape, int light, boolean lightning)
     {
-        rig.hours.resolve(light);
+        rig.hours.resolve(light, lightning);
         landscape.render(rig.commands, 0);
         int palette = 0;
         for (final RecordedCommand command : rig.present())

@@ -17,9 +17,7 @@
 package com.b3dgs.lionengine.showcase.fell.app.stage;
 
 import com.b3dgs.lionengine.camera.Projection;
-import com.b3dgs.lionengine.graphics.Argb;
 import com.b3dgs.lionengine.graphics.Image;
-import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.scenery.ParallaxLayer;
 import com.b3dgs.lionengine.scenery.ThemeCycle;
@@ -36,10 +34,8 @@ final class Haze
     /** Group of the color of the dust. */
     private static final String DUST = "dust";
 
-    /** Columns of the picture of a veil. */
-    private static final double COLUMNS = 4.0;
     /** First line of the veil before the hills and the forest. */
-    private static final double MIDDLE_TOP = 96.0;
+    private static final double MIDDLE_TOP = 106.0;
     /** Strength in a dust, for that in a fog, of the veil before the mountains. */
     private static final double FAR_DUST = 0.84;
     /** The same of the veil before the forest. */
@@ -92,9 +88,9 @@ final class Haze
     /** The projection. */
     private final Projection projection;
     /** The veil before the sky and the mountains. */
-    private final Sprite farVeil;
+    private final ParallaxLayer farVeil;
     /** The veil before the hills and the forest. */
-    private final Sprite middleVeil;
+    private final ParallaxLayer middleVeil;
     /** The banks, from the farthest to the nearest. */
     private final ParallaxLayer[] drifting = new ParallaxLayer[BANKS.length];
     /** Height of a bank, in pixels. */
@@ -117,8 +113,8 @@ final class Haze
         this.weather = weather;
         this.cycle = cycle;
         this.projection = projection;
-        farVeil = veil(pictures, "veil-far");
-        middleVeil = veil(pictures, "veil-near");
+        farVeil = veil(pictures, "veil-far", 0.0);
+        middleVeil = veil(pictures, "veil-near", MIDDLE_TOP);
         final Image mist = pictures.load("mist");
         height = mist.getHeight();
         for (int i = 0; i < drifting.length; i++)
@@ -128,17 +124,18 @@ final class Haze
     }
 
     /**
-     * Loads a veil as wide as the frame.
+     * Loads a veil, repeated over the width of the frame at its own size, which costs the least to draw.
      *
      * @param pictures The pictures.
      * @param name The name of its file.
-     * @return The veil, placed by its upper left corner.
+     * @param top Its first line.
+     * @return The veil, which does not move with the camera.
      */
-    private static Sprite veil(Pictures pictures, String name)
+    private static ParallaxLayer veil(Pictures pictures, String name, double top)
     {
-        final Sprite veil = pictures.light(name);
-        veil.setPivot(0.0, 0.0);
-        veil.setScale(StageCamera.WIDTH / COLUMNS, 1.0);
+        final ParallaxLayer veil = new ParallaxLayer(pictures.load(name));
+        veil.setFactor(0.0, 0.0);
+        veil.setOffset(0.0, top);
         return veil;
     }
 
@@ -177,8 +174,8 @@ final class Haze
         if (isThere())
         {
             color = mix(cycle.getTintColor(FOG), cycle.getTintColor(DUST));
-            renderVeil(commands, farVeil, FAR_DUST, layer + Layers.FAR_HAZE, 0.0);
-            renderVeil(commands, middleVeil, MIDDLE_DUST, layer + Layers.MIDDLE_HAZE, MIDDLE_TOP);
+            renderVeil(commands, farVeil, FAR_DUST, layer + Layers.FAR_HAZE);
+            renderVeil(commands, middleVeil, MIDDLE_DUST, layer + Layers.MIDDLE_HAZE);
             renderBank(commands, 0, layer + Layers.MIDDLE_HAZE, 0.0);
             renderBank(commands, 1, layer + Layers.LOW_HAZE, 0.0);
         }
@@ -222,20 +219,29 @@ final class Haze
     }
 
     /**
+     * Returns the color of the haze at a strength.
+     *
+     * @param strength The strength, in {@code [0, 1]}.
+     * @return The color, {@code 0xAARRGGBB}.
+     */
+    private int fade(double strength)
+    {
+        return (int) Math.rint(strength * CHANNEL) << ALPHA_SHIFT | color;
+    }
+
+    /**
      * Draws a veil.
      *
      * @param commands The render commands.
      * @param veil The veil.
      * @param dusty Its strength in a dust, for that in a fog.
      * @param layer Its layer.
-     * @param top Its first line.
      */
-    private void renderVeil(CommandBuffer commands, Sprite veil, double dusty, int layer, double top)
+    private void renderVeil(CommandBuffer commands, ParallaxLayer veil, double dusty, int layer)
     {
-        veil.setTint(Argb.OPAQUE | color);
-        veil.setAlpha(Math.min(1.0, weather.getFog() + weather.getDust() * dusty));
+        veil.setTint(fade(Math.min(1.0, weather.getFog() + weather.getDust() * dusty)));
         veil.setLayer(layer);
-        veil.render(commands, 0.0, top);
+        veil.render(commands, 0.0, 0.0, StageCamera.WIDTH, StageCamera.HEIGHT);
     }
 
     /**
@@ -289,7 +295,7 @@ final class Haze
         final double middle = StageCamera.HORIZON - StageCamera.HEIGHT / 2.0;
         final ParallaxLayer bank = drifting[index];
         bank.setOffset(SHIFTS[index], getTop(index) + lower - getDrop(distance) - middle);
-        bank.setTint((int) Math.rint(strength * CHANNEL) << ALPHA_SHIFT | color);
+        bank.setTint(fade(strength));
         bank.setLayer(layer);
         bank.render(commands, projection, distance);
     }

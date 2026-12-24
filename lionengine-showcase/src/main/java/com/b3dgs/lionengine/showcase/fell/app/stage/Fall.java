@@ -63,7 +63,6 @@ final class Fall
                                       kind.getCapacity(),
                                       new RandomSource(kind.ordinal()),
                                       sheet);
-        emitter.setGround(0.0);
         precipitation = new Precipitation(emitter);
     }
 
@@ -92,8 +91,10 @@ final class Fall
             falling = true;
             final double depth = kind.getZ();
             final double left = projection.toWorldX(0.0, depth);
-            final double bottom = Math.min(0.0, projection.toWorldY(StageCamera.HEIGHT, depth));
+            final double low = getGround(projection, kind.getNearest());
+            final double bottom = Math.min(low, projection.toWorldY(StageCamera.HEIGHT, depth));
             final double top = Math.min(kind.getCeiling(), projection.toWorldY(0.0, depth));
+            emitter.setGround(low, getGround(projection, kind.getFarthest()));
             emitter.setWind(wind, 0.0);
             precipitation.setDensity(kind.getDensity() * strength);
             precipitation.update(step,
@@ -106,6 +107,20 @@ final class Fall
         {
             clear();
         }
+    }
+
+    /**
+     * Returns the height of the ground of the moor in the plane of the fall: a drop falls in one plane, and lands where
+     * the ground at another depth shows behind or before it.
+     *
+     * @param projection The projection.
+     * @param z The depth of the ground, in meters.
+     * @return The height, in meters.
+     */
+    private double getGround(Projection projection, double z)
+    {
+        final double depth = kind.getZ();
+        return Double.compare(z, depth) == 0 ? 0.0 : projection.toWorldY(projection.toScreenY(0.0, z), depth);
     }
 
     /**
@@ -131,15 +146,32 @@ final class Fall
     {
         if (falling)
         {
-            final double depth = kind.getZ();
             emitter.setLayer(layer);
             emitter.setTint(tint);
-            emitter.render(commands,
-                           projection.getScale(depth) * projection.getPixelsPerUnit(),
-                           projection.toScreenX(0.0, depth),
-                           projection.toScreenY(0.0, depth),
-                           alpha);
+            render(commands, projection, emitter, kind.getZ(), alpha);
         }
+    }
+
+    /**
+     * Draws the particles of an emitter in a plane of the stage.
+     *
+     * @param commands The render commands.
+     * @param projection The projection.
+     * @param emitter The emitter, its layer and its tint set.
+     * @param depth The depth of the plane, in meters.
+     * @param alpha The position of the frame between the last two steps.
+     */
+    static void render(CommandBuffer commands,
+                       Projection projection,
+                       ParticleEmitter emitter,
+                       double depth,
+                       double alpha)
+    {
+        emitter.render(commands,
+                       projection.getScale(depth) * projection.getPixelsPerUnit(),
+                       projection.toScreenX(0.0, depth),
+                       projection.toScreenY(0.0, depth),
+                       alpha);
     }
 
     /**

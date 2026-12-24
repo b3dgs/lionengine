@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.scenery.ParallaxLayer;
 import com.b3dgs.lionengine.scenery.Theme;
 import com.b3dgs.lionengine.scenery.ThemeCycle;
 import com.b3dgs.lionengine.scenery.ThemeLoader;
+import com.b3dgs.lionengine.scenery.ThemeView;
 
 /**
  * The hours of the stage: a cycle of the four themes, the dawn, the day, the dusk and the night, that lasts four
@@ -84,7 +85,7 @@ final class Hours
     private boolean flash;
     /** The index maps baked for the pictures. */
     private final List<IndexMap> maps = new ArrayList<>();
-    /** The cycle. */
+    /** The cycle, never lit: the sky, and the tint of each group before the weather. */
     private final ThemeCycle cycle;
     /** The colors of the pictures. */
     private final RasterPalette artColors;
@@ -92,8 +93,8 @@ final class Hours
     private final LineProgram program;
     /** The image cache. */
     private final ImageCache cache;
-    /** What puts the colors under the light of the weather. */
-    private final LitColors lit;
+    /** The same cycle under the light of the weather: the colors of the pictures of the landscape. */
+    private final ThemeCycle lit;
 
     /**
      * Loads the hours, at the start of the dawn.
@@ -108,22 +109,18 @@ final class Hours
         super();
 
         this.cache = cache;
-        lit = LitColors.over(textures);
         final ThemeLoader loader = new ThemeLoader(resources);
         final List<ThemeCycle.Phase> phases = new ArrayList<>();
         for (int i = 0; i < FILES.length; i++)
         {
-            final Theme theme = new Theme(loader.load(FILES[i]), cache, lit, lines);
+            final Theme theme = new Theme(loader.load(FILES[i]), cache, textures, lines);
             themes.add(theme);
             phases.add(new ThemeCycle.Phase(theme, HOLDS[i], FADES[i]));
         }
         cycle = new ThemeCycle(phases);
+        lit = new ThemeCycle(phases);
         artColors = new RasterPaletteLoader(resources).load(PALETTE);
         program = new LineProgram(lines);
-        // The colors of the day do not change: they are written once.
-        final Theme day = themes.get(DAY);
-        day.apply(program, 0);
-        day.getLinePalette().resolve(program);
     }
 
     /**
@@ -147,7 +144,7 @@ final class Hours
      */
     void color(Sprite sprite, IndexMap map)
     {
-        sprite.setRaster(map, cycle.getLinePalette());
+        sprite.setRaster(map, lit.getLinePalette());
         sprites.add(sprite);
     }
 
@@ -158,21 +155,21 @@ final class Hours
      */
     void color(ParallaxLayer layer)
     {
-        layer.setRaster(bake(layer.getImage()), cycle.getLinePalette());
+        layer.setRaster(bake(layer.getImage()), lit.getLinePalette());
         layers.add(layer);
     }
 
     /**
      * Gives everything the colors of the day while a lightning lights the moor, then those of the hour again.
      *
-     * @param lit Whether a lightning lights the moor.
+     * @param lightning Whether a lightning lights the moor.
      */
-    void setFlash(boolean lit)
+    private void setFlash(boolean lightning)
     {
-        if (lit != flash)
+        if (lightning != flash)
         {
-            flash = lit;
-            final LinePalette colors = lit ? themes.get(DAY).getLinePalette() : cycle.getLinePalette();
+            flash = lightning;
+            final LinePalette colors = getColors().getLinePalette();
             for (int i = 0; i < sprites.size(); i++)
             {
                 final Sprite sprite = sprites.get(i);
@@ -187,16 +184,31 @@ final class Hours
     }
 
     /**
-     * Writes the colors of the hour under a light, once per frame.
+     * Returns what gives the pictures of the landscape their colors.
+     *
+     * @return The day under a lightning, the hour otherwise.
+     */
+    private ThemeView getColors()
+    {
+        return flash ? themes.get(DAY) : lit;
+    }
+
+    /**
+     * Writes the colors of the pictures of the landscape under a light, once per frame: those of the hour, or those of
+     * the day while a lightning lights the moor.
      *
      * @param light The light of the weather, which multiplies them.
+     * @param lightning Whether a lightning lights the moor.
      */
-    void resolve(int light)
+    void resolve(int light, boolean lightning)
     {
-        lit.setLight(light);
+        setFlash(lightning);
+        lit.setCycleTime(cycle.getCycleTime());
+        final ThemeView colors = getColors();
+        colors.setLight(light);
         program.clear();
-        cycle.apply(program, 0);
-        cycle.getLinePalette().resolve(program);
+        colors.apply(program, 0);
+        colors.getLinePalette().resolve(program);
     }
 
     /**
@@ -240,6 +252,7 @@ final class Hours
             {
                 map.release();
             }
+            lit.close();
             cycle.close();
             for (final Theme theme : themes)
             {
