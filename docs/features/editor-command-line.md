@@ -35,7 +35,7 @@ The headless module `editor`: the registry a game fills with its data, the launc
 ### Formats and traits of the engine
 
 - `EngineExtension` registers the standard traits of `StandardTraits` (`transformable`, `movable`, `gravity`, `jumpable`, `collidable`, `lifetime`, `steerer`, `depth`, `track-rider`, `hanger`, `projectile`) and `rigid-body`, all in the namespace `lionengine`.
-- It registers `lionengine.object`, `particles`, `items`, `panel`, `strings`, `sheet`, `background`, `water`, `theme`, `bindings`, `autotile`, `tileset`, `blocks`, `level`, `journal` and `playtest`, each with the schema its reader publishes, but `lionengine.strings`, whose keys are data.
+- It registers `lionengine.object`, `particles`, `items`, `panel`, `strings`, `sheet`, `skeleton`, `background`, `water`, `theme`, `bindings`, `autotile`, `tileset`, `blocks`, `level`, `journal` and `playtest`, each with the schema its reader publishes, but `lionengine.strings`, whose keys are data.
 - Each reader publishes its closed schema with `getSchema()`, the same instance at every call: a declaration on it is an `IllegalStateException`.
 - `lionengine.sheet` and `lionengine.tileset`: the image is decoded, by the engine for `png` and `gif` and by `ImageIoDecoder` for `jpg`, `jpeg` and `bmp`, and no texture is kept; a missing or broken one is an error at the member `image`.
 - A file that a reader does not find through the resources is an error at the member that holds its key.
