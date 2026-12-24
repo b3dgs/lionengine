@@ -15,8 +15,9 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * Crimson Fell, a medieval duel on a snowy moor: two soldiers, the crimson and the azure, fight with a sword, an axe,
- * a greatsword or a greataxe, behind a wooden shield or in heavy plate, each blow and each guard paid with endurance.
+ * Crimson Fell, a medieval duel on a moor under snowy peaks: two soldiers, the crimson and the azure, fight with a
+ * sword, an axe, a greatsword or a greataxe, behind a wooden shield or in heavy plate, each blow and each guard paid
+ * with endurance.
  *
  * <p>
  * This package holds the rules, played without a window, a sound or an input device. A
@@ -26,8 +27,8 @@
  * {@link com.b3dgs.lionengine.showcase.fell.Cpu}, and lists what happened as
  * {@link com.b3dgs.lionengine.showcase.fell.DuelEvent}s. Every number is in
  * {@link com.b3dgs.lionengine.showcase.fell.Tuning} and in the weapons, the armor and the difficulties. The sub-package
- * {@code app} holds what plays them on a machine: the scenes, the drawing, the sounds, the input and the launcher
- * (ADR-0456).
+ * {@code app} holds what plays them on a machine: the scenes and the launcher, and under it one package per subject
+ * for the drawing, the sounds, the input and the settings (ADR-0456, ADR-0504).
  * </p>
  */
 package com.b3dgs.lionengine.showcase.fell;

@@ -1,0 +1,177 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.fell.app.figure;
+
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.showcase.fell.Duel;
+import com.b3dgs.lionengine.showcase.fell.Loadout;
+import com.b3dgs.lionengine.showcase.fell.Side;
+
+/**
+ * The soldiers of a match, as the scenes use them: the two figures posed from the rules, what their blows throw
+ * (blood, sparks, splinters, dust), the parts cut off, and what stays on the ground until the match ends (REQ-DOC-001,
+ * ADR-0504).
+ *
+ * <p>
+ * A match: {@link #start(Duel)}. A step: {@link #update(Duel, double)} after the step of the rules, whose events it
+ * reads. A frame: {@link #render(CommandBuffer, Duel, double, int)} after {@link #setView(double, double, double, int)}
+ * gave the place of the arena on the frame. The images are loaded by the constructor, on the thread that creates the
+ * game, and released by {@link #release()}. Runtime thread only; a step and a frame allocate nothing.
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public final class Figures
+{
+    /** Layers drawn on, counted from the layer given to {@link #render(CommandBuffer, Duel, double, int)}. */
+    public static final int LAYERS = 8;
+
+    /** {@code true} if blood is shown. */
+    private boolean blood;
+    /** {@code true} if the cuts are shown. */
+    private boolean cuts;
+
+    /**
+     * Creates the figures and loads their files.
+     *
+     * @param resources The resources of the game, serving the files of the figures under {@code figures/}.
+     * @param textures The texture store of the render backend.
+     */
+    public Figures(Resources resources, TextureStore textures)
+    {
+        super();
+    }
+
+    /**
+     * Chooses what a blow shows.
+     *
+     * @param shownBlood {@code true} to show blood.
+     * @param shownCuts {@code true} to show the cuts of the last blow of a round (a head, an arm, a leg); they need the
+     *            blood.
+     */
+    public void setGore(boolean shownBlood, boolean shownCuts)
+    {
+        blood = shownBlood;
+        cuts = shownBlood && shownCuts;
+    }
+
+    /**
+     * Tells whether blood is shown.
+     *
+     * @return {@code true} if blood is shown.
+     */
+    public boolean isBlood()
+    {
+        return blood;
+    }
+
+    /**
+     * Tells whether the cuts are shown.
+     *
+     * @return {@code true} if the cuts are shown.
+     */
+    public boolean isCuts()
+    {
+        return cuts;
+    }
+
+    /**
+     * Starts a match: the ground is cleared of what the match before left, and the two soldiers take the loadouts of
+     * the settings of the duel.
+     *
+     * @param duel The duel, started.
+     */
+    public void start(Duel duel)
+    {
+        // Scaffold: the figures are written by their own batch.
+    }
+
+    /**
+     * Advances the figures by one step, after the step of the rules: the poses, what the events of the step throw, the
+     * parts cut off and what lies on the ground.
+     *
+     * @param duel The duel, its step done.
+     * @param stepSeconds The step, in seconds, positive.
+     */
+    public void update(Duel duel, double stepSeconds)
+    {
+        // Scaffold: the figures are written by their own batch.
+    }
+
+    /**
+     * Gives the place of the arena on the frame and the light of the hour, before
+     * {@link #render(CommandBuffer, Duel, double, int)}.
+     *
+     * @param originX The frame column of the middle of the arena, in pixels.
+     * @param groundY The frame line of the ground under the soldiers, in pixels.
+     * @param pixelsPerMeter The pixels of the frame per meter, positive.
+     * @param tint The color to multiply the pictures with, {@code 0xAARRGGBB}; what gives its own light keeps its
+     *            colors.
+     */
+    public void setView(double originX, double groundY, double pixelsPerMeter, int tint)
+    {
+        // Scaffold: the figures are written by their own batch.
+    }
+
+    /**
+     * Draws what lies on the ground, the soldiers and what flies.
+     *
+     * @param commands The render commands.
+     * @param duel The duel.
+     * @param alpha The position of the frame between the last two steps, in {@code [0, 1]}.
+     * @param layer The first of the {@value #LAYERS} layers to draw on.
+     */
+    public void render(CommandBuffer commands, Duel duel, double alpha, int layer)
+    {
+        // Scaffold: the figures are written by their own batch.
+    }
+
+    /**
+     * Draws one soldier standing in a loadout, for a menu that arms it.
+     *
+     * @param commands The render commands.
+     * @param side The army of the soldier, which also gives the way it faces.
+     * @param loadout The loadout to show.
+     * @param seconds The time since the menu opened, in seconds, for its breathing.
+     * @param x The frame column of its feet, in pixels.
+     * @param y The frame line of its feet, in pixels.
+     * @param scale The scale of the figure, positive; {@code 1} is the size of the closest view of a match.
+     * @param layer The layer to draw on.
+     */
+    // CHECKSTYLE IGNORE LINE: ParameterNumber
+    public void renderPreview(CommandBuffer commands,
+                              Side side,
+                              Loadout loadout,
+                              double seconds,
+                              double x,
+                              double y,
+                              double scale,
+                              int layer)
+    {
+        // Scaffold: the figures are written by their own batch.
+    }
+
+    /**
+     * Releases the files of the figures; calling it again does nothing.
+     */
+    public void release()
+    {
+        // Scaffold: the figures are written by their own batch.
+    }
+}
