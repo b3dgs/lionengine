@@ -45,6 +45,8 @@ final class Troupe implements AutoCloseable
     private static final int ENTRIES = 4096;
     /** Steps after which a wait is given up. */
     private static final int LIMIT = 6000;
+    /** Steps from the middle of the arena to its end. */
+    private static final int WAY = 200;
     /** Distance two soldiers hit each other from, in meters. */
     private static final double CLOSE = 1.3;
 
@@ -186,6 +188,34 @@ final class Troupe implements AutoCloseable
             }
         }
         throw new IllegalStateException("Still alive");
+    }
+
+    /**
+     * Has a soldier win a round at an end of the arena, or in the middle.
+     *
+     * @param winner The army of the winner.
+     * @param end The end: {@code -1} the left one, {@code 1} the right one, {@code 0} the middle.
+     */
+    void win(Side winner, int end)
+    {
+        for (int i = 0; i < WAY; i++)
+        {
+            fights.getIntent(Side.LEFT).setWalk(end);
+            fights.getIntent(Side.RIGHT).setWalk(end);
+            step();
+        }
+        fights.getIntent(winner.getOther()).setWalk(0.0);
+        for (int i = 0; i < LIMIT && getDuel().getPhase() == Phase.FIGHT; i++)
+        {
+            final double gap = getDuel().getSoldier(Side.RIGHT).getX() - getDuel().getSoldier(Side.LEFT).getX();
+            fights.getIntent(winner).setWalk(gap > CLOSE ? winner.getFacing() : 0.0);
+            if (gap <= CLOSE)
+            {
+                fights.attack(winner, Zone.MID);
+            }
+            step();
+        }
+        fights.getIntent(winner).setWalk(0.0);
     }
 
     /**

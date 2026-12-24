@@ -1,10 +1,10 @@
 {
   "format": "lionengine.sheet",
   "version": 1,
-  "comment": "A splash of blood on the ground, six frames: a patch that spreads, a low crown around it, the drops it throws.",
+  "comment": "A splash of blood on the ground, six frames: a patch that spreads, a low crown around it, the drops it throws. The ground is on the middle of the cell, which a particle turns about.",
   "image": "figures/splashes.png",
   "cellWidth": 48,
-  "cellHeight": 32,
+  "cellHeight": 56,
   "pivotX": 24,
   "pivotY": 28
 }

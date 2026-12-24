@@ -38,6 +38,7 @@ import com.b3dgs.lionengine.showcase.fell.Loadout;
 import com.b3dgs.lionengine.showcase.fell.Move;
 import com.b3dgs.lionengine.showcase.fell.Phase;
 import com.b3dgs.lionengine.showcase.fell.Side;
+import com.b3dgs.lionengine.showcase.fell.Soldier;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
 import com.b3dgs.lionengine.showcase.fell.Zone;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
@@ -120,8 +121,8 @@ final class FiguresTest
         troupe.strike(Zone.MID, kind);
 
         final Effects effects = figures.getEffects();
-        assertTrue(effects.getFlecks().getCount(FleckKind.DROP) > 5);
-        assertEquals(sparks, effects.getSprays().getCount() > 0);
+        assertTrue(effects.getDrops().getCount() > 5);
+        assertEquals(sparks, effects.getSprays().getCount(SprayKind.SPARKS) > 0);
         assertTrue(figures.getFighter(Side.RIGHT).isWhite());
         assertFalse(figures.getFighter(Side.LEFT).isWhite());
         assertTrue(figures.getFighter(Side.LEFT).getTrail().getCount() > 0);
@@ -142,8 +143,8 @@ final class FiguresTest
         troupe.strike(Zone.MID, EventKind.HIT_FLESH);
 
         final Effects effects = figures.getEffects();
-        assertEquals(0, effects.getFlecks().getCount(FleckKind.DROP));
-        assertEquals(1, effects.getFlecks().getCount(FleckKind.BURST));
+        assertEquals(0, effects.getDrops().getCount());
+        assertEquals(1, effects.getSprays().getCount(SprayKind.FLASH));
         troupe.steps(120);
         assertEquals(0, effects.getStains().getMarks());
     }
@@ -167,8 +168,9 @@ final class FiguresTest
         troupe.strike(Zone.MID, kind);
 
         final Effects effects = figures.getEffects();
-        assertEquals(shield, effects.getFlecks().getCount(FleckKind.SPLINTER) > 0);
-        assertEquals(!shield, effects.getSprays().getCount() > 0);
+        assertEquals(shield, effects.getSprays().getCount(SprayKind.CHIPS_RIGHT) > 0);
+        assertEquals(!shield, effects.getSprays().getCount(SprayKind.SPARKS) > 0);
+        assertEquals(0, effects.getSprays().getCount(SprayKind.CHIPS_LEFT));
         troupe.step();
         assertEquals(Posture.CONTACT, figures.getFighter(Side.LEFT).getPosture().getTime(), 1.0e-9);
     }
@@ -189,7 +191,8 @@ final class FiguresTest
         assertNull(guard.getFigure().getSkeleton().getAttachment(Dress.SHIELD));
         assertTrue(guard.getFigure().getSkeleton().isSlotVisible(Dress.FIST));
         assertEquals(2, figures.getPieces().getCount());
-        assertTrue(figures.getEffects().getFlecks().getCount(FleckKind.SPLINTER) > 20);
+        assertTrue(figures.getEffects().getSprays().getCount(SprayKind.CHIPS_RIGHT) > 20);
+        assertEquals(3, figures.getEffects().getSprays().getCount(SprayKind.IRON));
     }
 
     /**
@@ -223,7 +226,7 @@ final class FiguresTest
         troupe.getFights().strikeTogether(Side.LEFT, Zone.HIGH, Zone.HIGH);
         figures.update(troupe.getDuel(), Fights.STEP);
         assertTrue(troupe.has(EventKind.CLASH));
-        assertTrue(figures.getEffects().getSprays().getCount() > 40);
+        assertTrue(figures.getEffects().getSprays().getCount(SprayKind.SPARKS) > 40);
         assertEquals("parried-two", figures.getFighter(Side.LEFT).getPosture().getName());
         assertEquals("parried-two", figures.getFighter(Side.RIGHT).getPosture().getName());
 
@@ -237,7 +240,7 @@ final class FiguresTest
         }
         troupe.getFights().guard(Side.RIGHT, Zone.MID);
         troupe.until(EventKind.PARRY);
-        assertTrue(figures.getEffects().getSprays().getCount() > 40);
+        assertTrue(figures.getEffects().getSprays().getCount(SprayKind.SPARKS) > 40);
     }
 
     /**
@@ -297,7 +300,7 @@ final class FiguresTest
             assertEquals("fall", figures.getFighter(Side.RIGHT).getPosture().getName());
             assertEquals(0, figures.getPieces().getCount());
             assertEquals(blood ? 1 : 0, figures.getEffects().getStains().getPools());
-            assertTrue(figures.getEffects().getFlecks().getCount(FleckKind.PUFF) > 5);
+            assertTrue(figures.getEffects().getSprays().getCount(SprayKind.DUST) > 5);
             troupe.close();
             troupe = null;
         }
@@ -313,12 +316,10 @@ final class FiguresTest
         final Figures figures = start(BARE);
         troupe.kill(Zone.LOW);
         final double place = troupe.getFights().getRight().getX();
-        troupe.until(Phase.ROUND_END);
         final Figure body = figures.getFighter(Side.RIGHT).getFigure();
         troupe.until(Phase.INTRO);
 
         assertEquals(1, figures.getBodies().getLying());
-        assertEquals(1, figures.getBodies().getLeaving());
         assertEquals(1, figures.getPieces().getCount());
         assertNotEquals(body, figures.getFighter(Side.RIGHT).getFigure());
         assertEquals(place, body.getX(), 1.5);
@@ -334,6 +335,61 @@ final class FiguresTest
         assertEquals(0, figures.getPieces().getCount());
         assertEquals(0, figures.getEffects().getStains().getMarks());
         assertEquals(0, figures.getEffects().getStains().getPools());
+    }
+
+    /**
+     * Wherever a round is won, its winner leaves by its own camp, facing the way it runs, behind the others; it is past
+     * the place of the fresh soldier of its army before that one is there, and gone when the fight starts: a player
+     * never sees three fighters.
+     *
+     * @param winner The army of the winner.
+     * @param end The end of the arena the round is won at, {@code 0} for its middle.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "LEFT, -1", "LEFT, 0", "LEFT, 1", "RIGHT, -1", "RIGHT, 0", "RIGHT, 1"
+    })
+    void testLeave(Side winner, int end)
+    {
+        troupe = new Troupe(STRONG, STRONG, 2);
+        final Figures figures = troupe.getFigures();
+        troupe.win(winner, end);
+        final Soldier fresh = troupe.getDuel().getSoldier(winner);
+        final int camp = -winner.getFacing();
+        boolean left = false;
+        while (troupe.getDuel().getPhase() != Phase.FIGHT)
+        {
+            troupe.step();
+            if (figures.getBodies().getLeaving() > 0)
+            {
+                left = true;
+                final Figure figure = figures.getBodies().getLeaving(0);
+                assertTrue(figure.getX() > figure.getX(0.0) == camp > 0);
+                assertEquals(camp < 0, figure.getSkeleton().isMirrored());
+                final boolean here = troupe.getDuel().getPhase() == Phase.INTRO
+                                     && Math.abs(fresh.getX()) < 2.0;
+                assertFalse(here && figure.getX() * camp < fresh.getX() * camp);
+            }
+        }
+
+        assertTrue(left);
+        assertEquals(0, figures.getBodies().getLeaving());
+        assertEquals(0, count(troupe.draw(), 2));
+    }
+
+    /**
+     * The winner of the match stays with its weapon raised.
+     */
+    @Test
+    void testWinner()
+    {
+        troupe = new Troupe(STRONG, BARE, 1);
+        troupe.kill(Zone.MID);
+        troupe.steps(300);
+
+        assertFalse(troupe.getFigures().getFighter(Side.LEFT).isAway());
+        assertEquals("victory-two", troupe.getFigures().getFighter(Side.LEFT).getPosture().getName());
     }
 
     /**
@@ -386,7 +442,7 @@ final class FiguresTest
         assertTrue(figures.getFighter(Side.LEFT).getFigure().getHeight() > 0.4);
 
         troupe.until(EventKind.LAND);
-        assertTrue(figures.getEffects().getFlecks().getCount(FleckKind.PUFF) > 1);
+        assertTrue(figures.getEffects().getSprays().getCount(SprayKind.DUST) > 1);
     }
 
     /**

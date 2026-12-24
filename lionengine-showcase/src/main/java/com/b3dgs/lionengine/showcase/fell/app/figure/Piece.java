@@ -64,8 +64,8 @@ final class Piece
     private static final double LYING = 0.8;
     /** Time without a motion after which a part rests, in seconds. */
     private static final double REST = 0.12;
-    /** How far a part can go from the middle of the arena, in meters. */
-    private static final double WALL = 7.6;
+    /** How far a part can go from the middle of the arena, in meters: out of the frame of a fight at its end. */
+    private static final double WALL = 9.0;
 
     /** Sheets of the pictures. */
     private final SpriteSheet[] sheets = new SpriteSheet[PICTURES];

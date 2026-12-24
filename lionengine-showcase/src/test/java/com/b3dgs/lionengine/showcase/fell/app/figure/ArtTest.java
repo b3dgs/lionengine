@@ -29,12 +29,11 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
-import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.graphics.ParticleContact;
 import com.b3dgs.lionengine.graphics.ParticleDefinition;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
-import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.Zone;
@@ -75,13 +74,14 @@ final class ArtTest
     void testLoose()
     {
         assertEquals(8, art.getSheet(Art.BLOOD).getCellCount());
-        assertEquals(FleckKind.SPLASH.getFrames(), art.getSheet(Art.SPLASHES).getCellCount());
+        assertEquals(6, art.getSheet(Art.SPLASHES).getCellCount());
         assertEquals(4, art.getSheet(Art.SPOTS).getCellCount());
         assertEquals(8, art.getSheet(Art.POOLS).getCellCount());
         assertEquals(4, art.getSheet(Art.GLINTS).getCellCount());
-        assertEquals(FleckKind.BURST.getFrames(), art.getSheet(Art.BURSTS).getCellCount());
-        assertEquals(6, art.getSheet(Art.SPLINTERS).getCellCount());
-        assertEquals(FleckKind.PUFF.getFrames(), art.getSheet(Art.PUFFS).getCellCount());
+        assertEquals(5, art.getSheet(Art.BURSTS).getCellCount());
+        assertEquals(6, art.getSheet(Art.CHIPS_LEFT).getCellCount());
+        assertEquals(6, art.getSheet(Art.CHIPS_RIGHT).getCellCount());
+        assertEquals(6, art.getSheet(Art.PUFFS).getCellCount());
         assertEquals(1, art.getSheet(Art.SHADOW).getCellCount());
     }
 
@@ -132,7 +132,6 @@ final class ArtTest
 
         assertSame(art.getSheet(torsos).getImage(), crimson);
         assertNotSame(crimson, azure);
-        assertNotSame(art.getImage(Art.SPLINTERS, Side.LEFT), art.getImage(Art.SPLINTERS, Side.RIGHT));
         final ResourceKey weapons = Art.key("weapons");
         assertSame(art.getImage(weapons, Side.LEFT), art.getImage(weapons, Side.RIGHT));
         int changed = 0;
@@ -148,21 +147,25 @@ final class ArtTest
     }
 
     /**
-     * The sparks give their own light.
+     * Every particle file loads, plays cells its sheet has, and falls or not as its kind says: what falls lies on the
+     * ground, what gives light is short.
      *
-     * @param name The name of the file.
+     * @param kind The kind.
      */
     @ParameterizedTest
-    @ValueSource(strings =
+    @EnumSource(SprayKind.class)
+    void testSprays(SprayKind kind)
     {
-        "sparks-spray", "glints-spray"
-    })
-    void testSprays(String name)
-    {
-        final ParticleDefinition definition = new ParticleLoader(Troupe.createResources()).load(Art.key(name));
+        final ParticleDefinition definition = new ParticleLoader(Troupe.createResources()).load(kind.getFile());
 
-        assertEquals(BlendMode.ADDITIVE, definition.getBlend());
-        assertTrue(definition.getLife().max() < 1.0);
+        if (kind.getSheet() != null)
+        {
+            assertTrue(definition.getLastFrame() < art.getSheet(kind.getSheet()).getCellCount());
+        }
+        final boolean falls = kind.getDepth() > 1;
+        assertEquals(falls, definition.getGravityY() < 0.0 && !kind.isLight());
+        assertEquals(falls ? ParticleContact.STAY : ParticleContact.DIE, definition.getContact());
+        assertTrue(!kind.isLight() || definition.getLife().max() < 0.5);
     }
 
     /**

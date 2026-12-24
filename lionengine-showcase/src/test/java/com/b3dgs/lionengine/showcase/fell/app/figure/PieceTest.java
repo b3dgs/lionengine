@@ -148,7 +148,7 @@ final class PieceTest
     @Test
     void testWall()
     {
-        piece.start(7.0, 1.0, false);
+        piece.start(8.4, 1.0, false);
         piece.setRound(RADIUS);
         piece.launch(8.0, 2.0, 0.0);
         double farthest = 0.0;
@@ -158,8 +158,8 @@ final class PieceTest
             farthest = Math.max(farthest, piece.getX());
         }
 
-        assertEquals(7.6, farthest, 1.0e-9);
-        assertTrue(piece.getX() < 7.6);
+        assertEquals(9.0, farthest, 1.0e-9);
+        assertTrue(piece.getX() < 9.0);
     }
 
     /**

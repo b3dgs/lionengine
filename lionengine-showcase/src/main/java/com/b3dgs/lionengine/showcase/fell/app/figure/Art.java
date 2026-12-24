@@ -53,8 +53,10 @@ final class Art
     static final ResourceKey GLINTS = key("glints");
     /** Sheet of the flash of two weapons that meet. */
     static final ResourceKey BURSTS = key("bursts");
-    /** Sheet of the pieces of a shield. */
-    static final ResourceKey SPLINTERS = key("splinters");
+    /** Sheet of the pieces of a shield of the left army. */
+    static final ResourceKey CHIPS_LEFT = key("splinters-crimson");
+    /** Sheet of the pieces of a shield of the right army. */
+    static final ResourceKey CHIPS_RIGHT = key("splinters-azure");
     /** Sheet of a puff of dust. */
     static final ResourceKey PUFFS = key("puffs");
     /** Sheet of the shadow of a soldier. */
@@ -75,7 +77,7 @@ final class Art
     /** Sheets that no slot of the skeleton shows. */
     private static final ResourceKey[] LOOSE =
     {
-        BLOOD, SPLASHES, SPOTS, POOLS, GLINTS, BURSTS, SPLINTERS, PUFFS, SHADOW
+        BLOOD, SPLASHES, SPOTS, POOLS, GLINTS, BURSTS, CHIPS_LEFT, CHIPS_RIGHT, PUFFS, SHADOW
     };
 
     /**
@@ -117,7 +119,6 @@ final class Art
             final ColorTransform white = ColorTransform.NONE.withMask(WHITE, WHITENESS);
             art.white.put(sheet, cache.bake(sheets.get(sheet).getImage(), white));
         }
-        art.dye(cache, SPLINTERS);
         return art;
     }
 

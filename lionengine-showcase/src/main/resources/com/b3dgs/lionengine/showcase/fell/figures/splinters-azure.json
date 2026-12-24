@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The pieces of a broken shield of the azure army, as those of the crimson one: a particle has no other image than its sheet.",
+  "image": "figures/splinters-azure.png",
+  "cellWidth": 20,
+  "cellHeight": 20,
+  "pivotX": 10,
+  "pivotY": 10
+}

@@ -17,29 +17,19 @@
 package com.b3dgs.lionengine.showcase.fell.app.figure;
 
 import com.b3dgs.lionengine.RandomSource;
-import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * The sparks of steel on steel and the glints among them, two emitters read from their files. They give their own
- * light.
+ * What a blow throws beside the blood: the sparks, the flashes, the dust, the splashes and the splinters, each read
+ * from its particle file.
  */
 final class Sprays
 {
-    /** Sparks at once. */
-    private static final int SPARKS = 160;
-    /** Glints at once. */
-    private static final int GLINTS = 32;
-    /** Sparks for a glint. */
-    private static final int SHARE = 4;
-
-    /** Sparks. */
-    private final ParticleEmitter sparks;
-    /** Glints. */
-    private final ParticleEmitter glints;
+    /** Sprays, by kind. */
+    private final Spray[] sprays;
 
     /**
      * Creates the emitters.
@@ -52,38 +42,42 @@ final class Sprays
     Sprays(Resources resources, TextureStore textures, Art art, RandomSource random)
     {
         final ParticleLoader loader = new ParticleLoader(resources);
-        sparks = new ParticleEmitter(loader.load(Art.key("sparks-spray")), SPARKS, random, textures);
-        glints = new ParticleEmitter(loader.load(Art.key("glints-spray")), GLINTS, random, art.getSheet(Art.GLINTS));
+        final SprayKind[] kinds = SprayKind.values();
+        sprays = new Spray[kinds.length];
+        for (int i = 0; i < kinds.length; i++)
+        {
+            sprays[i] = new Spray(kinds[i], loader.load(kinds[i].getFile()), art, textures, random);
+        }
     }
 
     /**
-     * Throws sparks.
+     * Throws particles.
      *
-     * @param count The number of sparks.
+     * @param kind What is thrown.
+     * @param count The number of particles.
      * @param x The place along the ground, in meters.
      * @param height The height.
      */
-    void burst(int count, double x, double height)
+    void burst(SprayKind kind, int count, double x, double height)
     {
-        sparks.setPosition(x, height);
-        sparks.burst(count);
-        glints.setPosition(x, height);
-        glints.burst(count / SHARE + 1);
+        sprays[kind.ordinal()].burst(count, x, height);
     }
 
     /**
-     * Advances the sparks.
+     * Advances the particles.
      *
      * @param step The step, in seconds.
      */
     void update(double step)
     {
-        sparks.update(step);
-        glints.update(step);
+        for (final Spray spray : sprays)
+        {
+            spray.update(step);
+        }
     }
 
     /**
-     * Draws the sparks.
+     * Draws the particles, the light ones on the next layer.
      *
      * @param commands The render commands.
      * @param view The view.
@@ -92,29 +86,32 @@ final class Sprays
      */
     void render(CommandBuffer commands, View view, double alpha, int layer)
     {
-        sparks.setLayer(layer);
-        sparks.render(commands, view.getScale(), view.getColumn(0.0), view.getLine(0.0), alpha);
-        glints.setLayer(layer);
-        glints.render(commands, view.getScale(), view.getColumn(0.0), view.getLine(0.0), alpha);
+        for (final Spray spray : sprays)
+        {
+            spray.render(commands, view, alpha, spray.getKind().isLight() ? layer + 1 : layer);
+        }
     }
 
     /**
-     * Returns the number of sparks.
+     * Returns the number of particles of a kind.
      *
-     * @return The sparks and the glints in the air.
+     * @param kind The kind.
+     * @return The number.
      */
-    int getCount()
+    int getCount(SprayKind kind)
     {
-        return sparks.getCount() + glints.getCount();
+        return sprays[kind.ordinal()].getCount();
     }
 
     /**
-     * Removes the sparks.
+     * Removes the particles.
      */
     void clear()
     {
-        sparks.clear();
-        glints.clear();
+        for (final Spray spray : sprays)
+        {
+            spray.clear();
+        }
     }
 
     /**
@@ -122,7 +119,9 @@ final class Sprays
      */
     void release()
     {
-        sparks.close();
-        glints.close();
+        for (final Spray spray : sprays)
+        {
+            spray.release();
+        }
     }
 }

@@ -46,9 +46,11 @@ public final class Figures
     /** Layers drawn on, counted from the layer given to {@link #render(CommandBuffer, Duel, double, int)}. */
     public static final int LAYERS = 8;
 
+    /** Time after the end of a round when the winner leaves, in seconds. */
+    private static final double GLORY = 1.7;
     /** Layer of the marks on the ground and of the shadows. */
     private static final int GROUND = 0;
-    /** Layer of what lies on the ground; the winners that leave are on the next one. */
+    /** Layer of what lies on the ground; those that leave are on the next one. */
     private static final int LYING = 1;
     /** Layer of the soldier drawn behind; the other one is on the next one. */
     private static final int SOLDIERS = 3;
@@ -149,7 +151,7 @@ public final class Figures
     {
         for (final Fighter fighter : fighters)
         {
-            if (fighter.getFigure() != null)
+            if (!fighter.isAway())
             {
                 bodies.give(fighter.retire());
             }
@@ -177,7 +179,7 @@ public final class Figures
     }
 
     /**
-     * Opens the next round: the killed stay where they fell, the winner walks back to its camp.
+     * Opens the next round: the killed stay where they fell, and who is still there leaves.
      *
      * @param duel The duel.
      */
@@ -185,17 +187,39 @@ public final class Figures
     {
         for (final Fighter fighter : fighters)
         {
-            final Figure figure = fighter.retire();
             if (fighter.isDead())
             {
-                bodies.lie(figure);
+                bodies.lie(fighter.retire());
             }
-            else
+            else if (!fighter.isAway())
             {
-                bodies.leave(figure, fighter.getLoadout());
+                bodies.leave(fighter.retire(), fighter.getLoadout());
             }
         }
         enter(duel);
+    }
+
+    /**
+     * Has the living of a round that is over run back to their camps, after a moment of glory.
+     *
+     * @param duel The duel.
+     */
+    private void leave(Duel duel)
+    {
+        if (phase == Phase.ROUND_END && duel.getPhaseTime() >= GLORY)
+        {
+            for (final Fighter fighter : fighters)
+            {
+                if (fighter.isDone(duel.getSoldier(fighter.getSide())))
+                {
+                    bodies.leave(fighter.retire(), fighter.getLoadout());
+                }
+            }
+        }
+        else if (phase == Phase.FIGHT)
+        {
+            bodies.dismiss();
+        }
     }
 
     /**
@@ -212,6 +236,7 @@ public final class Figures
             renew(duel);
         }
         phase = duel.getPhase();
+        leave(duel);
         severed = false;
         for (int i = 0; i < duel.getEventCount(); i++)
         {
@@ -220,7 +245,10 @@ public final class Figures
         pieces.update(stepSeconds);
         for (final Fighter fighter : fighters)
         {
-            follow(fighter, duel.getSoldier(fighter.getSide()), stepSeconds);
+            if (!fighter.isAway())
+            {
+                follow(fighter, duel.getSoldier(fighter.getSide()), stepSeconds);
+            }
         }
         effects.mark(pieces.getBounces());
         effects.update(stepSeconds);
@@ -441,9 +469,12 @@ public final class Figures
         bodies.render(commands, view, alpha, layer + GROUND, layer + LYING);
         for (final Fighter fighter : fighters)
         {
-            fighter.renderShadow(commands, view, alpha, layer + GROUND);
-            final int rank = fighter.getSide() == front ? 1 : 0;
-            fighter.render(commands, view, alpha, layer + SOLDIERS + rank);
+            if (!fighter.isAway())
+            {
+                fighter.renderShadow(commands, view, alpha, layer + GROUND);
+                final int rank = fighter.getSide() == front ? 1 : 0;
+                fighter.render(commands, view, alpha, layer + SOLDIERS + rank);
+            }
         }
         pieces.render(commands, view, alpha, layer + LYING, layer + FLYING);
         effects.render(commands, view, alpha, layer + FLYING);

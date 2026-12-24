@@ -21,24 +21,36 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.fell.Loadout;
 
 /**
- * The bodies of a match, made once: those that lie where they fell, and the winners that walk back to their camp when
- * the next round brings fresh soldiers in.
+ * The bodies of a match, made once: those that lie where they fell, and the living that run back to their camp once a
+ * round is over, before the next one brings fresh soldiers in.
+ *
+ * <p>
+ * A soldier that leaves turns its back to the fight, its weapon on the shoulder, and fades once it is past its camp, so
+ * that no one takes it for a fighter. It starts early enough to be past the place of the fresh soldier before that one
+ * is there, from any end of the arena.
+ * </p>
  */
 final class Bodies
 {
     /** Bodies that lie at once: the older ones fade. */
     static final int KEPT = 6;
 
-    /** Bodies made: the soldiers, the winners that leave, those that lie and those that fade. */
+    /** Bodies made: the soldiers, those that leave, those that lie and those that fade. */
     private static final int COUNT = 12;
-    /** Speed of a winner that leaves, in meters per second. */
-    private static final double LEAVE_SPEED = 4.4;
-    /** Ground covered by the two steps of a stride, in meters. */
-    private static final double STRIDE = 1.5;
-    /** Place a winner is gone at, in meters from the middle. */
+    /** Speed of a soldier that leaves, in meters per second. */
+    private static final double LEAVE_SPEED = 5.0;
+    /** Ground covered by the two steps of its stride, in meters. */
+    private static final double STRIDE = 2.0;
+    /** Place it starts to fade at, in meters from the middle. */
+    private static final double FADE = 6.6;
+    /** Place it is gone at. */
     private static final double GONE = 7.8;
-    /** Blend to the walk of a winner that leaves, in seconds. */
-    private static final double BLEND = 0.15;
+    /** Blend to its run, in seconds. */
+    private static final double BLEND = 0.12;
+    /** Turn of the weapon that lays it on the shoulder, in degrees. */
+    private static final double SHOULDER = 72.0;
+    /** Lean of the chest of a soldier that runs, in degrees. */
+    private static final double LEAN = -9.0;
 
     /** Files. */
     private final Art art;
@@ -46,13 +58,13 @@ final class Bodies
     private final Figure[] free = new Figure[COUNT];
     /** Bodies that lie, the oldest first. */
     private final Figure[] lying = new Figure[COUNT];
-    /** Winners that leave. */
+    /** Soldiers that leave. */
     private final Figure[] leaving = new Figure[COUNT];
     /** Number of bodies free. */
     private int freeCount;
     /** Number of bodies that lie. */
     private int lyingCount;
-    /** Number of winners that leave. */
+    /** Number of soldiers that leave. */
     private int leavingCount;
 
     /**
@@ -115,11 +127,31 @@ final class Bodies
         {
             remove();
         }
+        dismiss();
+    }
+
+    /**
+     * Frees the soldiers that leave, whether they are gone or not: a fight starts.
+     */
+    void dismiss()
+    {
         while (leavingCount > 0)
         {
             leavingCount--;
+            stand(leaving[leavingCount]);
             give(leaving[leavingCount]);
         }
+    }
+
+    /**
+     * Gives a soldier that left the carriage of a fighter back.
+     *
+     * @param figure The body.
+     */
+    private static void stand(Figure figure)
+    {
+        figure.getSkeleton().setBoneOffset(Bones.WEAPON_HAND, 0.0);
+        figure.getSkeleton().setBoneOffset(Bones.TORSO, 0.0);
     }
 
     /**
@@ -135,7 +167,7 @@ final class Bodies
     }
 
     /**
-     * Has a winner walk back to its camp.
+     * Has a soldier run back to its camp.
      *
      * @param figure The body.
      * @param loadout What it carries.
@@ -144,6 +176,8 @@ final class Bodies
     {
         figure.place(figure.getX(), 0.0);
         figure.getSkeleton().setMirrored(figure.getSide().getFacing() > 0);
+        figure.getSkeleton().setBoneOffset(Bones.WEAPON_HAND, SHOULDER);
+        figure.getSkeleton().setBoneOffset(Bones.TORSO, LEAN);
         figure.getSkeleton().getBase().play(Stance.of(loadout).getWalk(false), BLEND);
         leaving[leavingCount] = figure;
         leavingCount++;
@@ -170,9 +204,10 @@ final class Bodies
         }
         for (int i = leavingCount - 1; i >= 0; i--)
         {
-            walk(leaving[i], step);
-            if (Math.abs(leaving[i].getX()) > GONE)
+            run(leaving[i], step);
+            if (leaving[i].getOpacity() <= 0.0)
             {
+                stand(leaving[i]);
                 give(leaving[i]);
                 leavingCount--;
                 leaving[i] = leaving[leavingCount];
@@ -181,14 +216,16 @@ final class Bodies
     }
 
     /**
-     * Walks a winner to its camp.
+     * Runs a soldier to its camp.
      *
      * @param figure The body.
      * @param step The step, in seconds.
      */
-    private void walk(Figure figure, double step)
+    private void run(Figure figure, double step)
     {
-        figure.move(figure.getX() - figure.getSide().getFacing() * LEAVE_SPEED * step, 0.0);
+        final int way = -figure.getSide().getFacing();
+        figure.move(figure.getX() + way * LEAVE_SPEED * step, 0.0);
+        figure.setOpacity(Math.clamp((GONE - figure.getX() * way) / (GONE - FADE), 0.0, 1.0));
         final double strides = Math.abs(figure.getX()) / STRIDE;
         final SkeletonPlayer player = figure.getSkeleton().getBase();
         player.setTime(strides * art.getDuration(player.getAnimation()));
@@ -229,13 +266,24 @@ final class Bodies
     }
 
     /**
-     * Returns the number of winners that leave.
+     * Returns the number of soldiers that leave.
      *
      * @return The number.
      */
     int getLeaving()
     {
         return leavingCount;
+    }
+
+    /**
+     * Returns a soldier that leaves.
+     *
+     * @param index Its rank.
+     * @return The body.
+     */
+    Figure getLeaving(int index)
+    {
+        return leaving[index];
     }
 
     /**

@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "A splash of blood on the ground.",
+  "speed": 0,
+  "life": 0.34,
+  "size": {"start": [0.45, 0.78], "end": [0.45, 0.78]},
+  "frames": {"first": 0, "last": 5, "choice": "LIFE"}
+}

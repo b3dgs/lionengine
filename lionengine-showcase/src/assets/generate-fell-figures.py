@@ -77,8 +77,8 @@ BONE = (240, 226, 196, 255)
 SPARK = (255, 246, 196, 255)
 SPARK_WARM = (255, 190, 72, 255)
 SPARK_DEEP = (236, 104, 36, 255)
-DUST = (206, 182, 140, 190)
-DUST_SHADE = (150, 124, 90, 170)
+DUST = (224, 206, 168, 215)
+DUST_SHADE = (158, 132, 98, 190)
 
 GRADES = ("none", "leather", "plate")
 
@@ -856,9 +856,10 @@ def blood(team):
                     pictures))
 
 
-@sheet("splashes", (48, 32), (24, 28), 6)
+@sheet("splashes", (48, 56), (24, 28), 6)
 def splashes(team):
-    """A splash of blood on the ground, six frames: a patch that spreads, a low crown around it, the drops it throws."""
+    """A splash of blood on the ground, six frames: a patch that spreads, a low crown around it, the drops it throws.
+    The ground is on the middle of the cell, which a particle turns about."""
     size = SHEETS["splashes"]["cell"]
     pictures, _ = cells("splashes", 6)
     rng = random.Random(2097)
@@ -987,10 +988,8 @@ def bursts(team):
     return [("burst-%d" % frame, picture) for frame, picture in enumerate(pictures)]
 
 
-@sheet("splinters", (20, 20), (10, 10), 6)
-def splinters(team):
-    """The pieces of a broken shield: four splinters of plank, two of them with paint, a bent piece of the rim, the
-    boss."""
+def splinters(sheet_name, team):
+    """The pieces of a broken shield painted in the color of a team."""
     def plank(points, paint):
         def draw(pen):
             pen.volume(points, WOOD_PALE, corners=True, depth=2)
@@ -1005,15 +1004,29 @@ def splinters(team):
     def boss(pen):
         pen.disc(0, 0, 6, STEEL_DARK)
         pen.disc(-0.5, -0.5, 4, STEEL)
-    shapes = (plank([(-8, 1), (-3, -2), (8, -1), (4, 2)], None), plank([(-6, -2), (4, -3), (7, 1), (-2, 3)], team),
-              plank([(-5, 0), (5, -2), (3, 1)], None), plank([(-7, -3), (6, -4), (3, 0), (7, 3), (-6, 3)], team))
-    return [("splinter-%d" % index, drawn("splinters", draw)) for index, draw in enumerate(shapes)] + [
-        ("rim-piece", drawn("splinters", rim)), ("boss", drawn("splinters", boss))]
+    draws = (plank([(-8, 1), (-3, -2), (8, -1), (4, 2)], None), plank([(-6, -2), (4, -3), (7, 1), (-2, 3)], team),
+             plank([(-5, 0), (5, -2), (3, 1)], None), plank([(-7, -3), (6, -4), (3, 0), (7, 3), (-6, 3)], team),
+             rim, boss)
+    return [("%s-%d" % (sheet_name, index), drawn(sheet_name, draw)) for index, draw in enumerate(draws)]
 
 
-@sheet("puffs", (32, 24), (16, 20), 6)
+@sheet("splinters-crimson", (20, 20), (10, 10), 6)
+def splinters_crimson(team):
+    """The pieces of a broken shield of the crimson army: four splinters of plank, two of them with paint, a bent piece
+    of the rim, the boss."""
+    return splinters("splinters-crimson", CRIMSON)
+
+
+@sheet("splinters-azure", (20, 20), (10, 10), 6)
+def splinters_azure(team):
+    """The pieces of a broken shield of the azure army, as those of the crimson one: a particle has no other image than
+    its sheet."""
+    return splinters("splinters-azure", AZURE)
+
+
+@sheet("puffs", (32, 40), (16, 20), 6)
 def puffs(team):
-    """A puff of dust under a foot, six frames, standing on the ground."""
+    """A puff of dust under a foot, six frames. The ground is on the middle of the cell, as for a splash."""
     size = SHEETS["puffs"]["cell"]
     pictures, _ = cells("puffs", 6)
     rng = random.Random(18)
@@ -1062,11 +1075,11 @@ def assemble(name, team):
     return image, frames
 
 
-def army_template(crimson, azure):
+def army_template(pairs):
     """The colors of the azure army for the sheets drawn in crimson, found by comparing both drawings pixel by pixel.
     A color that would need two targets is refused: a sheet template could not tell them apart."""
     mapping = {}
-    for first, second in zip(crimson, azure):
+    for first, second in pairs:
         for source, target in zip(first.get_flattened_data(), second.get_flattened_data()):
             if source[3] and mapping.setdefault(source, target) != target:
                 raise ValueError("the color %r has two targets: %r and %r" % (source, mapping[source], target))
@@ -1168,6 +1181,9 @@ SLOTS = (
     ("forearm-near", "forearm-near", "arms", "forearm-near-{gauntlets}"),
     ("fist-near", "hand-near", "arms", "fist-near-{gauntlets}"),
 )
+
+# The sheets of what a soldier wears and carries, drawn in crimson and given to the azure army by a template.
+WORN = {name for _, _, name, _ in SLOTS}
 
 # A cut: the slots that fly away as one piece, the wound that stays on the body, the wound under the flying piece, and
 # the bone whose joint is the place of the cut.
@@ -1902,8 +1918,7 @@ def preview_gore(folder, troupe):
                 troupe.part(picture, army, parting["limb"], (x + shift[0] + bone[0], floor - shift[1] - bone[1]),
                             angles[parting["bone"]])
     for index in range(6):
-        troupe.part(picture, "azure", ("splinter-0", "splinter-1", "splinter-2", "splinter-3", "rim-piece",
-                                       "boss")[index],
+        troupe.part(picture, "azure", "splinters-azure-%d" % index,
                     (30 + index * 26, 20), index * 25)
     for index in range(5):
         troupe.part(picture, "crimson", "burst-%d" % index, (220 + index * 60, 34), 0)
@@ -1958,14 +1973,14 @@ def write(name, record):
 
 
 def sheet_files(images, template):
-    """Writes the definition of each sheet: its grid, its pivot, and the azure army where the sheet wears its colors."""
+    """Writes the definition of each sheet: its grid, its pivot, and the azure army for what a soldier wears."""
     for name, record in SHEETS.items():
         definition = {"format": "lionengine.sheet", "version": 1,
                       "comment": " ".join(record["draw"].__doc__.split()),
                       "image": "figures/%s.png" % name,
                       "cellWidth": record["cell"][0], "cellHeight": record["cell"][1],
                       "pivotX": record["pivot"][0], "pivotY": record["pivot"][1]}
-        if set(images[name].get_flattened_data()) & set(template):
+        if name in WORN and set(images[name].get_flattened_data()) & set(template):
             definition["templates"] = {"azure": {"#%02X%02X%02X" % source[:3]: "#%02X%02X%02X" % target[:3]
                                                  for source, target in template.items()}}
         write(name + ".json", definition)
@@ -2046,7 +2061,36 @@ def skeleton_file(frames):
         "slots": slots, "animations": moves})
 
 
-# What flies by itself and gives its own light: the sparks of steel on steel, and the glints among them.
+def chips(angle, army):
+    """The splinters a shield throws, mostly before its soldier: they bounce, lie a while, then fade."""
+    return {
+        "comment": "Splinters of a shield of the %s army under a blow: they fly before it, bounce, lie on the ground, "
+                   "then fade." % army,
+        "area": {"shape": "RECTANGLE", "width": 0.1, "height": 0.5}, "direction": {"angle": angle, "spread": 140},
+        "speed": [1.2, 4.0], "life": [4.0, 6.0], "gravity": [0, -15],
+        "ground": {"contact": "STAY", "bounces": 3, "restitution": 0.36, "friction": 0.64},
+        "size": {"start": 0.3125, "end": 0.3125}, "opacity": {"start": 1, "end": 0}, "easing": "CUBIC_IN",
+        "rotation": {"start": [0, 360], "spin": [-900, 900]}, "frames": {"first": 0, "last": 3, "choice": "RANDOM"}}
+
+
+def dust(comment, width, size, speed):
+    """The dust raised over a width of the ground."""
+    return {
+        "comment": comment, "area": {"shape": "RECTANGLE", "width": width, "height": 0.08},
+        "direction": {"angle": 90, "spread": 200}, "speed": speed, "life": [0.36, 0.46], "drag": 3,
+        "size": {"start": size, "end": size}, "opacity": {"start": 1, "end": 0}, "easing": "CUBIC_IN",
+        "frames": {"first": 0, "last": 5, "choice": "LIFE"}}
+
+
+def flash(comment, size):
+    """The flash of two weapons that meet."""
+    return {
+        "comment": comment, "speed": 0, "life": 0.17, "size": {"start": size, "end": size},
+        "rotation": {"start": [0, 360]}, "frames": {"first": 0, "last": 4, "choice": "LIFE"}}
+
+
+# What a blow throws, one particle file each. The view gives them the light of the hour, but for the sparks, the glints
+# and the flashes, which give their own.
 SPRAYS = {
     "sparks-spray.json": {
         "comment": "Sparks of steel on steel: hot points thrown in every direction, that fall and die.",
@@ -2058,6 +2102,18 @@ SPRAYS = {
         "direction": {"angle": 90, "spread": 360}, "speed": [0.4, 2.4], "life": [0.10, 0.24], "drag": 5,
         "size": {"start": [0.14, 0.26], "end": 0.1}, "frames": {"first": 0, "last": 3, "choice": "LIFE"},
         "blend": "ADDITIVE"},
+    "flash-spray.json": flash("The flash of a blow on a shield or on a weapon.", [0.55, 0.8]),
+    "great-flash-spray.json": flash("The flash of a parry, or of two strikes that meet.", [1.0, 1.2]),
+    "step-dust-spray.json": dust("The dust of a step and of a hop.", 0.2, [0.18, 0.28], [0, 0.3]),
+    "dust-spray.json": dust("The dust of a landing, and of each part of a body that falls.", 0.8, [0.5, 0.7],
+                            [0.1, 0.9]),
+    "chips-crimson-spray.json": chips(65, "crimson"),
+    "chips-azure-spray.json": chips(115, "azure"),
+    "iron-spray.json": dict(chips(90, "crimson"), frames={"first": 4, "last": 5, "choice": "RANDOM"},
+                            comment="The rim and the boss of a shield that breaks, bare iron for both armies."),
+    "splash-spray.json": {
+        "comment": "A splash of blood on the ground.", "speed": 0, "life": 0.34,
+        "size": {"start": [0.45, 0.78], "end": [0.45, 0.78]}, "frames": {"first": 0, "last": 5, "choice": "LIFE"}},
 }
 
 
@@ -2090,9 +2146,10 @@ def main():
     sheets, azure, frames = {}, [], {}
     for name in SHEETS:
         sheets[name], frames[name] = assemble(name, CRIMSON)
-        azure.append(assemble(name, AZURE)[0])
+        if name in WORN:
+            azure.append((sheets[name], assemble(name, AZURE)[0]))
         sheets[name].save(os.path.join(FIGURES, name + ".png"))
-    template = army_template(sheets.values(), azure)
+    template = army_template(azure)
     sheet_files(sheets, template)
     skeleton_file(frames)
     spray_files()

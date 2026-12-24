@@ -84,6 +84,8 @@ final class Fighter
     private Cut cut;
     /** {@code true} once killed. */
     private boolean dead;
+    /** {@code true} once its body is given up. */
+    private boolean away = true;
     /** Time left to the spurt of a stump. */
     private double bleeding;
     /** How much the feet step behind a guard, in {@code [0, 1]}. */
@@ -122,6 +124,7 @@ final class Fighter
         jolt = 0.0;
         cut = null;
         dead = false;
+        away = false;
         bleeding = 0.0;
         wound = 0.0;
         shuffle = 0.0;
@@ -129,12 +132,36 @@ final class Fighter
     }
 
     /**
-     * Gives its body up, for the round that follows.
+     * Tells whether the soldier can leave a round that is over: alive, and done with its last move.
+     *
+     * @param soldier The soldier.
+     * @return {@code true} if it stands or raises its weapon.
+     */
+    boolean isDone(Soldier soldier)
+    {
+        final boolean idle = soldier.getMove() == Move.STAND || soldier.getMove() == Move.VICTORY;
+        return !dead && !away && idle;
+    }
+
+    /**
+     * Tells whether the soldier gave its body up.
+     *
+     * @return {@code true} until the next round.
+     */
+    boolean isAway()
+    {
+        return away;
+    }
+
+    /**
+     * Gives its body up, for the round that follows: nothing is drawn of the soldier any more.
      *
      * @return The body, as it stands or lies, in its colors.
      */
     Figure retire()
     {
+        away = true;
+        trail.clear();
         shuffle = 0.0;
         lift(0.0);
         figure.setWhite(false);

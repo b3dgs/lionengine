@@ -17,7 +17,11 @@
 package com.b3dgs.lionengine.showcase.fell.app.figure;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.util.HashSet;
+import java.util.Set;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -37,14 +41,18 @@ final class EffectsTest
     /** A night. */
     private static final int NIGHT = 0xFF6070B0;
 
+    /** Backend. */
+    private final RecordingBackend backend = new RecordingBackend();
     /** Files. */
-    private final Art art = Art.create(Troupe.createResources(), new RecordingBackend());
+    private final Art art = Art.create(Troupe.createResources(), backend);
     /** Numbers. */
     private final RandomSource random = new RandomSource(1L);
     /** Marks. */
     private final Stains stains = new Stains(art, random);
-    /** Small pictures. */
-    private final Flecks flecks = new Flecks(art, random, stains);
+    /** Blood in the air. */
+    private final Drops drops = new Drops(art, random, stains);
+    /** What the blows throw beside the blood. */
+    private final Sprays sprays = new Sprays(Troupe.createResources(), backend, art, random);
     /** Commands. */
     private final CommandBuffer commands = new CommandBuffer(Troupe.WIDTH, Troupe.HEIGHT, 1024);
     /** Entry read. */
@@ -67,11 +75,12 @@ final class EffectsTest
     @AfterEach
     void release()
     {
+        sprays.release();
         art.release();
     }
 
     /**
-     * Advances the pictures.
+     * Advances the effects.
      *
      * @param seconds The time.
      */
@@ -79,7 +88,8 @@ final class EffectsTest
     {
         for (int i = 0; i < seconds / Fights.STEP; i++)
         {
-            flecks.update(Fights.STEP);
+            drops.update(Fights.STEP);
+            sprays.update(Fights.STEP);
         }
     }
 
@@ -89,14 +99,13 @@ final class EffectsTest
     @Test
     void testBlood()
     {
-        flecks.bleed(40, 1.0, 1.2, 0.05, 2.0, 1.0);
-        assertEquals(34, flecks.getCount(FleckKind.DROP));
-        assertEquals(6, flecks.getCount(FleckKind.CLOT));
+        drops.bleed(40, 1.0, 1.2, 0.05, 2.0, 1.0);
+        assertEquals(40, drops.getCount());
         assertEquals(0, stains.getMarks());
 
         play(2.0);
 
-        assertEquals(0, flecks.getCount(FleckKind.DROP));
+        assertEquals(0, drops.getCount());
         assertTrue(stains.getMarks() > 15 && stains.getMarks() < 40);
         stains.render(commands, view, 3);
         assertEquals(stains.getMarks(), commands.size());
@@ -152,54 +161,106 @@ final class EffectsTest
     }
 
     /**
-     * The splinters of a broken shield bounce, lie a while, then fade away; its rim and its boss are among them.
+     * A fast drop is a streak that turns along its way; a clot keeps its picture.
+     */
+    @Test
+    void testStreaks()
+    {
+        final Drop drop = new Drop();
+        assertFalse(drop.isFlying());
+        drop.start(1, 0.0, 10.0, 0.0);
+        drop.launch(3.0, 0.0);
+        assertEquals(4, drop.getFrame());
+        drop.render(commands, view, art.getSheet(Art.BLOOD), 1.0, 5);
+        commands.readEntry(0, entry);
+        assertEquals(0.0F, entry.getRotation());
+        assertFalse(drop.update(Fights.STEP * 30));
+        commands.clear();
+        drop.render(commands, view, art.getSheet(Art.BLOOD), 1.0, 5);
+        commands.readEntry(0, entry);
+        assertTrue(entry.getRotation() < -60.0F);
+        drop.launch(1.0, 0.0);
+        assertEquals(1, drop.getFrame());
+
+        drop.start(7, 0.0, 1.0, 0.0);
+        drop.launch(3.0, 0.0);
+        assertTrue(drop.isClot());
+        assertEquals(7, drop.getFrame());
+        drop.stop();
+        assertFalse(drop.isFlying());
+    }
+
+    /**
+     * The oldest drops leave their place when there are too many.
+     */
+    @Test
+    void testDrops()
+    {
+        drops.bleed(300, 1.0, 1.2, 0.05, 2.0, 1.0);
+        assertEquals(256, drops.getCount());
+
+        drops.clear();
+        assertEquals(0, drops.getCount());
+    }
+
+    /**
+     * The splinters of a broken shield bounce, lie a while across the depth of the arena, then fade away.
      */
     @Test
     void testSplinters()
     {
-        flecks.splinter(12, Side.RIGHT, 0.0, 1.0, -1.0, true);
-        play(2.0);
-        assertEquals(12, flecks.getCount(FleckKind.SPLINTER));
-        flecks.render(commands, view, 1.0, 5);
-        int last = 0;
+        sprays.burst(SprayKind.CHIPS_RIGHT, 12, 0.0, 1.0);
+        play(2.5);
+        assertEquals(12, sprays.getCount(SprayKind.CHIPS_RIGHT));
+        sprays.render(commands, view, 1.0, 5);
+        final Set<Float> lines = new HashSet<>();
         for (int i = 0; i < commands.size(); i++)
         {
             commands.readEntry(i, entry);
-            last = Math.max(last, entry.getSourceX() / 20);
-            assertEquals(1.0F, entry.getAlpha());
-            assertTrue(entry.getY() > 280.0F && entry.getY() < 310.0F);
+            lines.add(entry.getY());
+            assertTrue(entry.getAlpha() > 0.7F);
+            assertEquals(5, entry.getLayer());
+            assertEquals(NIGHT, entry.getTint());
         }
-        assertEquals(5, last);
+        assertEquals(3, lines.size());
 
-        play(2.5);
-        commands.clear();
-        flecks.render(commands, view, 1.0, 5);
-        commands.readEntry(0, entry);
-        assertTrue(entry.getAlpha() < 1.0F);
-        play(1.0);
-        assertEquals(0, flecks.getCount(FleckKind.SPLINTER));
+        play(4.0);
+        assertEquals(0, sprays.getCount(SprayKind.CHIPS_RIGHT));
     }
 
     /**
-     * A flash gives its own light, on the layer over the others; the dust takes the light of the hour.
+     * What gives its own light keeps its colors by night, on the layer over the others; the dust and the splashes take
+     * the light of the hour, their middle on the ground.
      */
     @Test
     void testLight()
     {
-        flecks.dust(2, 0.0, 0.7, 0.5, 1.0);
-        flecks.flash(0.0, 1.0, 1.0);
-        flecks.render(commands, view, 0.5, 5);
+        sprays.burst(SprayKind.SPLASH, 1, 0.0, 0.0);
+        sprays.burst(SprayKind.GREAT_FLASH, 1, 0.0, 1.0);
+        sprays.render(commands, view, 1.0, 5);
 
-        assertEquals(3, commands.size());
+        assertEquals(2, commands.size());
         commands.readEntry(0, entry);
-        assertEquals(NIGHT, entry.getTint());
-        assertEquals(5, entry.getLayer());
-        commands.readEntry(2, entry);
         assertEquals(CommandBuffer.NO_TINT, entry.getTint());
         assertEquals(6, entry.getLayer());
+        commands.readEntry(1, entry);
+        assertEquals(NIGHT, entry.getTint());
+        assertEquals(5, entry.getLayer());
+        assertEquals(298.0F, entry.getY());
+        assertEquals(28.0F, entry.getPivotY());
 
-        flecks.clear();
-        assertEquals(0, flecks.getCount(FleckKind.PUFF));
-        assertEquals(0, flecks.getCount(FleckKind.BURST));
+        sprays.clear();
+        assertEquals(0, sprays.getCount(SprayKind.SPLASH));
+        assertEquals(0, sprays.getCount(SprayKind.GREAT_FLASH));
+    }
+
+    /**
+     * Each army throws the splinters of its own shield.
+     */
+    @Test
+    void testArmies()
+    {
+        assertEquals(SprayKind.CHIPS_LEFT, SprayKind.getChips(Side.LEFT));
+        assertEquals(SprayKind.CHIPS_RIGHT, SprayKind.getChips(Side.RIGHT));
     }
 }

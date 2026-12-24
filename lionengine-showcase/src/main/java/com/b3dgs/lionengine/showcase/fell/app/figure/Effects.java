@@ -23,7 +23,6 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.fell.DuelEvent;
 import com.b3dgs.lionengine.showcase.fell.EventKind;
-import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.Zone;
 
 /**
@@ -59,13 +58,15 @@ final class Effects
     private static final double GUARD = 0.5;
     /** Distance of a wound before a soldier. */
     private static final double SKIN = 0.12;
-    /** Smallest flash. */
-    private static final double FLASH = 0.55;
-    /** Width of the dust of a step, in meters, then of a landing and of a fall. */
-    private static final double FOOT = 0.2;
-    /** Width of the dust of a landing. */
-    private static final double FEET = 0.7;
-    /** Width of the dust of a fall. */
+    /** Smallest stain. */
+    private static final double STAIN = 0.55;
+    /** Height of the middle of the dust and of a splash, in meters from the ground of the soldiers. */
+    private static final double DUST = -0.04;
+    /** Puffs of a landing and of each part of a body that falls, pieces of iron of a shield that breaks. */
+    private static final int CLOUD = 3;
+    /** Sparks for a glint. */
+    private static final int SHARE = 4;
+    /** Farthest place of the stain of a blow behind a soldier, in meters. */
     private static final double BODY = 1.4;
     /** Height of the middle of a head over its joint, in meters. */
     private static final double HEAD = 0.18;
@@ -86,9 +87,9 @@ final class Effects
     private final RandomSource random = new RandomSource(SEED);
     /** Marks on the ground. */
     private final Stains stains;
-    /** Small pictures. */
-    private final Flecks flecks;
-    /** Sparks. */
+    /** Blood in the air. */
+    private final Drops drops;
+    /** Sparks, flashes, dust and splinters. */
     private final Sprays sprays;
     /** {@code true} if blood is shown. */
     private boolean blood;
@@ -103,7 +104,7 @@ final class Effects
     Effects(Resources resources, TextureStore textures, Art art)
     {
         stains = new Stains(art, random);
-        flecks = new Flecks(art, random, stains);
+        drops = new Drops(art, random, stains);
         sprays = new Sprays(resources, textures, art, random);
     }
 
@@ -124,7 +125,7 @@ final class Effects
     {
         random.reseed(SEED);
         stains.clear();
-        flecks.clear();
+        drops.clear();
         sprays.clear();
     }
 
@@ -162,9 +163,9 @@ final class Effects
         final double x = event.getX();
         switch (event.getKind())
         {
-            case STEP -> flecks.dust(1, x, 0.0, 0.0, FLASH);
-            case JUMP -> flecks.dust(2, x, FOOT, FOOT, FLASH);
-            case LAND -> flecks.dust(2, x, FEET, FEET, 1.0);
+            case STEP -> sprays.burst(SprayKind.STEP_DUST, 1, x, DUST);
+            case JUMP -> sprays.burst(SprayKind.STEP_DUST, 2, x, DUST);
+            case LAND -> sprays.burst(SprayKind.DUST, CLOUD, x, DUST);
             default ->
             {
                 // The other events raise nothing: the starts, the ends, the clock, the breath.
@@ -180,10 +181,13 @@ final class Effects
     void fall(Figure figure)
     {
         final double middle = (figure.getBoneX(Bones.HIPS) + figure.getBoneX(Bones.NECK)) / 2.0;
-        flecks.dust(DROPS_MIN, middle, BODY, FOOT, 1.0);
+        for (int i = -1; i <= 1; i++)
+        {
+            sprays.burst(SprayKind.DUST, CLOUD, middle + i * GUARD, DUST);
+        }
         if (blood)
         {
-            flecks.splash(middle, 1.0);
+            sprays.burst(SprayKind.SPLASH, 1, middle, DUST);
             stains.pool(middle, 1.0);
         }
     }
@@ -222,15 +226,15 @@ final class Effects
         }
         else if (!blood)
         {
-            flecks.flash(x, height, FLASH);
+            sprays.burst(SprayKind.FLASH, 1, x, height);
         }
         if (blood)
         {
-            flecks.bleed(DROPS_MIN + (int) (DROPS * strength), x, height, WOUND, back * SPEED, RISE);
+            drops.bleed(DROPS_MIN + (int) (DROPS * strength), x, height, WOUND, back * SPEED, RISE);
             if (strength > SPLASH)
             {
-                flecks.splash(x + back * GUARD, FLASH + strength / 2.0);
-                stains.stain(x + back * random.nextDouble(SKIN, BODY), FLASH + strength / 2.0);
+                sprays.burst(SprayKind.SPLASH, 1, x + back * GUARD, DUST);
+                stains.stain(x + back * random.nextDouble(SKIN, BODY), STAIN + strength / 2.0);
             }
         }
     }
@@ -246,7 +250,7 @@ final class Effects
     {
         if (blood)
         {
-            flecks.bleed((int) (LEAK * strength + random.nextDouble()),
+            drops.bleed((int) (LEAK * strength + random.nextDouble()),
                          getWoundX(figure, zone),
                          getWoundHeight(figure, zone),
                          WOUND,
@@ -298,8 +302,10 @@ final class Effects
      */
     private void clang(double x, double height, double strength)
     {
-        sprays.burst(SPARKS_MIN + (int) (SPARKS * strength), x, height);
-        flecks.flash(x, height, FLASH + strength * FLASH);
+        final int sparks = SPARKS_MIN + (int) (SPARKS * strength);
+        sprays.burst(SprayKind.SPARKS, sparks, x, height);
+        sprays.burst(SprayKind.GLINTS, sparks / SHARE + 1, x, height);
+        sprays.burst(strength < 1.0 ? SprayKind.FLASH : SprayKind.GREAT_FLASH, 1, x, height);
     }
 
     /**
@@ -313,9 +319,9 @@ final class Effects
     private void chip(DuelEvent event, int facing, int count, boolean broken)
     {
         final double x = event.getX() + facing * GUARD;
-        final Side side = event.getSide();
-        flecks.splinter(count, side, x, event.getHeight(), facing * SPEED / 2.0, broken);
-        flecks.flash(x, event.getHeight(), FLASH);
+        sprays.burst(SprayKind.getChips(event.getSide()), count, x, event.getHeight());
+        sprays.burst(SprayKind.IRON, broken ? CLOUD : 0, x, event.getHeight());
+        sprays.burst(SprayKind.FLASH, 1, x, event.getHeight());
     }
 
     /**
@@ -331,7 +337,7 @@ final class Effects
         final int up = cut == Cut.HEAD ? 1 : -1;
         final double beat = Math.abs(Angles.sin(left * PULSE));
         final double speed = SPURT * left * (1.0 + beat) / 2.0;
-        flecks.bleed((int) (SPURT_DROPS * left * beat + random.nextDouble()),
+        drops.bleed((int) (SPURT_DROPS * left * beat + random.nextDouble()),
                      figure.getBoneX(cut.getStump()),
                      figure.getBoneHeight(cut.getStump()),
                      0.0,
@@ -350,7 +356,7 @@ final class Effects
         {
             if (bounces.isHead(i))
             {
-                stains.stain(bounces.getX(i), FLASH);
+                stains.stain(bounces.getX(i), STAIN);
             }
         }
     }
@@ -363,7 +369,7 @@ final class Effects
     void update(double step)
     {
         stains.update(step);
-        flecks.update(step);
+        drops.update(step);
         sprays.update(step);
     }
 
@@ -389,8 +395,8 @@ final class Effects
      */
     void render(CommandBuffer commands, View view, double alpha, int layer)
     {
-        flecks.render(commands, view, alpha, layer);
-        sprays.render(commands, view, alpha, layer + 1);
+        sprays.render(commands, view, alpha, layer);
+        drops.render(commands, view, alpha, layer);
     }
 
     /**
@@ -404,19 +410,19 @@ final class Effects
     }
 
     /**
-     * Returns the small pictures.
+     * Returns the blood in the air.
      *
-     * @return The pictures.
+     * @return The drops.
      */
-    Flecks getFlecks()
+    Drops getDrops()
     {
-        return flecks;
+        return drops;
     }
 
     /**
-     * Returns the sparks.
+     * Returns the sparks, the flashes, the dust and the splinters.
      *
-     * @return The sparks.
+     * @return The sprays.
      */
     Sprays getSprays()
     {

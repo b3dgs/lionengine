@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import com.b3dgs.lionengine.graphics.skeleton.Skeleton;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.fell.Fights;
 import com.b3dgs.lionengine.showcase.fell.Loadout;
@@ -118,7 +119,8 @@ final class BodiesTest
     }
 
     /**
-     * A winner turns its back to the fight, walks to its camp and is gone.
+     * A soldier that leaves turns its back to the fight, faces the way it runs, its weapon on the shoulder, fades past
+     * its camp and is gone.
      *
      * @param side The army.
      */
@@ -134,14 +136,23 @@ final class BodiesTest
         bodies.update(Fights.STEP);
         assertTrue((figure.getX() - start) * side.getFacing() < 0.0);
         assertEquals("walk-forward-one", figure.getSkeleton().getBase().getAnimation());
+        final Skeleton skeleton = figure.getSkeleton();
+        final double shouldered = skeleton.getBoneRotation(Bones.WEAPON_HAND) * side.getFacing();
+        assertTrue(shouldered < 0.0 && shouldered > -90.0, "angle " + shouldered);
         final CommandBuffer commands = new CommandBuffer(Troupe.WIDTH, Troupe.HEIGHT, 64);
         bodies.render(commands, new View(), 1.0, 0, 1);
         assertTrue(commands.size() > 15);
 
-        for (int i = 0; i < 180; i++)
+        double opacity = 1.0;
+        while (bodies.getLeaving() > 0)
         {
+            assertSame(figure, bodies.getLeaving(0));
+            assertTrue(figure.getOpacity() <= opacity);
+            assertTrue(Math.abs(figure.getX()) < 6.6 == figure.getOpacity() >= 1.0);
+            opacity = figure.getOpacity();
             bodies.update(Fights.STEP);
         }
+        assertTrue(Math.abs(figure.getX()) < 8.0);
 
         assertEquals(0, bodies.getLeaving());
         assertEquals(ALL, bodies.getFree());

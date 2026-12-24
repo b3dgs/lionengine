@@ -23,6 +23,8 @@ final class Bones
 {
     /** Hips, the root of the body. */
     static final String HIPS = "hips";
+    /** Chest. */
+    static final String TORSO = "torso";
     /** Head. */
     static final String HEAD = "head";
     /** Forearm that holds the weapon. */

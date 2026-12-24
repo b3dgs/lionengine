@@ -52,7 +52,7 @@ final class Dress
     /** Slots of the cuirass. */
     private static final String[] CUIRASS =
     {
-        "torso", Bones.HIPS, "panel-front", "panel-back", "upper-arm-near", "upper-arm-far"
+        Bones.TORSO, Bones.HIPS, "panel-front", "panel-back", "upper-arm-near", "upper-arm-far"
     };
     /** Slots of the greaves. */
     private static final String[] GREAVES =
