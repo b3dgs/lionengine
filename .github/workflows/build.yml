@@ -454,6 +454,9 @@ jobs:
     # tests having been green on both; a failure here fails the run and keeps the merge job from merging.
     # Windows in the standard and the full tier, macOS in the full tier only (ADR-0395): the changes job gives the
     # systems of the tier.
+    # The JDK is Temurin 21 on Windows, whose runner holds it, and the 64-bit BellSoft Liberica JDK 21 on macOS: that
+    # runner holds no JDK 21, so the job downloads one, and Liberica comes from BellSoft rather than through the
+    # Adoptium API, whose outage stopped the job before its build (ADR-0513).
     needs: changes
     env:
       CI_PLAN: ${{ needs.changes.outputs.plan }}
@@ -481,6 +484,8 @@ jobs:
 
       - name: Java and Maven
         uses: ./.github/actions/setup-build
+        with:
+          distribution: ${{ matrix.os == 'macos-latest' && 'liberica' || 'temurin' }}
 
       - name: Build and tests
         env:

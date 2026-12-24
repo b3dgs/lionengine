@@ -69,7 +69,7 @@ A desktop system is *supported* when a blocking job of `build.yml` runs the head
 | Linux x64 on JDK 25 | `jdk25` (`ubuntu-latest`) | full | Temurin 25 | `mvn -B verify -Pplatform-tests` under Xvfb | as Linux x64 | none | supported, blocking |
 | Windows x64 | `desktop (windows-latest)` | standard | Temurin 21 | `mvn -B verify` | AWT, LWJGL | `windows` | supported, blocking |
 | Android | `android` (`ubuntu-latest`) | conditional in standard, complete in full | Temurin 21 | compatibility and, for complete, API 26 instrumentation ([`android-compatibility.md`](android-compatibility.md)) | Android | `showcase-android.yml` | supported, blocking |
-| macOS ARM64 | `desktop (macos-latest)` | full | Temurin 21 | `mvn -B verify` | AWT; LWJGL unverified (`OQ-190`) | `macos` | supported, blocking; optional when GitHub gives no runner (ADR-0399) |
+| macOS ARM64 | `desktop (macos-latest)` | full | BellSoft Liberica 21 (ADR-0513) | `mvn -B verify` | AWT; LWJGL unverified (`OQ-190`) | `macos` | supported, blocking; optional when GitHub gives no runner (ADR-0399) |
 | Windows x86 (32-bit) | `architectures (windows-x86)` (`windows-latest`, x64) | full | BellSoft Liberica 21, 32-bit, client VM (C1 compiler only) | `mvn -B verify` in 32-bit JVMs with the 32-bit natives | AWT, LWJGL | `windows-x86` | supported, blocking |
 | Windows ARM64 | `architectures (windows-arm64)` (`windows-11-arm`) | full | Temurin 21 | `mvn -B verify` | AWT, LWJGL | `windows-arm64` | supported, blocking; optional when GitHub gives no runner (ADR-0399) |
 | Linux ARM64 | `architectures (linux-arm64)` (`ubuntu-24.04-arm`) | full | BellSoft Liberica 21 (ADR-0513) | `mvn -B verify` | AWT, LWJGL | `linux-arm64` | supported, blocking |
