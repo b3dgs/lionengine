@@ -834,26 +834,22 @@ def shaped(size, points, thickness=None):
     return Pen(size[0], size[1], (0, 0)).stencil(points, thickness)
 
 
-@sheet("blood", (16, 16), (8, 8), 8)
+@sheet("blood", (16, 16), (8, 8), 5)
 def blood(team):
-    """Blood in the air: three round drops, three streaks that fly to the right, two clots."""
+    """Blood in the air: three drops drawn out along a flight to the right, two clots."""
     size = SHEETS["blood"]["cell"]
-    pictures, draws = cells("blood", 8)
-    for index, radius in enumerate((1, 1.6, 2.6)):
-        blot(pictures[index], shaped(size, [(8 - radius, 8), (8, 8 - radius), (8 + radius, 8), (8, 8 + radius)]), BLOOD)
-        draws[index].point((7, 7), BLOOD_LIGHT)
+    pictures, draws = cells("blood", 5)
     for index, (length, half) in enumerate(((5, 1.2), (8, 1.6), (12, 2.2))):
         shape = [(8 - length / 2.0, 8, 0), (8 + length / 4.0, 8 - half), (8 + length / 2.0, 8),
                  (8 + length / 4.0, 8 + half)]
-        blot(pictures[3 + index], shaped(size, shape), BLOOD)
-        draws[3 + index].line((8, 7, 8 + length // 4, 7), BLOOD_LIGHT)
+        blot(pictures[index], shaped(size, shape), BLOOD)
+        draws[index].line((8, 7, 8 + length // 4, 7), BLOOD_LIGHT)
     for index, shape in enumerate((((4, 8), (6, 5), (10, 5), (12, 9), (8, 11)),
                                    ((5, 6), (9, 4), (12, 7), (10, 12), (5, 10)))):
-        blot(pictures[6 + index], shaped(size, shape), BLOOD_DARK)
-        blot(pictures[6 + index], shaped(size, [(x - 0.7, y - 0.7) for x, y in shape][1:]), BLOOD)
-        draws[6 + index].line((7, 6, 9, 6), BLOOD_LIGHT)
-    return list(zip(("drop-small", "drop", "drop-large", "streak-small", "streak", "streak-large", "clot", "clot-wide"),
-                    pictures))
+        blot(pictures[3 + index], shaped(size, shape), BLOOD_DARK)
+        blot(pictures[3 + index], shaped(size, [(x - 0.7, y - 0.7) for x, y in shape][1:]), BLOOD)
+        draws[3 + index].line((7, 6, 9, 6), BLOOD_LIGHT)
+    return list(zip(("drop-small", "drop", "drop-large", "clot", "clot-wide"), pictures))
 
 
 @sheet("splashes", (48, 56), (24, 28), 6)
@@ -2111,6 +2107,17 @@ SPRAYS = {
     "chips-azure-spray.json": chips(115, "azure"),
     "iron-spray.json": dict(chips(90, "crimson"), frames={"first": 4, "last": 5, "choice": "RANDOM"},
                             comment="The rim and the boss of a shield that breaks, bare iron for both armies."),
+    "blood-spray.json": {
+        "comment": "Drops of blood drawn out along their way, each on its own beside that of the blow, until they "
+                   "fall on the ground.",
+        "area": {"shape": "CIRCLE", "width": 0.1, "height": 0.1}, "direction": {"angle": 90, "spread": 360},
+        "speed": [0.3, 2.0], "life": 3, "gravity": [0, -13], "size": {"start": 0.25, "end": 0.25},
+        "rotation": {"aligned": True}, "frames": {"first": 0, "last": 2, "choice": "RANDOM"}},
+    "clots-spray.json": {
+        "comment": "Clots among the drops of blood; they leave the largest spots.",
+        "area": {"shape": "CIRCLE", "width": 0.1, "height": 0.1}, "direction": {"angle": 90, "spread": 360},
+        "speed": [0, 1.4], "life": 3, "gravity": [0, -13], "size": {"start": 0.25, "end": 0.25},
+        "rotation": {"start": [0, 360], "spin": [-400, 400]}, "frames": {"first": 3, "last": 4, "choice": "RANDOM"}},
     "splash-spray.json": {
         "comment": "A splash of blood on the ground.", "speed": 0, "life": 0.34,
         "size": {"start": [0.45, 0.78], "end": [0.45, 0.78]}, "frames": {"first": 0, "last": 5, "choice": "LIFE"}},

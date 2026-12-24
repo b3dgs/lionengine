@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase.fell.app.figure;
 
 import com.b3dgs.lionengine.Angles;
 import com.b3dgs.lionengine.RandomSource;
+import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
@@ -70,8 +71,14 @@ final class Effects
     private static final double BODY = 1.4;
     /** Height of the middle of a head over its joint, in meters. */
     private static final double HEAD = 0.18;
-    /** Widest place of the drops of a blow around its wound, in meters. */
-    private static final double WOUND = 0.07;
+    /** Slowest drop of a blow, a share of the mean speed. */
+    private static final double WEAK = 0.3;
+    /** Fastest drop of a blow, a share of the mean speed. */
+    private static final double STRONG = 1.3;
+    /** Drops for a clot. */
+    private static final int CLOT = 6;
+    /** Share of the drops that leave a spot on the ground. */
+    private static final double MARKS = 0.7;
     /** Drops of a wound in each step after a blow of full strength. */
     private static final double LEAK = 7.0;
     /** Mean speed of the blood from a stump, in meters per second. */
@@ -87,9 +94,7 @@ final class Effects
     private final RandomSource random = new RandomSource(SEED);
     /** Marks on the ground. */
     private final Stains stains;
-    /** Blood in the air. */
-    private final Drops spatter;
-    /** Sparks, flashes, dust and splinters. */
+    /** What flies: the blood, the sparks, the flashes, the dust and the splinters. */
     private final Sprays sprays;
     /** {@code true} if blood is shown. */
     private boolean blood;
@@ -104,7 +109,6 @@ final class Effects
     Effects(Resources resources, TextureStore textures, Art art)
     {
         stains = new Stains(art, random);
-        spatter = new Drops(art, random, stains);
         sprays = new Sprays(resources, textures, art, random);
     }
 
@@ -125,7 +129,6 @@ final class Effects
     {
         random.reseed(SEED);
         stains.clear();
-        spatter.clear();
         sprays.clear();
     }
 
@@ -230,11 +233,48 @@ final class Effects
         }
         if (blood)
         {
-            spatter.bleed(DROPS_MIN + (int) (DROPS * strength), x, height, WOUND, back * SPEED, RISE);
+            bleed(DROPS_MIN + (int) (DROPS * strength), x, height, back * SPEED, RISE);
             if (strength > SPLASH)
             {
                 sprays.burst(SprayKind.SPLASH, 1, x + back * GUARD, DUST);
                 stains.stain(x + back * random.nextDouble(SKIN, BODY), STAIN + strength / 2.0);
+            }
+        }
+    }
+
+    /**
+     * Throws drops of blood and the clots among them, each carried its own way along that of the blow.
+     *
+     * @param count The number of drops.
+     * @param x The place along the ground, in meters.
+     * @param height The height.
+     * @param speedX The mean speed along the ground, in meters per second.
+     * @param speedY The mean speed up.
+     */
+    void bleed(int count, double x, double height, double speedX, double speedY)
+    {
+        for (int i = 1; i <= count; i++)
+        {
+            final SprayKind kind = i % CLOT == 0 ? SprayKind.CLOTS : SprayKind.BLOOD;
+            final double force = random.nextDouble(WEAK, STRONG);
+            sprays.get(kind).setVelocity(speedX * force, speedY * force);
+            sprays.burst(kind, 1, x, height);
+        }
+    }
+
+    /**
+     * Leaves the spots of the drops that landed in the step.
+     *
+     * @param kind The drops or the clots.
+     */
+    private void settle(SprayKind kind)
+    {
+        final ParticleEmitter emitter = sprays.get(kind);
+        for (int i = 0; i < emitter.getLandingCount(); i++)
+        {
+            if (random.nextDouble() < MARKS)
+            {
+                stains.spot(emitter.getLandingX(i), emitter.getLandingY(i), kind == SprayKind.CLOTS);
             }
         }
     }
@@ -250,12 +290,11 @@ final class Effects
     {
         if (blood)
         {
-            spatter.bleed((int) (LEAK * strength + random.nextDouble()),
-                         getWoundX(figure, zone),
-                         getWoundHeight(figure, zone),
-                         WOUND,
-                         -figure.getSide().getFacing() * SPEED / 2.0,
-                         RISE);
+            bleed((int) (LEAK * strength + random.nextDouble()),
+                  getWoundX(figure, zone),
+                  getWoundHeight(figure, zone),
+                  -figure.getSide().getFacing() * SPEED / 2.0,
+                  RISE);
         }
     }
 
@@ -337,12 +376,11 @@ final class Effects
         final int up = cut == Cut.HEAD ? 1 : -1;
         final double beat = Math.abs(Angles.sin(left * PULSE));
         final double speed = SPURT * left * (1.0 + beat) / 2.0;
-        spatter.bleed((int) (SPURT_DROPS * left * beat + random.nextDouble()),
-                     figure.getBoneX(cut.getStump()),
-                     figure.getBoneHeight(cut.getStump()),
-                     0.0,
-                     -Angles.sin(turned) * up * speed,
-                     Angles.cos(turned) * up * speed);
+        bleed((int) (SPURT_DROPS * left * beat + random.nextDouble()),
+              figure.getBoneX(cut.getStump()),
+              figure.getBoneHeight(cut.getStump()),
+              -Angles.sin(turned) * up * speed,
+              Angles.cos(turned) * up * speed);
     }
 
     /**
@@ -369,8 +407,9 @@ final class Effects
     void update(double step)
     {
         stains.update(step);
-        spatter.update(step);
         sprays.update(step);
+        settle(SprayKind.BLOOD);
+        settle(SprayKind.CLOTS);
     }
 
     /**
@@ -396,7 +435,6 @@ final class Effects
     void render(CommandBuffer commands, View view, double alpha, int layer)
     {
         sprays.render(commands, view, alpha, layer);
-        spatter.render(commands, view, alpha, layer);
     }
 
     /**
@@ -407,16 +445,6 @@ final class Effects
     Stains getStains()
     {
         return stains;
-    }
-
-    /**
-     * Returns the blood in the air.
-     *
-     * @return The drops.
-     */
-    Drops getDrops()
-    {
-        return spatter;
     }
 
     /**

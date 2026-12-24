@@ -16,11 +16,12 @@
  */
 package com.b3dgs.lionengine.showcase.fell.app.figure;
 
+import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.showcase.fell.Side;
 
 /**
- * What a blow throws beside the blood, one particle file each.
+ * What a blow throws, one particle file each.
  */
 enum SprayKind
 {
@@ -39,40 +40,60 @@ enum SprayKind
     /** A splash of blood on the ground. */
     SPLASH("splash", Art.SPLASHES, 8, false),
     /** The splinters of a shield of the left army. */
-    CHIPS_LEFT("chips-crimson", Art.CHIPS_LEFT, 40, false, 0.05, -0.05, -0.14),
+    CHIPS_LEFT("chips-crimson", Art.CHIPS_LEFT, 120, false, -0.15, 0.06),
     /** The splinters of a shield of the right army. */
-    CHIPS_RIGHT("chips-azure", Art.CHIPS_RIGHT, 40, false, 0.05, -0.05, -0.14),
+    CHIPS_RIGHT("chips-azure", Art.CHIPS_RIGHT, 120, false, -0.15, 0.06),
     /** The rim and the boss of a shield that breaks. */
-    IRON("iron", Art.CHIPS_LEFT, 12, false, 0.03, -0.1);
+    IRON("iron", Art.CHIPS_LEFT, 24, false, -0.15, 0.06),
+    /** The drops of blood. */
+    BLOOD("blood", Art.BLOOD, 256, false, -0.16, 0.07),
+    /** The clots among them. */
+    CLOTS("clots", Art.BLOOD, 64, false, -0.16, 0.07);
 
     /** Particle file. */
     private final ResourceKey file;
     /** Sheet, {@code null} for points of light. */
     private final ResourceKey sheet;
-    /** Particles at once on each ground. */
+    /** Particles at once. */
     private final int capacity;
     /** {@code true} for what gives its own light. */
     private final boolean light;
-    /** Heights of the grounds, in meters from that of the soldiers. */
-    private final double[] grounds;
+    /** Nearest line of the ground its particles fall on, in meters from that of the soldiers. */
+    private final double near;
+    /** Farthest line. */
+    private final double far;
 
     /**
-     * Creates a kind.
+     * Creates a kind that does not fall on the ground.
      *
      * @param name The start of the name of its file.
      * @param sheet Its sheet, {@code null} for points of light.
-     * @param capacity The particles at once on each ground.
+     * @param capacity The particles at once.
      * @param light {@code true} for what gives its own light.
-     * @param grounds The heights of the grounds it falls on, nearer or farther than the soldiers; none for what does
-     *            not fall.
      */
-    SprayKind(String name, ResourceKey sheet, int capacity, boolean light, double... grounds)
+    SprayKind(String name, ResourceKey sheet, int capacity, boolean light)
+    {
+        this(name, sheet, capacity, light, ParticleEmitter.NO_GROUND, ParticleEmitter.NO_GROUND);
+    }
+
+    /**
+     * Creates a kind that falls across the depth of the ground.
+     *
+     * @param name The start of the name of its file.
+     * @param sheet Its sheet, {@code null} for points of light.
+     * @param capacity The particles at once.
+     * @param light {@code true} for what gives its own light.
+     * @param near The nearest line it falls on, in meters from the ground of the soldiers.
+     * @param far The farthest line.
+     */
+    SprayKind(String name, ResourceKey sheet, int capacity, boolean light, double near, double far)
     {
         file = Art.key(name + "-spray");
         this.sheet = sheet;
         this.capacity = capacity;
         this.light = light;
-        this.grounds = grounds;
+        this.near = near;
+        this.far = far;
     }
 
     /**
@@ -107,7 +128,7 @@ enum SprayKind
     }
 
     /**
-     * Returns the particles at once on each ground.
+     * Returns the particles at once.
      *
      * @return The number.
      */
@@ -127,24 +148,24 @@ enum SprayKind
     }
 
     /**
-     * Returns the number of emitters: one for each ground, so that what falls lies across the depth of the arena.
+     * Returns the nearest line of the ground.
      *
-     * @return The number, at least one.
+     * @return The height, in meters from the ground of the soldiers; {@link ParticleEmitter#NO_GROUND} for what does
+     *         not fall.
      */
-    int getDepth()
+    double getNear()
     {
-        return Math.max(1, grounds.length);
+        return near;
     }
 
     /**
-     * Returns the height of a ground.
+     * Returns the farthest line of the ground.
      *
-     * @param index The rank of the emitter.
-     * @param none The height for what does not fall.
-     * @return The height, in meters.
+     * @return The height, in meters from the ground of the soldiers; {@link ParticleEmitter#NO_GROUND} for what does
+     *         not fall.
      */
-    double getGround(int index, double none)
+    double getFar()
     {
-        return grounds.length == 0 ? none : grounds[index];
+        return far;
     }
 }

@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.showcase.fell.app.figure;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.HashSet;
@@ -26,7 +25,6 @@ import java.util.Set;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.showcase.fell.Fights;
@@ -45,14 +43,12 @@ final class EffectsTest
     private final RecordingBackend backend = new RecordingBackend();
     /** Files. */
     private final Art art = Art.create(Troupe.createResources(), backend);
-    /** Numbers. */
-    private final RandomSource random = new RandomSource(1L);
+    /** Effects. */
+    private final Effects effects = new Effects(Troupe.createResources(), backend, art);
     /** Marks. */
-    private final Stains stains = new Stains(art, random);
-    /** Blood in the air. */
-    private final Drops drops = new Drops(art, random, stains);
-    /** What the blows throw beside the blood. */
-    private final Sprays sprays = new Sprays(Troupe.createResources(), backend, art, random);
+    private final Stains stains = effects.getStains();
+    /** What flies. */
+    private final Sprays sprays = effects.getSprays();
     /** Commands. */
     private final CommandBuffer commands = new CommandBuffer(Troupe.WIDTH, Troupe.HEIGHT, 1024);
     /** Entry read. */
@@ -75,7 +71,7 @@ final class EffectsTest
     @AfterEach
     void release()
     {
-        sprays.release();
+        effects.release();
         art.release();
     }
 
@@ -88,8 +84,7 @@ final class EffectsTest
     {
         for (int i = 0; i < seconds / Fights.STEP; i++)
         {
-            drops.update(Fights.STEP);
-            sprays.update(Fights.STEP);
+            effects.update(Fights.STEP);
         }
     }
 
@@ -99,23 +94,28 @@ final class EffectsTest
     @Test
     void testBlood()
     {
-        drops.bleed(40, 1.0, 1.2, 0.05, 2.0, 1.0);
-        assertEquals(40, drops.getCount());
+        effects.bleed(40, 1.0, 1.2, 2.0, 1.0);
+        assertEquals(34, sprays.getCount(SprayKind.BLOOD));
+        assertEquals(6, sprays.getCount(SprayKind.CLOTS));
         assertEquals(0, stains.getMarks());
 
         play(2.0);
 
-        assertEquals(0, drops.getCount());
+        assertEquals(0, sprays.getCount(SprayKind.BLOOD));
+        assertEquals(0, sprays.getCount(SprayKind.CLOTS));
         assertTrue(stains.getMarks() > 15 && stains.getMarks() < 40);
         stains.render(commands, view, 3);
         assertEquals(stains.getMarks(), commands.size());
+        final Set<Float> lines = new HashSet<>();
         for (int i = 0; i < commands.size(); i++)
         {
             commands.readEntry(i, entry);
+            lines.add(entry.getY());
             assertEquals(298.0, entry.getY(), 10.0);
             assertEquals(3, entry.getLayer());
             assertEquals(NIGHT, entry.getTint());
         }
+        assertTrue(lines.size() > 10);
     }
 
     /**
@@ -161,46 +161,24 @@ final class EffectsTest
     }
 
     /**
-     * A fast drop is a streak that turns along its way; a clot keeps its picture.
+     * A drop points where it goes: along the blow first, then down.
      */
     @Test
     void testStreaks()
     {
-        final Drop drop = new Drop();
-        assertFalse(drop.isFlying());
-        drop.start(1, 0.0, 10.0, 0.0);
-        drop.launch(3.0, 0.0);
-        assertEquals(4, drop.getFrame());
-        drop.render(commands, view, art.getSheet(Art.BLOOD), 1.0, 5);
+        effects.bleed(1, 0.0, 3.0, 40.0, 0.0);
+        effects.render(commands, view, 1.0, 5);
         commands.readEntry(0, entry);
-        assertEquals(0.0F, entry.getRotation());
-        assertFalse(drop.update(Fights.STEP * 30));
+        final double start = Math.IEEEremainder(entry.getRotation(), 360.0);
+        assertEquals(0.0, start, 10.0);
+        play(0.5);
         commands.clear();
-        drop.render(commands, view, art.getSheet(Art.BLOOD), 1.0, 5);
+        effects.render(commands, view, 1.0, 5);
         commands.readEntry(0, entry);
-        assertTrue(entry.getRotation() < -60.0F);
-        drop.launch(1.0, 0.0);
-        assertEquals(1, drop.getFrame());
 
-        drop.start(7, 0.0, 1.0, 0.0);
-        drop.launch(3.0, 0.0);
-        assertTrue(drop.isClot());
-        assertEquals(7, drop.getFrame());
-        drop.stop();
-        assertFalse(drop.isFlying());
-    }
-
-    /**
-     * The oldest drops leave their place when there are too many.
-     */
-    @Test
-    void testDrops()
-    {
-        drops.bleed(300, 1.0, 1.2, 0.05, 2.0, 1.0);
-        assertEquals(256, drops.getCount());
-
-        drops.clear();
-        assertEquals(0, drops.getCount());
+        assertTrue(Math.IEEEremainder(entry.getRotation(), 360.0) < start - 5.0);
+        assertEquals(NIGHT, entry.getTint());
+        assertEquals(5, entry.getLayer());
     }
 
     /**
@@ -222,7 +200,7 @@ final class EffectsTest
             assertEquals(5, entry.getLayer());
             assertEquals(NIGHT, entry.getTint());
         }
-        assertEquals(3, lines.size());
+        assertTrue(lines.size() > 8);
 
         play(4.0);
         assertEquals(0, sprays.getCount(SprayKind.CHIPS_RIGHT));

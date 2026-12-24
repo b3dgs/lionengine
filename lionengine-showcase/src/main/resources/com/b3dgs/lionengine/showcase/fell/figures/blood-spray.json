@@ -1,0 +1,13 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Drops of blood drawn out along their way, each on its own beside that of the blow, until they fall on the ground.",
+  "area": {"shape": "CIRCLE", "width": 0.1, "height": 0.1},
+  "direction": {"angle": 90, "spread": 360},
+  "speed": [0.3, 2.0],
+  "life": 3,
+  "gravity": [0, -13],
+  "size": {"start": 0.25, "end": 0.25},
+  "rotation": {"aligned": true},
+  "frames": {"first": 0, "last": 2, "choice": "RANDOM"}
+}

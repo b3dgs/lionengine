@@ -1,0 +1,13 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Clots among the drops of blood; they leave the largest spots.",
+  "area": {"shape": "CIRCLE", "width": 0.1, "height": 0.1},
+  "direction": {"angle": 90, "spread": 360},
+  "speed": [0, 1.4],
+  "life": 3,
+  "gravity": [0, -13],
+  "size": {"start": 0.25, "end": 0.25},
+  "rotation": {"start": [0, 360], "spin": [-400, 400]},
+  "frames": {"first": 3, "last": 4, "choice": "RANDOM"}
+}

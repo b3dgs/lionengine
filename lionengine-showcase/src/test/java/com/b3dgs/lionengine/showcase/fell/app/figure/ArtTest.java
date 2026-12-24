@@ -33,6 +33,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ParticleContact;
 import com.b3dgs.lionengine.graphics.ParticleDefinition;
+import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.showcase.fell.Side;
@@ -73,7 +74,7 @@ final class ArtTest
     @Test
     void testLoose()
     {
-        assertEquals(8, art.getSheet(Art.BLOOD).getCellCount());
+        assertEquals(5, art.getSheet(Art.BLOOD).getCellCount());
         assertEquals(6, art.getSheet(Art.SPLASHES).getCellCount());
         assertEquals(4, art.getSheet(Art.SPOTS).getCellCount());
         assertEquals(8, art.getSheet(Art.POOLS).getCellCount());
@@ -162,9 +163,11 @@ final class ArtTest
         {
             assertTrue(definition.getLastFrame() < art.getSheet(kind.getSheet()).getCellCount());
         }
-        final boolean falls = kind.getDepth() > 1;
+        final boolean falls = kind.getNear() > ParticleEmitter.NO_GROUND;
+        assertEquals(falls, kind.getFar() > kind.getNear());
         assertEquals(falls, definition.getGravityY() < 0.0 && !kind.isLight());
-        assertEquals(falls ? ParticleContact.STAY : ParticleContact.DIE, definition.getContact());
+        final boolean blood = Art.BLOOD.equals(kind.getSheet());
+        assertEquals(falls && !blood ? ParticleContact.STAY : ParticleContact.DIE, definition.getContact());
         assertTrue(!kind.isLight() || definition.getLife().max() < 0.5);
     }
 

@@ -41,7 +41,7 @@ import com.b3dgs.lionengine.showcase.fell.Side;
  */
 final class Art
 {
-    /** Sheet of the blood in the air: three drops, three streaks, two clots. */
+    /** Sheet of the blood in the air: three drops, two clots. */
     static final ResourceKey BLOOD = key("blood");
     /** Sheet of a splash of blood on the ground. */
     static final ResourceKey SPLASHES = key("splashes");

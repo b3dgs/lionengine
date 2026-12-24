@@ -121,7 +121,7 @@ final class FiguresTest
         troupe.strike(Zone.MID, kind);
 
         final Effects effects = figures.getEffects();
-        assertTrue(effects.getDrops().getCount() > 5);
+        assertTrue(effects.getSprays().getCount(SprayKind.BLOOD) > 5);
         assertEquals(sparks, effects.getSprays().getCount(SprayKind.SPARKS) > 0);
         assertTrue(figures.getFighter(Side.RIGHT).isWhite());
         assertFalse(figures.getFighter(Side.LEFT).isWhite());
@@ -143,7 +143,7 @@ final class FiguresTest
         troupe.strike(Zone.MID, EventKind.HIT_FLESH);
 
         final Effects effects = figures.getEffects();
-        assertEquals(0, effects.getDrops().getCount());
+        assertEquals(0, effects.getSprays().getCount(SprayKind.BLOOD));
         assertEquals(1, effects.getSprays().getCount(SprayKind.FLASH));
         troupe.steps(120);
         assertEquals(0, effects.getStains().getMarks());
