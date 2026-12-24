@@ -41,8 +41,6 @@ final class Attract
     private final Game game;
     /** The duel. */
     private final Bout bout;
-    /** The seed of the stage. */
-    private long seed;
 
     /**
      * Creates the duel; {@link #start()} begins it.
@@ -62,18 +60,16 @@ final class Attract
      */
     void start()
     {
-        seed = game.getRandom().nextLong();
-        game.startStage(seed);
+        game.startStage(game.getRandom().nextLong());
         next();
     }
 
     /**
-     * Starts the stage again in the weather just chosen, at the hour it began with, the duel going on: the player sees
-     * what is chosen.
+     * Brings the stage to the weather just chosen, the duel and the hour going on: the player sees what is chosen.
      */
     void applyWeather()
     {
-        game.startStage(seed);
+        game.applyWeather();
     }
 
     /**

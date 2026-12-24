@@ -223,6 +223,15 @@ public final class Game extends ShowcaseGame
      */
     void startStage(long seed)
     {
+        applyWeather();
+        getStage().start(seed);
+    }
+
+    /**
+     * Gives the stage the weather of the settings: a stage that runs comes to it by a fade, its hour going on.
+     */
+    void applyWeather()
+    {
         final int kind = switch (settings.getWeather())
         {
             case CLEAR -> Stage.WEATHER_CLEAR;
@@ -232,7 +241,6 @@ public final class Game extends ShowcaseGame
             default -> Stage.WEATHER_RANDOM;
         };
         getStage().setWeather(kind);
-        getStage().start(seed);
     }
 
     /**

@@ -46,6 +46,9 @@ import com.b3dgs.lionengine.showcase.fell.app.stage.Stage;
  */
 final class MenuSceneTest
 {
+    /** Most of the cycle of the hours that passes while a row is changed a few times. */
+    private static final double HOUR_STEP = 0.01;
+
     /** The game. */
     private FellRig rig;
     /** The settings. */
@@ -143,8 +146,8 @@ final class MenuSceneTest
     }
 
     /**
-     * The weather is chosen after the rounds, among five; the stage behind the menu shows it at once, at the hour it
-     * began with, the duel going on.
+     * The weather is chosen after the rounds, among five; the stage behind the menu comes to it at once, its hour and
+     * the duel going on.
      */
     @Test
     void testWeather()
@@ -168,7 +171,7 @@ final class MenuSceneTest
             rig.tap(Key.RIGHT);
             assertEquals(values[i], menu.getValue(3));
             assertEquals(kinds[i], stage.getWeather());
-            assertTrue(stage.getHour() < hour || stage.getHour() > hour + 0.5, "Back to its first hour");
+            assertTrue((stage.getHour() - hour + 1.0) % 1.0 < HOUR_STEP, "The hour goes on");
         }
         assertEquals(seed, duel.getSettings().seed());
     }
