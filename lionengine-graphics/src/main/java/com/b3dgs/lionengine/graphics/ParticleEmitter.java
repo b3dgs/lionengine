@@ -118,10 +118,6 @@ public final class ParticleEmitter implements AutoCloseable
     public static final double NO_GROUND = Double.NEGATIVE_INFINITY;
     /** Opaque white pixel of the texture. */
     private static final int WHITE = 0xFFFFFFFF;
-    /** Shift of the red channel. */
-    private static final int RED = 16;
-    /** Shift of the green channel. */
-    private static final int GREEN = 8;
     /** Half, of a range and of a frame. */
     private static final double HALF = 0.5;
     /** Degrees of a turn. */
@@ -134,60 +130,6 @@ public final class ParticleEmitter implements AutoCloseable
     private static final String ERROR_CLOSED = "Particle emitter is closed";
     /** Separator of the values of a message. */
     private static final String SEPARATOR = ", ";
-
-    /**
-     * Returns the source rectangles and offsets of the frames drawn, read once from the sheet, whose cells never
-     * change.
-     *
-     * @param sheet The sheet, {@code null} for the white pixel.
-     * @param first The first frame of the definition.
-     * @param count The number of frames from the first one.
-     * @return The values of the frames, {@link SheetCells#STRIDE} by frame from the first one.
-     */
-    private static int[] createFrames(SpriteSheet sheet, int first, int count)
-    {
-        final int[] frames;
-        if (sheet == null)
-        {
-            frames = new int[]
-            {
-                0, 0, 1, 1, 0, 0
-            };
-        }
-        else
-        {
-            frames = sheet.copyCells(first, count);
-        }
-        return frames;
-    }
-
-    /**
-     * Returns the value between two others.
-     *
-     * @param from The value at {@code 0}.
-     * @param to The value at {@code 1}.
-     * @param fraction The fraction of the way.
-     * @return The value.
-     */
-    private static double lerp(double from, double to, double fraction)
-    {
-        return from + (to - from) * fraction;
-    }
-
-    /**
-     * Returns one channel of a color between two colors, kept in {@code [0, 255]}, at its place in the color.
-     *
-     * @param from The color at {@code 0}, {@code 0xRRGGBB}.
-     * @param to The color at {@code 1}, {@code 0xRRGGBB}.
-     * @param shift The shift of the channel.
-     * @param fraction The fraction of the way.
-     * @return The channel, shifted to its place.
-     */
-    private static int channel(int from, int to, int shift, double fraction)
-    {
-        final long value = Math.round(lerp(from >> shift & 255, to >> shift & 255, fraction));
-        return (int) Math.clamp(value, 0L, 255L) << shift;
-    }
 
     /** Definition of the particles. */
     private ParticleDefinition definition;
@@ -307,7 +249,7 @@ public final class ParticleEmitter implements AutoCloseable
         frameWidth = sheet == null ? 1 : sheet.getCellWidth();
         frameHeight = sheet == null ? 1 : sheet.getCellHeight();
         frameCount = definition.getLastFrame() - definition.getFirstFrame() + 1;
-        frames = createFrames(sheet, definition.getFirstFrame(), frameCount);
+        frames = ParticleLook.frames(sheet, definition.getFirstFrame(), frameCount);
         pool = new ParticlePool(capacity);
         pixel = textures == null ? 0 : textures.create(1, 1, new int[]
         {
@@ -1003,69 +945,30 @@ public final class ParticleEmitter implements AutoCloseable
     {
         final double life = pool.ages[i] / pool.lives[i];
         final double eased = definition.getEasing().apply(life);
-        final double size = Math.max(0.0, lerp(pool.sizeStarts[i], pool.sizeEnds[i], eased));
-        final double opacity = Math.clamp(lerp(definition.getOpacityStart(), definition.getOpacityEnd(), eased),
-                                          0.0,
-                                          1.0);
-        final int base = frameOf(i, life) * SheetCells.STRIDE;
+        final double size = Math.max(0.0, ParticleLook.lerp(pool.sizeStarts[i], pool.sizeEnds[i], eased));
+        final double shown = ParticleLook.lerp(definition.getOpacityStart(), definition.getOpacityEnd(), eased);
+        final double opacity = Math.clamp(shown, 0.0, 1.0);
+        final int base = ParticleLook.frame(definition, frameCount, pool.frames[i], life) * SheetCells.STRIDE;
         final int width = frames[base + SheetCells.WIDTH];
         final int height = frames[base + SheetCells.HEIGHT];
         if (size > 0.0 && opacity > 0.0 && width > 0 && height > 0)
         {
             final double spriteScale = size * scale / frameWidth;
+            final double x = ParticleLook.lerp(pool.previousXs[i], pool.xs[i], factor);
+            final double y = ParticleLook.lerp(pool.previousYs[i], pool.ys[i], factor);
+            final double turn = ParticleLook.lerp(pool.previousRotations[i], pool.rotations[i], factor);
+            final double heading = ParticleLook.heading(definition, pool.velocityXs[i], pool.velocityYs[i]);
             commands.add(texture, frames[base + SheetCells.LEFT], frames[base + SheetCells.TOP], width, height)
-                    .position((float) (offsetX + lerp(pool.previousXs[i], pool.xs[i], factor) * scale),
-                              (float) (offsetY - lerp(pool.previousYs[i], pool.ys[i], factor) * scale))
+                    .position((float) (offsetX + x * scale), (float) (offsetY - y * scale))
                     .scale((float) spriteScale, (float) spriteScale)
-                    .rotation((float) (lerp(pool.previousRotations[i], pool.rotations[i], factor) + headingOf(i)))
+                    .rotation((float) (turn + heading))
                     .pivot((float) (frameWidth * HALF - frames[base + SheetCells.OFFSET_X]),
                            (float) (frameHeight * HALF - frames[base + SheetCells.OFFSET_Y]))
-                    .tint(colorOf(eased))
+                    .tint(ParticleLook.color(definition, tint, eased))
                     .alpha((float) opacity)
                     .layer(layer)
                     .blend(definition.getBlend());
         }
-    }
-
-    /**
-     * Returns the angle a particle goes to, when its image is turned to it.
-     *
-     * @param i The index of the particle.
-     * @return The angle, in degrees, counter-clockwise from the right; {@code 0} for an image that is not aligned.
-     */
-    private double headingOf(int i)
-    {
-        return definition.isAligned() ? Math.toDegrees(StrictMath.atan2(pool.velocityYs[i], pool.velocityXs[i])) : 0.0;
-    }
-
-    /**
-     * Returns the frame of a particle, from the first frame of the definition.
-     *
-     * @param i The index of the particle.
-     * @param life The fraction of its life, in {@code [0, 1)}.
-     * @return The frame, in {@code [0, frameCount)}.
-     */
-    private int frameOf(int i, double life)
-    {
-        if (definition.getFrames() == ParticleFrames.LIFE)
-        {
-            return Math.min(frameCount - 1, (int) (life * frameCount));
-        }
-        return pool.frames[i];
-    }
-
-    /**
-     * Returns the tint of a particle: its color multiplied by the tint of the emitter.
-     *
-     * @param eased The eased fraction of its life.
-     * @return The tint, {@code 0xAARRGGBB}, with the alpha of the tint of the emitter.
-     */
-    private int colorOf(double eased)
-    {
-        final int from = definition.getColorStart();
-        final int to = definition.getColorEnd();
-        final int color = channel(from, to, RED, eased) | channel(from, to, GREEN, eased) | channel(from, to, 0, eased);
-        return Argb.multiply(Argb.OPAQUE | color, tint);
     }
 
     /**

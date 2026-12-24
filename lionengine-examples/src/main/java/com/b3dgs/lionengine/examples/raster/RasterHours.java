@@ -18,10 +18,12 @@ package com.b3dgs.lionengine.examples.raster;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.IndexMap;
+import com.b3dgs.lionengine.graphics.LinePalette;
 import com.b3dgs.lionengine.graphics.LineProgram;
 import com.b3dgs.lionengine.graphics.RasterPalette;
 import com.b3dgs.lionengine.graphics.RasterPaletteLoader;
@@ -57,6 +59,8 @@ public final class RasterHours implements AutoCloseable
     private final List<Theme> themes;
     /** The cycle. */
     private final ThemeCycle cycle;
+    /** The line palette of the cycle, the same until it is closed: both themes have a gradation. */
+    private final LinePalette colors;
     /** The colors of the art. */
     private final RasterPalette palette;
     /** The row of the line palette each line of the frame takes. */
@@ -84,6 +88,7 @@ public final class RasterHours implements AutoCloseable
         themes = List.of(day, night);
         cycle = new ThemeCycle(List.of(new ThemeCycle.Phase(day, HOLD, FADE),
                                        new ThemeCycle.Phase(night, HOLD, FADE)));
+        colors = Objects.requireNonNull(cycle.getLinePalette());
         palette = new RasterPaletteLoader(resources).load(new ResourceKey("raster/hours/palette.png"));
         program = new LineProgram(lines);
     }
@@ -109,7 +114,7 @@ public final class RasterHours implements AutoCloseable
     {
         program.clear();
         cycle.apply(program, 0);
-        cycle.getLinePalette().resolve(program);
+        colors.resolve(program);
     }
 
     /**

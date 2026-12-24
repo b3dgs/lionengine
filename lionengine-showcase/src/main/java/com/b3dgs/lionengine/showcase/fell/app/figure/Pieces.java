@@ -213,7 +213,7 @@ final class Pieces
      * @param figure The body.
      * @param joint The bone the leg is cut at.
      */
-    private void startLeg(Piece piece, Figure figure, String joint)
+    private static void startLeg(Piece piece, Figure figure, String joint)
     {
         start(piece, figure, joint, LEG_CENTER);
         addCorner(piece, figure, joint, 0.0, 0.0);
