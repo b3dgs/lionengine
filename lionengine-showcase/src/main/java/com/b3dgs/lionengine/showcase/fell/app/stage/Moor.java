@@ -69,15 +69,16 @@ final class Moor
     /** The things nearer than the soldiers, and their places: the last ones come into the frame when it opens. */
     private static final Place[] FRONT =
     {
-        new Place(Prop.NEAR_ROCKS, 5.7, -2.5),
+        new Place(Prop.NEAR_ROCK, 6.9, -3.4),
         new Place(Prop.NEAR_GRASS, 3.75, -2.5),
         new Place(Prop.NEAR_TUFT, 2.75, -2.5),
-        new Place(Prop.NEAR_WHEEL, -5.1, -2.5),
+        new Place(Prop.NEAR_WHEEL, -7.3, -3.6),
         new Place(Prop.NEAR_TUFT, -3.3, -2.5),
         new Place(Prop.NEAR_SHIELD, -2.9, -3.6),
         new Place(Prop.NEAR_ROCK, -6.1, -2.5),
         new Place(Prop.NEAR_GRASS, 6.4, -2.5),
-        new Place(Prop.NEAR_TREE, -4.35, -3.0),
+        new Place(Prop.NEAR_TREE, -6.55, -3.0),
+        new Place(Prop.NEAR_ROCKS, -6.3, -5.2),
         new Place(Prop.NEAR_ROCK, -3.2, -5.0),
         new Place(Prop.NEAR_TUFT, -1.3, -4.9),
         new Place(Prop.NEAR_GRASS, 2.4, -4.8),

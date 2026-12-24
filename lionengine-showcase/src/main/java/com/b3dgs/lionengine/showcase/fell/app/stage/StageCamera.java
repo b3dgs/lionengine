@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.showcase.fell.app.stage;
 
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraFraming;
-import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.camera.Projection;
 import com.b3dgs.lionengine.showcase.fell.Tuning;
 
@@ -27,10 +26,11 @@ import com.b3dgs.lionengine.showcase.fell.Tuning;
  * meet, comes near the last blow, and shakes with the strong ones.
  *
  * <p>
- * The engine camera frames the soldiers on the line of the fight. Its zoom is not given to the projection as a zoom,
- * which would magnify the mountains as much as the soldiers: it is turned into a distance, the camera going back along
- * the depth, so that the near things shrink much and the far ones hardly do. At the closest view the eye is
- * {@value #DISTANCE} m from the soldiers and the frame shows as many meters of the fight.
+ * The engine camera frames the soldiers on the line of the fight. The projection takes its zoom as a distance
+ * ({@link Projection#setCameraDolly(Camera, double, double)}): the camera goes back along the depth, so that the near
+ * things shrink much and the far ones hardly do. At the closest view the eye is {@value #DISTANCE} m from the soldiers
+ * and the frame shows as many meters of the fight. It sees {@value #BEYOND} m beyond each end of the arena: a soldier
+ * is knocked back there, and falls with its whole length.
  * </p>
  */
 final class StageCamera
@@ -45,13 +45,21 @@ final class StageCamera
     static final double DISTANCE = 10.0;
     /** Height of the eye above the ground, in meters: the feet of the soldiers are on the line 298. */
     static final double EYE = 1.59375;
+    /** Meters seen beyond each end of the arena. */
+    static final double BEYOND = 2.2;
 
-    /** Half the height of the world the camera moves in: more than the view at the widest zoom. */
-    private static final double BOUND_Y = 4.0;
+    /** Half the width of the world the camera moves in. */
+    private static final double BOUND_X = Tuning.ARENA_HALF + BEYOND;
+    /** Half the height of the world the camera moves in: more than half the view at the widest zoom. */
+    private static final double BOUND_Y = 5.0;
     /** Meters kept between a soldier and the side of the frame: a raised weapon and a step. */
     private static final double MARGIN = 1.6;
-    /** Zoom of the whole arena. */
-    private static final double WIDEST = DISTANCE / (2.0 * Tuning.ARENA_HALF);
+    /** Distance from the middle a soldier starts to need room beyond it. */
+    private static final double ROOM_FROM = 4.0;
+    /** Meters added to the margin beyond a soldier who stands at an end of the arena: the length of its fall. */
+    private static final double ROOM = 0.7;
+    /** Zoom of the whole arena and what is seen beyond its ends. */
+    private static final double WIDEST = DISTANCE / (2.0 * BOUND_X);
     /** Zoom of the closest view of the fight. */
     private static final double CLOSEST = 1.0;
     /** Zoom of the view of the last blow. */
@@ -75,10 +83,22 @@ final class StageCamera
     /** Duration added by a blow of full strength, in seconds. */
     private static final double SHAKE_MORE = 0.26;
 
+    /**
+     * Returns the place to keep in the frame for a soldier: its own, and beyond it toward an end of the arena, where it
+     * would fall.
+     *
+     * @param x The place of the soldier, in meters.
+     * @return The place to keep, in meters.
+     */
+    private static double reach(double x)
+    {
+        final double end = Tuning.ARENA_HALF - Tuning.BODY_HALF;
+        final double near = Math.clamp((Math.abs(x) - ROOM_FROM) / (end - ROOM_FROM), 0.0, 1.0);
+        return x + Math.copySign(ROOM * near, x);
+    }
+
     /** The camera on the line of the fight. */
     private final Camera camera = new Camera(WIDTH, HEIGHT, DISTANCE);
-    /** Reader of the camera at a frame. */
-    private final CameraView view = new CameraView();
     /** The projection every picture is drawn through. */
     private final Projection projection = new Projection(WIDTH, HEIGHT, DISTANCE);
     /** Place of the left soldier. */
@@ -103,7 +123,7 @@ final class StageCamera
     {
         super();
 
-        camera.getBounds().set(-Tuning.ARENA_HALF, -BOUND_Y, Tuning.ARENA_HALF, BOUND_Y);
+        camera.getBounds().set(-BOUND_X, EYE - BOUND_Y, BOUND_X, EYE + BOUND_Y);
         final CameraFraming framing = camera.getFraming();
         framing.setMargin(MARGIN, 0.0);
         framing.setCenterTimeConstant(CENTER_TIME);
@@ -123,7 +143,7 @@ final class StageCamera
         release();
         camera.getShake().reseed(seed);
         camera.getFraming().clear();
-        camera.getFraming().add(0.0, 0.0);
+        camera.getFraming().add(0.0, EYE);
         camera.snap();
         sample(1.0);
     }
@@ -156,7 +176,7 @@ final class StageCamera
         framing.clear();
         if (closeTime > 0.0)
         {
-            framing.add(closeX, 0.0);
+            framing.add(closeX, EYE);
             closeTime -= step;
             if (closeTime <= 0.0)
             {
@@ -165,8 +185,8 @@ final class StageCamera
         }
         else
         {
-            framing.add(leftX, leftHeight * HOP);
-            framing.add(rightX, rightHeight * HOP);
+            framing.add(reach(leftX), EYE + leftHeight * HOP);
+            framing.add(reach(rightX), EYE + rightHeight * HOP);
         }
         camera.update(step);
     }
@@ -216,9 +236,8 @@ final class StageCamera
      */
     void sample(double alpha)
     {
-        view.sample(camera, alpha);
-        zoom = view.getScale() * DISTANCE / WIDTH;
-        projection.setCamera(view.toWorldX(WIDTH / 2.0), EYE + view.toWorldY(HEIGHT / 2.0), -DISTANCE / zoom);
+        projection.setCameraDolly(camera, alpha, -DISTANCE);
+        zoom = projection.getScale(0.0);
     }
 
     /**

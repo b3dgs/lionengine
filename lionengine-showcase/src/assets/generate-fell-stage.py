@@ -16,26 +16,27 @@ the right, under). The picture holds the colors of the day, and each theme file 
 hour, computed from one light (the ambient light, the light of the sun or of the moon and the faces it reaches, the haze
 of the distance): at dawn the faces turned to the left catch the sun, at dusk those turned to the right. The colors go
 by lines of the frame, so the haze thickens toward the foot of the mountains, and the stars take the color of the sky
-behind them by day: they are there at every hour, and seen at night. The ground is a floor drawn by a projection, without
-raster palette: a tint of its group, multiplied, gives it the light of the hour, and its materials take the same tint in the
-palette, so that the grass at the foot of the forest, that at the foot of the things and the ground are one.
+behind them by day: they are there at every hour, and seen at night. The ground is a floor drawn by a projection,
+without raster palette: a tint of its group, multiplied, gives it the light of the hour, and its materials take the
+same tint in the palette, so that the grass at the foot of the forest, that at the foot of the things and the ground
+are one.
 A tint is a light: its color multiplies the picture, as the tint of a sprite does, and is not a mask laid on it.
 
 The camera of the stage. The frame is 640 by 360, 64 pixels a meter at the distance of 10 m, where the soldiers fight
 (z = 0). The horizon is the line 196 and the eye 102 / 64 m above the ground: a point of the ground at the distance d
 is on the line 196 + 1020 / d, the line 298 under the soldiers. The view opens by moving the camera back, from 10 m to
-13 m: the near things shrink and the far ones hardly do.
+more than 16 m: the near things shrink and the far ones hardly do.
 
 Each picture is drawn at the size it shows at the closest view, the camera at 10 m:
 
     picture       size        distance   place at the closest view             light                 repeats
     ------------  ----------  ---------  ------------------------------------  --------------------  -------
-    stars         1024 x 196  infinite   top on the line 0                     palette               sideways
+    stars          640 x 196  infinite   top on the line 0                     palette               sideways
     clouds        1024 x 120  640 m      top on the line 24, drifts            palette               sideways
-    mountains     1024 x 150  160 m      foot on the line 206                  palette               sideways
-    hills         1024 x 100  80 m       foot on the line 212                  palette               sideways
-    forest        1024 x 84   45 m       foot on the line 224                  palette               sideways
-    ground        1536 x 640  floor      seen from above, see ground()         tint `ground`         sideways
+    mountains      768 x 150  160 m      foot on the line 206                  palette               sideways
+    hills          768 x 100  80 m       foot on the line 212                  palette               sideways
+    forest         768 x 84   45 m       foot on the line 224                  palette               sideways
+    ground        1536 x 700  floor      seen from above, see ground()         tint `ground`         sideways
     things        see PROPS   PROPS      standing on the ground                palette               no
     foreground    see PROPS   7 to 7.5   standing on the ground                palette               no
     sun, moon     44, 46      infinite   placed by the game on their arc       tint `sun`, `moon`    no
@@ -68,8 +69,9 @@ FIGHT = 10.0
 EYE = 102
 FLOOR = EYE * FIGHT
 STRIP = 1024
+SHOWN = 768
 BAND = 6
-STEPS = 64
+STEPS = 40
 HOURS = ("dawn", "day", "dusk", "night")
 
 
@@ -143,6 +145,7 @@ class Palette:
         self.materials = []
         self.numbers = {}
         self.sources = set()
+        self.shown = []
 
     def add(self, name, source, stops):
         """Adds a material; its color in the pictures is moved by a unit while another one has it."""
@@ -196,10 +199,16 @@ class Palette:
                 # The stars of the dawn and of the dusk are those of the top of the sky.
                 seen = weight if hour == "night" else weight * max(0.0, 1.0 - line / 86.0)
                 row.append((line, mixed(rgb(color), (236, 242, 255), seen)))
-            # Every theme then has the same bands, down to the last line of the frame.
-            row.append((HEIGHT - BAND, row[-1][1]))
             stops[hour] = row
         self.add(name, rgb(source), stops)
+
+    def show(self, pictures):
+        """Keeps in the files the materials that the pictures drawn with the palette show: every fade of the cycle
+        computes each of them for each band and each step."""
+        found = set()
+        for cells in pictures:
+            found.update(np.unique(cells).tolist())
+        self.shown = [material for index, material in enumerate(self.materials) if index + 1 in found]
 
     def color(self, hour, number, line):
         """The color of a material on a line, as the engine computes it: that of the first line of its band."""
@@ -556,14 +565,14 @@ def forest():
 # --- The ground -------------------------------------------------------------------------------------------------------
 
 GROUND_WIDTH = 1536
-GROUND_ROWS = 640
+GROUND_ROWS = 700
 GROUND_DENSITY = 20
-GROUND_NEAR = -7.0
+GROUND_NEAR = -10.0
 
 
 def ground():
     """The ground, seen from above, for a floor drawn by the projection of the stage: 64 texels a meter along the arena,
-    x = 0 on the column 768, and 20 texels a meter in depth, the bottom row at z = -7 m, the top one at z = 25 m, under
+    x = 0 on the column 768, and 20 texels a meter in depth, the bottom row at z = -10 m, the top one at z = 25 m, under
     the foot of the forest. Its last rows have one color, which goes on to the horizon. Rough grass in soft patches of
     green and ochre, heather, a strip of dirt trodden where the soldiers fight."""
     period = GROUND_WIDTH / METER
@@ -1320,22 +1329,28 @@ PLACES = (
     ("tuft-low", 6.9, 4.8), ("tuft", 7.4, 5.4), ("tuft-low", 0.9, 5.2),
     ("spears-crimson", -6.6, 3.2), ("spears-azure", 6.6, 3.2),
     ("banner-crimson", -5.25, 2.5), ("banner-azure", 5.25, 2.5), ("torch", -4.2, 2.0), ("torch", 4.2, 2.0),
-    ("near-rocks", 5.7, -2.5), ("near-grass", 3.75, -2.5), ("near-tuft", 2.75, -2.5), ("near-wheel", -5.1, -2.5),
+    ("near-rock", 6.9, -3.4), ("near-grass", 3.75, -2.5), ("near-tuft", 2.75, -2.5), ("near-wheel", -7.3, -3.6),
     ("near-tuft", -3.3, -2.5), ("near-shield", -2.9, -3.6), ("near-rock", -6.1, -2.5), ("near-grass", 6.4, -2.5),
-    ("near-tree", -4.35, -3.0),
-    ("near-rock", -3.2, -5.0), ("near-tuft", -1.3, -4.9), ("near-grass", 2.4, -4.8), ("near-rock", 3.7, -5.0),
+    ("near-tree", -6.55, -3.0),
+    ("near-rocks", -6.3, -5.2), ("near-rock", -3.2, -5.0), ("near-tuft", -1.3, -4.9), ("near-grass", 2.4, -4.8),
+    ("near-rock", 3.7, -5.0),
 )
 
 # The far layers: the distance of each, its offset sideways (the column of the picture on the left side of the frame
 # when the camera is in the middle), and the line of its foot, or of its top for the sky, at the closest view.
-LAYERS = (("stars", None, 0, 0), ("clouds", 640.0, 150, 24), ("mountains", 160.0, 192, 206), ("hills", 80.0, 192, 212),
-          ("forest", 45.0, 192, 224))
+LAYERS = (("stars", None, 0, 0), ("clouds", 640.0, 150, 24), ("mountains", 160.0, 64, 206), ("hills", 80.0, 64, 212),
+          ("forest", 45.0, 64, 224))
 CLOUD_DRIFT = 3.0
 
 
 def far_layers():
-    """The pictures of the far layers."""
-    return {"stars": stars(), "clouds": clouds(), "mountains": mountains(), "hills": hills(), "forest": forest()}
+    """The pictures of the far layers. The camera only moves a little: of the land, 768 columns are all it ever shows,
+    and of the stars, which do not move, the width of the frame. The clouds drift, and go round their whole picture."""
+    first = (STRIP - SHOWN) // 2
+    result = {"stars": stars()[:, :WIDTH], "clouds": clouds()}
+    for name, cells in (("mountains", mountains()), ("hills", hills()), ("forest", forest())):
+        result[name] = cells[:, first:first + SHOWN]
+    return result
 
 
 def things():
@@ -1377,6 +1392,20 @@ def text(color):
     return "#%02X%02X%02X" % tuple(color[:3])
 
 
+def save(name, image):
+    """Writes a picture as a PNG file of one byte a pixel, with its colors in a table: four times less to read when the
+    game loads than the four channels of each pixel."""
+    pixels = np.asarray(image.convert("RGBA")).reshape(-1, 4).astype(np.uint32)
+    packed = pixels[:, 3] << 24 | pixels[:, 0] << 16 | pixels[:, 1] << 8 | pixels[:, 2]
+    packed[pixels[:, 3] == 0] = 0
+    colors, cells = np.unique(packed, return_inverse=True)
+    if len(colors) > 256:
+        raise ValueError(name + " has more than 256 colors")
+    result = Image.fromarray(cells.reshape(image.height, image.width).astype(np.uint8), "P")
+    result.putpalette([int(color >> shift & 255) for color in colors for shift in (16, 8, 0)])
+    result.save(os.path.join(STAGE, name + ".png"), transparency=bytes(int(color >> 24) for color in colors))
+
+
 def write_json(name, document, lines=()):
     """Writes a JSON file of the engine; the elements of the lists named take one line each."""
     marks = {}
@@ -1403,11 +1432,11 @@ def write_json(name, document, lines=()):
 def landscape_palette():
     """The palette image: the colors of the pictures, then those of each hour (dawn, day, dusk, night) on the line 120
     of the frame, to look at: the themes write their own rows from their stops."""
-    image = Image.new("RGB", (len(PALETTE.materials), 1 + len(HOURS)))
-    for index, material in enumerate(PALETTE.materials):
+    image = Image.new("RGB", (len(PALETTE.shown), 1 + len(HOURS)))
+    for index, material in enumerate(PALETTE.shown):
         image.putpixel((index, 0), material.source)
         for row, hour in enumerate(HOURS):
-            image.putpixel((index, row + 1), PALETTE.color(hour, index + 1, 120))
+            image.putpixel((index, row + 1), at(material.stops[hour], 120))
     return image
 
 
@@ -1430,7 +1459,7 @@ COMMENTS = {
 def theme(hour):
     """The theme file of an hour."""
     colors = []
-    for material in PALETTE.materials:
+    for material in PALETTE.shown:
         colors.append({"source": text(material.source),
                        "stops": [{"line": line, "color": text(color)} for line, color in material.stops[hour]]})
     tints = []
@@ -1453,7 +1482,8 @@ def background():
     parallax = []
     for index, (name, distance, shift, line) in enumerate(LAYERS):
         factor = 0.0 if distance is None else FIGHT / distance
-        entry = {"name": name, "image": KEY + name + ".png", "factor": {"x": round(factor, 6), "y": round(factor, 6)}, "x": -shift}
+        entry = {"name": name, "image": KEY + name + ".png",
+                 "factor": {"x": round(factor, 6), "y": round(factor, 6)}, "x": -shift}
         if name in ("stars", "clouds"):
             entry["y"] = line
         else:
@@ -1510,7 +1540,8 @@ def main():
     pictures = {name: picture(value) for name, value in cells.items()}
     pictures.update(lights())
     for name, image in pictures.items():
-        image.save(os.path.join(STAGE, name + ".png"))
+        save(name, image)
+    PALETTE.show([value for name, value in cells.items() if name != "ground"])
     landscape_palette().save(os.path.join(STAGE, "landscape-palette.png"))
     for hour in HOURS:
         theme(hour)

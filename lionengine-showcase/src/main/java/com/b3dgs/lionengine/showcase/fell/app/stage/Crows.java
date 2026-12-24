@@ -55,7 +55,7 @@ final class Crows
     /** Longest time between two passages in the sky, in seconds. */
     private static final double PASSAGE_MAX = 34.0;
     /** Half the way of a passage, in meters. */
-    private static final double PASSAGE_WAY = 15.0;
+    private static final double PASSAGE_WAY = 17.0;
     /** Speed of a passage, in meters per second. */
     private static final double PASSAGE_SPEED = 4.2;
     /** Height of a passage, in meters. */

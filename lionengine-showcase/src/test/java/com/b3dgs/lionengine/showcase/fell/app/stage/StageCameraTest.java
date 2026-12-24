@@ -36,8 +36,10 @@ final class StageCameraTest
     private static final double PIXEL = 0.5;
     /** Steps the camera settles in. */
     private static final int SETTLED = 600;
-    /** Zoom of the whole arena. */
-    private static final double WIDEST = 10.0 / 13.0;
+    /** Farthest place the rules let a soldier stand at. */
+    private static final double END = Tuning.ARENA_HALF - Tuning.BODY_HALF;
+    /** Length of a fallen body and of its weapon beyond its feet, in meters. */
+    private static final double FALLEN = 2.1;
 
     /** The camera. */
     private final StageCamera camera = new StageCamera();
@@ -95,7 +97,7 @@ final class StageCameraTest
     }
 
     /**
-     * Close soldiers are seen at the closest view, the camera on their middle, inside the arena.
+     * Close soldiers are seen at the closest view, the camera on their middle, held a little beyond the arena.
      *
      * @param left The place of the left one.
      * @param right The place of the right one.
@@ -104,7 +106,7 @@ final class StageCameraTest
     @ParameterizedTest
     @CsvSource(
     {
-        "-1.0, 1.0, 0.0", "0.2, 1.8, 1.0", "-6.15, -5.0, -1.5", "4.8, 6.15, 1.5"
+        "-1.0, 1.0, 0.0", "0.2, 1.8, 1.0", "-5.975, -4.925, -3.7", "4.925, 5.975, 3.7"
     })
     void testClose(double left, double right, double center)
     {
@@ -123,12 +125,12 @@ final class StageCameraTest
     @Test
     void testApart()
     {
-        hold(-4.0, 4.0, SETTLED);
+        hold(-3.9, 3.9, SETTLED);
 
-        final double zoom = 10.0 / (8.0 + 3.2);
+        final double zoom = 10.0 / (7.8 + 3.2);
         assertEquals(zoom, camera.getZoom(), 1.0e-6);
-        assertTrue(column(-4.0) >= 1.6 * 64.0 * zoom - PIXEL);
-        assertTrue(column(4.0) <= StageCamera.WIDTH - 1.6 * 64.0 * zoom + PIXEL);
+        assertTrue(column(-3.9) >= 1.6 * 64.0 * zoom - PIXEL);
+        assertTrue(column(3.9) <= StageCamera.WIDTH - 1.6 * 64.0 * zoom + PIXEL);
         final Projection projection = camera.getProjection();
         assertEquals(196.0 + 102.0 * zoom, projection.toScreenY(0.0, 0.0), 1.0e-6);
         assertEquals(1.0, projection.getZoom(), 0.0);
@@ -138,16 +140,39 @@ final class StageCameraTest
     }
 
     /**
-     * At both ends of the arena, the whole of it is shown, and no more.
+     * At the farthest place the rules allow, a soldier is inside the frame with a margin, and so is the whole of its
+     * body when it falls away from the fight: at the closest view, against an end, and at the farthest one, the other
+     * soldier at the other end.
+     *
+     * @param left The place of the left soldier, a part of the farthest one.
+     * @param right The place of the right one.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "-1.0, -0.824", "0.824, 1.0", "-1.0, 1.0"
+    })
+    void testEnds(double left, double right)
+    {
+        hold(left * END, right * END, SETTLED);
+
+        final double scale = camera.getProjection().getScale(0.0) * 64.0;
+        final double margin = 0.1 * scale - PIXEL;
+        assertTrue(left > -1.0 || column(-END - FALLEN) >= margin);
+        assertTrue(right < 1.0 || column(END + FALLEN) <= StageCamera.WIDTH - margin);
+    }
+
+    /**
+     * The farthest view shows the whole arena and the bodies beyond its ends, the soldiers still large.
      */
     @Test
-    void testEnds()
+    void testWidest()
     {
-        hold(-6.15, 6.15, SETTLED);
+        hold(-END, END, SETTLED);
 
-        assertEquals(WIDEST, camera.getZoom(), 1.0e-6);
-        assertEquals(0.0, column(-Tuning.ARENA_HALF), PIXEL);
-        assertEquals(StageCamera.WIDTH, column(Tuning.ARENA_HALF), PIXEL);
+        assertEquals(10.0 / (2.0 * (END + 0.7 + 1.6)), camera.getZoom(), 1.0e-6);
+        assertTrue(camera.getZoom() > 0.6);
+        assertEquals(320.0, column(0.0), 1.0e-6);
     }
 
     /**

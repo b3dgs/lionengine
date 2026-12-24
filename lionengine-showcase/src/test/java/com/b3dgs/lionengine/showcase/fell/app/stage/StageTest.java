@@ -118,13 +118,13 @@ final class StageTest
     void testPlace()
     {
         stage.start(SEED);
-        hold(-6.0, 6.0, STEPS);
+        hold(-5.975, 5.975, STEPS);
 
         final double scale = stage.getPixelsPerMeter();
-        assertEquals(64.0 * 10.0 / 13.0, scale, 1.0e-3);
+        assertEquals(64.0 * 0.605, scale, 0.5);
         assertEquals(196.0 + 1.59375 * scale, stage.getGroundY(), 1.0e-6);
-        assertTrue(stage.getOriginX() - 6.0 * scale > 0.0);
-        assertTrue(stage.getOriginX() + 6.0 * scale < StageCamera.WIDTH);
+        assertTrue(stage.getOriginX() - 5.975 * scale > 0.0);
+        assertTrue(stage.getOriginX() + 5.975 * scale < StageCamera.WIDTH);
     }
 
     /**

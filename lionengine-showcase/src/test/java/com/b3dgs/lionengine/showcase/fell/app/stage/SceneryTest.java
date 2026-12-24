@@ -119,7 +119,8 @@ final class SceneryTest
                 palette = command.getLinePalette();
             }
         }
-        final int star = rig.backend.getLineColors(palette)[line * 155];
+        final int colors = rig.backend.getLineColors(palette).length / StageCamera.HEIGHT;
+        final int star = rig.backend.getLineColors(palette)[line * colors];
         return (star & 0xFFFFFF) == (sky & 0xFFFFFF);
     }
 
