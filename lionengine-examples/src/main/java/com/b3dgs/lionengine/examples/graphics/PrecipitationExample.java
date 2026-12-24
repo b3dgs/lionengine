@@ -96,6 +96,8 @@ public final class PrecipitationExample
     private static final double PAN = 0.05;
     /** Zoom the camera moves back to. */
     private static final double ZOOM = 0.5;
+    /** Steps before the gust. */
+    private static final int CALM_STEPS = STEPS / 2;
 
     /**
      * Private constructor.
@@ -157,12 +159,12 @@ public final class PrecipitationExample
                 camera.translate(PAN, 0.0);
                 camera.update(STEP);
                 view.sample(camera, 1.0);
-                rain.setWind(step < STEPS / 2 ? 0.0 : GUST, 0.0);
+                rain.setWind(step < CALM_STEPS ? 0.0 : GUST, 0.0);
                 shower.update(STEP, view.getLeft(), view.getBottom(), view.getWidth(), view.getHeight());
                 splashes.update(STEP);
                 for (int i = 0; i < rain.getLandingCount(); i++)
                 {
-                    splashes.setPosition(rain.getLandingX(i), GROUND);
+                    splashes.setPosition(rain.getLandingX(i), rain.getLandingY(i));
                     splashes.burst(DROPLETS);
                 }
                 landed += rain.getLandingCount();

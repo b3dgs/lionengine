@@ -4,8 +4,8 @@ Many short-lived images that move by themselves, such as sparks, smoke, dust or 
 
 - State: Available
 - Modules: `graphics`, `scenery`
-- Requirements: `REQ-PART-001` to `REQ-PART-010`
-- Decision records (the reasons, opened by number): ADR-0013, ADR-0026, ADR-0032, ADR-0194, ADR-0196, ADR-0211, ADR-0214, ADR-0292, ADR-0331, ADR-0461, ADR-0483, ADR-0484, ADR-0508, ADR-0509, ADR-0510
+- Requirements: `REQ-PART-001` to `REQ-PART-011`
+- Decision records (the reasons, opened by number): ADR-0013, ADR-0026, ADR-0032, ADR-0194, ADR-0196, ADR-0211, ADR-0214, ADR-0292, ADR-0331, ADR-0461, ADR-0483, ADR-0484, ADR-0508, ADR-0509, ADR-0510, ADR-0512
 
 ## What it does
 
@@ -13,7 +13,7 @@ Many short-lived images that move by themselves, such as sparks, smoke, dust or 
 - `ParticleDefinition` says how they appear, move and look; the same one serves any number of emitters.
 - `ParticleLoader` reads a definition from a `lionengine.particles` file.
 - An emitter takes a tint, the light of the scene, at any frame.
-- An emitter may have a ground: its particles die on it, stay where they landed, or bounce first, and the game reads where they landed.
+- An emitter may have a ground: its particles die on it, stay where they landed, or bounce first, and the game reads where they landed. The ground may have a depth, as a floor seen from the side: what lands then lies across a band, not on a line.
 - An emitter has a wind, for a smoke that leans or a gust, and a scale of its rate, for a shower that thickens and thins, both changed at any step. An image may point where its particle goes, as a streak of rain.
 - `Precipitation` keeps a view full of the particles of an emitter, at the same density wherever the camera goes, whatever its zoom and the wind: a rain, a snow, a mist that drifts.
 - The definition of a living emitter can be changed, which the editor uses.
@@ -36,7 +36,7 @@ Units: meters, seconds, degrees counter-clockwise, Y up.
 - `setVelocity(x, y)`, `(0, 0)` by default, is added to the velocity the definition draws, for the next particles: that of the thing that throws them. It does not move the emitter.
 - `burst(count, width, height)` throws in a rectangle of this size around the position instead of the area of the definition, with the same draws as a `RECTANGLE`.
 - `keepInside(left, bottom, right, top)` removes at once the particles whose place is outside the rectangle, its edges inside, an infinite edge for no limit. They are not counted as dropped, and the landings of the last update stay.
-- Each particle draws its values from the `RandomSource` of the game, in this order: the place (`x` then `y` in a rectangle; the radius, as the square root of a fraction, then the angle in an ellipse; nothing for a point), the direction, the speed, the life, the start size, the end size, the rotation, the spin, then the frame for `RANDOM` with several frames. The same seed, calls and steps give the same particles on every platform.
+- Each particle draws its values from the `RandomSource` of the game, in this order: the place (`x` then `y` in a rectangle; the radius, as the square root of a fraction, then the angle in an ellipse; nothing for a point), the direction, the speed, the life, the start size, the end size, the rotation, the spin, the frame for `RANDOM` with several frames, then its place on a ground with a depth. The same seed, calls and steps give the same particles on every platform.
 - The direction is uniform in the spread centered on the angle.
 
 ### Motion
@@ -49,13 +49,17 @@ Units: meters, seconds, degrees counter-clockwise, Y up.
 ### Ground
 
 - `setGround(metersY)` gives the emitter a horizontal floor over the whole width of the world, from the next update; `NO_GROUND`, the default, removes it, and `getGround()` reads it. Another infinity or `NaN` is an `IllegalArgumentException`. The height belongs to the emitter, because it is the one of the place where the effect is used; what happens there belongs to the definition.
+- `setGround(lowY, highY)` gives the ground a depth: each particle draws at its birth, uniformly, its place between the two heights, and the height of that place is its ground in every rule below. `lowY` above `highY`, or a height that is not finite, is an `IllegalArgumentException`; `NO_GROUND` is accepted for both at once. With the same height twice, it is the ground of one height.
+- `getGround()` is then the lowest height, under which no particle falls, and `getGroundHigh()` the highest; the two are equal for one height.
+- A particle keeps its place between the two heights, not its height in meters, when they change. One born before the ground had two heights has the lowest.
 - A particle meets the ground in an update of more than `0` seconds in which it goes down and ends at the height of the ground or under it. It ends that update on the ground, at the place where it met it, turned up to that moment; the rest of the step is lost. A particle whose age reaches its life in that update is removed before, and does not land.
 - While it has made fewer than `bounces` bounces, it bounces: its speed downwards is multiplied by `restitution` and turned upwards, its speed along the ground and its spin are multiplied by `1 - friction`, from the next update.
 - Else it lands. `DIE`: that update removes it, and it is not drawn on the ground. `STAY`: it neither moves nor turns any more, whatever the gravity, and keeps the angle it had; its age goes on, so that its size, its color, its opacity and its frame go on to their end, and its life ends as if it flew.
 - A particle under the ground, born there or passed by a ground that was raised, goes up freely; the first update in which it goes down puts it on the ground where it is, a contact as another.
 - A particle that landed stays where it is when the ground moves or is removed.
-- `getLandingCount()` and `getLandingX(index)` give the particles that landed in the last update, dead or at rest, the oldest first, for a mark or a sound; a bounce is not a landing. The next update, `clear()` and `close()` forget them; an index outside them is an `IndexOutOfBoundsException`. Their height is the one of the ground at that update.
-- The ground draws no number: with the same seed, an emitter that has one throws the same particles as an emitter that has none, as long as its pool has room for the same number of them.
+- `getLandingCount()`, `getLandingX(index)` and `getLandingY(index)` give the particles that landed in the last update, dead or at rest, the oldest first, for a mark or a sound; a bounce is not a landing. The next update, `clear()` and `close()` forget them; an index outside them is an `IndexOutOfBoundsException`. Their height is the one of the ground at that update, the one of the particle on a ground with a depth.
+- `keepAboveGround()` removes at once the particles in flight under their ground, for a burst over an area that crosses it. They are neither dropped nor landed; those that landed stay.
+- A ground of one height draws no number: with the same seed, an emitter that has one throws the same particles as an emitter that has none, as long as its pool has room for the same number of them. A ground with a depth draws one by particle, after all its others.
 
 ### Drawing
 
@@ -104,7 +108,7 @@ Every value has a default; `ParticleRange` is a minimum and a maximum, drawn by 
 - `setDensity(particlesPerSquareMeter)`, `0` by default, is the number of particles in flight by square meter of the world shown, so that a view twice as wide and as high holds four times as many.
 - `update(seconds, viewLeft, viewBottom, viewWidth, viewHeight)`, once by step, takes the rectangle of the world the view shows at the end of the step, as `CameraView` gives it after a sample at `1`.
 - The fall is one velocity, shared by all the particles. With a drag, it starts at `wind + gravity / drag` and then follows the wind by the law of the particles; without drag, it is the mean velocity of the definition. A particle is born with the velocity its definition draws, the mean of it replaced by the fall: with a drag, the direction and the speed of the definition only scatter the particles. A definition with a gravity and no drag speeds up as it goes, and thins toward the bottom.
-- The area filled is the view and that of the step before, with a margin on each side of the reach of the image and the fall of one step, cut at the ground. A particle that leaves it is removed.
+- The area filled is the view and that of the step before, with a margin on each side of the reach of the image and the fall of one step, cut at the ground. A particle that leaves it is removed. On a ground with a depth, it is cut at the lowest height, and no particle is born under its own: the fall is whole at the highest height and thins to nothing at the lowest, as its particles land.
 - At each step, the area filled before is carried by the fall; what it no longer covers of the new one gets new particles at the density, uniformly: above for a rain, on the side of the wind, on the side a camera discovers. So no particle appears where the view showed something, under any wind and any move of the camera.
 - The new particles take the density of the step: a shower that starts comes from above and from the wind, and one that ends leaves the same way. The first update, the one after `clear()`, and one whose view shares nothing with the last fill the whole area at once, at the density set.
 - The life of the definition is at least the time to cross the view, at its largest: a shorter one leaves the bottom empty. In a still air without gravity, nothing leaves, and the particles are not replaced at the end of their life.
@@ -119,10 +123,10 @@ Signatures: [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.tx
 |---|---|---|
 | `ParticleEmitter` | the pool, the emission, the motion and the drawing | `ParticleExample` |
 | `ParticleDefinition`, `ParticleDefinitionBuilder`, `ParticleRange`, `ParticleArea`, `ParticleFrames` | the definition in code | `ParticleExample` |
-| `ParticleContact`, `ParticleEmitter.setGround`, `getLandingCount`, `getLandingX`, `setTint` | the ground, where particles land, the tint | `ParticleGroundExample` |
+| `ParticleContact`, `ParticleEmitter.setGround`, `getLandingCount`, `getLandingX`, `getLandingY`, `setTint` | the ground, its depth, where particles land, the tint | `ParticleGroundExample` |
 | `ParticleEmitter.setWind`, `setRateScale` | the wind, the strength of the emission | `ParticleWindExample` |
 | `ParticleDefinitionBuilder.aligned` | the image turned where the particle goes | `PrecipitationExample` |
-| `ParticleEmitter.setVelocity`, `burst` in a rectangle, `keepInside`, `getReach` | particles placed from outside | `Precipitation` itself |
+| `ParticleEmitter.setVelocity`, `burst` in a rectangle, `keepInside`, `keepAboveGround`, `getReach` | particles placed from outside | `Precipitation` itself |
 | `Precipitation` (`scenery`) | a rain or a snow that fills a view | `PrecipitationExample` |
 | `ParticleLoader` | the definition from a file | `ParticleLoaderExample` |
 
@@ -155,15 +159,16 @@ The same bits on the desktop and on Android: the sines and cosines are those of 
 ## Tests
 
 - `ParticleRangeTest`, `ParticleDefinitionBuilderTest`, `ParticleEmitterTest`: the defaults, each refusal, the pool, the motion, the curves, the same particles for the same seed, the change of the definition, no allocation.
-- `ParticleGroundTest`: the particles that die, stay and bounce, their places, those born under the ground, the landings, the ground and the definition that change, the same landings for the same seed, no allocation. `ParticleTintTest`: the color and the alpha, on every blend mode.
+- `ParticleGroundTest`: the particles that die, stay and bounce, their places, those born under the ground, the landings, the ground and the definition that change, the same landings for the same seed, no allocation. `ParticleGroundDepthTest`: the heights spread over the depth of a ground, kept through the bounces and a ground that moves, the landing heights, the numbers drawn, the particles removed under their ground. `ParticleTintTest`: the color and the alpha, on every blend mode.
 - `ParticleWindTest`: the velocity reached with and without drag, the gusts, the particles at rest, the scale of the rate, the aligned image. `ParticlePlacementTest`: the velocity given, the burst in a rectangle, the particles kept inside one, the reach.
-- `PrecipitationTest`: the density by cell of the view at two zooms, under gusts, for drops and flakes, while the view moves and grows; no birth in a view already filled; the ground and the landings, the shower that starts and ends, the same particles for the same calls, no allocation.
+- `PrecipitationTest`: the density by cell of the view at two zooms, under gusts, for drops and flakes, while the view moves and grows; no birth in a view already filled; the ground, with a depth or not, and the landings, the shower that starts and ends, the same particles for the same calls, no allocation.
 - `ParticleLoaderTest`, `ParticleSchemaTest` and `ParticleSchemaContractTest`: the file, each mistake at its line, and the schema.
 - `ParticleExampleTest`, `ParticleLoaderExampleTest`, `ParticleGroundExampleTest`, `ParticleWindExampleTest` and `PrecipitationExampleTest`; the showcase games throw particles read from their files, checked by their `GameTest`.
 
 ## Not done
 
-- Particles meet nothing but one horizontal ground by emitter: no height by place or by particle, no wall, no ceiling, no contact between particles or with the shapes of a level. The view of the editor has no ground.
+- Particles meet nothing but one horizontal ground by emitter: no height by place, no wall, no ceiling, no contact between particles or with the shapes of a level. The view of the editor has no ground.
+- The depth of a ground changes only where a particle lands: the particles are drawn from the oldest to the newest, not from the farthest to the nearest, and a far one is not smaller. A game that needs either makes one emitter by depth.
 - A particle that lands takes no other frame, size or life, a bounce is not reported, and a landing says neither the speed nor the frame of its particle.
 - Particles do not emit others, leave trails, nor follow a curve of more than two keys; the only forces are one constant acceleration and a drag toward one wind by emitter: no wind by place, no turbulence, no flutter of a flake.
 - A precipitation stops at no roof: it falls over the whole view, down to its ground. It has no file: the game gives its density and its wind.

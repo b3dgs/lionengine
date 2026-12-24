@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.examples.graphics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.OutputStream;
@@ -32,8 +33,9 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Runs {@link ParticleGroundExample} on files written in memory: every drop leaves a mark and stays on it, every
- * splinter ends on the ground, and the light multiplies their colors (REQ-DOC-001, REQ-PART-005, REQ-PART-006).
+ * Runs {@link ParticleGroundExample} on files written in memory: every drop leaves a mark across the depth of the ground
+ * and stays on it, every splinter ends on its far line, and the light multiplies their colors (REQ-DOC-001, REQ-PART-005,
+ * REQ-PART-006, REQ-PART-011).
  */
 final class ParticleGroundExampleTest
 {
@@ -95,7 +97,7 @@ final class ParticleGroundExampleTest
     }
 
     /**
-     * Every drop and every splinter lies on the ground in the light of dusk, the drops on their marks.
+     * Every drop and every splinter lies on the ground in the light of dusk, the drops on their marks, near and far.
      *
      * @throws IOException If a resource cannot be written.
      */
@@ -109,27 +111,35 @@ final class ParticleGroundExampleTest
 
         final ParticleGroundExample.Result result = ParticleGroundExample.run(new Resources(memory), backend);
 
-        assertEquals(ParticleGroundExample.COUNT, result.count());
+        assertEquals(ParticleGroundExample.COUNT, result.marks().size());
         assertEquals(2 * ParticleGroundExample.COUNT, result.commands().size());
         double marks = 0.0;
         double places = 0.0;
+        double nearest = ParticleGroundExample.GROUND;
+        double farthest = ParticleGroundExample.NEAR_GROUND;
         final RenderCommand command = new RenderCommand();
         for (int i = 0; i < result.commands().size(); i++)
         {
             result.commands().readEntry(i, command);
-            assertEquals(GROUND_LINE, command.getY());
             if (i < ParticleGroundExample.COUNT)
             {
                 assertEquals(0xFF600000, command.getTint());
-                marks += result.marks()[i];
-                places += (command.getX() - ORIGIN) / ParticleGroundExample.SCALE;
+                final ParticleGroundExample.Mark mark = result.marks().get(i);
+                marks += mark.x() * mark.y();
+                final double height = (GROUND_LINE - command.getY()) / ParticleGroundExample.SCALE;
+                places += (command.getX() - ORIGIN) / ParticleGroundExample.SCALE * height;
+                nearest = Math.min(nearest, mark.y());
+                farthest = Math.max(farthest, mark.y());
             }
             else
             {
+                assertEquals(GROUND_LINE, command.getY());
                 assertEquals(0xFF50241E, command.getTint());
             }
         }
         assertEquals(marks, places, 1.0E-4);
+        assertTrue(nearest >= ParticleGroundExample.NEAR_GROUND && nearest < -0.5, "Nearest " + nearest);
+        assertTrue(farthest <= ParticleGroundExample.GROUND && farthest > -0.25, "Farthest " + farthest);
         assertFalse(backend.isAlive(1));
         assertFalse(backend.isAlive(2));
     }

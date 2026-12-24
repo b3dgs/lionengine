@@ -449,6 +449,76 @@ final class PrecipitationTest
     }
 
     /**
+     * On a ground with a depth, nothing is born under the height it lands on, so that the first step makes no more
+     * particles land than the others; they land uniformly across the band, as many as fall there, and the band fills as
+     * they do: whole at its highest height, empty at its lowest.
+     */
+    @Test
+    void testGroundWithDepth()
+    {
+        final double low = 2.25;
+        final double high = 4.5;
+        emitter.setGround(low, high);
+        emitter.setWind(5.0, 0.0);
+        run(1);
+        assertBand(low, high);
+        run(1);
+        final double step = DENSITY * (WIDTH + 1.0) * 14.0 * STEP;
+        assertTrue(emitter.getLandingCount() < step * 1.5, () -> "First landings: " + emitter.getLandingCount());
+
+        final int[] rows = new int[CELLS];
+        int landings = 0;
+        for (int i = 0; i < 120; i++)
+        {
+            run(1);
+            for (int j = 0; j < emitter.getLandingCount(); j++)
+            {
+                final double x = emitter.getLandingX(j);
+                if (x >= 0.0 && x < WIDTH)
+                {
+                    rows[(int) ((emitter.getLandingY(j) - low) / (high - low) * CELLS)]++;
+                    landings++;
+                }
+            }
+        }
+        final double expected = DENSITY * WIDTH * 14.0 * 2.0;
+        assertEquals(expected, landings, expected * 0.05);
+        for (final int row : rows)
+        {
+            assertEquals(expected / CELLS, row, expected / CELLS * 0.1);
+        }
+        assertBand(low, high);
+    }
+
+    /**
+     * Checks a view cut in four rows by a ground between the first and the second row, from the bottom: empty under it,
+     * half full across it, full above.
+     *
+     * @param low The lowest height of the ground, in meters.
+     * @param high The highest height of the ground, in meters.
+     */
+    private void assertBand(double low, double high)
+    {
+        assertEquals(HEIGHT / CELLS, low);
+        assertEquals(HEIGHT / CELLS * 2.0, high);
+        final int[] cells = count(0.0, 0.0, WIDTH, HEIGHT);
+        final double full = DENSITY * WIDTH * HEIGHT / CELLS;
+        final double[] parts =
+        {
+            0.0, 0.5, 1.0, 1.0
+        };
+        for (int row = 0; row < CELLS; row++)
+        {
+            int sum = 0;
+            for (int column = 0; column < CELLS; column++)
+            {
+                sum += cells[row * CELLS + column];
+            }
+            assertEquals(full * parts[row], sum, full * 0.1);
+        }
+    }
+
+    /**
      * A view under the ground holds nothing, and is filled at once when it comes back over it.
      */
     @Test
@@ -598,6 +668,7 @@ final class PrecipitationTest
             for (int i = 0; i < 60; i++)
             {
                 emitter.setWind(i % 11, 0.0);
+                emitter.setGround(0.5, i % 2 + 0.5);
                 fall.setDensity(i % 5);
                 fall.update(STEP, i % 13, i % 3, WIDTH + i % 7, HEIGHT);
                 commands.clear();

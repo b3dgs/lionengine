@@ -162,17 +162,13 @@ final class ParticleDefinitionBuilderTest
     }
 
     /**
-     * Each setter stores its values.
+     * Each setter of what a particle is thrown with, and of what moves it, stores its values.
      */
     @Test
-    void testSetters()
+    void testMotionSetters()
     {
         final ParticleRange speed = new ParticleRange(2.0, 4.0);
         final ParticleRange life = new ParticleRange(0.5, 1.5);
-        final ParticleRange sizeStart = new ParticleRange(0.1, 0.2);
-        final ParticleRange sizeEnd = new ParticleRange(0.0, 0.05);
-        final ParticleRange rotation = new ParticleRange(-10.0, 10.0);
-        final ParticleRange spin = new ParticleRange(30.0, 60.0);
 
         final ParticleDefinition definition = new ParticleDefinitionBuilder().rate(25.0)
                                                                              .area(ParticleArea.RECTANGLE, 2.0, 3.0)
@@ -185,13 +181,6 @@ final class ParticleDefinitionBuilderTest
                                                                                      3,
                                                                                      0.25,
                                                                                      0.75)
-                                                                             .size(sizeStart, sizeEnd)
-                                                                             .color(0xFF8000, 0x400000)
-                                                                             .opacity(0.9, 0.0)
-                                                                             .easing(Easing.SINE_IN_OUT)
-                                                                             .rotation(rotation, spin)
-                                                                             .frames(2, 5, ParticleFrames.LIFE)
-                                                                             .blend(BlendMode.ADDITIVE)
                                                                              .build();
 
         assertEquals(25.0, definition.getRate(), EPSILON);
@@ -209,6 +198,28 @@ final class ParticleDefinitionBuilderTest
         assertEquals(3, definition.getBounces());
         assertEquals(0.25, definition.getRestitution(), EPSILON);
         assertEquals(0.75, definition.getFriction(), EPSILON);
+    }
+
+    /**
+     * Each setter of what a particle looks like stores its values.
+     */
+    @Test
+    void testLookSetters()
+    {
+        final ParticleRange sizeStart = new ParticleRange(0.1, 0.2);
+        final ParticleRange sizeEnd = new ParticleRange(0.0, 0.05);
+        final ParticleRange rotation = new ParticleRange(-10.0, 10.0);
+        final ParticleRange spin = new ParticleRange(30.0, 60.0);
+
+        final ParticleDefinition definition = new ParticleDefinitionBuilder().size(sizeStart, sizeEnd)
+                                                                             .color(0xFF8000, 0x400000)
+                                                                             .opacity(0.9, 0.0)
+                                                                             .easing(Easing.SINE_IN_OUT)
+                                                                             .rotation(rotation, spin)
+                                                                             .frames(2, 5, ParticleFrames.LIFE)
+                                                                             .blend(BlendMode.ADDITIVE)
+                                                                             .build();
+
         assertEquals(sizeStart, definition.getSizeStart());
         assertEquals(sizeEnd, definition.getSizeEnd());
         assertEquals(0xFF8000, definition.getColorStart());

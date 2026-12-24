@@ -18,13 +18,14 @@ package com.b3dgs.lionengine.graphics;
 
 /**
  * The state of the particles of an emitter, in parallel arrays of primitives allocated once (REQ-PART-001,
- * REQ-PART-006, REQ-PART-007, REQ-PART-010, ADR-0211, ADR-0508, ADR-0509).
+ * REQ-PART-006, REQ-PART-007, REQ-PART-010, REQ-PART-011, ADR-0211, ADR-0508, ADR-0509, ADR-0512).
  *
  * <p>
  * The particles alive are the first {@link #count} of each array, the oldest first;
- * {@link #update(double, ParticleDefinition, double, double, double)} removes those at the end of their life, or that
- * die on the ground, {@link #keepInside(double, double, double, double)} those outside a rectangle, and both keep the
- * order of the others. Read and written by {@link ParticleEmitter} only; runtime thread only.
+ * {@link #update(double, ParticleDefinition, double, double)} removes those at the end of their life, or that die on
+ * the ground, {@link #keepInside(double, double, double, double)} those outside a rectangle, {@link #keepAboveGround()}
+ * those under their ground, and all three keep the order of the others. Read and written by {@link ParticleEmitter}
+ * only; runtime thread only.
  * </p>
  */
 final class ParticlePool
@@ -62,8 +63,16 @@ final class ParticlePool
     final int[] frames;
     /** Bounces made on the ground, {@link #LANDED} once a particle landed. */
     final int[] bounces;
+    /** Places of the grounds of the particles between the two heights, {@code 0} at the lowest, below {@code 1}. */
+    final double[] depths;
     /** Horizontal positions where particles landed in the last update, in meters: the first {@link #landings}. */
     final double[] landingXs;
+    /** Heights where they landed, in meters. */
+    final double[] landingYs;
+    /** Lowest height of the ground, in meters; {@link ParticleEmitter#NO_GROUND} for none. */
+    double groundLow = ParticleEmitter.NO_GROUND;
+    /** Highest height of the ground, in meters, at least the lowest one; the same for one height and for no ground. */
+    double groundHigh = ParticleEmitter.NO_GROUND;
     /** Particles alive. */
     int count;
     /** Particles that landed in the last update. */
@@ -93,7 +102,9 @@ final class ParticlePool
         spins = new double[capacity];
         frames = new int[capacity];
         bounces = new int[capacity];
+        depths = new double[capacity];
         landingXs = new double[capacity];
+        landingYs = new double[capacity];
     }
 
     /**
@@ -112,11 +123,10 @@ final class ParticlePool
      *
      * @param seconds The seconds of the step.
      * @param definition The definition of the particles.
-     * @param ground The height of the ground, in meters; negative infinity for none.
      * @param windX The horizontal velocity of the air, in meters per second.
      * @param windY The vertical velocity of the air, in meters per second.
      */
-    void update(double seconds, ParticleDefinition definition, double ground, double windX, double windY)
+    void update(double seconds, ParticleDefinition definition, double windX, double windY)
     {
         final double drag = definition.getDrag();
         final double slow = 1.0 / (1.0 + drag * seconds);
@@ -135,7 +145,7 @@ final class ParticlePool
                 }
                 ages[kept] = age;
                 accelerate(kept, gainX, gainY, slow);
-                if (advance(kept, seconds, definition, ground))
+                if (advance(kept, seconds, definition, groundOf(kept)))
                 {
                     kept++;
                 }
@@ -171,6 +181,47 @@ final class ParticlePool
     }
 
     /**
+     * Tells whether the ground has a depth: a height by particle, between two.
+     *
+     * @return {@code false} for a ground of one height and for no ground.
+     */
+    boolean hasDepth()
+    {
+        return groundHigh > groundLow;
+    }
+
+    /**
+     * Removes the particles in flight that are under the ground they are to land on.
+     */
+    void keepAboveGround()
+    {
+        int kept = 0;
+        for (int i = 0; i < count; i++)
+        {
+            if (bounces[i] == LANDED || ys[i] >= groundOf(i))
+            {
+                if (kept != i)
+                {
+                    move(i, kept);
+                }
+                kept++;
+            }
+        }
+        count = kept;
+    }
+
+    /**
+     * Returns the height of the ground of a particle.
+     *
+     * @param i The index of the particle.
+     * @return The height, in meters; {@link ParticleEmitter#NO_GROUND} for none.
+     */
+    private double groundOf(int i)
+    {
+        return hasDepth() ? groundLow + (groundHigh - groundLow) * depths[i] : groundLow;
+    }
+
+    /**
      * Moves a particle to a lower index, over a removed one.
      *
      * @param from The index of the particle.
@@ -193,6 +244,7 @@ final class ParticlePool
         spins[to] = spins[from];
         frames[to] = frames[from];
         bounces[to] = bounces[from];
+        depths[to] = depths[from];
     }
 
     /**
@@ -219,7 +271,7 @@ final class ParticlePool
      * @param i The index of the particle.
      * @param seconds The seconds of the step.
      * @param definition The definition of the particles.
-     * @param ground The height of the ground, in meters.
+     * @param ground The height of the ground of the particle, in meters.
      * @return {@code true} if the particle lives on, {@code false} if it died on the ground.
      */
     private boolean advance(int i, double seconds, ParticleDefinition definition, double ground)
@@ -272,6 +324,7 @@ final class ParticlePool
         {
             bounces[i] = LANDED;
             landingXs[landings] = xs[i];
+            landingYs[landings] = ys[i];
             landings++;
         }
         return bounced || definition.getContact() == ParticleContact.STAY;

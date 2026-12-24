@@ -82,14 +82,8 @@ public final class ParticleDefinition
     private final double gravityY;
     /** Drag, per second. */
     private final double drag;
-    /** What becomes of a particle that lands. */
-    private final ParticleContact contact;
-    /** Bounces before a particle lands. */
-    private final int bounces;
-    /** Share of the speed given back by a bounce. */
-    private final double restitution;
-    /** Share of the speed along the ground lost by a bounce. */
-    private final double friction;
+    /** What happens on the ground. */
+    private final ParticleGround ground;
     /** Size at the start, in meters. */
     private final ParticleRange sizeStart;
     /** Size at the end, in meters. */
@@ -110,12 +104,8 @@ public final class ParticleDefinition
     private final ParticleRange spin;
     /** {@code true} when the image is turned to the velocity of its particle. */
     private final boolean aligned;
-    /** First frame. */
-    private final int firstFrame;
-    /** Last frame. */
-    private final int lastFrame;
-    /** Choice of the frames. */
-    private final ParticleFrames frames;
+    /** Frames. */
+    private final ParticleFrameRange frames;
     /** Blend mode. */
     private final BlendMode blend;
 
@@ -139,10 +129,7 @@ public final class ParticleDefinition
         gravityX = builder.gravityX;
         gravityY = builder.gravityY;
         drag = builder.drag;
-        contact = builder.contact;
-        bounces = builder.bounces;
-        restitution = builder.restitution;
-        friction = builder.friction;
+        ground = builder.ground;
         sizeStart = builder.sizeStart;
         sizeEnd = builder.sizeEnd;
         colorStart = builder.colorStart;
@@ -153,8 +140,6 @@ public final class ParticleDefinition
         rotation = builder.rotation;
         spin = builder.spin;
         aligned = builder.aligned;
-        firstFrame = builder.firstFrame;
-        lastFrame = builder.lastFrame;
         frames = builder.frames;
         blend = builder.blend;
     }
@@ -276,7 +261,7 @@ public final class ParticleDefinition
      */
     public ParticleContact getContact()
     {
-        return contact;
+        return ground.contact();
     }
 
     /**
@@ -286,7 +271,7 @@ public final class ParticleDefinition
      */
     public int getBounces()
     {
-        return bounces;
+        return ground.bounces();
     }
 
     /**
@@ -296,7 +281,7 @@ public final class ParticleDefinition
      */
     public double getRestitution()
     {
-        return restitution;
+        return ground.restitution();
     }
 
     /**
@@ -306,7 +291,7 @@ public final class ParticleDefinition
      */
     public double getFriction()
     {
-        return friction;
+        return ground.friction();
     }
 
     /**
@@ -416,7 +401,7 @@ public final class ParticleDefinition
      */
     public int getFirstFrame()
     {
-        return firstFrame;
+        return frames.first();
     }
 
     /**
@@ -426,7 +411,7 @@ public final class ParticleDefinition
      */
     public int getLastFrame()
     {
-        return lastFrame;
+        return frames.last();
     }
 
     /**
@@ -436,7 +421,7 @@ public final class ParticleDefinition
      */
     public ParticleFrames getFrames()
     {
-        return frames;
+        return frames.choice();
     }
 
     /**

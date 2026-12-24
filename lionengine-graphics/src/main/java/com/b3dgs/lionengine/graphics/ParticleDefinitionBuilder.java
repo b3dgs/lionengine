@@ -77,14 +77,11 @@ public final class ParticleDefinitionBuilder
     double gravityY;
     /** Drag, per second. */
     double drag;
-    /** What becomes of a particle that lands. */
-    ParticleContact contact = ParticleContact.DIE;
-    /** Bounces before a particle lands. */
-    int bounces;
-    /** Share of the speed given back by a bounce. */
-    double restitution = ParticleDefinition.DEFAULT_RESTITUTION;
-    /** Share of the speed along the ground lost by a bounce. */
-    double friction = ParticleDefinition.DEFAULT_FRICTION;
+    /** What happens on the ground. */
+    ParticleGround ground = new ParticleGround(ParticleContact.DIE,
+                                               0,
+                                               ParticleDefinition.DEFAULT_RESTITUTION,
+                                               ParticleDefinition.DEFAULT_FRICTION);
     /** Size at the start, in meters. */
     ParticleRange sizeStart = ParticleRange.of(ParticleDefinition.DEFAULT_SIZE);
     /** Size at the end, in meters. */
@@ -105,12 +102,8 @@ public final class ParticleDefinitionBuilder
     ParticleRange spin = ParticleRange.of(0.0);
     /** Image turned to the velocity of its particle. */
     boolean aligned;
-    /** First frame. */
-    int firstFrame;
-    /** Last frame. */
-    int lastFrame;
-    /** Choice of the frames. */
-    ParticleFrames frames = ParticleFrames.RANDOM;
+    /** Frames. */
+    ParticleFrameRange frames = new ParticleFrameRange(0, 0, ParticleFrames.RANDOM);
     /** Blend mode. */
     BlendMode blend = BlendMode.NORMAL;
 
@@ -266,10 +259,7 @@ public final class ParticleDefinitionBuilder
         Checks.notNegative(count, "Bounces");
         Checks.unit(restitutionShare, "Restitution");
         Checks.unit(frictionShare, "Friction");
-        contact = end;
-        bounces = count;
-        restitution = restitutionShare;
-        friction = frictionShare;
+        ground = new ParticleGround(end, count, restitutionShare, frictionShare);
         return this;
     }
 
@@ -389,9 +379,7 @@ public final class ParticleDefinitionBuilder
             throw new IllegalArgumentException("Frames not in order from 0: " + first + SEPARATOR + last);
         }
         Checks.notNull(choice, "Frame choice");
-        firstFrame = first;
-        lastFrame = last;
-        frames = choice;
+        frames = new ParticleFrameRange(first, last, choice);
         return this;
     }
 

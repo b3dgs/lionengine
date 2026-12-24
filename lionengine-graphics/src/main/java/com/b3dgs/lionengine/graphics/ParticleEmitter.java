@@ -24,8 +24,8 @@ import com.b3dgs.lionengine.render.TextureStore;
 
 /**
  * A pool of particles of one {@link ParticleDefinition}: sparks, smoke, dust, rain or fire, moved by the update step
- * and drawn as render commands (REQ-PART-001 to REQ-PART-003, REQ-PART-005 to REQ-PART-010, ADR-0211,
- * ADR-0508, ADR-0509, ADR-0510).
+ * and drawn as render commands (REQ-PART-001 to REQ-PART-003, REQ-PART-005 to REQ-PART-011, ADR-0211,
+ * ADR-0508, ADR-0509, ADR-0510, ADR-0512).
  *
  * <p>
  * Pool: the capacity is fixed at creation and the particles are kept in parallel arrays of primitives, so that no call
@@ -41,9 +41,10 @@ import com.b3dgs.lionengine.render.TextureStore;
  * leaves in the direction of the definition within its spread, and draws its values from the ranges of the definition
  * with the random source of the emitter, in this order: the place in the area (none for a point, two numbers
  * otherwise), the direction, the speed, the life, the start size, the end size, the rotation, the spin, then the frame
- * for {@link ParticleFrames#RANDOM} with more than one frame. The same seed, the same calls and the same steps give the
- * same particles on every platform: the sines and cosines give the same bits everywhere (REQ-DET-003). An emitter that
- * moves may give its velocity to its particles ({@link #setVelocity(double, double)}).
+ * for {@link ParticleFrames#RANDOM} with more than one frame, then the height it lands on if the ground has two. The
+ * same seed, the same calls and the same steps give the same particles on every platform: the sines and cosines give
+ * the same bits everywhere (REQ-DET-003). An emitter that moves may give its velocity to its particles
+ * ({@link #setVelocity(double, double)}).
  * </p>
  *
  * <p>
@@ -69,7 +70,15 @@ import com.b3dgs.lionengine.render.TextureStore;
  * along the ground and of its spin, from the next update; then it lands: it dies at once, or stays there until the end
  * of its life ({@link ParticleContact}). A particle under the ground is not stopped while it goes up, and is put on the
  * ground by the first update in which it goes down. The places where particles landed in the last update are read by
- * index ({@link #getLandingCount()}, {@link #getLandingX(int)}), for a mark or a sound.
+ * index ({@link #getLandingCount()}, {@link #getLandingX(int)}, {@link #getLandingY(int)}), for a mark or a sound.
+ * </p>
+ *
+ * <p>
+ * Depth of the ground: a floor seen from the side, as in a picture, has a depth, the farther the higher. An emitter
+ * whose ground is between two heights ({@link #setGround(double, double)}) gives each new particle a ground of its own
+ * between them, drawn uniformly, so that what lands lies across that band and not on one line. The particle keeps its
+ * place in the band when the two heights change. An emitter whose ground has one height, or that has none, draws no
+ * number for it.
  * </p>
  *
  * <p>
@@ -214,8 +223,6 @@ public final class ParticleEmitter implements AutoCloseable
     private int layer;
     /** Tint of the particles, {@code 0xAARRGGBB}. */
     private int tint = CommandBuffer.NO_TINT;
-    /** Height of the ground, in meters. */
-    private double ground = NO_GROUND;
     /** Scale of the rate. */
     private double rateScale = 1.0;
     /** Horizontal velocity of the air, in meters per second. */
@@ -546,7 +553,7 @@ public final class ParticleEmitter implements AutoCloseable
 
     /**
      * Sets the ground the particles land on, from the next update: a horizontal floor over the whole width of the
-     * world. What happens there is in the definition
+     * world, of one height, as {@code setGround(metersY, metersY)}. What happens there is in the definition
      * ({@link ParticleDefinitionBuilder#ground(ParticleContact, int, double, double)}). The particles that landed on an
      * earlier ground stay where they are.
      *
@@ -556,22 +563,57 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void setGround(double metersY)
     {
-        checkOpen();
-        if (Double.compare(metersY, NO_GROUND) != 0)
-        {
-            Checks.finite(metersY, "Ground");
-        }
-        ground = metersY;
+        setGround(metersY, metersY);
     }
 
     /**
-     * Returns the height of the ground.
+     * Sets the ground the particles land on, from the next update, between two heights: a floor with a depth, seen from
+     * the side. Each particle draws at its birth its place between them, uniformly, and bounces and lands on the height
+     * of that place; the particles born before the ground had two heights take the lowest one. When the heights change,
+     * every particle in flight keeps its place between them, and those that landed stay where they are.
+     *
+     * @param lowY The lowest height of the ground, the nearest to the viewer, in meters, Y up, finite, or
+     *            {@link #NO_GROUND}, with the other one, for no ground.
+     * @param highY The highest height of the ground, the farthest from the viewer, in meters, Y up, finite, at least
+     *            {@code lowY}; the same for a ground of one height, whose particles draw no number for it.
+     * @throws IllegalArgumentException If a height is not finite, unless both are {@link #NO_GROUND}, or the lowest is
+     *             above the highest.
+     * @throws IllegalStateException If the emitter is closed.
+     */
+    public void setGround(double lowY, double highY)
+    {
+        checkOpen();
+        if (Double.compare(lowY, NO_GROUND) != 0 || Double.compare(highY, NO_GROUND) != 0)
+        {
+            Checks.finite(lowY, highY, "Ground");
+        }
+        if (lowY > highY)
+        {
+            throw new IllegalArgumentException("Ground not in order: " + lowY + SEPARATOR + highY);
+        }
+        pool.groundLow = lowY;
+        pool.groundHigh = highY;
+    }
+
+    /**
+     * Returns the height of the ground, the lowest one of a ground that has two: no particle falls under it.
      *
      * @return The height, in meters, Y up; {@link #NO_GROUND} by default.
      */
     public double getGround()
     {
-        return ground;
+        return pool.groundLow;
+    }
+
+    /**
+     * Returns the highest height of the ground.
+     *
+     * @return The height, in meters, Y up, at least {@link #getGround()} and equal to it for a ground of one height;
+     *         {@link #NO_GROUND} by default.
+     */
+    public double getGroundHigh()
+    {
+        return pool.groundHigh;
     }
 
     /**
@@ -586,7 +628,7 @@ public final class ParticleEmitter implements AutoCloseable
     }
 
     /**
-     * Returns where a particle landed in the last update, on the height of the ground at that time.
+     * Returns where a particle landed in the last update, along the ground.
      *
      * @param index The index of the landing, the oldest particle first.
      * @return The horizontal position, in meters.
@@ -594,11 +636,22 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public double getLandingX(int index)
     {
-        if (index < 0 || index >= pool.landings)
-        {
-            throw new IndexOutOfBoundsException("Landing " + index + " of " + pool.landings);
-        }
+        checkLanding(index);
         return pool.landingXs[index];
+    }
+
+    /**
+     * Returns the height a particle landed on in the last update: that of the ground, or the one of the particle
+     * between the two of a ground with a depth ({@link #setGround(double, double)}).
+     *
+     * @param index The index of the landing, the oldest particle first.
+     * @return The vertical position, in meters, Y up.
+     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getLandingCount())}.
+     */
+    public double getLandingY(int index)
+    {
+        checkLanding(index);
+        return pool.landingYs[index];
     }
 
     /**
@@ -739,6 +792,21 @@ public final class ParticleEmitter implements AutoCloseable
     }
 
     /**
+     * Removes the particles in flight that are under the ground they are to land on, such as those a burst over a large
+     * area put there, which the next update would make land. On a ground with a depth
+     * ({@link #setGround(double, double)}), the height that counts is the one of each particle. They are neither
+     * dropped nor landed ones, the particles that landed stay, and so do the landings of the last update. Without a
+     * ground, nothing is removed.
+     *
+     * @throws IllegalStateException If the emitter is closed.
+     */
+    public void keepAboveGround()
+    {
+        checkOpen();
+        pool.keepAboveGround();
+    }
+
+    /**
      * Advances the particles by the seconds of an update step, the wind included, removes those at the end of their
      * life, makes those that reach the ground bounce or land, then emits at the rate while the emitter runs.
      *
@@ -750,7 +818,7 @@ public final class ParticleEmitter implements AutoCloseable
     {
         checkOpen();
         Checks.notNegative(seconds, "Step");
-        pool.update(seconds, definition, ground, windX, windY);
+        pool.update(seconds, definition, windX, windY);
         if (emitting)
         {
             carry += definition.getRate() * rateScale * seconds;
@@ -866,6 +934,8 @@ public final class ParticleEmitter implements AutoCloseable
         {
             pool.frames[i] = 0;
         }
+        // Drawn last, and for two heights only: a ground of one height leaves the numbers of the others as they are.
+        pool.depths[i] = pool.hasDepth() ? random.nextDouble() : 0.0;
         pool.count++;
     }
 
@@ -996,6 +1066,20 @@ public final class ParticleEmitter implements AutoCloseable
         final int to = definition.getColorEnd();
         final int color = channel(from, to, RED, eased) | channel(from, to, GREEN, eased) | channel(from, to, 0, eased);
         return Argb.multiply(Argb.OPAQUE | color, tint);
+    }
+
+    /**
+     * Checks the index of a landing.
+     *
+     * @param index The index.
+     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getLandingCount())}.
+     */
+    private void checkLanding(int index)
+    {
+        if (index < 0 || index >= pool.landings)
+        {
+            throw new IndexOutOfBoundsException("Landing " + index + " of " + pool.landings);
+        }
     }
 
     /**

@@ -16,6 +16,9 @@
  */
 package com.b3dgs.lionengine.examples.graphics;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.graphics.ParticleDefinition;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
@@ -26,8 +29,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * Drops that fall on the ground and stay there, and splinters that bounce once, under the light of an evening
- * (REQ-PART-005, REQ-PART-006, ADR-0508).
+ * Drops that fall across a ground with a depth and stay there, and splinters that bounce once, under the light of an
+ * evening (REQ-PART-005, REQ-PART-006, REQ-PART-011, ADR-0508, ADR-0512).
  *
  * <p>
  * What happens on the ground belongs to the effect, so it is in its file; for example {@code particles/splinters.json}:
@@ -48,10 +51,12 @@ import com.b3dgs.lionengine.resources.Resources;
  * </pre>
  *
  * <p>
- * The height of the ground belongs to the place where the effect is used, so the game gives it to the emitter. The
- * tint is the light of the scene: the game gives it to its emitters whenever it changes, and it multiplies the colors
- * of the particles in the air and on the ground. The places where the drops landed are read after each update, here to
- * keep the marks a game would draw. Headless; the commands of the last frame are returned for reading.
+ * The height of the ground belongs to the place where the effect is used, so the game gives it to the emitter: one
+ * for the splinters, which lie on a line, two for the drops, each of which lands on its own between them, as on a
+ * floor seen from the side. The tint is the light of the scene: the game gives it to its emitters whenever it
+ * changes, and it multiplies the colors of the particles in the air and on the ground. The places where the drops
+ * landed are read after each update, here to keep the marks a game would draw. Headless; the commands of the last
+ * frame are returned for reading.
  * </p>
  *
  * @since 11.0.0
@@ -64,8 +69,10 @@ public final class ParticleGroundExample
     public static final ResourceKey SPLINTERS = new ResourceKey("particles/splinters.json");
     /** Particles thrown by each emitter. */
     public static final int COUNT = 8;
-    /** Height of the ground, in meters. */
+    /** Height of the ground, in meters: where it is the farthest. */
     public static final double GROUND = 0.0;
+    /** Height of the ground where it is the nearest, in meters. */
+    public static final double NEAR_GROUND = -0.75;
     /** Height the particles are thrown from, in meters. */
     public static final double HEIGHT = 1.5;
     /** Light of the last frame, the one of dusk: {@code 0xAARRGGBB}. */
@@ -113,15 +120,14 @@ public final class ParticleGroundExample
         final CommandBuffer commands = new CommandBuffer(FRAME_WIDTH, FRAME_HEIGHT, 2 * COUNT);
         final ParticleLoader loader = new ParticleLoader(resources);
         final RandomSource random = new RandomSource(SEED);
-        final double[] marks = new double[COUNT];
-        int marked = 0;
+        final List<Mark> marks = new ArrayList<>(COUNT);
         // #region particle-ground
         final ParticleDefinition drop = loader.load(DROPS);
         final ParticleDefinition splinter = loader.load(SPLINTERS);
         try (ParticleEmitter drops = new ParticleEmitter(drop, COUNT, random, textures);
              ParticleEmitter splinters = new ParticleEmitter(splinter, COUNT, random, textures))
         {
-            drops.setGround(GROUND);
+            drops.setGround(NEAR_GROUND, GROUND);
             splinters.setGround(GROUND);
             drops.setPosition(0.0, HEIGHT);
             splinters.setPosition(0.0, HEIGHT);
@@ -133,8 +139,7 @@ public final class ParticleGroundExample
                 splinters.update(STEP);
                 for (int i = 0; i < drops.getLandingCount(); i++)
                 {
-                    marks[marked] = drops.getLandingX(i);
-                    marked++;
+                    marks.add(new Mark(drops.getLandingX(i), drops.getLandingY(i)));
                 }
                 final int light = lightOf(step);
                 drops.setTint(light);
@@ -145,7 +150,7 @@ public final class ParticleGroundExample
             }
         }
         // #endregion particle-ground
-        return new Result(marks, marked, commands);
+        return new Result(List.copyOf(marks), commands);
     }
 
     /**
@@ -166,14 +171,25 @@ public final class ParticleGroundExample
     }
 
     /**
+     * Place where a drop landed.
+     *
+     * @param x The horizontal position, in meters.
+     * @param y The height, in meters, Y up.
+     * @since 11.0.0
+     */
+    public record Mark(double x, double y)
+    {
+        // Value type of the example.
+    }
+
+    /**
      * Result of the example.
      *
-     * @param marks The horizontal positions where the drops landed, in meters, in the order they landed.
-     * @param count The number of drops that landed.
+     * @param marks The places where the drops landed, in the order they landed.
      * @param commands The last frame: the drops, then the splinters.
      * @since 11.0.0
      */
-    public record Result(double[] marks, int count, CommandBuffer commands)
+    public record Result(List<Mark> marks, CommandBuffer commands)
     {
         // Value type of the example.
     }

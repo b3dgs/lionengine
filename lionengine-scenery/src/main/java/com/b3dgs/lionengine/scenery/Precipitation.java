@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.graphics.ParticleRange;
 /**
  * A rain, a snow or a drifting mist that fills what a view shows: it feeds a {@link ParticleEmitter} so that its
  * particles have the same density everywhere in the view, whatever its place, its size and the wind (REQ-PART-010,
- * ADR-0510).
+ * REQ-PART-011, ADR-0510, ADR-0512).
  *
  * <p>
  * Use: the game creates the emitter, gives it its ground, its tint, its layer and, at any step, its wind; it gives the
@@ -47,7 +47,7 @@ import com.b3dgs.lionengine.graphics.ParticleRange;
  *     fall.update(seconds, view.getLeft(), view.getBottom(), view.getWidth(), view.getHeight());
  *     for (int i = 0; i &lt; rain.getLandingCount(); i++)
  *     {
- *         splashes.setPosition(rain.getLandingX(i), 0.0);
+ *         splashes.setPosition(rain.getLandingX(i), rain.getLandingY(i));
  *         splashes.burst(3);
  *     }
  * }
@@ -63,13 +63,16 @@ import com.b3dgs.lionengine.graphics.ParticleRange;
  * </p>
  *
  * <p>
- * Filled area: the rectangle of the view and that of the step before, between which a frame interpolates, with a margin
- * that hides the birth and the removal of the particles, cut at the ground of the emitter. The particles that leave it
- * are removed. The area filled at the step before is carried by the fall, and what it leaves empty of the new one is
- * given new particles at the density, uniformly: a strip above, from which the rain comes, a strip on the side of the
- * wind, the strip a camera discovers when it moves or moves back. So nothing appears in a view that was already
- * filled, and a density that grows or drops comes with the fall, from above and from the wind. The first update, the
- * one after {@link #clear()} and one whose view shares nothing with the last fill the whole view at once.
+ * Filled area: the rectangle of the view and that of the step before, between which a frame interpolates, with a
+ * margin that hides the birth and the removal of the particles, cut at the ground of the emitter. The particles that
+ * leave it are removed. On a ground with a depth ({@link ParticleEmitter#setGround(double, double)}), the area is
+ * cut at its lowest height, and a particle is not born under the height it lands on: the fall thins from the highest
+ * one to the lowest one, as its particles land across the band. The area filled at the step before is carried by the
+ * fall, and what it leaves empty of the new one is given new particles at the density, uniformly: a strip above,
+ * from which the rain comes, a strip on the side of the wind, the strip a camera discovers when it moves or moves
+ * back. So nothing appears in a view that was already filled, and a density that grows or drops comes with the fall,
+ * from above and from the wind. The first update, the one after {@link #clear()} and one whose view shares nothing
+ * with the last fill the whole view at once.
  * </p>
  *
  * <p>
@@ -205,6 +208,11 @@ public final class Precipitation
 
         filled.translate(moveX, moveY);
         fill();
+        if (emitter.getGroundHigh() > emitter.getGround())
+        {
+            // The strips are cut at the lowest height only: those born under their own would all land at the next step.
+            emitter.keepAboveGround();
+        }
         filled.set(next);
     }
 

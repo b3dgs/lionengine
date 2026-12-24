@@ -36,7 +36,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 /**
  * Tests of the ground of a {@link ParticleEmitter}: the particles that die, stay or bounce, where they land, those born
  * under it, the landings read by index, the ground and the definition that change, the same particles for the same seed
- * and no allocation (REQ-PART-006, ADR-0508).
+ * and no allocation (REQ-PART-006, ADR-0508). The ground with a depth is in {@link ParticleGroundDepthTest}.
  */
 final class ParticleGroundTest
 {
@@ -182,6 +182,7 @@ final class ParticleGroundTest
             assertEquals(0, emitter.getCount());
             assertEquals(1, emitter.getLandingCount());
             assertEquals(1.0, emitter.getLandingX(0), EPSILON);
+            assertEquals(0.0, emitter.getLandingY(0));
 
             emitter.update(0.0);
             assertEquals(0, emitter.getLandingCount());
