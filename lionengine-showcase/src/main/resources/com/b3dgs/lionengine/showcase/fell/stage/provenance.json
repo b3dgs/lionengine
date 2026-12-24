@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0 and numpy: lionengine-showcase/src/assets/generate-fell-stage.py, deterministic (fixed seeds)",
+  "model": "none: drawn by the script, no generative image model, no third-party material; the script itself was written with an AI coding agent",
+  "date": "2026-12-24",
+  "comment": "The stage of the Crimson Fell showcase game: the stars, the clouds, the mountains, the hills with their ruined keep, the firs, the ground in perspective, the camps of the two armies, the standing stones, the dead tree, the foreground, the banners, the crow, the torches, the particles of snow, the sun, the moon and their glows; the palette of their colors, the theme of each hour, the background file and the sheets. The signs of the two armies are plain shapes made up for the game. No picture holds letters or words. Run the script again to regenerate everything."
+}

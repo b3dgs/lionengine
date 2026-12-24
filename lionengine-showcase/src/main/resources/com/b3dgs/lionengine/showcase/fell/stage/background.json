@@ -1,0 +1,72 @@
+{
+  "format": "lionengine.background",
+  "version": 1,
+  "comment": "The far layers of Crimson Fell at the closest view, in the colors of the day, without the ground, which the game draws line by line. The scroll is the X of the camera in pixels, 0 in the middle of the arena.",
+  "horizon": 196,
+  "parallax": [
+    {
+      "name": "stars",
+      "image": "stage/stars.png",
+      "factor": {
+        "x": 0.0,
+        "y": 0.0
+      },
+      "x": 0,
+      "y": 0,
+      "layer": 0
+    },
+    {
+      "name": "clouds",
+      "image": "stage/clouds.png",
+      "factor": {
+        "x": 0.015625,
+        "y": 0.0
+      },
+      "x": -150,
+      "y": 24,
+      "drift": {
+        "x": -3.0
+      },
+      "layer": 1
+    },
+    {
+      "name": "mountains",
+      "image": "stage/mountains.png",
+      "factor": {
+        "x": 0.0625,
+        "y": 0.0
+      },
+      "x": -192,
+      "y": 10,
+      "anchor": "HORIZON",
+      "align": "BOTTOM",
+      "layer": 2
+    },
+    {
+      "name": "hills",
+      "image": "stage/hills.png",
+      "factor": {
+        "x": 0.125,
+        "y": 0.0
+      },
+      "x": -192,
+      "y": 16,
+      "anchor": "HORIZON",
+      "align": "BOTTOM",
+      "layer": 3
+    },
+    {
+      "name": "forest",
+      "image": "stage/forest.png",
+      "factor": {
+        "x": 0.222222,
+        "y": 0.0
+      },
+      "x": -192,
+      "y": 28,
+      "anchor": "HORIZON",
+      "align": "BOTTOM",
+      "layer": 4
+    }
+  ]
+}

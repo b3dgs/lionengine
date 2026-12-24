@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The banner of the crimson army in the wind, eight frames that loop.",
+  "image": "stage/banner-crimson.png",
+  "cellWidth": 76,
+  "cellHeight": 176
+}

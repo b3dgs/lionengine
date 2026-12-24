@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The embers of a torch, from the hottest to the coldest.",
+  "image": "stage/embers.png",
+  "cellWidth": 4,
+  "cellHeight": 4
+}
