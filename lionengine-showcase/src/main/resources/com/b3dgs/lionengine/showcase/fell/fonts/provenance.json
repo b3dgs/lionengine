@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-examples/src/assets/generate-font-assets.py, run by lionengine-showcase/src/assets/generate-fell-ui.py, deterministic",
+  "model": "none: drawn by the script, no generative image model, no third-party material; the script itself was written with an AI coding agent",
+  "date": "2026-12-24",
+  "comment": "Proportional pixel font of the Crimson Fell showcase game (ADR-0504, ADR-0195 decision 8), the font of the other games: the 95 printable ASCII characters and the 26 accented capitals and inverted marks of the showcase, its page image and its BMFont text file. Run the script again to regenerate everything."
+}

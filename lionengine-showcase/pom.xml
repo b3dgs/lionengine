@@ -12,8 +12,8 @@
     <packaging>jar</packaging>
     <name>LionEngine Showcase</name>
     <description>Complete small games built on the public APIs only, compiled, tested headless and playable on the
-        desktop: Neon Rally, Pearl Puff, Fox Hop, Star Moth, Grim Hollow, Bog and Bone and Copper Coast, and the depth
-        demo Moonlit Colonnade</description>
+        desktop: Neon Rally, Pearl Puff, Fox Hop, Star Moth, Grim Hollow, Bog and Bone, Copper Coast and Crimson
+        Fell, and the depth demo Moonlit Colonnade</description>
     <properties>
         <!-- The showcase games run on the desktop modules (ADR-0044), Java 21 class files like every module
              (ADR-0393); the desktop launchers are never part of an Android build. -->

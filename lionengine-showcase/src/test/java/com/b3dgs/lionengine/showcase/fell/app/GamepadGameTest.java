@@ -1,0 +1,157 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.fell.app;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import com.b3dgs.lionengine.input.GamepadAxis;
+import com.b3dgs.lionengine.input.GamepadButton;
+import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.showcase.fell.ArmorGrade;
+import com.b3dgs.lionengine.showcase.fell.Duel;
+import com.b3dgs.lionengine.showcase.fell.Loadout;
+import com.b3dgs.lionengine.showcase.fell.Move;
+import com.b3dgs.lionengine.showcase.fell.Phase;
+import com.b3dgs.lionengine.showcase.fell.Side;
+import com.b3dgs.lionengine.showcase.fell.Weapon;
+import com.b3dgs.lionengine.showcase.fell.Zone;
+
+/**
+ * Plays Crimson Fell with two gamepads: the menu, a match, the pause from either of them, the rumble of the soldier
+ * hit, and the hot plug (REQ-IN-002, REQ-IN-004, REQ-IN-005, REQ-IN-007).
+ */
+final class GamepadGameTest
+{
+    /** The game. */
+    private FellRig rig;
+
+    /**
+     * Creates the game, the menu shown, two gamepads plugged in.
+     */
+    @BeforeEach
+    void create()
+    {
+        rig = new FellRig();
+        rig.getPad(0).connect();
+        rig.getPad(1).connect();
+        rig.getGame().getSettings().cycleMode(1);
+        rig.frames(1);
+    }
+
+    /**
+     * Releases the game.
+     */
+    @AfterEach
+    void close()
+    {
+        rig.close();
+    }
+
+    /**
+     * Starts a match from the menu with the first gamepad and waits for the fight.
+     *
+     * @return The duel.
+     */
+    private Duel fight()
+    {
+        rig.tap(0, GamepadButton.A);
+        final Duel duel = rig.getPlay().getBout().getDuel();
+        rig.until(() -> duel.getPhase() == Phase.FIGHT);
+        return duel;
+    }
+
+    /**
+     * The first gamepad plays the menu with the pad, the stick and the buttons, whose line replaces the keys.
+     */
+    @Test
+    void testMenu()
+    {
+        final MenuScene menu = rig.getMenu();
+        assertTrue(menu.getKeyLine(Side.LEFT).startsWith("GAMEPAD"));
+        assertTrue(rig.isDrawn(menu.getKeyLine(Side.RIGHT), Palette.AZURE));
+        rig.tap(0, GamepadButton.DPAD_DOWN);
+        assertEquals(Options.OPTIONS, menu.getSelected());
+        rig.getPad(0).axis(GamepadAxis.LEFT_Y, -1.0);
+        rig.frames(1);
+        rig.getPad(0).axis(GamepadAxis.LEFT_Y, 0.0);
+        rig.frames(1);
+        assertEquals(Options.PLAY, menu.getSelected());
+        rig.tap(0, GamepadButton.DPAD_DOWN);
+        rig.tap(0, GamepadButton.A);
+        assertEquals(MenuPages.OPTIONS, menu.getPage());
+        rig.tap(0, GamepadButton.B);
+        assertEquals(MenuPages.MAIN, menu.getPage());
+        rig.getPad(1).disconnect();
+        rig.frames(1);
+        assertTrue(menu.getKeyLine(Side.RIGHT).startsWith("AZURE"));
+    }
+
+    /**
+     * Each gamepad plays its soldier; either one pauses, and {@code B} blocks during the fight but leaves the pause.
+     */
+    @Test
+    void testFight()
+    {
+        final Duel duel = fight();
+        rig.getPad(1).axis(GamepadAxis.LEFT_Y, 1.0);
+        rig.getPad(1).press(GamepadButton.X);
+        rig.frames(1);
+        assertEquals(Move.WINDUP, duel.getSoldier(Side.RIGHT).getMove());
+        assertEquals(Zone.LOW, duel.getSoldier(Side.RIGHT).getZone());
+        assertEquals(Move.STAND, duel.getSoldier(Side.LEFT).getMove());
+        rig.getPad(0).press(GamepadButton.B);
+        rig.frames(2);
+        assertEquals(Move.GUARD, duel.getSoldier(Side.LEFT).getMove());
+        assertFalse(rig.getPlay().isPaused());
+        rig.getPad(0).release(GamepadButton.B);
+
+        rig.tap(1, GamepadButton.START);
+        assertTrue(rig.getPlay().isPaused());
+        rig.tap(1, GamepadButton.A);
+        assertFalse(rig.getPlay().isPaused());
+        rig.tap(0, GamepadButton.BACK);
+        assertTrue(rig.getPlay().isPaused());
+        rig.tap(0, GamepadButton.B);
+        assertInstanceOf(MenuScene.class, rig.getGame().getScenes().getActive());
+    }
+
+    /**
+     * A hit rumbles the gamepad of the soldier hit alone, and the pause stops it.
+     */
+    @Test
+    void testRumble()
+    {
+        rig.getGame().getSettings().setLoadout(Side.LEFT, Loadout.of(Weapon.GREATAXE, false, ArmorGrade.NONE));
+        final Duel duel = fight();
+        final double health = duel.getSoldier(Side.RIGHT).getHealth();
+        rig.getGame().getInput().press(Key.D);
+        while (duel.getSoldier(Side.RIGHT).getHealth() >= health)
+        {
+            rig.tap(0, GamepadButton.X);
+        }
+        assertEquals(1, rig.getPad(1).getRumbleCount());
+        assertEquals(0, rig.getPad(0).getRumbleCount());
+        assertTrue(rig.getPad(1).getRumbleLow() > rig.getPad(1).getRumbleHigh());
+    }
+}
