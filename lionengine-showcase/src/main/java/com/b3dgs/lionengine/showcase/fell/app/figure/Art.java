@@ -102,15 +102,15 @@ final class Art
         final SheetGroup sheets = new SheetGroup(cache);
         final SheetLoader loader = new SheetLoader(resources);
         final SkeletonDefinition definition = new SkeletonLoader(resources).load(SOLDIER);
+        final Art art = new Art(definition, sheets);
         for (final ResourceKey sheet : definition.getSheets())
         {
-            loader.load(sheets, sheet);
+            art.loaded.put(sheet, loader.load(sheets, sheet));
         }
         for (final ResourceKey sheet : LOOSE)
         {
-            loader.load(sheets, sheet);
+            art.loaded.put(sheet, loader.load(sheets, sheet));
         }
-        final Art art = new Art(definition, sheets);
         for (final ResourceKey sheet : definition.getSheets())
         {
             art.dye(cache, sheet);
@@ -125,6 +125,8 @@ final class Art
     private final SkeletonDefinition definition;
     /** Sheets. */
     private final SheetGroup sheets;
+    /** The sheets by key, read while the loop runs: the group belongs to the thread that loads it. */
+    private final Map<ResourceKey, SpriteSheet> loaded = new HashMap<>();
     /** Images in the colors of the right army, for the sheets that wear those of the left one. */
     private final Map<ResourceKey, Image> azure = new HashMap<>();
     /** Images of a soldier hit. */
@@ -192,7 +194,7 @@ final class Art
      */
     SpriteSheet getSheet(ResourceKey key)
     {
-        return sheets.get(key);
+        return loaded.get(key);
     }
 
     /**
@@ -205,7 +207,7 @@ final class Art
     Image getImage(ResourceKey key, Side side)
     {
         final Image dyed = side == Side.RIGHT ? azure.get(key) : null;
-        return dyed == null ? sheets.get(key).getImage() : dyed;
+        return dyed == null ? loaded.get(key).getImage() : dyed;
     }
 
     /**
