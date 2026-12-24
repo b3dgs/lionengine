@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.background",
+  "version": 1,
+  "comment": "The one background of the two hours of RasterBackgroundExample: drifting clouds over mountains standing on the horizon, recolored line by line with the hour.",
+  "horizon": 120,
+  "parallax": [
+    { "name": "clouds", "image": "floor/clouds.png", "factor": { "x": 0.05, "y": 0.0 }, "drift": { "x": 4.0 }, "layer": 0 },
+    { "name": "mountains", "image": "depth/mountains.png", "factor": { "x": 0.1, "y": 0.0 },
+      "anchor": "HORIZON", "align": "BOTTOM", "layer": 1 }
+  ]
+}

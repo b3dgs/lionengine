@@ -262,7 +262,10 @@ public final class Background implements AutoCloseable
 
     /**
      * Returns a parallax layer by its name, for the game and its tests. The layer stays owned by the background:
-     * a value of the definition set on it directly is replaced by the next definition.
+     * a value of the definition set on it directly is replaced by the next definition. Its tint and its raster are not
+     * values of the definition: the game sets them ({@link ParallaxLayer#setTint(int)},
+     * {@link ParallaxLayer#setRaster(com.b3dgs.lionengine.graphics.IndexMap,
+     * com.b3dgs.lionengine.graphics.LinePalette)}) and the next definition keeps them.
      *
      * @param name The name of the layer in the file.
      * @return The layer.

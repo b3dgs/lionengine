@@ -66,7 +66,8 @@ import com.b3dgs.lionengine.render.WrapMode;
  * {@code floor(offsetX)}; a positive drift moves the plane to the right. The layer refers to its image and does not
  * own it: the caller keeps it loaded and releases it. It is rendered once per frame
  * ({@link #render(CommandBuffer, double, double, int, int)}). Nothing is allocated after the creation. Not
- * thread-safe: owned by the code that renders it, on the runtime thread.
+ * thread-safe: owned by the code that renders it, on the runtime thread. A floor under the sprites of a
+ * {@link DepthLayer}, whose camera moves in depth too, is a {@link DepthFloor}.
  * </p>
  *
  * @since 11.0.0
@@ -101,7 +102,7 @@ public final class PerspectiveLayer
      * @return The value in {@code [0, period)}; {@code 0} when it cannot be computed, a value or a period beyond the
      *         range of a {@code double}.
      */
-    private static double wrap(double value, double period)
+    static double wrap(double value, double period)
     {
         final double wrapped = value - period * Math.floor(value / period);
         return wrapped >= 0.0 && wrapped < period ? wrapped : 0.0;

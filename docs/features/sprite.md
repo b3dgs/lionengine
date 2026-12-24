@@ -5,7 +5,7 @@ One frame of an image placed, scaled, turned and colored on the screen, with wha
 - State: Available
 - Modules: `graphics`, `scenery` (`ParallaxLayer`), `render-api`, `examples`
 - Requirements: `REQ-SPRITE-001` to `REQ-SPRITE-013`, `REQ-SPR-001`
-- Decision records (the reasons, opened by number): ADR-0003, ADR-0014, ADR-0016, ADR-0026, ADR-0033, ADR-0056, ADR-0057, ADR-0111, ADR-0136, ADR-0142, ADR-0194, ADR-0196, ADR-0252, ADR-0461, ADR-0479, ADR-0483
+- Decision records (the reasons, opened by number): ADR-0003, ADR-0014, ADR-0016, ADR-0026, ADR-0033, ADR-0056, ADR-0057, ADR-0111, ADR-0136, ADR-0142, ADR-0194, ADR-0196, ADR-0252, ADR-0461, ADR-0479, ADR-0483, ADR-0505
 
 ## What it does
 
@@ -51,7 +51,8 @@ Pixels of the logical frame, Y down; angles in degrees.
 - The image is repeated to cover the frame on the axes that repeat, X only by default. `update(seconds)` moves the drift, in pixels per second, kept within one image.
 - `setBands(lines, factors)` cuts the image from its top into bands that follow each its own part of the horizontal scroll.
 - `render(commands, projection, distance)` takes the scroll from a distance in meters ([`two-and-a-half-d.md`](two-and-a-half-d.md)); the factors and the bands are then ignored.
-- The layer does not own its image.
+- `setTint(argb)` multiplies its colors ([`themes.md`](themes.md)) and `setRaster(indexMap, linePalette)` replaces them line by line of the frame, as those of a sprite ([`raster-effects.md`](raster-effects.md)).
+- The layer does not own its image, which `getImage()` gives.
 
 ### Screen flash
 

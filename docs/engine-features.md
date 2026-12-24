@@ -365,6 +365,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - After a chosen layer, the lines of the picture are shifted, as a wave, or show another line, as a reflection; the heads-up display drawn after does not move (`LineScroll`). Columns drawn beyond the edges of the screen fill its borders (`CommandBuffer.setGuard`).
 - A water is read from a file: its rest line, tide, waves, tint and surface line (`Water`, example `WaterExample`).
 - A theme file gives a level its look: sky, colors by height, tints, background and water. A game fades from one theme to another, over a time or as the camera moves (example `ThemeFadeExample`), or lets themes follow each other in a loop, as the hours of a day, with the tint of the hour on what it draws and on its background (`ThemeCycle`, example `ThemeCycleExample`). A theme is generated from a few key colors (`ThemeGenerator`, a tool of the desktop editor, example `ThemeGenerateExample`).
+- The layers of a background and the sprites placed in depth take such a palette too: with the one of a theme cycle, a whole stage changes its colors with the hour, line by line (`ParallaxLayer.setRaster`, example `RasterBackgroundExample`).
 - The pixels are the same on every renderer (examples `RasterEffectsExample`, `RasterEffectsDesktop`, `RasterEffectsLwjgl`). No hardware graphics card is tested.
 
 ## Depth (2.5D)
@@ -375,6 +376,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - A point with a depth gets its place and its size on the screen by one true perspective, and a tap is converted back; the perspective has its own camera or follows the 2D camera of the game (`Projection`, examples `ProjectionExample`, `DepthCameraExample`).
 - Ordinary sprites are placed in depth: the engine sorts and scales them, leaves out those that cannot be seen, and fades the far ones if asked (`DepthLayer`, examples `DepthSceneExample`, `DepthCorridorExample`, `DepthFlightExample`).
 - A background layer takes a distance, and its parallax comes from it.
+- A ground seen from above is drawn under the sprites by the same perspective, wherever the camera goes (`DepthFloor`, example `DepthFloorExample`).
 - The objects of a world take a depth and are drawn in depth without sorting anything (`Depth`, `DepthObjects`).
 
 ## Perspective floor
@@ -383,6 +385,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 [`features/perspective-floor.md`](features/perspective-floor.md)
 
 - An image is shown as a floor that repeats forever, each row stretched and scrolled by its depth, or upside down as a ceiling of clouds (`PerspectiveLayer`, examples `PerspectiveFloorExample`, `PerspectiveFloorDesktop`, `PerspectiveFloorLwjgl`).
+- A ground follows the camera of a scene in depth, forward and backward too, from an image seen from above (`DepthFloor`, example `DepthFloorExample`).
 - A few independent values tune how deep the view is and how fast the plane goes, and change while it runs, without a seam nor a jump.
 - A game writes the table of lines itself, for a road that bends and climbs (`LineTable`).
 - The floors and ceilings of a background are read from its file (example `BackgroundExample`).

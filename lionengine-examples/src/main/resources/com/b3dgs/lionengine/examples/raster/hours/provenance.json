@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-examples/src/assets/generate-hours.py, deterministic; the JSON files are written by hand",
+  "model": "none: written by the script, no AI model, no third-party material",
+  "date": "2026-12-24",
+  "comment": "The day and the night of the example RasterBackgroundExample (ADR-0505): two theme files, their background file, and the palette image of the colors of floor/clouds.png, depth/mountains.png and depth/pillar.png, 10 by 2 pixels."
+}

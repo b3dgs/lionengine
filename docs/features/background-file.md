@@ -5,7 +5,7 @@ Two definition files of the scenery: a background of parallax layers and planes 
 - State: Available
 - Modules: `scenery`, `edit-live`, `editor`
 - Requirements: `REQ-DEF-001`, `REQ-DEF-002`, `REQ-DEF-004`, `REQ-DEF-005`, `REQ-EDIT-002` to `REQ-EDIT-005`, `REQ-EDIT-007`
-- Decision records (the reasons, opened by number): ADR-0032, ADR-0136, ADR-0256, ADR-0297, ADR-0301, ADR-0330, ADR-0331, ADR-0349, ADR-0354, ADR-0355, ADR-0356, ADR-0357, ADR-0439, ADR-0461, ADR-0483
+- Decision records (the reasons, opened by number): ADR-0032, ADR-0136, ADR-0256, ADR-0297, ADR-0301, ADR-0330, ADR-0331, ADR-0349, ADR-0354, ADR-0355, ADR-0356, ADR-0357, ADR-0439, ADR-0461, ADR-0483, ADR-0505
 
 ## What it does
 
@@ -26,7 +26,7 @@ The layers themselves are in [`sprite.md`](sprite.md) and [`perspective-floor.md
 - A plane goes from the scale of its far edge to that of its near edge. The near edge moves at `factor.near` times the scroll, the far one at `factor.near * scale.far / scale.near`. A parallax layer that has a `follow` moves at the speed of the far edge of this plane, and keeps it when the plane changes.
 - `render` draws a plane on the width of the frame, and puts its vanishing point at the center of its width, unless the file states them.
 - `update(seconds)` advances the drift of the layers, `seconds` zero or positive.
-- `getParallax(name)` and `getPerspective(name)` give a layer; an unknown name is an `IllegalArgumentException`.
+- `getParallax(name)` and `getPerspective(name)` give a layer; an unknown name is an `IllegalArgumentException`. Through it, the game sets what the file does not hold: the tint of a layer ([`themes.md`](themes.md)) and, for a parallax layer, its palette per line ([`raster-effects.md`](raster-effects.md)). A new definition keeps both.
 
 ### Water
 
@@ -142,7 +142,8 @@ A group of `perspective`: `name`, `image`, `x`, `y`, `anchor` and `layer` as abo
 ## Not done
 
 - A live change of the image, of the number, of the kind or of the name of a layer.
-- A layer placed by its depth (`ParallaxLayer.render` with a `Projection`) has no member in the file.
+- A layer placed by its depth (`ParallaxLayer.render` with a `Projection`) and the floor of a projection (`DepthFloor`) have no member in the file.
+- A palette per line named by the file: a line palette belongs to a theme or to the game, which says once in code which layers take it.
 - In Fox Hop, a background or a water changed live keeps its last definition when the play scene is entered again, until the file changes again.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

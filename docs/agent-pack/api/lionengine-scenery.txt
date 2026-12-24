@@ -25,6 +25,24 @@ final class BackgroundLoader
   BackgroundLoader(Resources resources)
   BackgroundLoader(Resources resources, JsonReader reader)
   BackgroundDefinition load(ResourceKey key)
+final class DepthFloor
+  DepthFloor(Projection projection, Image image, double texelsPerUnit)
+  void setDensity(double x, double z)
+  double getDensityX()
+  double getDensityZ()
+  void setOrigin(double x, double z)
+  double getOriginX()
+  double getOriginZ()
+  void setHeight(double y)
+  double getHeight()
+  void setWrap(WrapMode x, WrapMode z)
+  WrapMode getWrapX()
+  WrapMode getWrapZ()
+  void setLayer(int layer)
+  int getLayer()
+  void setTint(int argb)
+  int getTint()
+  void render(CommandBuffer commands)
 final class DepthLayer
   static final double DEFAULT_MINIMUM_SIZE
   static final double DEFAULT_ANCHOR_X
@@ -83,6 +101,7 @@ final class LineScroll
   boolean isMapped()
 final class ParallaxLayer
   ParallaxLayer(Image image)
+  Image getImage()
   void setFactor(double x, double y)
   double getFactorX()
   double getFactorY()
@@ -106,6 +125,9 @@ final class ParallaxLayer
   void render(CommandBuffer commands, Projection projection, double distance)
   void setTint(int argb)
   int getTint()
+  void setRaster(IndexMap indexMap, LinePalette linePalette)
+  IndexMap getIndexMap()
+  LinePalette getLinePalette()
 final class PerspectiveLayer
   enum Orientation
     FLOOR, CEILING

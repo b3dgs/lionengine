@@ -20,7 +20,8 @@
  * of pillars; a scene of pillars drawn by a depth layer before mountains whose parallax comes from their distance,
  * walked with the keys, and the same scene behind a 2D game, following its camera with its shake and its zoom; a
  * corridor of pillars built as a world, with a door at its end and a camera moving forward through tweens; objects of
- * a world flying toward the player through a star field. Each scene played with the keys has its launcher in an AWT
- * window and in a window drawn with OpenGL.
+ * a world flying toward the player through a star field; a paved ground that follows a camera moving sideways and
+ * pulling back, under its pillars. Each scene played with the keys has its launcher in an AWT window and in a window
+ * drawn with OpenGL.
  */
 package com.b3dgs.lionengine.examples.depth;

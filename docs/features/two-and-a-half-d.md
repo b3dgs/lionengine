@@ -5,13 +5,14 @@ Ordinary sprites and background layers placed in a world with a depth: one share
 - State: Available
 - Modules: `camera`, `scenery`, `traits`, `composition`
 - Requirements: `REQ-DEPTH-001` to `REQ-DEPTH-005`
-- Decision records (the reasons, opened by number): ADR-0010, ADR-0013, ADR-0014, ADR-0250, ADR-0251, ADR-0252, ADR-0253, ADR-0254, ADR-0271, ADR-0299, ADR-0302, ADR-0304, ADR-0461, ADR-0481, ADR-0483, ADR-0484
+- Decision records (the reasons, opened by number): ADR-0010, ADR-0013, ADR-0014, ADR-0250, ADR-0251, ADR-0252, ADR-0253, ADR-0254, ADR-0271, ADR-0299, ADR-0302, ADR-0304, ADR-0461, ADR-0481, ADR-0483, ADR-0484, ADR-0505, ADR-0506
 
 ## What it does
 
 - Turns a point `(x, y, z)` of the world into a point of the screen and a scale, true perspective, and back.
 - Draws sprites far to near, each scaled by its distance, those that cannot be seen left out; a fade with the distance.
 - Moves a background layer by its distance.
+- Draws the ground under the sprites by the same perspective ([`perspective-floor.md`](perspective-floor.md), "The floor of a projection").
 - Draws the objects of a world by their `Depth` trait, interpolated between two steps.
 
 A corridor, objects that fly toward the player, a star field, a road with its roadside, a menu with depth. A scene (`pillar` is a `Sprite`, `mountains` a `ParallaxLayer`):
@@ -21,10 +22,12 @@ Projection projection = new Projection(320, 180, 20.0);   // frame in pixels; 20
 DepthLayer scene = new DepthLayer(projection, 256);       // capacity
 scene.add(pillar, -3.0, 0.0, 20.0);                       // its bottom center stands on x, y, z
 scene.add(pillar, 3.0, 0.0, 26.0);
+DepthFloor ground = new DepthFloor(projection, slabs, 32.0);  // texels per meter
 
 // each frame
 projection.setCamera(0.0, 1.5, cameraZ);
 mountains.render(commands, projection, 400.0);            // its distance, in meters
+ground.render(commands);
 scene.render(commands);
 ```
 
@@ -58,7 +61,7 @@ So the lines parallel to Z meet at the vanishing point, half the distance double
 - `new DepthLayer(projection, capacity)`; several layers may share a projection. When full, an `add` doubles the capacity.
 - `add(sprite, x, y, z)` returns the handle of an object. `remove(handle)` frees it: it is refused until another object takes it. `clear()` removes all.
 - Per object: its position; its sprite; a scale, `1`, a negative one mirroring; an anchor, fractions of the frame from its top-left corner, `(0.5, 1.0)`, the bottom center; a tint, none; an alpha, `1`; visible or not. The scale, the tint and the alpha multiply those of the sprite.
-- The sprite is read when the layer is drawn: frame, scale, rotation, pivot, tint, alpha, normal map. Several objects may share one; two that show different frames need two.
+- The sprite is read when the layer is drawn: frame, scale, rotation, pivot, tint, alpha, normal map, palette per line ([`raster-effects.md`](raster-effects.md)). Several objects may share one; two that show different frames need two.
 - `render(commands)` writes one command per object drawn, from the farthest to the nearest, in the order of addition at the same `z`, all at the layer of the depth layer (`setLayer`, `0`). The anchor of the scaled frame is at `(x', y')`; a rotated sprite turns about its own pivot from there.
 - Not drawn: an object hidden, beyond a limit, empty, with a scale of zero, whose larger side is under the minimum size (`setMinimumSize`, `DepthLayer.DEFAULT_MINIMUM_SIZE`, `0.5` pixel), or wholly outside the frame (a rotated sprite by the circle about its pivot that holds it, so no visible pixel is lost). `getDrawn()` counts the commands of the last frame.
 - `setScaleStep(step)` rounds the scale of the depth to a multiple of the step, never under one; `0`, the default, is continuous. The position stays exact. No image is resized.
@@ -87,7 +90,7 @@ So the lines parallel to Z meet at the vanishing point, half the distance double
 ### Agreement with a perspective floor
 
 - A floor at the height `floorY`, `h = cameraY - floorY` under the camera, shows on the row `r` pixels under the horizon `y = vy` its points at the distance `d = h * zoom * zRef * pixelsPerUnit / r`, at the scale `s = r / (h * pixelsPerUnit)`. An object whose anchor is at `floorY` stands on the row of its distance.
-- `PerspectiveLayer` has its own parameters: [`perspective-floor.md`](perspective-floor.md) gives those that agree with a projection.
+- `DepthFloor` draws that floor by itself, at every place of the camera. `PerspectiveLayer` has its own parameters: [`perspective-floor.md`](perspective-floor.md) gives those that agree with a projection.
 - For a road drawn by a line scroll ([`raster-effects.md`](raster-effects.md)), the shift of the row is `(roadX(d) - cameraX) * s * pixelsPerUnit`.
 
 ## API
@@ -98,6 +101,7 @@ Signatures: [`lionengine-camera.txt`](../agent-pack/api/lionengine-camera.txt), 
 |---|---|---|
 | `Projection` | `camera` | `ProjectionExample`, `DepthCameraExample` (with the camera of a 2D game) |
 | `DepthLayer`, `ParallaxLayer` | `scenery` | `DepthSceneExample` |
+| `DepthFloor` | `scenery` | `DepthFloorExample` |
 | `Depth`, `DepthCaptureSystem` | `traits` | `DepthCorridorExample`, `DepthFlightExample` |
 | `DepthObjects` | `composition` | the same two |
 

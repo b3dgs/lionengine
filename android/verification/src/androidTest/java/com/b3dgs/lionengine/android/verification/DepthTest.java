@@ -37,11 +37,13 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.LineTable;
 import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.scenery.DepthFloor;
 import com.b3dgs.lionengine.scenery.DepthLayer;
 import com.b3dgs.lionengine.scenery.ParallaxLayer;
 import com.b3dgs.lionengine.traits.Depth;
@@ -56,13 +58,14 @@ import com.b3dgs.lionengine.traits.Transformable;
  * API 26 (ADR-0044, ADR-0250, ADR-0254): the law of the projection with its limits and its inverse; a depth layer
  * drawing its objects from the farthest to the nearest, each at its place and its scale, and leaving out those behind
  * the near limit or outside the frame; a parallax layer placed by its distance, moving with a sprite at that distance;
+ * the floor of a projection, line by line;
  * the depth trait with its capture; the feed of a depth layer from the objects of a world, from an object attached
  * before its flush to its removal; and the scenes of two examples, built here from the engine classes (the classes of
  * the examples are not compiled into this application): the corridor of {@code DepthCorridorExample}, whose pillars
  * stand on two screen lines through the vanishing point at each camera depth, and the flight of
  * {@code DepthFlightExample}, whose objects come toward the viewer, go back or leave with their lifetime. The logic
  * alone: the pixels of scaled entries are the subject of the renderer tests. Expected values are computed by hand in
- * the comments, as in the JVM tests (ProjectionTest, DepthLayerTest, ParallaxLayerDepthTest, DepthTest,
+ * the comments, as in the JVM tests (ProjectionTest, DepthLayerTest, ParallaxLayerDepthTest, DepthFloorTest, DepthTest,
  * DepthCaptureSystemTest, DepthObjectsTest, DepthCorridorExampleTest, DepthFlightExampleTest).
  */
 @RunWith(AndroidJUnit4.class)
@@ -289,6 +292,51 @@ public final class DepthTest
         assertEquals(-5.0F, command.getX(), 0.0F);
         ridge.release();
         rock.release();
+    }
+
+    /**
+     * A floor of 8 texels per meter, 1.5 m under the camera: the line 105, 15.5 lines under the horizon, looks
+     * 480 / 15.5 = 30.968 m away, 247.74 texels from the origin, the row 23 from the bottom of an image of 32 rows. A
+     * camera pulled back by a meter sees there the row 8 texels lower, from the same column; the line of the horizon
+     * is drawn and the one above it is empty.
+     */
+    @Test
+    public void testDepthFloor()
+    {
+        final ImageCache cache = createCache();
+        final Image slabs = blank(cache, "depth/slabs.png", 64, 32);
+        final Projection projection = new Projection(WIDTH, HEIGHT, VIEW_WIDTH);
+        final DepthFloor floor = new DepthFloor(projection, slabs, 8.0);
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 8);
+        projection.setCamera(0.0, CAMERA_HEIGHT, 0.0);
+        floor.render(commands);
+
+        assertEquals(1, commands.size());
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        final LineTable table = command.getLineTable();
+        assertEquals(WIDTH, command.getLineWidth());
+        assertEquals(HEIGHT, table.getLineCount());
+        assertEquals(-1, table.getSourceRow(89));
+        assertTrue(table.getSourceRow(90) >= 0);
+        assertEquals(31 - 23, table.getSourceRow(105));
+        // A pixel is 1.5 / 15.5 = 0.09677 m wide there: 0.7742 texel, 3171 of 4096 parts.
+        assertEquals(3171, table.getStep(105));
+        final int start = table.getStart(105);
+
+        commands.clear();
+        projection.setCamera(0.0, CAMERA_HEIGHT, -1.0);
+        floor.render(commands);
+
+        assertEquals(31 - 15, table.getSourceRow(105));
+        assertEquals(start, table.getStart(105));
+
+        commands.clear();
+        floor.setHeight(CAMERA_HEIGHT);
+        floor.render(commands);
+
+        assertEquals(0, commands.size());
+        slabs.release();
     }
 
     /**

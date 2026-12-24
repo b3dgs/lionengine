@@ -19,6 +19,11 @@ package com.b3dgs.lionengine.scenery;
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.camera.Projection;
 import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.graphics.IndexMap;
+import com.b3dgs.lionengine.graphics.LinePalette;
+import com.b3dgs.lionengine.graphics.RasterPalette;
+import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
@@ -58,6 +63,12 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * are as far as it is. The image keeps its size, repeats and drifts as above, over the frame of the projection.
  * </p>
  *
+ * <p>
+ * <b>With a palette per line.</b> {@link #setRaster(IndexMap, LinePalette)} recolors the image line by line of the
+ * frame, as a sprite is, in both renderings: a background whose colors change with the hour (REQ-RASTER-010,
+ * ADR-0505).
+ * </p>
+ *
  * @since 11.0.0
  */
 public final class ParallaxLayer
@@ -71,6 +82,8 @@ public final class ParallaxLayer
 
     /** The image. */
     private final Image image;
+    /** Sprite of the image, which is never drawn: it checks and holds the raster of the layer as a sprite does. */
+    private final Sprite raster;
     /** Part of the horizontal scroll followed. */
     private double factorX = 1.0;
     /** Part of the vertical scroll followed. */
@@ -107,11 +120,24 @@ public final class ParallaxLayer
      *
      * @param image The image, kept loaded by the caller.
      * @throws IllegalArgumentException If the image is {@code null}.
+     * @throws IllegalStateException If the image is released.
      */
     public ParallaxLayer(Image image)
     {
         Checks.notNull(image, "Image");
         this.image = image;
+        raster = new Sprite(image);
+    }
+
+    /**
+     * Returns the image of the layer, to bake its index map for {@link #setRaster(IndexMap, LinePalette)}.
+     *
+     * @return The image given to the constructor, still owned by who loaded it: the caller of this method does not
+     *         release it.
+     */
+    public Image getImage()
+    {
+        return image;
     }
 
     /**
@@ -354,6 +380,7 @@ public final class ParallaxLayer
      * @param width The width of the frame, in pixels, positive.
      * @param height The height of the frame, in pixels, positive.
      * @throws IllegalArgumentException If the commands are {@code null}, a scroll is not finite or a size not positive.
+     * @throws IllegalStateException If the image or the raster is released; nothing is drawn.
      */
     public void render(CommandBuffer commands, double scrollX, double scrollY, int width, int height)
     {
@@ -383,6 +410,7 @@ public final class ParallaxLayer
      *            farther, the less the layer moves when the camera does.
      * @throws IllegalArgumentException If an argument is {@code null} or the distance is not positive and finite;
      *             nothing is drawn.
+     * @throws IllegalStateException If the image or the raster is released; nothing is drawn.
      */
     public void render(CommandBuffer commands, Projection projection, double distance)
     {
@@ -424,6 +452,48 @@ public final class ParallaxLayer
     }
 
     /**
+     * Sets the raster of the commands of the layer, with the meaning of
+     * {@link Sprite#setRaster(IndexMap, LinePalette)}: each pixel whose color is a source color of the palette takes
+     * the color the line palette holds for the line of the frame it is drawn on, whatever the scroll, the band and
+     * the copy; then the tint applies. The index map is the one of {@link #getImage()}
+     * ({@link ImageCache#bakeIndexMap(Image, RasterPalette)}). The palette of a theme, a fade or a cycle that changes
+     * the same source colors ({@link ThemeView#getLinePalette()}) gives the layer the colors of the hour. The layer
+     * releases nothing, and a new definition of the background keeps the raster.
+     *
+     * @param indexMap The index map, or {@code null} with a {@code null} line palette for no raster.
+     * @param linePalette The line palette, or {@code null} with a {@code null} index map for no raster.
+     * @throws IllegalArgumentException If only one of the two is {@code null}, if the index map is not of the size of
+     *             the image or not at its place in its texture, or if it does not have as many colors as the line
+     *             palette; nothing is changed.
+     * @throws IllegalStateException If the image or the index map is released or the line palette is closed; nothing
+     *             is changed.
+     */
+    public void setRaster(IndexMap indexMap, LinePalette linePalette)
+    {
+        raster.setRaster(indexMap, linePalette);
+    }
+
+    /**
+     * Returns the index map of the raster.
+     *
+     * @return The index map, owned by the code that baked it, or {@code null} for none, the default.
+     */
+    public IndexMap getIndexMap()
+    {
+        return raster.getIndexMap();
+    }
+
+    /**
+     * Returns the line palette of the raster.
+     *
+     * @return The line palette, owned by the code that created it, or {@code null} for none, the default.
+     */
+    public LinePalette getLinePalette()
+    {
+        return raster.getLinePalette();
+    }
+
+    /**
      * Sets the opacity of the commands of the layer, for the fade of a theme.
      *
      * @param value The opacity, in {@code [0, 1]}.
@@ -460,6 +530,9 @@ public final class ParallaxLayer
     {
         final int imageWidth = image.getWidth();
         final int imageHeight = image.getHeight();
+        final IndexMap indexMap = raster.getIndexMap();
+        final int slots = indexMap == null ? CommandBuffer.NO_RASTER : indexMap.getHandle();
+        final int colors = indexMap == null ? CommandBuffer.NO_RASTER : raster.getLinePalette().getHandle();
         final int rows = toRow - fromRow;
         final int firstX = first(repeatX, left, imageWidth);
         final int lastX = repeatX ? width : left + 1;
@@ -474,7 +547,8 @@ public final class ParallaxLayer
                      .position((float) x, (float) rowY)
                      .layer(layer)
                      .tint(tint)
-                     .alpha(alpha);
+                     .alpha(alpha)
+                     .raster(slots, colors);
             }
         }
     }
