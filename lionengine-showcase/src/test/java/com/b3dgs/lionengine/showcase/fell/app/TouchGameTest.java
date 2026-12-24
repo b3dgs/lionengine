@@ -145,6 +145,7 @@ final class TouchGameTest
         fight();
 
         assertEquals(BUTTONS, countButtons());
+        assertEquals(BUTTONS, rig.getDrawn(Layers.VEIL).size(), "A plate under each");
         assertTrue(rig.isShown("touch.attack", Palette.WHITE));
         assertTrue(rig.isShown("touch.jump", Palette.WHITE));
     }

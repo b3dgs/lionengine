@@ -383,7 +383,7 @@ public final class Controls
      * @param white A white image.
      * @param text The text drawer of the game.
      * @param strings The texts of the game, for the labels.
-     * @param layer The layer to draw on, under the text.
+     * @param layer The layer to draw on, under the text; the layer under it is drawn on too.
      */
     public void renderTouch(CommandBuffer commands, Image white, GameText text, GameStrings strings, int layer)
     {

@@ -18,7 +18,9 @@ package com.b3dgs.lionengine.showcase.fell.app.input;
 
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.TouchAreas;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.TouchButtons;
@@ -56,6 +58,10 @@ final class TouchPad
     private static final double PAUSE_HEIGHT = 28.0;
     /** Top of the pause button, under the clock of the display, in pixels. */
     private static final double PAUSE_Y = 56.0;
+    /** Color of the plate under a button. */
+    private static final int PLATE = 0xFF120E16;
+    /** Opacity of a plate. */
+    private static final float PLATE_ALPHA = 0.4F;
     /** Label of a button until it is first drawn, in the language of the player. */
     private static final String NO_LABEL = "";
     /** Keys of the labels, in the order the buttons are added. */
@@ -178,13 +184,14 @@ final class TouchPad
     }
 
     /**
-     * Draws the buttons while they are shown.
+     * Draws the buttons while they are shown. A dark plate under each keeps its white label readable over
+     * what is pale: the sky and the ground of a day, a snow, a lightning.
      *
      * @param commands The render commands.
      * @param white A white image.
      * @param text The text drawer of the game.
      * @param strings The texts of the game.
-     * @param layer The layer to draw the buttons on, under the text.
+     * @param layer The layer to draw the buttons on, under the text; the plates are on the layer under it.
      */
     void render(CommandBuffer commands, Image white, GameText text, GameStrings strings, int layer)
     {
@@ -197,6 +204,19 @@ final class TouchPad
                 {
                     buttons.setLabel(button, strings.get(LABELS[button]));
                 }
+            }
+            final TouchAreas areas = state.getTouchAreas();
+            for (int button = 0; button < LABELS.length; button++)
+            {
+                Draw.bar(commands,
+                         white,
+                         areas.getX(button),
+                         areas.getY(button),
+                         areas.getWidth(button),
+                         areas.getHeight(button))
+                    .tint(PLATE)
+                    .alpha(PLATE_ALPHA)
+                    .layer(layer - 1);
             }
             buttons.render(commands, white, text, layer);
         }
