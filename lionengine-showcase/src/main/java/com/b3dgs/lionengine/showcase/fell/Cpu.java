@@ -58,8 +58,10 @@ public final class Cpu
     private static final double REACTION_MIN = 0.8;
     /** Largest part of the reaction time. */
     private static final double REACTION_MAX = 1.3;
-    /** Distance beyond the reach of the opponent it is wary of. */
-    private static final double WARY = 0.35;
+    /** Distance beyond the reach of the opponent it answers an attack from: both may walk in during the windup. */
+    private static final double ALERT = 0.9;
+    /** Distance beyond the reach of the opponent it rests at. */
+    private static final double SAFE = 0.7;
     /** Distance beyond its own reach it starts an attack from while it walks forward. */
     private static final double LUNGE = 0.15;
     /** Distance under its reach it stops walking at. */
@@ -212,7 +214,7 @@ public final class Cpu
             repeats = foe.getZone() == last ? Math.min(HABIT_MAX, repeats + 1) : 0;
             last = foe.getZone();
             reaction = difficulty.getReaction() * random.nextDouble(REACTION_MIN, REACTION_MAX);
-            answer = gap > foe.getLoadout().getReach() + WARY ? Answer.NONE : choose(foe.getZone());
+            answer = gap > foe.getLoadout().getReach() + ALERT ? Answer.NONE : choose(foe.getZone());
         }
         if (foe.getMove() != Move.WINDUP && foe.getMove() != Move.STRIKE)
         {
@@ -392,7 +394,7 @@ public final class Cpu
      */
     private void backOff(Soldier foe, double gap)
     {
-        if (gap < foe.getLoadout().getReach() + WARY + WARY)
+        if (gap < foe.getLoadout().getReach() + SAFE)
         {
             walk = -1;
         }

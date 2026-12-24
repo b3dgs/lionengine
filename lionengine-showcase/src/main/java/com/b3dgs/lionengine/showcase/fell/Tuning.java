@@ -33,7 +33,7 @@ public final class Tuning
     /** Half the width of the arena, in meters: it goes from {@code -6.5} to {@code 6.5}. */
     public static final double ARENA_HALF = 6.5;
     /** Half the width of a soldier, in meters: the place of a soldier stays that far from the end of the arena. */
-    public static final double BODY_HALF = 0.35;
+    public static final double BODY_HALF = 0.525;
     /** Distance between the places of two soldiers in contact, in meters: they never get closer. */
     public static final double BODY = 2.0 * BODY_HALF;
     /** Distance from the middle a soldier walks in from, at the start of a round. */

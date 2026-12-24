@@ -33,13 +33,13 @@ package com.b3dgs.lionengine.showcase.fell;
 public enum Weapon
 {
     /** The one-hand sword: fast and light. */
-    SWORD(15.0, 1.4, 0.22, 0.1, 0.26, 12.0, 1.0),
+    SWORD(15.0, 1.7, 0.22, 0.1, 0.26, 12.0, 1.0),
     /** The one-hand axe: hard, the ruin of shields. */
-    AXE(24.0, 1.4, 0.27, 0.1, 0.32, 15.0, 1.5),
+    AXE(24.0, 1.7, 0.27, 0.1, 0.32, 15.0, 1.5),
     /** The two-hand sword: the longest reach. */
-    GREATSWORD(31.0, 1.7, 0.34, 0.12, 0.37, 19.0, 2.3),
+    GREATSWORD(31.0, 2.0, 0.34, 0.12, 0.37, 19.0, 2.3),
     /** The two-hand axe: the hardest blow and the slowest. */
-    GREATAXE(46.0, 1.65, 0.38, 0.12, 0.42, 21.5, 2.6);
+    GREATAXE(46.0, 1.95, 0.38, 0.12, 0.42, 21.5, 2.6);
 
     /** Damage of a front attack. */
     private final double damage;
