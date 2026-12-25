@@ -28,6 +28,8 @@ In Crimson Fell each attack stood alone: nothing rewarded a player who varied th
 5. **What the application reads.** `Soldier.getTechnique()` gives the blows landed, how far each combination is, the one that is ready, the time left, the special attack or the counterattack that goes on, and the part left of the moment for a counterattack. `Duel.getFeat` lists the feats of a step (`Feat`, `FeatKind`): a combination ready, a special attack that starts, lands and ends, a counterattack that starts and lands. They are a list beside the events of the blows, which stay as they were, since a feat has a combination and always belongs to the attacker.
 6. **The computer.** One number a difficulty, 0.1, 0.4 and 0.75, is its chance to go on with a combination, to take the moment for a counterattack, and to await the special attack of an opponent one blow from it, behind the guard of its zone or a step back from `SPLITTER`. That chance also makes a special attack up to 11 points likelier to be read, and parried.
 7. **The balance** is that of the duels of the computer against itself, 1,500 matches for each pair of weapons, a shield with a one-hand weapon. No number of a weapon changed. No weapon wins more than 60 % of its matches against another (63 % before), at each of the three armors. A round of `NORMAL` in leather lasts from 11.6 s with the greataxe to 22.8 s with the sword (13.3 and 26.3 s before). `HARD` beats `NORMAL` in 75 to 94 % of the matches (76 to 94 %). With swords, a round sees about 0.4, 1.2 and 1.5 special attacks start and 1.1, 3 and 5.4 counterattacks (easy, normal, hard); with greataxes 0.1 to 0.3 and 0.5 to 1.6, the rounds being short.
+8. **What the scenes make of it.** A special attack that lands flashes the frame in the color of its soldier and slows the time to 0.3 for 0.3 s, which then comes back in 0.25 s, on the curve of [ADR-0515](0515-a-slow-motion-on-the-cuts-of-crimson-fell.md), without a hit stop; in the duel behind the menu too, without the flash. When its blow cuts a part or wins the match, the slow motion of that is played instead. Parried or missed, it has none. A counterattack that lands has a flash of 0.4 and keeps the hit stop of its blow, without a slow motion: there are several a round. The name of the special attack is shouted as it starts, the counterattack as it lands.
+9. **Where it is taught.** A page of the menu, "Special moves", lists the zones of each combination and the moment of the counterattack, with what each does; the pause of a match recalls them.
 
 ## Options considered
 
@@ -45,7 +47,7 @@ In Crimson Fell each attack stood alone: nothing rewarded a player who varied th
 - Positive: varying the zones has an aim, and a guard an answer; a player sees both come.
 - Costs: the rounds are about 13 % shorter. A player who blocks well was already hard to beat for the computer, and is a little more so with the sword.
 - Modules and APIs: `showcase` only, the rules of the game; no engine change, no dependency. A step still allocates nothing and the same inputs give the same match. Android/DEX: nothing new.
-- Tests: `TechniqueTest` (the sequences, each special attack, the counterattack), `CpuTest` (the balance, the feats by difficulty), `MeleeTest`, `DuelTest` and `DuelAllocationTest`.
+- Tests: `TechniqueTest` (the sequences, each special attack, the counterattack), `CpuTest` (the balance, the feats by difficulty), `FeatsTest` (what the scenes show, and the slow motion), `MeleeTest`, `DuelTest` and `DuelAllocationTest`.
 
 ## Validation
 

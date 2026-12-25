@@ -97,7 +97,7 @@ final class MenuSceneTest
     {
         final MenuScene menu = rig.getMenu();
         assertEquals(Options.PLAY, menu.getSelected());
-        checkPage(9);
+        checkPage(10);
         assertEquals(MenuScene.LAYOUT.row(), menu.getBounds(6)[0] - menu.getBounds(5)[1]);
         assertEquals("VS CPU", menu.getValue(0));
         assertEquals("NORMAL", menu.getValue(1));
@@ -180,6 +180,35 @@ final class MenuSceneTest
             assertTrue((stage.getHour() - hour + 1.0) % 1.0 < HOUR_STEP, "The hour goes on");
         }
         assertEquals(seed, duel.getSettings().seed());
+    }
+
+    /**
+     * A page teaches the special attacks and the counterattack: the zones of each, and what the chosen one does.
+     */
+    @Test
+    void testMoves()
+    {
+        final MenuScene menu = rig.getMenu();
+        rig.openPage(Options.MOVES);
+        assertEquals(MenuPages.MOVES, menu.getPage());
+        checkPage(6);
+        assertTrue(rig.isShown("page.moves", Palette.WHITE));
+        assertTrue(rig.isShown("menu.moves", Palette.PARCHMENT));
+        final String[] names = {"SCYTHE", "SPLITTER", "LUNGE", "CRUSHER", "COUNTER"};
+        final String[] zones = {"HIGH FRONT LOW", "LOW LOW HIGH", "FRONT LOW FRONT", "LOW FRONT HIGH", "AFTER A BLOCK"};
+        final String[] effects = {"scythe", "splitter", "lunge", "crusher", "counter"};
+        for (int i = 0; i < names.length; i++)
+        {
+            assertEquals(names[i], menu.getLabel(i));
+            assertEquals(zones[i], menu.getValue(i));
+            assertTrue(rig.isShown("move." + effects[i], Palette.GOLD));
+            rig.tap(Key.ENTER);
+            assertEquals(MenuPages.MOVES, menu.getPage());
+            rig.tap(Key.DOWN);
+        }
+        assertFalse(rig.isShown("move.counter", Palette.GOLD));
+        rig.tap(Key.ENTER);
+        assertEquals(MenuPages.MAIN, menu.getPage());
     }
 
     /**

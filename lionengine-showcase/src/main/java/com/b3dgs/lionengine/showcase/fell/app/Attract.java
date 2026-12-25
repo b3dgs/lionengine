@@ -25,8 +25,9 @@ import com.b3dgs.lionengine.showcase.fell.Phase;
 
 /**
  * The duel that plays by itself behind the menu: two computer players in loadouts drawn at random, one round after the
- * other, without the sound of a blow: only the weather is heard, the one of the settings. A cut slows the time down as
- * in a match. The hours of the stage run on from one duel to the next (ADR-0504, ADR-0515).
+ * other, without the sound of a blow: only the weather is heard, the one of the settings. A cut or a special attack
+ * slows the time down as in a match. The hours of the stage run on from one duel to the next (ADR-0504, ADR-0515,
+ * ADR-0516).
  */
 final class Attract
 {
@@ -122,6 +123,10 @@ final class Attract
         if (game.getFigures().isSevered())
         {
             game.getSlowMotion().cut();
+        }
+        else if (bout.isSpecialLanded())
+        {
+            game.getSlowMotion().strike();
         }
     }
 

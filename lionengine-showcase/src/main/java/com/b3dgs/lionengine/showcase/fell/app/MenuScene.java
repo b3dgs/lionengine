@@ -60,7 +60,13 @@ final class MenuScene extends ShowcaseMenu<Game>
         "page.arms.right",
         "page.keys.left",
         "page.keys.right",
-        "page.crt"
+        "page.crt",
+        "page.moves"
+    };
+    /** Texts of what each move does, by row of the page of the moves. */
+    private static final String[] MOVES =
+    {
+        "move.scythe", "move.splitter", "move.lunge", "move.crusher", "move.counter"
     };
     /** Title, first part. */
     private static final String TITLE_START = "CRIMSON ";
@@ -270,15 +276,11 @@ final class MenuScene extends ShowcaseMenu<Game>
         }
         if (main && !touch && mode != Mode.CPU_VS_CPU)
         {
-            y -= LINE;
-            drawLine(text, strings.get("menu.aim"), y, Palette.PARCHMENT);
-            if (mode == Mode.TWO_PLAYERS)
-            {
-                y -= LINE;
-                drawLine(text, getKeyLine(Side.RIGHT), y, Palette.AZURE);
-            }
-            y -= LINE;
-            drawLine(text, getKeyLine(Side.LEFT), y, Palette.CRIMSON);
+            y = renderKeys(text, strings, mode, y);
+        }
+        else if (getPage() == MenuPages.MOVES)
+        {
+            y = renderMoves(text, strings, y);
         }
         final double top = (double) y - VEIL_MARGIN;
         Draw.bar(getGame().getCommands(),
@@ -290,6 +292,50 @@ final class MenuScene extends ShowcaseMenu<Game>
             .tint(Palette.NIGHT)
             .alpha(VEIL_ALPHA)
             .layer(Layers.VEIL);
+    }
+
+    /**
+     * Draws the keys of the players and how to aim.
+     *
+     * @param text The text drawer.
+     * @param strings The texts.
+     * @param mode Who plays.
+     * @param bottom The top of the line under them, in pixels.
+     * @return The top of the first line, in pixels.
+     */
+    private int renderKeys(GameText text, GameStrings strings, Mode mode, int bottom)
+    {
+        int y = bottom - LINE;
+        drawLine(text, strings.get("menu.aim"), y, Palette.PARCHMENT);
+        if (mode == Mode.TWO_PLAYERS)
+        {
+            y -= LINE;
+            drawLine(text, getKeyLine(Side.RIGHT), y, Palette.AZURE);
+        }
+        y -= LINE;
+        drawLine(text, getKeyLine(Side.LEFT), y, Palette.CRIMSON);
+        return y;
+    }
+
+    /**
+     * Draws how a special attack is made, and what the move chosen does.
+     *
+     * @param text The text drawer.
+     * @param strings The texts.
+     * @param bottom The top of the line under them, in pixels.
+     * @return The top of the first line, in pixels.
+     */
+    private int renderMoves(GameText text, GameStrings strings, int bottom)
+    {
+        int y = bottom - LINE;
+        drawLine(text, strings.get("menu.moves"), y, Palette.PARCHMENT);
+        final int rank = getChosenRank();
+        if (rank >= 0 && rank < MOVES.length)
+        {
+            y -= LINE;
+            drawLine(text, strings.get(MOVES[rank]), y, Palette.GOLD);
+        }
+        return y;
     }
 
     /**

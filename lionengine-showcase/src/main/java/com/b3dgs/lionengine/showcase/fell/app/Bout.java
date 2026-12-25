@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.fell.Cpu;
 import com.b3dgs.lionengine.showcase.fell.Difficulty;
 import com.b3dgs.lionengine.showcase.fell.Duel;
+import com.b3dgs.lionengine.showcase.fell.FeatKind;
 import com.b3dgs.lionengine.showcase.fell.Intent;
 import com.b3dgs.lionengine.showcase.fell.MatchSettings;
 import com.b3dgs.lionengine.showcase.fell.Side;
@@ -233,6 +234,21 @@ final class Bout
             figures.render(commands, duelAlpha, Layers.FIGURES);
         }
         stage.renderFront(commands, Layers.FRONT);
+    }
+
+    /**
+     * Tells whether a special attack landed at the last step, on a soldier or on its guard.
+     *
+     * @return {@code true} if one did.
+     */
+    boolean isSpecialLanded()
+    {
+        boolean special = false;
+        for (int i = 0; i < duel.getFeatCount(); i++)
+        {
+            special |= duel.getFeat(i).getKind() == FeatKind.SPECIAL_LANDED;
+        }
+        return special;
     }
 
     /**

@@ -36,7 +36,8 @@ import com.b3dgs.lionengine.showcase.fell.app.stage.Stage;
  *
  * <p>
  * A blow holds the soldiers still for a moment ({@link Blows}). A blow that cuts a limb or a head plays in slow motion
- * ({@link SlowMotion}, ADR-0515), and the last blow of the match in a longer one, the camera close to the fallen.
+ * ({@link SlowMotion}, ADR-0515), a special attack that lands in a shorter one (ADR-0516), and the last blow of the
+ * match in a longer one, the camera close to the fallen.
  * {@code P} or {@code START} pauses and resumes; {@code ESCAPE} pauses a match going on and leaves it once paused or
  * over, so that one key pressed by mistake never loses a match. A confirmation resumes a pause and, once the end was
  * seen, fights again with the same loadouts. In a match of the computer against itself nobody plays: a confirmation
@@ -61,6 +62,10 @@ final class PlayScene implements Scene
     private static final int PAUSE_Y = 148;
     /** Top of the line under the title of the pause, in pixels. */
     private static final int RESUME_Y = 202;
+    /** Top of the first line of the special attacks, under it, in pixels. */
+    private static final int MOVES_Y = 236;
+    /** Height of a line of the special attacks, in pixels. */
+    private static final int MOVES_ROW = 14;
     /** Top of the line that offers a new match, in pixels. */
     private static final int AGAIN_Y = 336;
     /** Margin of the veil around a line, in pixels. */
@@ -268,8 +273,9 @@ final class PlayScene implements Scene
     }
 
     /**
-     * Slows the time down when the last step cut a soldier, and longer when it killed one and won the match, whatever
-     * is shown of it: the camera then comes close to the fallen. A cut has no hit stop.
+     * Slows the time down when a special attack landed at the last step, longer when the step cut a soldier, and still
+     * longer when it killed one and won the match, whatever is shown of it: the camera then comes close to the fallen.
+     * A cut and a special attack have no hit stop.
      */
     private void slowDown()
     {
@@ -285,6 +291,7 @@ final class PlayScene implements Scene
             }
         }
         final boolean severed = game.getFigures().isSevered();
+        final boolean special = bout.isSpecialLanded();
         if (last)
         {
             game.getSlowMotion().finish();
@@ -293,9 +300,13 @@ final class PlayScene implements Scene
         {
             game.getSlowMotion().cut();
         }
-        if (severed)
+        else if (special)
         {
-            // The slow motion holds the blow better than a hit stop, which would freeze the part that leaves
+            game.getSlowMotion().strike();
+        }
+        if (severed || special)
+        {
+            // The slow motion holds the blow better than a hit stop, which would freeze what it throws
             blows.clear();
         }
     }
@@ -317,6 +328,15 @@ final class PlayScene implements Scene
             renderVeil(0, Game.HEIGHT, PAUSE_ALPHA);
             text.drawCentered(strings.get("play.paused"), Game.WIDTH / 2.0, PAUSE_Y, PAUSE_SCALE, Palette.GOLD);
             renderLine(text, strings.get(touch ? "play.resume.touch" : "play.resume"), RESUME_Y);
+            final Moves moves = game.getMoves();
+            for (int i = 0; i < moves.getLineCount(); i++)
+            {
+                text.drawCentered(moves.getLine(i),
+                                  Game.WIDTH / 2.0,
+                                  (double) MOVES_Y + i * MOVES_ROW,
+                                  1,
+                                  Palette.PARCHMENT);
+            }
         }
         else if (isAgainOffered())
         {

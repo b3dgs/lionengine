@@ -31,10 +31,12 @@ import org.junit.jupiter.params.provider.EnumSource;
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.showcase.fell.ArmorGrade;
+import com.b3dgs.lionengine.showcase.fell.Cpu;
 import com.b3dgs.lionengine.showcase.fell.Duel;
-import com.b3dgs.lionengine.showcase.fell.DuelEvent;
 import com.b3dgs.lionengine.showcase.fell.EventKind;
+import com.b3dgs.lionengine.showcase.fell.Intent;
 import com.b3dgs.lionengine.showcase.fell.Loadout;
+import com.b3dgs.lionengine.showcase.fell.MatchSettings;
 import com.b3dgs.lionengine.showcase.fell.Phase;
 import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
@@ -57,6 +59,8 @@ final class SlowMotionTest
 
     /** The time scales given to the loop, in order. */
     private final List<Double> given = new ArrayList<>();
+    /** The match played last. */
+    private MatchSettings match;
     /** A slow motion alone. */
     private final SlowMotion alone = new SlowMotion(given::add);
 
@@ -189,6 +193,30 @@ final class SlowMotionTest
     }
 
     /**
+     * A special attack slows the time down less than a cut, for a bit more than half a second; a cut after it takes
+     * over.
+     */
+    @Test
+    void testStrike()
+    {
+        alone.strike();
+        pass(17);
+        assertEquals(SlowMotion.SPECIAL_SLOW, alone.getScale());
+        pass(15);
+        assertTrue(alone.isActive());
+        pass(2);
+        assertFalse(alone.isActive());
+        assertEquals(1.0, alone.getScale());
+
+        alone.strike();
+        pass(5);
+        alone.cut();
+        assertEquals(SlowMotion.SLOW, alone.getScale());
+        pass(WHOLE - 2);
+        assertTrue(alone.isActive());
+    }
+
+    /**
      * A cut slows every step of a match for a second, the round over, and the next round starts at the normal speed.
      */
     @Test
@@ -267,8 +295,8 @@ final class SlowMotionTest
     }
 
     /**
-     * The slow motion changes no step: a match of a seed has the same events, at the same steps, with the cuts and
-     * without them.
+     * The slow motion changes no step: a match has the same events and feats, at the same steps, with the cuts,
+     * without them, and played by the rules alone.
      */
     @Test
     void testDeterminism()
@@ -276,7 +304,64 @@ final class SlowMotionTest
         final List<String> with = playEvents(Gore.FULL);
 
         assertTrue(with.stream().anyMatch(event -> event.contains("DEATH")));
+        assertTrue(with.stream().anyMatch(event -> event.contains("COUNTER_LANDED")));
         assertEquals(with, playEvents(Gore.BLOOD));
+        final List<String> rules = playRules();
+        assertTrue(rules.removeFirst().contains("ROUND_START"), "Before the first frame seen of the match");
+        assertEquals(with, rules);
+    }
+
+    /**
+     * Plays the match of {@link #playEvents(Gore)} by the rules alone.
+     *
+     * @return The events until the end of the match.
+     */
+    private List<String> playRules()
+    {
+        final List<String> events = new ArrayList<>();
+        final double step = FellRig.FRAME / 1_000_000_000.0;
+        final Duel duel = new Duel();
+        final Cpu[] cpus = {new Cpu(Side.LEFT), new Cpu(Side.RIGHT)};
+        final Intent[] intents = {new Intent(), new Intent()};
+        for (final Cpu cpu : cpus)
+        {
+            cpu.start(match.leftCpu(), match.seed());
+        }
+        duel.start(match);
+        while (duel.getPhase() != Phase.MATCH_END)
+        {
+            for (int i = 0; i < cpus.length; i++)
+            {
+                cpus[i].update(duel, intents[i], step);
+            }
+            duel.update(intents[0], intents[1], step);
+            for (final Intent intent : intents)
+            {
+                intent.setAttack(false);
+                intent.setJump(false);
+            }
+            write(duel, events);
+        }
+        return events;
+    }
+
+    /**
+     * Writes the events and the feats of the last step.
+     *
+     * @param duel The duel.
+     * @param events The events written.
+     */
+    private static void write(Duel duel, List<String> events)
+    {
+        final String when = duel.getPhase() + " " + duel.getPhaseTime() + " ";
+        for (int i = 0; i < duel.getEventCount(); i++)
+        {
+            events.add(when + duel.getEvent(i).getKind() + " " + duel.getEvent(i).getX());
+        }
+        for (int i = 0; i < duel.getFeatCount(); i++)
+        {
+            events.add(when + duel.getFeat(i).getKind() + " " + duel.getFeat(i).getX());
+        }
     }
 
     /**
@@ -285,13 +370,14 @@ final class SlowMotionTest
      * @param gore What the blows show.
      * @return The events until the end of the match.
      */
-    private static List<String> playEvents(Gore gore)
+    private List<String> playEvents(Gore gore)
     {
         final List<String> events = new ArrayList<>();
         try (FellRig rig = new FellRig())
         {
             arm(rig, gore);
             final Duel duel = rig.play().getBout().getDuel();
+            match = duel.getSettings();
             double time = -1.0;
             Phase phase = duel.getPhase();
             while (duel.getPhase() != Phase.MATCH_END)
@@ -301,11 +387,7 @@ final class SlowMotionTest
                 {
                     time = duel.getPhaseTime();
                     phase = duel.getPhase();
-                    for (int i = 0; i < duel.getEventCount(); i++)
-                    {
-                        final DuelEvent event = duel.getEvent(i);
-                        events.add(phase + " " + time + " " + event.getKind() + " " + event.getX());
-                    }
+                    write(duel, events);
                 }
             }
         }
@@ -322,13 +404,13 @@ final class SlowMotionTest
         try (FellRig rig = new FellRig())
         {
             final SlowMotion slow = rig.getGame().getSlowMotion();
-            rig.until(slow::isActive);
+            rig.until(() -> slow.getScale() == SlowMotion.SLOW);
             assertTrue(isKill(rig.getGame().getAttract().getDuel()));
             rig.getGame().getInput().press(Key.DOWN);
             rig.frames(5);
             rig.getGame().getInput().release(Key.DOWN);
             assertEquals(1.0, slow.getScale());
-            assertEquals(Options.OPTIONS, rig.getMenu().getSelected());
+            assertEquals(Options.MOVES, rig.getMenu().getSelected());
 
             rig.getGame().getSettings().cycleGore(-1);
             rig.getGame().applyGore();
@@ -341,7 +423,7 @@ final class SlowMotionTest
                 final boolean kill = isKill(duel);
                 kills += kill && !before ? 1 : 0;
                 before = kill;
-                assertFalse(slow.isActive());
+                assertTrue(slow.getScale() >= SlowMotion.SPECIAL_SLOW, "A special attack at most");
             }
             assertEquals(2, kills);
         }
