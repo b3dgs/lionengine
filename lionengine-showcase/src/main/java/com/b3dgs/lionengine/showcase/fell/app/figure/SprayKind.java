@@ -27,6 +27,8 @@ enum SprayKind
 {
     /** The sparks of steel on steel. */
     SPARKS("sparks", null, 160, true),
+    /** The embers of a special blow that lands. */
+    EMBERS("embers", null, 80, true),
     /** The glints among them. */
     GLINTS("glints", Art.GLINTS, 32, true),
     /** The flash of a blow on a shield or on a weapon. */

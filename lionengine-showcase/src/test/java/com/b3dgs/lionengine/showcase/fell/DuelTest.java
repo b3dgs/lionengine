@@ -101,6 +101,10 @@ final class DuelTest
             {
                 trace = mix(trace, duel.getEvent(i).getKind().ordinal());
             }
+            for (int i = 0; i < duel.getFeatCount(); i++)
+            {
+                trace = mix(trace, duel.getFeat(i).getKind().ordinal());
+            }
         }
         return trace;
     }

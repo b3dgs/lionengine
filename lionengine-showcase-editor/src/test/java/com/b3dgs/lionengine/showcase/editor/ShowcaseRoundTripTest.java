@@ -136,7 +136,7 @@ final class ShowcaseRoundTripTest
                                    Map.entry("lionengine.level", Integer.valueOf(1)),
                                    Map.entry("lionengine.object", Integer.valueOf(2)),
                                    Map.entry("lionengine.panel", Integer.valueOf(3)),
-                                   Map.entry("lionengine.particles", Integer.valueOf(53)),
+                                   Map.entry("lionengine.particles", Integer.valueOf(54)),
                                    Map.entry("lionengine.playtest", Integer.valueOf(2)),
                                    Map.entry("lionengine.sheet", Integer.valueOf(68)),
                                    Map.entry("lionengine.skeleton", Integer.valueOf(1)),

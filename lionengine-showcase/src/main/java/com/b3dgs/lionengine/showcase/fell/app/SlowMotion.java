@@ -21,8 +21,8 @@ import java.util.function.DoubleConsumer;
 import com.b3dgs.lionengine.Easing;
 
 /**
- * The slow motion of a blow that cuts a limb or a head, and of the last blow of a match: the time drops at once, holds,
- * then eases back to its speed (ADR-0515).
+ * The slow motion of a blow that cuts a limb or a head, of a special attack that lands, and of the last blow of a
+ * match: the time drops at once, holds, then eases back to its speed (ADR-0515, ADR-0516).
  *
  * <p>
  * It sets the time scale of the loop, so that everything a step moves slows together, each step staying the same: a
@@ -40,6 +40,12 @@ final class SlowMotion
     static final double LAST_HOLD = 1.25;
     /** Real time the time takes to come back to its speed, in seconds. */
     static final double RETURN = 0.35;
+    /** Time scale of the slow motion of a special attack. */
+    static final double SPECIAL_SLOW = 0.3;
+    /** Real time the time stays slow for a special attack, in seconds. */
+    static final double SPECIAL_HOLD = 0.3;
+    /** Real time the time takes to come back to its speed after a special attack, in seconds. */
+    static final double SPECIAL_RETURN = 0.25;
 
     /** The loop, which takes the time scale. */
     private final DoubleConsumer loop;
@@ -47,6 +53,10 @@ final class SlowMotion
     private double left;
     /** The time scale. */
     private double scale = 1.0;
+    /** The time scale held. */
+    private double held = 1.0;
+    /** Real time the time takes to come back, in seconds. */
+    private double back = RETURN;
 
     /**
      * Creates the slow motion, the time at its speed.
@@ -65,7 +75,7 @@ final class SlowMotion
      */
     void cut()
     {
-        start(CUT_HOLD);
+        start(SLOW, CUT_HOLD, RETURN);
     }
 
     /**
@@ -73,18 +83,30 @@ final class SlowMotion
      */
     void finish()
     {
-        start(LAST_HOLD);
+        start(SLOW, LAST_HOLD, RETURN);
+    }
+
+    /**
+     * Slows the time down for a special attack that lands, shorter and less than for a cut: the fight goes on after it.
+     */
+    void strike()
+    {
+        start(SPECIAL_SLOW, SPECIAL_HOLD, SPECIAL_RETURN);
     }
 
     /**
      * Slows the time down.
      *
+     * @param slow The time scale.
      * @param hold The real time it stays slow, in seconds.
+     * @param ease The real time it takes to come back, in seconds.
      */
-    private void start(double hold)
+    private void start(double slow, double hold, double ease)
     {
-        left = hold + RETURN;
-        apply(SLOW);
+        held = slow;
+        back = ease;
+        left = hold + ease;
+        apply(slow);
     }
 
     /**
@@ -109,9 +131,9 @@ final class SlowMotion
         if (isActive())
         {
             left = Math.max(0.0, left - seconds);
-            if (left < RETURN)
+            if (left < back)
             {
-                apply(1.0 - (1.0 - SLOW) * Easing.SMOOTHSTEP.apply(left / RETURN));
+                apply(1.0 - (1.0 - held) * Easing.SMOOTHSTEP.apply(left / back));
             }
         }
     }

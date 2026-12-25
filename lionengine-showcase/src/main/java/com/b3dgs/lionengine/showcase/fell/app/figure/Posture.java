@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.fell.app.figure;
 
 import com.b3dgs.lionengine.graphics.skeleton.SkeletonPlayer;
+import com.b3dgs.lionengine.showcase.fell.Combo;
 import com.b3dgs.lionengine.showcase.fell.Move;
 import com.b3dgs.lionengine.showcase.fell.Soldier;
 
@@ -63,6 +64,8 @@ final class Posture
 
     /** Blend to a pose that answers a blow or a key, in seconds. */
     private static final double FAST = 0.04;
+    /** Blend from a blow to the special blow that follows it, in seconds. */
+    private static final double CHAIN = 0.08;
     /** Blend to another pose, in seconds. */
     private static final double SOFT = 0.1;
 
@@ -217,11 +220,7 @@ final class Posture
         {
             case WALK -> walk(stance.getWalk(backward), soldier.getStride());
             case JUMP -> set(stance.getHop(), getHop(soldier), FAST, false);
-            case WINDUP, STRIKE, RECOVER ->
-                set(stance.getAttack(soldier.getZone(), soldier.getLoadout().weapon().isAxe()),
-                    getAttack(soldier),
-                    FAST,
-                    false);
+            case WINDUP, STRIKE, RECOVER -> strike(stance, soldier);
             case GUARD -> stretch(stance.getGuard(soldier.getZone(), soldier.hasShield()), 0.0, progress);
             case PARRIED, STAGGER -> stretch(getShock(soldier, stance), SHOCK, progress);
             case EXHAUSTED -> set(stance.getExhausted(), soldier.getMoveTime(), SOFT, true);
@@ -229,6 +228,20 @@ final class Posture
             case FALL -> fall(progress, step);
             default -> rest(stance, soldier.getMoveTime());
         }
+    }
+
+    /**
+     * Strikes: a special blow has its own animation, at the times of the others.
+     *
+     * @param stance The grip.
+     * @param soldier The soldier.
+     */
+    private void strike(Stance stance, Soldier soldier)
+    {
+        final Combo special = soldier.getTechnique().getSpecial();
+        final boolean axe = soldier.getLoadout().weapon().isAxe();
+        final String attack = special == null ? stance.getAttack(soldier.getZone(), axe) : stance.getSpecial(special);
+        set(attack, getAttack(soldier, art.getDuration(attack)), special == null ? FAST : CHAIN, false);
     }
 
     /**
@@ -332,16 +345,16 @@ final class Posture
      * Returns the time in the animation of an attack.
      *
      * @param soldier The soldier.
+     * @param end The duration of the animation.
      * @return The time.
      */
-    private double getAttack(Soldier soldier)
+    private double getAttack(Soldier soldier, double end)
     {
         final double progress = soldier.getProgress();
-        final Stance stance = Stance.of(soldier.getLoadout());
-        final double end = art.getDuration(stance.getAttack(soldier.getZone(), false));
+        final double windup = soldier.getLoadout().getWindup(soldier.getZone()) * soldier.getTechnique().getTempo();
         return switch (soldier.getMove())
         {
-            case WINDUP -> getWindup(progress, soldier.getLoadout().getWindup(soldier.getZone()));
+            case WINDUP -> getWindup(progress, windup);
             case STRIKE -> stopped ? CONTACT : mix(CONTACT, THROUGH, progress);
             default -> mix(stopped ? BEHIND : THROUGH, end, progress);
         };
@@ -358,6 +371,16 @@ final class Posture
     {
         final double start = 1.0 - Math.min(SWING_SHARE, SWING / duration);
         return progress < start ? BACK * progress / start : mix(BACK, CONTACT, (progress - start) / (1.0 - start));
+    }
+
+    /**
+     * Tells whether a guard stopped the strike of the soldier.
+     *
+     * @return {@code true} until the soldier has its weapon back.
+     */
+    boolean isStopped()
+    {
+        return stopped;
     }
 
     /**

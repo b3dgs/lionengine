@@ -85,7 +85,7 @@ final class SoldierTest
         assertEquals(Move.WINDUP, light.getMove());
         assertEquals(zone, light.getZone());
         assertEquals(0.0, light.getProgress(), 0.0);
-        assertEquals(1, light.getAttacks());
+        assertEquals(1, light.getTechnique().getAttacks());
 
         fight.steps(4);
 
@@ -185,7 +185,7 @@ final class SoldierTest
     @Test
     void testNothingLeft()
     {
-        light.block(Tuning.ENDURANCE / SWORD.getGuardCost() + 1.0, 0.0, -1);
+        light.block(Tuning.ENDURANCE / SWORD.getGuardCost() + 1.0, 0.0, false);
         fight.until(duel -> light.getMove() == Move.STAND);
         while (light.getEndurance() >= Tuning.GUARD_MIN)
         {
@@ -214,7 +214,7 @@ final class SoldierTest
         fight.attack(Side.LEFT, Zone.HIGH);
         fight.until(duel -> light.getMove() == Move.STAND);
 
-        assertEquals(1, light.getAttacks());
+        assertEquals(1, light.getTechnique().getAttacks());
 
         fight.attack(Side.LEFT, Zone.MID);
         fight.until(duel -> light.getMove() == Move.RECOVER && light.getRemaining() < Tuning.BUFFER_TIME / 2.0);
@@ -223,7 +223,7 @@ final class SoldierTest
 
         assertEquals(Move.WINDUP, light.getMove());
         assertEquals(Zone.LOW, light.getZone());
-        assertEquals(3, light.getAttacks());
+        assertEquals(3, light.getTechnique().getAttacks());
     }
 
     /**
@@ -296,7 +296,7 @@ final class SoldierTest
 
         assertEquals(1, fight.count(EventKind.JUMP, Side.LEFT));
         assertEquals(1, fight.count(EventKind.LAND, Side.LEFT));
-        assertEquals(0, light.getAttacks());
+        assertEquals(0, light.getTechnique().getAttacks());
         assertEquals(0.6, top, 0.05);
         assertTrue(low < top && low > Tuning.LOW_CLEARANCE * 2.0, "low " + low);
         assertEquals(0.54, steps * Fights.STEP, 0.05);

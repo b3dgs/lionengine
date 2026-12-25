@@ -156,6 +156,26 @@ public final class Tuning
     /** Damage of a blow of full strength, on a zone without armor. */
     static final double FULL_DAMAGE = 50.0;
 
+    /** Time after the end of an attack that landed within which the next one goes on with a combination, in seconds. */
+    public static final double COMBO_WINDOW = 0.7;
+    /** Time the sweep of {@link Combo#SCYTHE} adds to a stagger, in seconds. */
+    static final double SCYTHE_DAZE = 0.45;
+    /** Distance the thrust of {@link Combo#LUNGE} carries the soldier forward, in meters. */
+    static final double LUNGE_ADVANCE = 0.8;
+    /** Endurance the blow of {@link Combo#CRUSHER} takes from the opponent. */
+    static final double CRUSHER_DRAIN = 25.0;
+
+    /** Time after a blow blocked within which an attack that starts is a counterattack, in seconds. */
+    static final double COUNTER_WINDOW = 0.45;
+    /** Time after a blow parried within which an attack that starts is a counterattack, in seconds. */
+    static final double PARRY_WINDOW = 0.65;
+    /** Factor of the windup of a counterattack. */
+    static final double COUNTER_TEMPO = 0.75;
+    /** Factor of the damage of a counterattack. */
+    static final double COUNTER_POWER = 1.2;
+    /** Endurance a counterattack that lands gives back. */
+    public static final double COUNTER_GAIN = 15.0;
+
     /** Time a fall takes, in seconds. */
     static final double FALL_TIME = 0.7;
     /** Time the pose of a victory takes, in seconds. */

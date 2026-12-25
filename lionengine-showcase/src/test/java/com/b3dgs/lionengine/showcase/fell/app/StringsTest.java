@@ -38,9 +38,11 @@ import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.Language;
 import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.fell.ArmorGrade;
+import com.b3dgs.lionengine.showcase.fell.Combo;
 import com.b3dgs.lionengine.showcase.fell.Difficulty;
 import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
+import com.b3dgs.lionengine.showcase.fell.Zone;
 import com.b3dgs.lionengine.showcase.fell.app.save.Gore;
 import com.b3dgs.lionengine.showcase.fell.app.save.Mode;
 import com.b3dgs.lionengine.showcase.fell.app.save.Weather;
@@ -65,6 +67,17 @@ final class StringsTest
                                                       "menu.keys.right",
                                                       "menu.pad",
                                                       "menu.aim",
+                                                      "menu.moves",
+                                                      "move.sequence",
+                                                      "move.line",
+                                                      "move.after",
+                                                      "move.scythe",
+                                                      "move.splitter",
+                                                      "move.lunge",
+                                                      "move.crusher",
+                                                      "move.counter",
+                                                      "page.moves",
+                                                      "shout.counter",
                                                       "army.left",
                                                       "army.right",
                                                       "notice.round",
@@ -99,11 +112,15 @@ final class StringsTest
                                                            Weapon.values(),
                                                            ArmorGrade.values(),
                                                            Gore.values(),
+                                                           Combo.values(),
+                                                           Zone.values(),
                                                            Armory.Stat.values());
     /** Longest line across the frame, in pixels. */
     private static final int LINE = 600;
     /** Longest notice in the middle of the frame, in pixels, at a scale of {@code 4}. */
     private static final int NOTICE = 560;
+    /** Longest line of a move under the pause, between the touch buttons, in pixels. */
+    private static final int PAUSE = 280;
     /** Longest label of an arm of the touch cross, in pixels. */
     private static final int ARM = 52;
     /** Longest label of a touch button, in pixels. */
@@ -258,13 +275,18 @@ final class StringsTest
                 final int width = text.width(strings.get(key), 1);
                 final int room = switch (key.substring(0, key.indexOf('.')))
                 {
-                    case "menu" -> LINE;
+                    case "menu", "move" -> LINE;
                     case "play" -> LINE / 2;
                     case "notice" -> NOTICE / 4;
                     case "touch" -> key.endsWith("high") || key.endsWith("low") ? ARM : BUTTON;
                     default -> Integer.MAX_VALUE;
                 };
                 assertTrue(width <= room, language + " " + key + ": " + width);
+            }
+            final Moves moves = rig.getGame().getMoves();
+            for (int i = 0; i < moves.getLineCount(); i++)
+            {
+                assertTrue(text.width(moves.getLine(i), 1) < PAUSE, language + " " + moves.getLine(i));
             }
             for (final Armory.Stat stat : Armory.Stat.values())
             {

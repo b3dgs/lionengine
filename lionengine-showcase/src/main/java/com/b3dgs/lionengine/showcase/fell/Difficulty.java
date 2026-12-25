@@ -25,11 +25,11 @@ package com.b3dgs.lionengine.showcase.fell;
 public enum Difficulty
 {
     /** Slow to react, often wrong, seldom attacks and forgets its endurance. */
-    EASY(0.3, 0.35, 0.05, 0.35, 0.35, 5.0),
+    EASY(0.3, 0.35, 0.05, 0.35, 0.35, 5.0, 0.1),
     /** An even opponent. */
-    NORMAL(0.2, 0.55, 0.3, 0.6, 0.7, 20.0),
+    NORMAL(0.2, 0.55, 0.3, 0.6, 0.7, 20.0, 0.4),
     /** Quick, reads most attacks, parries, and punishes every mistake. */
-    HARD(0.13, 0.72, 0.4, 0.7, 0.9, 28.0);
+    HARD(0.13, 0.72, 0.4, 0.7, 0.9, 28.0, 0.75);
 
     /** Time to see an attack come, in seconds. */
     private final double reaction;
@@ -43,6 +43,8 @@ public enum Difficulty
     private final double punishing;
     /** Endurance under which it backs off to recover. */
     private final double reserve;
+    /** Chance to go on with a combination, to counterattack, and to expect the end of a combination. */
+    private final double craft;
 
     /**
      * Creates a difficulty.
@@ -53,13 +55,15 @@ public enum Difficulty
      * @param aggression The chance to attack at each decision taken within reach.
      * @param punishing The chance to punish an opponent open to an attack.
      * @param reserve The endurance under which it backs off to recover.
+     * @param craft The chance to go on with a combination, to counterattack, and to expect the end of a combination.
      */
     Difficulty(double reaction,
                double reading,
                double parrying,
                double aggression,
                double punishing,
-               double reserve)
+               double reserve,
+               double craft)
     {
         this.reaction = reaction;
         this.reading = reading;
@@ -67,6 +71,7 @@ public enum Difficulty
         this.aggression = aggression;
         this.punishing = punishing;
         this.reserve = reserve;
+        this.craft = craft;
     }
 
     /**
@@ -127,5 +132,15 @@ public enum Difficulty
     double getReserve()
     {
         return reserve;
+    }
+
+    /**
+     * Returns the chance to go on with a combination, to counterattack, and to expect the end of a combination.
+     *
+     * @return The chance, in {@code [0, 1]}.
+     */
+    double getCraft()
+    {
+        return craft;
     }
 }

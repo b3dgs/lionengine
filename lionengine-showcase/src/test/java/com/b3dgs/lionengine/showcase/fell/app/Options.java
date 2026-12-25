@@ -40,6 +40,8 @@ final class Options
     static final MenuOption<Game> RIGHT = find("option.soldier.right");
     /** Starts a match. */
     static final MenuOption<Game> PLAY = find("option.play");
+    /** Opens the page of the special attacks. */
+    static final MenuOption<Game> MOVES = find("option.moves");
     /** Opens the options. */
     static final MenuOption<Game> OPTIONS = find("option.options");
     /** Quits the game. */

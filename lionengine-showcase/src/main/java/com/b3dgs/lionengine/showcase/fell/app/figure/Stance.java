@@ -16,6 +16,9 @@
  */
 package com.b3dgs.lionengine.showcase.fell.app.figure;
 
+import java.util.Locale;
+
+import com.b3dgs.lionengine.showcase.fell.Combo;
 import com.b3dgs.lionengine.showcase.fell.Loadout;
 import com.b3dgs.lionengine.showcase.fell.Zone;
 
@@ -77,6 +80,8 @@ enum Stance
     private final String swing;
     /** Strikes the legs. */
     private final String sweep;
+    /** The third blows, by combination. */
+    private final String[] specials;
     /** Guards with the weapon, by zone. */
     private final String[] guards;
     /** Is hit, by zone. */
@@ -103,6 +108,11 @@ enum Stance
         thrust = "attack-thrust-" + end;
         swing = "attack-swing-" + end;
         sweep = "attack-low-" + end;
+        specials = new String[Combo.values().length];
+        for (final Combo combo : Combo.values())
+        {
+            specials[combo.ordinal()] = "special-" + combo.name().toLowerCase(Locale.ROOT) + "-" + end;
+        }
         guards = byZone(GUARD, end);
         staggers = byZone("stagger", end);
         parried = "parried-" + end;
@@ -156,6 +166,17 @@ enum Stance
             case LOW -> sweep;
             default -> axe ? swing : thrust;
         };
+    }
+
+    /**
+     * Returns the animation of the third blow of a combination, at the times of an attack.
+     *
+     * @param combo The combination.
+     * @return The name.
+     */
+    String getSpecial(Combo combo)
+    {
+        return specials[combo.ordinal()];
     }
 
     /**

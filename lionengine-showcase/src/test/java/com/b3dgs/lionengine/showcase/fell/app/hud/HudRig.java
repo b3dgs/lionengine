@@ -49,7 +49,7 @@ final class HudRig
     /** Width of the strips of the bars and of the marks. */
     private static final int CELL = 16;
     /** Width of the picture of the marks. */
-    private static final int MARKS_WIDTH = 14 * CELL;
+    private static final int MARKS_WIDTH = 20 * CELL;
 
     /** Render backend. */
     private final RecordingBackend backend = new RecordingBackend();

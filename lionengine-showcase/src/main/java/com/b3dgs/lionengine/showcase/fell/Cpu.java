@@ -25,8 +25,9 @@ import com.b3dgs.lionengine.RandomSource;
  * It keeps at the edge of its reach, attacks when it feels like it, and avoids the zone the opponent guards when it
  * reads it. When it sees an attack come, after a reaction time, it guards the zone it reads, sometimes for a parry,
  * hops over a down attack, or guesses wrong. It strikes back at an opponent parried, exhausted or slow to recover, and
- * backs off to get its breath back. How well it does all this is its {@link Difficulty}. The same seed and the same
- * duel give the same player.
+ * backs off to get its breath back. It goes on with a {@link Combo} it started, expects the end of the one of its
+ * opponent, and answers a blow it stopped with a counterattack, more or less often. How well it does all this is its
+ * {@link Difficulty}. The same seed and the same duel give the same player.
  * </p>
  *
  * @since 11.0.0
@@ -48,6 +49,8 @@ public final class Cpu
 
     /** Zones. */
     private static final Zone[] ZONES = Zone.values();
+    /** Combinations. */
+    private static final Combo[] COMBOS = Combo.values();
     /** Difference between the seeds of the two sides of the same match. */
     private static final long SIDE_SEED = 0x5EED_FE11L;
     /** Shortest time between two decisions, in seconds. */
@@ -89,6 +92,11 @@ public final class Cpu
     /** Chance to step back, among the same decisions. */
     private static final double STEP_BACK = 0.25;
 
+    /** Chance to read a special attack, and to parry it, added by the whole craft: its zone is expected. */
+    private static final double EXPECT = 0.15;
+    /** Chance to attack added by the whole craft when a combination is one blow from its end. */
+    private static final double EAGER = 0.3;
+
     /** Side. */
     private final Side side;
     /** Source of its choices. */
@@ -121,6 +129,10 @@ public final class Cpu
     private boolean opening;
     /** {@code true} if it punishes this opening. */
     private boolean punishing;
+    /** {@code true} if it saw the moment for a counterattack. */
+    private boolean riposte;
+    /** {@code true} if it takes that moment. */
+    private boolean countering;
 
     /**
      * Creates a computer player; {@link #start(Difficulty, long)} readies it for a match.
@@ -160,6 +172,8 @@ public final class Cpu
         reaction = 0.0;
         opening = false;
         punishing = false;
+        riposte = false;
+        countering = false;
     }
 
     /**
@@ -184,7 +198,7 @@ public final class Cpu
             {
                 defend(me, foe, intent);
             }
-            else if (punishing)
+            else if (punishing || countering)
             {
                 punish(me, foe, gap, intent);
             }
@@ -208,13 +222,13 @@ public final class Cpu
      */
     private void watch(Soldier me, Soldier foe, double gap)
     {
-        if (foe.getAttacks() != seen)
+        if (foe.getTechnique().getAttacks() != seen)
         {
-            seen = foe.getAttacks();
+            seen = foe.getTechnique().getAttacks();
             repeats = foe.getZone() == last ? Math.min(HABIT_MAX, repeats + 1) : 0;
             last = foe.getZone();
             reaction = difficulty.getReaction() * random.nextDouble(REACTION_MIN, REACTION_MAX);
-            answer = gap > foe.getLoadout().getReach() + ALERT ? Answer.NONE : choose(foe.getZone());
+            answer = gap > foe.getLoadout().getReach() + ALERT ? Answer.NONE : choose(foe);
         }
         if (foe.getMove() != Move.WINDUP && foe.getMove() != Move.STRIKE)
         {
@@ -224,7 +238,7 @@ public final class Cpu
     }
 
     /**
-     * Spots an opponent open to an attack, and decides once to punish it or not.
+     * Spots an opponent open to an attack, and the moment for a counterattack, and decides once to take each or not.
      *
      * @param me Its soldier.
      * @param foe The opponent.
@@ -240,18 +254,28 @@ public final class Cpu
         }
         opening = open;
         punishing = punishing && open;
+        final boolean ready = me.getTechnique().isCounterReady();
+        if (ready && !riposte)
+        {
+            countering = random.nextDouble() < difficulty.getCraft();
+        }
+        riposte = ready;
+        countering = countering && ready;
     }
 
     /**
-     * Chooses the answer to an attack that starts, and the zone of a guard.
+     * Chooses the answer to an attack that starts, and the zone of a guard. An opponent that repeats itself, or that
+     * ends a combination, is easier to read and to parry.
      *
-     * @param zone The zone attacked.
+     * @param foe The opponent.
      * @return The answer.
      */
-    private Answer choose(Zone zone)
+    private Answer choose(Soldier foe)
     {
         final Answer choice;
-        final double habit = repeats * HABIT;
+        final Zone zone = foe.getZone();
+        final double expected = foe.getTechnique().getSpecial() == null ? 0.0 : difficulty.getCraft() * EXPECT;
+        final double habit = repeats * HABIT + expected;
         if (random.nextDouble() < difficulty.getReading() + habit)
         {
             cover = zone;
@@ -312,16 +336,17 @@ public final class Cpu
     private void punish(Soldier me, Soldier foe, double gap, Intent intent)
     {
         final Loadout loadout = me.getLoadout();
+        final double tempo = me.getTechnique().isCounterReady() ? Tuning.COUNTER_TEMPO : 1.0;
         intent.setWalk(side.getFacing());
         if (gap <= loadout.getReach() + LUNGE && me.getMove().isFree())
         {
             final double time = foe.getRemaining();
             Zone zone = Zone.LOW;
-            if (time > loadout.getWindup(Zone.HIGH))
+            if (time > loadout.getWindup(Zone.HIGH) * tempo)
             {
                 zone = Zone.HIGH;
             }
-            else if (time > loadout.getWindup(Zone.MID))
+            else if (time > loadout.getWindup(Zone.MID) * tempo)
             {
                 zone = Zone.MID;
             }
@@ -411,10 +436,16 @@ public final class Cpu
     private void engage(Soldier me, Soldier foe, double gap, Intent intent)
     {
         final boolean tired = foe.getEndurance() < foe.getLoadout().getAttackCost(Zone.LOW);
+        final double eager = me.getTechnique().getReady() == null ? 0.0 : difficulty.getCraft() * EAGER;
         final double chance = random.nextDouble();
-        if (chance < difficulty.getAggression() + (tired ? BOLD : 0.0))
+        final Combo threat = foe.getTechnique().getReady();
+        if (threat != null && random.nextDouble() < difficulty.getCraft())
         {
-            aim = target(foe);
+            await(threat);
+        }
+        else if (chance < difficulty.getAggression() + eager + (tired ? BOLD : 0.0))
+        {
+            aim = random.nextDouble() < difficulty.getCraft() ? plan(me.getTechnique(), foe) : target(foe);
             walk = gap > me.getLoadout().getReach() - CLOSE ? 1 : 0;
             intent.setAim(aim);
             intent.setAttack(me.getEndurance() >= me.getLoadout().getAttackCost(aim));
@@ -433,6 +464,46 @@ public final class Cpu
                 walk = -1;
             }
         }
+    }
+
+    /**
+     * Awaits the special attack of an opponent one blow from it: behind a guard of its zone, or a step back from the
+     * one that breaks the guards.
+     *
+     * @param threat The combination.
+     */
+    private void await(Combo threat)
+    {
+        watching = !threat.isBreaker();
+        walk = watching ? 0 : -1;
+        aim = threat.getZone(Combo.LENGTH - 1);
+    }
+
+    /**
+     * Chooses the zone of an attack that goes on with a combination.
+     *
+     * @param technique What it landed.
+     * @param foe The opponent.
+     * @return The next zone of a combination already started, any zone without one.
+     */
+    private Zone plan(Technique technique, Soldier foe)
+    {
+        final Combo ready = technique.getReady();
+        Zone zone = null;
+        if (ready != null)
+        {
+            zone = ready.getZone(Combo.LENGTH - 1);
+        }
+        else if (technique.getLanded() > 0)
+        {
+            final int from = random.nextInt(COMBOS.length);
+            for (int i = 0; i < COMBOS.length; i++)
+            {
+                final Combo combo = COMBOS[(from + i) % COMBOS.length];
+                zone = technique.getProgress(combo) == 1 ? combo.getZone(1) : zone;
+            }
+        }
+        return zone == null ? target(foe) : zone;
     }
 
     /**

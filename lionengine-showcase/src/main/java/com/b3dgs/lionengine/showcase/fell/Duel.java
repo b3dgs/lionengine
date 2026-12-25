@@ -425,4 +425,27 @@ public final class Duel
     {
         return events.get(index);
     }
+
+    /**
+     * Returns the number of feats of the last step: what the soldiers did of a combination or of a counterattack,
+     * beside the events of their blows.
+     *
+     * @return The number.
+     */
+    public int getFeatCount()
+    {
+        return events.getFeatCount();
+    }
+
+    /**
+     * Returns a feat of the last step, in the order they happened.
+     *
+     * @param index The rank, from {@code 0} to {@link #getFeatCount()} excluded.
+     * @return The feat, written again at the next step.
+     * @throws IndexOutOfBoundsException If the step has no such feat.
+     */
+    public Feat getFeat(int index)
+    {
+        return events.getFeat(index);
+    }
 }

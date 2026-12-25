@@ -26,12 +26,20 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.showcase.fell.ArmorGrade;
+import com.b3dgs.lionengine.showcase.fell.Combo;
+import com.b3dgs.lionengine.showcase.fell.Difficulty;
 import com.b3dgs.lionengine.showcase.fell.Duel;
+import com.b3dgs.lionengine.showcase.fell.Loadout;
 import com.b3dgs.lionengine.showcase.fell.Move;
 import com.b3dgs.lionengine.showcase.fell.Phase;
 import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.Soldier;
+import com.b3dgs.lionengine.showcase.fell.Technique;
+import com.b3dgs.lionengine.showcase.fell.Tuning;
+import com.b3dgs.lionengine.showcase.fell.Weapon;
 import com.b3dgs.lionengine.showcase.fell.Zone;
+import com.b3dgs.lionengine.showcase.fell.app.save.Settings;
 
 /**
  * Headless tests of the game played by touch, as on Android (ADR-0145): a tap in the menu, the virtual buttons of a
@@ -52,6 +60,12 @@ final class TouchGameTest
     private static final double WALK_Y = 279.0;
     /** Line of the arm of the cross that aims high. */
     private static final double HIGH_Y = 229.0;
+    /** Column of the arm of the cross that walks right. */
+    private static final double RIGHT_X = 156.0;
+    /** Line of the arm of the cross that aims low. */
+    private static final double LOW_Y = 329.0;
+    /** Frames a player takes to answer the end of a blow: a quarter of a second. */
+    private static final int ANSWER = 15;
     /** Line of the buttons that attack and block. */
     private static final double BUTTONS_Y = 316.0;
     /** Column of the button that attacks. */
@@ -172,6 +186,73 @@ final class TouchGameTest
         assertEquals(Move.WINDUP, soldier.getMove());
         assertEquals(Zone.HIGH, soldier.getZone());
         assertFalse(rig.getPlay().isPaused());
+    }
+
+    /**
+     * A combination is played at the pace of a hand: the thumb leaves for the next arm of the cross at least
+     * {@value #ANSWER} frames after a blow is over, before the other one attacks.
+     */
+    @Test
+    void testCombo()
+    {
+        final Settings settings = rig.getGame().getSettings();
+        settings.cycleDifficulty(Difficulty.EASY.ordinal() - settings.getDifficulty().ordinal());
+        settings.setLoadout(Side.RIGHT, Loadout.of(Weapon.SWORD, false, ArmorGrade.NONE));
+        final Duel duel = fight();
+        final Soldier soldier = duel.getSoldier(Side.LEFT);
+        final Technique technique = soldier.getTechnique();
+        boolean done = false;
+        while (!done && duel.getPhase() == Phase.FIGHT)
+        {
+            // Walks on until it is near, breathed, then goes on with the sequence, or starts it again
+            aim(null);
+            rig.until(() -> duel.getPhase() != Phase.FIGHT
+                            || duel.getSoldier(Side.RIGHT).getX() - soldier.getX() < Tuning.BODY + 0.5
+                               && (technique.getLanded() > 0 || soldier.getEndurance() > 60.0));
+            aim(Combo.SCYTHE.getZone(technique.getProgress(Combo.SCYTHE)));
+            rig.frames(6);
+            touch(1, ATTACK_X, BUTTONS_Y);
+            rig.frames(4);
+            done = technique.getSpecial() == Combo.SCYTHE;
+            lift(1);
+            rig.until(() -> isOver(soldier.getMove()));
+            rig.frames(ANSWER);
+        }
+        assertTrue(done, "The special attack");
+    }
+
+    /**
+     * Tells whether an attack is over.
+     *
+     * @param move What the soldier does.
+     * @return {@code false} while it attacks.
+     */
+    private static boolean isOver(Move move)
+    {
+        return move != Move.WINDUP && move != Move.STRIKE && move != Move.RECOVER;
+    }
+
+    /**
+     * Lifts the thumb of the cross and puts it on another arm.
+     *
+     * @param zone The zone aimed at, {@code null} to walk on.
+     */
+    private void aim(Zone zone)
+    {
+        lift(0);
+        rig.frames(3);
+        if (zone == Zone.HIGH)
+        {
+            touch(0, AIM_X, HIGH_Y);
+        }
+        else if (zone == Zone.LOW)
+        {
+            touch(0, AIM_X, LOW_Y);
+        }
+        else
+        {
+            touch(0, RIGHT_X, WALK_Y);
+        }
     }
 
     /**

@@ -29,6 +29,10 @@ final class Melee
     private final Soldier right;
     /** Events of the step. */
     private final EventList events;
+    /** Strike of the left soldier. */
+    private final Blow leftBlow = new Blow();
+    /** Strike of the right soldier. */
+    private final Blow rightBlow = new Blow();
 
     /**
      * Creates the melee.
@@ -72,17 +76,50 @@ final class Melee
         }
         else
         {
-            final Zone leftZone = left.getZone();
-            final Zone rightZone = right.getZone();
+            leftBlow.read(left);
+            rightBlow.read(right);
             if (leftLands)
             {
-                land(left, right, leftZone);
+                land(left, right, leftBlow);
             }
             if (rightLands)
             {
-                land(right, left, rightZone);
+                land(right, left, rightBlow);
+            }
+            follow(left, leftBlow, leftLands);
+            follow(right, rightBlow, rightLands);
+        }
+    }
+
+    /**
+     * Adds a blow to the sequence of its soldier, once both blows of the step were judged: a soldier parried, or hit in
+     * the same step, has lost its own.
+     *
+     * @param attacker The soldier.
+     * @param blow Its blow.
+     * @param landed {@code true} if the blow met something.
+     */
+    private void follow(Soldier attacker, Blow blow, boolean landed)
+    {
+        if (landed && attacker.getMove() == Move.STRIKE)
+        {
+            final Combo ready = attacker.getTechnique().add(blow.getZone());
+            if (ready != null)
+            {
+                events.addFeat(FeatKind.COMBO_READY, attacker, ready, ready.getZone(Combo.LENGTH - 1), 1.0);
             }
         }
+    }
+
+    /**
+     * Tells whether a strike is out that met nothing yet.
+     *
+     * @param soldier The soldier.
+     * @return {@code true} during such a strike.
+     */
+    private static boolean isStriking(Soldier soldier)
+    {
+        return soldier.getMove() == Move.STRIKE && !soldier.getTechnique().isSpent();
     }
 
     /**
@@ -96,7 +133,7 @@ final class Melee
     {
         final double gap = (target.getX() - attacker.getX()) * attacker.getFacing();
         final boolean over = attacker.getZone() == Zone.LOW && target.getHeight() > Tuning.LOW_CLEARANCE;
-        return attacker.isStriking() && !over && gap <= attacker.getLoadout().getReach() + Tuning.EPSILON;
+        return isStriking(attacker) && !over && gap <= attacker.getLoadout().getReach() + Tuning.EPSILON;
     }
 
     /**
@@ -110,7 +147,7 @@ final class Melee
     {
         final boolean end = soldier.getMove() == Move.WINDUP
                             && soldier.getRemaining() <= Tuning.CLASH_WINDOW + Tuning.EPSILON;
-        return soldier.getZone() == zone && (soldier.isStriking() || end);
+        return soldier.getZone() == zone && (isStriking(soldier) || end);
     }
 
     /**
@@ -118,8 +155,9 @@ final class Melee
      */
     private void clash()
     {
+        final double strength = Math.max(left.getDamage(), right.getDamage()) / Tuning.FULL_DAMAGE;
         final double middle = (left.getX() + right.getX()) / 2.0;
-        events.addAt(EventKind.CLASH, null, left.getZone(), Math.max(left.getForce(), right.getForce()), middle);
+        events.addAt(EventKind.CLASH, null, left.getZone(), strength, middle);
         left.clash();
         right.clash();
     }
@@ -129,27 +167,30 @@ final class Melee
      *
      * @param attacker The attacker.
      * @param target The opponent.
-     * @param zone The zone attacked.
+     * @param blow The strike.
      */
-    private void land(Soldier attacker, Soldier target, Zone zone)
+    private void land(Soldier attacker, Soldier target, Blow blow)
     {
-        attacker.spend();
-        final double damage = attacker.getLoadout().getDamage(zone);
-        final int direction = attacker.getFacing();
+        attacker.getTechnique().spend();
+        final Zone zone = blow.getZone();
         final boolean guarded = target.getMove() == Move.GUARD && target.getZone() == zone;
         if (guarded && target.isParrying())
         {
-            events.add(EventKind.PARRY, target, zone, damage / Tuning.FULL_DAMAGE, zone.getHeight());
+            events.add(EventKind.PARRY, target, zone, blow.getStrength(), zone.getHeight());
             target.deflect();
             attacker.unbalance();
         }
-        else if (guarded)
-        {
-            block(attacker, target, zone, direction);
-        }
         else
         {
-            hit(target, zone, damage, direction);
+            if (guarded)
+            {
+                block(attacker, target, blow);
+            }
+            else
+            {
+                hit(target, blow);
+            }
+            reward(attacker, target, blow);
         }
         if (!target.isAlive())
         {
@@ -158,19 +199,40 @@ final class Melee
     }
 
     /**
+     * Gives what a special attack or a counterattack does beyond its damage.
+     *
+     * @param attacker The attacker.
+     * @param target The opponent.
+     * @param blow The strike.
+     */
+    private void reward(Soldier attacker, Soldier target, Blow blow)
+    {
+        attacker.getTechnique().score();
+        if (blow.getCombo() != null)
+        {
+            events.addLanding(FeatKind.SPECIAL_LANDED, blow, target);
+            target.tire(blow.getCombo().getDrain());
+        }
+        if (blow.isCounter())
+        {
+            events.addLanding(FeatKind.COUNTER_LANDED, blow, target);
+            attacker.tire(-Tuning.COUNTER_GAIN);
+        }
+    }
+
+    /**
      * Lands a strike on a soldier.
      *
      * @param target The soldier.
-     * @param zone The zone.
-     * @param damage The damage, before its armor.
-     * @param direction The direction the blow pushes to.
+     * @param blow The strike.
      */
-    private void hit(Soldier target, Zone zone, double damage, int direction)
+    private void hit(Soldier target, Blow blow)
     {
+        final Zone zone = blow.getZone();
         final ArmorGrade armor = target.getLoadout().getArmor(zone.getArmor());
-        final double open = target.getMove().isOpen() ? Tuning.OPEN_DAMAGE : 1.0;
-        final double real = damage * open * (1.0 - armor.getProtection());
-        final double strength = damage * open / Tuning.FULL_DAMAGE;
+        final double damage = blow.getDamage() * (target.getMove().isOpen() ? Tuning.OPEN_DAMAGE : 1.0);
+        final double strength = Math.min(1.0, damage / Tuning.FULL_DAMAGE);
+        final double daze = blow.getCombo() == null ? 0.0 : blow.getCombo().getDaze();
         final EventKind kind = switch (armor)
         {
             case PLATE -> EventKind.HIT_PLATE;
@@ -178,7 +240,7 @@ final class Melee
             default -> EventKind.HIT_FLESH;
         };
         events.add(kind, target, zone, strength, zone.getHeight());
-        target.hurt(zone, real, Math.min(1.0, strength), direction);
+        target.hurt(zone, damage * (1.0 - armor.getProtection()), strength, daze);
     }
 
     /**
@@ -186,22 +248,23 @@ final class Melee
      *
      * @param attacker The attacker.
      * @param target The soldier that guards.
-     * @param zone The zone.
-     * @param direction The direction the blow pushes to.
+     * @param blow The strike.
      */
-    private void block(Soldier attacker, Soldier target, Zone zone, int direction)
+    private void block(Soldier attacker, Soldier target, Blow blow)
     {
-        final Loadout loadout = attacker.getLoadout();
-        final double damage = loadout.getDamage(zone);
-        final double strength = Math.min(1.0, damage / Tuning.FULL_DAMAGE);
+        final Zone zone = blow.getZone();
+        final double damage = blow.getDamage();
+        final double strength = blow.getStrength();
         final boolean shielded = target.hasShield();
+        final boolean breaker = blow.getCombo() != null && blow.getCombo().isBreaker();
         final EventKind kind = shielded ? EventKind.BLOCK_SHIELD : EventKind.BLOCK_WEAPON;
         events.add(kind, target, zone, strength, zone.getHeight());
-        if (target.block(damage, strength, direction))
+        if (target.block(damage, strength, breaker))
         {
             events.add(EventKind.GUARD_BROKEN, target, zone, strength, zone.getHeight());
         }
-        if (shielded && target.wear(damage * (loadout.weapon().isAxe() ? Tuning.AXE_ON_SHIELD : 1.0)))
+        final boolean axe = attacker.getLoadout().weapon().isAxe();
+        if (shielded && target.wear(damage * (axe ? Tuning.AXE_ON_SHIELD : 1.0)))
         {
             events.add(EventKind.SHIELD_BROKEN, target, zone, strength, zone.getHeight());
         }

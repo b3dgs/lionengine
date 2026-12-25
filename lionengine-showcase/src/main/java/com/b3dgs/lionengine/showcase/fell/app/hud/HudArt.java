@@ -48,6 +48,10 @@ final class HudArt
     static final int SHIELD = 6;
     /** Number of marks of a shield. */
     static final int SHIELD_STATES = 4;
+    /** Arrows of a blow landed, by zone. */
+    static final int ARROW = SHIELD + 2 * SHIELD_STATES;
+    /** Arrows of a blow to strike, by zone. */
+    static final int ARROW_NEXT = ARROW + 3;
     /** Height of the strip of the health, in pixels. */
     static final int HEALTH_HEIGHT = 10;
     /** Height of the strip of the endurance, in pixels. */
@@ -153,6 +157,24 @@ final class HudArt
     void drawMark(CommandBuffer commands, int mark, int x, int y, int layer)
     {
         markSheet.draw(commands, mark).position((float) x, (float) y).layer(layer);
+    }
+
+    /**
+     * Draws a mark that looks at the opponent.
+     *
+     * @param commands The render commands.
+     * @param side The side; the mark of the right one is mirrored.
+     * @param mark The mark.
+     * @param edge The outer edge of the mark, in pixels.
+     * @param y The top edge, in pixels.
+     * @param layer The layer.
+     */
+    void drawMirrored(CommandBuffer commands, Side side, int mark, int edge, int y, int layer)
+    {
+        markSheet.draw(commands, mark)
+                 .position((float) edge, (float) y)
+                 .scale((float) side.getFacing(), 1.0F)
+                 .layer(layer);
     }
 
     /**

@@ -21,13 +21,16 @@ import java.util.List;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.PackagedResources;
+import com.b3dgs.lionengine.showcase.fell.Combo;
 import com.b3dgs.lionengine.showcase.fell.Duel;
 import com.b3dgs.lionengine.showcase.fell.DuelEvent;
 import com.b3dgs.lionengine.showcase.fell.EventKind;
 import com.b3dgs.lionengine.showcase.fell.Fights;
 import com.b3dgs.lionengine.showcase.fell.Loadout;
+import com.b3dgs.lionengine.showcase.fell.Move;
 import com.b3dgs.lionengine.showcase.fell.Phase;
 import com.b3dgs.lionengine.showcase.fell.Side;
+import com.b3dgs.lionengine.showcase.fell.Soldier;
 import com.b3dgs.lionengine.showcase.fell.Zone;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -188,6 +191,31 @@ final class Troupe implements AutoCloseable
             }
         }
         throw new IllegalStateException("Still alive");
+    }
+
+    /**
+     * Lands the two first blows of a combination, then starts the third.
+     *
+     * @param side The attacker.
+     * @param combo The combination.
+     * @param gap The distance between the soldiers when the third starts, in meters.
+     */
+    void combine(Side side, Combo combo, double gap)
+    {
+        final Soldier attacker = getDuel().getSoldier(side);
+        for (int i = 0; i < Combo.LENGTH; i++)
+        {
+            for (int j = 0; j < LIMIT && attacker.getMove() != Move.STAND && attacker.getMove() != Move.RECOVER; j++)
+            {
+                step();
+            }
+            fights.face(i < Combo.LENGTH - 1 ? CLOSE : gap);
+            while (attacker.getMove() != Move.WINDUP)
+            {
+                fights.attack(side, combo.getZone(i));
+                step();
+            }
+        }
     }
 
     /**

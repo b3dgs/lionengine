@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.fell.Duel;
 import com.b3dgs.lionengine.showcase.fell.DuelEvent;
 import com.b3dgs.lionengine.showcase.fell.EventKind;
+import com.b3dgs.lionengine.showcase.fell.FeatKind;
 import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.Tuning;
 
@@ -39,8 +40,9 @@ import com.b3dgs.lionengine.showcase.fell.Tuning;
  *
  * <p>
  * Everything stands in the top of the frame, of 640 by 360 pixels: the two soldiers down to the line 74, a shout down
- * to the line 102, a notice from the line 89 to the line 135. The texts are on the layer of the {@link GameText} given,
- * which must be above the {@value #LAYERS} layers of the display.
+ * to the line 102, a notice from the line 97 to the line 143. Only the flash of a special attack covers the frame,
+ * under the display. The texts are on the layer of the {@link GameText} given, which must be above the
+ * {@value #LAYERS} layers of the display.
  * </p>
  *
  * @since 11.0.0
@@ -52,6 +54,8 @@ public final class Hud
 
     /** Width of the frame of the game, in pixels. */
     static final int WIDTH = 640;
+    /** Height of the frame of the game, in pixels. */
+    static final int HEIGHT = 360;
     /** Color of the clock. */
     static final int CLOCK = 0xFFFFF0D0;
     /** Color of the clock in its last seconds. */
@@ -80,8 +84,23 @@ public final class Hud
     private final Panel right;
     /** The notice in the middle. */
     private final Notice notice = new Notice();
+    /** The flash of a special attack. */
+    private final Flash veil = new Flash();
     /** The seconds of the clock. */
     private final StringBuilder digits = new StringBuilder(CAPACITY);
+
+    /**
+     * Returns the place of something of the display of a soldier, laid out from the outer edge of its side.
+     *
+     * @param side The side.
+     * @param x Its distance from the outer edge of the frame.
+     * @param width Its width.
+     * @return Its left edge.
+     */
+    static int mirror(Side side, int x, int width)
+    {
+        return side == Side.LEFT ? x : WIDTH - x - width;
+    }
 
     /**
      * Creates the display and loads its files.
@@ -117,12 +136,13 @@ public final class Hud
         left.start(duel.getSoldier(Side.LEFT));
         right.start(duel.getSoldier(Side.RIGHT));
         notice.clear();
+        veil.clear();
     }
 
     /**
      * Advances the display by one step, after the step of the rules: the bars follow the soldiers, a bar flashes when
-     * its soldier lacks endurance, the notices run out. The times of the display are those of the steps, so a slow
-     * motion slows it too.
+     * its soldier lacks endurance and pulses when a counterattack gives some back, the notices run out. The times of
+     * the display are those of the steps, so a slow motion slows it too.
      *
      * @param duel The duel, its step done.
      * @param stepSeconds The step, in seconds, positive.
@@ -135,6 +155,13 @@ public final class Hud
             if (event.getKind() == EventKind.TIRED)
             {
                 getPanel(event.getSide()).refuse();
+            }
+        }
+        for (int i = 0; i < duel.getFeatCount(); i++)
+        {
+            if (duel.getFeat(i).getKind() == FeatKind.COUNTER_LANDED)
+            {
+                getPanel(duel.getFeat(i).getSide()).counter();
             }
         }
         left.update(duel.getSoldier(Side.LEFT), stepSeconds);
@@ -162,7 +189,32 @@ public final class Hud
      */
     public void shout(Side side, CharSequence text)
     {
-        getPanel(side).shout(text);
+        getPanel(side).shout(text, false);
+    }
+
+    /**
+     * Shows the name of a feat of a soldier where its shouts are, in place of the one shown there: larger as it lands,
+     * then in gold. A special attack is named as it starts, a counterattack as it lands.
+     *
+     * @param side The side of the soldier that attacks.
+     * @param text The name, in the language of the player; it is read at each frame, so the caller may reuse it.
+     */
+    public void shoutFeat(Side side, CharSequence text)
+    {
+        getPanel(side).shout(text, true);
+    }
+
+    /**
+     * Flashes the whole frame under the display, in a pale tint of the color of an army: the strongest at the next
+     * frame, gone in a sixth of a second of real time, whatever the time scale. A weaker flash than the one still seen
+     * is not shown.
+     *
+     * @param side The side of the soldier that strikes.
+     * @param strength The strength, from {@code 0} to {@code 1}, which veils half of the picture at most.
+     */
+    public void flash(Side side, double strength)
+    {
+        veil.start(side, strength);
     }
 
     /**
@@ -171,11 +223,14 @@ public final class Hud
      * @param commands The render commands.
      * @param text The text drawer of the game.
      * @param duel The duel.
-     * @param unscaledDeltaSeconds The real time since the frame before, in seconds, for what blinks during a pause.
+     * @param unscaledDeltaSeconds The real time since the frame before, in seconds, for the flash and for what blinks
+     *            during a pause.
      * @param layer The first of the {@value #LAYERS} layers to draw on.
      */
     public void render(CommandBuffer commands, GameText text, Duel duel, double unscaledDeltaSeconds, int layer)
     {
+        // First on the first layer: over the fight, under all the display
+        veil.render(commands, art, unscaledDeltaSeconds, layer);
         left.render(commands, text, duel, unscaledDeltaSeconds, layer);
         right.render(commands, text, duel, unscaledDeltaSeconds, layer);
         art.drawPlaque(commands, WIDTH / 2, layer + PLAQUE_LAYER);

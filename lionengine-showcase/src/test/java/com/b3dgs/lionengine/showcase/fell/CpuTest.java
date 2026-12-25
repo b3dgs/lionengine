@@ -258,6 +258,59 @@ final class CpuTest
     }
 
     /**
+     * Counts the feats of a kind in a tournament between two equal computer players.
+     *
+     * @param level Their difficulty.
+     * @param kind The kind.
+     * @return The feats, for each round.
+     */
+    private static double countFeats(Difficulty level, FeatKind kind)
+    {
+        final Loadout loadout = complete(Weapon.AXE, ArmorGrade.LEATHER);
+        final Duel duel = new Duel();
+        final Cpu left = new Cpu(Side.LEFT);
+        final Cpu right = new Cpu(Side.RIGHT);
+        final Intent one = new Intent();
+        final Intent two = new Intent();
+        int feats = 0;
+        int played = 0;
+        for (int i = 0; i < MATCHES / 4; i++)
+        {
+            left.start(level, i);
+            right.start(level, i);
+            duel.start(new MatchSettings(loadout, loadout, level, level, 2, i));
+            while (duel.getPhase() != Phase.MATCH_END)
+            {
+                left.update(duel, one, Fights.STEP);
+                right.update(duel, two, Fights.STEP);
+                duel.update(one, two, Fights.STEP);
+                assertTrue(duel.getFeatCount() <= EventList.MAX_FEATS);
+                for (int j = 0; j < duel.getFeatCount(); j++)
+                {
+                    feats += duel.getFeat(j).getKind() == kind ? 1 : 0;
+                }
+            }
+            played += duel.getRound();
+        }
+        return (double) feats / played;
+    }
+
+    /**
+     * Test that a better computer player uses the special attacks and the counterattacks more often.
+     *
+     * @param kind The kind of feat.
+     */
+    @ParameterizedTest
+    @EnumSource(names = {"SPECIAL_START", "SPECIAL_LANDED", "COUNTER_START", "COUNTER_LANDED"})
+    void testFeats(FeatKind kind)
+    {
+        final double easy = countFeats(Difficulty.EASY, kind);
+
+        assertTrue(easy > 0.0, "easy " + easy);
+        assertTrue(countFeats(Difficulty.HARD, kind) > easy * 1.5, "easy " + easy);
+    }
+
+    /**
      * Test that a computer player asks for nothing out of the fight.
      */
     @Test

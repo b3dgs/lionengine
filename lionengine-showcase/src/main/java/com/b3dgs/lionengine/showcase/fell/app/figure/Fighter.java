@@ -64,6 +64,8 @@ final class Fighter
     private final Posture posture;
     /** Trail of the weapon. */
     private final Trail trail;
+    /** Light on the weapon. */
+    private final Glow glow;
     /** Body. */
     private Figure figure;
     /** What it carries. */
@@ -104,6 +106,7 @@ final class Fighter
         this.side = side;
         posture = new Posture(art);
         trail = new Trail(art);
+        glow = new Glow(art);
     }
 
     /**
@@ -120,6 +123,7 @@ final class Fighter
         figure.place(soldier.getX(), soldier.getHeight());
         posture.reset(figure.getSkeleton().getBase());
         trail.clear();
+        glow.clear();
         flashTime = 0.0;
         joltTime = 0.0;
         cut = null;
@@ -162,6 +166,7 @@ final class Fighter
     {
         away = true;
         trail.clear();
+        glow.clear();
         shuffleRaise = 0.0;
         lift(0.0);
         figure.setWhite(false);
@@ -247,6 +252,8 @@ final class Fighter
         shuffle(soldier, step);
         posture.update(soldier, step);
         figure.pose(step);
+        glow.update(soldier, posture.isStopped(), step);
+        trail.setLight(glow.getImage(side));
         trail.update(figure, posture.isSwinging(soldier), step);
     }
 
@@ -282,7 +289,8 @@ final class Fighter
     {
         final boolean dragged = switch (soldier.getMove())
         {
-            case WINDUP, GUARD, EXHAUSTED -> Math.abs(speed) > 0.0;
+            case WINDUP -> Math.abs(speed) > 0.0 && soldier.getTechnique().getSpecial() == null;
+            case GUARD, EXHAUSTED -> Math.abs(speed) > 0.0;
             default -> false;
         };
         final double way = dragged ? SHUFFLE_RATE * step : -SHUFFLE_RATE * step;
@@ -321,7 +329,9 @@ final class Fighter
     {
         trail.render(commands, view, layer);
         final double shaken = sway * force * JOLT_REACH * joltTime / JOLT;
+        glow.renderBehind(commands, view, figure, alpha, layer);
         figure.render(commands, view, alpha, shaken, layer);
+        glow.renderOver(commands, view, figure, alpha, layer);
     }
 
     /**
@@ -376,6 +386,16 @@ final class Fighter
     Posture getPosture()
     {
         return posture;
+    }
+
+    /**
+     * Returns the light on the weapon.
+     *
+     * @return The light.
+     */
+    Glow getGlow()
+    {
+        return glow;
     }
 
     /**

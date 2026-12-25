@@ -18,11 +18,13 @@ package com.b3dgs.lionengine.showcase.fell.app;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.StandardOptions;
 import com.b3dgs.lionengine.showcase.fell.ArmorGrade;
 import com.b3dgs.lionengine.showcase.fell.ArmorSlot;
+import com.b3dgs.lionengine.showcase.fell.Combo;
 import com.b3dgs.lionengine.showcase.fell.Loadout;
 import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.app.input.PlayerKeys;
@@ -48,6 +50,8 @@ final class MenuPages
     static final int KEYS_RIGHT = KEYS_LEFT + 1;
     /** Page of the CRT. */
     static final int CRT = KEYS_RIGHT + 1;
+    /** Page that teaches the special attacks and the counterattack. */
+    static final int MOVES = CRT + 1;
 
     /** Rank of the play option on the main page, the one chosen when the menu is entered. */
     static final int PLAY_ROW = 6;
@@ -77,7 +81,8 @@ final class MenuPages
                        createArms(Side.RIGHT),
                        createKeys(Side.LEFT),
                        createKeys(Side.RIGHT),
-                       StandardOptions.crtPage(StandardOptions.back()));
+                       StandardOptions.crtPage(StandardOptions.back()),
+                       createMoves());
     }
 
     /**
@@ -109,6 +114,7 @@ final class MenuPages
                        createSoldier("option.soldier.left", Side.LEFT, ARM_LEFT),
                        createSoldier("option.soldier.right", Side.RIGHT, ARM_RIGHT),
                        play.withGap(),
+                       MenuOption.page("option.moves", MOVES),
                        MenuOption.page("option.options", OPTIONS),
                        MenuOption.action("option.quit", Game::quit));
     }
@@ -231,6 +237,36 @@ final class MenuPages
         }
         options.add(StandardOptions.back());
         return options;
+    }
+
+    /**
+     * Lists the rows of the page of the moves: the zones of each combination and the moment of the counterattack. They
+     * are read, not changed; the help line tells what the chosen one does.
+     *
+     * @return The options.
+     */
+    private static List<MenuOption<Game>> createMoves()
+    {
+        final List<MenuOption<Game>> options = new ArrayList<>();
+        for (final Combo combo : Combo.values())
+        {
+            options.add(MenuOption.text("combo." + combo.name().toLowerCase(Locale.ROOT),
+                                        g -> g.getMoves().getSequence(combo),
+                                        MenuPages::read));
+        }
+        options.add(MenuOption.text("option.counter", g -> g.getStrings().get("move.after"), MenuPages::read));
+        options.add(StandardOptions.back());
+        return options;
+    }
+
+    /**
+     * Does nothing: a row that is only read.
+     *
+     * @param game The game.
+     */
+    private static void read(Game game)
+    {
+        // Nothing to do: the help line already tells what the row is
     }
 
     /**

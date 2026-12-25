@@ -112,6 +112,8 @@ public final class Game extends ShowcaseGame
     private final WeatherVoice voice;
     /** The slow motion of a cut and of the last blow of a match. */
     private final SlowMotion slowMotion;
+    /** What teaches the special attacks. */
+    private final Moves moves;
     /** Duel behind the menu, created with the scenes, once the game is built. */
     private Attract attract;
 
@@ -127,6 +129,7 @@ public final class Game extends ShowcaseGame
 
         random = new RandomSource(context.getClock().nanoTime());
         parts = Parts.create(resources, getTextures());
+        moves = new Moves(getStrings());
         slowMotion = new SlowMotion(this::setTimeScale);
         voice = WeatherVoice.create(parts.stage(), parts.sounds());
         setFont(parts.assets().getFont(), Layers.TEXT);
@@ -355,6 +358,16 @@ public final class Game extends ShowcaseGame
     SlowMotion getSlowMotion()
     {
         return slowMotion;
+    }
+
+    /**
+     * Returns what teaches the special attacks and the counterattack.
+     *
+     * @return The moves.
+     */
+    Moves getMoves()
+    {
+        return moves;
     }
 
     /**

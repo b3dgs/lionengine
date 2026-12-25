@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase.fell.app;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.AfterEach;
@@ -29,11 +30,14 @@ import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.showcase.fell.ArmorGrade;
+import com.b3dgs.lionengine.showcase.fell.Combo;
 import com.b3dgs.lionengine.showcase.fell.Duel;
 import com.b3dgs.lionengine.showcase.fell.Loadout;
 import com.b3dgs.lionengine.showcase.fell.Move;
 import com.b3dgs.lionengine.showcase.fell.Phase;
 import com.b3dgs.lionengine.showcase.fell.Side;
+import com.b3dgs.lionengine.showcase.fell.Soldier;
+import com.b3dgs.lionengine.showcase.fell.Tuning;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
 import com.b3dgs.lionengine.showcase.fell.Zone;
 
@@ -91,12 +95,13 @@ final class GamepadGameTest
         assertTrue(menu.getKeyLine(Side.LEFT).startsWith("GAMEPAD"));
         assertTrue(rig.isDrawn(menu.getKeyLine(Side.RIGHT), Palette.AZURE));
         rig.tap(0, GamepadButton.DPAD_DOWN);
-        assertEquals(Options.OPTIONS, menu.getSelected());
+        assertEquals(Options.MOVES, menu.getSelected());
         rig.getPad(0).axis(GamepadAxis.LEFT_Y, -1.0);
         rig.frames(1);
         rig.getPad(0).axis(GamepadAxis.LEFT_Y, 0.0);
         rig.frames(1);
         assertEquals(Options.PLAY, menu.getSelected());
+        rig.tap(0, GamepadButton.DPAD_DOWN);
         rig.tap(0, GamepadButton.DPAD_DOWN);
         rig.tap(0, GamepadButton.A);
         assertEquals(MenuPages.OPTIONS, menu.getPage());
@@ -105,6 +110,35 @@ final class GamepadGameTest
         rig.getPad(1).disconnect();
         rig.frames(1);
         assertTrue(menu.getKeyLine(Side.RIGHT).startsWith("AZURE"));
+    }
+
+    /**
+     * Three attacks in the zones of a combination make a special attack with the pad and the button that attacks.
+     */
+    @Test
+    void testCombo()
+    {
+        final Duel duel = fight();
+        final Soldier left = duel.getSoldier(Side.LEFT);
+        final int[] pad = {GamepadButton.DPAD_UP, GamepadButton.DPAD_RIGHT, GamepadButton.DPAD_DOWN};
+        rig.getPad(0).press(GamepadButton.DPAD_RIGHT);
+        rig.until(() -> duel.getSoldier(Side.RIGHT).getX() - left.getX() < Tuning.BODY + 0.4);
+        rig.getPad(0).release(GamepadButton.DPAD_RIGHT);
+        for (final int arm : pad)
+        {
+            assertNull(left.getTechnique().getSpecial());
+            rig.getPad(0).press(arm);
+            rig.frames(6);
+            rig.tap(0, GamepadButton.X);
+            rig.until(() -> left.getMove() == Move.WINDUP);
+            rig.getPad(0).release(arm);
+            if (arm != GamepadButton.DPAD_DOWN)
+            {
+                rig.until(() -> left.getMove() != Move.WINDUP && left.getMove() != Move.STRIKE
+                                && left.getMove() != Move.RECOVER);
+            }
+        }
+        assertEquals(Combo.SCYTHE, left.getTechnique().getSpecial());
     }
 
     /**

@@ -25,7 +25,9 @@
  * {@link com.b3dgs.lionengine.showcase.fell.Soldier}s: each step it takes one
  * {@link com.b3dgs.lionengine.showcase.fell.Intent} per side, filled by a player or by a
  * {@link com.b3dgs.lionengine.showcase.fell.Cpu}, and lists what happened as
- * {@link com.b3dgs.lionengine.showcase.fell.DuelEvent}s. Every number is in
+ * {@link com.b3dgs.lionengine.showcase.fell.DuelEvent}s, and what they did of a
+ * {@link com.b3dgs.lionengine.showcase.fell.Combo} or of a counterattack as
+ * {@link com.b3dgs.lionengine.showcase.fell.Feat}s. Every number is in
  * {@link com.b3dgs.lionengine.showcase.fell.Tuning} and in the weapons, the armor and the difficulties. The sub-package
  * {@code app} holds what plays them on a machine: the scenes and the launcher, and under it one package per subject
  * for the drawing, the sounds, the input and the settings (ADR-0456, ADR-0504).
