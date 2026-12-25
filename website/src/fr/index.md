@@ -2,7 +2,7 @@
 layout: home
 title: LionEngine
 description: Apprendre LionEngine pas à pas, du premier sprite au jeu de plates-formes.
-source: 39dc3ae577c6
+source: ad2da311daa4
 hero:
   name: LionEngine
   text: Des jeux 2D en Java, pas à pas
@@ -44,7 +44,21 @@ features:
     link: /fr/04-platform-game/
 ---
 
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 <div class="vp-doc" style="max-width: 688px; margin: 48px auto 0;">
+
+## Le moteur à l'œuvre
+
+<video controls preload="none" :poster="withBase('/trailer/crimson-fell.png')" width="640" height="360" style="width: 100%; height: auto; image-rendering: pixelated;" aria-label="Bande-annonce de Crimson Fell, un duel médiéval réalisé avec LionEngine">
+  <source src="https://lionengine.b3dgs.com/v11/videos/crimson-fell-trailer.mp4" type="video/mp4">
+</video>
+
+Voici Crimson Fell, l'un des jeux de démonstration fournis avec le moteur : une minute, avec le son. Chaque image est le jeu lui-même. Ses soldats sont des figures à squelette qui changent d'arme et d'armure, le ciel passe de l'aube à la nuit, la météo est faite de particules, la vue s'élargit quand les soldats s'éloignent, et un coup violent ralentit le temps.
+
+Vous ne construirez pas ce jeu ici, mais le guide enseigne les mêmes pièces : sprites, son, particules, collisions et une scène qui défile.
 
 ## À qui s'adresse ce guide ?
 

@@ -43,7 +43,21 @@ features:
     link: /04-platform-game/
 ---
 
+<script setup>
+import { withBase } from 'vitepress'
+</script>
+
 <div class="vp-doc" style="max-width: 688px; margin: 48px auto 0;">
+
+## See the engine at work
+
+<video controls preload="none" :poster="withBase('/trailer/crimson-fell.png')" width="640" height="360" style="width: 100%; height: auto; image-rendering: pixelated;" aria-label="Trailer of Crimson Fell, a medieval duel made with LionEngine">
+  <source src="https://lionengine.b3dgs.com/v11/videos/crimson-fell-trailer.mp4" type="video/mp4">
+</video>
+
+This is Crimson Fell, one of the showcase games that come with the engine: one minute, with sound. Every picture is the game itself. Its soldiers are skeleton figures that change weapon and armor, the sky goes from dawn to night, the weather is made of particles, the view widens when the soldiers part, and a heavy blow slows the time down.
+
+You will not build this game here, but the guide teaches the same pieces: sprites, sound, particles, collisions and a scene that scrolls.
 
 ## Who is this guide for?
 
