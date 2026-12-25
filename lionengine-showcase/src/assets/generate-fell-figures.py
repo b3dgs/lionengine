@@ -333,49 +333,111 @@ def head_plate(pen, team):
 
 # --- Body -------------------------------------------------------------------------------------------------------------
 
-TORSO = [(-9, 3), (-10, -7), (-13, -18), (-14, -27), (-9, -33), (-4, -35), (6, -35), (11, -32), (15, -25), (15, -16),
-         (12, -7), (10, 3)]
+# The chest from the three sides a soldier turns it to: open, the chest to the viewer; from the side; and closed, the
+# back to the viewer. The front of the body is on the right.
+CHEST = {
+    "open": [(-9, 3), (-10, -7), (-13, -18), (-14, -27), (-9, -33), (-4, -35), (6, -35), (11, -32), (15, -25),
+             (15, -16), (12, -7), (10, 3)],
+    "side": [(-8, 3), (-8, -6), (-11, -15), (-12, -24), (-8, -32), (-3, -35), (5, -35), (9, -31), (12, -24),
+             (12.5, -16),
+             (10, -7), (9, 3)],
+    "closed": [(-10, 3), (-11, -7), (-14, -17), (-14, -26), (-10, -32), (-5, -35), (4, -35), (10, -33), (14, -27),
+               (13, -17), (10, -7), (9, 3)],
+}
 
 
-def torso_none(pen, team):
-    """A quilted linen coat under the tabard of the army."""
-    pen.volume(TORSO, LINEN, depth=9)
-    for x in (-10, -6.5, 9, 12.5):
+def torso_none(pen, view, team):
+    """A quilted linen coat under the tabard of the army, a strip of cloth before and behind."""
+    pen.volume(CHEST[view], LINEN, depth=9 if view != "side" else 8)
+    seams = {"open": (-10, -6.5, 9, 12.5), "side": (-5, -1, 3), "closed": (-10, -6.5, 6, 10)}[view]
+    for x in seams:
         pen.light([(x, -32), (x * 0.92, -16), (x * 0.78, 3)], -1, 1)
-    pen.volume([(-6, -36), (-5, -20), (-5, 3, 0), (7, 3, 0), (8, -18), (7, -36), (1, -31)], team, depth=6)
-    pen.light([(4, -29), (5, -14), (3, 2)], -1, 1)
-    pen.light([(-1, -28), (-2, -14), (-1, 0)], 1, 1.4)
-    pen.rod([(-6, -34), (-3, -31.5), (1, -30.5), (5, -31.5), (8, -34)], 2, BRASS, depth=1)
+    if view == "open":
+        pen.volume([(-6, -36), (-5, -20), (-5, 3, 0), (7, 3, 0), (8, -18), (7, -36), (1, -31)], team, depth=6)
+        pen.light([(4, -29), (5, -14), (3, 2)], -1, 1)
+        pen.light([(-1, -28), (-2, -14), (-1, 0)], 1, 1.4)
+        pen.rod([(-6, -34), (-3, -31.5), (1, -30.5), (5, -31.5), (8, -34)], 2, BRASS, depth=1)
+    elif view == "side":
+        pen.volume([(4, -36), (7, -26), (7, -14), (5, 3, 0), (10, 3, 0), (11, -7), (13.5, -16), (13, -25), (9, -33)],
+                   team,
+                   depth=4)
+        pen.volume([(-4, -36), (-8, -28), (-8, -16), (-5, -6), (-5, 3, 0), (-9, 3, 0), (-9, -6), (-12, -16), (-13, -25),
+                    (-8, -34)], team, depth=3)
+        pen.rod([(-7, -33.5), (-1, -34.5), (4, -33.5), (9, -31.5)], 2, BRASS, depth=1)
+    else:
+        pen.volume([(-6, -36), (-7, -20), (-6, 3, 0), (5, 3, 0), (6, -18), (5, -36)], team, depth=6)
+        pen.light([(0, -30), (-1, -14), (-1, 2)], -1, 1)
+        pen.light([(-4, -28), (-4.6, -14)], 1, 1.4)
+        pen.rod([(-8, -34), (-1, -35), (6, -34)], 2, BRASS, depth=1)
 
 
-def torso_leather(pen, team):
-    """A jack of leather with rows of studs, laced in front, and a sash of the army across the chest."""
-    pen.volume(TORSO, LEATHER, depth=9)
-    pen.volume([(-10, -33), (-4, -36), (6, -36), (11, -33), (8, -29), (1, -27), (-6, -29)], LEATHER_DARK, depth=3)
-    pen.light([(6, -28), (8, -14), (5, 3)], -1, 1)
+def torso_leather(pen, view, team):
+    """A jack of leather with rows of studs, laced in front, and a sash of the army that goes round the chest."""
+    outline = CHEST[view]
+    pen.volume(outline, LEATHER, depth=9 if view != "side" else 8)
+    left, right = min(x for x, *_ in outline), max(x for x, *_ in outline)
+    pen.volume([(left + 4, -33), (-4, -36), (6, -36), (right - 4, -33), (right - 7, -29), (1, -27), (left + 8, -29)],
+               LEATHER_DARK, depth=3)
     for y in (-22, -14, -6):
-        pen.light([(-13, y - 1), (0, y + 1), (14, y - 1)], -1, 1)
-    pen.studs([(x, y) for y in (-20, -12, -4) for x in (-9, -5, 3, 10) if not (y == -20 and x == 3)], BRASS)
-    pen.volume([(-14, -29, 0), (-8, -33.5, 0), (13, -8, 0), (11, -1, 0), (6, -4), (-3, -15)], team, depth=4)
-    pen.light([(-10, -30), (0, -18), (11, -4.5)], -1, 1)
+        pen.light([(left, y - 1), (0, y + 1), (right, y - 1)], -1, 1)
+    studs = {"open": (-9, -5, 3, 10), "side": (-7, -2, 3, 8), "closed": (-9, -3, 3, 8)}[view]
+    pen.studs([(x, y) for y in (-20, -12, -4) for x in studs], BRASS)
+    if view == "open":
+        pen.light([(6, -28), (8, -14), (5, 3)], -1, 1)
+        pen.volume([(-14, -29, 0), (-8, -33.5, 0), (13, -8, 0), (11, -1, 0), (6, -4), (-3, -15)], team, depth=4)
+        pen.light([(-10, -30), (0, -18), (11, -4.5)], -1, 1)
+    elif view == "side":
+        pen.volume([(-9, -31, 0), (-4, -34.5, 0), (3, -20), (11, -7, 0), (9.5, -0.5, 0), (2, -8), (-5, -20)], team,
+                   depth=3)
+        pen.light([(-6, -31), (1, -17), (9, -4)], -1, 1)
+    else:
+        pen.light([(0, -28), (-1, -14), (0, 3)], -1, 1)
+        pen.volume([(14, -29, 0), (9, -33.5, 0), (-11, -9, 0), (-10, -2, 0), (-4, -5), (4, -15)], team, depth=4)
+        pen.light([(11, -30), (1, -18), (-9, -5.5)], -1, 1)
 
 
-def torso_plate(pen, team):
-    """A breastplate with a keel, a gorget, a cloth of the army around the waist and a sash under a brass
-    buckle."""
-    pen.volume(TORSO, MAIL, depth=5)
-    pen.volume([(-11, 2), (-11, -11), (0, -14), (13, -11), (12, 2, 0), (0, 4)], team, depth=5)
-    pen.light([(-11, -4), (1, -1), (13, -4)], -1, 1)
-    pen.volume([(-11, -10), (-14, -18), (-14, -27), (-9, -32), (1, -30), (10, -32), (15.5, -26), (17, -18), (14, -10),
-                (2, -6)], STEEL, depth=9)
-    pen.light([(6, -30), (9, -18), (6, -5)], 1, 2.4)
-    pen.light([(9, -29), (12, -18), (9, -6)], -1, 2)
-    pen.light([(-9, -28), (-9, -18)], 1, 2.6)
-    pen.volume([(-8, -31), (-6, -37), (7, -37), (9, -31), (1, -28)], STEEL_DARK, depth=3)
-    pen.light([(-6, -34), (0, -32), (7, -34)], 1, 1)
-    pen.volume([(-14, -20, 0), (-13.5, -26, 0), (0, -15), (14, -8, 0), (11, -2.5, 0), (-2, -9)], team, depth=3)
-    pen.light([(-12, -20), (0, -11), (12, -5)], -1, 1)
-    pen.disc(3, -10.5, 2.8, BRASS)
+def torso_plate(pen, view, team):
+    """A breastplate and a backplate that buckle on the side, a gorget, a cloth of the army around the waist and a
+    sash."""
+    outline = CHEST[view]
+    pen.volume(outline, MAIL, depth=5)
+    left, right = min(x for x, *_ in outline), max(x for x, *_ in outline)
+    pen.volume([(left + 3, 2), (left + 3, -11), (0, -14), (right - 2, -11), (right - 3, 2, 0), (0, 4)], team, depth=5)
+    pen.light([(left + 3, -4), (1, -1), (right - 2, -4)], -1, 1)
+    if view == "open":
+        pen.volume([(-11, -10), (-14, -18), (-14, -27), (-9, -32), (1, -30), (10, -32), (15.5, -26), (17, -18),
+                    (14, -10),
+                    (2, -6)], STEEL, depth=9)
+        pen.light([(6, -30), (9, -18), (6, -5)], 1, 2.4)
+        pen.light([(9, -29), (12, -18), (9, -6)], -1, 2)
+        pen.light([(-9, -28), (-9, -18)], 1, 2.6)
+    elif view == "side":
+        pen.volume([(-9, -9), (-12, -17), (-12.5, -26), (-8, -32), (-1, -31), (0, -20), (-1, -7)], STEEL_DARK, depth=6)
+        pen.volume([(0, -7), (-0.5, -20), (0, -31), (7, -32), (12.5, -26), (15, -18), (12, -10), (6, -6)], STEEL,
+                   depth=8)
+        pen.light([(8, -29), (11, -18), (8, -8)], 1, 2.2)
+        pen.light([(0, -30), (-0.5, -18), (0, -7)], -2, 1)
+        for y in (-24, -13):
+            pen.volume([(-3.5, y - 1.6, 0), (3.5, y - 1.6, 0), (3.5, y + 1.6, 0), (-3.5, y + 1.6, 0)], LEATHER_DARK,
+                       corners=True, depth=1.2)
+            pen.dots([(1, y - 0.5), (2, y - 0.5)], BRASS)
+    else:
+        pen.volume([(-13, -10), (-15.5, -18), (-15, -27), (-10, -32), (0, -31), (10, -33), (14.5, -27), (14, -18),
+                    (11, -10),
+                    (-1, -6)], STEEL, depth=9)
+        pen.light([(-1, -30), (-2, -18), (-1, -7)], -1, 1.4)
+        pen.light([(-10, -27), (-10, -18)], 1, 2.6)
+        pen.light([(3, -27), (7, -24), (5, -17)], -1, 1)
+        pen.light([(-4, -27), (-6, -22), (-4, -16)], -1, 1)
+    pen.volume([(left + 5, -31), (-6, -37), (6, -37), (right - 5, -31), (0, -28)], STEEL_DARK, depth=3)
+    pen.light([(-6, -34), (0, -32), (6, -34)], 1, 1)
+    if view == "open":
+        pen.volume([(-14, -20, 0), (-13.5, -26, 0), (0, -15), (14, -8, 0), (11, -2.5, 0), (-2, -9)], team, depth=3)
+        pen.light([(-12, -20), (0, -11), (12, -5)], -1, 1)
+        pen.disc(3, -10.5, 2.8, BRASS)
+    elif view == "closed":
+        pen.volume([(14, -20, 0), (13.5, -26, 0), (0, -15), (-13, -8, 0), (-11, -2.5, 0), (2, -9)], team, depth=3)
+        pen.light([(12, -20), (0, -11), (-12, -5)], -1, 1)
 
 
 def hips(pen, grade, team):
@@ -702,9 +764,10 @@ def heads(team):
 
 @sheet("torsos", (48, 56), (24, 46), 3)
 def torsos(team):
-    """The torsos by cuirass; the joint is the waist."""
-    return [("torso-" + grade, drawn("torsos", draw, team, open_joints=[(0, 4, 9)]))
-            for grade, draw in zip(GRADES, (torso_none, torso_leather, torso_plate))]
+    """The torsos by cuirass, a row for each side the chest is turned to: open to the viewer, from the side, closed; the
+    joint is the waist."""
+    return [("torso-%s-%s" % (view, grade), drawn("torsos", draw, view, team, open_joints=[(0, 4, 9)]))
+            for view in CHEST for grade, draw in zip(GRADES, (torso_none, torso_leather, torso_plate))]
 
 
 @sheet("skirts", (32, 40), (16, 10), 3)
@@ -1132,27 +1195,40 @@ BONES = {
     "thigh-near": ("hips", -4, 3),
     "shin-near": ("thigh-near", 0, THIGH),
     "foot-near": ("shin-near", 0, SHIN),
-    "upper-arm-far": ("torso", 10, -27),
+    "upper-arm-far": ("torso", 0, -27),
     "forearm-far": ("upper-arm-far", 0, UPPER_ARM),
     "hand-far": ("forearm-far", 0, HAND),
-    "upper-arm-near": ("torso", -9, -27),
+    "upper-arm-near": ("torso", 0, -27),
     "forearm-near": ("upper-arm-near", 0, UPPER_ARM),
     "hand-near": ("forearm-near", 0, HAND),
     "stump-neck": ("torso", 1, -33),
     "stump-elbow": ("upper-arm-near", 0, UPPER_ARM),
     "stump-knee": ("thigh-far", 0, THIGH),
+    "turn": (None, 0, 0),
 }
+
+# The chest turns about the spine, which the picture plane shows as shoulders that pass each other: how far each joint
+# is from the middle of the chest for a turn of 1, the weapon shoulder before, the back to the viewer. At -1 it is
+# behind and the chest is open to the viewer; at 0 the body is seen from its side.
+SHOULDERS = {"upper-arm-near": 11, "upper-arm-far": -11}
+# Under this turn the chest is open: the far arm is before it. Over the other one it is closed.
+OPEN, CLOSED = -0.6, 0.3
+# The place of the bone "turn" for a turn of 1: the skeleton gives the turn of the chest to the game by it.
+TURN = 10
 
 # The bones that no pose turns: the places of the cuts, on the part that stays.
 FIXED = ("stump-neck", "stump-elbow", "stump-knee")
+# What the turn of the chest shows, of the slots that a name in braces does not choose: the torso of each side, and the
+# far arm with its shield, behind the chest or before it.
+BEHIND, BEFORE = "-behind", "-before"
 
 # What the gear puts in the braces of a frame.
 GEAR = {"helmet": GRADES, "cuirass": GRADES, "gauntlets": GRADES, "greaves": GRADES,
         "shield": ("held", "held-battered"),
         "weapon": ("sword", "axe", "greatsword", "greataxe")}
 
-# From the back to the front: (slot, bone, sheet, the frame, with the gear that chooses it in braces). A wound is shown
-# only once its limb is cut.
+# From the back to the front, the torso and the far arm once for each turn of the chest: (slot, bone, sheet, the frame,
+# with the gear that chooses it in braces). A wound is shown only once its limb is cut.
 SLOTS = (
     ("foot-far", "foot-far", "legs", "foot-far-{greaves}"),
     ("thigh-far", "thigh-far", "legs", "thigh-far-{greaves}"),
@@ -1164,12 +1240,17 @@ SLOTS = (
     ("panel-back", "panel-back", "skirts", "panel-back-{cuirass}"),
     ("hips", "hips", "skirts", "hips-{cuirass}"),
     ("panel-front", "panel-front", "skirts", "panel-front-{cuirass}"),
-    ("torso", "torso", "torsos", "torso-{cuirass}"),
-    ("upper-arm-far", "upper-arm-far", "arms", "upper-arm-far-{cuirass}"),
-    ("forearm-far", "forearm-far", "arms", "forearm-far-{gauntlets}"),
+    ("upper-arm-far-behind", "upper-arm-far", "arms", "upper-arm-far-{cuirass}"),
+    ("forearm-far-behind", "forearm-far", "arms", "forearm-far-{gauntlets}"),
+    ("shield-behind", "hand-far", "shields", "shield-{shield}"),
+    ("torso-open", "torso", "torsos", "torso-open-{cuirass}"),
+    ("torso-side", "torso", "torsos", "torso-side-{cuirass}"),
+    ("torso-closed", "torso", "torsos", "torso-closed-{cuirass}"),
+    ("upper-arm-far-before", "upper-arm-far", "arms", "upper-arm-far-{cuirass}"),
+    ("forearm-far-before", "forearm-far", "arms", "forearm-far-{gauntlets}"),
     ("wound-neck", "stump-neck", "wounds", "neck-body"),
     ("head", "head", "heads", "head-{helmet}"),
-    ("shield", "hand-far", "shields", "shield-{shield}"),
+    ("shield-before", "hand-far", "shields", "shield-{shield}"),
     ("weapon", "hand-near", "weapons", "{weapon}"),
     ("fist-far", "hand-far", "arms", "fist-far-{gauntlets}"),
     ("upper-arm-near", "upper-arm-near", "arms", "upper-arm-near-{cuirass}"),
@@ -1195,6 +1276,8 @@ CUTS = {
 # A pose says where things are, not how the joints turn: places in pixels from the ground under the soldier, X forward
 # and Y up; angles in degrees, 0 as drawn, positive when the top turns forward (clockwise on the screen).
 #   hips: the waist.               tilt: the hips.             lean: the chest.          look: the head.
+#   turn: the chest about the spine, from -1 (open to the viewer, the weapon shoulder behind) to 1 (closed, the weapon
+#   shoulder before); 0 from the side.
 #   back, front: the near and the far foot, the ankle over the sole: (x, y) or (x, y, angle).
 #   hand: the near hand.           weapon: the angle of what it holds (0 upright, 90 forward, 180 down).
 #   off: the far hand, None when it holds the haft under the near one.            shield: the angle of what it holds.
@@ -1203,15 +1286,15 @@ CUTS = {
 
 def pose(*layers, **changes):
     """A pose made from others, the last ones first."""
-    result = {"tilt": 0, "look": 0, "shield": 0, "off": None}
+    result = {"tilt": 0, "look": 0, "turn": -0.35, "shield": 0, "off": None}
     for layer in layers:
         result.update(layer)
     result.update(changes)
     return result
 
 
-ONE = pose(hips=(-3, 51), lean=9, look=3, back=(-20, 0), front=(14, 0), hand=(4, 60), weapon=34, off=(25, 66), shield=4)
-TWO = pose(hips=(-3, 51), lean=7, look=3, back=(-20, 0), front=(14, 0), hand=(12, 63), weapon=24)
+ONE = pose(hips=(-3, 51), lean=9, look=3, back=(-20, 0), front=(14, 0), hand=(9, 60), weapon=34, off=(26, 66), shield=4)
+TWO = pose(hips=(-3, 51), lean=7, look=3, back=(-20, 0), front=(14, 0), hand=(25, 65), weapon=22)
 
 READY = {"one": ONE, "two": TWO}
 
@@ -1293,66 +1376,70 @@ def strike(base, windup, hold, hit, follow, back):
 ATTACK = {"windup": 0.20, "strike": 0.30}
 
 # The top attack: the weapon behind the head, then a great chop down to the chest of the other.
-HIGH_ONE = pose(ONE, hips=(-8, 53), lean=-10, look=0, front=(12, 0), hand=(-14, 100), weapon=-52, off=(20, 74),
+HIGH_ONE = pose(ONE, hips=(-8, 53), lean=-10, look=0, turn=-1, front=(12, 0), hand=(-18, 101), weapon=-52, off=(22, 74),
                 shield=-4)
-HIGH_TWO = pose(TWO, hips=(-8, 53), lean=-12, look=2, front=(12, 0), hand=(-6, 106), weapon=-62)
+HIGH_TWO = pose(TWO, hips=(-8, 53), lean=-12, look=2, turn=-1, front=(12, 0), hand=(-8, 106), weapon=-62)
 # The front attack: a thrust of a sword, from the hip, the point always toward the other.
-THRUST_ONE = pose(ONE, hips=(-10, 48), lean=-4, look=2, hand=(-30, 62), weapon=84, off=(24, 70))
-THRUST_TWO = pose(TWO, hips=(-10, 48), lean=-4, look=2, hand=(-18, 64), weapon=84)
+THRUST_ONE = pose(ONE, hips=(-10, 48), lean=-4, look=2, turn=-1, hand=(-30, 60), weapon=84, off=(24, 70))
+THRUST_TWO = pose(TWO, hips=(-10, 48), lean=-4, look=2, turn=-1, hand=(-14, 60), weapon=84)
 # The front attack: a level cut of an axe, from behind the shoulder.
-SWING_ONE = pose(ONE, hips=(-9, 50), lean=-8, look=4, hand=(-34, 74), weapon=-58, off=(24, 70))
-SWING_TWO = pose(TWO, hips=(-9, 50), lean=-10, look=4, hand=(-28, 72), weapon=-52)
+SWING_ONE = pose(ONE, hips=(-9, 50), lean=-8, look=4, turn=-1, hand=(-42, 78), weapon=-58, off=(24, 70))
+SWING_TWO = pose(TWO, hips=(-9, 50), lean=-10, look=4, turn=-1, hand=(-42, 74), weapon=-52)
 # The down attack: a sweep at the shins from a crouch.
-LOW_ONE = pose(ONE, hips=(-8, 38), lean=16, look=-6, back=(-24, 0), front=(16, 0), hand=(-32, 48), weapon=-104,
-               off=(24, 56), shield=8)
-LOW_TWO = pose(TWO, hips=(-8, 39), lean=14, look=-6, back=(-24, 0), front=(16, 0), hand=(-26, 52), weapon=-96)
+LOW_ONE = pose(ONE, hips=(-8, 38), lean=16, look=-6, turn=-1, back=(-24, 0), front=(16, 0), hand=(-38, 46), weapon=-104,
+               off=(26, 56), shield=8)
+LOW_TWO = pose(TWO, hips=(-8, 39), lean=14, look=-6, turn=-1, back=(-24, 0), front=(16, 0), hand=(-40, 52), weapon=-98)
 
-LUNGE = {"back": (-26, 2, 12), "front": (24, 0)}
+# The body goes with a blow: the weapon shoulder comes before, the front foot steps in.
+LUNGE = {"back": (-26, 2, 12), "front": (24, 0), "turn": 0.4}
+THROUGH = {"back": (-26, 2, 12), "front": (24, 0), "turn": 0.7}
+BACK = {"front": (20, 0), "turn": 0}
 
 
 def attacks():
     """The keys of the attacks for each grip."""
     return {
         "attack-high": grips(
-            strike(ONE, HIGH_ONE, {"hips": (-9, 54), "lean": -13, "hand": (-17, 101), "weapon": -62},
-                   pose(ONE, LUNGE, hips=(6, 48), lean=22, look=4, hand=(40, 84), weapon=66, off=(6, 60), shield=-10),
-                   pose(ONE, LUNGE, hips=(8, 44), lean=30, look=2, hand=(42, 56), weapon=104, off=(4, 56), shield=-14),
-                   pose(ONE, hips=(3, 47), lean=20, front=(20, 0), hand=(28, 50), weapon=84, off=(18, 60))),
-            strike(TWO, HIGH_TWO, {"hips": (-9, 54), "lean": -15, "hand": (-10, 107), "weapon": -74},
-                   pose(TWO, LUNGE, hips=(6, 48), lean=22, look=4, hand=(39, 86), weapon=62),
-                   pose(TWO, LUNGE, hips=(8, 43), lean=32, look=2, hand=(42, 52), weapon=106),
-                   pose(TWO, hips=(3, 46), lean=22, front=(20, 0), hand=(28, 48), weapon=86))),
+            strike(ONE, HIGH_ONE, {"hips": (-9, 54), "lean": -13, "hand": (-21, 102), "weapon": -62},
+                   pose(ONE, LUNGE, hips=(1, 48), lean=22, look=4, hand=(40, 84), weapon=66, off=(28, 62), shield=-10),
+                   pose(ONE, THROUGH, hips=(2, 44), lean=30, look=2, hand=(42, 56), weapon=104, off=(27, 56),
+                        shield=-14),
+                   pose(ONE, BACK, hips=(2, 47), lean=20, hand=(30, 52), weapon=84, off=(27, 60))),
+            strike(TWO, HIGH_TWO, {"hips": (-9, 54), "lean": -15, "hand": (-12, 107), "weapon": -74},
+                   pose(TWO, LUNGE, hips=(1, 48), lean=22, look=4, hand=(39, 86), weapon=62),
+                   pose(TWO, THROUGH, hips=(2, 43), lean=32, look=2, hand=(42, 52), weapon=106),
+                   pose(TWO, BACK, hips=(2, 46), lean=22, hand=(34, 51), weapon=82))),
         "attack-thrust": grips(
-            strike(ONE, THRUST_ONE, {"hips": (-12, 47), "hand": (-34, 62)},
-                   pose(ONE, LUNGE, hips=(8, 45), lean=24, look=2, hand=(46, 72), weapon=88, off=(2, 62), shield=-16),
-                   pose(ONE, LUNGE, hips=(9, 44), lean=26, look=2, hand=(48, 71), weapon=89, off=(0, 60), shield=-18),
-                   pose(ONE, hips=(2, 47), lean=16, front=(20, 0), hand=(20, 62), weapon=72, off=(18, 62))),
-            strike(TWO, THRUST_TWO, {"hips": (-12, 47), "hand": (-22, 64)},
-                   pose(TWO, LUNGE, hips=(8, 45), lean=24, look=2, hand=(44, 72), weapon=88),
-                   pose(TWO, LUNGE, hips=(9, 44), lean=27, look=2, hand=(47, 71), weapon=89),
-                   pose(TWO, hips=(2, 47), lean=16, front=(20, 0), hand=(24, 63), weapon=66))),
+            strike(ONE, THRUST_ONE, {"hips": (-12, 47), "hand": (-34, 60)},
+                   pose(ONE, LUNGE, hips=(2, 45), lean=24, look=2, hand=(46, 72), weapon=88, off=(25, 62), shield=-16),
+                   pose(ONE, THROUGH, hips=(3, 44), lean=26, look=2, hand=(48, 71), weapon=89, off=(24, 60),
+                        shield=-18),
+                   pose(ONE, BACK, hips=(1, 47), lean=16, hand=(26, 62), weapon=72, off=(26, 62))),
+            strike(TWO, THRUST_TWO, {"hips": (-12, 47), "hand": (-18, 60)},
+                   pose(TWO, LUNGE, hips=(2, 45), lean=24, look=2, hand=(44, 72), weapon=88),
+                   pose(TWO, THROUGH, hips=(3, 44), lean=27, look=2, hand=(47, 71), weapon=89),
+                   pose(TWO, BACK, hips=(1, 47), lean=16, hand=(31, 64), weapon=62))),
         "attack-swing": grips(
-            strike(ONE, SWING_ONE, {"lean": -12, "hand": (-37, 74), "weapon": -72},
-                   pose(ONE, LUNGE, hips=(6, 47), lean=20, look=4, hand=(42, 80), weapon=74, off=(4, 62), shield=-12),
-                   pose(ONE, LUNGE, hips=(8, 45), lean=25, look=4, hand=(45, 70), weapon=94, off=(2, 60), shield=-16),
-                   pose(ONE, hips=(3, 47), lean=18, front=(20, 0), hand=(26, 56), weapon=82, off=(18, 60))),
-            strike(TWO, SWING_TWO, {"lean": -14, "hand": (-31, 73), "weapon": -66},
-                   pose(TWO, LUNGE, hips=(6, 47), lean=20, look=4, hand=(40, 80), weapon=72),
-                   pose(TWO, LUNGE, hips=(8, 45), lean=26, look=4, hand=(44, 69), weapon=95),
-                   pose(TWO, hips=(3, 47), lean=20, front=(20, 0), hand=(26, 56), weapon=80))),
+            strike(ONE, SWING_ONE, {"lean": -12, "hand": (-46, 78), "weapon": -72},
+                   pose(ONE, LUNGE, hips=(1, 47), lean=20, look=4, hand=(42, 80), weapon=74, off=(26, 62), shield=-12),
+                   pose(ONE, THROUGH, hips=(2, 45), lean=25, look=4, hand=(45, 70), weapon=94, off=(25, 60),
+                        shield=-16),
+                   pose(ONE, BACK, hips=(2, 47), lean=18, hand=(30, 57), weapon=82, off=(27, 60))),
+            strike(TWO, SWING_TWO, {"lean": -14, "hand": (-45, 75), "weapon": -66},
+                   pose(TWO, LUNGE, hips=(1, 47), lean=20, look=4, hand=(40, 80), weapon=72),
+                   pose(TWO, THROUGH, hips=(2, 45), lean=26, look=4, hand=(44, 69), weapon=95),
+                   pose(TWO, BACK, hips=(2, 47), lean=20, hand=(34, 57), weapon=76))),
         "attack-low": grips(
-            strike(ONE, LOW_ONE, {"hips": (-10, 37), "hand": (-35, 48), "weapon": -112},
-                   pose(ONE, LUNGE, hips=(4, 34), lean=30, look=-8, hand=(36, 34), weapon=122, off=(6, 48), shield=-6),
-                   pose(ONE, LUNGE, hips=(6, 33), lean=34, look=-8, hand=(44, 33), weapon=110, off=(2, 46), shield=-10),
-                   pose(ONE, hips=(0, 40), lean=22, front=(20, 0), hand=(26, 50), weapon=72, off=(20, 54))),
-            strike(TWO, LOW_TWO, {"hips": (-10, 38), "hand": (-29, 51), "weapon": -104},
-                   pose(TWO, LUNGE, hips=(4, 34), lean=32, look=-8, hand=(34, 36), weapon=113),
-                   pose(TWO, LUNGE, hips=(6, 33), lean=36, look=-8, hand=(42, 34), weapon=104),
-                   pose(TWO, hips=(0, 40), lean=22, front=(20, 0), hand=(26, 50), weapon=70))),
+            strike(ONE, LOW_ONE, {"hips": (-10, 37), "hand": (-41, 46), "weapon": -112},
+                   pose(ONE, LUNGE, hips=(0, 34), lean=30, look=-8, hand=(36, 34), weapon=122, off=(29, 50), shield=-6),
+                   pose(ONE, THROUGH, hips=(1, 33), lean=34, look=-8, hand=(44, 33), weapon=110, off=(28, 48),
+                        shield=-10),
+                   pose(ONE, BACK, hips=(0, 40), lean=22, hand=(30, 50), weapon=72, off=(28, 54))),
+            strike(TWO, LOW_TWO, {"hips": (-10, 38), "hand": (-43, 51), "weapon": -106},
+                   pose(TWO, LUNGE, hips=(0, 34), lean=32, look=-8, hand=(34, 36), weapon=113),
+                   pose(TWO, THROUGH, hips=(1, 33), lean=36, look=-8, hand=(42, 34), weapon=104),
+                   pose(TWO, BACK, hips=(0, 40), lean=22, hand=(34, 51), weapon=66))),
     }
-
-
-
 
 
 def guard(base, raised):
@@ -1364,10 +1451,11 @@ def guard(base, raised):
 # The guards by what stops the blow: the shield, a one-hand weapon, a two-hand weapon.
 GUARDS = {
     "shield": {
-        "high": pose(ONE, hips=(-4, 47), lean=2, look=-12, hand=(-28, 66), weapon=-48, off=(20, 103), shield=-56),
-        "mid": pose(ONE, hips=(-5, 48), lean=12, look=6, hand=(-30, 64), weapon=-44, off=(32, 70), shield=2),
-        "low": pose(ONE, hips=(-6, 38), lean=20, look=0, back=(-24, 0), front=(16, 0), hand=(-30, 54), weapon=-52,
-                    off=(31, 32), shield=14)},
+        "high": pose(ONE, hips=(-4, 47), lean=2, look=-12, turn=-0.8, hand=(-32, 66), weapon=-48, off=(20, 103),
+                     shield=-56),
+        "mid": pose(ONE, hips=(-5, 48), lean=12, look=6, turn=-0.8, hand=(-32, 62), weapon=-44, off=(32, 70), shield=2),
+        "low": pose(ONE, hips=(-6, 38), lean=20, look=0, turn=-0.8, back=(-24, 0), front=(16, 0), hand=(-32, 52),
+                    weapon=-52, off=(31, 32), shield=14)},
     "one": {
         "high": pose(ONE, hips=(-4, 47), lean=4, look=-10, hand=(4, 107), weapon=78, off=(18, 74)),
         "mid": pose(ONE, hips=(-5, 48), lean=8, look=4, hand=(29, 62), weapon=4, off=(20, 72)),
@@ -1382,17 +1470,17 @@ GUARDS = {
 
 def parried(base):
     """The weapon thrown up and back, the body off balance on the back foot, then the soldier finds his feet."""
-    hit = pose(base, hips=(-9, 52), lean=-16, look=-14, front=(17, 5, -24), hand=(-26, 98), weapon=-58, off=(28, 88),
-               shield=-22)
-    reel = pose(base, hips=(-14, 49), lean=-24, look=-16, back=(-28, 0), front=(16, 9, -30), hand=(-42, 92), weapon=-88,
-                off=(16, 92), shield=-36)
-    back = pose(base, hips=(-9, 47), lean=4, look=8, back=(-26, 0), front=(12, 0), hand=(-24, 66), weapon=-20,
-                off=(22, 62),
+    hit = pose(base, hips=(-9, 52), lean=-16, look=-14, turn=-0.9, front=(17, 5, -24), hand=(-26, 98), weapon=-58,
+               off=(28, 88), shield=-22)
+    reel = pose(base, hips=(-14, 49), lean=-24, look=-16, turn=-1, back=(-28, 0), front=(16, 9, -30), hand=(-42, 92),
+                weapon=-88, off=(16, 92), shield=-36)
+    back = pose(base, hips=(-9, 47), lean=4, look=8, turn=-0.5, back=(-26, 0), front=(12, 0), hand=(-24, 66),
+                weapon=-20, off=(22, 62),
                 shield=0)
     if base["off"] is None:
         hit.update(hand=(-16, 104), off=None)
         reel.update(hand=(-26, 101), off=None)
-        back.update(hand=(-8, 66), off=None)
+        back.update(hand=(16, 64), weapon=4, off=None)
     return [key(0, base), key(0.07, hit, ease="out"), key(0.25, reel, ease="out"), key(0.45, back), key(0.60, base)]
 
 
@@ -1401,10 +1489,10 @@ def stagger(base, blow):
     x, y = base["hand"]
     free = base["off"]
     taken = {
-        "high": pose(base, hips=(-8, 50), lean=-16, look=-34, front=(14, 0), hand=(x + 1, y - 7),
+        "high": pose(base, hips=(-8, 50), lean=-16, look=-34, front=(14, 0), hand=(x - 7, y - 5),
                      weapon=base["weapon"] + 20,
                      off=(20, 84) if free else None, shield=-14),
-        "mid": pose(base, hips=(-14, 47), lean=34, look=30, back=(-26, 0), front=(12, 0), hand=(x + 8, y - 14),
+        "mid": pose(base, hips=(-14, 47), lean=34, look=30, back=(-26, 0), front=(12, 0), hand=(x + 2, y - 13),
                     weapon=base["weapon"] + 34, off=(16, 44) if free else None, shield=20),
         "low": pose(base, hips=(-5, 40), lean=28, look=6, back=(-22, 0), front=(2, 5, 28), hand=(x + 10, y - 12),
                     weapon=base["weapon"] + 30, off=(32, 52) if free else None, shield=18)}[blow]
@@ -1427,8 +1515,8 @@ def exhausted(base):
 
 def victory(base):
     """The weapon shaken at the sky, the chest open."""
-    up = pose(base, hips=(-1, 55), lean=-8, look=-16, back=(-13, 0), front=(13, 0), hand=(-19, 119), weapon=2,
-              off=(28, 88),
+    up = pose(base, hips=(-1, 55), lean=-8, look=-16, turn=-0.8, back=(-13, 0), front=(13, 0), hand=(-19, 119),
+              weapon=2, off=(28, 88),
               shield=-18)
     if base["off"] is None:
         up.update(hand=(-17, 119), weapon=0)
@@ -1450,35 +1538,34 @@ FALLS = {
     # Gore off, or blood only: thrown on the back.
     "fall": [
         key(0, HURT),
-        key(0.10, HURT, ease="out", hips=(-10, 51), lean=-18, look=-30, front=(14, 4, -20), hand=(-16, 74), weapon=-6,
-            off=(30, 82), shield=-20),
+        key(0.10, HURT, ease="out", hips=(-10, 51), lean=-18, look=-30, turn=-0.8, front=(14, 4, -20), hand=(-16, 74),
+            weapon=-6, off=(30, 82), shield=-20),
         key(0.32, HURT, ease="in", hips=(-20, 30), tilt=-34, lean=-46, look=-50, back=(-12, 0), front=(18, 8, -34),
-            hand=(-66, 62), weapon=-48, off=(2, 76), shield=-40),
+            hand=(-60, 60), weapon=-48, off=(-4, 70), shield=-40),
         key(0.48, ON_BACK, ease="in"),
         key(0.56, ON_BACK, ease="out", hips=(-23, 15), front=(25, 9, -46), look=-74),
         key(0.68, ON_BACK, ease="in")],
     # The head is gone: the body stands a moment, drops on its knees, then on its chest.
     "fall-head": [
         key(0, HURT),
-        key(0.12, HURT, ease="out", hips=(-6, 52), lean=-10, hand=(-12, 58), weapon=60, off=(22, 60), shield=-8),
-        key(0.45, HURT, hips=(-4, 49), lean=2, hand=(-10, 46), weapon=96, off=(16, 46), shield=6),
-        key(0.70, HURT, ease="in", hips=(0, 32), tilt=4, lean=-6, back=(-30, 11, 150), front=(-21, 11, 146),
-            hand=(-8, 26),
-            weapon=94, off=(16, 28), shield=2),
-        key(0.95, HURT, hips=(0, 32), tilt=6, lean=12, back=(-30, 11, 150), front=(-21, 11, 146), hand=(6, 22),
-            weapon=92,
-            off=(22, 26), shield=10),
+        key(0.12, HURT, ease="out", hips=(-6, 52), lean=-10, turn=-0.9, hand=(-12, 58), weapon=60, off=(22, 60),
+            shield=-8),
+        key(0.45, HURT, hips=(-4, 49), lean=2, turn=-0.9, hand=(-10, 46), weapon=96, off=(16, 46), shield=6),
+        key(0.70, HURT, ease="in", hips=(0, 32), tilt=4, lean=-6, turn=-0.9, back=(-30, 11, 150), front=(-21, 11, 146),
+            hand=(-8, 26), weapon=94, off=(16, 28), shield=2),
+        key(0.95, HURT, hips=(0, 32), tilt=6, lean=12, turn=-0.9, back=(-30, 11, 150), front=(-21, 11, 146),
+            hand=(6, 22), weapon=92, off=(22, 26), shield=10),
         key(1.20, ON_BELLY, ease="in"),
         key(1.28, ON_BELLY, ease="out", hips=(3, 18), lean=84),
         key(1.38, ON_BELLY, ease="in")],
     # The weapon arm is gone: the body turns on the stump, the far hand on the wound, and falls on its back.
     "fall-arm": [
         key(0, HURT),
-        key(0.10, HURT, ease="out", hips=(-6, 50), lean=22, look=26, hand=(12, 92), off=(22, 74), shield=8),
-        key(0.36, HURT, hips=(-10, 48), lean=-8, look=-24, back=(-26, 0), front=(8, 0), hand=(-6, 46), off=(4, 74),
-            shield=-10),
-        key(0.66, HURT, hips=(-14, 46), lean=10, look=18, back=(-28, 0), front=(4, 0), hand=(-2, 44), off=(2, 70),
-            shield=0),
+        key(0.10, HURT, ease="out", hips=(-6, 50), lean=22, look=26, turn=0, hand=(12, 92), off=(27, 74), shield=8),
+        key(0.36, HURT, hips=(-10, 48), lean=-8, look=-24, turn=-1, back=(-26, 0), front=(8, 0), hand=(-6, 46),
+            off=(4, 74), shield=-10),
+        key(0.66, HURT, hips=(-14, 46), lean=10, look=18, turn=-1, back=(-28, 0), front=(4, 0), hand=(-2, 44),
+            off=(2, 70), shield=0),
         key(0.92, HURT, ease="in", hips=(-24, 28), tilt=-36, lean=-44, look=-56, back=(-14, 0), front=(12, 6, -26),
             hand=(-34, 40), off=(-12, 62), shield=-40),
         key(1.06, ON_BACK, ease="in", hand=(-38, 26), off=(-30, 24)),
@@ -1494,13 +1581,9 @@ FALLS = {
         key(0.55, HURT, hips=(0, 31), tilt=30, lean=56, look=4, back=(-42, 9, 130), front=(-26, 22, 80), hand=(30, 16),
             weapon=94, off=(46, 14), shield=50),
         key(0.95, HURT, hips=(0, 27), tilt=40, lean=64, look=22, back=(-45, 10, 140), front=(-34, 24, 84),
-            hand=(34, 13),
-            weapon=92, off=(52, 10), shield=60),
+            hand=(34, 13), weapon=92, off=(52, 10), shield=60),
         key(1.15, ON_BELLY, ease="in"),
-        key(1.32, ON_BELLY, ease="out", look=70)],
-}
-
-
+        key(1.32, ON_BELLY, ease="out", look=70)], }
 # The cut of each fall, a name of CUTS.
 FALL_CUTS = {"fall-head": "head", "fall-arm": "arm", "fall-leg": "leg"}
 
@@ -1541,9 +1624,10 @@ def turned(x, y, angle):
     return x * cosine + y * sine, x * sine - y * cosine
 
 
-def joint(places, angles, bone):
-    """The place of the joint of a bone, from the place and the angle of its parent."""
+def joint(places, angles, bone, turn=0):
+    """The place of the joint of a bone, from the place and the angle of its parent, and the turn of the chest."""
     parent, x, y = BONES[bone]
+    x += SHOULDERS.get(bone, 0) * turn
     dx, dy = turned(x, y, angles[parent])
     return places[parent][0] + dx, places[parent][1] + dy
 
@@ -1594,8 +1678,10 @@ def solve(state):
     for side, target, turn in (("near", state["hand"], -state["weapon"]),
                                ("far", far_hand(state), -state["shield"] if state["off"] else -state["weapon"])):
         upper, fore, hand = "upper-arm-" + side, "forearm-" + side, "hand-" + side
-        places[upper] = joint(places, angles, upper)
-        angles[upper], angles[fore], miss = reach(places[upper], target, UPPER_ARM, HAND, 1)
+        places[upper] = joint(places, angles, upper, state["turn"])
+        # The elbows bend down and back, but for a far arm that goes across an open chest: its elbow hangs before it.
+        across = side == "far" and state["turn"] < OPEN and all(a < b for a, b in zip(target, places[upper]))
+        angles[upper], angles[fore], miss = reach(places[upper], target, UPPER_ARM, HAND, -1 if across else 1)
         angles[hand] = turn
         places[fore] = joint(places, angles, fore)
         places[hand] = joint(places, angles, hand)
@@ -1606,6 +1692,7 @@ def solve(state):
     for panel_bone, thigh_bone in (("panel-front", "thigh-far"), ("panel-back", "thigh-near")):
         angles[panel_bone] = near_angle(angles["hips"], angles[thigh_bone], 0.62)
         places[panel_bone] = joint(places, angles, panel_bone)
+    angles["turn"], places["turn"] = 0.0, (state["turn"] * TURN, 0.0)
     return angles, places, short
 
 
@@ -1627,7 +1714,7 @@ def mixed(first, second, weight):
     def spot(a, b):
         return tuple(between(u, v) for u, v in zip(a, b))
     result = {}
-    for name in ("tilt", "lean", "look", "weapon", "shield"):
+    for name in ("tilt", "lean", "look", "turn", "weapon", "shield"):
         result[name] = between(first[name], second[name])
     for name in ("back", "front"):
         a, b = tuple(first[name]) + (0,) * (3 - len(first[name])), tuple(second[name]) + (0,) * (3 - len(second[name]))
@@ -1641,7 +1728,7 @@ def mixed(first, second, weight):
     turn = math.radians(near_angle(arcs[0][0], arcs[1][0], weight))
     radius = between(arcs[0][1], arcs[1][1])
     here = {"hips": result["hips"], "torso": result["hips"]}
-    base = joint(here, {"torso": -result["lean"]}, "upper-arm-near")
+    base = joint(here, {"torso": -result["lean"]}, "upper-arm-near", result["turn"])
     result["hand"] = (base[0] + radius * math.sin(turn), base[1] - radius * math.cos(turn))
     if first["off"] is None and second["off"] is None:
         result["off"] = None
@@ -1665,12 +1752,13 @@ def local(angles):
 
 
 def forward(spot, turns):
-    """The angles and the places of the bones in the world, from the place of the hips and the angles about the
-    parents: what an engine computes."""
+    """The angles and the places of the bones in the world, from the place of the hips with the turn of the chest, and
+    the angles about the parents: what an engine computes."""
     angles, places = {}, {}
     for bone, (parent, _, _) in BONES.items():
         angles[bone] = turns[bone] + (angles[parent] if parent else 0.0)
-        places[bone] = joint(places, angles, bone) if parent else spot
+        places[bone] = joint(places, angles, bone, spot[2]) if parent else tuple(spot[:2])
+    places["turn"] = (spot[2] * TURN, 0.0)
     return angles, places
 
 
@@ -1697,10 +1785,10 @@ def strays(first, middle, last):
 def baked(keys):
     """The keys of the bones of an animation, to be played by turning each bone straight from a key to the next: the
     poses of the table, and as many poses between them as it takes to keep the feet planted and the hands on the haft.
-    Each is (time, place of the hips, angles about the parents)."""
+    Each is (time, place of the hips and turn of the chest, angles about the parents)."""
     def sample(time):
         state = at_time(keys, time)
-        return tuple(state["hips"]), local(solve(state)[0])
+        return (*state["hips"], state["turn"]), local(solve(state)[0])
 
     def split(start, first, end, last, depth):
         middle_time = (start + end) / 2.0
@@ -1720,6 +1808,14 @@ def baked(keys):
 
 GRASS = (150, 168, 104, 255)
 FOREST = (20, 28, 40, 255)
+
+
+def turned_to(slot, turn):
+    """Whether a slot is shown for a turn of the chest."""
+    view = "open" if turn < OPEN else "closed" if turn > CLOSED else "side"
+    if slot.startswith("torso"):
+        return slot == "torso-" + view
+    return not slot.endswith(BEHIND if view == "open" else BEFORE)
 
 
 class Troupe:
@@ -1756,7 +1852,9 @@ class Troupe:
         for slot, bone, _, name in SLOTS:
             if slot in hidden or slot.startswith("wound") and slot not in wounds_shown:
                 continue
-            if slot == "shield" and not gear.get("shield") or slot == "fist-far" and gear.get("shield"):
+            if slot.startswith("shield") and not gear.get("shield") or slot == "fist-far" and gear.get("shield"):
+                continue
+            if not turned_to(slot, places["turn"][0] / TURN):
                 continue
             x, y = places[bone]
             if slot == SLOTS[0][0]:
@@ -2011,11 +2109,23 @@ def unwound(track):
     return result
 
 
+def moved(name, spot):
+    """How far a pose moves the joint of a bone, as drawn (Y down); None for a bone that only turns."""
+    if name == "hips":
+        return spot[0], -spot[1]
+    if name == "turn":
+        return spot[2] * TURN, 0
+    if name in SHOULDERS:
+        return spot[2] * SHOULDERS[name], 0
+    return None
+
+
 def bone_keys(name, keys):
     """The keys of a bone over the baked poses of an animation; None for a bone that stays at rest."""
     tracks = [thinned(unwound([(time, (turns[name],)) for time, _, turns in keys]))]
-    if name == "hips":
-        tracks.append(thinned([(time, (spot[0], -spot[1])) for time, spot, _ in keys]))
+    moving = moved(name, keys[0][1]) is not None
+    if moving:
+        tracks.append(thinned([(time, moved(name, spot)) for time, spot, _ in keys]))
     times = sorted({time for track in tracks for time, _ in track})
     if all(max(abs(number) for number in values) < 0.05 for track in tracks for _, values in track):
         return None
@@ -2026,8 +2136,8 @@ def bone_keys(name, keys):
         turn = turns[name] if before is None else before + (turns[name] - before + 180) % 360 - 180
         before = turn
         entry = {"time": round(time, 4), "rotation": rounded(turn)}
-        if name == "hips":
-            entry.update(x=rounded(spot[0]), y=rounded(-spot[1]))
+        if moving:
+            entry.update(zip("xy", map(rounded, moved(name, spot))))
         result.append(entry)
     return result[:1] if all(dict(entry, time=0) == result[0] for entry in result) else result
 
@@ -2040,7 +2150,7 @@ def skeleton_file(frames):
     for slot, bone, name, frame in SLOTS:
         kind = next((kind for kind in GEAR if "{%s}" % kind in frame), None)
         choices = {choice: frame.format(**{kind: choice}) for choice in GEAR[kind]} if kind else {frame: frame}
-        slots.append({"name": slot, "bone": bone, "empty": slot.startswith("wound") or slot == "shield",
+        slots.append({"name": slot, "bone": bone, "empty": slot.startswith(("wound", "shield")),
                       "attachments": {choice: {"sheet": "figures/%s.json" % name, "frame": cells[name, picture]}
                                       for choice, picture in choices.items()}})
     moves = {}
@@ -2138,7 +2248,7 @@ def check():
             if short > 2.5:
                 print("%s at %.2f: a limb is %.1f pixels short" % (name, time, short))
             tip = places["hand-near"][1] + turned(0, -56, angles["hand-near"])[1]
-            lows = dict({bone: places[bone][1] for bone in BONES}, weapon=tip + 4)
+            lows = dict({bone: places[bone][1] for bone in BONES if bone != "turn"}, weapon=tip + 4)
             for bone, height in lows.items():
                 if height < 1.5:
                     print("%s at %.2f: %s is in the ground, at %.1f" % (name, time, bone, height))

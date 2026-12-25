@@ -246,7 +246,7 @@ final class Fighter
         sway = -sway;
         shuffle(soldier, step);
         posture.update(soldier, step);
-        figure.getSkeleton().update(step);
+        figure.pose(step);
         trail.update(figure, posture.isSwinging(soldier), step);
     }
 
@@ -258,7 +258,7 @@ final class Fighter
     private void hold(Soldier soldier)
     {
         final Skeleton skeleton = figure.getSkeleton();
-        final String shown = skeleton.getAttachment(Dress.SHIELD);
+        final String shown = Dress.getShield(skeleton);
         if (shown != null)
         {
             if (!soldier.hasShield())

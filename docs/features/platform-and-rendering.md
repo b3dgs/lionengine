@@ -89,7 +89,7 @@ With `d` a channel of the frame, `s` the texel times the tint and `a` the opacit
 - Sizes are in device pixels: the AWT size multiplied by the scale of the screen, rounded.
 - The loop is paced at the refresh rate of the display mode, 60 Hz when it is unknown, or at the maximum frame rate of the loop when it is lower, and at 10 Hz at most while the window is iconified. A frame late by more than a period starts a new schedule.
 - On Windows, Java2D presents without Direct3D, unless the application sets `sun.java2d.d3d` (ADR-0165).
-- `AwtRenderBackend` is created for a platform that has the `AwtSurface` capability. It draws every entry of a finite scale and rotation by its own pixel loops, without Java2D.
+- `AwtRenderBackend` is created for a platform that has the `AwtSurface` capability. It draws every entry of a finite scale and rotation by its own pixel loops, without Java2D. In a tinted or faded entry it lays a run of equal texels of a row at once, with the same pixels: a flat veil costs a fraction of a detailed picture of the same size.
 
 ### Headless front-end
 
@@ -139,7 +139,7 @@ None: no data file and no parameter. The views of the editor draw with `render-a
 - `PlatformContract`, bound by every platform; `AbstractPlatformTest`, `PlatformEventsTest`, `FramePacerTest`, and the geometry in `platform-api`.
 - `RenderBackendContract` and `ZoomBackendContract`, bound by `render-awt`, `render-opengl` and the recording backend, on desktop OpenGL too; `CommandBufferTest`, `CommandBufferZoomTest`, `ViewportTest`, `ShapesTest`.
 - `WindowAppearanceContract`, `SystemCursorContract`, `HardwareKeyboardContract`, with a fake of each in the test JAR of `platform-api`.
-- `AwtScaledTest`, `AwtUnscaledTest`, `AwtRotatedTest` (the pixels of Java2D), `AwtFrameAllocationTest` (no allocation, run without escape analysis); the benchmarks of [`../testing.md`](../testing.md).
+- `AwtScaledTest`, `AwtUnscaledTest`, `AwtRotatedTest`, `AwtRunsTest` (the pixels of Java2D), `AwtFrameAllocationTest` (no allocation, run without escape analysis); the benchmarks of [`../testing.md`](../testing.md).
 - With a display (`xvfb-run -a mvn -B verify -Pplatform-tests`): `AwtPlatformWindowTest`, `AwtRenderBackendWindowTest`, `DesktopRendererParityTest`, `MovingRectangleDesktopTest`; on a device, `AndroidRenderParityTest` and `AndroidZoomParityTest`.
 
 ## Not done

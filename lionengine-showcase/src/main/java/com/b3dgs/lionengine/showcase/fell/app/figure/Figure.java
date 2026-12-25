@@ -77,6 +77,17 @@ final class Figure
     }
 
     /**
+     * Advances the pose, and shows the side of the chest it turns to the viewer.
+     *
+     * @param step The step, in seconds.
+     */
+    void pose(double step)
+    {
+        skeleton.update(step);
+        Turn.of(skeleton).show(skeleton);
+    }
+
+    /**
      * Turns white for a blow, or takes the colors of its army back.
      *
      * @param value {@code true} for white.

@@ -37,6 +37,8 @@ final class Bones
     static final String SHIN = "shin-far";
     /** Foot of the front leg. */
     static final String FOOT = "foot-far";
+    /** Turn of the chest about the spine: its joint is moved {@link Turn#SCALE} pixels along X for a turn of 1. */
+    static final String TURN = "turn";
     /** Place of a cut head on the body. */
     static final String NECK = "stump-neck";
     /** Place of a cut arm on the body. */

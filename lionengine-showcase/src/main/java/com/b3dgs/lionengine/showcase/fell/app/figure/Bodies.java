@@ -229,7 +229,7 @@ final class Bodies
         final double strides = Math.abs(figure.getX()) / STRIDE;
         final SkeletonPlayer player = figure.getSkeleton().getBase();
         player.setTime(strides * art.getDuration(player.getAnimation()));
-        figure.getSkeleton().update(step);
+        figure.pose(step);
     }
 
     /**

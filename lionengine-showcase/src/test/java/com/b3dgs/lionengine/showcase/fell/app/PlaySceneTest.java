@@ -106,6 +106,16 @@ final class PlaySceneTest
     }
 
     /**
+     * Tells whether the time is slow.
+     *
+     * @return {@code true} during a slow motion.
+     */
+    private boolean isSlow()
+    {
+        return rig.getGame().getSlowMotion().isActive();
+    }
+
+    /**
      * Walks the crimson soldier on the other one, striking, until something happens.
      *
      * @param scene The scene.
@@ -200,7 +210,7 @@ final class PlaySceneTest
         assertTrue(scene.isPaused());
         rig.tap(Key.ENTER);
         assertFalse(scene.isPaused());
-        rig.until(() -> duel.getPhase() == Phase.MATCH_END && !scene.isSlow());
+        rig.until(() -> duel.getPhase() == Phase.MATCH_END && !isSlow());
         rig.tap(Key.ESCAPE);
         assertInstanceOf(MenuScene.class, rig.getGame().getScenes().getActive());
     }
@@ -278,7 +288,7 @@ final class PlaySceneTest
         strikeUntil(scene, EventKind.DEATH);
         assertEquals(Phase.MATCH_END, duel.getPhase());
         assertEquals(Side.LEFT, duel.getMatchWinner());
-        assertTrue(scene.isSlow());
+        assertTrue(isSlow());
         assertEquals("CRIMSON VICTORY!", scene.getNotices().getNext());
         final double before = duel.getPhaseTime();
         rig.frames(60);
@@ -287,7 +297,7 @@ final class PlaySceneTest
         assertEquals(Phase.MATCH_END, duel.getPhase());
         assertFalse(rig.isShown("play.again", Palette.PARCHMENT));
 
-        rig.until(() -> !scene.isSlow());
+        rig.until(() -> !isSlow());
         rig.until(scene::isAgainOffered);
         rig.frames(1);
         assertEquals("CRIMSON VICTORY!", scene.getNotices().getShown());
@@ -343,14 +353,14 @@ final class PlaySceneTest
         rig.getGame().getInput().release(Key.ESCAPE);
         rig.frames(1);
 
-        assertFalse(scene.isSlow());
+        assertFalse(isSlow());
         final double time = rig.getGame().getAttract().getDuel().getPhaseTime();
         rig.frames(30);
         assertEquals(time + 0.5, rig.getGame().getAttract().getDuel().getPhaseTime(), 0.05);
     }
 
     /**
-     * A round that is not the last one ends at the normal speed, and the next one follows by itself.
+     * A round that is not the last one ends in the slow motion of its cut, and the next one follows by itself.
      */
     @Test
     void testNextRound()
@@ -361,8 +371,8 @@ final class PlaySceneTest
         strikeUntil(scene, EventKind.DEATH);
 
         assertEquals(Phase.ROUND_END, duel.getPhase());
-        assertFalse(scene.isSlow());
-        assertTrue(scene.getBlows().isStopped());
+        assertTrue(isSlow());
+        assertFalse(scene.getBlows().isStopped(), "The part cut leaves at once");
         assertEquals("CRIMSON WINS", scene.getNotices().getNext());
         rig.until(() -> duel.getPhase() == Phase.INTRO);
         rig.frames(1);
@@ -382,7 +392,7 @@ final class PlaySceneTest
         rig.until(() -> duel.getPhase() != Phase.FIGHT);
 
         assertEquals(Phase.MATCH_END, duel.getPhase());
-        assertFalse(scene.isSlow());
+        assertFalse(isSlow());
         assertEquals("TIME UP", scene.getNotices().getShown());
         rig.frames(90);
         assertEquals("CRIMSON VICTORY!", scene.getNotices().getShown());
