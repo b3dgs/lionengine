@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.Easing;
 final class SlowMotion
 {
     /** Time scale of the slow motion. */
-    static final double SCALE = 0.25;
+    static final double SLOW = 0.25;
     /** Real time the time stays slow for a cut, in seconds. */
     static final double CUT_HOLD = 0.65;
     /** Real time the time stays slow for the last blow of a match, in seconds. */
@@ -84,7 +84,7 @@ final class SlowMotion
     private void start(double hold)
     {
         left = hold + RETURN;
-        apply(SCALE);
+        apply(SLOW);
     }
 
     /**
@@ -111,7 +111,7 @@ final class SlowMotion
             left = Math.max(0.0, left - seconds);
             if (left < RETURN)
             {
-                apply(1.0 - (1.0 - SCALE) * Easing.SMOOTHSTEP.apply(left / RETURN));
+                apply(1.0 - (1.0 - SLOW) * Easing.SMOOTHSTEP.apply(left / RETURN));
             }
         }
     }

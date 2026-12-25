@@ -136,9 +136,9 @@ final class SlowMotionTest
         alone.pass(FRAME);
         assertEquals(List.of(), given);
         alone.cut();
-        assertEquals(SlowMotion.SCALE, alone.getScale());
+        assertEquals(SlowMotion.SLOW, alone.getScale());
         pass(38);
-        assertEquals(SlowMotion.SCALE, alone.getScale());
+        assertEquals(SlowMotion.SLOW, alone.getScale());
         assertEquals(1, given.size());
 
         double before = alone.getScale();
@@ -170,7 +170,7 @@ final class SlowMotionTest
         pass(55);
         assertTrue(alone.getScale() > 0.8);
         alone.cut();
-        assertEquals(SlowMotion.SCALE, alone.getScale());
+        assertEquals(SlowMotion.SLOW, alone.getScale());
         pass(WHOLE - 2);
         assertTrue(alone.isActive());
         pass(3);
@@ -182,7 +182,7 @@ final class SlowMotionTest
 
         alone.finish();
         pass(75);
-        assertEquals(SlowMotion.SCALE, alone.getScale());
+        assertEquals(SlowMotion.SLOW, alone.getScale());
         alone.end();
         assertEquals(1.0, alone.getScale());
         assertFalse(alone.isActive());
@@ -200,12 +200,12 @@ final class SlowMotionTest
             final SlowMotion slow = rig.getGame().getSlowMotion();
             final Duel duel = playToKill(rig);
             assertTrue(rig.getGame().getFigures().isSevered());
-            assertEquals(SlowMotion.SCALE, slow.getScale());
+            assertEquals(SlowMotion.SLOW, slow.getScale());
             final double hour = rig.getGame().getStage().getHour();
             final double left = duel.getTimeLeft();
             rig.frames(36);
             final double part = rig.getGame().getStage().getHour() - hour;
-            assertEquals(SlowMotion.SCALE, slow.getScale());
+            assertEquals(SlowMotion.SLOW, slow.getScale());
             assertTrue(duel.getPhaseTime() < 0.2);
             rig.frames(WHOLE - 36 + 1);
             assertFalse(slow.isActive());

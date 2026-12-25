@@ -84,7 +84,7 @@ enum Turn
     /** Slot of the torso. */
     private final String torso;
     /** {@code true} for the far arm before the chest. */
-    private final boolean before;
+    private final boolean front;
 
     /**
      * Creates a side.
@@ -95,7 +95,7 @@ enum Turn
     Turn(String torso, boolean before)
     {
         this.torso = torso;
-        this.before = before;
+        this.front = before;
     }
 
     /**
@@ -111,8 +111,8 @@ enum Turn
         }
         for (int i = 0; i < BEHIND.length; i++)
         {
-            skeleton.setSlotVisible(BEHIND[i], !before);
-            skeleton.setSlotVisible(BEFORE[i], before);
+            skeleton.setSlotVisible(BEHIND[i], !front);
+            skeleton.setSlotVisible(BEFORE[i], front);
         }
     }
 
@@ -133,6 +133,6 @@ enum Turn
      */
     boolean isBefore()
     {
-        return before;
+        return front;
     }
 }

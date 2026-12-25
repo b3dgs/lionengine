@@ -630,18 +630,32 @@ final class AwtScaled
                 {
                     end++;
                 }
-                final int covered = multiply(extra, color >>> ALPHA_SHIFT);
-                if (covered != 0)
-                {
-                    final int colors = tinted ? tint(color) : color;
-                    layRun(target + i,
-                           target + end,
-                           multiplyPair(colors & PAIR, covered),
-                           multiply(colors >> GREEN_SHIFT & CHANNEL, covered),
-                           CHANNEL - covered);
-                }
+                layEqual(target + i, target + end, color, tinted);
             }
             i = end;
+        }
+    }
+
+    /**
+     * Lays a run of equal texels of a row of an entry at its own size: the texel is tinted when the entry is and
+     * multiplied by the opacity once, then laid over each pixel; nothing is drawn for a transparent one.
+     *
+     * @param from The index of the first pixel in the frame.
+     * @param to The index after the last pixel in the frame.
+     * @param color The texel of the run.
+     * @param tinted {@code true} if the entry has a tint.
+     */
+    private void layEqual(int from, int to, int color, boolean tinted)
+    {
+        final int covered = multiply(extra, color >>> ALPHA_SHIFT);
+        if (covered != 0)
+        {
+            final int colors = tinted ? tint(color) : color;
+            layRun(from,
+                   to,
+                   multiplyPair(colors & PAIR, covered),
+                   multiply(colors >> GREEN_SHIFT & CHANNEL, covered),
+                   CHANNEL - covered);
         }
     }
 
