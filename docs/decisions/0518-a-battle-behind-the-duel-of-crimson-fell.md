@@ -1,4 +1,4 @@
-# ADR-0517 — A battle behind the duel of Crimson Fell
+# ADR-0518 — A battle behind the duel of Crimson Fell
 
 - Status: ACCEPTED
 - Date: 2026-12-25

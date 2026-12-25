@@ -22,11 +22,12 @@ import java.util.List;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.ComposedTiles;
+import com.b3dgs.lionengine.physics.TileShapes;
 
 /**
  * The world of the tests of {@link HangSystem}: the standard pipeline (capture, gravity, movement, hang, collision)
- * over a grid of solid tiles, a grid of one-way platforms and a grid of marks of 1 m, and the events reported, one line
- * each (ADR-0426, ADR-0444).
+ * over a grid of solid tiles, a grid of one-way platforms, a grid of slopes and a grid of marks of 1 m, the same shapes
+ * given to the hang and to the collision, and the events reported, one line each (ADR-0426, ADR-0444, ADR-0517).
  */
 final class HangScene
 {
@@ -66,10 +67,14 @@ final class HangScene
     final TileGrid tiles;
     /** The one-way platforms, none at first. */
     final TileGrid platforms;
+    /** The slopes, none at first. */
+    final SlopeCells slopes;
     /** The marks. */
     final MarkCells marks;
     /** The system tested. */
     final HangSystem system;
+    /** The collision. */
+    final CollisionSystem collision;
     /** The events, one line each: {@code id event kind minX maxX y}. */
     final List<String> events = new ArrayList<>();
     /** The listener recording the events. */
@@ -105,19 +110,34 @@ final class HangScene
      */
     HangScene(int columns, int rows, HangKind... kinds)
     {
+        this(columns, rows, HangSystem.SLOT, kinds);
+    }
+
+    /**
+     * Creates the scene, the system at a slot of the game.
+     *
+     * @param columns The columns of the grids.
+     * @param rows The rows of the grids.
+     * @param slot The slot of the system.
+     * @param kinds The kinds of the system.
+     */
+    HangScene(int columns, int rows, int slot, HangKind... kinds)
+    {
         tiles = new TileGrid(columns, rows);
         platforms = new TileGrid(columns, rows);
+        slopes = new SlopeCells(columns, rows);
         marks = new MarkCells(columns, rows);
+        final TileShapes shapes = new ComposedTiles(tiles, platforms, slopes, null);
         system = new HangSystem(world, kinds);
         system.setMarkQuery(marks);
-        system.setTiles(tiles);
+        system.setTiles(shapes);
         system.addHangListener(recorder);
         world.addSystem(new TransformCaptureSystem(world));
         world.addSystem(new GravitySystem(world));
         world.addSystem(new MovementSystem(world));
-        world.addSystem(system);
-        final CollisionSystem collision = new CollisionSystem(world);
-        collision.setTiles(new ComposedTiles(tiles, platforms));
+        world.addSystem(system, slot);
+        collision = new CollisionSystem(world);
+        collision.setTiles(shapes);
         world.addSystem(collision);
     }
 

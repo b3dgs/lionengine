@@ -33,8 +33,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Tests of {@link RopeExample}: the box catches the upper rope, stops at its end, catches the lower rope after its
- * delay, then the edge of the ledge, climbs onto the ledge and back down from it, at the three step rates
- * (REQ-STD-024, REQ-DOC-001).
+ * delay, then the edge of the ledge, climbs onto the ledge and back down from it, its last climb stopped; the second
+ * box goes down the sloping rope and falls past its end, at the three step rates (REQ-STD-024, REQ-DOC-001).
  */
 final class RopeExampleTest
 {
@@ -51,8 +51,9 @@ final class RopeExampleTest
 
     /**
      * The box hangs from each line in turn with its hands on it, stops at the end of the upper rope, stands on the
-     * ledge with the middle of its bottom at its hands, then climbs back down and ends hanging from the edge, its hands
-     * where the middle of its bottom stood; the events are printed in order.
+     * ledge with the middle of its bottom at its hands, then climbs back down and hangs from the edge, its hands where
+     * the middle of its bottom stood, and falls when its last climb is stopped; the second box follows the sloping rope
+     * to its flat end and falls past the margin; the events are printed in order.
      *
      * @param rate The steps per second.
      * @throws IOException If the image cannot be written.
@@ -67,7 +68,7 @@ final class RopeExampleTest
         final MemoryProvider memory = new MemoryProvider();
         try (OutputStream output = memory.openWrite(RopeExample.TILES_IMAGE))
         {
-            output.write(PngWriter.rgba(16, 16, new int[16 * 16]).write());
+            output.write(PngWriter.rgba(32, 16, new int[32 * 16]).write());
         }
 
         final RopeExample.Result result = RopeExample.run(new Resources(memory), new RecordingBackend(), 1.0 / rate);
@@ -89,7 +90,19 @@ final class RopeExampleTest
                              "CATCH edge from 11.00 to 12.00 at 4.00",
                              "CLIMB edge from 11.00 to 12.00 at 4.00",
                              "CLIMB edge from 11.00 to 12.00 at 4.00",
-                             "CATCH edge from 11.00 to 12.00 at 4.00"),
+                             "CATCH edge from 11.00 to 12.00 at 4.00",
+                             "RELEASE edge from 11.00 to 12.00 at 4.00"),
                      result.lines());
+        assertTrue(result.cancelled());
+
+        final RopeExample.Slide slide = result.slide();
+        final double released = RopeExample.SLOPE_END + RopeExample.END_MARGIN;
+        assertEquals(9.5, slide.startY(), EPSILON);
+        assertEquals(-1.0, slide.gradient(), EPSILON);
+        assertEquals(RopeExample.SLOPE_BOTTOM, slide.endY(), EPSILON);
+        assertTrue(slide.endX() > released);
+        assertTrue(slide.endX() <= released + RopeExample.SPEED / rate + EPSILON);
+        assertEquals(List.of("CATCH slope from 12.00 to 15.00 at 9.50", "RELEASE slope from 12.00 to 15.00 at 8.00"),
+                     slide.lines());
     }
 }

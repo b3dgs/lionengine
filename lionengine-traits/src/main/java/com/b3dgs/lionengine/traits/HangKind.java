@@ -30,16 +30,28 @@ import com.b3dgs.lionengine.Checks;
  * them are two lines.
  * </p>
  *
+ * <p>
+ * The line of a kind that follows the surface ({@link #surface(int, boolean, boolean)}, ADR-0517) is the floor of its
+ * cells: the surface of the slope of a cell, read from the {@link com.b3dgs.lionengine.physics.TileShapes} given to
+ * {@link HangSystem#setTiles(com.b3dgs.lionengine.physics.ShapeQuery)}, and the height of the kind in a cell without
+ * slope. It goes on from a cell to the one of the next column in the same row, the row above or the row under it when
+ * their surfaces meet at their common edge, within {@code 1e-6} m, so a sloping rope is one line. A slope with a height
+ * outside its cell, steeper than 45 degrees in a square cell, has no line.
+ * </p>
+ *
  * @param marks The marks that make a cell of the kind, a mask (the mark {@code n} the bit {@code 1 << n}), not
  *            {@code 0}.
  * @param move {@code true} if a hanger moves along the line with its horizontal velocity, {@code false} if it is held
  *            still.
  * @param climb {@code true} if a hanger may climb up onto the line ({@link HangSystem#climb(long)}).
  * @param height The height of the line in its cells, a fraction of the height of a cell from its bottom, in
- *            {@code [0, 1]}: {@code 1} the top of the cell.
+ *            {@code [0, 1]}: {@code 1} the top of the cell; in its cells without slope for a line that follows the
+ *            surface.
+ * @param surface {@code true} if the line follows the surface of its cells across the rows, {@code false} if it is
+ *            horizontal, in one row.
  * @since 11.0.0
  */
-public record HangKind(int marks, boolean move, boolean climb, double height)
+public record HangKind(int marks, boolean move, boolean climb, double height, boolean surface)
 {
     /** The height of a line at the top of its cells. */
     public static final double TOP = 1.0;
@@ -71,12 +83,28 @@ public record HangKind(int marks, boolean move, boolean climb, double height)
     }
 
     /**
+     * Creates a kind whose line follows the surface of its cells: the slope of a cell, or the top of a cell without
+     * slope (ADR-0517).
+     *
+     * @param marks The marks that make a cell of the kind, a mask, not {@code 0}.
+     * @param move {@code true} if a hanger moves along the line.
+     * @param climb {@code true} if a hanger may climb up onto the line.
+     * @return The kind.
+     * @throws IllegalArgumentException If the marks are {@code 0}.
+     */
+    public static HangKind surface(int marks, boolean move, boolean climb)
+    {
+        return new HangKind(marks, move, climb, TOP, true);
+    }
+
+    /**
      * Creates a kind, checking its values.
      *
      * @param marks The marks that make a cell of the kind, not {@code 0}.
      * @param move {@code true} if a hanger moves along the line.
      * @param climb {@code true} if a hanger may climb up onto the line.
      * @param height The height of the line in its cells, in {@code [0, 1]}.
+     * @param surface {@code true} if the line follows the surface of its cells.
      * @throws IllegalArgumentException If the marks are {@code 0} or the height is outside {@code [0, 1]} or not a
      *             number.
      */
@@ -87,6 +115,21 @@ public record HangKind(int marks, boolean move, boolean climb, double height)
             throw new IllegalArgumentException("Hang kind without marks");
         }
         Checks.unit(height, "Hang kind height");
+    }
+
+    /**
+     * Creates a kind whose line is horizontal, at a height in its cells.
+     *
+     * @param marks The marks that make a cell of the kind, not {@code 0}.
+     * @param move {@code true} if a hanger moves along the line.
+     * @param climb {@code true} if a hanger may climb up onto the line.
+     * @param height The height of the line in its cells, in {@code [0, 1]}.
+     * @throws IllegalArgumentException If the marks are {@code 0} or the height is outside {@code [0, 1]} or not a
+     *             number.
+     */
+    public HangKind(int marks, boolean move, boolean climb, double height)
+    {
+        this(marks, move, climb, height, false);
     }
 
     /**

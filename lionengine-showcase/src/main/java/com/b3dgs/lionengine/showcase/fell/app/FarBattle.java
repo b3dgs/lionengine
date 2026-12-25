@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.showcase.fell.app.audio.Sounds;
 import com.b3dgs.lionengine.showcase.fell.app.stage.Stage;
 
 /**
- * Links the battle far behind the duel to the duel and to the sounds (ADR-0517): each army has the ardour its soldier
+ * Links the battle far behind the duel to the duel and to the sounds (ADR-0518): each army has the ardour its soldier
  * gives it, and the murmur of the battle and its cries are heard.
  *
  * <p>

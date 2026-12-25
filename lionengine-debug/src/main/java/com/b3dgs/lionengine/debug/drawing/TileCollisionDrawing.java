@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.MarkQuery;
 import com.b3dgs.lionengine.physics.SidedBox;
 import com.b3dgs.lionengine.physics.Slope;
+import com.b3dgs.lionengine.physics.TileShapes;
 import com.b3dgs.lionengine.physics.TileSides;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
@@ -34,9 +35,11 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * of the cells, their floors and the marks of their cells, each family switched on or off apart.
  *
  * <p>
- * Only the cells in view are read, with one cell of margin, through the queries of the map ({@link TileMap#query},
- * {@link TileMap#queryPlatforms}, {@link TileMap#querySlopes}, {@link TileMap#querySides}) and the mark query given,
- * so the map may come from code, Tiled, LDtk or a level file. The families of {@link #setFamilies(int)}:
+ * Only the cells in view are read, with one cell of margin, through the queries of the tiles
+ * ({@link TileShapes#query}, {@link TileShapes#queryPlatforms}, {@link TileShapes#querySlopes},
+ * {@link TileShapes#querySides}) and the mark query given, so the map may come from code, Tiled, LDtk or a level file.
+ * A game whose collision reads its own {@link TileShapes}, over a map or without one, gives the same to the drawing
+ * with the size of its cells, and sees what the collision sees. The families of {@link #setFamilies(int)}:
  * </p>
  * <ul>
  * <li>{@link #SIDES}: a line on each solid side of a cell, after its orientation: the four sides of a solid cell, the
@@ -52,12 +55,12 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * </ul>
  *
  * <p>
- * The meters of the map become pixels of the logical frame through the {@link CameraView} of a camera. The lines, fills
- * and texts are entries of the {@link Shapes} given, with its line width, layer and blend mode, and of the font, on the
- * layer of the shapes. A family off adds no command and reads nothing; every family off makes
- * {@link #draw(CommandBuffer, CameraView, int, int, double)} return at once. The buffers of the queries grow once, when
- * a view holds more cells than they do; drawing allocates nothing in steady state. Runtime thread only; nothing is
- * owned and nothing is closed.
+ * The meters of the tiles become pixels of the logical frame through the {@link CameraView} of a camera. The lines,
+ * fills and texts are entries of the {@link Shapes} given, with its line width, layer and blend mode, and of the font,
+ * on the layer of the shapes. A family off adds no command and reads nothing; every family off makes {@link
+ * #draw(CommandBuffer, CameraView, int, int, double)} return at once. The buffers of the queries grow once, when a view
+ * holds more cells than they do; drawing allocates nothing in steady state. Runtime thread only; nothing is owned and
+ * nothing is closed.
  * </p>
  *
  * @since 11.0.0
@@ -104,8 +107,10 @@ public final class TileCollisionDrawing implements WorldDrawing
     /** Mask of every mark. */
     private static final int EVERY_MARK = -1;
 
-    /** The map. */
-    private final TileMap map;
+    /** The tiles. */
+    private final TileShapes tiles;
+    /** The margin of the area read around the view, in meters. */
+    private final double around;
     /** The mark query, or {@code null}. */
     private final MarkQuery markQuery;
     /** The shapes. */
@@ -143,10 +148,33 @@ public final class TileCollisionDrawing implements WorldDrawing
      */
     public TileCollisionDrawing(TileMap map, MarkQuery marks, Shapes shapes, BitmapFont font)
     {
-        Checks.notNull(map, "Map");
+        this(map, getTileSize(map), marks, shapes, font);
+    }
+
+    /**
+     * Creates the drawing of the tiles given to a collision, for a game that puts its own shapes between its map and
+     * the collision.
+     *
+     * @param tiles The tiles, those given to the collision (never {@code null}); read at each draw.
+     * @param tileSize The size of a cell, in meters, positive and finite: the margin of the area read around the view.
+     * @param marks The marks of the cells, {@code null} for tiles without marks, drawing none.
+     * @param shapes The shapes that draw the lines and fills, with their width, layer and blend mode (never
+     *            {@code null}).
+     * @param font The font of the names, at scale {@code 1} (never {@code null}).
+     * @throws IllegalArgumentException If {@code tiles}, {@code shapes} or {@code font} is {@code null}, or the size is
+     *             not positive or not finite.
+     * @since 11.0.0
+     */
+    public TileCollisionDrawing(TileShapes tiles, double tileSize, MarkQuery marks, Shapes shapes, BitmapFont font)
+    {
+        super();
+
+        Checks.notNull(tiles, "Tiles");
+        Checks.positive(tileSize, "Tile size");
         Checks.notNull(shapes, "Shapes");
         Checks.notNull(font, "Font");
-        this.map = map;
+        this.tiles = tiles;
+        around = tileSize * MARGIN;
         this.markQuery = marks;
         this.shapes = shapes;
         this.font = font;
@@ -155,6 +183,19 @@ public final class TileCollisionDrawing implements WorldDrawing
         {
             markColors[mark] = MarkerColors.mark(mark, MARK_COUNT, DEFAULT_MARK_ALPHA);
         }
+    }
+
+    /**
+     * Returns the size of the cells of a map.
+     *
+     * @param map The map.
+     * @return The size, in meters.
+     * @throws IllegalArgumentException If the map is {@code null}.
+     */
+    private static double getTileSize(TileMap map)
+    {
+        Checks.notNull(map, "Map");
+        return map.getTileSize();
     }
 
     @Override
@@ -303,11 +344,10 @@ public final class TileCollisionDrawing implements WorldDrawing
      */
     private void setArea(CameraView view, int frameWidth, int frameHeight)
     {
-        final double margin = map.getTileSize() * MARGIN;
-        final double minX = view.toWorldX(0.0) - margin;
-        final double maxX = view.toWorldX(frameWidth) + margin;
-        final double minY = view.toWorldY(frameHeight) - margin;
-        final double maxY = view.toWorldY(0.0) + margin;
+        final double minX = view.toWorldX(0.0) - around;
+        final double maxX = view.toWorldX(frameWidth) + around;
+        final double minY = view.toWorldY(frameHeight) - around;
+        final double maxY = view.toWorldY(0.0) + around;
         area.setBounds(minX, minY, maxX, maxY);
     }
 
@@ -344,11 +384,11 @@ public final class TileCollisionDrawing implements WorldDrawing
     private void drawSides(CommandBuffer commands, CameraView view)
     {
         shapes.color(families.getColor(SIDES));
-        int count = map.query(area, boxes);
+        int count = tiles.query(area, boxes);
         if (count > boxes.length)
         {
             grow(count);
-            count = map.query(area, boxes);
+            count = tiles.query(area, boxes);
         }
         for (int i = 0; i < count; i++)
         {
@@ -359,11 +399,11 @@ public final class TileCollisionDrawing implements WorldDrawing
         {
             sides(commands, view, boxes[i], TileSides.TOP);
         }
-        count = map.querySides(area, sided);
+        count = tiles.querySides(area, sided);
         if (count > sided.length)
         {
             grow(count);
-            count = map.querySides(area, sided);
+            count = tiles.querySides(area, sided);
         }
         for (int i = 0; i < count; i++)
         {
@@ -379,11 +419,11 @@ public final class TileCollisionDrawing implements WorldDrawing
      */
     private int platforms()
     {
-        int count = map.queryPlatforms(area, boxes);
+        int count = tiles.queryPlatforms(area, boxes);
         if (count > boxes.length)
         {
             grow(count);
-            count = map.queryPlatforms(area, boxes);
+            count = tiles.queryPlatforms(area, boxes);
         }
         return count;
     }
@@ -429,11 +469,11 @@ public final class TileCollisionDrawing implements WorldDrawing
     private void drawFloors(CommandBuffer commands, CameraView view)
     {
         shapes.color(families.getColor(FLOORS));
-        int count = map.querySlopes(area, slopes);
+        int count = tiles.querySlopes(area, slopes);
         if (count > slopes.length)
         {
             grow(count);
-            count = map.querySlopes(area, slopes);
+            count = tiles.querySlopes(area, slopes);
         }
         for (int i = 0; i < count; i++)
         {

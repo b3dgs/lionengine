@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.ecs.TraitType;
 
 /**
  * Binds the {@link TraitFactoryContract} to {@link Hanger#FACTORY} (REQ-STD-024, REQ-RT-007, REQ-DEF-002, ADR-0137,
- * ADR-0426).
+ * ADR-0426, ADR-0517).
  */
 final class HangerFactoryContractTest extends TraitFactoryContract<Hanger>
 {
@@ -58,7 +58,7 @@ final class HangerFactoryContractTest extends TraitFactoryContract<Hanger>
     protected String getParameters()
     {
         return "{\"handsX\": 0.35, \"handsY\": -0.1, \"catchDistance\": 0.2, \"delay\": 0.5, "
-               + "\"climbDuration\": 0.3, \"kinds\": [1, 3]}";
+               + "\"climbDuration\": 0.3, \"grip\": 0.4, \"endMargin\": 0.6, \"kinds\": [1, 3]}";
     }
 
     @Override
@@ -69,6 +69,8 @@ final class HangerFactoryContractTest extends TraitFactoryContract<Hanger>
         assertEquals(0.2, trait.getCatchDistance(), EPSILON);
         assertEquals(0.5, trait.getDelay(), EPSILON);
         assertEquals(0.3, trait.getClimbDuration(), EPSILON);
+        assertEquals(0.4, trait.getGrip(), EPSILON);
+        assertEquals(0.6, trait.getEndMargin(), EPSILON);
         assertEquals(0b1010, trait.getKinds());
         assertFalse(trait.isHanging());
     }
@@ -87,6 +89,8 @@ final class HangerFactoryContractTest extends TraitFactoryContract<Hanger>
         assertEquals(0.0, trait.getCatchDistance(), EPSILON);
         assertEquals(Hanger.DEFAULT_DELAY, trait.getDelay(), EPSILON);
         assertEquals(0.0, trait.getClimbDuration(), EPSILON);
+        assertEquals(0.0, trait.getGrip(), EPSILON);
+        assertEquals(Hanger.NO_END_MARGIN, trait.getEndMargin());
         assertEquals(Hanger.ALL_KINDS, trait.getKinds());
         assertEquals(HangState.FREE, trait.getState());
         assertEquals(Hanger.NO_KIND, trait.getKind());
@@ -99,6 +103,8 @@ final class HangerFactoryContractTest extends TraitFactoryContract<Hanger>
                        new InvalidParameters("{\"catchDistance\": -1}", "catchDistance"),
                        new InvalidParameters("{\"delay\": -0.5}", "delay"),
                        new InvalidParameters("{\"climbDuration\": -1}", "climbDuration"),
+                       new InvalidParameters("{\"grip\": -1}", "grip"),
+                       new InvalidParameters("{\"endMargin\": -1}", "endMargin"),
                        new InvalidParameters("{\"kinds\": [32]}", KINDS),
                        new InvalidParameters("{\"kinds\": [-1]}", KINDS),
                        new InvalidParameters("{\"kinds\": 1}", KINDS),

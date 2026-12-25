@@ -130,6 +130,7 @@ final class TileCollisionDrawing implements WorldDrawing
   static final int DEFAULT_MARK_ALPHA
   static final int MARK_COUNT
   TileCollisionDrawing(TileMap map, MarkQuery marks, Shapes shapes, BitmapFont font)
+  TileCollisionDrawing(TileShapes tiles, double tileSize, MarkQuery marks, Shapes shapes, BitmapFont font)
   void setFamilies(int mask)
   int getFamilies()
   void setColor(int family, int argb)

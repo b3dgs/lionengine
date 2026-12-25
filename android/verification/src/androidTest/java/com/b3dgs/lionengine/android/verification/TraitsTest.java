@@ -37,6 +37,7 @@ import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.TraitType;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.Slope;
 import com.b3dgs.lionengine.physics.Track;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.Gravity;
@@ -56,18 +57,19 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Runs {@code traits} on Android API 26 (ADR-0044): the reset states of {@code Transformable} and {@code Movable}, the
- * capture of the previous position at the step start, the integration of the velocity at steps of 1/30, 1/60 and
- * 1/120 s, the speed clamp on the magnitude and the excluded trait types; the reset states of {@code Gravity} and
- * {@code Lifetime}, the acceleration up to the terminal velocity and the expiry with its removal at the flush, at the
- * same steps. Expected values are the ones of the JVM tests of {@code lionengine-traits} (TransformableTest,
- * MovableTest, TransformCaptureSystemTest, MovementSystemTest, GravityTest, GravitySystemTest, LifetimeTest,
- * LifetimeSystemTest); the standard trait factories reading an object definition file (ADR-0137), as the contract
- * suites of the JVM tests (TransformableFactoryContractTest and the five others); a rider through a loop of
- * {@code TrackSystem} at the same steps, going round once and out forward, or falling off a slow one, with the values
- * of TrackSystemTest (REQ-STD-022, ADR-0312); a box catching a rope, moving along it, letting go and climbing an
- * edge, with the events of HangSystemTest (REQ-STD-024, ADR-0426), and climbing down from a rope and an edge it stands
- * on, with those of HangDescentTest (ADR-0444); an aimed shot, a shot ending on a wall and at its
- * life, with the ends of ProjectileSystemTest (REQ-STD-025, ADR-0428).
+ * capture of the previous position at the step start, the integration of the velocity at steps of 1/30, 1/60 and 1/120
+ * s, the speed clamp on the magnitude and the excluded trait types; the reset states of {@code Gravity} and {@code
+ * Lifetime}, the acceleration up to the terminal velocity and the expiry with its removal at the flush, at the same
+ * steps. Expected values are the ones of the JVM tests of {@code lionengine-traits} (TransformableTest, MovableTest,
+ * TransformCaptureSystemTest, MovementSystemTest, GravityTest, GravitySystemTest, LifetimeTest, LifetimeSystemTest);
+ * the standard trait factories reading an object definition file (ADR-0137), as the contract suites of the JVM tests
+ * (TransformableFactoryContractTest and the five others); a rider through a loop of {@code TrackSystem} at the same
+ * steps, going round once and out forward, or falling off a slow one, with the values of TrackSystemTest (REQ-STD-022,
+ * ADR-0312); a box catching a rope, moving along it, letting go and climbing an edge, with the events of HangSystemTest
+ * (REQ-STD-024, ADR-0426), and climbing down from a rope and an edge it stands on, with those of HangDescentTest
+ * (ADR-0444), and following a rope that slopes until it falls past its end, then a climb cancelled, with those of
+ * HangSurfaceTest, HangEndTest and HangCancelTest (ADR-0517); an aimed shot, a shot ending on a wall and at its life,
+ * with the ends of ProjectileSystemTest (REQ-STD-025, ADR-0428).
  */
 @RunWith(AndroidJUnit4.class)
 public final class TraitsTest
@@ -617,6 +619,48 @@ public final class TraitsTest
         assertFalse(solid.system.descend(standing));
         assertEquals(HangState.FREE, solid.hangers.get(standing).getState());
         assertTrue(solid.events.isEmpty());
+    }
+
+    /**
+     * A box follows a rope of 45 degrees from cell to cell, its gradient read, and lets go once its hands are past the
+     * end by more than the margin; a climb is cancelled, the box free where it hung (REQ-STD-024, ADR-0517,
+     * HangSurfaceTest.testFollow, HangEndTest.testMargin, HangCancelTest.testClimbing).
+     */
+    @Test
+    public void testSlopingRope()
+    {
+        final DeviceHangScene scene = new DeviceHangScene(20, 14, new Box(10.0, 0.5, 20.0, 1.0));
+        scene.setSlopes(PhysicsTest.slopes(new Slope(5.5, 8.5, 1.0, 1.0, 1.0, 0.0),
+                                           new Slope(6.5, 7.5, 1.0, 1.0, 1.0, 0.0)));
+        scene.marks.set(5, 8, 1, DeviceHangScene.SLOPE.marks()).set(6, 7, 1, DeviceHangScene.SLOPE.marks());
+        final long id = scene.add(5.5, 8.51);
+        final Hanger hanger = scene.hangers.get(id);
+        hanger.setEndMargin(0.25);
+        hanger.setDelay(0.0);
+        hanger.setClimbDuration(0.5);
+        assertTrue(scene.stepUntilHanging(id, 10) < 10);
+        assertEquals(8.5, scene.getTop(id), EPSILON);
+        assertEquals(-1.0, hanger.getLineGradient(), EPSILON);
+
+        assertTrue(scene.system.climb(id));
+        scene.step(5);
+        assertFalse(scene.system.release(id));
+        assertTrue(scene.system.cancel(id));
+        assertEquals(HangState.FREE, hanger.getState());
+        assertEquals(8.5, scene.getTop(id), EPSILON);
+        assertEquals(id + " RELEASE 3 5.0 7.0 8.5", scene.events.get(1));
+
+        scene.transformables.get(id).place(5.5, 8.01);
+        assertTrue(scene.stepUntilHanging(id, 10) < 10);
+        scene.movables.get(id).setVelocity(1.0, 0.0);
+        scene.step(45);
+        assertEquals(6.25, scene.getX(id), EPSILON);
+        assertEquals(7.75, scene.getTop(id), EPSILON);
+        scene.step(60);
+        assertTrue(hanger.isHanging());
+        assertEquals(7.0, scene.getTop(id), EPSILON);
+        scene.step(2);
+        assertFalse(hanger.isHanging());
     }
 
     /**

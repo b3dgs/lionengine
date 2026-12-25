@@ -72,6 +72,19 @@ final class HangerFactory implements TraitFactory<Hanger>
                                                                        + "or down from it.")
                                                           .min(0.0)
                                                           .defaultValue(0.0);
+    /** Distance between the two hands. */
+    static final Parameter<Double> GRIP = SCHEMA.real("grip")
+                                                .unit(Unit.METERS)
+                                                .description("Distance between the two hands.")
+                                                .min(0.0)
+                                                .defaultValue(0.0);
+    /** Distance past an end of the line before letting go. */
+    static final Parameter<Double> END_MARGIN = SCHEMA.real("endMargin")
+                                                      .unit(Unit.METERS)
+                                                      .description("Distance past an end of the line before letting "
+                                                                   + "go, stopped at the ends when absent.")
+                                                      .min(0.0)
+                                                      .optional();
     /** Indexes of the kinds caught. */
     static final Parameter<List<Integer>> KINDS = SCHEMA.integer("kinds")
                                                         .min(0)
@@ -112,6 +125,9 @@ final class HangerFactory implements TraitFactory<Hanger>
         final double readCatchDistance = CATCH_DISTANCE.readDouble(parameters);
         final double readDelay = DELAY.readDouble(parameters);
         final double readClimbDuration = CLIMB_DURATION.readDouble(parameters);
+        final double readGrip = GRIP.readDouble(parameters);
+        final double readEndMargin = END_MARGIN.isPresent(parameters) ? END_MARGIN.readDouble(parameters)
+                                                                      : Hanger.NO_END_MARGIN;
         final int readKinds = KINDS.isPresent(parameters) ? toMask(KINDS.read(parameters)) : Hanger.ALL_KINDS;
         return trait ->
         {
@@ -119,6 +135,8 @@ final class HangerFactory implements TraitFactory<Hanger>
             trait.setCatchDistance(readCatchDistance);
             trait.setDelay(readDelay);
             trait.setClimbDuration(readClimbDuration);
+            trait.setGrip(readGrip);
+            trait.setEndMargin(readEndMargin);
             trait.setKinds(readKinds);
         };
     }

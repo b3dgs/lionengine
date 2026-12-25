@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Allocation measure of the steady step of {@link HangSystem}: hangers catching a rope, hanging from it and moving
- * along it allocate nothing per step (REQ-STD-024, REQ-PERF-001, ADR-0426).
+ * along it allocate nothing per step (REQ-STD-024, REQ-PERF-001, ADR-0426, ADR-0517).
  */
 final class HangAllocationTest
 {
@@ -86,6 +86,37 @@ final class HangAllocationTest
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertTrue(scene.jumpables.get(ids[0]).isGrounded());
         assertTrue(scene.system.descend(ids[0]));
+    }
+
+    /**
+     * Steady rounds of hangers catching a rope that rises and goes down from cell to cell, then following it over its
+     * joints with two hands, allocate nothing (ADR-0517).
+     */
+    @Test
+    void testSurfaceAllocatesNothing()
+    {
+        final HangScene scene = new HangScene(COLUMNS, 10, HangKind.surface(1, true, false));
+        scene.system.removeHangListener(scene.recorder);
+        scene.collision.setTiles(null);
+        for (int column = 1; column < COLUMNS - 1; column++)
+        {
+            scene.marks.set(column, 5, 1, 1);
+            scene.slopes.set(column, 5, column % 2, 1 - column % 2);
+        }
+        final long[] ids = new long[HANGERS];
+        for (int i = 0; i < HANGERS; i++)
+        {
+            ids[i] = scene.add(2.0 + i * 0.1, 6.5);
+            scene.hanger(ids[i]).setDelay(0.0);
+            scene.hanger(ids[i]).setGrip(0.5);
+            scene.hanger(ids[i]).setEndMargin(0.25);
+        }
+        round(scene, ids);
+
+        final long allocated = AllocationMeasure.steadyState(() -> round(scene, ids), ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+        assertTrue(scene.hanger(ids[0]).isHanging());
     }
 
     /**

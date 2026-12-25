@@ -44,7 +44,7 @@ import com.b3dgs.lionengine.showcase.fell.app.stage.Stage;
 
 /**
  * Tests of the battle far behind the duel in the game: the ardour of its armies at each moment of a match, its murmur
- * and its cries, behind the menu, in a match and during a pause (ADR-0517).
+ * and its cries, behind the menu, in a match and during a pause (ADR-0518).
  */
 final class FarBattleTest
 {
