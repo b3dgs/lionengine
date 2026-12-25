@@ -34,8 +34,8 @@ import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
 
 /**
- * Tests that the display allocates nothing per step and per frame, over matches played one after the other, a notice
- * and the two shouts shown all along (REQ-RT-006, ADR-0504).
+ * Tests that the display allocates nothing per step and per frame, over matches played one after the other, a notice,
+ * the two shouts shown all along and a flash (REQ-RT-006, ADR-0504).
  */
 final class HudAllocationTest
 {
@@ -90,7 +90,8 @@ final class HudAllocationTest
                 {
                     hud.announce("ROUND 1", 1.0, 0xFFFFFF);
                     hud.shout(Side.LEFT, "PARRY");
-                    hud.shout(Side.RIGHT, "EXHAUSTED");
+                    hud.shoutFeat(Side.RIGHT, "CRUSHER");
+                    hud.flash(Side.RIGHT, 1.0);
                 }
                 left.update(duel, one, Fights.STEP);
                 right.update(duel, two, Fights.STEP);

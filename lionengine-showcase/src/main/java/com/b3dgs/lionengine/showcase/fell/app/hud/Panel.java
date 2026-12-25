@@ -39,7 +39,8 @@ import com.b3dgs.lionengine.showcase.fell.Zone;
  * The endurance tells what it buys. It is cut into parts of the cost of one front attack with what the soldier
  * carries: the lit parts are the attacks it can still pay, the last one, incomplete, is dull. The blade beside it is
  * lit while the cheapest attack can start; without it the bar turns to ash. An attack refused makes the bar flash, and
- * an exhausted soldier has it pulse in red.
+ * an exhausted soldier has it pulse in red. The sequence of blows it landed ({@link Sequence}) stands under it, and the
+ * moment to strike back ({@link Riposte}) shines on it.
  * </p>
  */
 final class Panel
@@ -64,6 +65,10 @@ final class Panel
     static final double LOSS_RATE = 70.0;
     /** Time the endurance flashes when an attack is refused, in seconds. */
     static final double REFUSED_TIME = 0.5;
+    /** Color of the name of a feat, without opacity. */
+    static final int FEAT = 0xFFD84A;
+    /** Time the name of a feat is larger as it lands, in seconds. */
+    static final double FEAT_PUNCH = 0.08;
     /** Time a shout shows, in seconds. */
     static final double SHOUT_TIME = 1.1;
     /** Color of the health just lost. */
@@ -152,10 +157,16 @@ final class Panel
     private final Side side;
     /** Pictures. */
     private final HudArt art;
+    /** Blows landed in a row. */
+    private final Sequence sequence;
+    /** Counterattack. */
+    private final Riposte riposte;
     /** Name. */
     private CharSequence name = "";
     /** Word shouted. */
     private CharSequence shout = "";
+    /** {@code true} if it is the name of a feat. */
+    private boolean featNamed;
     /** Time left to the shout. */
     private double shoutTime;
     /** Health of the last step. */
@@ -179,6 +190,8 @@ final class Panel
     {
         this.side = side;
         this.art = art;
+        sequence = new Sequence(side, art);
+        riposte = new Riposte(side, art);
     }
 
     /**
@@ -203,16 +216,19 @@ final class Panel
         hold = 0.0;
         refused = 0.0;
         shoutTime = 0.0;
+        riposte.clear();
     }
 
     /**
      * Shows a word under the bars.
      *
      * @param text The word, read at each frame.
+     * @param named {@code true} for the name of a feat, which stands out.
      */
-    void shout(CharSequence text)
+    void shout(CharSequence text, boolean named)
     {
         shout = text;
+        featNamed = named;
         shoutTime = SHOUT_TIME;
     }
 
@@ -225,6 +241,14 @@ final class Panel
     }
 
     /**
+     * Pulses the endurance: a counterattack gave some back.
+     */
+    void counter()
+    {
+        riposte.land();
+    }
+
+    /**
      * Follows the soldier for one step.
      *
      * @param soldier The soldier.
@@ -234,6 +258,7 @@ final class Panel
     {
         shoutTime = Math.max(0.0, shoutTime - step);
         refused = Math.max(0.0, refused - step);
+        riposte.update(step);
         if (soldier.getHealth() < healthSeen)
         {
             hold = LOSS_HOLD;
@@ -268,6 +293,8 @@ final class Panel
         renderHealth(commands, soldier, layer);
         renderEndurance(commands, soldier, layer);
         renderAlarm(commands, soldier.getMove() == Move.EXHAUSTED, layer + MARK_LAYER);
+        riposte.render(commands, soldier, layer + MARK_LAYER);
+        sequence.render(commands, soldier.getTechnique(), seconds, layer);
         if (soldier.hasShield())
         {
             renderShield(commands, soldier.getShield() / Tuning.SHIELD, layer);
@@ -289,7 +316,7 @@ final class Panel
      */
     private int mirror(int x, int width)
     {
-        return side == Side.LEFT ? x : Hud.WIDTH - x - width;
+        return Hud.mirror(side, x, width);
     }
 
     /**
@@ -416,27 +443,29 @@ final class Panel
     private void renderTexts(GameText text)
     {
         final int color = LETTERS[side.ordinal()];
-        renderText(text, name, NAME_WIDTH, NAME_Y, Lettering.fade(color, 1.0));
+        renderText(text, name, NAME_WIDTH, NAME_Y, 2, Lettering.fade(color, 1.0));
         if (shoutTime > 0.0)
         {
             final double left = shoutTime / SHOUT_TIME;
             final double y = SHOUT_Y + Math.rint(SHOUT_RISE * left);
-            renderText(text, shout, SHOUT_WIDTH, y, Lettering.fade(color, left / SHOUT_FADE));
+            final int scale = featNamed && SHOUT_TIME - shoutTime < FEAT_PUNCH ? 2 + 1 : 2;
+            renderText(text, shout, SHOUT_WIDTH, y, scale, Lettering.fade(featNamed ? FEAT : color, left / SHOUT_FADE));
         }
     }
 
     /**
-     * Draws a text from the outer edge of the display, twice its size if it fits.
+     * Draws a text from the outer edge of the display, as large as it fits.
      *
      * @param text The text drawer.
      * @param line The text.
      * @param width The width left to it.
      * @param y The top edge.
+     * @param largest The largest scale.
      * @param color The color.
      */
-    private void renderText(GameText text, CharSequence line, int width, double y, int color)
+    private void renderText(GameText text, CharSequence line, int width, double y, int largest, int color)
     {
-        final int scale = Lettering.fit(text, line, width, 2);
+        final int scale = Lettering.fit(text, line, width, largest);
         Lettering.draw(text, line, mirror(EDGE, text.width(line, scale) - scale), y, scale, color);
     }
 

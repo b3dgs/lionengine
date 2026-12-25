@@ -63,7 +63,8 @@ MARK = (16, 16)
 PLAQUE = (60, 46)
 MARKS = ("the blade of a soldier with the endurance of an attack, the same blade without it, the same blade when an "
          "attack was refused, a round to win, a round won by the crimson army and by the azure one, then the shield of "
-         "the crimson army from whole to nearly broken (four cells) and that of the azure army (four cells)")
+         "the crimson army from whole to nearly broken (four cells) and that of the azure army (four cells), then the "
+         "arrows of a combination: a blow landed up, to the front and down, then the blow to strike in the same order")
 
 
 def load(name):
@@ -220,6 +221,30 @@ def shield(color, wear):
     return picture
 
 
+def arrow(turns, lit_up):
+    """An arrow of a combination in its tile, in quarter turns from up, clockwise; lit_up: the blow to strike."""
+    color, rim, back = ((255, 250, 226, 255), BRASS, (156, 44, 20, 255)) if lit_up else (BRASS, IRON, (52, 42, 54, 255))
+    lit = canvas(MARK)
+    lit.part(depth=1).rectangle((0, 0, 15, 15), rim)
+    lit.commit()
+    draw = lit.flat()
+    draw.rectangle((0, 0, 15, 15), outline=OUTLINE)
+    draw.rectangle((2, 2, 13, 13), back)
+    lit.commit()
+    tile = lit.image()
+    sign = Image.new("RGBA", MARK, CLEAR)
+    draw = ImageDraw.Draw(sign)
+    for step in range(5):
+        draw.line((7 - step, 3 + step, 8 + step, 3 + step), color)
+    draw.rectangle((6, 8, 9, 12), color)
+    sign = sign.rotate(-90 * turns)
+    shadow = Image.new("RGBA", MARK, CLEAR)
+    shadow.paste(OUTLINE, (1, 1), sign.crop((0, 0, 15, 15)))
+    tile.alpha_composite(shadow.crop((0, 0, 14, 14)))
+    tile.alpha_composite(sign)
+    return tile
+
+
 def plaque():
     """The board of the clock: dark planks in an iron rim, hung by two chains."""
     lit = canvas(PLAQUE)
@@ -290,6 +315,7 @@ def main():
     marks = [blade(BLADE, BRASS, (60, 84, 52, 255)), blade(UNLIT, (58, 52, 62, 255), (34, 30, 40, 255)),
              blade((255, 214, 196, 255), REFUSED, (104, 18, 26, 255)), pip(None), pip(CRIMSON), pip(AZURE)]
     marks += [shield(color, wear) for color in (CRIMSON, AZURE) for wear in range(4)]
+    marks += [arrow(turns, lit_up) for lit_up in (False, True) for turns in range(3)]
     pictures = {"frame": frame(), "emblems": row([emblem(CRIMSON), emblem(AZURE)], EMBLEM), "marks": row(marks, MARK),
                 "plaque": plaque(), "bars": bars()}
     os.makedirs(HUD, exist_ok=True)
@@ -306,7 +332,8 @@ def main():
                  "written with an AI coding agent",
         "date": DATE,
         "comment": "The heads-up display of the Crimson Fell showcase game: the iron frame of the bars, the arms of the "
-                   "two armies, the marks of an attack, of a round and of a shield, the board of the clock, the strips "
+                   "two armies, the marks of an attack, of a round, of a "
+                   "shield and of a combination, the board of the clock, the strips "
                    "that fill the bars, and their sheets. The signs of the two armies are the plain shapes of their "
                    "banners, made up for the game. No picture holds letters or words. Run the script again to "
                    "regenerate everything."})

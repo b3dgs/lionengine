@@ -7,5 +7,5 @@
   "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-fell-hud.py, deterministic (fixed seeds)",
   "model": "none: drawn by the script, no generative image model, no third-party material; the script itself was written with an AI coding agent",
   "date": "2026-12-24",
-  "comment": "The heads-up display of the Crimson Fell showcase game: the iron frame of the bars, the arms of the two armies, the marks of an attack, of a round and of a shield, the board of the clock, the strips that fill the bars, and their sheets. The signs of the two armies are the plain shapes of their banners, made up for the game. No picture holds letters or words. Run the script again to regenerate everything."
+  "comment": "The heads-up display of the Crimson Fell showcase game: the iron frame of the bars, the arms of the two armies, the marks of an attack, of a round, of a shield and of a combination, the board of the clock, the strips that fill the bars, and their sheets. The signs of the two armies are the plain shapes of their banners, made up for the game. No picture holds letters or words. Run the script again to regenerate everything."
 }

@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -39,13 +40,16 @@ import com.b3dgs.lionengine.resources.ResourceProvider;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.showcase.fell.ArmorGrade;
+import com.b3dgs.lionengine.showcase.fell.Combo;
 import com.b3dgs.lionengine.showcase.fell.Duel;
 import com.b3dgs.lionengine.showcase.fell.DuelEvent;
 import com.b3dgs.lionengine.showcase.fell.EventKind;
+import com.b3dgs.lionengine.showcase.fell.FeatKind;
 import com.b3dgs.lionengine.showcase.fell.Fights;
 import com.b3dgs.lionengine.showcase.fell.Intent;
 import com.b3dgs.lionengine.showcase.fell.Loadout;
 import com.b3dgs.lionengine.showcase.fell.MatchSettings;
+import com.b3dgs.lionengine.showcase.fell.Move;
 import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.Tuning;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
@@ -262,7 +266,7 @@ final class SoundsTest
         }
         rig.getSounds().play(guard.getDuel(), 0.0, SoundRig.HALF, true);
         final List<String> gasp = rig.listenFiles();
-        assertEquals("exhausted", gasp.getLast());
+        assertTrue(gasp.indexOf("exhausted") > gasp.indexOf("clang-1"), gasp.toString());
     }
 
     /**
@@ -529,6 +533,88 @@ final class SoundsTest
         final List<String> heard = rig.listenFiles();
         assertFalse(heard.contains("victory"));
         assertFalse(heard.contains("spurt"));
+    }
+
+    /**
+     * Plays a fight until a feat, and the sounds of that step alone.
+     *
+     * @param fight The fight.
+     * @param kind The feat.
+     * @return The names of what is heard in that step.
+     */
+    private List<String> hear(Fights fight, FeatKind kind)
+    {
+        fight.step();
+        fight.until(duel -> has(duel, kind));
+        rig.listen();
+        rig.getSounds().play(fight.getDuel(), 0.0, SoundRig.HALF, true);
+        return rig.listenFiles();
+    }
+
+    /**
+     * Tells whether the last step has a feat.
+     *
+     * @param duel The duel.
+     * @param kind The feat.
+     * @return {@code true} if it has.
+     */
+    private static boolean has(Duel duel, FeatKind kind)
+    {
+        boolean found = false;
+        for (int i = 0; i < duel.getFeatCount(); i++)
+        {
+            found |= duel.getFeat(i).getKind() == kind;
+        }
+        return found;
+    }
+
+    /**
+     * A combination is heard as it is ready, as its special attack starts and as it lands, each with a sound of its
+     * own over those of the blow; its end is not heard.
+     *
+     * @param combo The combination.
+     * @param file The file of its special attack.
+     */
+    @ParameterizedTest
+    @CsvSource({"SCYTHE, scythe", "SPLITTER, splitter", "LUNGE, lunge", "CRUSHER, crusher"})
+    void testCombo(Combo combo, String file)
+    {
+        final Fights fight = fight(with(Weapon.SWORD, ArmorGrade.NONE), with(Weapon.SWORD, ArmorGrade.PLATE));
+        fight.attack(Side.LEFT, combo.getZone(0));
+        fight.until(EventKind.SWING);
+        fight.until(duel -> fight.getLeft().getMove() == Move.STAND);
+        fight.face(NEAR);
+        fight.attack(Side.LEFT, combo.getZone(1));
+        assertEquals(1, Collections.frequency(hear(fight, FeatKind.COMBO_READY), "combo-ready"));
+
+        fight.until(duel -> fight.getLeft().getMove() == Move.RECOVER);
+        fight.face(NEAR);
+        fight.attack(Side.LEFT, combo.getZone(2));
+        assertEquals(List.of("special-start"), hear(fight, FeatKind.SPECIAL_START));
+        final List<String> blow = hear(fight, FeatKind.SPECIAL_LANDED);
+        assertEquals(1, Collections.frequency(blow, file));
+        assertTrue(blow.stream().anyMatch(sound -> sound.startsWith("plate")), "Over the blow");
+        assertTrue(hear(fight, FeatKind.SPECIAL_END).stream().allMatch(sound -> sound.startsWith("step")));
+    }
+
+    /**
+     * A counterattack is heard as it starts and as it lands.
+     */
+    @Test
+    void testCounter()
+    {
+        final Fights fight = fight(Loadout.DEFAULT, Loadout.DEFAULT);
+        fight.guard(Side.RIGHT, Zone.MID);
+        fight.steps(20);
+        fight.attack(Side.LEFT, Zone.MID);
+        fight.until(EventKind.BLOCK_SHIELD);
+        fight.getIntent(Side.RIGHT).setBlock(false);
+        fight.face(NEAR);
+        fight.steps(10);
+        fight.attack(Side.RIGHT, Zone.MID);
+
+        assertEquals(List.of("counter-start"), hear(fight, FeatKind.COUNTER_START));
+        assertEquals(1, Collections.frequency(hear(fight, FeatKind.COUNTER_LANDED), "counter-hit"));
     }
 
     /**

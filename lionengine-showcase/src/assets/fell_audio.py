@@ -520,6 +520,100 @@ def warning():
     return out
 
 
+def combo_ready():
+    """Two small bright notes, E then B, as a finger on the edge of a blade: the third blow is ready."""
+    out = np.zeros(int(0.30 * RATE))
+    for start, name, gain in ((0.0, "E6", 0.7), (0.075, "B6", 1.0)):
+        moments = times(0.30 - start)
+        note = hertz(pitch(name))
+        partials = [(note * 0.999, 0.6, 15.0, 0.0), (note * 1.002, 0.6, 15.0, 0.0), (note * 2.76, 0.30, 28.0, 0.5)]
+        place(out, start, unit(ring(moments, partials) * np.minimum(1.0, moments / 0.002)), gain)
+    return out
+
+
+def special_start():
+    """A breath drawn in: a wind and a growl that climb together and stop short, where the blow leaves."""
+    moments = times(0.42)
+    count = len(moments)
+    climb = np.clip(moments / 0.36, 0.0, 1.0)
+    gain = climb ** 1.4 * np.clip((0.42 - moments) / 0.05, 0.0, 1.0)
+    out = unit(moving(count, 320.0 * 2.0 ** (3.6 * climb), 0.45, 520) * gain)
+    note = hertz(pitch("E3") + 12.0 * climb ** 1.5)
+    out += 0.55 * unit(tone(note, saw, 500.0 + 2600.0 * climb ** 2) * gain)
+    return out + 0.35 * unit(ring(moments, [(hertz(pitch("E6")), 0.6, 0.0, 0.0), (hertz(pitch("B6")), 0.5, 0.0, 1.0)])
+                             * climb ** 4 * gain)
+
+
+def heavy(moments, low, seed):
+    """What the special attacks share: a drum in the ground, a crack, and the air pushed out."""
+    out = 0.8 * skin(moments, low, 8.0, seed, 0.7)
+    out += 0.7 * contact(moments, 900.0, 7000.0, 90.0, seed + 5)
+    return out + 0.35 * unit(noise(len(moments), 200.0, 1400.0, seed + 6, 1.2) * np.exp(-moments * 9.0))
+
+
+def scythe():
+    """The sweep at the legs: a long edge that goes on through the blow."""
+    moments = times(0.75)
+    count = len(moments)
+    edge = np.minimum(1.0, moments / 0.01) * np.exp(-moments * 7.0)
+    out = heavy(moments, 92.0, 530)
+    out += 0.75 * unit(moving(count, 5200.0 * np.exp(-moments * 4.5) + 700.0, 0.4, 540) * edge)
+    return out + 0.45 * blade(moments, 262.0, 8.0, 541, 3000.0)
+
+
+def splitter():
+    """The rising blow that opens a guard: wood and iron that break one after the other."""
+    moments = times(0.8)
+    out = heavy(moments, 104.0, 550)
+    out += 0.8 * panel(moments, 175.0, 16.0, 560)
+    out += 0.7 * crackle(moments, 700.0, 4200.0, 40, 0.01, 0.32, 561)
+    late = times(0.74)
+    place(out, 0.06, sheet(late, 380.0, 4200.0, 26, 11.0, 562), 0.6)
+    return out
+
+
+def lunge():
+    """The thrust: a point that goes through, short and hard, and the blade that sings after it."""
+    moments = times(0.7)
+    out = heavy(moments, 120.0, 570)
+    out += 0.9 * contact(moments, 2200.0, 9500.0, 150.0, 580)
+    out += 0.75 * blade(moments, 520.0, 6.5, 581, 4300.0, 1.2)
+    return out + 0.4 * unit(thump(900.0, 160.0, 45.0, moments) * np.exp(-moments * 20.0))
+
+
+def crusher():
+    """The blow that takes the breath: the biggest drum, armor that gives way, a last push of air."""
+    moments = times(0.9)
+    out = heavy(moments, 66.0, 590) + 0.8 * war_drum(0.9, 58.0, 5.5, 600)
+    out += 0.7 * sheet(moments, 210.0, 2600.0, 30, 9.0, 601)
+    late = times(0.7)
+    push = np.minimum(1.0, late / 0.05) * np.exp(-late * 8.0)
+    place(out, 0.12, unit(moving(len(late), 1100.0 * np.exp(-late * 3.0) + 300.0, 0.6, 602) * push), 0.45)
+    return out
+
+
+def counter_start():
+    """A glint: a high blade drawn along another one."""
+    moments = times(0.34)
+    out = blade(moments, 760.0, 15.0, 610, 5200.0, 0.9)
+    out += 0.7 * unit(ring(moments, [(hertz(pitch("B6")), 0.8, 13.0, 0.0), (hertz(pitch("E7")), 1.0, 15.0, 0.0)]))
+    slide = np.minimum(1.0, moments / 0.015) * np.exp(-moments * 16.0)
+    return out + 0.35 * unit(moving(len(moments), 3500.0 + 14000.0 * moments, 0.3, 611) * slide)
+
+
+def counter_hit():
+    """The answer that lands: a full stroke under an open chord of E and B that rings."""
+    moments = times(0.85)
+    singing = []
+    for name, gain, decay in (("E5", 0.9, 4.5), ("B5", 1.0, 4.8), ("E6", 0.9, 5.2), ("G#6", 0.35, 6.5),
+                              ("B6", 0.6, 7.0)):
+        for apart in (0.9985, 1.0017):
+            singing.append((hertz(pitch(name)) * apart, 0.5 * gain, decay, 0.0))
+    out = unit(ring(moments, singing) * np.minimum(1.0, moments / 0.001))
+    out += 0.9 * skin(moments, 98.0, 10.0, 620, 0.7) + 0.6 * contact(moments, 1500.0, 9000.0, 160.0, 625)
+    return out + 0.45 * blade(moments, 430.0, 8.5, 626, 4000.0)
+
+
 def caw(seconds, note, seed):
     """One cry: a torn buzz that falls, through the short throat of a big bird."""
     moments = times(seconds)
@@ -633,6 +727,14 @@ EFFECTS = {
     "bell": (bell, -14.0, 0.2, (1.2, 2.0), (400, 2000)),
     "victory": (victory, -13.0, 0.2, (2.0, 3.2), (200, 1500)),
     "warning": (warning, -12.5, 0.15, (0.6, 1.2), (100, 800)),
+    "combo-ready": (combo_ready, -22.0, 0.08, (0.2, 0.4), (1300, 3200)),
+    "special-start": (special_start, -17.0, 0.03, (0.3, 0.5), (700, 3500)),
+    "scythe": (scythe, -9.5, 0.2, (0.6, 1.0), (300, 2600)),
+    "splitter": (splitter, -9.5, 0.2, (0.6, 1.0), (300, 2600)),
+    "lunge": (lunge, -9.5, 0.2, (0.6, 1.0), (500, 3600)),
+    "crusher": (crusher, -9.5, 0.25, (0.7, 1.1), (150, 1800)),
+    "counter-start": (counter_start, -16.0, 0.1, (0.2, 0.45), (2500, 6500)),
+    "counter-hit": (counter_hit, -10.5, 0.25, (0.7, 1.1), (600, 2800)),
     "crow": (crow, -20.0, 0.08, (0.4, 0.9), (900, 2700)),
     "thunder-1": (lambda: thunder(3.8, 9, 22, 1500.0, 900), -10.0, 1.0, (2.5, 6.0), (450, 2600)),
     "thunder-2": (lambda: thunder(4.3, 3, 24, 800.0, 901), -12.5, 1.1, (2.5, 6.0), (250, 1300)),
@@ -1451,6 +1553,8 @@ def check(pushed):
         expect(seconds[0] <= length <= seconds[1], name, f"{length:.2f} s, not in {seconds}")
         expect(center[0] <= middle <= center[1], name, f"center of the spectrum {middle:.0f} Hz, not in {center}")
         expect(high >= 0.10, name, "lost on a small loudspeaker: less than 10 % of its energy above 250 Hz")
+    blows = [loud.get(name, 0.0) for name in ("scythe", "splitter", "lunge", "crusher")]
+    expect(max(blows) - min(blows) <= 1.0, "specials", "special attacks of different loudness")
     claps = [loud.get(f"thunder-{distance}", 0.0) for distance in (1, 2, 3)]
     expect(claps == sorted(claps, reverse=True), "thunder", "a far clap louder than a near one")
     for family in FAMILIES:

@@ -68,6 +68,22 @@ enum Cue
     BODY(0.8, 1.0, 1.03, 0.08, Cue.HIGH, "body-fall"),
     /** A cut head meets the ground. */
     HEAD(0.0, 1.0, 1.1, 0.2, Cue.LOW, "head-bounce"),
+    /** The first two blows of a combination landed. */
+    COMBO_READY(0.8, 0.8, 1.0, 0.0, Cue.LOW, "combo-ready"),
+    /** A special attack starts. */
+    SPECIAL_START(0.75, 0.95, 1.02, 0.04, Cue.HIGH, "special-start"),
+    /** The sweep of a special attack lands. */
+    SCYTHE(0.85, 1.0, 1.03, 0.08, Cue.HIGH, "scythe"),
+    /** The special attack that breaks the guards lands. */
+    SPLITTER(0.85, 1.0, 1.03, 0.08, Cue.HIGH, "splitter"),
+    /** The thrust of a special attack lands. */
+    LUNGE(0.85, 1.0, 1.03, 0.08, Cue.HIGH, "lunge"),
+    /** The special attack that takes the breath lands. */
+    CRUSHER(0.85, 1.0, 1.03, 0.08, Cue.HIGH, "crusher"),
+    /** A counterattack starts. */
+    COUNTER_START(0.9, 0.9, 1.0, 0.0, Cue.HIGH, "counter-start"),
+    /** A counterattack lands. */
+    COUNTER_HIT(0.9, 1.0, 1.0, 0.0, Cue.HIGH, "counter-hit"),
     /** A crow. */
     CROW(0.0, 0.7, 1.03, 0.06, Cue.LOWEST, "crow"),
     /** A clap of thunder near by. */

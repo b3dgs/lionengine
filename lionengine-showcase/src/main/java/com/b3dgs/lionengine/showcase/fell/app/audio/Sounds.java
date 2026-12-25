@@ -21,9 +21,12 @@ import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.MixerGroup;
 import com.b3dgs.lionengine.audio.SilentAudioBackend;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.showcase.fell.Combo;
 import com.b3dgs.lionengine.showcase.fell.Duel;
 import com.b3dgs.lionengine.showcase.fell.DuelEvent;
 import com.b3dgs.lionengine.showcase.fell.EventKind;
+import com.b3dgs.lionengine.showcase.fell.Feat;
+import com.b3dgs.lionengine.showcase.fell.FeatKind;
 import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.Tuning;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
@@ -167,8 +170,8 @@ public final class Sounds
     }
 
     /**
-     * Plays the sounds of the events of the last step of a duel, each heard from its place. Called once for each step
-     * of the rules, never for a step skipped, which would play the last events again.
+     * Plays the sounds of the events and of the feats of the last step of a duel, each heard from its place. Called
+     * once for each step of the rules, never for a step skipped, which would play the last events again.
      *
      * @param duel The duel, its step done.
      * @param centerX The place along the arena the frame is centered on, in meters.
@@ -182,8 +185,8 @@ public final class Sounds
     }
 
     /**
-     * Plays the sounds of the events of the last step of a duel, as {@link #play(Duel, double, double, boolean)}, the
-     * blood apart from the cuts.
+     * Plays the sounds of the events and of the feats of the last step of a duel, as
+     * {@link #play(Duel, double, double, boolean)}, the blood apart from the cuts.
      *
      * @param duel The duel, its step done.
      * @param centerX The place along the arena the frame is centered on, in meters.
@@ -206,6 +209,14 @@ public final class Sounds
             else
             {
                 playEvent(duel, event, pan);
+            }
+        }
+        for (int i = 0; i < duel.getFeatCount(); i++)
+        {
+            final Feat feat = duel.getFeat(i);
+            if (feat.getKind() != FeatKind.SPECIAL_END)
+            {
+                play(getCue(feat), feat.getStrength(), (feat.getX() - centerX) / halfWidth);
             }
         }
     }
@@ -424,6 +435,41 @@ public final class Sounds
         {
             breath = play(Cue.TIRED, 1.0, pan);
         }
+    }
+
+    /**
+     * Returns the effect of a feat, over those of the blow it belongs to.
+     *
+     * @param feat The feat, other than the end of a special attack, which is not heard.
+     * @return The effect.
+     */
+    private static Cue getCue(Feat feat)
+    {
+        return switch (feat.getKind())
+        {
+            case COMBO_READY -> Cue.COMBO_READY;
+            case SPECIAL_START -> Cue.SPECIAL_START;
+            case COUNTER_START -> Cue.COUNTER_START;
+            case COUNTER_LANDED -> Cue.COUNTER_HIT;
+            default -> getCue(feat.getCombo());
+        };
+    }
+
+    /**
+     * Returns the effect of a special attack that lands.
+     *
+     * @param combo The combination.
+     * @return The effect.
+     */
+    private static Cue getCue(Combo combo)
+    {
+        return switch (combo)
+        {
+            case SCYTHE -> Cue.SCYTHE;
+            case SPLITTER -> Cue.SPLITTER;
+            case LUNGE -> Cue.LUNGE;
+            default -> Cue.CRUSHER;
+        };
     }
 
     /**
