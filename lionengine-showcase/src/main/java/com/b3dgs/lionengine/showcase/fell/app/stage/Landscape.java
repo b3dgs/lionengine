@@ -79,6 +79,8 @@ final class Landscape
     private final Weather weather;
     /** The fog and the haze of a dust. */
     private final Haze haze;
+    /** The battle far away. */
+    private final Battle battle;
 
     /**
      * Prepares the land.
@@ -114,17 +116,19 @@ final class Landscape
         floor.setDensity(DENSITY_X, DENSITY_Z);
         floor.setOrigin(LEFT, NEAR);
         floor.setWrap(WrapMode.REPEAT, WrapMode.CLAMP);
+        battle = new Battle(pictures, new Battlefield(camera.getProjection()));
         haze = new Haze(pictures, weather, hours.getCycle(), camera.getProjection());
     }
 
     /**
-     * Gives the clouds the speed of the wind, before the hours advance, and moves the haze.
+     * Gives the clouds the speed of the wind, before the hours advance, and moves the haze and the armies.
      *
      * @param step The step, in seconds.
      */
     void update(double step)
     {
         haze.update(step);
+        battle.update(step);
         clouds.setDrift(DRIFT + GALE * weather.getWind(), 0.0);
     }
 
@@ -143,12 +147,13 @@ final class Landscape
     }
 
     /**
-     * Draws the sky, the far layers and the ground, once the colors of the hour are resolved.
+     * Draws the sky, the far layers, the ground and the battle, once the colors of the hour are resolved.
      *
      * @param commands The render commands.
      * @param layer The first layer of the stage.
+     * @param alpha The position of the frame between the last two steps, in {@code [0, 1]}.
      */
-    void render(CommandBuffer commands, int layer)
+    void render(CommandBuffer commands, int layer, double alpha)
     {
         for (int i = 0; i < far.length; i++)
         {
@@ -161,7 +166,18 @@ final class Landscape
         floor.setLayer(layer + Layers.GROUND);
         floor.setTint(weather.getTint(GROUND));
         floor.render(commands);
+        battle.render(commands, layer + Layers.BATTLE, alpha);
         haze.renderBack(commands, layer);
+    }
+
+    /**
+     * Returns the battle.
+     *
+     * @return The battle.
+     */
+    Battle getBattle()
+    {
+        return battle;
     }
 
     /**

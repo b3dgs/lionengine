@@ -106,7 +106,7 @@ final class SceneryTest
     private boolean isSky(Landscape landscape, int line)
     {
         rig.hours.resolve(rig.weather.getLight(), false);
-        landscape.render(rig.commands, 0);
+        landscape.render(rig.commands, 0, 1.0);
         final List<RecordedCommand> drawn = rig.present();
         int sky = 0;
         int palette = CommandBuffer.NO_RASTER;
@@ -135,7 +135,7 @@ final class SceneryTest
         final Landscape landscape = new Landscape(rig.pictures, rig.hours, rig.camera, rig.weather);
         rig.hour(StageRig.DUSK);
         rig.hours.resolve(rig.weather.getLight(), false);
-        landscape.render(rig.commands, 3);
+        landscape.render(rig.commands, 3, 1.0);
         int ground = 0;
         for (final RecordedCommand command : rig.present())
         {
@@ -149,7 +149,7 @@ final class SceneryTest
             else if (command.getLayer() >= 0)
             {
                 assertNotEquals(CommandBuffer.NO_RASTER, command.getIndexMap());
-                assertTrue(layer <= Layers.FOREST);
+                assertTrue(layer <= Layers.BATTLE);
             }
         }
         assertEquals(1, ground);
@@ -309,7 +309,7 @@ final class SceneryTest
     private List<Integer> sky(Landscape landscape, int light)
     {
         rig.hours.resolve(light, false);
-        landscape.render(rig.commands, 0);
+        landscape.render(rig.commands, 0, 1.0);
         final List<Integer> colors = new ArrayList<>();
         for (final RecordedCommand command : rig.present())
         {
@@ -332,7 +332,7 @@ final class SceneryTest
     private int[] colors(Landscape landscape, int light, boolean lightning)
     {
         rig.hours.resolve(light, lightning);
-        landscape.render(rig.commands, 0);
+        landscape.render(rig.commands, 0, 1.0);
         int palette = 0;
         for (final RecordedCommand command : rig.present())
         {

@@ -93,6 +93,7 @@ final class Scenery
     void start(long seed)
     {
         crows.start(seed);
+        landscape.getBattle().start(~seed);
         torches.start();
         showers.start();
         time = 0.0;
@@ -150,7 +151,7 @@ final class Scenery
     void renderBack(CommandBuffer commands, int layer)
     {
         hours.resolve(weather.getLight(), weather.getFlash() > 0.0);
-        landscape.render(commands, layer);
+        landscape.render(commands, layer, frame);
         sky.render(commands, layer);
         moor.renderBack(commands, layer, hours.getCycle(), blownTime);
         torches.render(commands, layer, blownTime);
@@ -170,6 +171,16 @@ final class Scenery
         landscape.renderFront(commands, layer);
         showers.renderFront(commands, layer, frame);
         motes.renderFront(commands, layer, blownTime);
+    }
+
+    /**
+     * Returns the battle.
+     *
+     * @return The battle.
+     */
+    Battle getBattle()
+    {
+        return landscape.getBattle();
     }
 
     /**
