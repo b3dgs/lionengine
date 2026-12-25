@@ -22,8 +22,10 @@ import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.showcase.fell.Combo;
 import com.b3dgs.lionengine.showcase.fell.DuelEvent;
 import com.b3dgs.lionengine.showcase.fell.EventKind;
+import com.b3dgs.lionengine.showcase.fell.Feat;
 import com.b3dgs.lionengine.showcase.fell.Zone;
 
 /**
@@ -39,6 +41,10 @@ final class Effects
     private static final double LEATHER = 0.5;
     /** Share of the blood that passes plate. */
     private static final double PLATE = 0.2;
+    /** Embers of a special blow that lands. */
+    private static final int EMBERS = 60;
+    /** Glints of a weapon that flashes. */
+    private static final int FLICK = 5;
     /** Sparks of a blow of full strength on steel. */
     private static final int SPARKS = 44;
     /** Sparks of the weakest one. */
@@ -345,6 +351,78 @@ final class Effects
         sprays.burst(SprayKind.SPARKS, sparks, x, height);
         sprays.burst(SprayKind.GLINTS, sparks / SHARE + 1, x, height);
         sprays.burst(strength < 1.0 ? SprayKind.FLASH : SprayKind.GREAT_FLASH, 1, x, height);
+    }
+
+    /**
+     * Raises the dust under a soldier that throws all its weight in a special blow.
+     *
+     * @param figure The soldier.
+     */
+    void gather(Figure figure)
+    {
+        sprays.burst(SprayKind.STEP_DUST, CLOUD, figure.getBoneX("foot-near"), DUST);
+        sprays.burst(SprayKind.GLINTS, FLICK, Glow.getBladeX(figure), Glow.getBladeHeight(figure));
+    }
+
+    /**
+     * Bursts at the contact of a special blow that lands: embers, the great flash, and dust off the ground.
+     *
+     * @param feat The feat, at the place of the opponent.
+     */
+    void land(Feat feat)
+    {
+        final double x = feat.getX() - feat.getSide().getFacing() * GUARD;
+        sprays.burst(SprayKind.EMBERS, EMBERS, x, feat.getHeight());
+        sprays.burst(SprayKind.GLINTS, FLICK * 2, x, feat.getHeight());
+        sprays.burst(SprayKind.GREAT_FLASH, 1, x, feat.getHeight());
+        sprays.burst(SprayKind.DUST, CLOUD, x, DUST);
+    }
+
+    /**
+     * Shows the weight of a special blow at the end of its strike: the ground it sweeps or breaks.
+     *
+     * @param combo The combination.
+     * @param figure The soldier.
+     */
+    void slam(Combo combo, Figure figure)
+    {
+        final double x = Glow.getBladeX(figure);
+        switch (combo)
+        {
+            case CRUSHER ->
+            {
+                sprays.burst(SprayKind.DUST, CLOUD * 2, x, DUST);
+                sprays.burst(SprayKind.SPARKS, SPARKS_MIN, x, 0.0);
+            }
+            case SCYTHE -> sprays.burst(SprayKind.STEP_DUST, CLOUD * 2, x, DUST);
+            case LUNGE -> sprays.burst(SprayKind.STEP_DUST, CLOUD, figure.getBoneX(Bones.FOOT), DUST);
+            default ->
+            {
+                // A blow that rises leaves the ground alone.
+            }
+        }
+    }
+
+    /**
+     * Throws a few glints off the weapon at the start of a counterattack.
+     *
+     * @param figure The soldier.
+     */
+    void flick(Figure figure)
+    {
+        sprays.burst(SprayKind.GLINTS, FLICK, Glow.getBladeX(figure), Glow.getBladeHeight(figure));
+    }
+
+    /**
+     * Bursts at the contact of a counterattack that lands.
+     *
+     * @param feat The feat, at the place of the opponent.
+     */
+    void counter(Feat feat)
+    {
+        final double x = feat.getX() - feat.getSide().getFacing() * GUARD;
+        sprays.burst(SprayKind.GLINTS, FLICK * 2, x, feat.getHeight());
+        sprays.burst(SprayKind.FLASH, 1, x, feat.getHeight());
     }
 
     /**

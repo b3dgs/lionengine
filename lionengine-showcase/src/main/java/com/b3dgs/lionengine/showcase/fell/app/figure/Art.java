@@ -16,7 +16,9 @@
  */
 package com.b3dgs.lionengine.showcase.fell.app.figure;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import com.b3dgs.lionengine.graphics.ColorTransform;
@@ -65,6 +67,8 @@ final class Art
     static final ResourceKey SHIELDS = key("shields");
     /** Sheet of the ends of the cut limbs. */
     static final ResourceKey WOUNDS = key("wounds");
+    /** Weapons. */
+    static final ResourceKey WEAPONS = key("weapons");
 
     /** Skeleton of the soldiers. */
     private static final ResourceKey SOLDIER = key("soldier");
@@ -72,6 +76,11 @@ final class Art
     private static final String AZURE = "azure";
     /** Color of a soldier hit. */
     private static final int WHITE = 0xFFFFFF;
+    /** Lights of a special blow, by army. */
+    private static final int[] LIGHTS =
+    {
+        0xFF5A1E, 0x46D2FF
+    };
     /** How much of its colors a soldier hit loses. */
     private static final double WHITENESS = 0.75;
     /** Sheets that no slot of the skeleton shows. */
@@ -119,6 +128,11 @@ final class Art
             final ColorTransform white = ColorTransform.NONE.withMask(WHITE, WHITENESS);
             art.whiteImages.put(sheet, cache.bake(sheets.get(sheet).getImage(), white));
         }
+        for (final int light : LIGHTS)
+        {
+            final ColorTransform glow = ColorTransform.NONE.withMask(light, WHITENESS);
+            art.glowImages.add(cache.bake(sheets.get(WEAPONS).getImage(), glow));
+        }
         return art;
     }
 
@@ -132,6 +146,8 @@ final class Art
     private final Map<ResourceKey, Image> azureImages = new HashMap<>();
     /** Images of a soldier hit. */
     private final Map<ResourceKey, Image> whiteImages = new HashMap<>();
+    /** Weapons in the light of a special blow, by army. */
+    private final List<Image> glowImages = new ArrayList<>();
     /** Slots of the skeleton by name. */
     private final Map<String, SkeletonSlot> slots = new HashMap<>();
 
@@ -224,6 +240,17 @@ final class Art
     }
 
     /**
+     * Returns the weapons in the light of an army, for a special blow.
+     *
+     * @param side The army.
+     * @return The image of the sheet of the weapons.
+     */
+    Image getGlow(Side side)
+    {
+        return glowImages.get(side.ordinal());
+    }
+
+    /**
      * Returns what a slot shows.
      *
      * @param slot The slot.
@@ -285,6 +312,10 @@ final class Art
             image.release();
         }
         for (final Image image : whiteImages.values())
+        {
+            image.release();
+        }
+        for (final Image image : glowImages)
         {
             image.release();
         }

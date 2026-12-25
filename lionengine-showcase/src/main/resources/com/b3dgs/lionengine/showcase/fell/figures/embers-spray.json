@@ -1,0 +1,15 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Embers of a special blow that lands: they fly up and out, and die as they fall.",
+  "direction": {"angle": 80, "spread": 170},
+  "speed": [1.6, 5.8],
+  "life": [0.24, 0.48],
+  "gravity": [0, -9],
+  "drag": 1.2,
+  "size": {"start": [0.03, 0.07], "end": 0.016},
+  "color": {"start": "#FFC24A", "end": "#E0300E"},
+  "opacity": {"start": 1, "end": 0.3},
+  "easing": "QUAD_OUT",
+  "blend": "ADDITIVE"
+}

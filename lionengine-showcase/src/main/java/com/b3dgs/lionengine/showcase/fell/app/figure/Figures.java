@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.fell.Duel;
 import com.b3dgs.lionengine.showcase.fell.DuelEvent;
 import com.b3dgs.lionengine.showcase.fell.EventKind;
+import com.b3dgs.lionengine.showcase.fell.Feat;
 import com.b3dgs.lionengine.showcase.fell.Loadout;
 import com.b3dgs.lionengine.showcase.fell.Phase;
 import com.b3dgs.lionengine.showcase.fell.Side;
@@ -242,6 +243,10 @@ public final class Figures
         {
             read(duel.getEvent(i));
         }
+        for (int i = 0; i < duel.getFeatCount(); i++)
+        {
+            read(duel.getFeat(i));
+        }
         pieces.update(stepSeconds);
         for (final Fighter fighter : fighters)
         {
@@ -268,6 +273,10 @@ public final class Figures
         if (Fighter.isForward(soldier))
         {
             front = fighter.getSide();
+        }
+        if (fighter.getGlow().getSlam() != null)
+        {
+            effects.slam(fighter.getGlow().getSlam(), fighter.getFigure());
         }
         if (fighter.getWound() > 0.0)
         {
@@ -312,6 +321,31 @@ public final class Figures
             }
         }
         effects.add(event);
+    }
+
+    /**
+     * Shows a feat: what the scene shows of it, the flash of the screen and the shout, is not here.
+     *
+     * @param feat The feat.
+     */
+    private void read(Feat feat)
+    {
+        final Fighter fighter = fighters[feat.getSide().ordinal()];
+        switch (feat.getKind())
+        {
+            case SPECIAL_START -> effects.gather(fighter.getFigure());
+            case SPECIAL_LANDED -> effects.land(feat);
+            case COUNTER_START ->
+            {
+                fighter.getGlow().flick();
+                effects.flick(fighter.getFigure());
+            }
+            case COUNTER_LANDED -> effects.counter(feat);
+            default ->
+            {
+                // The body follows the end of a special blow by itself; the zones landed are for the display.
+            }
+        }
     }
 
     /**

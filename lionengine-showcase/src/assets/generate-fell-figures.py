@@ -1445,6 +1445,85 @@ def attacks():
     }
 
 
+def special(base, *keys):
+    """The third blow of a combination, at the times of an attack: (time, how the body comes to it, the pose), from the
+    guard and back to it."""
+    return [key(0, base)] + [key(time, pose(base, state), ease=ease) for time, ease, state in keys] + [key(0.55, base)]
+
+
+def scythe(base):
+    """A sweep that reaps the legs, from as low as a soldier goes: the weapon leveled far behind, then round over the
+    ground and up on the other side."""
+    two = base["off"] is None
+    wind = {"hips": (-12, 31), "lean": 34, "look": -16, "turn": -1, "back": (-38, 0, 8), "front": (22, 0),
+            "hand": (-33, 45) if two else (-39, 50), "weapon": 282, "off": None if two else (26, 50), "shield": 8}
+    hit = {"hips": (-8, 30), "lean": 42, "look": -12, "turn": 0.5, "back": (-38, 2, 14), "front": (24, 0),
+           "hand": (36, 25), "weapon": 97, "off": None if two else (24, 40), "shield": -10}
+    past = dict(hit, hips=(-6, 32), lean=36, turn=0.9, hand=(41, 40), weapon=52)
+    return special(base, (0.13, "out", wind), (0.20, "linear", dict(wind, hips=(-14, 30), weapon=287)),
+                   (0.25, "in", hit), (0.30, "out", past),
+                   (0.42, "smooth", {"hips": (0, 41), "lean": 20, "front": (20, 0), "turn": 0.1, "hand": (32, 52),
+                                     "weapon": 44, "off": None if two else (28, 56)}))
+
+
+def splitter(base):
+    """A blow from the ground up that opens a guard: the point low before the feet, then the whole body rises with it
+    until the weapon is over the head."""
+    two = base["off"] is None
+    wind = {"hips": (-8, 38), "lean": 26, "look": -16, "turn": -0.35, "back": (-26, 0), "front": (15, 0),
+            "hand": (25, 41) if two else (10, 43), "weapon": 130 if two else 138,
+            "off": None if two else (22, 60), "shield": 6}
+    hit = {"hips": (0, 52), "lean": 6, "look": -10, "turn": 0.4, "back": (-22, 2, 14), "front": (18, 0),
+           "hand": (39, 86) if two else (40, 84), "weapon": 62 if two else 66, "off": None if two else (30, 66),
+           "shield": -16}
+    past = dict(hit, hips=(3, 55), lean=-6, look=-20, turn=0.6, back=(-17, 6, 36), hand=(24, 118), weapon=8,
+                off=None if two else (28, 62), shield=-24)
+    return special(base, (0.13, "out", wind), (0.20, "linear", dict(wind, hips=(-9, 37), lean=27)),
+                   (0.25, "in", hit), (0.30, "out", past),
+                   (0.42, "smooth", {"hips": (0, 51), "lean": 4, "front": (16, 0), "hand": (32, 80), "weapon": 20,
+                                     "off": None if two else (28, 64)}))
+
+
+def lunge(base):
+    """A thrust that flies to the other: the back foot pushes, both leave the ground while the body travels, the front
+    foot lands with the blow, the back leg drawn out behind."""
+    two = base["off"] is None
+    push = {"hips": (6, 46), "lean": 20, "look": -4, "turn": -0.5, "back": (-26, 3, 30), "front": (20, 9, -10),
+            "hand": (15, 57) if two else (6, 56), "weapon": 62, "off": None if two else (32, 70)}
+    fly = {"hips": (4, 49), "lean": 30, "look": -8, "turn": -0.85, "back": (-35, 13, 62), "front": (31, 11, -18),
+           "hand": (0, 54) if two else (-13, 50), "weapon": 85, "off": None if two else (38, 74), "shield": -6}
+    hit = {"hips": (-2, 40), "lean": 27, "look": 0, "turn": 0.5, "back": (-38, 5, 40), "front": (34, 0),
+           "hand": (46, 72) if two else (48, 72), "weapon": 88, "off": None if two else (25, 54), "shield": -20}
+    past = dict(hit, hips=(0, 38), lean=29, turn=0.75, hand=(49, 70) if two else (52, 70), weapon=89)
+    return special(base, (0.04, "out", push), (0.10, "out", fly),
+                   (0.20, "linear", dict(fly, back=(-36, 11, 58), front=(33, 9, -16))), (0.25, "in", hit),
+                   (0.30, "out", past),
+                   (0.42, "smooth", {"hips": (0, 45), "lean": 18, "back": (-26, 2, 10), "front": (24, 0), "turn": 0,
+                                     "hand": (30, 62), "weapon": 66, "off": None if two else (26, 62)}))
+
+
+def crusher(base):
+    """A leap with the weapon thrown back over the head, that comes down with all the weight and buries it in the
+    ground."""
+    two = base["off"] is None
+    dip = {"hips": (-6, 40), "lean": 14, "look": -10, "turn": -0.5, "back": (-20, 0), "front": (13, 0),
+           "hand": (20, 80), "weapon": 10, "off": None if two else (24, 62)}
+    wind = {"hips": (-4, 64), "lean": -16, "look": 4, "turn": -1, "elbow": -1, "back": (-20, 15, 46),
+            "front": (13, 18, 14), "hand": (-20, 119), "weapon": -86, "off": None if two else (24, 88), "shield": -10}
+    hit = {"hips": (-2, 57), "lean": 20, "look": 6, "turn": 0.4, "back": (-26, 11, 40), "front": (17, 8, -8),
+           "hand": (39, 86) if two else (40, 84), "weapon": 62 if two else 66, "off": None if two else (26, 70),
+           "shield": -8}
+    past = {"hips": (-2, 31), "lean": 46, "look": 10, "turn": 0.7, "back": (-30, 0, 6), "front": (24, 0),
+            "hand": (42, 30), "weapon": 121, "off": None if two else (20, 40), "shield": -14}
+    return special(base, (0.05, "out", dip), (0.14, "out", wind),
+                   (0.20, "linear", dict(wind, hips=(-4, 65), weapon=-92)), (0.25, "in", hit),
+                   (0.30, "in", past), (0.40, "linear", dict(past, hips=(-2, 33), lean=43)))
+
+
+# The third blow of each combination.
+SPECIALS = {"scythe": scythe, "splitter": splitter, "lunge": lunge, "crusher": crusher}
+
+
 def guard(base, raised):
     """A guard that goes up fast and holds, braced."""
     x, y = raised["hips"]
@@ -1608,6 +1687,8 @@ def animations():
         add("hop-" + grip, hop(base), marks={"leave": 0.08, "top": 0.22, "land": 0.36})
         for name, keys in attacks().items():
             add("%s-%s" % (name, grip), keys[grip], marks=ATTACK)
+        for name, draw in SPECIALS.items():
+            add("special-%s-%s" % (name, grip), draw(base), marks=ATTACK)
         add("parried-" + grip, parried(base))
         for zone in ("high", "mid", "low"):
             add("stagger-%s-%s" % (zone, grip), stagger(base, zone))
@@ -2224,6 +2305,11 @@ SPRAYS = {
         "direction": {"angle": 90, "spread": 360}, "speed": [0.4, 2.4], "life": [0.10, 0.24], "drag": 5,
         "size": {"start": [0.14, 0.26], "end": 0.1}, "frames": {"first": 0, "last": 3, "choice": "LIFE"},
         "blend": "ADDITIVE"},
+    "embers-spray.json": {
+        "comment": "Embers of a special blow that lands: they fly up and out, and die as they fall.",
+        "direction": {"angle": 80, "spread": 170}, "speed": [1.6, 5.8], "life": [0.24, 0.48], "gravity": [0, -9],
+        "drag": 1.2, "size": {"start": [0.03, 0.07], "end": 0.016}, "color": {"start": "#FFC24A", "end": "#E0300E"},
+        "opacity": {"start": 1, "end": 0.3}, "easing": "QUAD_OUT", "blend": "ADDITIVE"},
     "flash-spray.json": flash("The flash of a blow on a shield or on a weapon.", [0.55, 0.8]),
     "great-flash-spray.json": flash("The flash of a parry, or of two strikes that meet.", [1.0, 1.2]),
     "step-dust-spray.json": dust("The dust of a step and of a hop.", 0.2, [0.18, 0.28], [0, 0.3]),

@@ -38,6 +38,8 @@ final class Trail
     private static final double LIFE = 0.085;
     /** Opacity of a new image. */
     private static final double OPACITY = 0.26;
+    /** Opacity of the freshest copy of a special blow. */
+    private static final double BRIGHT = 0.5;
     /** Half a turn, in degrees. */
     private static final double HALF_TURN = 180.0;
     /** A turn, in degrees. */
@@ -59,6 +61,8 @@ final class Trail
     private int next;
     /** Weapon. */
     private SkeletonPicture weapon;
+    /** Weapons in the light of a special blow, {@code null} for a plain one. */
+    private Image light;
     /** {@code true} for a soldier that faces left. */
     private boolean mirrored;
     /** {@code true} if the weapon was already swinging at the last step. */
@@ -88,6 +92,16 @@ final class Trail
     {
         Arrays.fill(age, LIFE);
         swinging = false;
+    }
+
+    /**
+     * Sets the light of the weapon.
+     *
+     * @param newLight The weapons in the light of a special blow, {@code null} for a plain one.
+     */
+    void setLight(Image newLight)
+    {
+        light = newLight;
     }
 
     /**
@@ -159,11 +173,11 @@ final class Trail
             if (age[i] < LIFE)
             {
                 final SpriteSheet sheet = art.getSheet(weapon.sheet());
-                final Image image = art.getWhite(weapon.sheet());
+                final Image image = light == null ? art.getWhite(weapon.sheet()) : light;
                 view.stamp(commands, sheet, weapon.frame(), image, x[i], height[i])
                     .scale((float) (mirrored ? -view.getFactor() : view.getFactor()), (float) view.getFactor())
                     .rotation((float) angle[i])
-                    .alpha((float) (OPACITY * (1.0 - age[i] / LIFE)))
+                    .alpha((float) ((light == null ? OPACITY : BRIGHT) * (1.0 - age[i] / LIFE)))
                     .layer(layer);
             }
         }
