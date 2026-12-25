@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "CC-BY-SA-4.0",
+  "tool": "LionEngine frame capture of the showcase game Crimson Fell on the AWT renderer, at the logical size of the frame",
+  "model": "none: capture of the engine output",
+  "date": "2026-12-25",
+  "comment": "crimson-fell.png: the picture shown before the trailer of Crimson Fell plays on the home page of the tutorial website (ADR-0350). The pictured game assets are the project's own, under GPL-3.0-or-later."
+}

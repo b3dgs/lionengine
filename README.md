@@ -16,7 +16,7 @@ Born from the [Lionheart Remake](https://lionheart.b3dgs.com) project.
 [![Coverage](https://img.shields.io/sonar/coverage/b3dgs_lionengine?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_lionengine&metric=coverage)
 [![Tests](https://img.shields.io/sonar/tests/b3dgs_lionengine?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_lionengine&metric=tests)
 
-**[📖 Tutorial](https://b3dgs.github.io/lionengine/) · [🚀 Sample project](https://github.com/b3dgs/sample-project) · [🎮 Showcase games](#-quick-start) · [🧩 Features](docs/engine-features.md) · [🎤 Presentation](presentation/README.md)**
+**[📖 Tutorial](https://b3dgs.github.io/lionengine/) · [🚀 Sample project](https://github.com/b3dgs/sample-project) · [🎬 Trailer](#-see-it-in-motion) · [🎮 Showcase games](#-quick-start) · [🧩 Features](docs/engine-features.md) · [🎤 Presentation](presentation/README.md)**
 
 </div>
 
@@ -35,6 +35,27 @@ LionEngine is a library (an optional editor edits its data files): you write a g
   <img src="docs/images/showcase-neon-rally.png" width="11%" alt="Neon Rally, the ball game of the showcase"/>
 </p>
 <p align="center"><em>The eight games of <code>lionengine-showcase</code>, written on the public API of the engine (screenshots of the AWT platform).</em></p>
+
+## 🎬 See it in motion
+
+<p align="center">
+  <a href="https://lionengine.b3dgs.com/v11/videos/crimson-fell-trailer.mp4"><img src="docs/images/crimson-fell-trailer.png" width="640" alt="Play the trailer of Crimson Fell: two soldiers cross blades at dusk, in front of the mountains and of two distant armies"/></a>
+</p>
+<p align="center"><em>▶ <a href="https://lionengine.b3dgs.com/v11/videos/crimson-fell-trailer.mp4">The trailer of Crimson Fell</a>, the medieval duel of the showcase: one minute, with sound.</em></p>
+
+Every picture of the trailer is the game itself, written in Java on the public API of the engine. What it shows of the engine:
+
+| In the trailer | From the engine |
+|---|---|
+| Soldiers that change weapon, shield and armor in the menu, and lose a head, an arm or a leg | Skeleton figures: bones, slots and animations read from data |
+| Dawn, day, dusk and night in one match | A theme cycle with a sky palette per line (raster colors) and a light that tints the scene |
+| Mountains, forest, two distant armies, and a view that widens when the soldiers part | Parallax scenery, a ground drawn in depth and a camera that frames and zooms |
+| Rain, storm, snow, fog, dust, blood and sparks | Particle emitters with wind, ground and tint |
+| A blow that slows the time down | The time scale of the game loop |
+| Menus, bars, banners and texts | The menu and text components, with strings in six languages |
+| Blows, shields, weather and crowd under the music | The software mixer: voices with gain, pan, pitch and filter |
+
+The pictures were not filmed from a screen: the game ran without a window, frame by frame, on the headless platform of the tests, and the AWT renderer handed over each frame, which is also how the engine tests a whole game. The music is a band arrangement of the tune of the game.
 
 ## ✨ Why LionEngine
 
