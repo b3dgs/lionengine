@@ -36,8 +36,8 @@ import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
 
 /**
- * Tests that playing the sounds of the steps of matches, under a weather that comes and goes, allocates nothing
- * (REQ-RT-006, ADR-0504).
+ * Tests that playing the sounds of the steps of matches, under a weather and a battle that come and go, allocates
+ * nothing (REQ-RT-006, ADR-0504).
  */
 final class SoundsAllocationTest
 {
@@ -94,8 +94,11 @@ final class SoundsAllocationTest
                 sounds.play(duel, 0.0, SoundRig.HALF, true);
                 final int hour = i / WEATHER % 2;
                 sounds.setWeather(hour, hour);
+                sounds.setBattle(1.0 - hour);
                 if (i % WEATHER == 0)
                 {
+                    sounds.playCheer(hour, 1.0);
+                    sounds.playHorn(1.0);
                     sounds.playThunder((i / WEATHER % 10 + 1) / 10.0);
                 }
                 backend.endOldest();
@@ -106,6 +109,6 @@ final class SoundsAllocationTest
 
         assertEquals(0L, AllocationMeasure.steadyState(round, NOTHING));
         assertTrue(heard[0] > 0);
-        assertEquals(4, sounds.getAudio().getLongPlayingCount(), "The loops play to the end");
+        assertEquals(5, sounds.getAudio().getLongPlayingCount(), "The loops play to the end");
     }
 }

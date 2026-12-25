@@ -43,6 +43,8 @@ Each picture is drawn at the size it shows at the closest view, the camera at 10
     sun, moon     44, 46      infinite   placed by the game on their arc       tint `sun`, `moon`    no
     glows         see lights  as shown   behind the sun, on the torches        tint, additive        no
     leaves        see SHEETS  as shown   placed by the game                    tint `particles`      no
+    rises          460 x 16    42 m       their foot on the line 220            palette               no
+    armies         see SHEETS  31 to 42 m  placed by the game, never scaled     palette               no
 
 The flame, the embers and the fireflies keep their colors at every hour. The middle of the bottom edge of the picture of
 a thing is on the ground.
@@ -283,6 +285,16 @@ def palette():
                                 ("near.straw", "#8E9048", 0.80), ("near.iron", "#747E94", 0.80),
                                 ("near.azure", "#2F64BC", 0.80)):
         result.matter(name, albedo, shade=shade)
+    # The two far armies: the haze of the distance takes their colors down, more on the rise than on the moor.
+    for row, haze in (("rise", 0.32), ("moor", 0.20)):
+        for name, albedo in (("crimson", "#B8262A"), ("azure", "#35599E"), ("steel", "#949CA8"), ("hide", "#5E4C44")):
+            result.matter("war.%s.%s" % (row, name), albedo, haze=haze, faces=(None, "up", "front", None, "under"))
+    result.matter("war.horse", "#6E5444", haze=0.30, faces=(None, "up", "front", None, "under"))
+    result.matter("war.cream", "#E8DCC0", haze=0.30, faces=(None, "up", None, None, None))
+    result.matter("war.dust", "#C0AE8C", haze=0.40, faces=(None, "up", "front", None, None))
+    result.fixed("war.glint", "#F0F4F6", ("#FFE6CC", "#F6FAFC", "#FFDCA0", "#A8C0EC"))
+    # What burns in the hands of the far men is wood by day.
+    result.fixed("war.fire", "#6C5444", ("#E09A5C", "#6C5648", "#FFA04C", "#FFB850"))
     if len(result.materials) > 255:
         raise ValueError("a palette holds at most 255 colors")
     return result
@@ -1626,6 +1638,212 @@ def lights():
             "embers": embers(), "shadow": shadow()}
 
 
+# --- The far battle ---------------------------------------------------------------------------------------------------
+
+# A company: some men of an army in one picture, who look to the enemy: the crimson ones to the right. The poses follow
+# each other in a row, and the rows are two companies on the rise, then two on the moor, nearer and larger.
+COMPANY = (42, 28)
+POSES = (("stand", 2), ("march", 4), ("fight", 4), ("cheer", 2))
+RIDERS = (56, 24)
+TRACE = (14, 10)
+# The rises the far row stands on: the middle of each from that of the picture, half its width and its height, in
+# pixels. The game places the men with the same numbers.
+RISES = ((-92, 137, 14), (107, 122, 11))
+RISE = (460, 16)
+
+
+class Troop:
+    """A small picture in the materials of the far battle, drawn point by point."""
+
+    def __init__(self, size, row):
+        self.cells = np.zeros((size[1], size[0]), int)
+        self.row = row
+
+    def matter(self, name):
+        """The number of a material: that of the row for the armies and what they bear."""
+        head = name.split(".")[0]
+        return number("war." + (self.row + "." if head in ("crimson", "azure", "steel", "hide") else "") + name)
+
+    def box(self, x, y, width, height, name):
+        """Fills a box, cut at the edges."""
+        self.cells[max(0, y):max(0, y + height), max(0, x):max(0, x + width)] = self.matter(name)
+
+    def line(self, start, end, name):
+        """Draws a line one pixel wide."""
+        steps = max(abs(end[0] - start[0]), abs(end[1] - start[1]), 1)
+        for step in range(steps + 1):
+            x = math.floor(start[0] + (end[0] - start[0]) * step / steps + 0.5)
+            y = math.floor(start[1] + (end[1] - start[1]) * step / steps + 0.5)
+            self.box(x, y, 1, 1, name)
+
+    def ground(self, x, y, width):
+        """Draws the shadow on the grass."""
+        self.cells[y, max(0, x):x + width] = number("turf.shade")
+
+
+def soldier(troop, x, foot, army, pose, frame, arm):
+    """A man of a company, who looks to the right: his feet on the line `foot`, his body from the column x."""
+    small = troop.row == "rise"
+    wide, body, legs = (3, 4, 3) if small else (4, 5, 4)
+    lift = {"march": (0, 0, 1, 0), "fight": (0, 0, 1, 0), "cheer": (0, 1), "stand": (0, 0)}[pose][frame]
+    lean = 1 if pose == "fight" and frame in (1, 2) else 0
+    steps = {"march": ((-1, wide), (0, wide - 1), (1, 1), (0, wide - 1)),
+             "fight": ((0, wide - 1), (-1, wide), (-1, wide), (0, wide - 1))}
+    troop.ground(x - 1, foot, wide + 3)
+    for leg in steps.get(pose, ((0, wide - 1),) * 2)[frame]:
+        troop.box(x + leg, foot - legs, 1, legs, "hide.under")
+    top = foot - legs - body - lift
+    x += lean
+    troop.box(x, top, wide, body, army + ".front")
+    troop.box(x, top, 1, body, army + ".under")
+    troop.box(x + 1, top, wide - 1, 1, army + ".up")
+    head = 2 if small else 3
+    troop.box(x + 1, top - head, 2 if small else 3, head, "steel.front")
+    troop.box(x + 1, top - head, 2 if small else 3, 1, "steel.up")
+    hand = (x + wide, top + 2)
+    tall = body + legs + head
+    if arm == "flag":
+        troop.line((x, foot - 1), (x, foot - tall - 9 - lift), "hide.front")
+        for column in range(7):
+            wave = (0, 0, 1, 1, 0, 0, 1)[(column + frame * 2) % 7]
+            troop.box(x - 1 - column, foot - tall - 9 - lift + wave, 1, 5, army + (".up" if column < 5 else ".front"))
+        troop.box(x - 4, foot - tall - 7 - lift, 2, 1, "cream.up")
+    elif arm == "torch":
+        troop.line(hand, (hand[0] + 1, top - head - 1), "hide.front")
+        troop.box(hand[0] + 1, top - head - 3 + frame % 2, 1, 2, "fire")
+        troop.box(hand[0] + frame % 2, top - head - 2, 1, 1, "fire")
+    elif arm == "spear":
+        tip = {"fight": ((5, 1), (8, 2), (6, 1), (4, 0)), "cheer": ((1, -10), (1, -12)),
+               "march": ((3, -8),) * 4, "stand": ((1, -9),) * 2}[pose][frame]
+        troop.line((hand[0] - tip[0] // 2, hand[1] - tip[1] // 2), (hand[0] + tip[0], hand[1] + tip[1]), "hide.front")
+        troop.box(hand[0] + tip[0], hand[1] + tip[1], 1, 1, "steel.up")
+    else:
+        tip = {"fight": ((1, -5), (4, -3), (4, 1), (2, -3)), "cheer": ((0, -6), (1, -7)),
+               "march": ((2, -4),) * 4, "stand": ((2, -3),) * 2}[pose][frame]
+        troop.line(hand, (hand[0] + tip[0], hand[1] + tip[1]), "steel.up")
+        if pose != "cheer":
+            troop.box(x + wide - 1, top + 2, 2, 3 if small else 4, army + ".up")
+            troop.box(x + wide - 1, top + 3, 1, 1, "cream.up")
+
+
+def company(army, row, look):
+    """The frames of a company, side by side."""
+    arms = (("spear", "flag", "sword", "spear", "sword", "sword"),
+            ("spear", "sword", "torch", "sword", "spear", "sword"))[look]
+    frames = []
+    for pose, count in POSES:
+        for frame in range(count):
+            troop = Troop(COMPANY, row)
+            order = sorted(range(6), key=lambda man: man % 2 == look)
+            for man in order:
+                back = man % 2 != look
+                x = 4 + man * 6 + (look * 7 + man * 5) % 3 - 1
+                # Each man has his own beat, so that they do not all strike at once.
+                own = (frame + man * (1 if pose in ("march", "cheer") else 3)) % count
+                soldier(troop, x, COMPANY[1] - 1 - 2 * back, army, pose, own, arms[man])
+            frames.append(troop.cells if army == "crimson" else troop.cells[:, ::-1])
+    return np.concatenate(frames, axis=1)
+
+
+def riders(army):
+    """Three riders who charge, four frames of a gallop."""
+    frames = []
+    for frame in range(4):
+        troop = Troop(RIDERS, "moor")
+        for rank, (x, foot) in enumerate(((20, 21), (3, 22), (36, 23))):
+            beat = (frame + rank) % 4
+            lift = (0, 1, 2, 1)[beat]
+            troop.ground(x - 1, foot, 14)
+            back, front = (((0, 3), (9, 12)), ((1, 3), (8, 10)), ((3, 4), (7, 8)), ((2, 5), (8, 11)))[beat]
+            for leg in back:
+                troop.line((x + 2, foot - 4 - lift), (x + leg, foot - 1), "horse.under")
+            for leg in front:
+                troop.line((x + 9, foot - 4 - lift), (x + leg, foot - 1), "horse.under")
+            troop.box(x + 1, foot - 7 - lift, 10, 4, "horse.front")
+            troop.box(x + 1, foot - 7 - lift, 10, 1, "horse.up")
+            troop.line((x, foot - 7 - lift), (x - 2, foot - 5 - lift), "horse.under")
+            troop.line((x + 10, foot - 8 - lift), (x + 12, foot - 10 - lift), "horse.front")
+            troop.box(x + 11, foot - 11 - lift, 4, 2, "horse.front")
+            troop.box(x + 2, foot - 6 - lift, 6, 3, army + ".front")
+            troop.box(x + 4, foot - 12 - lift, 4, 5, army + ".front")
+            troop.box(x + 5, foot - 12 - lift, 3, 1, army + ".up")
+            troop.box(x + 5, foot - 15 - lift, 3, 3, "steel.front")
+            troop.box(x + 5, foot - 15 - lift, 3, 1, "steel.up")
+            troop.line((x + 4, foot - 9 - lift), (x + 17, foot - 11 - lift), "hide.front")
+            troop.box(x + 17, foot - 11 - lift, 2, 1, "steel.up")
+        frames.append(troop.cells if army == "crimson" else troop.cells[:, ::-1])
+    return np.concatenate(frames, axis=1)
+
+
+def traces():
+    """What a battle leaves and throws: two fallen men of each army; an arrow that climbs, flies and falls, five frames;
+    a flash of steel, three frames; a puff of dust, four frames."""
+    frames = []
+    for army in ("crimson", "azure"):
+        for side in range(2):
+            troop = Troop(TRACE, "moor")
+            troop.ground(1, 9, 12)
+            troop.box(3, 7, 5, 2, army + ".under")
+            troop.box(4, 7, 3, 1, army + ".front")
+            troop.box(8, 7, 2, 2, "steel.front")
+            troop.box(0, 8, 3, 1, "hide.under")
+            if side:
+                troop.line((9, 6), (12, 2), "hide.front")
+                troop.cells = troop.cells[:, ::-1]
+            else:
+                troop.box(10, 8, 4, 1, "steel.up")
+            frames.append(troop.cells)
+    for rise in (2, 1, 0, -1, -2):
+        troop = Troop(TRACE, "moor")
+        reach = 3 - abs(rise) // 2
+        troop.line((7 - reach, 5 + rise), (7 + reach, 5 - rise), "hide.under")
+        troop.box(7 + reach, 5 - rise, 1, 1, "fire")
+        frames.append(troop.cells)
+    for reach in (1, 2, 1):
+        troop = Troop(TRACE, "moor")
+        troop.box(7 - reach, 5, 2 * reach + 1, 1, "glint")
+        troop.box(7, 5 - reach, 1, 2 * reach + 1, "glint")
+        frames.append(troop.cells)
+    y, x = np.mgrid[0:TRACE[1], 0:TRACE[0]]
+    for size in range(4):
+        troop = Troop(TRACE, "moor")
+        body = np.hypot((x - 6.5) / (2.6 + 1.3 * size), (y - 8.0 + 0.8 * size) / (1.6 + 0.8 * size))
+        body += 0.35 * noise(x, y, 4, TRACE[0], 640 + size)
+        thin = size > 1
+        shown = (body < 1.15) & (~(((x + y) % 2 == 1) & (body > 0.55)) | (not thin))
+        troop.cells[shown] = number("war.dust.front")
+        troop.cells[shown & (y < 7 - size) & (body < 0.9)] = number("war.dust.up")
+        frames.append(troop.cells)
+    return np.concatenate(frames, axis=1)
+
+
+def rises():
+    """Two low rises of grass before the forest, for the far row: the bottom of the picture is on the moor."""
+    width, height = RISE
+    y, x = np.mgrid[0:height, 0:width].astype(float)
+    tops = np.zeros(width)
+    for middle, half, tall in RISES:
+        away = np.clip((np.arange(width) + 0.5 - width / 2 - middle) / half, -1, 1)
+        tops = np.maximum(tops, tall * np.cos(away * math.pi / 2) ** 2)
+    depth = y - (height - np.floor(tops + 0.5))
+    cells = np.full((height, width), number("turf.hollow"))
+    cells[noise(x, y, 34, width, 651, 5.0) > 0.52] = number("turf.plain")
+    cells[noise(x, y, 26, width, 652, 6.0) > 0.70] = number("bracken.dark")
+    cells[depth == 0] = number("turf.light")
+    cells[depth < 0] = 0
+    return cells
+
+
+def battle():
+    """The pictures of the far battle, in the materials of the palette."""
+    result = {"rises": rises(), "traces": traces()}
+    for army in ("crimson", "azure"):
+        result["company-" + army] = np.concatenate([company(army, row, look) for row in ("rise", "moor")
+                                                    for look in range(2)], axis=0)
+        result["riders-" + army] = riders(army)
+    return result
+
+
 # --- The files --------------------------------------------------------------------------------------------------------
 
 def text(color):
@@ -1756,6 +1974,15 @@ SHEETS = {
     "dust-puffs": ((40, 24), "Three rolling puffs of dust."),
     "splash": ((12, 7), "The splash of a drop on the ground, four frames; the drop fell at the middle of its bottom."),
     "embers": ((4, 4), "The embers of a torch, from the hottest to the coldest."),
+    "company-crimson": (COMPANY, "Companies of the crimson army far away: in each row, two frames that stand, four "
+                                 "that march, four that fight, two that cheer; two companies on the rises, then two "
+                                 "on the moor."),
+    "company-azure": (COMPANY, "Companies of the azure army far away, who look to the left, as company-crimson."),
+    "riders-crimson": (RIDERS, "Three far riders of the crimson army, four frames of a gallop to the right."),
+    "riders-azure": (RIDERS, "Three far riders of the azure army, four frames of a gallop to the left."),
+    "traces": (TRACE, "The far battle: two fallen of the crimson army, two of the azure one, an arrow that climbs, "
+                      "flies and falls to the right in five frames, a flash of steel in three, a puff of dust in "
+                      "four."),
 }
 
 
@@ -1770,7 +1997,8 @@ def provenance():
                  "written with an AI coding agent",
         "date": DATE,
         "comment": "The stage of the Crimson Fell showcase game: the stars, the clouds, the mountains, the hills with "
-                   "their ruined keep, the firs, the ground in perspective, the camps of the two armies, the standing "
+                   "their ruined keep, the firs, the ground in perspective, the two armies that fight far away, their "
+                   "camps, the standing "
                    "stones, the dead tree, the foreground, the banners, the crow, the torches, the leaves, "
                    "the fireflies, the rain, the snow, the lightnings, the mist and the dust, "
                    "the sun, the moon and their glows; the palette of their colors, the theme of each hour, the "
@@ -1784,6 +2012,7 @@ def main():
     cells = far_layers()
     cells["ground"] = ground()
     cells.update(things())
+    cells.update(battle())
     pictures = {name: picture(value) for name, value in cells.items()}
     pictures.update(lights())
     for name, image in pictures.items():

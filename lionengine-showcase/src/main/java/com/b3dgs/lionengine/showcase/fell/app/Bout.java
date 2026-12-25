@@ -180,7 +180,7 @@ final class Bout
     }
 
     /**
-     * Lets the stage live for a step, its weather heard, the soldiers still.
+     * Lets the stage live for a step, its weather and its battle heard, the soldiers still.
      *
      * @param stepSeconds The step, in seconds.
      */
@@ -193,13 +193,16 @@ final class Bout
         {
             final double looked = (left.getX() + right.getX()) / 2.0 * FOLLOW;
             stage.frame(looked, 0.0, looked, 0.0);
+            game.getBattle().rest();
         }
         else
         {
             stage.frame(left.getX(), left.getHeight(), right.getX(), right.getHeight());
+            game.getBattle().follow(duel);
         }
         stage.update(stepSeconds);
         game.getVoice().update();
+        game.getBattle().speak();
     }
 
     /**

@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "Companies of the crimson army far away: in each row, two frames that stand, four that march, four that fight, two that cheer; two companies on the rises, then two on the moor.",
+  "image": "stage/company-crimson.png",
+  "cellWidth": 42,
+  "cellHeight": 28
+}

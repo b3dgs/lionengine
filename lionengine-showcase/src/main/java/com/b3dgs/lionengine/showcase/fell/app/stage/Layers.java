@@ -44,28 +44,30 @@ final class Layers
     static final int GROUND = 9;
     /** The forest, over the far edge of the ground. */
     static final int FOREST = 10;
+    /** The two armies that fight far away. */
+    static final int BATTLE = 11;
     /** The fog or the dust before the hills and the forest. */
-    static final int MIDDLE_HAZE = 11;
+    static final int MIDDLE_HAZE = 12;
     /** The shadows of the things. */
-    static final int SHADOWS = 12;
+    static final int SHADOWS = 13;
     /** The light of the torches on the ground. */
-    static final int POOLS = 13;
+    static final int POOLS = 14;
     /** The splashes of the rain. */
-    static final int SPLASHES = 14;
+    static final int SPLASHES = 15;
     /** The far rain, the far snow and the far dust. */
-    static final int FAR_FALL = 15;
+    static final int FAR_FALL = 16;
     /** The things that stand on the moor, and the crows. */
-    static final int PROPS = 16;
+    static final int PROPS = 17;
     /** The flames of the torches. */
-    static final int FLAMES = 17;
+    static final int FLAMES = 18;
     /** The light of the torches around them, over what stands near. */
-    static final int HALOS = 18;
+    static final int HALOS = 19;
     /** The low banks of fog or of dust just behind the soldiers. */
-    static final int LOW_HAZE = 19;
+    static final int LOW_HAZE = 20;
     /** The rain, the snow and the dust just behind the soldiers. */
-    static final int MIDDLE_FALL = 20;
+    static final int MIDDLE_FALL = 21;
     /** The embers, the leaves, the fireflies and the tufts the dust rolls. */
-    static final int MOTES = 21;
+    static final int MOTES = 22;
 
     /** The things nearer than the soldiers, from the first layer over them. */
     static final int NEAR_PROPS = 0;

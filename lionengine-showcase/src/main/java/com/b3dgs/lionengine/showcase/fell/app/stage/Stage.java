@@ -45,6 +45,14 @@ public final class Stage
     public static final int BACK_LAYERS = 24;
     /** Layers drawn over the soldiers, counted from the layer given to {@link #renderFront(CommandBuffer, int)}. */
     public static final int FRONT_LAYERS = 4;
+    /** No cry of the battle. */
+    public static final int CRY_NONE = 0;
+    /** Cry of the battle: riders charge. */
+    public static final int CRY_CHARGE = 1;
+    /** Cry of the battle: the crimson army, that of the left, cheers. */
+    public static final int CRY_CRIMSON = 2;
+    /** Cry of the battle: the azure army, that of the right, cheers. */
+    public static final int CRY_AZURE = 3;
     /** Weather drawn from the seed of a match, which changes while it is played. */
     public static final int WEATHER_RANDOM = -1;
     /** Weather of a clear sky, held for a whole match. */
@@ -322,6 +330,59 @@ public final class Stage
     public double pollCaw()
     {
         return scenery.getCrows().pollCaw();
+    }
+
+    /**
+     * Sets the ardour of the two armies that fight far behind the duel, until the next call; {@link #start(long)} gives
+     * both {@code 0.5}. At {@code 0} an army flees, and it comes back when it has ardour again. While both are under
+     * {@code 0.35}, they stand apart and wait. Otherwise they fight: the one with more ardour gains ground, sooner when
+     * the difference is over {@code 0.5}, and from {@code 0.75} an army cheers.
+     *
+     * @param crimson The ardour of the army of the left soldier, in {@code [0, 1]}.
+     * @param azure The ardour of the army of the right soldier, in {@code [0, 1]}.
+     * @throws IllegalArgumentException If a value is outside {@code [0, 1]}.
+     */
+    public void setMood(double crimson, double azure)
+    {
+        scenery.getBattle().setMood(checkMood(crimson), checkMood(azure));
+    }
+
+    /**
+     * Checks the ardour of an army.
+     *
+     * @param ardour The ardour.
+     * @return The same.
+     * @throws IllegalArgumentException If it is outside {@code [0, 1]}.
+     */
+    private static double checkMood(double ardour)
+    {
+        if (ardour >= 0.0 && ardour <= 1.0)
+        {
+            return ardour;
+        }
+        throw new IllegalArgumentException("Ardour not between 0 and 1: " + ardour);
+    }
+
+    /**
+     * Tells how loud the far battle is, for its murmur. It never jumps, and no weather changes it: it is what is heard,
+     * not what is seen.
+     *
+     * @return {@code 0} while nobody fights, {@code 1} at the height of a clash of armies full of ardour.
+     */
+    public double getBattle()
+    {
+        return scenery.getBattle().getClamor().getStrength();
+    }
+
+    /**
+     * Returns the cry of the far battle to play at this step, if any, and forgets it. At least four seconds go by
+     * between two cries.
+     *
+     * @return {@link #CRY_CHARGE}, {@link #CRY_CRIMSON}, {@link #CRY_AZURE}, or {@link #CRY_NONE}.
+     */
+    public int pollCry()
+    {
+        return scenery.getBattle().getClamor().poll();
     }
 
     /**

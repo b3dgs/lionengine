@@ -27,14 +27,16 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * The loops of the game, streamed from their files: the music, the wind over the moor, always on, and the rain and the
- * gale, which follow the weather (ADR-0504). All are on the group of the music, so that its volume and its filter act
- * on the four. A loop whose file is missing or broken stays silent.
+ * The loops of the game, streamed from their files: the music, the wind over the moor, always on, the rain and the
+ * gale, which follow the weather, and the battle that two armies fight far behind the duel (ADR-0504). All are on the
+ * group of the music, so that its volume and its filter act on them. A loop whose file is missing or broken stays
+ * silent.
  *
  * <p>
- * The four loops are opened together, on the thread that attaches the output: no file is opened while the game runs.
- * The loops of the weather are paused while they are not heard, and go on from there. The rain is kept low: its noise
- * covers the same pitches as the steps and the blades in the air, which are still heard through a storm.
+ * The loops are opened together, on the thread that attaches the output: no file is opened while the game runs. Those
+ * of the weather and of the battle are paused while they are not heard, and go on from there. The rain is kept low: its
+ * noise covers the same pitches as the steps and the blades in the air, which are still heard through a storm. The
+ * battle is a murmur under the music, which a storm covers in part.
  * </p>
  */
 final class Ambience
@@ -47,10 +49,17 @@ final class Ambience
     static final double RAIN_GAIN = 0.22;
     /** Gain of the strongest gale. */
     static final double GALE_GAIN = 0.6;
+    /** Gain of the battle at its height, on a calm day. */
+    static final double BATTLE_GAIN = 0.2;
+    /** Part of the battle that the strongest rain or gale covers. */
+    static final double COVER = 0.4;
     /** Strength of the wind under which there is no gale: the wind that is always on is enough. */
     static final double CALM = 0.1;
     /** Change of the strength of the weather in a step at most: a storm rises from silence in one second. */
     static final double CHANGE = 1.0 / 60.0;
+
+    /** Change of the strength of the battle in a step at most: it rises from silence in two seconds. */
+    static final double BATTLE_CHANGE = 1.0 / 120.0;
 
     /** Extension of the files. */
     private static final String EXTENSION = "ogg";
@@ -58,13 +67,15 @@ final class Ambience
     private static final int RAIN = 2;
     /** Rank of the loop of the gale. */
     private static final int GALE = 3;
+    /** Rank of the loop of the battle. */
+    private static final int BATTLE = 4;
     /** How much sooner a light rain is heard than its strength tells. */
     private static final double DRIZZLE = 0.6;
-    /** Files of the loops: the music, the wind, the rain, the gale. */
+    /** Files of the loops: the music, the wind, the rain, the gale, the battle. */
     private static final ResourceKey[] FILES =
     {
         new ResourceKey("sounds/music.ogg"), new ResourceKey("sounds/wind.ogg"), new ResourceKey("sounds/rain.ogg"),
-        new ResourceKey("sounds/gale.ogg")
+        new ResourceKey("sounds/gale.ogg"), new ResourceKey("sounds/battle.ogg")
     };
 
     /** The loops. */
@@ -77,6 +88,8 @@ final class Ambience
     private double rainHeard;
     /** Strength of the gale heard. */
     private double galeHeard;
+    /** Strength of the battle heard. */
+    private double battleHeard;
     /** {@code true} once the game asked for the loops. */
     private boolean wanted;
     /** {@code true} once the loops are released: they are not started again. */
@@ -101,10 +114,11 @@ final class Ambience
         loops[1].setGain(WIND_GAIN);
         hear(RAIN, 0.0);
         hear(GALE, 0.0);
+        hear(BATTLE, 0.0);
     }
 
     /**
-     * Starts the loops that do not play; those of the weather wait, paused, until they are heard.
+     * Starts the loops that do not play; those of the weather and of the battle wait, paused, until they are heard.
      *
      * @param audio The audio system.
      */
@@ -132,18 +146,42 @@ final class Ambience
      */
     void setWeather(double rainStrength, double windStrength)
     {
-        final double nextRain = approach(rainHeard, Math.clamp(rainStrength, 0.0, 1.0));
+        final double nextRain = approach(rainHeard, Math.clamp(rainStrength, 0.0, 1.0), CHANGE);
         if (Double.compare(nextRain, rainHeard) != 0)
         {
             rainHeard = nextRain;
             hear(RAIN, RAIN_GAIN * rainHeard * (1.0 + DRIZZLE - DRIZZLE * rainHeard));
         }
         final double wind = Math.clamp((windStrength - CALM) / (1.0 - CALM), 0.0, 1.0);
-        final double nextGale = approach(galeHeard, wind);
+        final double nextGale = approach(galeHeard, wind, CHANGE);
         if (Double.compare(nextGale, galeHeard) != 0)
         {
             galeHeard = nextGale;
             hear(GALE, GALE_GAIN * galeHeard);
+        }
+        hearBattle();
+    }
+
+    /**
+     * Follows the battle for one step: the strength heard goes toward the one given, never at once.
+     *
+     * @param strength The strength of the battle, brought into {@code [0, 1]}.
+     */
+    void setBattle(double strength)
+    {
+        battleHeard = approach(battleHeard, Math.clamp(strength, 0.0, 1.0), BATTLE_CHANGE);
+        hearBattle();
+    }
+
+    /**
+     * Gives the battle its gain, less under the rain and the wind heard now.
+     */
+    private void hearBattle()
+    {
+        final double gain = BATTLE_GAIN * battleHeard * (1.0 - COVER * Math.max(rainHeard, galeHeard));
+        if (Double.compare(gain, loops[BATTLE].getGain()) != 0)
+        {
+            hear(BATTLE, gain);
         }
     }
 
@@ -152,15 +190,16 @@ final class Ambience
      *
      * @param from The strength heard.
      * @param to The strength to hear.
+     * @param change The largest change of a step.
      * @return The strength of this step.
      */
-    private static double approach(double from, double to)
+    private static double approach(double from, double to, double change)
     {
-        return from + Math.clamp(to - from, -CHANGE, CHANGE);
+        return from + Math.clamp(to - from, -change, change);
     }
 
     /**
-     * Sets the gain of a loop of the weather, paused at {@code 0}.
+     * Sets the gain of a loop of the weather or of the battle, paused at {@code 0}.
      *
      * @param loop The rank of the loop.
      * @param gain The gain.

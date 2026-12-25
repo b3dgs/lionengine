@@ -110,6 +110,8 @@ public final class Game extends ShowcaseGame
     private final Parts parts;
     /** The weather of the stage, given to the sounds. */
     private final WeatherVoice voice;
+    /** The battle far behind the duel. */
+    private final FarBattle battle;
     /** The slow motion of a cut and of the last blow of a match. */
     private final SlowMotion slowMotion;
     /** What teaches the special attacks. */
@@ -132,6 +134,7 @@ public final class Game extends ShowcaseGame
         moves = new Moves(getStrings());
         slowMotion = new SlowMotion(this::setTimeScale);
         voice = WeatherVoice.create(parts.stage(), parts.sounds());
+        battle = FarBattle.create(parts.stage(), parts.sounds());
         setFont(parts.assets().getFont(), Layers.TEXT);
         applyGore();
     }
@@ -348,6 +351,16 @@ public final class Game extends ShowcaseGame
     WeatherVoice getVoice()
     {
         return voice;
+    }
+
+    /**
+     * Returns what links the battle far behind the duel to the duel and to the sounds.
+     *
+     * @return The battle.
+     */
+    FarBattle getBattle()
+    {
+        return battle;
     }
 
     /**

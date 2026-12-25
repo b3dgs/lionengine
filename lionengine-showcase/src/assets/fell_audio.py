@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
 """Synthesizes the sound effects and the music of the Crimson Fell showcase game, deterministically.
 
-Usage (from the repository root, Python 3 with numpy, and ffmpeg with libvorbis for the music and the weather):
+Usage (from the repository root, Python 3 with numpy, and ffmpeg with libvorbis for the loops):
     python3 -I lionengine-showcase/src/assets/fell_audio.py
 
 Writes into lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase/fell/sounds/: *.wav, music.ogg,
-wind.ogg, gale.ogg, rain.ogg and provenance.json, then reads every file back, prints a table of checks (level, offset,
-spectrum, decay, seam and movement of the loops) and fails when one of them is out of its range. Everything is composed
-and synthesized here, without third-party material and without generative audio model, so the sounds share the license
-of the repository.
+wind.ogg, gale.ogg, rain.ogg, battle.ogg and provenance.json, then reads every file back, prints a table of checks
+(level, offset, spectrum, decay, seam and movement of the loops) and fails when one of them is out of its range.
+Everything is composed and synthesized here, without third-party material and without generative audio model, so the
+sounds share the license of the repository.
 
 Struck things are banks of decaying partials: the modes of a bent bar for a blade (inharmonic, long), of a sheet for a
 plate (dense, damped by the padding), of a panel for a shield (low, very short), of a skin for a drum. Wet, windy and
 grassy things are noises whose spectrum moves, and clouds of small grains. The blown and bowed instruments of the music
-are sums of harmonics, coloured by the resonances of their body. The loops (music, wind, gale, rain) are computed on a
-circle: every tail, echo and filter that passes the end goes on at the start, so the last sample joins the first by
-construction.
+are sums of harmonics, coloured by the resonances of their body. The loops (music, wind, gale, rain, battle) are
+computed on a circle: every tail, echo and filter that passes the end goes on at the start, so the last sample joins the
+first by construction.
 
 The music is an original tune in E minor, dorian where its chord of A is major, in 12/8 at 138 beats a minute, 52 bars.
 Its chords and melodies are the tables of the section "Music" below, one string for each bar.
@@ -664,6 +664,77 @@ def thunder(seconds, crack, roll, top, seed):
     return np.tanh(0.45 * out)
 
 
+# The resonances of a mouth that shouts, in Hz: a, o, e, and an open growl.
+VOWELS = ((730.0, 1150.0, 2500.0), (480.0, 850.0, 2400.0), (560.0, 1750.0, 2500.0), (640.0, 1000.0, 2300.0))
+
+
+def shout(seconds, base, vowel, rise, seed):
+    """A man who shouts: a rough buzz through the resonances of his mouth, whose pitch climbs then falls."""
+    moments = times(seconds)
+    count = len(moments)
+    share = moments / seconds
+    shaking = 0.018 * noise(count, 3.0, 22.0, seed)
+    note = base * (1.0 + rise * np.sin(math.pi * share ** 0.7) + shaking)
+    mouth = VOWELS[vowel]
+
+    def shape(number):
+        place_of = number * base * (1.0 + 0.6 * rise)
+        return sum(gain * math.exp(-((place_of - center) / (0.16 * center + 40.0)) ** 2)
+                   for center, gain in zip(mouth, (1.0, 0.7, 0.2))) + 0.05 / number
+
+    out = tone(note, shape, top=2800.0)
+    out += 0.12 * np.std(out) * noise(count, 500.0, 2200.0, seed + 1, 1.2)
+    out *= 0.75 + 0.25 * np.clip(noise(count, 18.0, 45.0, seed + 2), -1.0, 1.0)
+    return unit(out * hold(count, 0.05, 0.45 * seconds))
+
+
+def far(track, seconds, top, seed):
+    """What the distance does to a track of a loop, for each side: hundreds of echoes that melt one into the other, on
+    the circle, then the highs lost in the air and the lows lost in the ground."""
+    count = track.shape[-1]
+    moments = times(seconds)
+    bins = np.fft.rfftfreq(count, 1.0 / RATE)
+    bins[0] = 1e-9
+    air = 1.0 / (1.0 + (bins / top) ** 2) / np.sqrt(1.0 + (130.0 / bins) ** 4)
+    sides = []
+    for side in range(2):
+        answer = np.zeros(count)
+        answer[:len(moments)] = noise(len(moments), 120.0, 3500.0, seed + side, 1.0) * np.minimum(
+            1.0, moments / 0.02) * np.exp(-moments * 5.0 / seconds)
+        answer /= np.sqrt(np.sum(answer ** 2))
+        answer[0] += 0.25
+        sides.append(np.fft.irfft(np.fft.rfft(track[side]) * np.fft.rfft(answer) * air, count))
+    return np.array(sides)
+
+
+def scatter(track, parts, start, gain, angle):
+    """Adds a sound to a stereo loop, on the circle; angle: 0 on the left, 1 on the right."""
+    index = (int(start * RATE) + np.arange(len(parts))) % track.shape[1]
+    track[0, index] += parts * gain * math.cos(angle * math.pi / 2.0)
+    track[1, index] += parts * gain * math.sin(angle * math.pi / 2.0)
+
+
+def cheer(voices, base, seed):
+    """An army that cheers on the other side of the moor: a crowd that rises on the same long cry, each man a little
+    before or after the others, and lets it fall."""
+    rng = np.random.default_rng(seed)
+    length = 2.4
+    out = np.zeros((2, int((length + 1.0) * RATE)))
+    for index in range(voices):
+        cry = shout(rng.uniform(0.9, 1.6), base * rng.uniform(0.8, 1.35), int(rng.integers(2)), rng.uniform(0.15, 0.4),
+                    seed + 10 + 3 * index)
+        scatter(out, cry, abs(rng.normal(0.18, 0.16)), rng.uniform(0.4, 1.0), 0.0)
+    return far(out, 0.8, 1500.0, seed + 5)[0, :int(length * RATE)] * np.minimum(1.0, (length - times(length)) / 0.8)
+
+
+def far_horn():
+    """The horn of a charge on the other side of the moor: E, then the B above, held."""
+    out = np.zeros((2, int(3.4 * RATE)))
+    scatter(out, horn_note(pitch("E3"), 0.42, 1300.0, 2700, 2.0, 0.08), 0.0, 1.0, 0.0)
+    scatter(out, horn_note(pitch("B3"), 1.35, 1500.0, 2705, 4.0, 0.05), 0.40, 1.0, 0.0)
+    return far(out, 1.3, 1100.0, 2710)[0, :int(2.6 * RATE)] * np.minimum(1.0, (2.6 - times(2.6)) / 0.7)
+
+
 def menu():
     """A knuckle on a small piece of wood."""
     moments = times(0.06)
@@ -739,10 +810,13 @@ EFFECTS = {
     "thunder-1": (lambda: thunder(3.8, 9, 22, 1500.0, 900), -10.0, 1.0, (2.5, 6.0), (450, 2600)),
     "thunder-2": (lambda: thunder(4.3, 3, 24, 800.0, 901), -12.5, 1.1, (2.5, 6.0), (250, 1300)),
     "thunder-3": (lambda: thunder(4.6, 0, 24, 420.0, 902), -16.0, 1.2, (2.5, 6.0), (120, 600)),
+    "cheer-1": (lambda: cheer(46, 150.0, 2400), -20.0, 0.3, (2.0, 3.0), (400, 1300)),
+    "cheer-2": (lambda: cheer(42, 172.0, 3000), -20.0, 0.3, (2.0, 3.0), (400, 1300)),
+    "far-horn": (far_horn, -21.0, 0.3, (2.0, 3.0), (200, 900)),
     "menu": (menu, -24.0, 0.02, (0.03, 0.1), (500, 2400)),
     "select": (select, -22.0, 0.03, (0.05, 0.2), (2200, 6500)),
 }
-FAMILIES = ("clang", "shield", "plate", "flesh", "step")
+FAMILIES = ("clang", "shield", "plate", "flesh", "step", "cheer")
 
 
 def hearing(count):
@@ -904,6 +978,63 @@ def rain():
             out[1, index] += drop * math.sin(angle)
     out = np.roll(out, -quiet_seam(out), axis=1)
     return np.tanh(out * 0.16) * 0.60
+
+
+# --- Battle -----------------------------------------------------------------------------------------------------------
+
+BATTLE_SECONDS = 37  # without a common measure with the loops of the weather
+
+def battle():
+    """Two armies that fight on the other side of the moor: hundreds of shouts and of blades, so many and so far that
+    none is heard alone, the breath of the crowd that swells and falls, two calls of a drum and one of a horn lost in
+    them. The crimson army is a little to the left, with lower voices, the azure one a little to the right."""
+    count = BATTLE_SECONDS * RATE
+    rng = np.random.default_rng(1500)
+    turn = math.tau * np.arange(count) / count
+    swell_of = 0.5 + 0.22 * np.sin(2 * turn + 0.6) + 0.17 * np.sin(5 * turn + 2.1) + 0.11 * np.sin(9 * turn + 4.0)
+
+    crowd = np.zeros((2, count))
+    voices = [shout(rng.uniform(0.35, 1.0), rng.uniform(105.0, 215.0), int(rng.integers(4)), rng.uniform(0.1, 0.5),
+                    1510 + 3 * index) for index in range(72)]
+    for _ in range(17 * BATTLE_SECONDS):
+        start = rng.uniform(0.0, BATTLE_SECONDS)
+        strength = 0.55 + 0.75 * swell_of[int(start * RATE)]
+        voice = int(rng.integers(72))
+        side = rng.beta(2.2, 3.6) if voice % 2 else rng.beta(3.6, 2.2)
+        scatter(crowd, voices[voice], start, strength * rng.uniform(0.45, 1.0), side)
+
+    steel = np.zeros((2, count))
+    blades = [unit(clang(rng.uniform(260.0, 460.0), rng.uniform(380.0, 620.0), rng.uniform(9.0, 16.0), 0.45,
+                         1800 + 10 * index)) for index in range(24)]
+    boards = [unit(shield(rng.uniform(150.0, 240.0), 24.0, rng.uniform(700.0, 1000.0), 2100 + 10 * index))
+              for index in range(8)]
+    for _ in range(11 * BATTLE_SECONDS):
+        start = rng.uniform(0.0, BATTLE_SECONDS)
+        struck = blades[rng.integers(24)] if rng.random() < 0.75 else boards[rng.integers(8)]
+        scatter(steel, struck, start, (0.4 + 0.8 * swell_of[int(start * RATE)]) * rng.uniform(0.3, 1.0),
+                rng.beta(2.5, 2.5))
+
+    calls = np.zeros((2, count))
+    for first, strokes in ((6.0, (0.0, 0.43, 0.87, 1.74, 2.17, 2.61)), (24.5, (0.0, 0.87, 1.30, 1.74, 2.61))):
+        for index, stroke in enumerate(strokes):
+            scatter(calls, war_drum(0.8, 72.0, 6.0, 2300 + index), first + stroke, 0.8 + 0.2 * (index % 2), 0.35)
+    for start, note, length in ((15.0, "E3", 0.7), (15.75, "B3", 1.5)):
+        scatter(calls, horn_note(pitch(note), length, 900.0, 2320, 2.0, 0.1), start, 0.55, 0.7)
+
+    breath = np.array([moving(count, 420.0 + 260.0 * swell_of, 0.55, 2340 + 100 * side, 180.0, 1800.0, 22)
+                       * (0.45 + 0.75 * swell_of) for side in range(2)])
+
+    def level(track):
+        return track / np.sqrt(np.mean(track ** 2))
+
+    out = level(far(crowd, 0.9, 1300.0, 2600)) + 0.50 * level(far(steel, 1.1, 1900.0, 2610))
+    out += 0.42 * level(far(breath, 0.5, 1300.0, 2620)) + 0.40 * level(far(calls, 1.6, 700.0, 2630))
+    # Cut in a lull: the less there is at the seam, the less the encoding of the file changes there.
+    lull = int(0.6 * RATE)
+    total = np.cumsum(np.concatenate((np.sum(out ** 2, axis=0), np.sum(out[:, :lull] ** 2, axis=0))))
+    out = np.roll(out, -int(np.argmin(total[lull:] - total[:-lull])), axis=1)
+    out = np.roll(out, -quiet_seam(out[:, :lull]), axis=1)
+    return np.tanh(0.30 * out) * 0.60
 
 
 def quiet_seam(channels):
@@ -1504,13 +1635,14 @@ def swell(channels):
             float(np.max(quick) - np.median(quick)))
 
 
-# The loops: their frames, their shortest and longest duration in seconds, and for the weather how much they may move
+# The loops: their frames, their shortest and longest duration in seconds, and for the others how much they may move
 # (see swell()): the least and the most range of their levels, and the most their loudest instant may stand out.
 LOOPS = {
     "music": (TOTAL, (80.0, 110.0), None),
     "wind": (WIND_SECONDS * RATE, (15.0, 25.0), (3.0, 16.0, 14.0)),
     "gale": (GALE_SECONDS * RATE, (15.0, 25.0), (7.0, 20.0, 18.0)),
     "rain": (RAIN_SECONDS * RATE, (15.0, 25.0), (0.0, 1.0, 3.0)),
+    "battle": (BATTLE_SECONDS * RATE, (30.0, 45.0), (1.0, 6.0, 5.0)),
 }
 
 
@@ -1618,9 +1750,9 @@ def provenance():
         "model": "none: composed and synthesized by the script, no generative audio model, no third-party material; "
                  "the script itself was written with an AI coding agent",
         "date": "2026-12-24",
-        "comment": "Sound effects, weather and music of the Crimson Fell showcase game. The tune, in E minor with a "
-                   "dorian turn, is written as tables of chords and notes in the script; run the script again to "
-                   "regenerate everything.",
+        "comment": "Sound effects, weather, distant battle and music of the Crimson Fell showcase game. The tune, in E "
+                   "minor with a dorian turn, is written as tables of chords and notes in the script; run the script "
+                   "again to regenerate everything.",
     }
     with open(os.path.join(SOUNDS, "provenance.json"), "w", encoding="utf-8", newline="\n") as out:
         out.write(json.dumps(entry, indent=2) + "\n")
@@ -1632,6 +1764,7 @@ def main():
     write_ogg("wind", wind(), 1, 971)
     write_ogg("gale", gale(), 1, 972)
     write_ogg("rain", rain(), 1, 973)
+    write_ogg("battle", battle(), 1, 974)
     write_ogg("music", master(sum(tracks().values())), 3, 970)
     provenance()
     problems = check(pushed)

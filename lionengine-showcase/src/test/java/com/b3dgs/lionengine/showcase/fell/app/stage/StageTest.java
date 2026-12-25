@@ -287,6 +287,29 @@ final class StageTest
     }
 
     /**
+     * The battle far away is heard once it starts, whatever the weather, and takes the ardour the scenes give.
+     */
+    @Test
+    void testBattle()
+    {
+        stage.setWeather(Stage.WEATHER_FOG);
+        stage.start(SEED);
+        assertEquals(0.0, stage.getBattle(), 0.0);
+        assertEquals(Stage.CRY_NONE, stage.pollCry());
+        hold(-1.0, 1.0, 1200);
+        assertTrue(stage.getBattle() > 0.1);
+        stage.setMood(1.0, 0.0);
+        stage.pollCry();
+        hold(-1.0, 1.0, 600);
+        stage.setMood(0.2, 0.2);
+        hold(-1.0, 1.0, 1200);
+        assertEquals(0.0, stage.getBattle(), 0.01);
+        assertThrows(IllegalArgumentException.class, () -> stage.setMood(-0.1, 0.5));
+        assertThrows(IllegalArgumentException.class, () -> stage.setMood(0.5, 1.1));
+        assertThrows(IllegalArgumentException.class, () -> stage.setMood(Double.NaN, 0.5));
+    }
+
+    /**
      * A step and a time that are not positive are refused.
      */
     @Test
