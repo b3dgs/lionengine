@@ -1029,7 +1029,7 @@ public final class PhysicsTest
      * @param hills The slopes.
      * @return The query.
      */
-    private static SlopeQuery slopes(Slope... hills)
+    static SlopeQuery slopes(Slope... hills)
     {
         return (area, results) ->
         {

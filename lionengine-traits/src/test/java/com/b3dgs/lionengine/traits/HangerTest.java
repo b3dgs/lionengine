@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.traits;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -28,7 +29,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests of {@link Hanger} and {@link HangKind}: the defaults, the settings and their refusals, the state written by
- * the system, the reset; the values of a kind and their refusals (REQ-STD-024, ADR-0426).
+ * the system, the reset; the values of a kind and their refusals (REQ-STD-024, ADR-0426, ADR-0517).
  */
 final class HangerTest
 {
@@ -48,8 +49,11 @@ final class HangerTest
         assertEquals(0.0, hanger.getCatchDistance());
         assertEquals(Hanger.DEFAULT_DELAY, hanger.getDelay());
         assertEquals(0.0, hanger.getClimbDuration());
+        assertEquals(0.0, hanger.getGrip());
+        assertEquals(Hanger.NO_END_MARGIN, hanger.getEndMargin());
         assertEquals(Hanger.ALL_KINDS, hanger.getKinds());
         assertEquals(HangState.FREE, hanger.getState());
+        assertEquals(0.0, hanger.getLineGradient());
         assertFalse(hanger.isHanging());
         assertFalse(hanger.isDescending());
         assertEquals(Hanger.NO_KIND, hanger.getKind());
@@ -74,6 +78,8 @@ final class HangerTest
         hanger.setCatchDistance(0.2);
         hanger.setDelay(0.5);
         hanger.setClimbDuration(0.3);
+        hanger.setGrip(0.4);
+        hanger.setEndMargin(0.6);
         hanger.setKinds(0b10);
 
         assertEquals(0.35, hanger.getHandsX());
@@ -81,6 +87,8 @@ final class HangerTest
         assertEquals(0.2, hanger.getCatchDistance());
         assertEquals(0.5, hanger.getDelay());
         assertEquals(0.3, hanger.getClimbDuration());
+        assertEquals(0.4, hanger.getGrip());
+        assertEquals(0.6, hanger.getEndMargin());
         assertEquals(0b10, hanger.getKinds());
         assertFalse(hanger.catches(0));
         assertTrue(hanger.catches(1));
@@ -125,9 +133,34 @@ final class HangerTest
         assertThrows(IllegalArgumentException.class, () -> hanger.setCatchDistance(value));
         assertThrows(IllegalArgumentException.class, () -> hanger.setDelay(value));
         assertThrows(IllegalArgumentException.class, () -> hanger.setClimbDuration(value));
+        assertThrows(IllegalArgumentException.class, () -> hanger.setGrip(value));
         assertEquals(0.0, hanger.getCatchDistance());
         assertEquals(Hanger.DEFAULT_DELAY, hanger.getDelay());
         assertEquals(0.0, hanger.getClimbDuration());
+        assertEquals(0.0, hanger.getGrip());
+    }
+
+    /**
+     * A negative end margin, or one that is not a number, is refused and the value kept; none brings back the stop at
+     * the ends.
+     *
+     * @param value The value.
+     */
+    @ParameterizedTest
+    @ValueSource(doubles =
+    {
+        -0.1, Double.NaN, Double.NEGATIVE_INFINITY
+    })
+    void testEndMarginRefused(double value)
+    {
+        final Hanger hanger = new Hanger();
+        hanger.setEndMargin(0.5);
+
+        assertThrows(IllegalArgumentException.class, () -> hanger.setEndMargin(value));
+        assertEquals(0.5, hanger.getEndMargin());
+
+        hanger.setEndMargin(Hanger.NO_END_MARGIN);
+        assertEquals(Hanger.NO_END_MARGIN, hanger.getEndMargin());
     }
 
     /**
@@ -219,8 +252,11 @@ final class HangerTest
         hanger.setCatchDistance(1.0);
         hanger.setDelay(1.0);
         hanger.setClimbDuration(1.0);
+        hanger.setGrip(1.0);
+        hanger.setEndMargin(1.0);
         hanger.setKinds(0);
         hanger.descend(0, 0.5, 1.0, 0.0, 1.0, 1.0, 0.5);
+        hanger.setLine(1.0, -1.0);
 
         Hanger.TYPE.reset(hanger);
 
@@ -229,8 +265,11 @@ final class HangerTest
         assertEquals(0.0, hanger.getCatchDistance());
         assertEquals(Hanger.DEFAULT_DELAY, hanger.getDelay());
         assertEquals(0.0, hanger.getClimbDuration());
+        assertEquals(0.0, hanger.getGrip());
+        assertEquals(Hanger.NO_END_MARGIN, hanger.getEndMargin());
         assertEquals(Hanger.ALL_KINDS, hanger.getKinds());
         assertEquals(HangState.FREE, hanger.getState());
+        assertEquals(0.0, hanger.getLineGradient());
         assertFalse(hanger.isDescending());
         assertEquals(0.0, hanger.getClimbLeft());
         assertEquals(0.0, hanger.getDelayLeft());
@@ -254,6 +293,25 @@ final class HangerTest
         assertTrue(low.climb());
         assertEquals(0.25, low.height());
         assertEquals(0.0, new HangKind(1, true, true, 0.0).height());
+        assertFalse(rope.surface());
+        assertFalse(low.surface());
+    }
+
+    /**
+     * A kind that follows the surface of its cells keeps its moves, and differs from the flat one.
+     */
+    @Test
+    void testKindSurface()
+    {
+        final HangKind rope = HangKind.surface(4, true, false);
+
+        assertTrue(rope.surface());
+        assertEquals(4, rope.marks());
+        assertTrue(rope.move());
+        assertFalse(rope.climb());
+        assertEquals(new HangKind(4, true, false, HangKind.TOP, true), rope);
+        assertNotEquals(HangKind.rope(4), rope);
+        assertThrows(IllegalArgumentException.class, () -> HangKind.surface(0, true, false));
     }
 
     /**

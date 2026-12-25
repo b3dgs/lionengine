@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The world of {@link RopeExample}: the standard pipeline (capture, gravity, movement, hang, collision) with the solid
- * tiles and the marks of a map, the two kinds of lines, a box with a hanger, and the events printed.
+ * tiles and the marks of a map, the three kinds of lines, a box with a hanger, and the events printed.
  */
 final class RopeClimber
 {
@@ -49,7 +49,7 @@ final class RopeClimber
     /** The names of the kinds, by index. */
     private static final String[] KINDS =
     {
-        "rope", "edge"
+        "rope", "edge", "slope"
     };
 
     /** The world. */
@@ -151,6 +151,26 @@ final class RopeClimber
     }
 
     /**
+     * Lets the box go at once, hanging or climbing: what a hit does.
+     *
+     * @return {@code true} if it let go.
+     */
+    boolean cancel()
+    {
+        return hang.cancel(box);
+    }
+
+    /**
+     * Sets how far past the end of its line the box lets go.
+     *
+     * @param margin The margin, in meters.
+     */
+    void setEndMargin(double margin)
+    {
+        hangers.get(box).setEndMargin(margin);
+    }
+
+    /**
      * Climbs the box up onto its line.
      *
      * @return {@code true} if the climb started.
@@ -178,6 +198,16 @@ final class RopeClimber
     boolean isHanging()
     {
         return hangers.get(box).isHanging();
+    }
+
+    /**
+     * Returns the gradient of the line under the hands of the box.
+     *
+     * @return The rise over the run, positive rising to the right.
+     */
+    double getGradient()
+    {
+        return hangers.get(box).getLineGradient();
     }
 
     /**

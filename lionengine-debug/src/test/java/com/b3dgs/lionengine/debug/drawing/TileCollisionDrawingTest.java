@@ -17,9 +17,11 @@
 package com.b3dgs.lionengine.debug.drawing;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -31,6 +33,8 @@ import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.debug.DebugFixture;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.TextStyle;
+import com.b3dgs.lionengine.physics.Box;
+import com.b3dgs.lionengine.physics.TileShapes;
 import com.b3dgs.lionengine.physics.TileSides;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
@@ -439,6 +443,96 @@ final class TileCollisionDrawingTest
 
         assertTrue(without > 0);
         assertEquals(drawing.draw(commands, VIEW, EntrySignatures.WIDTH, EntrySignatures.HEIGHT, 1.0), without);
+    }
+
+    /**
+     * The drawing of the shapes given to a collision draws what they return, not what the map under them holds: a cell
+     * whose ground is taken out draws nothing, the marks still drawn (ADR-0517).
+     */
+    @Test
+    void testOwnTiles()
+    {
+        final TileShapes empty = (area, results) -> 0;
+        drawing = new TileCollisionDrawing(empty, map.getTileSize(), marks, fixture.getShapes(), fixture.getFont());
+
+        assertTrue(frame(TileCollisionDrawing.SIDES
+                         | TileCollisionDrawing.FLOORS
+                         | TileCollisionDrawing.PLATFORMS).isEmpty());
+        assertEquals(3, frame(TileCollisionDrawing.MARKS).size());
+
+        final Box rock = new Box(0.5, 0.5, 1.0, 1.0);
+        final TileShapes one = (area, results) ->
+        {
+            final int count = rock.overlaps(area) ? 1 : 0;
+            if (count > 0 && results.length > 0)
+            {
+                results[0].set(rock);
+            }
+            return count;
+        };
+        drawing = new TileCollisionDrawing(one, 1.0, null, fixture.getShapes(), fixture.getFont());
+
+        assertEquals(4 * lineEntries(), frame(TileCollisionDrawing.ALL).size());
+    }
+
+    /**
+     * The drawing of a map given as shapes, with the size of its cells, adds the commands of the drawing of the map
+     * (ADR-0517).
+     */
+    @Test
+    void testMapAsTiles()
+    {
+        drawing = new TileCollisionDrawing(map, marks, fixture.getShapes(), fixture.getFont());
+        final List<String> expected = signatures();
+        drawing = new TileCollisionDrawing(map, map.getTileSize(), marks, fixture.getShapes(), fixture.getFont());
+
+        assertFalse(expected.isEmpty());
+        assertEquals(expected, signatures());
+    }
+
+    /**
+     * Describes a frame with every family, color by color.
+     *
+     * @return One line per entry.
+     */
+    private List<String> signatures()
+    {
+        final List<RecordedCommand> frame = frame(TileCollisionDrawing.ALL);
+        final List<String> found = new ArrayList<>();
+        for (final int color : new int[]
+        {
+            TileCollisionDrawing.DEFAULT_SIDES, TileCollisionDrawing.DEFAULT_FLOORS,
+            TileCollisionDrawing.DEFAULT_PLATFORMS, TileCollisionDrawing.DEFAULT_NAMES, drawing.getMarkColor(0),
+            drawing.getMarkColor(1), drawing.getMarkColor(3)
+        })
+        {
+            found.addAll(EntrySignatures.of(frame, color));
+        }
+        return found;
+    }
+
+    /**
+     * Shapes and sizes that are refused (ADR-0517).
+     */
+    @Test
+    void testInvalidTiles()
+    {
+        final Shapes shapes = fixture.getShapes();
+        final BitmapFont font = fixture.getFont();
+        assertThrows(IllegalArgumentException.class,
+                     () -> new TileCollisionDrawing(null, 1.0, marks, shapes, font));
+        assertThrows(IllegalArgumentException.class,
+                     () -> new TileCollisionDrawing(map, 1.0, marks, null, font));
+        assertThrows(IllegalArgumentException.class,
+                     () -> new TileCollisionDrawing(map, 1.0, marks, shapes, null));
+        for (final double size : new double[]
+        {
+            0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY
+        })
+        {
+            assertThrows(IllegalArgumentException.class,
+                         () -> new TileCollisionDrawing(map, size, marks, shapes, font));
+        }
     }
 
     /**

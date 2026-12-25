@@ -1,11 +1,11 @@
 # Debug drawing of the tiles and of the level markers
 
-Two drawings over the running game: what the collision reads in a tile map, and the markers of a level with their names.
+Two drawings over the running game: what the collision reads in a tile map or in the shapes of a game, and the markers of a level with their names.
 
 - State: Available
 - Modules: `debug`
 - Requirements: `REQ-DEBUG-005`, `REQ-DEBUG-004`, `REQ-RT-006`
-- Decision records (the reasons, opened by number): ADR-0215, ADR-0377, ADR-0380, ADR-0431, ADR-0467, ADR-0477, ADR-0484
+- Decision records (the reasons, opened by number): ADR-0215, ADR-0377, ADR-0380, ADR-0431, ADR-0467, ADR-0477, ADR-0484, ADR-0517
 
 ## What it does
 
@@ -22,6 +22,8 @@ Both are a `WorldDrawing`: how one is drawn, its families and its colors are in 
 ### Tiles
 
 `new TileCollisionDrawing(map, marks, shapes, font)`, the marks optional: the cells in the view, with a margin of one cell, of a map of any source.
+
+`new TileCollisionDrawing(tiles, tileSize, marks, shapes, font)`: the same for any `TileShapes`. A game that puts its own shapes between its map and the collision gives them here, with the size of the cells in meters, positive and finite, so that the drawing shows what the collision sees. The map itself given this way draws the same.
 
 | Family | Drawn | Default color |
 |---|---|---|
@@ -60,7 +62,7 @@ No format. The level view of the editor draws its marks and markers with these d
 
 ## Tests
 
-- `TileCollisionDrawingTest`, `LevelMarkersDrawingTest`: the commands of each kind of cell and of marker, each family alone and none, the names, the colors, no allocation.
+- `TileCollisionDrawingTest`, `LevelMarkersDrawingTest`: the commands of each kind of cell and of marker, each family alone and none, the names, the colors, no allocation, the shapes of a game and a map given as shapes.
 - `DebugTilesExampleTest`.
 - On Android: `DebugTest` of `android/verification`.
 

@@ -23,6 +23,8 @@ import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.ShapeQuery;
+import com.b3dgs.lionengine.physics.SlopeQuery;
+import com.b3dgs.lionengine.physics.TileShapes;
 import com.b3dgs.lionengine.traits.Collidable;
 import com.b3dgs.lionengine.traits.CollisionSystem;
 import com.b3dgs.lionengine.traits.Gravity;
@@ -38,8 +40,8 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The world of the device tests of the ropes and climbing edges: the standard pipeline (capture, gravity, movement,
- * hang, collision) over solid boxes, one-way platforms and a grid of marks, and the events reported, one line each, as
- * {@code HangScene} of the JVM tests of {@code lionengine-traits} (ADR-0426, ADR-0444).
+ * hang, collision) over solid boxes, one-way platforms, slopes and a grid of marks, and the events reported, one line
+ * each, as {@code HangScene} of the JVM tests of {@code lionengine-traits} (ADR-0426, ADR-0444, ADR-0517).
  */
 final class DeviceHangScene
 {
@@ -49,6 +51,8 @@ final class DeviceHangScene
     static final HangKind EDGE = new HangKind(2, false, true);
     /** The rope a box stands on and climbs down from: moved along and climbed, the mark {@code 2}. */
     static final HangKind LINE = new HangKind(4, true, true);
+    /** The rope that follows the slopes of its cells: moved along and climbed, the mark {@code 3}. */
+    static final HangKind SLOPE = HangKind.surface(8, true, true);
     /** The step, in seconds. */
     static final double STEP = 1.0 / 60.0;
     /** Width of a box, in meters. */
@@ -86,7 +90,8 @@ final class DeviceHangScene
     private final ShapeQuery floor;
 
     /**
-     * Creates the scene with the rope, the edge and the line climbed down as kinds 0, 1 and 2, without platform.
+     * Creates the scene with the rope, the edge and the line climbed down and the sloping rope as kinds 0 to 3, without
+     * platform nor slope.
      *
      * @param columns The columns of the marks.
      * @param rows The rows of the marks.
@@ -97,7 +102,7 @@ final class DeviceHangScene
         marks = new DeviceGrid(columns, rows);
         system = new HangSystem(world, new HangKind[]
         {
-            ROPE, EDGE, LINE
+            ROPE, EDGE, LINE, SLOPE
         });
         system.setMarkQuery(marks);
         system.setTiles(DeviceGrid.boxes(solids));
@@ -130,6 +135,18 @@ final class DeviceHangScene
     void setPlatforms(Box... platforms)
     {
         collision.setTiles(new DeviceTiles(floor, DeviceGrid.boxes(platforms), null, null));
+    }
+
+    /**
+     * Sets the slopes the lines follow and the boxes land on.
+     *
+     * @param slopes The slopes.
+     */
+    void setSlopes(SlopeQuery slopes)
+    {
+        final TileShapes tiles = new DeviceTiles(floor, null, slopes, null);
+        system.setTiles(tiles);
+        collision.setTiles(tiles);
     }
 
     /**

@@ -10,3 +10,5 @@
 + REQ-DEBUG-005 | ADR | ADR-0467
 + REQ-DEBUG-005 | Tests | `LevelMarkersDrawingTest.testOffset` (ADR-0467)
 + REQ-DEBUG-004 | ADR | ADR-0476
++ REQ-DEBUG-005 | ADR | ADR-0517
++ REQ-DEBUG-005 | Tests | `TileCollisionDrawingTest.testOwnTiles`, `testMapAsTiles` and `testInvalidTiles` (the shapes of a game in place of the map, the map given as shapes, the refusals, ADR-0517)

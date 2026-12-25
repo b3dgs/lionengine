@@ -50,16 +50,21 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * {@value #TIME_EPSILON} s left), with a vertical velocity that is not upward, it catches a line of a kind it catches
  * ({@link Hanger#getKinds()}) when the X of its hands at the end of the step is inside the span of the line, its ends
  * included, and the line is between its hands at the previous position and its hands at the end of the step, widened
- * by the catch distance: {@code handsEnd - catchDistance <= line <= handsPrevious} (Y up). Of several lines, the
- * highest is caught, then the lowest index of kind. The object is put with its hands on the line (its X kept), its
- * velocity set to {@code 0}, the grounded flag of its {@link Jumpable}, if it has one, cleared; it hangs, and
- * {@link HangEvent#CATCH} is reported.</li>
- * <li><b>Hanging.</b> A hanging hanger stays with its hands on the line: the vertical move of the step is cancelled
- * and its vertical velocity set to {@code 0}. On a kind that allows moving, its horizontal move stands, its hands
- * stopped at the ends of the line (its horizontal velocity then set to {@code 0}); on another kind, its horizontal move
- * is cancelled and its horizontal velocity set to {@code 0}. The line is read again at each step from the cell under
- * the hands, so it follows the marks added or removed; a cell under the hands that lost the marks of the kind lets the
- * hanger go, as {@link #release(long)} does.</li>
+ * by the catch distance: {@code handsEnd - catchDistance <= line <= handsPrevious} (Y up). A line that follows a
+ * surface is also caught when it was at or under the previous height of the hands at the X they come from. Of several
+ * lines, the highest is caught, then the lowest index of kind. The object is put with its hands on the line (its X
+ * kept), its velocity set to {@code 0}, the grounded flag of its {@link Jumpable}, if it has one, cleared; it hangs,
+ * and {@link HangEvent#CATCH} is reported.</li>
+ * <li><b>Hanging.</b> A hanging hanger stays with its hands on the line: the vertical move of the step is cancelled and
+ * its vertical velocity set to {@code 0}. On a kind that allows moving, its horizontal move stands, its hands stopped
+ * at the ends of the line (its horizontal velocity then set to {@code 0}); on another kind, its horizontal move is
+ * cancelled and its horizontal velocity set to {@code 0}. A hanger with an end margin ({@link Hanger#getEndMargin()})
+ * is not stopped at the ends: held at the height of the end past it, it lets go, as {@link #release(long)} does, once
+ * its hands are further than the margin, within {@value #MARGIN} m. On a line that follows the surface of its cells
+ * ({@link HangKind#surface()}), the hands follow it from cell to cell and across the rows, and {@link
+ * Hanger#getLineY()} and {@link Hanger#getLineGradient()} are read under them. The line is read again at each step from
+ * the cell under the hands, so it follows the marks added or removed; a cell under the hands that lost the marks of the
+ * kind lets the hanger go, as {@link #release(long)} does.</li>
  * <li><b>Climbing.</b> A climbing hanger counts the step off its climb; until it is over, it is held where it was at
  * the previous position, its velocity {@code 0}, so the push-out has no move to resolve and the gravity makes it
  * neither fall nor land. At the end of a climb up, its box is put with the middle of its bottom at the X of its hands
@@ -72,10 +77,10 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * </ol>
  *
  * <p>
- * Operations, called by the game from its actions, between steps or from a system before this one:
- * {@link #climb(long)}, {@link #descend(long)}, {@link #release(long)} and {@link #jump(long, double, double)}. A
- * release, a jump or the start of a climb down reports its event in the call. The listeners
- * ({@link #addHangListener(HangListener)}) are called synchronously.
+ * Operations, called by the game from its actions, between steps or from a system before this one: {@link
+ * #climb(long)}, {@link #descend(long)}, {@link #release(long)}, {@link #jump(long, double, double)} and {@link
+ * #cancel(long)}, which also ends a climb. A release, a jump, a cancel or the start of a climb down reports its event
+ * in the call. The listeners ({@link #addHangListener(HangListener)}) are called synchronously.
  * </p>
  *
  * <p>
@@ -92,15 +97,18 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * <p>
  * Slot: {@value #SLOT} (ADR-0034), after {@link MovementSystem} ({@value MovementSystem#SLOT}) and
  * {@link TrackSystem} ({@value TrackSystem#SLOT}), so that the hands are read where the step moved them, and before
- * {@link CollisionSystem} ({@value CollisionSystem#SLOT}), so that the push-out resolves the held positions.
+ * {@link CollisionSystem} ({@value CollisionSystem#SLOT}), so that the push-out resolves the held positions. A game may
+ * add it after the collision instead, with {@link World#addSystem(com.b3dgs.lionengine.ecs.GameSystem, int)}: a line is
+ * then caught only where the push-out left the hands, so an object stopped by a floor or a platform catches no line
+ * under its hands beyond it (ADR-0517).
  * </p>
  *
  * <p>
  * Preconditions: the trait types are registered in the given world before the system is created, which reads their
  * storages from it, {@link Jumpable} only if the world has it; the system is added to that world only, with {@link
- * World#addSystem(SlottedSystem)}; the positions, sizes and offsets are finite. It creates one query at construction
- * and allocates nothing per step once its buffers fit the objects and the cells found. Runtime thread only; it owns
- * nothing to close.
+ * World#addSystem(SlottedSystem)} or at a slot of the game; the positions, sizes and offsets are finite. It creates one
+ * query at construction and allocates nothing per step once its buffers fit the objects and the cells found. Runtime
+ * thread only; it owns nothing to close.
  * </p>
  *
  * @since 11.0.0
@@ -143,6 +151,8 @@ public final class HangSystem implements SlottedSystem
     private final Box area = new Box();
     /** The solid shapes found around a box put on a line or hanging from it. */
     private final BoxBuffer solids = new BoxBuffer();
+    /** The lines that follow the surface of their cells. */
+    private final HangSurface surface = new HangSurface();
     /** The cells found by a catch. */
     private final BoxBuffer cells = new BoxBuffer();
     /** The IDs of the step, ascending. */
@@ -163,6 +173,12 @@ public final class HangSystem implements SlottedSystem
     private int foundKind;
     /** The height of the line found, in meters. */
     private double foundY;
+    /** The left end of the line found, in meters. */
+    private double foundMinX;
+    /** The right end of the line found, in meters. */
+    private double foundMaxX;
+    /** The gradient of the line found. */
+    private double foundGradient;
 
     /**
      * Creates the system, without mark query, solid shapes, listener and excluded trait type.
@@ -329,6 +345,7 @@ public final class HangSystem implements SlottedSystem
     public void setMarkQuery(MarkQuery marks)
     {
         this.marks = marks;
+        surface.setMarks(marks);
     }
 
     /**
@@ -343,14 +360,16 @@ public final class HangSystem implements SlottedSystem
 
     /**
      * Sets the solid shapes checked by a climb: the box standing on the line, or hanging from it, must overlap none of
-     * them. Give the same tiles as to the {@link CollisionSystem}, for a tile map the map itself; only its solid shapes
-     * are read.
+     * them. Give the same tiles as to the {@link CollisionSystem}, for a tile map the map itself: its solid shapes are
+     * read, and the slopes of a {@link com.b3dgs.lionengine.physics.TileShapes} for the lines that follow the surface
+     * of their cells ({@link HangKind#surface()}).
      *
      * @param tiles The shapes, {@code null} for none: every climb fits; kept.
      */
     public void setTiles(ShapeQuery tiles)
     {
         this.tiles = tiles;
+        surface.setTiles(tiles);
     }
 
     /**
@@ -449,20 +468,20 @@ public final class HangSystem implements SlottedSystem
         if (standing && marks != null && findUnder(objectId, hanger))
         {
             final Box cell = cells.get(foundCell);
-            final int mask = kinds[foundKind].marks();
-            final double width = cell.getWidth();
-            final double minX = HangLines.left(marks, mask, cell.getX(), cell.getY(), width);
-            final double maxX = HangLines.right(marks, mask, cell.getX(), cell.getY(), width);
             final Collidable collidable = collidables.get(objectId);
             final double feetX = transformables.get(objectId).getX() + collidable.getOffsetX();
-            final double handsX = Math.clamp(feetX, minX, maxX);
+            readLine(feetX, hanger.getGrip());
+            final double margin = Double.isInfinite(hanger.getEndMargin()) ? 0.0 : hanger.getEndMargin();
+            final double handsX = Math.clamp(feetX, foundMinX - margin, foundMaxX + margin);
             final double height = collidable.getHeight();
             final double y = foundY - hanger.getHandsY() - height * HALF;
             if (fits(handsX - hanger.getHandsX(), y, collidable.getWidth(), height))
             {
-                hanger.descend(foundKind, cell.getY(), width, minX, maxX, foundY, handsX);
+                hanger.descend(foundKind, cell.getY(), cell.getWidth(), foundMinX, foundMaxX, foundY, handsX);
+                hanger.setCell(cell.getX(), cell.getY(), cell.getHeight());
+                hanger.setLine(foundY, foundGradient);
                 movables.get(objectId).setVelocity(0.0, 0.0);
-                report(objectId, HangEvent.CLIMB, foundKind, minX, maxX, foundY);
+                report(objectId, HangEvent.CLIMB, foundKind, foundMinX, foundMaxX, foundY);
                 started = true;
             }
         }
@@ -487,6 +506,28 @@ public final class HangSystem implements SlottedSystem
             letGo(objectId, hanger, HangEvent.RELEASE);
         }
         return hanging;
+    }
+
+    /**
+     * Lets go of the line at once, hanging from it or climbing onto it or down to it: for an object hit, killed or
+     * moved elsewhere by the game. It is free where it is, with its velocity; its delay starts, and {@link
+     * HangEvent#RELEASE} is reported. Nothing changes for a free object.
+     *
+     * @param objectId The ID of an object having a {@link Hanger}.
+     * @return {@code true} if the object let go, {@code false} if it was free.
+     * @throws IllegalArgumentException If the ID is stale or never named an object of the world.
+     * @throws IllegalStateException If the object has no {@link Hanger}, or is pending.
+     * @since 11.0.0
+     */
+    public boolean cancel(long objectId)
+    {
+        final Hanger hanger = hangers.get(objectId);
+        final boolean held = hanger.getState() != HangState.FREE;
+        if (held)
+        {
+            letGo(objectId, hanger, HangEvent.RELEASE);
+        }
+        return held;
     }
 
     /**
@@ -674,26 +715,69 @@ public final class HangSystem implements SlottedSystem
         double velocityX = move ? movable.getVelocityX() : 0.0;
         final double offset = collidable.getOffsetX() + hanger.getHandsX();
         final double handsX = x + offset;
-        final double cellX = getCellX(hanger, handsX);
-        final double cellY = hanger.getCellY();
-        if (marks == null || !HangLines.isOf(marks, kind.marks(), cellX, cellY))
+        if (!follow(hanger, kind, handsX) || isPast(hanger, handsX))
         {
             letGo(id, hanger, HangEvent.RELEASE);
         }
         else
         {
-            final double width = hanger.getCellWidth();
-            final double minX = HangLines.left(marks, kind.marks(), cellX, cellY, width);
-            final double maxX = HangLines.right(marks, kind.marks(), cellX, cellY, width);
-            hanger.setSpan(minX, maxX);
-            if (handsX < minX || handsX > maxX)
+            final double minX = hanger.getLineMinX();
+            final double maxX = hanger.getLineMaxX();
+            if ((handsX < minX || handsX > maxX) && Double.isInfinite(hanger.getEndMargin()))
             {
                 x = Math.clamp(handsX, minX, maxX) - offset;
                 velocityX = 0.0;
             }
+            if (kind.surface())
+            {
+                surface.hold(hanger, kind, x + offset);
+            }
             transformable.setPosition(x, hanger.getLineY() - getHandsUp(collidable, hanger));
             movable.setVelocity(velocityX, 0.0);
         }
+    }
+
+    /**
+     * Follows the line held under the hands, and writes its ends.
+     *
+     * @param hanger The hanger, hanging.
+     * @param kind The kind of its line.
+     * @param handsX The horizontal place of the hands, in meters.
+     * @return {@code true} if the line is still there, {@code false} if it lost its marks.
+     */
+    private boolean follow(Hanger hanger, HangKind kind, double handsX)
+    {
+        final boolean held;
+        if (kind.surface())
+        {
+            held = surface.follow(hanger, kind, handsX);
+        }
+        else
+        {
+            final double cellX = getCellX(hanger, handsX);
+            final double cellY = hanger.getCellY();
+            held = marks != null && HangLines.isOf(marks, kind.marks(), cellX, cellY);
+            if (held)
+            {
+                final double width = hanger.getCellWidth();
+                hanger.setSpan(HangLines.left(marks, kind.marks(), cellX, cellY, width),
+                               HangLines.right(marks, kind.marks(), cellX, cellY, width));
+            }
+        }
+        return held;
+    }
+
+    /**
+     * Tells whether hands are past an end of their line by more than the end margin.
+     *
+     * @param hanger The hanger, hanging.
+     * @param handsX The horizontal place of the hands, in meters.
+     * @return {@code true} if they are, never without margin.
+     */
+    private static boolean isPast(Hanger hanger, double handsX)
+    {
+        final double margin = hanger.getEndMargin();
+        return handsX + margin < hanger.getLineMinX() - MARGIN || handsX - margin > hanger.getLineMaxX() + MARGIN;
     }
 
     /**
@@ -794,18 +878,47 @@ public final class HangSystem implements SlottedSystem
         final double high = transformable.getPreviousY() + up;
         final double low = transformable.getY() + up - hanger.getCatchDistance();
         final boolean falling = movable.getVelocityY() <= 0.0 && low <= high;
-        if (falling && find(hanger, handsX, low, high))
+        if (falling && find(hanger, handsX, transformable.getPreviousX() + handsX - transformable.getX(), low, high))
         {
             final Box cell = cells.get(foundCell);
-            final int mask = kinds[foundKind].marks();
-            final double width = cell.getWidth();
-            final double minX = HangLines.left(marks, mask, cell.getX(), cell.getY(), width);
-            final double maxX = HangLines.right(marks, mask, cell.getX(), cell.getY(), width);
-            hanger.hang(foundKind, cell.getY(), width, minX, maxX, foundY);
+            readLine(handsX, 0.0);
+            hanger.hang(foundKind, cell.getY(), cell.getWidth(), foundMinX, foundMaxX, foundY);
+            hanger.setCell(cell.getX(), cell.getY(), cell.getHeight());
+            hanger.setLine(foundY, foundGradient);
             transformable.setPosition(transformable.getX(), foundY - up);
             movable.setVelocity(0.0, 0.0);
             clearGrounded(id);
-            report(id, HangEvent.CATCH, foundKind, minX, maxX, foundY);
+            report(id, HangEvent.CATCH, foundKind, foundMinX, foundMaxX, foundY);
+        }
+    }
+
+    /**
+     * Reads the ends and the gradient of the line found.
+     *
+     * @param x The horizontal place where the gradient is read, in meters.
+     * @param grip The distance between the two hands, in meters, {@code 0} for a catch.
+     */
+    private void readLine(double x, double grip)
+    {
+        final Box cell = cells.get(foundCell);
+        final HangKind kind = kinds[foundKind];
+        final double width = cell.getWidth();
+        if (kind.surface())
+        {
+            surface.set(kind, cell.getX(), cell.getY(), width, cell.getHeight());
+            surface.sample(x, grip);
+            foundGradient = surface.getHeldGradient();
+            surface.end(-1);
+            foundMinX = surface.getMinX();
+            surface.set(kind, cell.getX(), cell.getY(), width, cell.getHeight());
+            surface.end(1);
+            foundMaxX = surface.getMaxX();
+        }
+        else
+        {
+            foundGradient = 0.0;
+            foundMinX = HangLines.left(marks, kind.marks(), cell.getX(), cell.getY(), width);
+            foundMaxX = HangLines.right(marks, kind.marks(), cell.getX(), cell.getY(), width);
         }
     }
 
@@ -815,20 +928,25 @@ public final class HangSystem implements SlottedSystem
      *
      * @param hanger The hanger.
      * @param handsX The horizontal place of the hands, in meters.
+     * @param fromX The horizontal place of the hands at the previous position, in meters.
      * @param low The lowest height of the line, in meters.
      * @param high The highest height of the line, in meters.
      * @return {@code true} if a line was found.
      */
-    private boolean find(Hanger hanger, double handsX, double low, double high)
+    private boolean find(Hanger hanger, double handsX, double fromX, double low, double high)
     {
         final int allowed = hanger.getKinds();
-        final int count = queryCells(allowed, handsX, 2.0 * MARGIN, low - MARGIN, high + MARGIN);
+        final int count = queryCells(allowed,
+                                     handsX,
+                                     2.0 * MARGIN,
+                                     low - MARGIN,
+                                     high + MARGIN + Math.abs(handsX - fromX));
         for (int i = 0; i < count; i++)
         {
             final Box cell = cells.get(i);
             if (handsX >= cell.getMinX() && handsX <= cell.getMaxX())
             {
-                consider(allowed, i, marks.getMarks(cell.getX(), cell.getY()), low, high);
+                consider(allowed, i, handsX, fromX, 0.0, low, high);
             }
         }
         return foundKind != Hanger.NO_KIND;
@@ -858,8 +976,7 @@ public final class HangSystem implements SlottedSystem
         final int count = allowed == 0 ? 0 : queryCells(allowed, x, collidable.getWidth(), low, high);
         for (int i = 0; i < count; i++)
         {
-            final Box cell = cells.get(i);
-            consider(allowed, i, marks.getMarks(cell.getX(), cell.getY()), low, high);
+            consider(allowed, i, x, x, hanger.getGrip(), low, high);
         }
         return foundKind != Hanger.NO_KIND;
     }
@@ -897,18 +1014,21 @@ public final class HangSystem implements SlottedSystem
      *
      * @param allowed The mask of the indexes of the kinds allowed.
      * @param index The index of the cell in {@link #cells}.
-     * @param cellMarks The marks of the cell.
+     * @param x The horizontal place where the height of the line is read, in meters.
+     * @param fromX The horizontal place the hands come from, where the line may be under the highest height instead.
+     * @param grip The distance between the two hands, in meters, {@code 0} for a catch.
      * @param low The lowest height of the line, in meters.
      * @param high The highest height of the line, in meters.
      */
-    private void consider(int allowed, int index, int cellMarks, double low, double high)
+    private void consider(int allowed, int index, double x, double fromX, double grip, double low, double high)
     {
         final Box cell = cells.get(index);
+        final int cellMarks = marks.getMarks(cell.getX(), cell.getY());
         for (int k = 0; k < kinds.length; k++)
         {
             final HangKind kind = kinds[k];
-            final double y = cell.getMinY() + kind.height() * cell.getHeight();
-            final boolean between = y >= low && y <= high;
+            final double y = getLineY(kind, cell, x, grip);
+            final boolean between = y >= low && (y <= high || getLineY(kind, cell, fromX, grip) <= high);
             final int order = Double.compare(y, foundY);
             final boolean better = order > 0 || order == 0 && k < foundKind;
             final boolean kindAllowed = (allowed & 1 << k) != 0;
@@ -920,5 +1040,33 @@ public final class HangSystem implements SlottedSystem
                 foundY = y;
             }
         }
+    }
+
+    /**
+     * Returns the height of the line of a kind in a cell.
+     *
+     * @param kind The kind.
+     * @param cell The cell.
+     * @param x The horizontal place where it is read, in meters, the ends of the line the limits.
+     * @param grip The distance between the two hands, in meters.
+     * @return The height, in meters, not a number for a cell that has no line of the kind.
+     */
+    private double getLineY(HangKind kind, Box cell, double x, double grip)
+    {
+        final double y;
+        if (!kind.surface())
+        {
+            y = cell.getMinY() + kind.height() * cell.getHeight();
+        }
+        else if (surface.set(kind, cell.getX(), cell.getY(), cell.getWidth(), cell.getHeight()))
+        {
+            surface.sample(x, grip);
+            y = surface.getHeldY();
+        }
+        else
+        {
+            y = Double.NaN;
+        }
+        return y;
     }
 }

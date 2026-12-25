@@ -121,10 +121,12 @@ final class GroundProbe
   void probe(double x, double bottom, double width, double up, double down, GroundContact result)
 enum HangEvent
   CATCH, RELEASE, JUMP, CLIMB
-record HangKind(int marks, boolean move, boolean climb, double height)
+record HangKind(int marks, boolean move, boolean climb, double height, boolean surface)
   static final double TOP
   static HangKind rope(int marks)
   static HangKind ledge(int marks)
+  static HangKind surface(int marks, boolean move, boolean climb)
+  HangKind(int marks, boolean move, boolean climb, double height)
   HangKind(int marks, boolean move, boolean climb)
 interface HangListener
   void onHang(long objectId, HangEvent event, int kind, double minX, double maxX, double y)
@@ -148,6 +150,7 @@ final class HangSystem implements SlottedSystem
   boolean climb(long objectId)
   boolean descend(long objectId)
   boolean release(long objectId)
+  boolean cancel(long objectId)
   boolean jump(long objectId, double velocityX, double velocityY)
   int getSlot()
   void update(double stepSeconds)
@@ -155,6 +158,7 @@ final class Hanger
   static final double DEFAULT_DELAY
   static final int ALL_KINDS
   static final int NO_KIND
+  static final double NO_END_MARGIN
   static final String ID
   static final TraitType<Hanger> TYPE
   static final TraitFactory<Hanger> FACTORY
@@ -168,6 +172,10 @@ final class Hanger
   void setDelay(double delay)
   double getClimbDuration()
   void setClimbDuration(double climbDuration)
+  double getGrip()
+  void setGrip(double grip)
+  double getEndMargin()
+  void setEndMargin(double endMargin)
   int getKinds()
   void setKinds(int kinds)
   boolean catches(int index)
@@ -178,6 +186,7 @@ final class Hanger
   double getLineMinX()
   double getLineMaxX()
   double getLineY()
+  double getLineGradient()
   double getDelayLeft()
   double getClimbLeft()
 final class JumpSystem implements SlottedSystem
