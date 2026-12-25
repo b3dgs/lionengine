@@ -8,3 +8,4 @@
 + REQ-PERF-001 | Tests | `ListenerArraysTest` (the listener lists of the systems, ADR-0471), `SortsExampleTest`
 + REQ-PERF-001 | ADR | ADR-0482
 + REQ-PERF-001 | Tests | `ChecksTest.testAllocation` (an argument check that passes allocates nothing; ADR-0482)
++ REQ-PERF-001 | Tests | `AwtRunsTest` (the runs of equal texels a tinted or faded entry of `render-awt` lays at once, at its own size, stretched, scaled, mirrored, rotated and cut by a viewport, against Java2D on every pixel) and `AwtFrameAllocationTest.testRunsAllocateNothing`

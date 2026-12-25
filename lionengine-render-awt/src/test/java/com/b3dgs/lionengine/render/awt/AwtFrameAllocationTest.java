@@ -239,6 +239,41 @@ final class AwtFrameAllocationTest
     }
 
     /**
+     * A veil whose rows are each of one color, repeated at its own size and stretched over the frame, tinted and faded,
+     * allocates nothing: {@link AwtScaled} lays its runs of equal texels at once (REQ-PERF-001).
+     */
+    @Test
+    void testRunsAllocateNothing()
+    {
+        final int[] pixels = new int[SIZE * SIZE];
+        Arrays.setAll(pixels, i -> 0x80 + i / SIZE << 24 | 0xFFFFFF);
+        final int texture = textures.create(SIZE, SIZE, pixels);
+        commands.clear();
+        for (int i = 0; i < ENTRIES; i++)
+        {
+            commands.add(texture, 0, 0, SIZE, SIZE)
+                    .position(i % 3 * SIZE, i % 2 * SIZE)
+                    .scale(i % 2 == 0 ? 1.0F : 3.0F, 1.0F)
+                    .tint(TINTS[i % TINTS.length])
+                    .alpha(OPACITIES[i % OPACITIES.length]);
+        }
+        for (int i = 0; i < WARM_UP; i++)
+        {
+            frame.draw(commands, textures);
+        }
+
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            for (int i = 0; i < FRAMES; i++)
+            {
+                frame.draw(commands, textures);
+            }
+        }, ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+    }
+
+    /**
      * Rotated entries, at their own size and scaled, mirrored, at fractional positions, half of them in a viewport,
      * alternating between the tints, the opacities and the three blend modes, and scaled entries of the additive and
      * multiplied modes, allocate nothing: the loop of {@link AwtScaled} draws or copies them, where Java2D allocated
