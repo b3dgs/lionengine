@@ -29,46 +29,55 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
  * A box catching a rope while it falls, moving along it, letting go, catching a second rope two tiles under it after
- * its delay, then the edge of a ledge, climbing up onto the ledge and back down from it (REQ-STD-024, ADR-0426,
- * ADR-0444).
+ * its delay, then the edge of a ledge, climbing up onto the ledge and back down from it, a climb stopped by a hit; then
+ * a box sliding down a rope that slopes, until it falls past its end (REQ-STD-024, ADR-0426, ADR-0444, ADR-0517).
  *
  * <p>
  * The map is {@value #WIDTH} by {@value #HEIGHT} tiles of 16 by 16 pixels, one meter each, over a tileset of one rock
- * tile ({@link #ROCK}, solid): the bottom row, and a ledge over the columns {@code 11} to {@code 15}, its top at
- * {@value #LEDGE_TOP} m. The cells are marked with a {@code TileMarks}: the mark {@link #ROPE_MARK} over the row
- * {@code 8} from the column {@code 2} to {@code 5} (the upper rope, its line at {@value #UPPER_ROPE} m from 2 to 6 m)
- * and over the row {@code 6} from the column {@code 4} to {@code 10} (the lower rope, at {@value #LOWER_ROPE} m from 4
- * to 11 m), the mark {@link #EDGE_MARK} on the top cell of the ledge at the column {@code 11} (the edge, at
- * {@value #LEDGE_TOP} m). The standard {@code HangSystem} knows two kinds: the rope (kind {@code 0}, moved along, not
- * climbed) and the edge (kind {@code 1}, climbed, not moved along); it reads the marks and checks the climb against
- * the solid tiles of the map, which the {@code CollisionSystem} pushes the box out of.
+ * tile ({@link #ROCK}, solid) and one slope of 45 degrees ({@link #SLOPE}): the bottom row, and a ledge over the
+ * columns {@code 11} to {@code 15}, its top at {@value #LEDGE_TOP} m. The cells are marked with a {@code TileMarks}:
+ * the mark {@link #ROPE_MARK} over the row {@code 8} from the column {@code 2} to {@code 5} (the upper rope, its line
+ * at {@value #UPPER_ROPE} m from 2 to 6 m) and over the row {@code 6} from the column {@code 4} to {@code 10} (the
+ * lower rope, at {@value #LOWER_ROPE} m from 4 to 11 m), the mark {@link #EDGE_MARK} on the top cell of the ledge at
+ * the column {@code 11} (the edge, at {@value #LEDGE_TOP} m), the mark {@link #SLOPE_MARK} over two slopes and a flat
+ * cell from the column {@code 12} to {@code 14}, one row lower each (the sloping rope, from {@value #SLOPE_TOP} m down
+ * to {@value #SLOPE_BOTTOM} m at 14 m, then flat to {@value #SLOPE_END} m). The standard {@code HangSystem} knows three
+ * kinds: the rope (kind {@code 0}, moved along, not climbed), the edge (kind {@code 1}, climbed, not moved along) and
+ * the sloping rope (kind {@code 2}, its line on the slopes of its cells); it reads the marks and the slopes of the map,
+ * and checks the climb against its solid tiles, which the {@code CollisionSystem} pushes the box out of.
  * </p>
  *
  * <p>
  * The box, {@value #BOX_WIDTH} by {@value #BOX_HEIGHT} m under a gravity of {@value #GRAVITY} m/s², has its hands
- * {@value #HANDS_X} m right of the middle of its top, beyond its right side, so that it hangs beside a ledge it
- * grabs. It falls onto the upper rope, moves right along it at {@value #SPEED} m/s and stops at its end, lets go,
- * catches the lower rope once its delay of a quarter of a second is over, moves right to its end beside the ledge,
- * lets go, catches the edge of the ledge, and climbs up onto it in {@value #CLIMB_DURATION} s: it stands on the ledge,
- * the middle of its bottom at its hands. Then it climbs back down from the edge it stands on, in the same time, and
- * hangs from it beside the ledge, its hands where the middle of its bottom stood. Each event of the system is printed,
- * one line. Headless; nothing is rendered.
+ * {@value #HANDS_X} m right of the middle of its top, beyond its right side, so that it hangs beside a ledge it grabs.
+ * It falls onto the upper rope, moves right along it at {@value #SPEED} m/s and stops at its end, lets go, catches the
+ * lower rope once its delay of a quarter of a second is over, moves right to its end beside the ledge, lets go, catches
+ * the edge of the ledge, and climbs up onto it in {@value #CLIMB_DURATION} s: it stands on the ledge, the middle of its
+ * bottom at its hands. Then it climbs back down from the edge it stands on, in the same time, and hangs from it beside
+ * the ledge, its hands where the middle of its bottom stood. A last climb up is stopped at once, as by a hit: the box
+ * falls. A second box catches the sloping rope and goes down it at {@value #SPEED} m/s along the rope, its horizontal
+ * speed read from the gradient under its hands, then falls once they are more than {@value #END_MARGIN} m past the end.
+ * Each event of the system is printed, one line. Headless; nothing is rendered.
  * </p>
  *
  * @since 11.0.0
  */
 public final class RopeExample
 {
-    /** Key of the tileset image, in the game data: 16 by 16 pixels. */
+    /** Key of the tileset image, in the game data: 32 by 16 pixels. */
     public static final ResourceKey TILES_IMAGE = new ResourceKey("tiles/ropes.png");
     /** Id of the tileset sheet. */
     public static final ResourceKey TILES = new ResourceKey("tiles/ropes");
     /** The rock tile, solid. */
     public static final int ROCK = 0;
+    /** The tile of the sloping rope: 45 degrees down to the right. */
+    public static final int SLOPE = 1;
     /** The mask of the mark of a rope, the mark {@code 0}. */
     public static final int ROPE_MARK = 1;
     /** The mask of the mark of a climbing edge, the mark {@code 1}. */
     public static final int EDGE_MARK = 2;
+    /** The mask of the mark of the sloping rope, the mark {@code 2}. */
+    public static final int SLOPE_MARK = 4;
     /** Width of the map in tiles. */
     public static final int WIDTH = 16;
     /** Height of the map in tiles. */
@@ -97,6 +106,17 @@ public final class RopeExample
     public static final double START_X = 3.0;
     /** Where the top of the box starts, in meters. */
     public static final double START_TOP = 10.0;
+
+    /** Height of the top of the sloping rope, in meters. */
+    public static final double SLOPE_TOP = 10.0;
+    /** Height of the bottom of the sloping rope, in meters. */
+    public static final double SLOPE_BOTTOM = 8.0;
+    /** Right end of the sloping rope, in meters. */
+    public static final double SLOPE_END = 15.0;
+    /** Distance past the end of the sloping rope before the box lets go, in meters. */
+    public static final double END_MARGIN = 0.25;
+    /** Where the hands of the second box start, in meters: the sloping rope is half a meter under its top there. */
+    public static final double SLIDE_X = 12.5;
 
     /** Side of a tile, in pixels. */
     private static final int TILE_SIZE = 16;
@@ -146,6 +166,10 @@ public final class RopeExample
         final double endBottom = box.getBottom();
         final boolean descended = box.descend();
         hang(box, stepSeconds);
+        final double hangX = box.getX();
+        final double hangTop = box.getTop();
+        box.climb();
+        final boolean cancelled = box.cancel();
         final Result result = new Result(upperY,
                                          upperEnd,
                                          lowerY,
@@ -154,9 +178,11 @@ public final class RopeExample
                                          endX,
                                          endBottom,
                                          descended,
-                                         box.getX(),
-                                         box.getTop(),
-                                         box.getLines());
+                                         hangX,
+                                         hangTop,
+                                         cancelled,
+                                         box.getLines(),
+                                         RopeSlider.play(map, stepSeconds));
         map.close();
         scene.release();
         return result;
@@ -181,6 +207,7 @@ public final class RopeExample
                 map.set(tx, ty, ROCK);
             }
         }
+        RopeLines.setSlopes(map);
     }
 
     /**
@@ -189,7 +216,7 @@ public final class RopeExample
      * @param box The box.
      * @param stepSeconds The step, in seconds.
      */
-    private static void hang(RopeClimber box, double stepSeconds)
+    static void hang(RopeClimber box, double stepSeconds)
     {
         for (int i = 0; i < MAX_STEPS && !box.isHanging(); i++)
         {
@@ -227,7 +254,9 @@ public final class RopeExample
      * @param hangX The center of the box hanging from the edge at the end, in meters: its hands at 11 m, beside the
      *            ledge, 10.625 m.
      * @param hangTop The top of the box hanging from the edge at the end, in meters: the top of the ledge, 4 m.
+     * @param cancelled {@code true} if the last climb was stopped.
      * @param lines The events printed, one line each.
+     * @param slide What the second box did on the sloping rope.
      * @since 11.0.0
      */
     public record Result(double upperY,
@@ -240,7 +269,9 @@ public final class RopeExample
                          boolean descended,
                          double hangX,
                          double hangTop,
-                         List<String> lines)
+                         boolean cancelled,
+                         List<String> lines,
+                         Slide slide)
     {
         /**
          * Creates a result, the lines copied.
@@ -255,9 +286,38 @@ public final class RopeExample
          * @param descended {@code true} if the climb down from the ledge started.
          * @param hangX The center of the box hanging from the edge at the end, in meters.
          * @param hangTop The top of the box hanging from the edge at the end, in meters.
+         * @param cancelled {@code true} if the last climb was stopped.
          * @param lines The events printed.
+         * @param slide What the second box did on the sloping rope.
          */
         public Result
+        {
+            lines = List.copyOf(lines);
+        }
+    }
+
+    /**
+     * What the box of the sloping rope did.
+     *
+     * @param startY The top of the box when it caught the rope, in meters: its line at its hands, 9.5 m.
+     * @param gradient The gradient of the rope there: {@code -1}, down to the right.
+     * @param endY The top of the box at the last step it hung, in meters: the bottom of the rope, 8 m.
+     * @param endX Its hands when it let go, in meters: past the end by more than the margin.
+     * @param lines The events printed, one line each.
+     * @since 11.0.0
+     */
+    public record Slide(double startY, double gradient, double endY, double endX, List<String> lines)
+    {
+        /**
+         * Creates a result, the lines copied.
+         *
+         * @param startY The top of the box when it caught the rope, in meters.
+         * @param gradient The gradient of the rope there.
+         * @param endY The top of the box at the last step it hung, in meters.
+         * @param endX Its hands when it let go, in meters.
+         * @param lines The events printed.
+         */
+        public Slide
         {
             lines = List.copyOf(lines);
         }

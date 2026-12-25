@@ -165,7 +165,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - Queries list the objects that have some traits and not others (example `QueryExample`); the systems of the game run in a fixed order, before, between or after the ready-made ones, and listeners hear what changed (example `SystemExample`).
 - Ready-made behaviors: position and size, movement with a speed limit (example `MovementExample`), gravity and limited lifetime (example `FallExample`), collision with layers, masks and triggers (example `CollisionExample`), and jump with a coyote time, a jump buffer and a variable height (example `JumpExample`).
 - Objects stand on and bump into the solid tiles (example `LandingExample`); the game is told which tile and which side (example `BlockHitExample`), and from which side two objects met (example `StompExample`).
-- A character catches a rope or the edge of a ledge marked on the map, hangs from it, moves along it, climbs up or down, lets go or jumps (`Hanger`, `HangSystem`, example `RopeExample`).
+- A character catches a rope, flat or sloping, or the edge of a ledge marked on the map, hangs from it, moves along it and past its end, climbs up or down, lets go, jumps or is hit out of a climb (`Hanger`, `HangSystem`, example `RopeExample`).
 - A shot flies along a direction or at a point, falling or not, and ends once, on what it meets or at the end of its life, the game told where and why (`Projectile`, `ProjectileSystem`, example `ProjectileExample`).
 - A game writes its own behaviors as the ready-made ones (examples `PipelineExample`, `PatrolExample`, recipe in the [game development guide](game-development-guide.md)).
 - Objects are described in a JSON file that names each behavior and its settings, and created from it (examples `ObjectDefinitionExample`, `HeroDefinitionExample`). An object placed in a level gives values over its description, and a living object takes the changed behavior of a file read again.
@@ -453,7 +453,7 @@ Bog and Bone, a showcase game built on the public engine API: goblins against sk
 
 - A developer sees over the running game its frame rate, frame times and their graph, the draw calls, the memory, the last lines of the log, and lines of the game (`DebugOverlay`, `DebugOverlay.addLine`, example `DebugOverlayExample`).
 - The shapes of the objects and of the rigid bodies are outlined over the world.
-- The solid sides, floors, one-way tops and marks of the tiles, and the areas, paths, entries, checkpoints and exits of a level, are drawn over the world, each family switched on its own (`TileCollisionDrawing`, `LevelMarkersDrawing`, example `DebugTilesExample`).
+- The solid sides, floors, one-way tops and marks of the tiles, of a map or of the shapes a game gives to its collision, and the areas, paths, entries, checkpoints and exits of a level, are drawn over the world, each family switched on its own (`TileCollisionDrawing`, `LevelMarkersDrawing`, example `DebugTilesExample`).
 - Fox Hop, launched with `--debug` on the desktop, shows the overlay with `F3`.
 
 ## Editor

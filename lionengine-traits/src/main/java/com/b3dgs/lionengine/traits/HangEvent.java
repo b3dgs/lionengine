@@ -34,7 +34,10 @@ public enum HangEvent
      * from now.
      */
     CATCH,
-    /** The object let go of its line, by {@link HangSystem#release(long)} or because the line lost its marks. */
+    /**
+     * The object let go of its line: by {@link HangSystem#release(long)} or {@link HangSystem#cancel(long)}, because
+     * the line lost its marks, or past its end ({@link Hanger#getEndMargin()}).
+     */
     RELEASE,
     /** The object jumped from its line, by {@link HangSystem#jump(long, double, double)}. */
     JUMP,

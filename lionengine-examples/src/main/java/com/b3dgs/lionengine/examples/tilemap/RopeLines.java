@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.tilemap.TileMarks;
 import com.b3dgs.lionengine.traits.HangKind;
 
 /**
- * The hanging lines of {@link RopeExample}: the two kinds of the game and the marks of the cells of its map.
+ * The hanging lines of {@link RopeExample}: the three kinds of the game and the marks of the cells of its map.
  */
 final class RopeLines
 {
@@ -33,6 +33,10 @@ final class RopeLines
     private static final int LOWER_COLUMN = 4;
     /** Cells of the lower rope. */
     private static final int LOWER_CELLS = 7;
+    /** First column of the sloping rope. */
+    private static final int SLOPE_COLUMN = 12;
+    /** Cells of the sloping rope that go down, one row each, before its flat cell. */
+    private static final int SLOPE_CELLS = 2;
 
     /**
      * Private constructor.
@@ -44,7 +48,8 @@ final class RopeLines
 
     /**
      * Creates the kinds: the rope (kind {@code 0}, moved along, not climbed) and the edge (kind {@code 1}, climbed,
-     * not moved along), both at the top of their cells.
+     * not moved along), both at the top of their cells, and the sloping rope (kind {@code 2}, moved along, not
+     * climbed), which follows the slopes of its cells.
      *
      * @return The kinds, by index.
      */
@@ -52,12 +57,13 @@ final class RopeLines
     {
         return new HangKind[]
         {
-            HangKind.rope(RopeExample.ROPE_MARK), HangKind.ledge(RopeExample.EDGE_MARK)
+            HangKind.rope(RopeExample.ROPE_MARK), HangKind.ledge(RopeExample.EDGE_MARK),
+            HangKind.surface(RopeExample.SLOPE_MARK, true, false)
         };
     }
 
     /**
-     * Creates the marks of the cells of the map: the two ropes and the edge of the ledge.
+     * Creates the marks of the cells of the map: the two ropes, the edge of the ledge and the sloping rope.
      *
      * @param map The map.
      * @return The marks.
@@ -68,7 +74,37 @@ final class RopeLines
         mark(marks, UPPER_COLUMN, (int) RopeExample.UPPER_ROPE - 1, UPPER_CELLS);
         mark(marks, LOWER_COLUMN, (int) RopeExample.LOWER_ROPE - 1, LOWER_CELLS);
         marks.set((int) RopeExample.LEDGE_LEFT, (int) RopeExample.LEDGE_TOP - 1, RopeExample.EDGE_MARK);
+        for (int i = 0; i <= SLOPE_CELLS; i++)
+        {
+            marks.set(SLOPE_COLUMN + i, getSlopeRow(i), RopeExample.SLOPE_MARK);
+        }
         return marks;
+    }
+
+    /**
+     * Sets the tiles of the sloping rope: a slope of 45 degrees down to the right in each of its cells but the last
+     * one, flat and without tile.
+     *
+     * @param map The map.
+     */
+    static void setSlopes(TileMap map)
+    {
+        map.getTileset().setSlope(RopeExample.SLOPE, 1.0, 0.0);
+        for (int i = 0; i < SLOPE_CELLS; i++)
+        {
+            map.set(SLOPE_COLUMN + i, getSlopeRow(i), RopeExample.SLOPE);
+        }
+    }
+
+    /**
+     * Returns the row of a cell of the sloping rope.
+     *
+     * @param cell The index of the cell, from the left.
+     * @return The row.
+     */
+    private static int getSlopeRow(int cell)
+    {
+        return (int) RopeExample.SLOPE_TOP - 1 - cell;
     }
 
     /**

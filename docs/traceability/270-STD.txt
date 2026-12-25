@@ -63,3 +63,6 @@
 + REQ-STD-009 | ADR | ADR-0498
 + REQ-STD-018 | ADR | ADR-0498
 + REQ-STD-018 | Tests | `SlopeStepBoundTest.testBound` (the step from a slope onto a solid tile whose top is a nanometer under the bound `k * (width / 2 + move) + 1e-6` m, and the stop by one a nanometer above it, on slopes of 1 for 2, 1 for 1 and 2 for 1, uphill and downhill, swept or not)
++ REQ-STD-024 | ADR | ADR-0517
++ REQ-STD-024 | Tests | `HangSurfaceTest` (a rope of 45 degrees joined to flat parts followed down and up with its gradient and its ends, slopes of half a cell, a V joint, the grip at a joint and past an end, two lines whose surfaces do not meet, the row before the one above, a steep slope without line, the catch of hands moving towards and away from a slope, the climb up and down on it, marks and slopes changed under the hands, tiles without slope), `HangEndTest` (the end margin, reached exactly and passed, none, flat and sloping, and the climb down past an end), `HangCancelTest` (hanging, climbing up, climbing down, free), `HangSlotTest` (before and after the collision), `HangLargeCellsTest` (cells of 16 m)
++ REQ-STD-024 | Tests | `TraitsTest.testSlopingRope` (device test: a rope of 45 degrees followed until the end margin, a climb cancelled, with the values of `HangSurfaceTest`, `HangEndTest` and `HangCancelTest`)
