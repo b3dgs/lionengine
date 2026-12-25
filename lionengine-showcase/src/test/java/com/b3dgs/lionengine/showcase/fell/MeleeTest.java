@@ -246,7 +246,7 @@ final class MeleeTest
         fight.attack(Side.RIGHT, Zone.MID);
         fight.until(EventKind.HIT_FLESH);
 
-        assertEquals(Tuning.HEALTH - SHIELD.getDamage(Zone.MID) * Tuning.OPEN_DAMAGE,
+        assertEquals(Tuning.HEALTH - SHIELD.getDamage(Zone.MID) * Tuning.OPEN_DAMAGE * Tuning.COUNTER_POWER,
                      fight.getLeft().getHealth(),
                      PRECISION);
     }

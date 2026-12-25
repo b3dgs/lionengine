@@ -20,10 +20,12 @@ package com.b3dgs.lionengine.showcase.fell;
  * A soldier of a duel: where it stands, what it does, its health, its endurance and its shield.
  *
  * <p>
- * An attack is a {@link Move#WINDUP}, a {@link Move#STRIKE}, the only moment it lands, then a {@link Move#RECOVER}. A
+ * An attack is a {@link Move#WINDUP}, a {@link Move#STRIKE}, the only moment it lands, then a {@link Move#RECOVER},
+ * which only a special attack cuts short. A
  * guard holds one zone, from the step it is raised; just after it is raised it parries. Attacking and blocking spend
  * endurance, which comes back after a moment without either: a soldier with none left can only move. A view reads the
- * state through the getters after each step of the {@link Duel}, which is the only one to change it.
+ * state through the getters after each step of the {@link Duel}, which is the only one to change it. The combinations
+ * and the counterattacks are in its {@link Technique}.
  * </p>
  *
  * @since 11.0.0
@@ -60,10 +62,8 @@ public final class Soldier
     private double held;
     /** Attack and hop asked for. */
     private final Orders orders = new Orders();
-    /** {@code true} once the strike met something: a strike lands once. */
-    private boolean spent;
-    /** Attacks started in the round, for an opponent that watches. */
-    private int attacks;
+    /** Combinations and counterattacks. */
+    private final Technique technique = new Technique();
     /** Strength of the blow that killed it. */
     private double deathStrength;
 
@@ -94,11 +94,10 @@ public final class Soldier
         parry = 0.0;
         pause = 0.0;
         held = 0.0;
-        spent = false;
-        attacks = 0;
         deathStrength = 0.0;
         forget();
         change(Move.STAND, 0.0);
+        technique.reset();
     }
 
     /**
@@ -132,7 +131,17 @@ public final class Soldier
         count(step);
         orders.keep(intent);
         advance(step, events);
-        if (move.isFree() && held <= 0.0 && !body.isAirborne())
+        final Combo done = technique.takeOver();
+        if (done != null)
+        {
+            final double landed = technique.isScored() ? 1.0 : 0.0;
+            events.addFeat(FeatKind.SPECIAL_END, this, done, done.getZone(Combo.LENGTH - 1), landed);
+        }
+        if (move == Move.RECOVER && orders.isAttack() && pick(orders.getZone()) != null)
+        {
+            attack(events);
+        }
+        else if (move.isFree() && held <= 0.0 && !body.isAirborne())
         {
             act(intent, events);
         }
@@ -151,6 +160,7 @@ public final class Soldier
         pause -= step;
         held -= step;
         orders.count(step);
+        technique.count(move.isAttack(), step);
     }
 
     /**
@@ -170,7 +180,7 @@ public final class Soldier
                 case WINDUP ->
                 {
                     change(Move.STRIKE, loadout.weapon().getStrike());
-                    events.add(EventKind.SWING, this, zone, getForce(), zone.getHeight());
+                    events.add(EventKind.SWING, this, zone, getDamage() / Tuning.FULL_DAMAGE, zone.getHeight());
                 }
                 case STRIKE -> change(Move.RECOVER, loadout.weapon().getRecovery());
                 case FALL -> events.add(EventKind.FALL, this, zone, deathStrength, 0.0);
@@ -222,7 +232,9 @@ public final class Soldier
     }
 
     /**
-     * Starts the attack asked for, if the endurance it costs is left; without it the attack is forgotten.
+     * Starts the attack asked for, if the endurance it costs is left; without it the attack is forgotten. The last
+     * attack of a combination is a special one, if its own cost is left; an attack soon after a blow stopped is a
+     * counterattack.
      *
      * @param events The events of the step.
      * @return {@code true} if the attack starts.
@@ -234,11 +246,16 @@ public final class Soldier
         final boolean able = endurance >= cost;
         if (able)
         {
+            final Combo combo = pick(wanted);
             zone = wanted;
-            endurance -= cost;
-            spent = false;
-            attacks++;
-            change(Move.WINDUP, loadout.getWindup(zone));
+            technique.start(combo);
+            endurance -= combo == null ? cost : cost * combo.getEffort();
+            change(Move.WINDUP, loadout.getWindup(zone) * technique.getTempo());
+            events.addStart(this, combo);
+            if (combo != null && combo.getAdvance() > 0.0)
+            {
+                body.push(getFacing() * combo.getAdvance());
+            }
         }
         else
         {
@@ -246,6 +263,17 @@ public final class Soldier
         }
         orders.dropAttack();
         return able;
+    }
+
+    /**
+     * Tells the special attack that an attack would be.
+     *
+     * @param wanted The zone of the attack.
+     * @return The combination, or {@code null} for a plain attack.
+     */
+    private Combo pick(Zone wanted)
+    {
+        return technique.pick(wanted, loadout.getAttackCost(wanted), endurance);
     }
 
     /**
@@ -368,6 +396,7 @@ public final class Soldier
         move = next;
         elapsed = 0.0;
         duration = time;
+        technique.follow(next);
     }
 
     /**
@@ -376,17 +405,17 @@ public final class Soldier
      * @param blow The zone hit.
      * @param damage The damage, the armor taken off.
      * @param strength The strength of the blow.
-     * @param direction The direction it pushes to.
+     * @param daze The time added to the stagger, in seconds.
      */
-    void hurt(Zone blow, double damage, double strength, int direction)
+    void hurt(Zone blow, double damage, double strength, double daze)
     {
         lose(blow, damage, strength);
         if (isAlive())
         {
             zone = blow;
-            change(Move.STAGGER, Tuning.STAGGER_TIME + damage * Tuning.STAGGER_DAMAGE);
+            change(Move.STAGGER, Tuning.STAGGER_TIME + damage * Tuning.STAGGER_DAMAGE + daze);
         }
-        body.push(direction * (Tuning.PUSH + damage * Tuning.PUSH_DAMAGE));
+        body.push(-getFacing() * (Tuning.PUSH + damage * Tuning.PUSH_DAMAGE));
     }
 
     /**
@@ -409,20 +438,22 @@ public final class Soldier
     }
 
     /**
-     * Stops a blow with the guard, which breaks when it costs more than the endurance left.
+     * Stops a blow with the guard, which breaks when it costs more than the endurance left; a guard that holds gives a
+     * moment for a counterattack.
      *
      * @param damage The damage of the blow.
      * @param strength The strength of the blow.
-     * @param direction The direction it pushes to.
+     * @param breaker {@code true} if the blow breaks any guard.
      * @return {@code true} if the guard broke.
      */
-    boolean block(double damage, double strength, int direction)
+    boolean block(double damage, double strength, boolean breaker)
     {
         final double cost = damage * loadout.getGuardCost(hasShield());
-        final boolean broken = cost > endurance;
+        final boolean broken = breaker || cost > endurance;
         endurance = Math.max(0.0, endurance - cost);
-        body.push(direction * Tuning.BLOCK_PUSH * (Tuning.PUSH + damage * Tuning.PUSH_DAMAGE));
+        body.push(-getFacing() * Tuning.BLOCK_PUSH * (Tuning.PUSH + damage * Tuning.PUSH_DAMAGE));
         held = Tuning.GUARD_STUN;
+        technique.open(Tuning.COUNTER_WINDOW);
         if (broken)
         {
             held = 0.0;
@@ -445,12 +476,23 @@ public final class Soldier
     }
 
     /**
-     * Spends what a parry costs; the guard stays free to become an attack.
+     * Spends what a parry costs; the guard is free at once to become a counterattack.
      */
     void deflect()
     {
+        tire(Tuning.PARRY_COST);
+        technique.open(Tuning.PARRY_WINDOW);
+    }
+
+    /**
+     * Loses endurance to a blow, or wins some back.
+     *
+     * @param amount The endurance lost, negative for a gain.
+     */
+    void tire(double amount)
+    {
         rest = 0.0;
-        endurance = Math.max(0.0, endurance - Tuning.PARRY_COST);
+        endurance = Math.clamp(endurance - amount, 0.0, Tuning.ENDURANCE);
     }
 
     /**
@@ -466,7 +508,7 @@ public final class Soldier
      */
     void clash()
     {
-        spent = true;
+        technique.spend();
         change(Move.STAGGER, Tuning.CLASH_TIME);
         body.push(-getFacing() * Tuning.CLASH_PUSH);
     }
@@ -483,14 +525,6 @@ public final class Soldier
     }
 
     /**
-     * Marks the strike as landed: it meets nothing more.
-     */
-    void spend()
-    {
-        spent = true;
-    }
-
-    /**
      * Moves the soldier along the ground, away from its opponent.
      *
      * @param distance The distance, in meters, negative to the left.
@@ -498,16 +532,6 @@ public final class Soldier
     void shift(double distance)
     {
         body.shift(distance);
-    }
-
-    /**
-     * Tells whether a strike is out that met nothing yet.
-     *
-     * @return {@code true} during such a strike.
-     */
-    boolean isStriking()
-    {
-        return move == Move.STRIKE && !spent;
     }
 
     /**
@@ -531,23 +555,13 @@ public final class Soldier
     }
 
     /**
-     * Returns the attacks started since the start of the round.
+     * Returns the damage of the attack in its zone, before any armor.
      *
-     * @return The number.
+     * @return The damage, that of a special attack or of a counterattack included.
      */
-    int getAttacks()
+    double getDamage()
     {
-        return attacks;
-    }
-
-    /**
-     * Returns the strength of an attack in its zone, before any armor.
-     *
-     * @return The strength, in {@code [0, 1]}.
-     */
-    double getForce()
-    {
-        return Math.min(1.0, loadout.getDamage(zone) / Tuning.FULL_DAMAGE);
+        return loadout.getDamage(zone) * technique.getPower();
     }
 
     /**
@@ -568,6 +582,16 @@ public final class Soldier
     public Loadout getLoadout()
     {
         return loadout;
+    }
+
+    /**
+     * Returns the combinations and the counterattacks of the soldier.
+     *
+     * @return The technique, always the same instance.
+     */
+    public Technique getTechnique()
+    {
+        return technique;
     }
 
     /**

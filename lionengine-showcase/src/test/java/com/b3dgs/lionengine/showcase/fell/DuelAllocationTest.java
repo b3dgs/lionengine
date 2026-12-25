@@ -48,9 +48,16 @@ final class DuelAllocationTest
             final DuelEvent event = duel.getEvent(i);
             sum += event.getStrength() + event.getX() + event.getHeight() + event.getZone().ordinal();
         }
+        for (int i = 0; i < duel.getFeatCount(); i++)
+        {
+            sum += duel.getFeat(i).getStrength() + duel.getFeat(i).getX() + duel.getFeat(i).getKind().ordinal();
+        }
         final Soldier left = duel.getSoldier(Side.LEFT);
         final Soldier right = duel.getSoldier(Side.RIGHT);
         sum += left.getProgress() + left.getStride() + left.getX() + left.getMove().ordinal() + left.getShield();
+        final Technique technique = left.getTechnique();
+        sum += technique.getTimeLeft() + technique.getCounterShare() + technique.getProgress(Combo.LUNGE);
+        sum += technique.getReady() == null ? 0.0 : 1.0;
         sum += right.getProgress() + right.getHeight() + right.getEndurance() + right.getFacing() + duel.getTimeLeft();
     }
 

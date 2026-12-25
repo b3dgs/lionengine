@@ -17,7 +17,7 @@
 package com.b3dgs.lionengine.showcase.fell;
 
 /**
- * The events of a step, in the order they happened, written into instances made once.
+ * The events and the feats of a step, in the order they happened, written into instances made once.
  */
 final class EventList
 {
@@ -25,11 +25,17 @@ final class EventList
      * Largest number of events of a step: far more than the few that two soldiers, one exchange and the clock add.
      */
     static final int CAPACITY = 32;
+    /** Largest number of feats of a step: for each side, an end, a start, a landing and a combination ready. */
+    static final int FEATS = 8;
 
     /** Instances. */
     private final DuelEvent[] events = new DuelEvent[CAPACITY];
+    /** Instances of the feats. */
+    private final Feat[] feats = new Feat[FEATS];
     /** Events of the step. */
     private int count;
+    /** Feats of the step. */
+    private int featCount;
 
     /**
      * Creates an empty list.
@@ -41,14 +47,19 @@ final class EventList
         {
             events[i] = new DuelEvent();
         }
+        for (int i = 0; i < FEATS; i++)
+        {
+            feats[i] = new Feat();
+        }
     }
 
     /**
-     * Forgets the events of the last step.
+     * Forgets the events and the feats of the last step.
      */
     void clear()
     {
         count = 0;
+        featCount = 0;
     }
 
     /**
@@ -77,6 +88,65 @@ final class EventList
     void addAt(EventKind kind, Side side, Zone zone, double strength, double x)
     {
         next(kind, side, zone, strength).place(x, zone.getHeight());
+    }
+
+    /**
+     * Adds a feat of a soldier, told on itself.
+     *
+     * @param kind The kind.
+     * @param soldier The soldier.
+     * @param combo The combination, {@code null} for a counterattack.
+     * @param zone The zone attacked.
+     * @param strength The strength, cut at {@code 1}.
+     */
+    void addFeat(FeatKind kind, Soldier soldier, Combo combo, Zone zone, double strength)
+    {
+        nextFeat(kind, soldier.getSide(), combo, zone, strength).place(soldier);
+    }
+
+    /**
+     * Adds the start of a special attack or of a counterattack; nothing for a plain attack.
+     *
+     * @param soldier The soldier, its attack just started.
+     * @param combo The combination of a special attack, {@code null} otherwise.
+     */
+    void addStart(Soldier soldier, Combo combo)
+    {
+        if (combo != null || soldier.getTechnique().isCounter())
+        {
+            final FeatKind kind = combo == null ? FeatKind.COUNTER_START : FeatKind.SPECIAL_START;
+            addFeat(kind, soldier, combo, soldier.getZone(), soldier.getDamage() / Tuning.FULL_DAMAGE);
+        }
+    }
+
+    /**
+     * Adds the feat of a blow that lands, told on the opponent.
+     *
+     * @param kind The kind.
+     * @param blow The blow.
+     * @param target The opponent.
+     */
+    void addLanding(FeatKind kind, Blow blow, Soldier target)
+    {
+        nextFeat(kind, target.getSide().getOther(), blow.getCombo(), blow.getZone(), blow.getStrength()).place(target);
+    }
+
+    /**
+     * Writes the next feat.
+     *
+     * @param kind The kind.
+     * @param side The side of the soldier that attacks.
+     * @param combo The combination, {@code null} for a counterattack.
+     * @param zone The zone attacked.
+     * @param strength The strength, cut at {@code 1}.
+     * @return The feat, to place.
+     */
+    private Feat nextFeat(FeatKind kind, Side side, Combo combo, Zone zone, double strength)
+    {
+        final Feat feat = feats[featCount];
+        feat.set(kind, side, combo, zone, Math.min(1.0, strength));
+        featCount++;
+        return feat;
     }
 
     /**
@@ -120,5 +190,31 @@ final class EventList
             throw new IndexOutOfBoundsException(index);
         }
         return events[index];
+    }
+
+    /**
+     * Returns the number of feats of the step.
+     *
+     * @return The number.
+     */
+    int getFeatCount()
+    {
+        return featCount;
+    }
+
+    /**
+     * Returns a feat of the step.
+     *
+     * @param index The rank, in {@code [0, featCount)}.
+     * @return The feat.
+     * @throws IndexOutOfBoundsException If the step has no such feat.
+     */
+    Feat getFeat(int index)
+    {
+        if (index >= featCount)
+        {
+            throw new IndexOutOfBoundsException(index);
+        }
+        return feats[index];
     }
 }

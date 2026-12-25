@@ -69,6 +69,16 @@ public enum Move
     }
 
     /**
+     * Tells whether the move is a part of an attack.
+     *
+     * @return {@code true} for {@link #WINDUP}, {@link #STRIKE} and {@link #RECOVER}.
+     */
+    boolean isAttack()
+    {
+        return this == WINDUP || this == STRIKE || this == RECOVER;
+    }
+
+    /**
      * Tells whether the move stops the return of the endurance.
      *
      * @return {@code true} for {@link #WINDUP}, {@link #STRIKE} and {@link #GUARD}.
