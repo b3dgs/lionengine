@@ -148,6 +148,8 @@ final class MenuScene extends ShowcaseMenu<Game>
     @Override
     protected void play(Cue cue)
     {
+        // The player acts: the menu answers at its own speed, not at that of a cut of the duel behind it
+        getGame().getSlowMotion().end();
         if (cue == Cue.CHOICE)
         {
             getGame().getSounds().playSelect();
@@ -174,6 +176,13 @@ final class MenuScene extends ShowcaseMenu<Game>
     }
 
     @Override
+    public void exit()
+    {
+        getGame().getSlowMotion().end();
+        super.exit();
+    }
+
+    @Override
     public void update(double stepSeconds)
     {
         if (getArmed() == null)
@@ -192,6 +201,7 @@ final class MenuScene extends ShowcaseMenu<Game>
     public void render(double alpha, double unscaledDeltaSeconds)
     {
         final Game game = getGame();
+        game.getSlowMotion().pass(unscaledDeltaSeconds);
         final Side armed = getArmed();
         if (armed == null)
         {

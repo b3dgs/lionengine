@@ -35,19 +35,16 @@ import com.b3dgs.lionengine.showcase.fell.app.stage.Stage;
  * soldiers, the display and the sounds (ADR-0504).
  *
  * <p>
- * A blow holds the soldiers still for a moment ({@link Blows}), and the last blow of the match plays in slow motion,
- * the camera close to the fallen. {@code P} or {@code START} pauses and resumes; {@code ESCAPE} pauses a match going
- * on and leaves it once paused or over, so that one key pressed by mistake never loses a match. A confirmation resumes
- * a pause and, once the end was seen, fights again with the same loadouts. In a match of the computer against itself
- * nobody plays: a confirmation pauses it too.
+ * A blow holds the soldiers still for a moment ({@link Blows}). A blow that cuts a limb or a head plays in slow motion
+ * ({@link SlowMotion}, ADR-0515), and the last blow of the match in a longer one, the camera close to the fallen.
+ * {@code P} or {@code START} pauses and resumes; {@code ESCAPE} pauses a match going on and leaves it once paused or
+ * over, so that one key pressed by mistake never loses a match. A confirmation resumes a pause and, once the end was
+ * seen, fights again with the same loadouts. In a match of the computer against itself nobody plays: a confirmation
+ * pauses it too.
  * </p>
  */
 final class PlayScene implements Scene
 {
-    /** Time scale of the last blow of a match. */
-    private static final double SLOW_SCALE = 0.3;
-    /** Real time of the slow motion, in seconds. */
-    private static final double SLOW_TIME = 1.6;
     /** Time of the game the camera stays close to the fallen, in seconds: the slow motion and the end of the fall. */
     private static final double CLOSE_TIME = 1.2;
     /** Time of the game from the last blow until a new match can be asked for, in seconds. */
@@ -81,8 +78,6 @@ final class PlayScene implements Scene
     private final Notices notices;
     /** {@code true} while paused. */
     private boolean paused;
-    /** Real time left of the slow motion, in seconds. */
-    private double slow;
 
     /**
      * Creates the scene.
@@ -112,7 +107,7 @@ final class PlayScene implements Scene
     private void fight()
     {
         final long seed = game.getRandom().nextLong();
-        setSlow(0.0);
+        game.getSlowMotion().end();
         setPaused(false);
         blows.clear();
         game.getControls().setAlone(game.getSettings().getMode() == Mode.VS_CPU);
@@ -141,6 +136,7 @@ final class PlayScene implements Scene
         else if (!isOver() && isPauseAsked(controls))
         {
             setPaused(true);
+            game.getSlowMotion().end();
             controls.stopRumble();
         }
         else
@@ -200,7 +196,7 @@ final class PlayScene implements Scene
         bout.read();
         if (blows.isStopped())
         {
-            blows.pass(stepSeconds / getTimeScale());
+            blows.pass(stepSeconds / game.getSlowMotion().getScale());
             bout.hold(stepSeconds);
         }
         else
@@ -210,7 +206,7 @@ final class PlayScene implements Scene
             playSounds();
             blows.react(bout.getDuel());
             notices.update(bout.getDuel(), stepSeconds);
-            watchLastBlow();
+            slowDown();
         }
         if (isOver())
         {
@@ -272,54 +268,42 @@ final class PlayScene implements Scene
     }
 
     /**
-     * Slows the time down and brings the camera close when the last step killed a soldier and won the match.
+     * Slows the time down when the last step cut a soldier, and longer when it killed one and won the match, whatever
+     * is shown of it: the camera then comes close to the fallen. A cut has no hit stop.
      */
-    private void watchLastBlow()
+    private void slowDown()
     {
         final Duel duel = bout.getDuel();
+        boolean last = false;
         for (int i = 0; i < duel.getEventCount(); i++)
         {
             final DuelEvent event = duel.getEvent(i);
             if (event.getKind() == EventKind.DEATH && isOver())
             {
                 game.getStage().closeUp(event.getX(), CLOSE_TIME);
-                setSlow(SLOW_TIME);
+                last = true;
             }
         }
-    }
-
-    /**
-     * Starts or ends the slow motion.
-     *
-     * @param seconds The real time it lasts, in seconds, {@code 0} to end it.
-     */
-    private void setSlow(double seconds)
-    {
-        slow = seconds;
-        game.setTimeScale(getTimeScale());
-    }
-
-    /**
-     * Returns the time scale of the match.
-     *
-     * @return The time scale: {@code 1}, or less in slow motion.
-     */
-    private double getTimeScale()
-    {
-        return isSlow() ? SLOW_SCALE : 1.0;
+        final boolean severed = game.getFigures().isSevered();
+        if (last)
+        {
+            game.getSlowMotion().finish();
+        }
+        else if (severed)
+        {
+            game.getSlowMotion().cut();
+        }
+        if (severed)
+        {
+            // The slow motion holds the blow better than a hit stop, which would freeze the part that leaves
+            blows.clear();
+        }
     }
 
     @Override
     public void render(double alpha, double unscaledDeltaSeconds)
     {
-        if (isSlow())
-        {
-            slow -= unscaledDeltaSeconds;
-            if (slow <= 0.0)
-            {
-                setSlow(0.0);
-            }
-        }
+        game.getSlowMotion().pass(unscaledDeltaSeconds);
         final double blend = paused ? 1.0 : alpha;
         bout.render(blend, blows.isStopped() ? 1.0 : blend);
         final GameText text = game.getText();
@@ -372,7 +356,7 @@ final class PlayScene implements Scene
     @Override
     public void exit()
     {
-        setSlow(0.0);
+        game.getSlowMotion().end();
         setPaused(false);
         game.getControls().stopRumble();
         game.getControls().setAlone(false);
@@ -408,16 +392,6 @@ final class PlayScene implements Scene
     boolean isPaused()
     {
         return paused;
-    }
-
-    /**
-     * Tells whether the last blow plays in slow motion.
-     *
-     * @return {@code true} during the slow motion.
-     */
-    boolean isSlow()
-    {
-        return slow > 0.0;
     }
 
     /**

@@ -110,6 +110,8 @@ public final class Game extends ShowcaseGame
     private final Parts parts;
     /** The weather of the stage, given to the sounds. */
     private final WeatherVoice voice;
+    /** The slow motion of a cut and of the last blow of a match. */
+    private final SlowMotion slowMotion;
     /** Duel behind the menu, created with the scenes, once the game is built. */
     private Attract attract;
 
@@ -125,6 +127,7 @@ public final class Game extends ShowcaseGame
 
         random = new RandomSource(context.getClock().nanoTime());
         parts = Parts.create(resources, getTextures());
+        slowMotion = new SlowMotion(this::setTimeScale);
         voice = WeatherVoice.create(parts.stage(), parts.sounds());
         setFont(parts.assets().getFont(), Layers.TEXT);
         applyGore();
@@ -342,6 +345,16 @@ public final class Game extends ShowcaseGame
     WeatherVoice getVoice()
     {
         return voice;
+    }
+
+    /**
+     * Returns the slow motion, which drives the time of the loop.
+     *
+     * @return The slow motion.
+     */
+    SlowMotion getSlowMotion()
+    {
+        return slowMotion;
     }
 
     /**
