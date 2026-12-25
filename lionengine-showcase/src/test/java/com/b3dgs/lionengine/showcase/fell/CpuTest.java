@@ -284,7 +284,7 @@ final class CpuTest
                 left.update(duel, one, Fights.STEP);
                 right.update(duel, two, Fights.STEP);
                 duel.update(one, two, Fights.STEP);
-                assertTrue(duel.getFeatCount() <= EventList.FEATS);
+                assertTrue(duel.getFeatCount() <= EventList.MAX_FEATS);
                 for (int j = 0; j < duel.getFeatCount(); j++)
                 {
                     feats += duel.getFeat(j).getKind() == kind ? 1 : 0;

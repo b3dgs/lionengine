@@ -144,19 +144,24 @@ public final class Technique
             {
                 // The attack goes on
             }
-            case RECOVER ->
-            {
-                if (!spent)
-                {
-                    breakUp();
-                }
-            }
+            case RECOVER -> recover();
             case PARRIED, STAGGER, EXHAUSTED, FALL ->
             {
                 finish();
                 fail();
             }
             default -> finish();
+        }
+    }
+
+    /**
+     * Follows the recovery of an attack: an attack that touched nothing breaks the sequence.
+     */
+    private void recover()
+    {
+        if (!spent)
+        {
+            breakUp();
         }
     }
 

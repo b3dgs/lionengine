@@ -51,11 +51,11 @@ final class Glow
     /** Opacity of the light over the weapon. */
     private static final double OVER = 0.6;
     /** Time the weapon flashes at the start of a counterattack, in seconds. */
-    private static final double FLICK = 0.16;
+    private static final double FLICK_TIME = 0.16;
     /** Turn of the twinkle, in degrees a second. */
     private static final double TWINKLE = 900.0;
     /** Scale of the star. */
-    private static final double STAR = 2.2;
+    private static final double STAR_SCALE = 2.2;
     /** Place of the star on a weapon, from the hand, in meters. */
     private static final double ON_BLADE = 0.65;
     /** Place of the star over the middle of a shield, in meters. */
@@ -106,7 +106,7 @@ final class Glow
      */
     void flick()
     {
-        flick = FLICK;
+        flick = FLICK_TIME;
     }
 
     /**
@@ -187,8 +187,8 @@ final class Glow
         }
         if (flick > 0.0)
         {
-            stamp(commands, view, figure, art.getWhite(Art.WEAPONS), alpha, 0.0, 0.0).alpha((float) (flick / FLICK))
-                                                                                     .layer(layer);
+            final float shown = (float) (flick / FLICK_TIME);
+            stamp(commands, view, figure, art.getWhite(Art.WEAPONS), alpha, 0.0, 0.0).alpha(shown).layer(layer);
         }
         if (star > 0.0)
         {
@@ -246,7 +246,7 @@ final class Glow
         final double x = shield ? figure.getBoneX(Bones.SHIELD_HAND) : getBladeX(figure);
         final double height = shield ? figure.getBoneHeight(Bones.SHIELD_HAND) + ON_SHIELD : getBladeHeight(figure);
         final SpriteSheet sheet = art.getSheet(Art.GLINTS);
-        final float scale = (float) (view.getFactor() * STAR * star);
+        final float scale = (float) (view.getFactor() * STAR_SCALE * star);
         view.stamp(commands,
                    sheet,
                    OPEN,

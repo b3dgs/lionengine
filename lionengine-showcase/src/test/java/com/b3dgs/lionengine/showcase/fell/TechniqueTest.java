@@ -315,7 +315,7 @@ final class TechniqueTest
         assertThrows(IndexOutOfBoundsException.class, () -> technique.getLandedZone(2));
         assertThrows(IndexOutOfBoundsException.class, () -> technique.getLandedZone(-1));
         final Duel duel = fight.getDuel();
-        assertThrows(IndexOutOfBoundsException.class, () -> duel.getFeat(EventList.FEATS));
+        assertThrows(IndexOutOfBoundsException.class, () -> duel.getFeat(EventList.MAX_FEATS));
 
         fight.until(state -> fight.getLeft().getMove() == Move.STAND);
         land(fight, Zone.HIGH);

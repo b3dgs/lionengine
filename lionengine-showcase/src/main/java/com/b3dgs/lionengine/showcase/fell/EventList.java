@@ -26,12 +26,12 @@ final class EventList
      */
     static final int CAPACITY = 32;
     /** Largest number of feats of a step: for each side, an end, a start, a landing and a combination ready. */
-    static final int FEATS = 8;
+    static final int MAX_FEATS = 8;
 
     /** Instances. */
     private final DuelEvent[] events = new DuelEvent[CAPACITY];
     /** Instances of the feats. */
-    private final Feat[] feats = new Feat[FEATS];
+    private final Feat[] feats = new Feat[MAX_FEATS];
     /** Events of the step. */
     private int count;
     /** Feats of the step. */
@@ -47,7 +47,7 @@ final class EventList
         {
             events[i] = new DuelEvent();
         }
-        for (int i = 0; i < FEATS; i++)
+        for (int i = 0; i < MAX_FEATS; i++)
         {
             feats[i] = new Feat();
         }
