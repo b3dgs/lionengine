@@ -183,12 +183,12 @@ final class FiguresTest
     {
         final Figures figures = start(Loadout.of(Weapon.SWORD, true, ArmorGrade.NONE));
         final Fighter guard = figures.getFighter(Side.RIGHT);
-        assertEquals(Dress.WHOLE, guard.getFigure().getSkeleton().getAttachment(Dress.SHIELD));
+        assertEquals(Dress.WHOLE, Dress.getShield(guard.getFigure().getSkeleton()));
         troupe.getFights().guard(Side.RIGHT, Zone.MID);
         troupe.steps(40);
         troupe.strike(Zone.MID, EventKind.SHIELD_BROKEN);
 
-        assertNull(guard.getFigure().getSkeleton().getAttachment(Dress.SHIELD));
+        assertNull(Dress.getShield(guard.getFigure().getSkeleton()));
         assertTrue(guard.getFigure().getSkeleton().isSlotVisible(Dress.FIST));
         assertEquals(2, figures.getPieces().getCount());
         assertTrue(figures.getEffects().getSprays().getCount(SprayKind.CHIPS_RIGHT) > 20);
@@ -209,11 +209,7 @@ final class FiguresTest
         troupe.strike(Zone.LOW, EventKind.BLOCK_SHIELD);
 
         assertEquals(Dress.BATTERED,
-                     troupe.getFigures()
-                           .getFighter(Side.RIGHT)
-                           .getFigure()
-                           .getSkeleton()
-                           .getAttachment(Dress.SHIELD));
+                     Dress.getShield(troupe.getFigures().getFighter(Side.RIGHT).getFigure().getSkeleton()));
     }
 
     /**

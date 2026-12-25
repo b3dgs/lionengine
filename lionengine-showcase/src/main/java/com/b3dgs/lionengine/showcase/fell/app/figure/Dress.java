@@ -28,8 +28,16 @@ final class Dress
 {
     /** Slot of the head, with its helmet. */
     static final String HEAD = Bones.HEAD;
-    /** Slot of the shield. */
+    /** Start of the names of the slots of the shield: {@link #BEHIND} the chest or {@link #BEFORE} it. */
     static final String SHIELD = "shield";
+    /** Start of the names of the slots of the upper arm of the far side. */
+    static final String FAR_ARM = "upper-arm-far";
+    /** Start of the names of the slots of the forearm of the far side. */
+    static final String FAR_FOREARM = "forearm-far";
+    /** End of the names of the slots behind the chest. */
+    static final String BEHIND = "-behind";
+    /** End of the names of the slots before the chest. */
+    static final String BEFORE = "-before";
     /** Slot of the weapon. */
     static final String WEAPON = "weapon";
     /** Slot of the fist of the shield arm, hidden behind a shield. */
@@ -52,7 +60,8 @@ final class Dress
     /** Slots of the cuirass. */
     private static final String[] CUIRASS =
     {
-        Bones.TORSO, Bones.HIPS, "panel-front", "panel-back", "upper-arm-near", "upper-arm-far"
+        "torso-open", "torso-side", "torso-closed", Bones.HIPS, "panel-front", "panel-back", "upper-arm-near",
+        FAR_ARM + BEHIND, FAR_ARM + BEFORE
     };
     /** Slots of the greaves. */
     private static final String[] GREAVES =
@@ -62,7 +71,7 @@ final class Dress
     /** Slots of the gauntlets. */
     private static final String[] GAUNTLETS =
     {
-        Bones.FOREARM, "fist-near", "forearm-far", FIST
+        Bones.FOREARM, "fist-near", FAR_FOREARM + BEHIND, FAR_FOREARM + BEFORE, FIST
     };
 
     /**
@@ -105,6 +114,7 @@ final class Dress
         put(skeleton, GREAVES, loadout.greaves());
         put(skeleton, GAUNTLETS, loadout.gauntlets());
         hold(skeleton, loadout.shield() ? WHOLE : null);
+        Turn.SIDE.show(skeleton);
     }
 
     /**
@@ -130,8 +140,20 @@ final class Dress
      */
     static void hold(Skeleton skeleton, String shield)
     {
-        skeleton.setAttachment(SHIELD, shield);
+        skeleton.setAttachment(SHIELD + BEHIND, shield);
+        skeleton.setAttachment(SHIELD + BEFORE, shield);
         skeleton.setSlotVisible(FIST, shield == null);
+    }
+
+    /**
+     * Returns what a soldier holds on its far arm.
+     *
+     * @param skeleton The soldier.
+     * @return {@link #WHOLE}, {@link #BATTERED}, or {@code null} without a shield.
+     */
+    static String getShield(Skeleton skeleton)
+    {
+        return skeleton.getAttachment(SHIELD + BEFORE);
     }
 
     /**

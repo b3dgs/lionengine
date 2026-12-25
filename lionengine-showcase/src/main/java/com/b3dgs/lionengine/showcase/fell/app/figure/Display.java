@@ -77,6 +77,7 @@ final class Display
             figure.getSkeleton().getBase().play(Stance.of(loadout).getStand());
         }
         figure.getSkeleton().getBase().setTime(seconds);
+        figure.pose(0.0);
         figure.renderShadow(commands, view, 1.0, layer);
         figure.render(commands, view, 1.0, 0.0, layer);
     }

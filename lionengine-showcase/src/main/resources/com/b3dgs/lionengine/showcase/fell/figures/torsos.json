@@ -1,7 +1,7 @@
 {
   "format": "lionengine.sheet",
   "version": 1,
-  "comment": "The torsos by cuirass; the joint is the waist.",
+  "comment": "The torsos by cuirass, a row for each side the chest is turned to: open to the viewer, from the side, closed; the joint is the waist.",
   "image": "figures/torsos.png",
   "cellWidth": 48,
   "cellHeight": 56,

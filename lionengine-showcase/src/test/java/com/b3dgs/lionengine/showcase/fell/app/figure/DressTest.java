@@ -90,11 +90,12 @@ final class DressTest
                                 ArmorGrade.NONE,
                                 ArmorGrade.PLATE));
 
-        check("plate", List.of("head", "forearm-near", "fist-near", "forearm-far", "fist-far"));
-        check("leather", List.of("torso", "hips", "panel-front", "panel-back", "upper-arm-near", "upper-arm-far"));
+        check("plate", List.of("head", "forearm-near", "fist-near", "forearm-far-behind", "forearm-far-before", "fist-far"));
+        check("leather", List.of("torso-open", "torso-side", "torso-closed", "hips", "panel-front", "panel-back", "upper-arm-near"));
+        check("leather", List.of("upper-arm-far-behind", "upper-arm-far-before"));
         check("none", List.of("thigh-near", "shin-near", "foot-near", "thigh-far", "shin-far", "foot-far"));
         check("axe", List.of("weapon"));
-        check("held", List.of("shield"));
+        check("held", List.of("shield-behind", "shield-before"));
         assertFalse(skeleton.isSlotVisible(Dress.FIST));
     }
 
@@ -110,7 +111,7 @@ final class DressTest
         Dress.dress(skeleton, Loadout.of(weapon, false, ArmorGrade.NONE));
 
         assertEquals(weapon.name().toLowerCase(Locale.ROOT), skeleton.getAttachment(Dress.WEAPON));
-        assertNull(skeleton.getAttachment(Dress.SHIELD));
+        assertNull(Dress.getShield(skeleton));
         assertTrue(skeleton.isSlotVisible(Dress.FIST));
     }
 
