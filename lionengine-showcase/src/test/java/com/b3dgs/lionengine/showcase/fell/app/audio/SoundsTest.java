@@ -69,12 +69,14 @@ final class SoundsTest
     /** Precision of a value. */
     private static final double PRECISION = 1.0e-9;
 
-    /** Loops: the music, the wind, the rain and the gale. */
-    private static final int LOOPS = 4;
+    /** Loops: the music, the wind, the rain, the gale and the battle. */
+    private static final int LOOPS = 5;
     /** Rank of the loop of the rain. */
     private static final int RAIN = 2;
     /** Rank of the loop of the gale. */
     private static final int GALE = 3;
+    /** Rank of the loop of the battle. */
+    private static final int BATTLE = 4;
     /** Steps from silence to the strongest weather, and back. */
     private static final int RISE = 60;
 
@@ -752,6 +754,127 @@ final class SoundsTest
     }
 
     /**
+     * Gives the same battle for several steps.
+     *
+     * @param sounds The sounds.
+     * @param strength The strength.
+     * @param steps The number of steps.
+     */
+    private static void fightFar(Sounds sounds, double strength, int steps)
+    {
+        for (int i = 0; i < steps; i++)
+        {
+            sounds.setBattle(strength);
+        }
+    }
+
+    /**
+     * The battle waits in silence, paused, follows its strength without a jump, and is paused again once it faded; it
+     * is asked for once.
+     */
+    @Test
+    void testBattle()
+    {
+        final Sounds sounds = rig.getSounds();
+        final FakeAudioBackend backend = rig.getBackend();
+        sounds.startMusic();
+        final int battle = backend.getStreamVoices().get(BATTLE).intValue();
+        fightFar(sounds, 0.0, RISE);
+        assertTrue(backend.isPaused(battle));
+
+        double last = 0.0;
+        for (int i = 0; i < 2 * RISE; i++)
+        {
+            sounds.setBattle(1.0);
+            final double gain = backend.getGain(battle);
+            assertTrue(gain > last && gain - last < 0.002, "No jump");
+            last = gain;
+        }
+        assertFalse(backend.isPaused(battle));
+        assertEquals(Ambience.BATTLE_GAIN, last, PRECISION);
+        assertTrue(last < Ambience.MUSIC_GAIN / 2.0, "Under the music");
+
+        fightFar(sounds, 0.4, 2 * RISE);
+        assertEquals(Ambience.BATTLE_GAIN * 0.4, backend.getGain(battle), PRECISION);
+        fightFar(sounds, 0.0, 2 * RISE);
+        assertEquals(0.0, backend.getGain(battle), 0.0);
+        assertTrue(backend.isPaused(battle));
+        assertEquals(LOOPS, backend.getStreams().size(), "Each loop started once");
+    }
+
+    /**
+     * A storm covers a part of the battle as it rises, whether the battle changes or not, and gives it back.
+     */
+    @Test
+    void testBattleInStorm()
+    {
+        final Sounds sounds = rig.getSounds();
+        final FakeAudioBackend backend = rig.getBackend();
+        sounds.startMusic();
+        final int battle = backend.getStreamVoices().get(BATTLE).intValue();
+        fightFar(sounds, 1.0, 2 * RISE);
+        blow(sounds, 1.0, 1.0, 1);
+        final double first = backend.getGain(battle);
+        assertTrue(first < Ambience.BATTLE_GAIN && first > Ambience.BATTLE_GAIN * 0.95);
+        blow(sounds, 1.0, 1.0, RISE);
+        assertEquals(Ambience.BATTLE_GAIN * (1.0 - Ambience.COVER), backend.getGain(battle), PRECISION);
+        blow(sounds, 0.0, 0.0, RISE);
+        assertEquals(Ambience.BATTLE_GAIN, backend.getGain(battle), PRECISION);
+    }
+
+    /**
+     * The battle follows the volume of the music and is muffled with it; one that began without an output is heard at
+     * once on the new one, and nothing is heard after the release.
+     */
+    @Test
+    void testBattleGroup()
+    {
+        final Sounds sounds = new Sounds(PackagedResources.create(Duel.class));
+        fightFar(sounds, 7.0, 2 * RISE);
+        sounds.playCheer(0, 1.0);
+        sounds.playHorn(1.0);
+        sounds.startMusic();
+        final FakeAudioBackend backend = new FakeAudioBackend(new InboxSpy());
+        sounds.attach(backend);
+        final int battle = backend.getStreamVoices().get(BATTLE).intValue();
+        assertFalse(backend.isPaused(battle));
+        assertEquals(Ambience.BATTLE_GAIN, backend.getGain(battle), PRECISION);
+
+        sounds.setVolumes(1, 2, 2);
+        assertEquals(Ambience.BATTLE_GAIN / 2.0, backend.getGain(battle), PRECISION);
+        sounds.setMuffled(true);
+        assertEquals(Sounds.MUFFLED, backend.getLowPass(battle), 0.0);
+
+        sounds.release();
+        fightFar(sounds, 0.0, 1);
+        sounds.playCheer(1, 1.0);
+        assertEquals(0, backend.getPlayingCount());
+        assertTrue(backend.getPlayed().isEmpty());
+    }
+
+    /**
+     * An army cheers a little on its side, not twice alike; the horn of a charge is in the middle, at its own pitch.
+     */
+    @Test
+    void testFarCalls()
+    {
+        final Sounds sounds = rig.getSounds();
+        sounds.playCheer(Side.LEFT.ordinal(), 1.0);
+        sounds.playCheer(Side.RIGHT.ordinal(), 0.2);
+        sounds.playHorn(1.0);
+
+        final List<Heard> heard = rig.listen();
+        assertEquals(List.of("cheer-1", "cheer-2", "far-horn"), files(heard));
+        final Heard left = heard.get(0);
+        final Heard right = heard.get(1);
+        assertTrue(left.pan() < 0.0 && left.pan() > -0.6);
+        assertEquals(-left.pan(), right.pan(), PRECISION);
+        assertTrue(right.gain() < left.gain() && left.gain() <= 0.8);
+        assertEquals(0.0, heard.get(2).pan(), 0.0);
+        assertEquals(1.0, heard.get(2).pitch(), 0.0);
+    }
+
+    /**
      * A thunder is near, over the hills or far away by its strength.
      *
      * @param strength The strength.
@@ -851,9 +974,9 @@ final class SoundsTest
 
         assertDoesNotThrow(sounds.getSounds()::startMusic);
         sounds.getSounds().startMusic();
-        assertEquals(LOOPS - 2, sounds.getBackend().getStreamVoices().size(), "The wind and the gale");
+        assertEquals(LOOPS - 2, sounds.getBackend().getStreamVoices().size(), "Without the music and the rain");
         blow(sounds.getSounds(), 1.0, 1.0, RISE);
-        final int gale = sounds.getBackend().getStreamVoices().getLast().intValue();
+        final int gale = sounds.getBackend().getStreamVoices().get(1).intValue();
         assertEquals(Ambience.GALE_GAIN, sounds.getBackend().getGain(gale), PRECISION);
         sounds.getSounds().playMenu();
         assertTrue(sounds.listen().isEmpty());

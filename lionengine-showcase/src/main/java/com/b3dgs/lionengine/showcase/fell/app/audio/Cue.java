@@ -92,6 +92,10 @@ enum Cue
     THUNDER_MIDDLE(0.7, 1.0, 1.02, 0.05, Cue.HIGH, "thunder-2"),
     /** A far rumble of thunder. */
     THUNDER_FAR(0.6, 1.0, 1.02, 0.05, Cue.HIGH, "thunder-3"),
+    /** An army that cheers far behind the duel. */
+    CHEER(0.35, 0.8, 1.03, 0.05, Cue.LOWEST, "cheer-1", "cheer-2"),
+    /** The horn of a charge far behind the duel. */
+    FAR_HORN(0.4, 0.8, 1.0, 0.0, Cue.LOWEST, "far-horn"),
     /** A round opens. */
     HORN(0.9, 0.9, 1.0, 0.0, Cue.MATCH, "horn"),
     /** The fight starts. */

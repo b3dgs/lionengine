@@ -67,6 +67,8 @@ public final class Sounds
     /** Pan between two of these places. */
     private static final double CLAP_PAN = 0.25;
 
+    /** Pan of the cheer of an army, on its side. */
+    private static final double CHEER_PAN = 0.45;
     /** Time left above which a second told is the first one, in seconds. */
     private static final double FIRST_WARNING = Tuning.WARNING_SECONDS - 0.5;
     /** Effects of the events that always play the same one, by kind, {@code null} for another event. */
@@ -74,9 +76,9 @@ public final class Sounds
 
     /** Effects. */
     private final Effects effects;
-    /** Music, wind and weather. */
+    /** Music, wind, weather and distant battle. */
     private final Ambience ambience;
-    /** Gain of the music, of the wind and of the weather. */
+    /** Gain of the music, of the wind, of the weather and of the distant battle. */
     private double musicGain = 1.0;
     /** Gain of the effects. */
     private double effectsGain = 1.0;
@@ -136,7 +138,8 @@ public final class Sounds
     /**
      * Sets the volumes.
      *
-     * @param music The volume of the music, of the wind and of the rain, from {@code 0} to {@code max}.
+     * @param music The volume of the music, of the wind, of the rain and of the distant battle, from {@code 0} to
+     *            {@code max}.
      * @param sounds The volume of the effects, from {@code 0} to {@code max}.
      * @param max The highest volume of the settings, positive.
      */
@@ -148,7 +151,8 @@ public final class Sounds
     }
 
     /**
-     * Starts the music, the wind and the loops of the weather if they do not play, from the scene that needs them.
+     * Starts the music, the wind, the loops of the weather and that of the distant battle if they do not play, from the
+     * scene that needs them.
      */
     public void startMusic()
     {
@@ -159,7 +163,7 @@ public final class Sounds
     }
 
     /**
-     * Muffles the music, the wind and the rain during a pause, or plays them clear again.
+     * Muffles the music, the wind, the rain and the distant battle during a pause, or plays them clear again.
      *
      * @param paused {@code true} during a pause.
      */
@@ -246,6 +250,43 @@ public final class Sounds
         {
             ambience.setWeather(rain, wind);
         }
+    }
+
+    /**
+     * Sets how loud the battle behind the duel is heard, at each step: its murmur follows that of the stage, a moment
+     * behind it, so that no change is heard as a jump, and a storm covers a part of it. Not called, it holds, as during
+     * a pause, which muffles it with the music; a scene without a battle gives {@code 0} at each step until it fades.
+     *
+     * @param strength The strength, {@code 0} without a battle, {@code 1} at the height of a clash.
+     */
+    public void setBattle(double strength)
+    {
+        if (!released)
+        {
+            ambience.setBattle(strength);
+        }
+    }
+
+    /**
+     * Plays the cheer of an army far behind the duel, at once, a little on its side.
+     *
+     * @param side The army, {@code 0} for the crimson one, on the left, any other number for the azure one, on the
+     *            right: the ordinal of its {@link Side}.
+     * @param strength The strength, from {@code 0} to {@code 1}.
+     */
+    public void playCheer(int side, double strength)
+    {
+        play(Cue.CHEER, strength, side == Side.LEFT.ordinal() ? -CHEER_PAN : CHEER_PAN);
+    }
+
+    /**
+     * Plays the horn of a charge far behind the duel, at once, in the middle.
+     *
+     * @param strength The strength, from {@code 0} to {@code 1}.
+     */
+    public void playHorn(double strength)
+    {
+        play(Cue.FAR_HORN, strength, Audio.CENTER_PAN);
     }
 
     /**
