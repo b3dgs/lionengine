@@ -234,7 +234,7 @@ final class Battle
     {
         final Sprite sprite = troops[army];
         sprite.setLayer(layer);
-        for (int i = Row.COMPANIES - 1; i >= 0; i--)
+        for (int i = Row.COMPANY_COUNT - 1; i >= 0; i--)
         {
             final Company company = rows[row].getCompany(army, i);
             final double x = company.getX(lag);

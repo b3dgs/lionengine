@@ -26,7 +26,7 @@ import com.b3dgs.lionengine.RandomSource;
 final class Row
 {
     /** Companies of an army. */
-    static final int COMPANIES = 4;
+    static final int COMPANY_COUNT = 4;
     /** Farthest place of the front from the middle, in meters. */
     static final double REACH = 5.5;
     /** Place an army flees to, from the middle, in meters: out of the widest view. */
@@ -91,7 +91,7 @@ final class Row
     /** The traces. */
     private final Traces traces;
     /** The companies of each army, from the front to the rear. */
-    private final Company[][] companies = new Company[2][COMPANIES];
+    private final Company[][] companies = new Company[2][COMPANY_COUNT];
     /** The front, in meters. */
     private double front;
     /** What the row does. */
@@ -117,7 +117,7 @@ final class Row
         this.traces = traces;
         for (int army = 0; army < companies.length; army++)
         {
-            for (int i = 0; i < COMPANIES; i++)
+            for (int i = 0; i < COMPANY_COUNT; i++)
             {
                 companies[army][i] = new Company(getLook(army), (i + number + army) % 2);
             }
@@ -145,7 +145,7 @@ final class Row
         winner = NONE;
         for (int army = 0; army < companies.length; army++)
         {
-            for (int i = 0; i < COMPANIES; i++)
+            for (int i = 0; i < COMPANY_COUNT; i++)
             {
                 companies[army][i].start(getPlace(army, i));
             }
@@ -282,8 +282,8 @@ final class Row
         fall(winner);
         final Company[] ranks = companies[army];
         final Company first = ranks[0];
-        System.arraycopy(ranks, 1, ranks, 0, COMPANIES - 1);
-        ranks[COMPANIES - 1] = first;
+        System.arraycopy(ranks, 1, ranks, 0, COMPANY_COUNT - 1);
+        ranks[COMPANY_COUNT - 1] = first;
         first.run();
         front = Math.clamp(front - getLook(army) * random.nextDouble(LOSS[0], LOSS[1]), -REACH, REACH);
         change(State.APART, REST);
@@ -313,7 +313,7 @@ final class Row
      */
     private void move(double step, int army, double ardour)
     {
-        for (int i = 0; i < COMPANIES; i++)
+        for (int i = 0; i < COMPANY_COUNT; i++)
         {
             final Company company = companies[army][i];
             if (ardour <= 0.0)

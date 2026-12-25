@@ -313,8 +313,8 @@ final class BattleTest
             {
                 final Row ranks = battle.getRow(row);
                 assertTrue(ranks.getFront() > 0.0);
-                cheers |= ranks.getCompany(0, Row.COMPANIES - 1).getPose() == Pose.CHEER;
-                assertNotEquals(Pose.CHEER, ranks.getCompany(1, Row.COMPANIES - 1).getPose());
+                cheers |= ranks.getCompany(0, Row.COMPANY_COUNT - 1).getPose() == Pose.CHEER;
+                assertNotEquals(Pose.CHEER, ranks.getCompany(1, Row.COMPANY_COUNT - 1).getPose());
                 wins += ranks.getWinner() == 0 ? 1 : 0;
             }
         }
@@ -368,7 +368,7 @@ final class BattleTest
         run(15.0);
         for (int row = 0; row < Battlefield.ROWS; row++)
         {
-            for (int i = 0; i < Row.COMPANIES; i++)
+            for (int i = 0; i < Row.COMPANY_COUNT; i++)
             {
                 final double column = field.getColumn(row, battle.getRow(row).getCompany(army, i).getX(0.0));
                 assertTrue(column < 0.0 || column > StageCamera.WIDTH);

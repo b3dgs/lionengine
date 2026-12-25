@@ -54,7 +54,7 @@ final class FarBattle
     /** Part of the strength heard behind the menu, under its music. */
     static final double MENU_LEVEL = 0.6;
     /** Strength of a cry over the faintest battle: it is what the murmur is not, a moment to notice. */
-    static final double CRY = 0.6;
+    static final double CRY_LEVEL = 0.6;
 
     /** The stage that shows the battle. */
     private final Stage stage;
@@ -189,7 +189,7 @@ final class FarBattle
         final double strength = stage.getBattle();
         sounds.setBattle(level * strength);
         final int heard = stage.pollCry();
-        cry(cheer == Stage.CRY_NONE ? heard : cheer, level * (CRY + (1.0 - CRY) * strength));
+        cry(cheer == Stage.CRY_NONE ? heard : cheer, level * (CRY_LEVEL + (1.0 - CRY_LEVEL) * strength));
         cheer = Stage.CRY_NONE;
     }
 
