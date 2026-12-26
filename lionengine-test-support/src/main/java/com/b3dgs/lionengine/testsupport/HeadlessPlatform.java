@@ -35,6 +35,7 @@ import com.b3dgs.lionengine.platform.DisplayState;
 import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.VerticalSync;
 import com.b3dgs.lionengine.platform.WindowSize;
 
 /**
@@ -209,6 +210,18 @@ public final class HeadlessPlatform extends AbstractPlatform
             throw new IllegalStateException("At least one screen mode must stay supported: " + mode);
         }
         display.setSupported(modes);
+    }
+
+    /**
+     * Sets the only vertical synchronization of the platform, as {@code AwtPlatform} and {@code AndroidPlatform} have
+     * one (ADR-0525): a request chooses it by default. The request already applied is not resolved again.
+     *
+     * @param sync {@link VerticalSync#ON} or {@link VerticalSync#OFF} (never {@code null}).
+     * @throws IllegalArgumentException If {@code sync} is {@code null} or {@link VerticalSync#DEFAULT}.
+     */
+    public void setFixedVerticalSync(VerticalSync sync)
+    {
+        display.setFixedVerticalSync(sync);
     }
 
     /**

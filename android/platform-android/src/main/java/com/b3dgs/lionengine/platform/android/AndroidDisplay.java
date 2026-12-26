@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.platform.DisplayModePolicy;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.DisplayState;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.VerticalSync;
 
 /**
  * What the device offers to the {@link DisplayState} of the Android platform (ADR-0043, ADR-0060, ADR-0061, ADR-0102,
@@ -56,6 +57,7 @@ final class AndroidDisplay
         final DisplayState state = new DisplayState(logicalWidth, logicalHeight, DisplayModePolicy.SYSTEM, current);
         state.resize(0, 0);
         state.setDisplayModes(modes.getModes());
+        state.setFixedVerticalSync(VerticalSync.ON);
         state.setFixedWindowSize(current.width(), current.height());
         state.apply(request);
         return state;

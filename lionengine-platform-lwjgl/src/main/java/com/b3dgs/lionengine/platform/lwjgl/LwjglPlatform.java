@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.platform.DisplayState;
 import com.b3dgs.lionengine.platform.FramePacer;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ThreadWorkerPool;
+import com.b3dgs.lionengine.platform.VerticalSync;
 
 /**
  * Desktop platform with GLFW and OpenGL 2.1 through LWJGL: a window on the primary monitor with an OpenGL context, the
@@ -49,9 +50,10 @@ import com.b3dgs.lionengine.platform.ThreadWorkerPool;
  * unless the request gives one, ADR-0102); sizes are reported in device pixels, the framebuffer of GLFW (ADR-0043). The
  * context is OpenGL 2.1 (GLSL 1.20), with framebuffer objects, current on the loop thread, which the {@code GlContext}
  * capability gives to the renderer; it is never lost while the window lives. Each frame handles the window events,
- * applies a pending display request, runs one iteration of the loop and shows the frame with vertical synchronization;
- * a frame lasts at least one refresh period of the video mode in effect (60 Hz when unknown), so the loop is paced
- * where the system has no vertical synchronization too. A loop whose frame rate cap is below the refresh rate
+ * applies a pending display request, runs one iteration of the loop and shows the frame with vertical synchronization,
+ * unless the request turns it off (ADR-0525); without it, or where the system has none, the frames follow each other by
+ * one refresh period of the video mode in effect (60 Hz when unknown), a late one not delaying the next ones
+ * (ADR-0524). A loop whose frame rate cap is below the refresh rate
  * ({@code LoopDriver.getMaxFrameRate()}) is paced by its cap, the vertical synchronization off meanwhile (ADR-0448).
  * The {@code WindowAppearance} capability gives the title and the icon of the window (ADR-0139), the
  * {@code SystemCursor} capability hides the system cursor over its content
@@ -160,8 +162,8 @@ public final class LwjglPlatform extends AbstractPlatform
     private final LwjglWindow window;
     /** {@code true} if the start only opens the window and the frames are run by {@link #iterate()}. */
     private final boolean manual;
-    /** {@code true} while the frame rate cap of the loop paces the frames, without vertical synchronization. */
-    private boolean capped;
+    /** {@code true} while the swap waits for the screen, as when the window opens. */
+    private boolean synchro = true;
     /** Converter of the window events, {@code null} until started. */
     private LwjglEvents events;
 
@@ -268,34 +270,36 @@ public final class LwjglPlatform extends AbstractPlatform
         }
         applyPending();
         window.applyAppearance();
-        applyCap();
+        applySync();
         getDriver().iterate();
         retryEvents();
         window.swap();
     }
 
     /**
-     * Turns the vertical synchronization off while the frame rate cap of the loop is below the refresh rate, so that
-     * the frames follow the cap rather than the refreshes, and on again otherwise (ADR-0448).
+     * Turns the vertical synchronization on or off as the display request asks (ADR-0525), and off while the frame rate
+     * cap of the loop is below the refresh rate, so that the frames follow the cap rather than the refreshes
+     * (ADR-0448).
      */
-    private void applyCap()
+    private void applySync()
     {
-        final boolean cap = FramePacer.isCapped(display.getDisplayMode(), getDriver().getMaxFrameRate());
-        if (cap != capped)
+        final boolean wanted = display.getVerticalSync() == VerticalSync.ON
+                               && !FramePacer.isCapped(display.getDisplayMode(), getDriver().getMaxFrameRate());
+        if (wanted != synchro)
         {
-            capped = cap;
-            glfw.swapInterval(cap ? 0 : 1);
+            synchro = wanted;
+            glfw.swapInterval(wanted ? 1 : 0);
         }
     }
 
     /**
-     * Returns whether the frame rate cap of the loop paces the frames, for the tests.
+     * Returns whether the swap waits for the screen, for the tests.
      *
-     * @return {@code true} while the vertical synchronization is off for the cap.
+     * @return {@code true} while the vertical synchronization is on.
      */
-    boolean isCapped()
+    boolean isSynchronized()
     {
-        return capped;
+        return synchro;
     }
 
     /**
@@ -322,22 +326,26 @@ public final class LwjglPlatform extends AbstractPlatform
     }
 
     /**
-     * Runs the frames until the loop stops or fails, each lasting at least its period; an interrupted thread asks the
-     * loop to stop. The window, GLFW and the worker pool are closed at the end, a failure included.
+     * Runs the frames until the loop stops or fails, on the schedule of {@link LwjglPacer}; an interrupted thread asks
+     * the loop to stop. The window, GLFW and the worker pool are closed at the end, a failure included.
      */
     private void run()
     {
+        long deadline = System.nanoTime();
         try
         {
             do
             {
-                final long begin = System.nanoTime();
                 frame();
                 if (Thread.currentThread().isInterrupted())
                 {
                     getDriver().stop();
                 }
-                FramePacer.waitUntil(begin + getPeriod());
+                deadline = LwjglPacer.nextDeadline(deadline,
+                                                   getPeriod(),
+                                                   System.nanoTime(),
+                                                   synchro && !isBackground());
+                FramePacer.waitUntil(deadline);
             }
             while (getDriver().isRunning());
         }

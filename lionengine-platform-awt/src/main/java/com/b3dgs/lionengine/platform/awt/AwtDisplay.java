@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.platform.DisplayModePolicy;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.DisplayState;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.VerticalSync;
 
 /**
  * What the default monitor offers to the {@link DisplayState} of the AWT platform (ADR-0022, ADR-0043, ADR-0060,
@@ -70,6 +71,7 @@ final class AwtDisplay
         }
         final DisplayState state = new DisplayState(logicalWidth, logicalHeight, DisplayModePolicy.DESKTOP, desktop);
         state.setSupported(screenModes);
+        state.setFixedVerticalSync(VerticalSync.OFF);
         state.setDisplayModes(modes);
         state.apply(request);
         return state;

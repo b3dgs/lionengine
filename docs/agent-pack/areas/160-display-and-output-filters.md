@@ -20,6 +20,15 @@
 
 `platform.getDisplayModes()`: the default monitor's modes (pixels, Hz, bits; `0` when unknown, `isRefreshRateKnown()`, `isBitDepthKnown()`), unmodifiable, fixed; `apply(platform.getDisplayRequest().withScreenMode(ScreenMode.FULL_SCREEN).withDisplayMode(mode))` never fails: a mode that is not listed is replaced by the nearest one (size, then refresh rate, then depth; an unknown requested value keeps the current one), reported as `degraded` with the reason; on the desktop a display mode changes only in `FULL_SCREEN`, and the desktop mode comes back when the window leaves it; on Android the modes of the device, asked for in `FULL_SCREEN` only, the system free to keep another one, reported as the mode in effect with the reason while it differs (ADR-0144); tests: `HeadlessPlatform.setDisplayModes` (REQ-DISPLAY-003, REQ-DISPLAY-008, ADR-0006, ADR-0061, ADR-0127)
 
+## Turn the vertical synchronization on or off from a settings menu
+
+- Module: `platform-api` (desktop: `platform-lwjgl`; tests: `test-support`)
+- Types: `Platform`, `VerticalSync`, `DisplayRequest`, `EffectiveResult`
+- Example: `VerticalSyncExample`
+- Since: 11.0.0
+
+`platform.apply(platform.getDisplayRequest().withVerticalSync(VerticalSync.OFF))`, or on the request of the `LaunchOptions`; `DEFAULT` is the choice of the platform. Offer it only where `platform.isVerticalSyncSupported` accepts `ON` and `OFF`: LWJGL has both, AWT `OFF` only, Android `ON` only; another request is degraded with its reason. `getEffectiveResult().effective().verticalSync()` is `ON` or `OFF`. The frame rate does not change (ADR-0525)
+
 ## Open the window at a chosen size and resize it
 
 - Module: `platform-api` (desktop: `platform-awt`, `platform-lwjgl`; tests: `test-support`)

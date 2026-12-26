@@ -54,8 +54,9 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
  * {@code "; "}, in this order: the screen mode, a display mode that is not available, as
  * {@code "Display mode 800x600 75Hz 32bits not available, 800x600 60Hz 32bits used"}, the window size, as
  * {@code "Window size 4000x3000 larger than the screen, 1920x1040 used"}, why the display mode was not changed
- * ({@link DisplayModePolicy}), the scaling, then the filters. The scaling never changes the logical frame, which only
- * {@link #setLogicalSize(LogicalSize)} switches (ADR-0451).
+ * ({@link DisplayModePolicy}), the scaling, the filters, then the vertical synchronization, as
+ * {@code "Vertical synchronization ON not supported, OFF used"}. The scaling never changes the logical frame, which
+ * only {@link #setLogicalSize(LogicalSize)} switches (ADR-0451).
  * </p>
  *
  * <p>
@@ -76,8 +77,8 @@ public final class DisplayState
     private static final String REASON_WINDOW_SIZE = "Window size ";
     /** Middle of the reason of a window size reduced to the window bounds. */
     private static final String REASON_TOO_LARGE = " larger than the screen, ";
-    /** Reason of a screen mode not supported, between the requested and the effective mode. */
-    private static final String REASON_SCREEN_MODE = " not supported, ";
+    /** Reason of a value not supported, between the requested and the effective one. */
+    private static final String REASON_NOT_SUPPORTED = " not supported, ";
     /** End of the reason of a value replaced by another one. */
     private static final String REASON_USED = " used";
     /** Start of the reason of a display mode not applied. */
@@ -94,6 +95,8 @@ public final class DisplayState
     private static final String REASON_NOT_APPLIED = " not applied by the system, ";
     /** End of the reason of a display mode the system did not set. */
     private static final String REASON_IN_EFFECT = " in effect";
+    /** Name of the vertical synchronization, in the message of a check and in a reason. */
+    private static final String VERTICAL_SYNC_NAME = "Vertical synchronization";
     /** Fallback order after {@link ScreenMode#FULL_SCREEN} (ADR-0006). */
     private static final ScreenMode[] AFTER_FULL_SCREEN =
     {
@@ -155,6 +158,8 @@ public final class DisplayState
     private DisplayListener[] listeners = PlatformListeners.NO_DISPLAY_LISTENER;
     /** Screen modes the platform supports, never empty. */
     private Set<ScreenMode> supported = EnumSet.allOf(ScreenMode.class);
+    /** The only vertical synchronization of the platform, {@code null} if the game chooses. */
+    private VerticalSync fixedVerticalSync;
     /** Display mode in effect. */
     private DisplayMode current;
     /** Request in force, {@code null} until the first one. */
@@ -207,6 +212,23 @@ public final class DisplayState
             throw new IllegalArgumentException("At least one screen mode must be supported");
         }
         supported = EnumSet.copyOf(modes);
+    }
+
+    /**
+     * Sets the only vertical synchronization of a platform where the game cannot choose it (ADR-0525): the game chooses
+     * by default; takes effect at the next change of the state, usually the first request.
+     *
+     * @param sync {@link VerticalSync#ON} or {@link VerticalSync#OFF} (never {@code null}).
+     * @throws IllegalArgumentException If {@code sync} is {@code null} or {@link VerticalSync#DEFAULT}.
+     */
+    public void setFixedVerticalSync(VerticalSync sync)
+    {
+        Checks.notNull(sync, VERTICAL_SYNC_NAME);
+        if (sync == VerticalSync.DEFAULT)
+        {
+            throw new IllegalArgumentException("A fixed vertical synchronization is ON or OFF");
+        }
+        fixedVerticalSync = sync;
     }
 
     /**
@@ -418,6 +440,19 @@ public final class DisplayState
     }
 
     /**
+     * Tells whether the platform supports a vertical synchronization (ADR-0525).
+     *
+     * @param sync The vertical synchronization (never {@code null}).
+     * @return {@code true} if supported, always for {@link VerticalSync#DEFAULT}.
+     * @throws IllegalArgumentException If {@code sync} is {@code null}.
+     */
+    public boolean isVerticalSyncSupported(VerticalSync sync)
+    {
+        Checks.notNull(sync, VERTICAL_SYNC_NAME);
+        return sync == VerticalSync.DEFAULT || fixedVerticalSync == null || sync == fixedVerticalSync;
+    }
+
+    /**
      * Returns the screen mode applied for a requested one: the requested mode if supported, otherwise the first
      * supported mode of its fallback order (ADR-0006).
      *
@@ -497,7 +532,7 @@ public final class DisplayState
         final ScreenMode screenMode = selectScreenMode(request.screenMode());
         if (screenMode != request.screenMode())
         {
-            reasons.add(request.screenMode() + REASON_SCREEN_MODE + screenMode + REASON_USED);
+            reasons.add(request.screenMode() + REASON_NOT_SUPPORTED + screenMode + REASON_USED);
         }
         if (isModeMissed())
         {
@@ -517,8 +552,13 @@ public final class DisplayState
             reasons.add(REASON_INTEGER);
         }
         final List<OutputFilter> chain = filters.select(request.filters(), reasons);
+        final VerticalSync sync = getVerticalSync();
+        if (!isVerticalSyncSupported(request.verticalSync()))
+        {
+            reasons.add(VERTICAL_SYNC_NAME + ' ' + request.verticalSync() + REASON_NOT_SUPPORTED + sync + REASON_USED);
+        }
         final String reason = reasons.toString();
-        final DisplayRequest effective = new DisplayRequest(screenMode, current, windowSize, scaling, chain);
+        final DisplayRequest effective = new DisplayRequest(screenMode, current, windowSize, scaling, chain, sync);
         return update(new EffectiveResult(request, effective, !reason.isEmpty(), reason),
                       PresentationGeometry.of(scaling, logicalWidth, logicalHeight, surfaceWidth, surfaceHeight));
     }
@@ -657,6 +697,26 @@ public final class DisplayState
     public WindowSize getWindowSize()
     {
         return selectWindowSize(getRequest().windowSize());
+    }
+
+    /**
+     * Returns the vertical synchronization the platform must realize for the request in force.
+     *
+     * @return {@link VerticalSync#ON} or {@link VerticalSync#OFF}.
+     * @throws IllegalStateException If no request was applied.
+     */
+    public VerticalSync getVerticalSync()
+    {
+        VerticalSync sync = getRequest().verticalSync();
+        if (fixedVerticalSync != null)
+        {
+            sync = fixedVerticalSync;
+        }
+        else if (sync == VerticalSync.DEFAULT)
+        {
+            sync = VerticalSync.ON;
+        }
+        return sync;
     }
 
     /**

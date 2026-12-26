@@ -4,8 +4,8 @@ How a game asks for a window or a full screen, a mode of the monitor, a scaling 
 
 - State: Available
 - Modules: `platform-api`, `render-api`, `platform-awt`, `platform-lwjgl`, `platform-android`
-- Requirements: `REQ-DISPLAY-001` to `REQ-DISPLAY-012`, `REQ-PLATFORM-001`, `REQ-PLATFORM-002`
-- Decision records (the reasons, opened by number): ADR-0002, ADR-0006, ADR-0025, ADR-0031, ADR-0043, ADR-0046, ADR-0060, ADR-0061, ADR-0102, ADR-0124, ADR-0144, ADR-0165, ADR-0451, ADR-0459
+- Requirements: `REQ-DISPLAY-001` to `REQ-DISPLAY-013`, `REQ-PLATFORM-001`, `REQ-PLATFORM-002`
+- Decision records (the reasons, opened by number): ADR-0002, ADR-0006, ADR-0025, ADR-0031, ADR-0043, ADR-0046, ADR-0060, ADR-0061, ADR-0102, ADR-0124, ADR-0144, ADR-0165, ADR-0451, ADR-0459, ADR-0525
 
 ## What it does
 
@@ -14,6 +14,7 @@ How a game asks for a window or a full screen, a mode of the monitor, a scaling 
 - Scales the logical frame to any surface, without a change of the world.
 - Falls back instead of failing, and says why.
 - Switches the size of the logical frame between two scenes.
+- Turns the vertical synchronization on or off.
 
 The output filters of the same request are in [`output-filtering.md`](output-filtering.md).
 
@@ -21,7 +22,7 @@ The output filters of the same request are in [`output-filtering.md`](output-fil
 
 ### Request and result
 
-- `DisplayRequest.of(screenMode)`, then its `with` methods: screen mode, display mode, window size, scaling policy, filters. A menu that changes one setting starts from `Platform.getDisplayRequest()`, the last request given, so that it loses no other.
+- `DisplayRequest.of(screenMode)`, then its `with` methods: screen mode, display mode, window size, scaling policy, filters, vertical synchronization. A menu that changes one setting starts from `Platform.getDisplayRequest()`, the last request given, so that it loses no other.
 - `Platform.apply(request)` never blocks and never refuses. The request takes effect at the next frame boundary; a later one given before replaces it.
 - `getEffectiveResult()` holds the request, what is in effect, `degraded`, and the reasons joined by `; `, empty when nothing differs. A saved setting is the `requested()` one.
 - A `DisplayListener` is told on the runtime thread each time a request is applied, and each time the surface size, the presentation geometry or the result changes. Nothing is posted before the start.
@@ -37,6 +38,7 @@ The reasons, in their order:
 | why the display mode is not in effect | `Display mode change needs FULL_SCREEN, the desktop mode is kept` (`the current mode` on Android); `Display mode change refused by the system, the current mode is kept`; `Display mode <mode> not applied by the system, <mode> in effect` (Android) |
 | scaling | `INTEGER scaling falls back to FIT: the surface is smaller than the logical frame` |
 | filters | those of [`output-filtering.md`](output-filtering.md) |
+| vertical synchronization | `Vertical synchronization ON not supported, OFF used` |
 
 ### Screen modes
 
@@ -65,6 +67,13 @@ The reasons, in their order:
 - `STRETCH`: the whole surface, a scale per axis.
 - A resize of the surface is an event: the geometry changes at the frame boundary, the logical frame does not.
 
+### Vertical synchronization
+
+- `withVerticalSync(sync)`: `ON`, each frame waits for a refresh of the screen, without tearing; `OFF`, no frame waits, with a shorter delay between an input and its image and possible tearing; `DEFAULT`, the choice of the platform: `ON` where it is supported, else `OFF`.
+- `isVerticalSyncSupported(sync)` is fixed while the platform lives; `DEFAULT` is always supported and never degrades the result. A menu offers the setting where `ON` and `OFF` are both supported.
+- The effective result holds `ON` or `OFF`. The driver of the player may force another one, which the engine cannot read.
+- The frame rate does not change: the slower of the refresh rate and the cap of the loop. A cap below the refresh rate paces LWJGL without synchronization, the effective value staying the one asked.
+
 ### Logical frame
 
 - `setLogicalSize(size)`, on the runtime thread, between two frames, usually between two scenes. It returns the size in effect: the one asked when each side fits the larger of the surface and of the logical frame of the creation, else the current one.
@@ -78,8 +87,9 @@ The reasons, in their order:
 | `WINDOWED`, `FULL_WINDOW` | yes | yes | yes, with and without the system bars |
 | `FULL_SCREEN` | when the monitor supports it | yes, on the primary monitor | yes; the system may keep another mode |
 | size of the window | the request | the request | the system |
+| vertical synchronization | `OFF` only | `ON` or `OFF` | `ON` only |
 
-- A headless platform supports every mode and has one display mode of the logical size; a test fakes others with `setScreenModeSupported`, `setDisplayModes` and `setWindowBounds`.
+- A headless platform supports every mode and has one display mode of the logical size; a test fakes others with `setScreenModeSupported`, `setDisplayModes`, `setWindowBounds` and `setFixedVerticalSync`.
 - On Windows, `AwtPlatform` sets the property `sun.java2d.d3d` to `false`, unless the application set it: the window may stay black after a full screen with the Direct3D pipeline of Java2D (ADR-0165). An application that starts AWT before the platform sets it itself.
 - Android: [`android-frontend.md`](android-frontend.md). LWJGL: [`platform-lwjgl.md`](platform-lwjgl.md).
 
@@ -92,6 +102,7 @@ Signatures: [`lionengine-platform-api.txt`](../agent-pack/api/lionengine-platfor
 | `DisplayRequest`, `EffectiveResult`, `DisplayListener`, `ScreenMode` | `ScreenModeExample` |
 | `DisplayMode` | `DisplayModeExample`, `DisplayModesAndroid` |
 | `WindowSize` | `WindowSizeExample` |
+| `VerticalSync` | `VerticalSyncExample` |
 | `LogicalSize` | `LogicalSizeExample` |
 | `PresentationGeometry`, `ScalingPolicy` | `PointerCaptureExample` (the geometry) |
 

@@ -181,6 +181,17 @@ public interface Platform
     boolean isSupported(ScreenMode mode);
 
     /**
+     * Tells whether the platform can apply a vertical synchronization (ADR-0525). The answer does not change while the
+     * platform lives; {@link VerticalSync#DEFAULT} is always supported. A request for another one is applied as
+     * {@link VerticalSync#DEFAULT}, reported in the effective result.
+     *
+     * @param sync The vertical synchronization (never {@code null}).
+     * @return {@code true} if the platform applies it.
+     * @throws IllegalArgumentException If {@code sync} is {@code null}.
+     */
+    boolean isVerticalSyncSupported(VerticalSync sync);
+
+    /**
      * Returns the display modes of the default monitor this platform can select (ADR-0043, ADR-0061). The list does
      * not change while the platform lives, holds at least one mode and no duplicate. A requested display mode that is
      * not listed is replaced by the nearest listed one (ADR-0006), reported in the effective result.

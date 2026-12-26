@@ -31,6 +31,7 @@ import com.b3dgs.lionengine.platform.DisplayState;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.VerticalSync;
 import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 
@@ -130,6 +131,22 @@ final class AndroidDisplayTest
         assertNull(display.getTarget());
         display.apply(request(ScreenMode.WINDOWED, null));
         assertNull(display.getTarget());
+    }
+
+    /**
+     * The display always synchronizes the frames: another request is replaced, with the reason (ADR-0525).
+     */
+    @Test
+    void testVerticalSync()
+    {
+        final DisplayRequest request = request(ScreenMode.WINDOWED, null);
+        final DisplayState display = display(request);
+        assertEquals(VerticalSync.ON, display.getVerticalSync());
+        assertFalse(display.getResult().degraded());
+
+        display.apply(request.withVerticalSync(VerticalSync.OFF));
+        assertEquals(VerticalSync.ON, display.getResult().effective().verticalSync());
+        assertEquals("Vertical synchronization OFF not supported, ON used", display.getResult().reason());
     }
 
     /**

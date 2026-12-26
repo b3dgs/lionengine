@@ -616,6 +616,30 @@ public abstract class PlatformContract
     }
 
     /**
+     * Every vertical synchronization can be requested: a supported one is applied, another is replaced with a reason,
+     * and the one in effect is always known (REQ-DISPLAY-013).
+     */
+    @Test
+    void testVerticalSync()
+    {
+        final DeliveringDriver driver = new DeliveringDriver();
+        final Platform platform = start(driver);
+        for (final VerticalSync sync : VerticalSync.values())
+        {
+            platform.apply(FIT.withVerticalSync(sync));
+            frame(platform);
+            final EffectiveResult result = platform.getEffectiveResult();
+            final VerticalSync effective = result.effective().verticalSync();
+
+            assertNotEquals(VerticalSync.DEFAULT, effective);
+            assertTrue(platform.isVerticalSyncSupported(effective));
+            assertEquals(sync == VerticalSync.DEFAULT || sync == effective, platform.isVerticalSyncSupported(sync));
+            assertEquals(!platform.isVerticalSyncSupported(sync), result.degraded());
+        }
+        assertThrows(IllegalArgumentException.class, () -> platform.isVerticalSyncSupported(null));
+    }
+
+    /**
      * Every screen mode can be requested without exception: a supported mode is applied as requested, another falls
      * back to a supported mode, reported as degraded with its reason (REQ-DISPLAY-002, ADR-0006, ADR-0060).
      */

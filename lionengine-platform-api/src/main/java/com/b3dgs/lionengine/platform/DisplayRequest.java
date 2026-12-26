@@ -32,9 +32,9 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
  * REQ-DISPLAY-008).
  *
  * <p>
- * The platform owns the display state: screen mode, display mode, scaling policy and the ordered output filter chain,
- * from the logical frame to the output surface. A request is best effort; what was actually applied is reported as an
- * {@link EffectiveResult}. Immutable and thread-safe.
+ * The platform owns the display state: screen mode, display mode, scaling policy, the ordered output filter chain,
+ * from the logical frame to the output surface, and the vertical synchronization (ADR-0525). A request is best effort;
+ * what was actually applied is reported as an {@link EffectiveResult}. Immutable and thread-safe.
  * </p>
  *
  * <p>
@@ -50,13 +50,15 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
  *            size; kept by the other screen modes for the return to {@code WINDOWED} (ADR-0102).
  * @param scalingPolicy The scaling policy.
  * @param filters The ordered output filter chain, unmodifiable.
+ * @param verticalSync The vertical synchronization.
  * @since 11.0.0
  */
 public record DisplayRequest(ScreenMode screenMode,
                              DisplayMode displayMode,
                              WindowSize windowSize,
                              ScalingPolicy scalingPolicy,
-                             List<OutputFilter> filters)
+                             List<OutputFilter> filters,
+                             VerticalSync verticalSync)
 {
     /** Error message of a chain of another shape. */
     private static final String ERROR_CHAIN = "Invalid filter chain, at most one scaling filter before the post "
@@ -64,7 +66,7 @@ public record DisplayRequest(ScreenMode screenMode,
 
     /**
      * Creates the usual request of a screen mode: the current display mode, a window content of the logical frame size,
-     * {@link ScalingPolicy#FIT} scaling and no filter.
+     * {@link ScalingPolicy#FIT} scaling, no filter and the vertical synchronization of the platform.
      *
      * @param screenMode The screen mode (never {@code null}).
      * @return The request.
@@ -76,7 +78,7 @@ public record DisplayRequest(ScreenMode screenMode,
     }
 
     /**
-     * Creates a request.
+     * Creates a request with the vertical synchronization of the platform ({@link VerticalSync#DEFAULT}).
      *
      * @param screenMode The screen mode (never {@code null}).
      * @param displayMode The display mode, {@code null} to keep the current one.
@@ -95,9 +97,35 @@ public record DisplayRequest(ScreenMode screenMode,
                           ScalingPolicy scalingPolicy,
                           List<OutputFilter> filters)
     {
+        this(screenMode, displayMode, windowSize, scalingPolicy, filters, VerticalSync.DEFAULT);
+    }
+
+    /**
+     * Creates a request.
+     *
+     * @param screenMode The screen mode (never {@code null}).
+     * @param displayMode The display mode, {@code null} to keep the current one.
+     * @param windowSize The size of the {@link ScreenMode#WINDOWED} window content, {@code null} for the logical
+     *            frame size.
+     * @param scalingPolicy The scaling policy (never {@code null}).
+     * @param filters The ordered output filter chain, copied (never {@code null}, no {@code null} element; empty for
+     *            {@link OutputFilter#NONE} alone): at most one scaling filter, before every post filter, and no filter
+     *            twice (ADR-0062); without a scaling filter the frame is scaled with {@link OutputFilter#NONE}.
+     * @param verticalSync The vertical synchronization (never {@code null}).
+     * @throws IllegalArgumentException If a non-nullable argument is {@code null}, a filter is {@code null}, or the
+     *             chain has another shape.
+     */
+    public DisplayRequest(ScreenMode screenMode,
+                          DisplayMode displayMode,
+                          WindowSize windowSize,
+                          ScalingPolicy scalingPolicy,
+                          List<OutputFilter> filters,
+                          VerticalSync verticalSync)
+    {
         Checks.notNull(screenMode, "Screen mode");
         Checks.notNull(scalingPolicy, "Scaling policy");
         Checks.notNull(filters, "Filters");
+        Checks.notNull(verticalSync, "Vertical synchronization");
         final List<OutputFilter> copy = new ArrayList<>(filters.size());
         final Set<OutputFilter> seen = new HashSet<>();
         boolean scaling = false;
@@ -118,6 +146,7 @@ public record DisplayRequest(ScreenMode screenMode,
         this.windowSize = windowSize;
         this.scalingPolicy = scalingPolicy;
         this.filters = Collections.unmodifiableList(copy);
+        this.verticalSync = verticalSync;
     }
 
     /**
@@ -129,7 +158,7 @@ public record DisplayRequest(ScreenMode screenMode,
      */
     public DisplayRequest withScreenMode(ScreenMode mode)
     {
-        return new DisplayRequest(mode, displayMode, windowSize, scalingPolicy, filters);
+        return new DisplayRequest(mode, displayMode, windowSize, scalingPolicy, filters, verticalSync);
     }
 
     /**
@@ -140,7 +169,7 @@ public record DisplayRequest(ScreenMode screenMode,
      */
     public DisplayRequest withDisplayMode(DisplayMode mode)
     {
-        return new DisplayRequest(screenMode, mode, windowSize, scalingPolicy, filters);
+        return new DisplayRequest(screenMode, mode, windowSize, scalingPolicy, filters, verticalSync);
     }
 
     /**
@@ -152,7 +181,7 @@ public record DisplayRequest(ScreenMode screenMode,
      */
     public DisplayRequest withWindowSize(WindowSize size)
     {
-        return new DisplayRequest(screenMode, displayMode, size, scalingPolicy, filters);
+        return new DisplayRequest(screenMode, displayMode, size, scalingPolicy, filters, verticalSync);
     }
 
     /**
@@ -164,7 +193,7 @@ public record DisplayRequest(ScreenMode screenMode,
      */
     public DisplayRequest withScalingPolicy(ScalingPolicy policy)
     {
-        return new DisplayRequest(screenMode, displayMode, windowSize, policy, filters);
+        return new DisplayRequest(screenMode, displayMode, windowSize, policy, filters, verticalSync);
     }
 
     /**
@@ -177,6 +206,18 @@ public record DisplayRequest(ScreenMode screenMode,
      */
     public DisplayRequest withFilters(List<OutputFilter> chain)
     {
-        return new DisplayRequest(screenMode, displayMode, windowSize, scalingPolicy, chain);
+        return new DisplayRequest(screenMode, displayMode, windowSize, scalingPolicy, chain, verticalSync);
+    }
+
+    /**
+     * Returns this request with another vertical synchronization.
+     *
+     * @param sync The vertical synchronization (never {@code null}).
+     * @return The changed copy.
+     * @throws IllegalArgumentException If {@code sync} is {@code null}.
+     */
+    public DisplayRequest withVerticalSync(VerticalSync sync)
+    {
+        return new DisplayRequest(screenMode, displayMode, windowSize, scalingPolicy, filters, sync);
     }
 }
