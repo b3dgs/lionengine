@@ -12,6 +12,7 @@ interface LwjglInputListener
   void onFocusChanged(boolean focused)
   default void onScroll(double xOffset, double yOffset)
 final class LwjglPlatform extends AbstractPlatform
+  static boolean isAvailable(LogSink logSink)
   LwjglPlatform(int logicalWidth, int logicalHeight, DisplayRequest request, LogSink logSink)
   <T> T getCapability(Class<T> type)
   void start(LoopDriver driver, Inbox inbox)

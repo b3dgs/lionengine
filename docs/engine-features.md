@@ -57,7 +57,7 @@ Where the 31 areas stand (the table below): 31 *Available*, 0 *In progress*, 0 *
 
 ## The showcase games
 
-Complete small games of `lionengine-showcase` show the areas working together. They run on the desktop, in the AWT window or, with the launch argument `--lwjgl`, in the OpenGL window, and on Android by touch or with a gamepad where the game takes one, from the same game code (application `android/showcase`).
+Complete small games of `lionengine-showcase` show the areas working together. They run on the desktop, in the OpenGL window or, where OpenGL is not available or with the launch argument `--awt`, in the AWT window, and on Android by touch or with a gamepad where the game takes one, from the same game code (application `android/showcase`).
 
 | Game | What it is | What it shows of the engine |
 |---|---|---|
@@ -238,7 +238,7 @@ Physical gamepads on macOS are not verified (`OQ-189`).
 
 [`features/platform-and-rendering.md`](features/platform-and-rendering.md), [`features/platform-lwjgl.md`](features/platform-lwjgl.md), [`features/android-frontend.md`](features/android-frontend.md), [`features/composition.md`](features/composition.md) (the launchers), [`features/build-skeleton.md`](features/build-skeleton.md), [`features/contract-skeleton.md`](features/contract-skeleton.md), [`features/review-follow-ups.md`](features/review-follow-ups.md) (the costs of the hot paths and the checks)
 
-- A game gives its options and its first scene once; the launcher of each front-end opens the window or the activity, gives it its input, sound and saves, and releases everything (`AwtLauncher`, `LwjglLauncher`, `GameActivity`, example `LaunchExample`).
+- A game gives its options and its first scene once; the launcher of each front-end opens the window or the activity, gives it its input, sound and saves, and releases everything (`AwtLauncher`, `LwjglLauncher`, `GameActivity`, example `LaunchExample`). A desktop game asks `LwjglPlatform.isAvailable` to run with OpenGL and keep AWT as its fallback.
 - Desktop through Java AWT, the reference platform (example `MovingRectangleDesktop`).
 - Desktop through LWJGL: a GLFW window drawn with OpenGL, with the shader filters and exclusive full screen (example `MovingRectangleLwjgl`). macOS needs the JVM option `-XstartOnFirstThread` and is not verified (`OQ-190`).
 - Android from API 26: the game runs in its activity, drawn with OpenGL ES 2.0, full screen or with the system bars, and survives the loss of its graphics context (examples `MovingRectangleAndroid`, `DesertRunAndroid`, `DisplayModesAndroid`).

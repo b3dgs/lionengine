@@ -181,7 +181,7 @@ final class LaunchTest
     }
 
     /**
-     * Without argument the AWT platform runs the game: the CRT setting (on the CPU) is offered.
+     * With {@code --awt} the AWT platform runs the game: the CRT setting (on the CPU) is offered.
      *
      * @throws InterruptedException If interrupted.
      */
@@ -197,7 +197,10 @@ final class LaunchTest
         });
         try
         {
-            DesktopLauncher.launch(new String[0], options(), this::create);
+            DesktopLauncher.launch(new String[]
+            {
+                DesktopLauncher.AWT_ARGUMENT
+            }, options(), this::create);
         }
         catch (final IllegalStateException exception)
         {

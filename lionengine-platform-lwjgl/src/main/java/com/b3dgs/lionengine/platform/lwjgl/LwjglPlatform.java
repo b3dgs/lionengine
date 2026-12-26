@@ -99,6 +99,31 @@ public final class LwjglPlatform extends AbstractPlatform
     private static final int WORKERS = 2;
 
     /**
+     * Tells whether this platform can run here: a display, the natives of the system and a driver that gives an OpenGL
+     * 2.1 context with framebuffer objects (ADR-0523). A game asks it before it creates anything, to run on another
+     * platform when the answer is no. A window is created, never shown, and closed before this method returns; the
+     * reason of a refusal is logged as a warning.
+     *
+     * <p>
+     * Called on the main thread, on macOS the first thread of the process, while no LWJGL platform exists: on another
+     * thread of macOS, or while a platform is alive, the answer is no.
+     * </p>
+     *
+     * @param logSink The log sink given the reason of a refusal (never {@code null}).
+     * @return {@code true} if the platform can be created and started.
+     * @throws IllegalArgumentException If {@code logSink} is {@code null}.
+     * @since 11.0.0
+     */
+    public static boolean isAvailable(LogSink logSink)
+    {
+        if (logSink == null)
+        {
+            throw new IllegalArgumentException("Log sink must not be null");
+        }
+        return LwjglProbe.isAvailable(new LwjglGlfw(), logSink);
+    }
+
+    /**
      * Creates the display state of the platform, once its arguments are checked.
      *
      * @param glfw GLFW.

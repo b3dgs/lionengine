@@ -43,8 +43,8 @@ public final class FoxHop
     }
 
     /**
-     * Opens the window and runs the game, on the AWT platform or, with {@value DesktopLauncher#LWJGL_ARGUMENT}, on the
-     * LWJGL platform (ADR-0138).
+     * Opens the window and runs the game, on the LWJGL platform or, where OpenGL is not available or with
+     * {@value DesktopLauncher#AWT_ARGUMENT}, on the AWT platform (ADR-0138, ADR-0523).
      *
      * <p>
      * With {@value DesktopLauncher#DEBUG_ARGUMENT} the game is a development build: {@code F3} shows and hides the
@@ -58,8 +58,9 @@ public final class FoxHop
      * scene, with the mouse. A packaged game never creates it, even started with the argument ({@link #isDevelopment}).
      * </p>
      *
-     * @param arguments The launch arguments: {@value DesktopLauncher#AWT_ARGUMENT} (the default) or
-     *            {@value DesktopLauncher#LWJGL_ARGUMENT}, and {@value DesktopLauncher#DEBUG_ARGUMENT}.
+     * @param arguments The launch arguments: {@value DesktopLauncher#LWJGL_ARGUMENT} or
+     *            {@value DesktopLauncher#AWT_ARGUMENT}, none for the default, and
+     *            {@value DesktopLauncher#DEBUG_ARGUMENT}.
      * @throws IllegalArgumentException If an argument is none of the three.
      * @throws IllegalStateException If the environment has no display.
      */

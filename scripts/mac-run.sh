@@ -471,8 +471,8 @@ if [ "$GAMEPAD" -eq 1 ]; then
     ask "4b awt" "GamepadDesktop (AWT): slot mark lit, square moved by the left stick, unplug and plug again followed, focus away and back?"
     launch "4c GamepadLwjgl" 20 $JOPTS $FIRST_THREAD -cp "$EXAMPLES_CP" $EX.input.GamepadLwjgl
     ask "4c glfw" "GamepadLwjgl (GLFW): the same checks?"
-    launch "4d NeonRally-awt" 20 $JOPTS -cp "$SHOWCASE_CP" com.b3dgs.lionengine.showcase.rally.app.NeonRally
-    ask "4d games" "NeonRally on AWT and with --lwjgl, played with the gamepad: works? Connection (USB or Bluetooth) and model?"
+    launch "4d NeonRally-awt" 20 $JOPTS -cp "$SHOWCASE_CP" com.b3dgs.lionengine.showcase.rally.app.NeonRally --awt
+    ask "4d games" "NeonRally with --awt and with --lwjgl, played with the gamepad: works? Connection (USB or Bluetooth) and model?"
 else
     record "4 gamepads" "NOT RUN" "needs a physical gamepad: --gamepad"
 fi

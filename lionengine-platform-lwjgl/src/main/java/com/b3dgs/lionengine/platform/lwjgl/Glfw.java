@@ -80,7 +80,8 @@ interface Glfw
      *
      * @param width The content width in screen coordinates (positive).
      * @param height The content height in screen coordinates (positive).
-     * @param receiver The receiver of the events of the window.
+     * @param receiver The receiver of the events of the window, {@code null} for a window whose events are never
+     *            handled ({@link LwjglProbe}).
      * @return The window.
      * @throws IllegalStateException If the window or its context cannot be created, or the context lacks OpenGL 2.1
      *             with framebuffer objects, with the reason.

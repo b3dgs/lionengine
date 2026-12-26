@@ -245,7 +245,7 @@ Open both images and check `$shots/play.png.log`. In Fox Hop the first image sho
 
 The script uses the current modules' `target/classes` and the external dependencies in `lionengine-showcase/target/classpath.txt`. On a fresh checkout, install the reactor with `mvn -B install` first so Maven can resolve sibling modules. Refresh the list after dependency changes with `(cd lionengine-showcase && mvn -B dependency:build-classpath -Dmdep.outputFile=target/classpath.txt)`. Set `JAVA_HOME` to the desktop JDK if the system Java is headless.
 
-This sequence exercises AWT. For OpenGL use the [desktop launch instructions](../README.md) with `-Dexec.args=--lwjgl` on a display. For automated comparisons after installing the reactor, run the window and example suites on Linux:
+This sequence exercises OpenGL, or AWT where the game log says OpenGL is not available. For AWT use the [desktop launch instructions](../README.md) with `-Dexec.args=--awt` on a display. For automated comparisons after installing the reactor, run the window and example suites on Linux:
 
 ```bash
 xvfb-run -a -s '-screen 0 1280x1024x24 -noreset' mvn -B -pl lionengine-platform-awt,lionengine-platform-lwjgl,lionengine-examples -Pplatform-tests -Dgroups=platform test
