@@ -24,6 +24,7 @@ import com.b3dgs.lionengine.showcase.fell.Duel;
 import com.b3dgs.lionengine.showcase.fell.DuelEvent;
 import com.b3dgs.lionengine.showcase.fell.EventKind;
 import com.b3dgs.lionengine.showcase.fell.Phase;
+import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.app.figure.Figures;
 import com.b3dgs.lionengine.showcase.fell.app.input.Controls;
 import com.b3dgs.lionengine.showcase.fell.app.save.Gore;
@@ -39,9 +40,9 @@ import com.b3dgs.lionengine.showcase.fell.app.stage.Stage;
  * ({@link SlowMotion}, ADR-0515), a special attack that lands in a shorter one (ADR-0516), and the last blow of the
  * match in a longer one, the camera close to the fallen.
  * {@code P} or {@code START} pauses and resumes; {@code ESCAPE} pauses a match going on and leaves it once paused or
- * over, so that one key pressed by mistake never loses a match. A confirmation resumes a pause and, once the end was
- * seen, fights again with the same loadouts. In a match of the computer against itself nobody plays: a confirmation
- * pauses it too.
+ * over, so that one key pressed by mistake never loses a match. A gamepad unplugged while its player fights pauses too
+ * (ADR-0521). A confirmation resumes a pause and, once the end was seen, fights again with the same loadouts. In a
+ * match of the computer against itself nobody plays: a confirmation pauses it too.
  * </p>
  */
 final class PlayScene implements Scene
@@ -171,13 +172,26 @@ final class PlayScene implements Scene
      * Tells whether the input asks to pause a match going on.
      *
      * @param controls The input.
-     * @return {@code true} for the pause and the way out, and for any button of the menu when nobody plays.
+     * @return {@code true} for the pause and the way out, for the gamepad of a player unplugged, and for
+     *         any button of the menu when nobody plays.
      */
     private boolean isPauseAsked(Controls controls)
     {
         final boolean any = controls.wasConfirm() || controls.wasBack();
-        final boolean watched = game.getSettings().getMode() == Mode.CPU_VS_CPU;
-        return controls.wasPause() || controls.wasLeave() || watched && any;
+        final boolean watched = game.getSettings().getMode() == Mode.CPU_VS_CPU && any;
+        return controls.wasPause() || controls.wasLeave() || watched || isUnplugged(controls);
+    }
+
+    /**
+     * Tells whether the gamepad of a player was unplugged at this step.
+     *
+     * @param controls The input.
+     * @return {@code true} if one was.
+     */
+    private boolean isUnplugged(Controls controls)
+    {
+        return bout.isPlayer(Side.LEFT) && controls.wasUnplugged(Side.LEFT)
+               || bout.isPlayer(Side.RIGHT) && controls.wasUnplugged(Side.RIGHT);
     }
 
     /**
@@ -322,12 +336,11 @@ final class PlayScene implements Scene
         game.getHud().render(game.getCommands(), text, bout.getDuel(), unscaledDeltaSeconds, Layers.HUD);
         game.getControls()
             .renderTouch(game.getCommands(), game.getAssets().getWhite(), text, strings, Layers.PANEL);
-        final boolean touch = game.getControls().isTouch();
         if (paused)
         {
             renderVeil(0, Game.HEIGHT, PAUSE_ALPHA);
             text.drawCentered(strings.get("play.paused"), Game.WIDTH / 2.0, PAUSE_Y, PAUSE_SCALE, Palette.GOLD);
-            renderLine(text, strings.get(touch ? "play.resume.touch" : "play.resume"), RESUME_Y);
+            renderLine(text, strings.get(getKey("play.resume", "play.resume.touch", "play.resume.pad")), RESUME_Y);
             final Moves moves = game.getMoves();
             for (int i = 0; i < moves.getLineCount(); i++)
             {
@@ -342,8 +355,34 @@ final class PlayScene implements Scene
         {
             final int top = AGAIN_Y - LINE_MARGIN;
             renderVeil(top, Game.HEIGHT - top, LINE_ALPHA);
-            renderLine(text, strings.get(touch ? "play.again.touch" : "play.again"), AGAIN_Y);
+            renderLine(text, strings.get(getKey("play.again", "play.again.touch", "play.again.pad")), AGAIN_Y);
         }
+    }
+
+    /**
+     * Returns the key of a line that tells what to press, for the device used last.
+     *
+     * @param keyboard The key of the line for the keyboard.
+     * @param touch The key of the line for a touch screen.
+     * @param pad The key of the line for a gamepad.
+     * @return The key of the line.
+     */
+    private String getKey(String keyboard, String touch, String pad)
+    {
+        final String line;
+        if (game.getControls().isPadUsed())
+        {
+            line = pad;
+        }
+        else if (game.getControls().isTouch())
+        {
+            line = touch;
+        }
+        else
+        {
+            line = keyboard;
+        }
+        return line;
     }
 
     /**

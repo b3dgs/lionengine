@@ -17,13 +17,16 @@
 package com.b3dgs.lionengine.showcase;
 
 import com.b3dgs.lionengine.JsonWriter;
+import com.b3dgs.lionengine.input.GamepadAxis;
+import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputCodes;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 
 /**
  * The rebindable keys of a game: one key code per slot, each slot its own key, and their menu labels (ADR-0112). A slot
- * may also hold a notch of the mouse wheel, where the game captures one ({@link #isWheel(int)}, ADR-0352).
+ * may also hold a notch of the mouse wheel, where the game captures one ({@link #isWheel(int)}, ADR-0352). The slots of
+ * the buttons of a gamepad are other ones, which hold buttons only ({@link #isButton(int)}, ADR-0522).
  *
  * <p>
  * Setting a key already used by another slot moves to that slot the previous key of the slot set, so that two slots
@@ -50,9 +53,10 @@ public final class KeySlots
      * {@code KEY_} or {@code POINTER_} prefix, such as {@code SPACE} or {@code WHEEL UP}, except the keys of {@code +}
      * and {@code -}, named by their character: {@code +} for {@link Key#EQUAL}, the main-row key that carries it,
      * {@code -}, {@code NUMPAD +} and {@code NUMPAD -} (ADR-0352). Key names stay in English in every language of the
-     * games.
+     * games. The shoulders, the triggers and the sticks of a gamepad have their usual two letters, such as {@code LB}.
      *
-     * @param code The key code, or {@link PointerButton#WHEEL_UP} or {@link PointerButton#WHEEL_DOWN}.
+     * @param code The key code, the button of a gamepad, or {@link PointerButton#WHEEL_UP} or
+     *            {@link PointerButton#WHEEL_DOWN}.
      * @return The label, such as {@code SPACE}.
      */
     public static String label(int code)
@@ -63,6 +67,26 @@ public final class KeySlots
             case Key.MINUS -> MINUS;
             case Key.NUMPAD_ADD -> NUMPAD_PLUS;
             case Key.NUMPAD_SUBTRACT -> NUMPAD_MINUS;
+            default -> labelButton(code);
+        };
+    }
+
+    /**
+     * Returns the menu label of a code that is not a key named by its character.
+     *
+     * @param code The code.
+     * @return The two letters of a shoulder, a trigger or a stick, else the name of the code.
+     */
+    private static String labelButton(int code)
+    {
+        return switch (code)
+        {
+            case GamepadButton.LEFT_SHOULDER -> "LB";
+            case GamepadButton.RIGHT_SHOULDER -> "RB";
+            case GamepadButton.LEFT_STICK -> "LS";
+            case GamepadButton.RIGHT_STICK -> "RS";
+            case GamepadAxis.LEFT_TRIGGER -> "LT";
+            case GamepadAxis.RIGHT_TRIGGER -> "RT";
             default -> InputCodes.getShortName(code).replace('_', ' ');
         };
     }
@@ -76,6 +100,20 @@ public final class KeySlots
     public static boolean isWheel(int code)
     {
         return code == PointerButton.WHEEL_UP || code == PointerButton.WHEEL_DOWN;
+    }
+
+    /**
+     * Tells whether a code is a button of a gamepad a player may choose: {@code A}, {@code B}, {@code X}, {@code Y}, a
+     * shoulder, a stick pressed or a trigger. The directions, the start and the back buttons keep what they do.
+     *
+     * @param code The code, any.
+     * @return {@code true} if a slot of buttons may hold it.
+     */
+    public static boolean isButton(int code)
+    {
+        return code >= GamepadButton.A && code <= GamepadButton.RIGHT_STICK
+               || code == GamepadAxis.LEFT_TRIGGER
+               || code == GamepadAxis.RIGHT_TRIGGER;
     }
 
     /** Keys, by slot. */
@@ -144,7 +182,27 @@ public final class KeySlots
      */
     public void read(SettingsReader reader, String name)
     {
-        final int[] read = reader.getKeys(name, codes.length);
+        take(reader.getKeys(name, codes.length));
+    }
+
+    /**
+     * Takes the buttons of a gamepad of a settings file, as {@link #read(SettingsReader, String)} takes keys.
+     *
+     * @param reader The reader of the settings file.
+     * @param name The member name of the array.
+     */
+    public void readButtons(SettingsReader reader, String name)
+    {
+        take(reader.getButtons(name, codes.length));
+    }
+
+    /**
+     * Takes codes read.
+     *
+     * @param read The code of each slot, {@code null} to keep those held.
+     */
+    private void take(int[] read)
+    {
         if (read != null)
         {
             for (int slot = 0; slot < codes.length; slot++)

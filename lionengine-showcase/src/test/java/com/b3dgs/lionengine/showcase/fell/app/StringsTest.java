@@ -43,6 +43,7 @@ import com.b3dgs.lionengine.showcase.fell.Difficulty;
 import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
 import com.b3dgs.lionengine.showcase.fell.Zone;
+import com.b3dgs.lionengine.showcase.fell.app.save.Device;
 import com.b3dgs.lionengine.showcase.fell.app.save.Gore;
 import com.b3dgs.lionengine.showcase.fell.app.save.Mode;
 import com.b3dgs.lionengine.showcase.fell.app.save.Weather;
@@ -59,10 +60,15 @@ final class StringsTest
                                                       "page.arms.right",
                                                       "page.keys.left",
                                                       "page.keys.right",
+                                                      "page.buttons.left",
+                                                      "page.buttons.right",
                                                       "shield.wooden",
                                                       "shield.none",
                                                       "menu.capture",
+                                                      "menu.capture.pad",
                                                       "menu.help.touch",
+                                                      "menu.help.main.pad",
+                                                      "menu.help.pad",
                                                       "menu.keys.left",
                                                       "menu.keys.right",
                                                       "menu.pad",
@@ -95,8 +101,10 @@ final class StringsTest
                                                       "play.paused",
                                                       "play.resume",
                                                       "play.resume.touch",
+                                                      "play.resume.pad",
                                                       "play.again",
                                                       "play.again.touch",
+                                                      "play.again.pad",
                                                       "touch.left",
                                                       "touch.right",
                                                       "touch.high",
@@ -107,6 +115,7 @@ final class StringsTest
                                                       "touch.pause");
     /** The values of the options. */
     private static final List<Enum<?>[]> CHOICES = List.of(Mode.values(),
+                                                           Device.values(),
                                                            Difficulty.values(),
                                                            Weather.values(),
                                                            Weapon.values(),
@@ -218,6 +227,7 @@ final class StringsTest
         {
             strings.setLanguage(language);
             checkRow(language, room, "option.mode", Mode.values());
+            checkRow(language, room, "option.device", Device.values());
             checkRow(language, room, "option.difficulty", Difficulty.values());
             checkRow(language, room, "option.weather", Weather.values());
             checkRow(language, room, "option.soldier.left", Weapon.values());
@@ -270,6 +280,8 @@ final class StringsTest
             {
                 assertTrue(text.width(rig.getMenu().getKeyLine(side), 1) <= LINE, language.name());
             }
+            final String buttons = strings.append(new StringBuilder(), "menu.pad", "RB", "RT", "RS").toString();
+            assertTrue(text.width(buttons, 1) <= LINE, language + " " + buttons);
             for (final String key : TEXTS)
             {
                 final int width = text.width(strings.get(key), 1);
