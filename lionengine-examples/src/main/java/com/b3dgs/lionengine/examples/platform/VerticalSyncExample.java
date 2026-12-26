@@ -66,10 +66,10 @@ public final class VerticalSyncExample
      * Changes the setting, from the next frame.
      *
      * @param platform The platform.
-     * @param enabled {@code true} to wait for the screen before each frame is shown.
+     * @param sync The value chosen in the menu, {@link VerticalSync#ON} or {@link VerticalSync#OFF}.
      */
-    public static void set(Platform platform, boolean enabled)
+    public static void set(Platform platform, VerticalSync sync)
     {
-        platform.apply(platform.getDisplayRequest().withVerticalSync(enabled ? VerticalSync.ON : VerticalSync.OFF));
+        platform.apply(platform.getDisplayRequest().withVerticalSync(sync));
     }
 }

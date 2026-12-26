@@ -43,12 +43,12 @@ final class VerticalSyncExampleTest
         assertTrue(VerticalSyncExample.isOffered(platform));
         assertTrue(VerticalSyncExample.isOn(platform));
 
-        VerticalSyncExample.set(platform, false);
+        VerticalSyncExample.set(platform, VerticalSync.OFF);
         assertTrue(VerticalSyncExample.isOn(platform));
         platform.iterate();
         assertFalse(VerticalSyncExample.isOn(platform));
 
-        VerticalSyncExample.set(platform, true);
+        VerticalSyncExample.set(platform, VerticalSync.ON);
         platform.iterate();
         assertTrue(VerticalSyncExample.isOn(platform));
         assertEquals(VerticalSync.ON, platform.getDisplayRequest().verticalSync());
