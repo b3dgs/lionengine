@@ -1,0 +1,2 @@
+index: - [`ADR-0523`](0523-opengl-by-default-on-the-desktop-with-awt-as-fallback.md) — OpenGL by default on the desktop, with AWT as fallback (owner answer): the showcase games and `LaunchExample` run on LWJGL where `LwjglPlatform.isAvailable` says it can, else on AWT; `--awt` and `--lwjgl` force one; packages with `<Name>-AWT` (ACCEPTED, 2026-12-26).
+supersession: | [`ADR-0523`](0523-opengl-by-default-on-the-desktop-with-awt-as-fallback.md) | [`ADR-0138`](0138-showcase-on-the-lwjgl-platform-with-gamepads-and-crt.md) decision 2 (in part) | LWJGL by default, AWT as fallback |

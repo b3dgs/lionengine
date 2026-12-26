@@ -19,7 +19,7 @@
 # Steps: Maven builds lionengine-showcase and the modules it needs (no tests: build.yml runs them) and copies its
 # runtime dependencies; the LWJGL natives of other systems and architectures are removed; jdeps lists the JDK modules
 # the JARs use; jpackage links a runtime of those modules only (jlink) and writes an application image with two
-# launchers: the game on the AWT platform, and "<Name>-OpenGL" on the LWJGL platform (argument --lwjgl, ADR-0138);
+# launchers: the game drawn with OpenGL, on AWT where OpenGL is not available, and "<Name>-AWT" (argument --awt, ADR-0523);
 # the second one only where LWJGL has natives (it has none for Linux x86, ADR-0393).
 # A packaged game links no class of the session of the desktop editor (editor-attachment.md, "Release builds",
 # ADR-0408): the JAR of lionengine-edit-session is left out of the JARs, and the script fails when a JAR of the image
@@ -189,19 +189,24 @@ if [ "${JAVA_FEATURE:-21}" -ge 24 ]; then
         --java-options "--sun-misc-unsafe-memory-access=allow")
 fi
 
-# The second launcher: the same game on the LWJGL platform, which needs the first thread on macOS (ADR-0164); its
-# options replace those of the first launcher, so they are repeated.
-# It is left out where LWJGL publishes no natives for the system and architecture.
-OPENGL=()
+# The first launcher runs the game on the LWJGL platform, which needs the first thread on macOS (ADR-0164), or on AWT
+# where OpenGL is not available. The second one runs it on AWT, which must not have the first thread on macOS: its
+# options replace those of the first launcher, so they are repeated without it. It is left out where LWJGL publishes no
+# natives for the system and architecture: the first launcher runs on AWT there.
+AWT=()
 if ls "$LIB"/lwjgl-*-"$NATIVES".jar > /dev/null 2>&1; then
-    PROPERTIES="$OUT/opengl.properties"
+    PROPERTIES="$OUT/awt.properties"
     {
-        echo "arguments=--lwjgl"
+        echo "arguments=--awt"
         if [ "$SYSTEM" = "macos" ]; then
-            echo "java-options=${LATER}-XstartOnFirstThread"
+            # Never empty: an empty value would keep the options of the first launcher.
+            echo "java-options=${LATER}-Dapple.awt.application.name=$NAME"
         fi
     } > "$PROPERTIES"
-    OPENGL=(--add-launcher "$NAME-OpenGL=$PROPERTIES")
+    AWT=(--add-launcher "$NAME-AWT=$PROPERTIES")
+    if [ "$SYSTEM" = "macos" ]; then
+        JAVA_OPTIONS+=(--java-options "-XstartOnFirstThread")
+    fi
 else
     echo "No LWJGL natives for $NATIVES: the package has the AWT launcher only"
 fi
@@ -218,7 +223,7 @@ jpackage --type app-image \
     --main-class "$MAIN" \
     --add-modules "$MODULES" \
     --jlink-options "--strip-debug --no-man-pages --no-header-files --include-locales=en,fr,es,de,pt,it" \
-    ${OPENGL[@]+"${OPENGL[@]}"} \
+    ${AWT[@]+"${AWT[@]}"} \
     ${JAVA_OPTIONS[@]+"${JAVA_OPTIONS[@]}"} \
     ${ICON[@]+"${ICON[@]}"} \
     --dest "$IMAGE"

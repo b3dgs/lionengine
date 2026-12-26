@@ -39,11 +39,11 @@ public final class StarMoth
     }
 
     /**
-     * Opens the window and runs the game, on the AWT platform or, with {@value DesktopLauncher#LWJGL_ARGUMENT}, on the
-     * LWJGL platform (ADR-0138).
+     * Opens the window and runs the game, on the LWJGL platform or, where OpenGL is not available or with
+     * {@value DesktopLauncher#AWT_ARGUMENT}, on the AWT platform (ADR-0138, ADR-0523).
      *
-     * @param arguments The launch arguments: {@value DesktopLauncher#AWT_ARGUMENT} (the default) or
-     *            {@value DesktopLauncher#LWJGL_ARGUMENT}.
+     * @param arguments The launch arguments: {@value DesktopLauncher#LWJGL_ARGUMENT} or
+     *            {@value DesktopLauncher#AWT_ARGUMENT}, none for the default.
      * @throws IllegalArgumentException If an argument is neither of the two.
      * @throws IllegalStateException If the environment has no display.
      */

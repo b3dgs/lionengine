@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.launcher.awt.AwtLauncher;
 import com.b3dgs.lionengine.launcher.lwjgl.LwjglLauncher;
+import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -38,16 +39,17 @@ import com.b3dgs.lionengine.runtime.SceneFlowBuilder;
  * Two scenes, a title and a level, each a color. {@code ENTER}, or the button {@code A} of any gamepad, goes to the
  * other scene; {@code ESCAPE} ends the game. The number of launches is kept in the saves of the game: in the folder of
  * the user on the desktop, in the files folder of the application on Android, in memory in a test. The same
- * {@link #create(GameContext)} runs in {@code AwtLauncher}, in {@code LwjglLauncher} with the argument
- * {@value #LWJGL}, and headless in {@code LaunchExampleTest}, through the {@code GameLaunch} the launchers share.
+ * {@link #create(GameContext)} runs in {@code LwjglLauncher}, in {@code AwtLauncher} where OpenGL is not available
+ * (ADR-0523) or with the argument {@value #AWT}, and headless in {@code LaunchExampleTest}, through
+ * the {@code GameLaunch} the launchers share.
  * </p>
  *
  * @since 11.0.0
  */
 public final class LaunchExample
 {
-    /** Launch argument of the OpenGL window. */
-    public static final String LWJGL = "--lwjgl";
+    /** Launch argument of the AWT window. */
+    public static final String AWT = "--awt";
     /** Logical frame width in pixels. */
     public static final int WIDTH = 160;
     /** Logical frame height in pixels. */
@@ -159,20 +161,23 @@ public final class LaunchExample
 
     // #region launch-main
     /**
-     * Opens the window and runs the game until it ends.
+     * Opens the window and runs the game until it ends: the OpenGL window, or the AWT one where OpenGL is
+     * not available.
      *
-     * @param args The launch arguments: {@value #LWJGL} for the OpenGL window, none for the AWT one.
+     * @param args The launch arguments: {@value #AWT} for the AWT window, none for the default.
      */
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String[] args)
     {
-        if (args.length > 0 && LWJGL.equals(args[0]))
+        final LaunchOptions options = createOptions();
+        final boolean awt = args.length > 0 && AWT.equals(args[0]);
+        if (!awt && LwjglPlatform.isAvailable(options.log().getSink()))
         {
-            LwjglLauncher.launch(createOptions(), LaunchExample::create);
+            LwjglLauncher.launch(options, LaunchExample::create);
         }
         else
         {
-            AwtLauncher.launch(createOptions(), LaunchExample::create);
+            AwtLauncher.launch(options, LaunchExample::create);
         }
     }
     // #endregion launch-main

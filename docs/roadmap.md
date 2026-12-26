@@ -161,7 +161,7 @@ Plug a gamepad in before each step.
 
   Record any SDL message.
 - 4c. The same checks with `GamepadLwjgl`, launched with `-XstartOnFirstThread`: SDL beside GLFW, part of `OQ-190`.
-- 4d. `NeonRally` on AWT and with `--lwjgl`, played with the gamepad.
+- 4d. `NeonRally` with `--awt` and with `--lwjgl`, played with the gamepad.
 - Decision:
   - The gamepad is seen and hot-plugged in 4b and 4c: `OQ-189` is resolved with no code change.
   - It is seen in 4a but not in 4b: the owner chooses between two options. The first pumps SDL on the AppKit thread through the platform: a capability of `platform-awt`, so a new public API and an ADR. The second documents desktop gamepads beside AWT as unsupported on macOS.

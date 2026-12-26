@@ -140,7 +140,7 @@ final class LaunchTest
     }
 
     /**
-     * Without argument the AWT platform runs the demo, in a window with its title and its icon.
+     * With {@code --awt} the AWT platform runs the demo, in a window with its title and its icon.
      *
      * @throws InterruptedException If interrupted.
      */
@@ -150,7 +150,10 @@ final class LaunchTest
         final Thread watcher = watch();
         try
         {
-            DesktopLauncher.launch(new String[0], options(), this::create);
+            DesktopLauncher.launch(new String[]
+            {
+                DesktopLauncher.AWT_ARGUMENT
+            }, options(), this::create);
         }
         catch (final IllegalStateException exception)
         {

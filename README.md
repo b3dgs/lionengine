@@ -114,9 +114,9 @@ A fox hops through a meadow. Swap the class to try the rest of the showcase, all
 <details>
 <summary>More ways to play: OpenGL, debug overlay, Android, no Java at all</summary>
 
-- **OpenGL with gamepads**: add `-Dexec.args=--lwjgl` (the LWJGL platform). On macOS it needs `-XstartOnFirstThread`, so launch it from an IDE; it is unverified there, as are physical gamepads.
+- **OpenGL or AWT**: a game opens an OpenGL window (the LWJGL platform), or an AWT window where OpenGL is not available. `-Dexec.args=--awt` or `-Dexec.args=--lwjgl` forces one. On macOS OpenGL needs `-XstartOnFirstThread`, so launch the game from an IDE to have it; it is unverified there, as are physical gamepads.
 - **Debug overlay**: add `--debug` to the arguments of Fox Hop, then press `F3` in play (frame times, draw calls, memory, collision boxes, log console; desktop only). The same argument gives the in-game editor: `F4` in play opens and closes it (not in a packaged game).
-- **CRT look**: both platforms offer a CRT setting in the menus.
+- **CRT look**: both platforms offer a CRT setting in the menus, a shader with OpenGL. AWT computes it on the processor, which is slow on a large screen.
 - **Android**: the application `android/showcase` runs the eight games from the same code, by touch or gamepad ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build; `BogAndBoneAndroid` for Bog and Bone).
 - **Without Java or an IDE** ([ADR-0310](docs/decisions/0310-manual-workflows-that-package-a-showcase-game-for-desktop-and-android.md)): in the Actions tab, run `showcase-desktop` (Linux x64 or ARM64, Windows x64, 32-bit x86 or ARM64, macOS) or `showcase-android`, then download the artifact. The desktop package holds its own Java runtime and two launchers, `<Name>` (AWT) and `<Name>-OpenGL` (LWJGL); the Android one is a debug APK. They are not signed: on macOS open the application with a right click the first time, on Android allow unknown applications. `scripts/package-showcase.sh <game>` builds the desktop package locally.
 

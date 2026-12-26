@@ -17,12 +17,15 @@
 package com.b3dgs.lionengine.platform.lwjgl;
 
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
 import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 import org.lwjgl.glfw.GLFW;
 
 import com.b3dgs.lionengine.PlatformRequirement;
@@ -72,6 +75,17 @@ final class LwjglPlatformWindowTest extends PlatformContract
         {
             platform.close();
         }
+    }
+
+    /**
+     * Where the window opens, the platform is available, and a platform is created after the check.
+     */
+    @Test
+    void testAvailable()
+    {
+        assertTrue(LwjglPlatform.isAvailable(LwjglFixtures.SINK));
+        createPlatform(64, 64, LwjglFixtures.WINDOWED);
+        assertTrue(LwjglPlatform.isAvailable(LwjglFixtures.SINK));
     }
 
     @Override

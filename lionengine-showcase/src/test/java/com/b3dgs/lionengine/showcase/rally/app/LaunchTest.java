@@ -202,7 +202,7 @@ final class LaunchTest
     }
 
     /**
-     * Without argument the AWT platform runs the game: the CRT setting (on the CPU) is offered, and the gamepad seats
+     * With {@code --awt} the AWT platform runs the game: the CRT setting (on the CPU) is offered, and the gamepad seats
      * where SDL runs (ADR-0487).
      *
      * @throws InterruptedException If interrupted.
@@ -221,7 +221,10 @@ final class LaunchTest
         });
         try
         {
-            DesktopLauncher.launch(new String[0], options(), this::create);
+            DesktopLauncher.launch(new String[]
+            {
+                DesktopLauncher.AWT_ARGUMENT
+            }, options(), this::create);
         }
         catch (final IllegalStateException exception)
         {
