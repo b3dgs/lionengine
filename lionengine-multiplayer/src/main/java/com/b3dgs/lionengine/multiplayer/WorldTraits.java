@@ -162,7 +162,7 @@ final class WorldTraits
     }
 
     /**
-     * Reads the older value of an interpolation of a trait.
+     * Reads the older value of an interpolation of a trait, or a value to check, into an instance outside the world.
      *
      * @param rank The trait rank.
      * @param reader The reader, on the first byte of the trait.

@@ -480,6 +480,16 @@ final class Connection
     }
 
     /**
+     * Measures the time without any valid packet from the peer, once per update.
+     *
+     * @param now The current time, in nanoseconds.
+     */
+    void measureSilence(long now)
+    {
+        stats.setSilence(Protocol.seconds(now - lastReceive));
+    }
+
+    /**
      * Checks whether the connection started at least a duration ago, whatever was received since.
      *
      * @param now The current time, in nanoseconds.

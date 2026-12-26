@@ -4,8 +4,8 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 
 - State: Available
 - Modules: `input-api`, `input-awt`, `input-glfw`, `input-sdl`, `input-android`
-- Requirements: `REQ-IN-001` to `REQ-IN-015`, `REQ-MP-001`, `REQ-DET-001`
-- Decision records (the reasons, opened by number): ADR-0018, ADR-0024, ADR-0035, ADR-0037, ADR-0038, ADR-0040, ADR-0046, ADR-0096, ADR-0097, ADR-0098, ADR-0099, ADR-0111, ADR-0121, ADR-0122, ADR-0129, ADR-0159, ADR-0161, ADR-0163, ADR-0202, ADR-0205, ADR-0351, ADR-0353, ADR-0393, ADR-0465, ADR-0472, ADR-0487
+- Requirements: `REQ-IN-001` to `REQ-IN-016`, `REQ-MP-001`, `REQ-DET-001`
+- Decision records (the reasons, opened by number): ADR-0018, ADR-0024, ADR-0035, ADR-0037, ADR-0038, ADR-0040, ADR-0046, ADR-0096, ADR-0097, ADR-0098, ADR-0099, ADR-0111, ADR-0121, ADR-0122, ADR-0129, ADR-0159, ADR-0161, ADR-0163, ADR-0202, ADR-0205, ADR-0351, ADR-0353, ADR-0393, ADR-0465, ADR-0472, ADR-0487, ADR-0519
 
 ## What it does
 
@@ -71,7 +71,8 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 
 ### Devices
 
-- An `InputDevice` is created detached. `attach(state)` detaches it from another state first; `detach()` releases in the state what it holds, flags its pointers outside and drops its later events. A code held at the attachment counts from its next press.
+- An `InputDevice` is created detached. `attach(state)` attaches it to this state alone and detaches it from every other; `share(state)` attaches it to one more state, and each state sees every event under its own bindings.
+- `detach(state)` leaves one state, `detach()` all of them: what the device holds there is released, its pointers are flagged outside and its later events are dropped. A code held at the attachment counts from its next press.
 - `getIndex()` is constant, in `[0, 16)`: `0` for the keyboard with the mouse or the touches, `slot + 1` for a gamepad.
 - Losing the focus releases every code the device holds and sets its axes to `0`, with the released edges at the next step; the device stays attached and the pointers keep their positions. A key still held counts from its next press.
 - `wasConnected(index)` and `wasDisconnected(index)` belong to one step. A disconnection first releases what the device holds and flags its pointers outside; a disconnected device posts nothing.
@@ -79,7 +80,7 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 
 ### Players
 
-- A `Player` owns an `InputState` and the devices assigned to it. Assigning a device takes it from the player that had it. The game advances the state of each player once per step.
+- A `Player` owns an `InputState` and the devices assigned to it. `assign(device)` gives a device to this player alone and takes it from the others; `share(device)` gives it to this player too, for two players on one keyboard, and `unassign(device)` leaves the others theirs. The game advances the state of each player once per step.
 - `isGamepadConnected()` tells whether a connected device of an index above `0` is assigned.
 - `rumble` drives every assigned device that can; `setRumble(false)` stops the rumble and mutes the player (`isRumbleEnabled()`, true at first).
 
@@ -135,7 +136,7 @@ Signatures: [`input-api`](../agent-pack/api/lionengine-input-api.txt), [`input-a
 | `Action`, `ActionSet`, `Bindings`, `BindingsBuilder`, `BindingsLoader` | what the game reads and its bindings | `InputExample`, `StickMenuExample` |
 | `Key`, `PointerButton`, `GamepadButton`, `GamepadAxis`, `InputCodes` | the codes and their names | `KeyCaptureExample` |
 | `InputState`, `ActionFrame` | the state of a step, recording and replay | `InputExample`, `PlayersExample` |
-| `Player`, `Gamepads`, `InputDevice` | devices of a player, rumble | `PlayersExample`, `GamepadDesktop`, `GamepadLwjgl` |
+| `Player`, `Gamepads`, `InputDevice` | devices of a player, rumble | `PlayersExample`, `SharedKeyboardExample`, `GamepadDesktop`, `GamepadLwjgl` |
 | `TypedText` | the characters typed | `NameEntryExample` |
 | `TouchAreas`, `PinchGesture`, `PointerFilter` | controls of a touch screen | `ScreenPadExample`, `PinchZoomExample` |
 | `AwtInput`, `GlfwInput`, `SdlGamepads`, `AndroidInput` | the adapters | `InputDesktop`, `InputLwjgl`, `GamepadDesktop`, `TouchTargetsAndroid` |

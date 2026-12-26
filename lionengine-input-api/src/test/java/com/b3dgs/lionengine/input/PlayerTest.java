@@ -29,7 +29,7 @@ import com.b3dgs.lionengine.InboxSpy;
 
 /**
  * Test {@link Player}: two local players with separate devices and bindings, assignment, moves, unassignment
- * (REQ-MP-001, ADR-0035, ADR-0099).
+ * and a keyboard shared (REQ-MP-001, REQ-IN-016, ADR-0035, ADR-0099, ADR-0519).
  */
 final class PlayerTest
 {
@@ -123,6 +123,50 @@ final class PlayerTest
         inbox.deliverAll();
         second.getState().advance();
         assertTrue(second.getState().wasPressed(JUMP));
+    }
+
+    /**
+     * Two players share a keyboard, each with its own keys; one leaves it and the other keeps it, then takes it alone.
+     */
+    @Test
+    void testShare()
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final Player first = new Player(KEYBOARD);
+        final Player second = new Player(new BindingsBuilder().bind(JUMP, Key.UP)
+                                                              .bindNegative(MOVE, Key.LEFT)
+                                                              .bind(MOVE, Key.RIGHT)
+                                                              .build());
+        final DeviceEvents keyboard = device(inbox, 0);
+        first.assign(keyboard);
+        second.share(keyboard);
+        second.share(keyboard);
+        assertEquals(List.of(keyboard), first.getDevices());
+        assertEquals(List.of(keyboard), second.getDevices());
+
+        keyboard.press(Key.W);
+        keyboard.press(Key.LEFT);
+        inbox.deliverAll();
+        first.getState().advance();
+        second.getState().advance();
+        assertTrue(first.getState().wasPressed(JUMP));
+        assertEquals(0.0, first.getState().getValue(MOVE));
+        assertFalse(second.getState().isDown(JUMP));
+        assertEquals(-1.0, second.getState().getValue(MOVE));
+
+        assertTrue(first.unassign(keyboard));
+        first.getState().advance();
+        second.getState().advance();
+        assertTrue(first.getState().wasReleased(JUMP));
+        assertEquals(-1.0, second.getState().getValue(MOVE));
+        assertFalse(first.isAssigned(keyboard));
+        assertTrue(second.isAssigned(keyboard));
+
+        first.share(keyboard);
+        second.assign(keyboard);
+        assertTrue(first.getDevices().isEmpty());
+        assertTrue(second.isAssigned(keyboard));
+        assertThrows(IllegalArgumentException.class, () -> first.share(null));
     }
 
     /**

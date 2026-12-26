@@ -77,6 +77,8 @@ import com.b3dgs.lionengine.Inbox;
  */
 public final class DeviceEvents implements InputDevice
 {
+    /** Name of a state in the refusals. */
+    private static final String STATE_NAME = "State";
     /** Default number of events that may wait for one delivery: the default inbox capacity of the loop. */
     public static final int DEFAULT_CAPACITY = 1024;
 
@@ -538,14 +540,27 @@ public final class DeviceEvents implements InputDevice
     @Override
     public void attach(InputState state)
     {
-        Checks.notNull(state, "State");
+        Checks.notNull(state, STATE_NAME);
         route.attach(state);
+    }
+
+    @Override
+    public void share(InputState state)
+    {
+        Checks.notNull(state, STATE_NAME);
+        route.share(state);
     }
 
     @Override
     public void detach()
     {
         route.detach();
+    }
+
+    @Override
+    public void detach(InputState state)
+    {
+        route.detach(state);
     }
 
     @Override

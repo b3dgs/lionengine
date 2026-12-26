@@ -199,6 +199,20 @@ public final class AndroidInput extends AdapterDevice implements Gamepads
     }
 
     @Override
+    public void share(InputState state)
+    {
+        super.share(state);
+        router.addState(state);
+    }
+
+    @Override
+    public void detach(InputState state)
+    {
+        super.detach(state);
+        router.removeState(state);
+    }
+
+    @Override
     public void detach()
     {
         super.detach();

@@ -50,6 +50,7 @@ final class JoinExampleTest
         assertEquals(RejectReason.NAME_TAKEN, result.refusal());
         assertTrue(result.roundTrip() > 0.06 && result.roundTrip() < 0.2, () -> "Round trip " + result.roundTrip());
         assertTrue(result.loss() < 0.2, () -> "Loss " + result.loss());
+        assertTrue(result.silence() < 0.5, () -> "Silence " + result.silence());
         assertEquals(1, result.playersAfterLeave());
         assertEquals(DisconnectReason.SERVER_SHUTDOWN, result.hostEnd());
     }
@@ -65,6 +66,8 @@ final class JoinExampleTest
         final JoinResult result = JoinExample.run(perfect);
 
         assertEquals(0.0, result.loss(), EPSILON);
+        assertTrue(result.silence() <= 0.1 + 1.0 / JoinExample.STEPS_PER_SECOND,
+                   () -> "Silence " + result.silence());
         assertTrue(result.roundTrip() <= 0.1 + 1.0 / JoinExample.STEPS_PER_SECOND,
                    () -> "Round trip " + result.roundTrip());
         assertEquals(result, JoinExample.run(perfect));

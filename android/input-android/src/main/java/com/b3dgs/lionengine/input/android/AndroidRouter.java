@@ -16,6 +16,9 @@
  */
 package com.b3dgs.lionengine.input.android;
 
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
 import com.b3dgs.lionengine.input.DeviceEvents;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
@@ -25,9 +28,9 @@ import com.b3dgs.lionengine.platform.CloseListener;
 /**
  * Routing of the Android input, already read from its events, to the engine devices: the keys and touches to the
  * built-in device, the gamepad buttons, axes and hat to the gamepad slots, the focus loss to every device (which also
- * stops every rumble, the vibrator of the phone included), and the close request of the back key vetoed while the
- * state of the built-in device binds {@link Key#BACK} (REQ-IN-002, REQ-IN-005, REQ-IN-007, ADR-0097, ADR-0099,
- * ADR-0122, ADR-0202, ADR-0472).
+ * stops every rumble, the vibrator of the phone included), and the close request of the back key vetoed while a
+ * state of the built-in device binds {@link Key#BACK} (REQ-IN-002, REQ-IN-005, REQ-IN-007, REQ-IN-016, ADR-0097,
+ * ADR-0099, ADR-0122, ADR-0202, ADR-0472, ADR-0519).
  *
  * <p>
  * Key routing: the back key always goes to the built-in device as {@link Key#BACK}, whatever device sent it; a key from
@@ -39,8 +42,9 @@ import com.b3dgs.lionengine.platform.CloseListener;
  *
  * <p>
  * Threads: the routing methods from the main thread, the platform thread of the devices;
- * {@link #setState(InputState)} and {@link #onCloseRequested()} on the runtime thread (or the state before the loop
- * starts). Plain Java, allocation-free per event.
+ * {@link #setState(InputState)}, {@link #addState(InputState)}, {@link #removeState(InputState)} and
+ * {@link #onCloseRequested()} on the runtime thread (or the states before the loop starts). Plain Java, allocation-free
+ * per event.
  * </p>
  */
 final class AndroidRouter implements CloseListener
@@ -53,8 +57,8 @@ final class AndroidRouter implements CloseListener
     private final AndroidGamepads gamepads;
     /** Vibrator of the phone. */
     private final Motors phone;
-    /** State the built-in device is attached to, {@code null} when detached. */
-    private volatile InputState state;
+    /** States the built-in device is attached to, empty when detached. */
+    private final List<InputState> states = new CopyOnWriteArrayList<>();
 
     /**
      * Creates the routing.
@@ -207,17 +211,44 @@ final class AndroidRouter implements CloseListener
     }
 
     /**
-     * Sets the state the built-in device is attached to.
+     * Sets the only state the built-in device is attached to.
      *
      * @param attached The state, {@code null} when detached.
      */
     void setState(InputState attached)
     {
-        state = attached;
+        states.clear();
+        if (attached != null)
+        {
+            states.add(attached);
+        }
     }
 
     /**
-     * Vetoes the close request of the back key while the state of the built-in device binds {@link Key#BACK}: the game
+     * Adds a state the built-in device is attached to.
+     *
+     * @param attached The state (not {@code null}).
+     */
+    void addState(InputState attached)
+    {
+        if (!states.contains(attached))
+        {
+            states.add(attached);
+        }
+    }
+
+    /**
+     * Removes a state the built-in device was detached from.
+     *
+     * @param detached The state, or {@code null}.
+     */
+    void removeState(InputState detached)
+    {
+        states.remove(detached);
+    }
+
+    /**
+     * Vetoes the close request of the back key while a state of the built-in device binds {@link Key#BACK}: the game
      * plays it as a key; otherwise the back key closes the game as without an adapter.
      *
      * @return {@code false} to veto the close, {@code true} to accept it.
@@ -225,7 +256,11 @@ final class AndroidRouter implements CloseListener
     @Override
     public boolean onCloseRequested()
     {
-        final InputState current = state;
-        return current == null || current.getBindings().getActions(Key.BACK).isEmpty();
+        boolean bound = false;
+        for (int i = 0; i < states.size() && !bound; i++)
+        {
+            bound = !states.get(i).getBindings().getActions(Key.BACK).isEmpty();
+        }
+        return !bound;
     }
 }

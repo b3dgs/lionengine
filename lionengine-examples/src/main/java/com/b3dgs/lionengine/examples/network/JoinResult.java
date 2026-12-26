@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.network.RejectReason;
  * @param refusal The reason the second guest was refused.
  * @param roundTrip The round trip the guest measured, in seconds.
  * @param loss The packet loss the guest measured, in {@code [0, 1]}.
+ * @param silence The time without a packet from the server the guest measured last, in seconds.
  * @param playersAfterLeave The players connected once the guest left.
  * @param hostEnd The reason the host's own client was disconnected when the server stopped.
  * @since 11.0.0
@@ -36,6 +37,7 @@ public record JoinResult(int hostId,
                          RejectReason refusal,
                          double roundTrip,
                          double loss,
+                         double silence,
                          int playersAfterLeave,
                          DisconnectReason hostEnd)
 {

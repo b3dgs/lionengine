@@ -225,7 +225,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - A quick tap is seen by exactly one update; losing the focus releases everything held.
 - Analog values from -1 to 1 with a dead zone; a stick or a trigger plays as a button too (example `StickMenuExample`).
 - A menu captures the next key pressed, prints it as the keyboard of the player does, and writes the bindings to a file (example `KeyCaptureExample`).
-- Several players, each with its devices and its bindings, and several gamepads for one player (example `PlayersExample`).
+- Several players, each with its devices and its bindings, and several gamepads for one player (example `PlayersExample`); two players may share one keyboard (example `SharedKeyboardExample`).
 - Buttons drawn on a touch screen hold actions (`TouchAreas`, example `ScreenPadExample`); a pinch of two fingers gives a factor (`PinchGesture`, example `PinchZoomExample`).
 - Gamepads rumble, and the phone vibrates.
 - The characters a player types, for a name or a chat line, from a physical keyboard (example `NameEntryExample`); the on-screen keyboard of Android is not read.

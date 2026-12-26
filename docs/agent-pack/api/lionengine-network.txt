@@ -59,6 +59,7 @@ final class ConnectionStats
   int getDrops(DropCause cause)
   int getConnectionAttempts()
   int getResentMessages()
+  double getSilence()
 final class ContentHash
   ContentHash()
   void addByte(int value)

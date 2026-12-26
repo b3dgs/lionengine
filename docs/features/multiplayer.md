@@ -5,7 +5,7 @@ The same game played on several machines with the server as the only reference: 
 - State: Available
 - Modules: `multiplayer`, `traits` (the exclusion of the proxies)
 - Requirements: `REQ-MP-002`, `REQ-MP-004` to `REQ-MP-015`, `REQ-STD-011`, `REQ-DET-001`, `REQ-DET-002`
-- Decision records (the reasons, opened by number): ADR-0024, ADR-0035, ADR-0038, ADR-0039, ADR-0113, ADR-0115, ADR-0117, ADR-0118, ADR-0123, ADR-0125, ADR-0128, ADR-0130, ADR-0257, ADR-0466, ADR-0474, ADR-0485
+- Decision records (the reasons, opened by number): ADR-0024, ADR-0035, ADR-0038, ADR-0039, ADR-0113, ADR-0115, ADR-0117, ADR-0118, ADR-0123, ADR-0125, ADR-0128, ADR-0130, ADR-0257, ADR-0466, ADR-0474, ADR-0485, ADR-0520
 
 ## What it does
 
@@ -40,7 +40,7 @@ sequenceDiagram
   - the types of objects, a registry id and a `ReplicatedTypeFactory`, which adds what its side needs (sprites on a client, the mind of a unit on the server), on a client before the traits of the snapshot are written; predicted or not;
   - the actions of the input, at most 64 digital and 16 analog.
 - `hash()` covers these registrations. `configure(config, gameTypes...)` puts it into the `ServerConfig` or the `ClientConfig` and registers the two message types of the module before those of the game; a world refuses a session without them.
-- A `TraitCodec` is stateless and writes the same bytes for the same values. It refuses a value with `NetReader.fail()`. `interpolate` returns `false` by default: the older value is shown.
+- A `TraitCodec` is stateless and writes the same bytes for the same values. It refuses a value with `NetReader.fail()`, and its `read` changes the instance given only. `interpolate` returns `false` by default: the older value is shown.
 
 ### Server
 
@@ -57,7 +57,7 @@ sequenceDiagram
 - Applying a snapshot flushes the pending changes of the game, creates and removes the objects, then writes every replicated trait. An object whose type changed is removed and made again. A `Replicated` trait tells the network id, the type and the owner. `findObject(networkId)` finds an object.
 - Every object that is not predicted carries `NetProxy`. The systems of a client exclude `getProxies()`: the standard systems take it as an excluded storage (`REQ-STD-011`), and those of the game do the same.
 - A game that adds or removes `Replicated` or `NetProxy`, removes a replicated object or one of its replicated traits on a client fails at the flush with an `IllegalStateException`. The traits and objects of the client alone are free.
-- An invalid snapshot is dropped before the world changes, and the client leaves with `PROTOCOL_ERROR`, its world kept. A codec that reads back a wrong length is an `IllegalStateException`.
+- An invalid snapshot is dropped before the world changes, and the client leaves with `PROTOCOL_ERROR`, its world kept. A value that its codec refuses, or does not read whole, makes the snapshot invalid too, with a warning in the log that names the trait: each trait is read once outside the world before it is written.
 
 ### Interpolation
 

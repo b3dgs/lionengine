@@ -16,9 +16,12 @@
  */
 package com.b3dgs.lionengine.input;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * Runtime side of a {@link DeviceEvents}: the attached state, the codes the device pressed in it, the axes it set, the
- * pointers it moved and the connection of the device (ADR-0097, ADR-0098, ADR-0099, ADR-0465).
+ * Runtime side of a {@link DeviceEvents}: the attached states, each with what the device did in it, and the connection
+ * of the device (ADR-0097, ADR-0098, ADR-0099, ADR-0465, ADR-0519).
  *
  * <p>
  * Runtime thread only.
@@ -35,20 +38,10 @@ final class DeviceRoute
     /** Change: pointer {@code 0} left the surface; the pointer {@code p} has this bit shifted by {@code p}. */
     static final int EXIT = 1 << 3;
 
-    /** Whether each code is pressed by this device in the attached state, by code. */
-    private final boolean[] held = new boolean[InputCodes.LIMIT];
-    /** Value of each axis set by this device in the attached state, by code minus {@link GamepadAxis#FIRST}. */
-    private final double[] axes = new double[GamepadAxis.NAMES.length];
-    /** Whether each pointer was moved by this device in the attached state. */
-    private final boolean[] moved = new boolean[InputState.POINTERS];
-    /** Last horizontal position of each pointer moved by this device, in logical-frame pixels. */
-    private final double[] lastX = new double[InputState.POINTERS];
-    /** Last vertical position of each pointer moved by this device, in logical-frame pixels. */
-    private final double[] lastY = new double[InputState.POINTERS];
+    /** Attached states, in their order of attachment, empty when detached. */
+    private final List<DeviceTarget> targets = new ArrayList<>(1);
     /** Index of the device. */
     private final int index;
-    /** Attached state, {@code null} when detached. */
-    private InputState target;
     /** Whether the device is connected, as of the last delivered connection or disconnection. */
     private boolean connected;
 
@@ -75,7 +68,7 @@ final class DeviceRoute
         {
             releaseAll();
         }
-        for (int pointer = 0; changes >= EXIT && pointer < moved.length; pointer++)
+        for (int pointer = 0; changes >= EXIT && pointer < InputState.POINTERS; pointer++)
         {
             if ((changes & EXIT << pointer) != 0)
             {
@@ -93,44 +86,35 @@ final class DeviceRoute
     }
 
     /**
-     * Applies a delivered press or release to the attached state, once per change of the code.
+     * Applies a delivered press or release to the attached states, once per change of the code in each.
      *
      * @param code The input code.
      * @param down {@code true} for a press, {@code false} for a release.
      */
     void apply(int code, boolean down)
     {
-        if (target != null && held[code] != down)
+        for (int i = 0; i < targets.size(); i++)
         {
-            held[code] = down;
-            if (down)
-            {
-                target.press(index, code);
-            }
-            else
-            {
-                target.release(index, code);
-            }
+            targets.get(i).apply(code, down);
         }
     }
 
     /**
-     * Applies a delivered axis value to the attached state.
+     * Applies a delivered axis value to the attached states.
      *
      * @param axis The axis code.
      * @param value The raw value.
      */
     void applyAxis(int axis, double value)
     {
-        if (target != null)
+        for (int i = 0; i < targets.size(); i++)
         {
-            axes[axis - GamepadAxis.FIRST] = value;
-            target.setAxis(index, axis, value);
+            targets.get(i).applyAxis(axis, value);
         }
     }
 
     /**
-     * Applies a delivered pointer position to the attached state.
+     * Applies a delivered pointer position to the attached states.
      *
      * @param pointer The pointer index.
      * @param x The horizontal position in logical-frame pixels.
@@ -139,112 +123,126 @@ final class DeviceRoute
      */
     void applyMove(int pointer, double x, double y, boolean inside)
     {
-        if (target != null)
+        for (int i = 0; i < targets.size(); i++)
         {
-            moved[pointer] = true;
-            lastX[pointer] = x;
-            lastY[pointer] = y;
-            target.setPointer(pointer, x, y, inside);
+            targets.get(i).applyMove(pointer, x, y, inside);
         }
     }
 
     /**
-     * Applies a delivered typed character to the attached state.
+     * Applies a delivered typed character to the attached states.
      *
      * @param codePoint The Unicode code point.
      */
     void applyTyped(int codePoint)
     {
-        if (target != null)
+        for (int i = 0; i < targets.size(); i++)
         {
-            target.type(codePoint);
+            targets.get(i).getState().type(codePoint);
         }
     }
 
     /**
-     * Applies a delivered pointer exit to the attached state: the last position, flagged outside.
+     * Applies a delivered pointer exit to the attached states: the last position, flagged outside.
      *
      * @param pointer The pointer index.
      */
     private void applyExit(int pointer)
     {
-        if (target != null && moved[pointer])
+        for (int i = 0; i < targets.size(); i++)
         {
-            target.setPointer(pointer, lastX[pointer], lastY[pointer], false);
+            targets.get(i).applyExit(pointer);
         }
     }
 
     /**
-     * Attaches to a state, detaching from another one first.
+     * Attaches to a state alone, detaching from the others first; what the device holds in this state stays held.
      *
      * @param state The state (not {@code null}).
      */
     void attach(InputState state)
     {
-        if (state != target)
+        for (int i = targets.size() - 1; i >= 0; i--)
         {
-            detach();
-            target = state;
+            if (targets.get(i).getState() != state)
+            {
+                targets.remove(i).leave();
+            }
+        }
+        share(state);
+    }
+
+    /**
+     * Attaches to a state too, the others kept; does nothing for an attached state.
+     *
+     * @param state The state (not {@code null}).
+     */
+    void share(InputState state)
+    {
+        if (!isAttachedTo(state))
+        {
+            targets.add(new DeviceTarget(state, index));
         }
     }
 
     /**
-     * Releases the held codes in the attached state, sets the axes it set to {@code 0}, flags the pointers it moved
-     * outside, and detaches.
+     * Detaches from every state, undoing in each what the device did in it.
      */
     void detach()
     {
-        if (target != null)
+        for (int i = targets.size() - 1; i >= 0; i--)
         {
-            releaseAll();
-            exitPointers();
-            target = null;
+            targets.remove(i).leave();
         }
     }
 
     /**
-     * Releases the held codes in the attached state and sets the axes it set to {@code 0}, staying attached (focus
-     * loss). Pointer positions are kept.
+     * Detaches from one state, undoing what the device did in it; does nothing for a state not attached.
+     *
+     * @param state The state, or {@code null}.
+     */
+    void detach(InputState state)
+    {
+        final int found = indexOf(state);
+        if (found >= 0)
+        {
+            targets.remove(found).leave();
+        }
+    }
+
+    /**
+     * Releases the held codes in the attached states and sets the axes to {@code 0}, staying attached (focus loss).
      */
     private void releaseAll()
     {
-        if (target != null)
+        for (int i = 0; i < targets.size(); i++)
         {
-            for (int code = 0; code < held.length; code++)
-            {
-                if (held[code])
-                {
-                    held[code] = false;
-                    target.release(index, code);
-                }
-            }
-            resetAxes();
+            targets.get(i).releaseAll();
         }
     }
 
     /**
-     * Applies a delivered connection: the device is connected, and the attached state gets a connected edge.
+     * Applies a delivered connection: the device is connected, and the attached states get a connected edge.
      */
     private void connect()
     {
         connected = true;
-        if (target != null)
+        for (int i = 0; i < targets.size(); i++)
         {
-            target.connect(index);
+            targets.get(i).getState().connect(index);
         }
     }
 
     /**
      * Applies a delivered disconnection: what the device holds is released, its pointers are flagged outside, the
-     * device is disconnected, and the attached state gets a disconnected edge.
+     * device is disconnected, and the attached states get a disconnected edge.
      */
     private void disconnect()
     {
-        if (target != null)
+        for (int i = 0; i < targets.size(); i++)
         {
-            releaseAll();
-            exitPointers();
-            target.disconnect(index);
+            targets.get(i).leave();
+            targets.get(i).getState().disconnect(index);
         }
         connected = false;
     }
@@ -260,40 +258,13 @@ final class DeviceRoute
     }
 
     /**
-     * Flags outside in the attached state the pointers this device moved.
-     */
-    private void exitPointers()
-    {
-        for (int pointer = 0; pointer < moved.length; pointer++)
-        {
-            applyExit(pointer);
-            moved[pointer] = false;
-        }
-    }
-
-    /**
-     * Sets to {@code 0} in the attached state the axes this device set to another value.
-     */
-    private void resetAxes()
-    {
-        for (int i = 0; i < axes.length; i++)
-        {
-            if (Double.compare(axes[i], 0.0) != 0)
-            {
-                axes[i] = 0.0;
-                target.setAxis(index, GamepadAxis.FIRST + i, 0.0);
-            }
-        }
-    }
-
-    /**
      * Tells whether a state is attached.
      *
-     * @return {@code true} if attached.
+     * @return {@code true} if one or more are.
      */
     boolean isAttached()
     {
-        return target != null;
+        return !targets.isEmpty();
     }
 
     /**
@@ -304,6 +275,25 @@ final class DeviceRoute
      */
     boolean isAttachedTo(InputState state)
     {
-        return state != null && target == state;
+        return indexOf(state) >= 0;
+    }
+
+    /**
+     * Finds an attached state.
+     *
+     * @param state The state, or {@code null}.
+     * @return Its index, {@code -1} if not attached.
+     */
+    private int indexOf(InputState state)
+    {
+        int found = -1;
+        for (int i = 0; i < targets.size() && found < 0; i++)
+        {
+            if (targets.get(i).getState() == state)
+            {
+                found = i;
+            }
+        }
+        return found;
     }
 }

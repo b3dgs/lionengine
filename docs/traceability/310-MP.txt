@@ -15,11 +15,11 @@
 + REQ-MP-013 | Tests | `UnitCodecTest`, `BuildingCodecTest`, `MineCodecTest`, `ShotCodecTest`, `BodyCodecTest`, `SideCodecTest` (the game codecs of Bog and Bone bound to `TraitCodecContract`; ADR-0288)
 + REQ-MP-014 | Tests | `NetworkTest`, `LobbyTest` (Bog and Bone hosted by `Host` from its menu; ADR-0288)
 + REQ-MP-004 | ADR | ADR-0466
-+ REQ-MP-006 | ADR | ADR-0466
++ REQ-MP-006 | ADR | ADR-0466, ADR-0520
 + REQ-MP-013 | ADR | ADR-0466
 + REQ-MP-014 | ADR | ADR-0466
 + REQ-MP-004 | Tests | `ServerWorldTest.testStepRate` (ADR-0466)
-+ REQ-MP-006 | Tests | `ClientWorldTest.testInvalidSnapshot` and `testInvalidDelta` (the client leaves, its world kept), `DeltaReplicationTest.testKickFromListener` (ADR-0466)
++ REQ-MP-006 | Tests | `ClientWorldTest.testInvalidSnapshot` and `testInvalidDelta` (the client leaves, its world kept), `DeltaReplicationTest.testKickFromListener` (ADR-0466), `ClientWorldTest.testCodecReadsWrongly` and `testCodecReadsOtherwise` (a value refused or not read whole; ADR-0520)
 + REQ-MP-014 | Tests | `HostTest.testHostName` (ADR-0466)
 + REQ-MP-010 | ADR | ADR-0474
 + REQ-MP-010 | Tests | `StepRateTest`, `StepRateExampleTest` (another step rate than the server, ADR-0474)

@@ -32,6 +32,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.TraitType;
 import com.b3dgs.lionengine.ecs.World;
@@ -199,6 +200,8 @@ final class ClientWorldTest
         final NetworkClient client;
         /** The client world. */
         final ClientWorld clientWorld;
+        /** The messages logged by the client world. */
+        final List<String> messages = new ArrayList<>();
 
         /**
          * Creates the worlds.
@@ -224,7 +227,11 @@ final class ClientWorldTest
             client = new NetworkClient(clientSchema.configure(config),
                                        network.open(UdpTransport.EPHEMERAL_PORT),
                                        time);
-            clientWorld = new ClientWorld(new World(), client, clientSchema);
+            clientWorld = new ClientWorld(new World(),
+                                          client,
+                                          clientSchema,
+                                          ServerWorld.FIRST_EPOCH,
+                                          new Log((level, message, error) -> messages.add(message.toString())));
         }
 
         /**
@@ -585,8 +592,8 @@ final class ClientWorldTest
     }
 
     /**
-     * A codec that reads back fewer bytes than it wrote, one that reads more, and one that fails its reader, each fail
-     * the update.
+     * A codec that reads back fewer bytes than it wrote, one that reads more, and one that refuses the value, each make
+     * the client leave the server, its world unchanged, with a warning naming the trait; its updates go on (ADR-0520).
      *
      * @param mode {@code 0} to read one byte of two, {@code 1} to fail the reader after reading two, {@code 2} to read
      *            three.
@@ -612,6 +619,64 @@ final class ClientWorldTest
             codec = new ClientCodec(3, false);
         }
         final CodecWorld worlds = new CodecWorld(codec);
+        try
+        {
+            final List<String> ends = new ArrayList<>();
+            worlds.client.addConnectionListener(new ConnectionListener()
+            {
+                @Override
+                public void onDisconnected(DisconnectReason reason, String text)
+                {
+                    ends.add(reason.name());
+                }
+            });
+            worlds.connect();
+
+            assertDoesNotThrow(worlds::pump);
+
+            assertEquals(List.of("PROTOCOL_ERROR"), ends);
+            assertEquals(ConnectionState.DISCONNECTED, worlds.client.getState());
+            assertEquals(ClientWorld.NO_SNAPSHOT, worlds.clientWorld.getSnapshotTick());
+            assertEquals(World.NO_OBJECT, worlds.clientWorld.findObject(1));
+            assertEquals(1, worlds.messages.size());
+            assertTrue(worlds.messages.get(0).contains(WIDGET_ID), worlds.messages.get(0));
+        }
+        finally
+        {
+            worlds.close();
+        }
+    }
+
+    /**
+     * A codec that refuses at its second reading the bytes it accepted at the first one, against its contract, fails
+     * the update: the world has begun to change.
+     */
+    @Test
+    void testCodecReadsOtherwise()
+    {
+        final CodecWorld worlds = new CodecWorld(new TraitCodec<>()
+        {
+            /** The readings. */
+            private int count;
+
+            @Override
+            public void write(Widget trait, NetWriter writer)
+            {
+                // The client never writes.
+            }
+
+            @Override
+            public void read(NetReader reader, Widget trait)
+            {
+                reader.readByte();
+                reader.readByte();
+                count++;
+                if (count > 1)
+                {
+                    reader.fail();
+                }
+            }
+        });
         try
         {
             worlds.connect();

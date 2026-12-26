@@ -587,6 +587,102 @@ public abstract class InputDeviceContract
     }
 
     /**
+     * A device shared by two states gives its edges to both; leaving one releases there alone, and a code held when a
+     * state joins counts there from its next press.
+     */
+    @Test
+    void testShare()
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final InputDevice device = createDevice(inbox);
+        final InputState first = state();
+        final InputState second = state();
+        final int code = getCodes()[0];
+        device.share(first);
+        assertTrue(device.isAttachedTo(first));
+
+        press(device, code);
+        step(inbox, first);
+        device.share(second);
+        device.share(second);
+        second.advance();
+        assertTrue(device.isAttachedTo(first));
+        assertTrue(device.isAttachedTo(second));
+        assertEquals("- - -", edges(second, FIRST));
+
+        release(device, code);
+        step(inbox, first);
+        second.advance();
+        assertEquals("- - R", edges(first, FIRST));
+        assertEquals("- - -", edges(second, FIRST));
+
+        press(device, code);
+        step(inbox, first);
+        second.advance();
+        assertEquals("D P -", edges(first, FIRST));
+        assertEquals("D P -", edges(second, FIRST));
+
+        device.detach(first);
+        first.advance();
+        second.advance();
+        assertEquals("- - R", edges(first, FIRST));
+        assertEquals("D - -", edges(second, FIRST));
+        assertFalse(device.isAttachedTo(first));
+        assertTrue(device.isAttached());
+
+        device.detach(first);
+        device.detach(null);
+        assertTrue(device.isAttached());
+        device.detach(second);
+        second.advance();
+        assertEquals("- - R", edges(second, FIRST));
+        assertFalse(device.isAttached());
+    }
+
+    /**
+     * Attaching a shared device to one of its states takes it from the others and keeps what it holds there; detaching
+     * it leaves them all; a focus loss releases in each.
+     */
+    @Test
+    void testShareEnded()
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final InputDevice device = createDevice(inbox);
+        final InputState first = state();
+        final InputState second = state();
+        final int code = getCodes()[0];
+        device.attach(first);
+        device.share(second);
+
+        press(device, code);
+        step(inbox, first);
+        second.advance();
+        device.attach(second);
+        first.advance();
+        second.advance();
+        assertFalse(device.isAttachedTo(first));
+        assertEquals("- - R", edges(first, FIRST));
+        assertEquals("D - -", edges(second, FIRST));
+
+        device.share(first);
+        focusLost(device);
+        step(inbox, first);
+        second.advance();
+        assertEquals("- - R", edges(second, FIRST));
+
+        press(device, code);
+        step(inbox, first);
+        second.advance();
+        device.detach();
+        first.advance();
+        second.advance();
+        assertFalse(device.isAttached());
+        assertEquals("- - R", edges(first, FIRST));
+        assertEquals("- - R", edges(second, FIRST));
+        assertThrows(IllegalArgumentException.class, () -> device.share(null));
+    }
+
+    /**
      * Attaching to no state is refused.
      */
     @Test
@@ -1226,6 +1322,15 @@ public abstract class InputDeviceContract
         device.detach();
         assertMotors(device, 0.0, 0.0, 0.0);
         assertTrue(device.canRumble());
+
+        final InputState other = state();
+        device.attach(state);
+        device.share(other);
+        device.rumble(0.5, 0.5, 1.0);
+        device.detach(state);
+        assertMotors(device, 0.5, 0.5, 1.0);
+        device.detach(other);
+        assertMotors(device, 0.0, 0.0, 0.0);
     }
 
     /**
