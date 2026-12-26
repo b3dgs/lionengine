@@ -116,6 +116,29 @@ final class DisplayRequestTest
     }
 
     /**
+     * The vertical synchronization is the one of the platform unless given, is kept by the other changes, and cannot be
+     * {@code null} (ADR-0525).
+     */
+    @Test
+    void testVerticalSync()
+    {
+        final DisplayRequest request = DisplayRequest.of(ScreenMode.WINDOWED);
+        assertEquals(VerticalSync.DEFAULT, request.verticalSync());
+
+        final DisplayRequest off = request.withVerticalSync(VerticalSync.OFF);
+        assertEquals(VerticalSync.OFF, off.verticalSync());
+        assertEquals(request, off.withVerticalSync(VerticalSync.DEFAULT));
+        assertEquals(VerticalSync.OFF,
+                     off.withScreenMode(ScreenMode.FULL_SCREEN)
+                        .withDisplayMode(new DisplayMode(1280, 720, 60, 32))
+                        .withWindowSize(new WindowSize(640, 480))
+                        .withScalingPolicy(ScalingPolicy.INTEGER)
+                        .withFilters(List.of(OutputFilter.CRT))
+                        .verticalSync());
+        assertThrows(IllegalArgumentException.class, () -> request.withVerticalSync(null));
+    }
+
+    /**
      * An effective result keeps both requests, the flag and the reason.
      */
     @Test

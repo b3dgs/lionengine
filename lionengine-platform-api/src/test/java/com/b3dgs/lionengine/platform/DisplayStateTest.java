@@ -722,6 +722,51 @@ final class DisplayStateTest
     }
 
     /**
+     * The vertical synchronization asked is in effect where the game chooses, on by default; a platform with a fixed
+     * one keeps it, with a reason unless the request leaves the choice to it (ADR-0525).
+     */
+    @Test
+    void testVerticalSync()
+    {
+        final DisplayRequest request = DisplayRequest.of(ScreenMode.WINDOWED);
+        final DisplayState free = state(DisplayModePolicy.DESKTOP, request);
+        assertEquals(VerticalSync.ON, free.getResult().effective().verticalSync());
+        free.apply(request.withVerticalSync(VerticalSync.OFF));
+        assertEquals(VerticalSync.OFF, free.getVerticalSync());
+        assertFalse(free.getResult().degraded());
+        for (final VerticalSync sync : VerticalSync.values())
+        {
+            assertTrue(free.isVerticalSyncSupported(sync));
+        }
+
+        final DisplayState fixed = state();
+        fixed.setFixedVerticalSync(VerticalSync.OFF);
+        fixed.apply(request);
+        assertEquals(VerticalSync.OFF, fixed.getResult().effective().verticalSync());
+        assertFalse(fixed.getResult().degraded());
+        fixed.apply(request.withVerticalSync(VerticalSync.ON));
+        assertEquals(VerticalSync.OFF, fixed.getVerticalSync());
+        assertTrue(fixed.getResult().degraded());
+        assertEquals("Vertical synchronization ON not supported, OFF used", fixed.getResult().reason());
+        assertTrue(fixed.isVerticalSyncSupported(VerticalSync.DEFAULT));
+        assertTrue(fixed.isVerticalSyncSupported(VerticalSync.OFF));
+        assertFalse(fixed.isVerticalSyncSupported(VerticalSync.ON));
+    }
+
+    /**
+     * A missing vertical synchronization is refused, and a fixed one is on or off.
+     */
+    @Test
+    void testInvalidVerticalSync()
+    {
+        final DisplayState state = state();
+        assertThrows(IllegalArgumentException.class, () -> state.setFixedVerticalSync(null));
+        assertThrows(IllegalArgumentException.class, () -> state.setFixedVerticalSync(VerticalSync.DEFAULT));
+        assertThrows(IllegalArgumentException.class, () -> state.isVerticalSyncSupported(null));
+        assertThrows(IllegalStateException.class, state::getVerticalSync);
+    }
+
+    /**
      * A window size must be positive.
      */
     @Test

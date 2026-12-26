@@ -1,0 +1,1 @@
+index: - [`ADR-0525`](0525-vertical-synchronization-of-the-display-request.md) — Vertical synchronization of the display request (owner answer): `VerticalSync` `DEFAULT`, `ON` or `OFF` in `DisplayRequest`, the one in effect in the result, `Platform.isVerticalSyncSupported` for menus; LWJGL has both, AWT `OFF`, Android `ON`; the frame rate does not change (ACCEPTED, 2026-12-26).

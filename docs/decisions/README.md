@@ -523,6 +523,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0522`](0522-the-buttons-of-the-gamepads-of-crimson-fell.md) — The buttons of the gamepads of Crimson Fell: each player chooses the buttons that attack, block and hop, kept in the settings and named by the help lines (owner's request, ACCEPTED, 2026-12-26).
 - [`ADR-0523`](0523-opengl-by-default-on-the-desktop-with-awt-as-fallback.md) — OpenGL by default on the desktop, with AWT as fallback (owner answer): the showcase games and `LaunchExample` run on LWJGL where `LwjglPlatform.isAvailable` says it can, else on AWT; `--awt` and `--lwjgl` force one; packages with `<Name>-AWT` (ACCEPTED, 2026-12-26).
 - [`ADR-0524`](0524-lwjgl-frames-on-a-schedule-that-follows-the-screen.md) — LWJGL frames on a schedule that follows the screen: each frame ends one period after the planned end of the previous one, so that late waits do not lower the rate; while the swap waits for the screen, a frame it ends a little early moves the schedule (ACCEPTED, 2026-12-26).
+- [`ADR-0525`](0525-vertical-synchronization-of-the-display-request.md) — Vertical synchronization of the display request (owner answer): `VerticalSync` `DEFAULT`, `ON` or `OFF` in `DisplayRequest`, the one in effect in the result, `Platform.isVerticalSyncSupported` for menus; LWJGL has both, AWT `OFF`, Android `ON`; the frame rate does not change (ACCEPTED, 2026-12-26).
 
 <!-- generated:end accepted-decisions -->
 

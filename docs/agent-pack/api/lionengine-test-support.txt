@@ -17,6 +17,7 @@ final class HeadlessPlatform extends AbstractPlatform
   HeadlessPlatform(int logicalWidth, int logicalHeight, DisplayRequest request, LogSink logSink)
   <T> void setCapability(Class<T> type, T capability)
   void setScreenModeSupported(ScreenMode mode, boolean supported)
+  void setFixedVerticalSync(VerticalSync sync)
   void setDisplayModes(List<DisplayMode> modes)
   void setWindowBounds(int width, int height)
   boolean post(PlatformEvent.Kind kind)

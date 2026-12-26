@@ -270,11 +270,11 @@ final class LwjglFullScreenTest
         driver.setMaxFrameRate(MEDIUM_FAST.refreshRate() - 1);
         platform.start(driver, new InboxSpy());
         platform.iterate();
-        assertTrue(platform.isCapped());
+        assertFalse(platform.isSynchronized());
 
         platform.apply(request(ScreenMode.WINDOWED, null));
         platform.iterate();
-        assertFalse(platform.isCapped());
+        assertTrue(platform.isSynchronized());
         platform.close();
     }
 }

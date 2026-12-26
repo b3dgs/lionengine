@@ -374,6 +374,12 @@ public abstract class AbstractPlatform implements Platform
     }
 
     @Override
+    public final boolean isVerticalSyncSupported(VerticalSync sync)
+    {
+        return display.isVerticalSyncSupported(sync);
+    }
+
+    @Override
     public final List<DisplayMode> getDisplayModes()
     {
         return display.getDisplayModes();

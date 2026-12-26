@@ -45,6 +45,7 @@ import com.b3dgs.lionengine.platform.FocusListener;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.SystemCursor;
+import com.b3dgs.lionengine.platform.VerticalSync;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.platform.WindowSize;
@@ -586,17 +587,46 @@ final class LwjglPlatformTest
         platform.start(driver, new InboxSpy());
         platform.iterate();
         assertEquals(1, glfw.getSwapInterval());
-        assertFalse(platform.isCapped());
+        assertTrue(platform.isSynchronized());
 
         driver.setMaxFrameRate(50);
         platform.iterate();
         assertEquals(0, glfw.getSwapInterval());
-        assertTrue(platform.isCapped());
+        assertFalse(platform.isSynchronized());
 
         driver.setMaxFrameRate(FakeGlfw.RATE);
         platform.iterate();
         assertEquals(1, glfw.getSwapInterval());
-        assertFalse(platform.isCapped());
+        assertTrue(platform.isSynchronized());
+        platform.close();
+    }
+
+    /**
+     * The request turns the vertical synchronization off and on at the frame boundary; a frame rate cap below the
+     * refresh rate keeps it off (ADR-0525).
+     */
+    @Test
+    void testVerticalSync()
+    {
+        final FakeGlfw glfw = new FakeGlfw();
+        final DisplayRequest off = LwjglFixtures.WINDOWED.withVerticalSync(VerticalSync.OFF);
+        final LwjglPlatform platform = create(glfw, off, true);
+        final ManualLoopDriver driver = new ManualLoopDriver();
+        platform.start(driver, new InboxSpy());
+        platform.iterate();
+        assertEquals(0, glfw.getSwapInterval());
+        assertFalse(platform.isSynchronized());
+        assertEquals(VerticalSync.OFF, platform.getEffectiveResult().effective().verticalSync());
+
+        platform.apply(off.withVerticalSync(VerticalSync.ON));
+        assertEquals(0, glfw.getSwapInterval());
+        platform.iterate();
+        assertEquals(1, glfw.getSwapInterval());
+        assertTrue(platform.isSynchronized());
+
+        driver.setMaxFrameRate(50);
+        platform.iterate();
+        assertEquals(0, glfw.getSwapInterval());
         platform.close();
     }
 
