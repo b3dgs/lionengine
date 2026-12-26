@@ -20,6 +20,8 @@ import java.util.List;
 
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.input.Action;
+import com.b3dgs.lionengine.input.GamepadButton;
+import com.b3dgs.lionengine.input.InputCodes;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -38,11 +40,11 @@ import com.b3dgs.lionengine.ui.UiActions;
  * confirm and leave, and the rumble (REQ-DOC-001, ADR-0504).
  *
  * <p>
- * The keyboard plays both sides, each with its own keys ({@link PlayerKeys}); a player alone may use either set. The
- * first gamepad plays the crimson soldier and the menu, the second one the azure soldier ({@link GamepadSeats}): the
+ * The keyboard plays both sides, each with its own keys ({@link PlayerKeys}), and two gamepads play the side their
+ * player chose ({@link #setAuto(Side)}, {@link #setKeyboard(Side)}, {@link #setGamepad(Side, int)}, ADR-0521): the
  * left stick or the pad walks and aims, {@code X} or {@code Y} attacks, {@code B}, the right shoulder or a trigger
- * blocks, {@code A} hops and {@code START} pauses. On a touch screen a player alone has virtual buttons, hidden while
- * the first gamepad is connected.
+ * blocks, {@code A} hops and {@code START} pauses. The keyboard and both gamepads play the menu. On a touch screen a
+ * player alone has virtual buttons, hidden while a gamepad plays for it.
  * </p>
  *
  * <p>
@@ -56,8 +58,13 @@ public final class Controls
 {
     /** Part of the way of the aim from which it is high or low. */
     private static final double AIM_THRESHOLD = 0.5;
-    /** The second gamepad, by slot. */
-    private static final int SECOND = 1;
+    /** The two sides. */
+    private static final Side[] SIDES = Side.values();
+    /** The keys of each side. */
+    private static final Actions.Seat[] KEYS =
+    {
+        Actions.FIRST, Actions.SECOND
+    };
 
     /**
      * Returns the actions the game declares.
@@ -71,14 +78,26 @@ public final class Controls
 
     /** The keys of the two players, kept by the settings. */
     private final KeySlots keys;
-    /** Input of the keyboard, the pointer and the first gamepad. */
+    /** Input of the keyboard, the pointer and, for the menu, both gamepads. */
     private final MenuInput input;
-    /** The gamepad seats: the first gamepad plays through {@link #input}, the second one through its own state. */
+    /** The gamepads: each one plays a soldier through its own state. */
     private final GamepadSeats seats;
     /** Virtual buttons. */
     private final TouchPad touch;
-    /** The second gamepad, {@code null} without one: it rumbles for the azure player. */
-    private InputDevice secondDevice;
+    /** Who plays with what. */
+    private final Seating seating;
+    /** The gamepad slots, {@code null} where the platform has none. */
+    private final InputDevice[] slots = new InputDevice[GamepadSeats.SEATS];
+    /** The slots whose gamepad was plugged in at the last step. */
+    private final boolean[] connected = new boolean[GamepadSeats.SEATS];
+    /** The slots whose gamepad was unplugged at the last step. */
+    private final boolean[] unplugged = new boolean[GamepadSeats.SEATS];
+    /** The built-in device, {@code null} without one: it rumbles for the crimson player. */
+    private InputDevice builtIn;
+    /** The slot of the last gamepad used. */
+    private int lastSlot;
+    /** {@code true} while the last button pressed is one of a gamepad. */
+    private boolean padUsed;
     /** {@code true} once the game is played on a touch screen. */
     private boolean touchScreen;
     /** {@code true} while one player alone fights, whom the virtual buttons are for. */
@@ -96,7 +115,8 @@ public final class Controls
 
         this.keys = keys;
         input = new MenuInput(Actions.createFirst(keys));
-        seats = new GamepadSeats(input.getState(), Actions.createSecond());
+        seats = new GamepadSeats(new InputState(Actions.createGamepad()), Actions.createGamepad());
+        seating = new Seating(seats);
         touch = new TouchPad(input.getState());
     }
 
@@ -115,26 +135,56 @@ public final class Controls
      */
     public void attachBuiltIn(InputDevice device)
     {
+        builtIn = device;
         input.getPlayer().assign(device);
     }
 
     /**
-     * Gives the first gamepad to the crimson player and the second one to the azure player; a gamepad plugged in later
-     * simply starts to play.
+     * Attaches the gamepads: each one plays the menu and, for the player who has it, a soldier. A gamepad plugged in
+     * later simply starts to play.
      *
-     * @param slots The gamepad slots, in order.
+     * @param devices The gamepad slots, in order; those after the second one are left unattached.
      */
-    public void attachGamepads(List<InputDevice> slots)
+    public void attachGamepads(List<InputDevice> devices)
     {
-        if (!slots.isEmpty())
+        seats.attach(devices);
+        for (int slot = 0; slot < Math.min(slots.length, devices.size()); slot++)
         {
-            input.getPlayer().assign(slots.get(0));
+            slots[slot] = devices.get(slot);
+            input.getPlayer().share(slots[slot]);
         }
-        if (slots.size() > SECOND)
-        {
-            secondDevice = slots.get(SECOND);
-        }
-        seats.attach(slots);
+    }
+
+    /**
+     * Gives a player its keys and the gamepad of its rank, the first one for the crimson player, or the other gamepad
+     * when the opponent chose that one. A player alone has any gamepad. This is what both players have at first.
+     *
+     * @param side The side of the player.
+     */
+    public void setAuto(Side side)
+    {
+        seating.choose(side, Seating.AUTO);
+    }
+
+    /**
+     * Gives a player the keyboard alone.
+     *
+     * @param side The side of the player.
+     */
+    public void setKeyboard(Side side)
+    {
+        seating.choose(side, Seating.KEYBOARD);
+    }
+
+    /**
+     * Gives a player one gamepad alone; its keys play while that gamepad is not plugged in.
+     *
+     * @param side The side of the player.
+     * @param slot The slot of the gamepad, {@code 0} or {@code 1}, not the one of the opponent.
+     */
+    public void setGamepad(Side side, int slot)
+    {
+        seating.choose(side, slot);
     }
 
     /**
@@ -163,15 +213,16 @@ public final class Controls
     public void setAlone(boolean one)
     {
         alone = one;
+        seating.setAlone(one);
         showButtons();
     }
 
     /**
-     * Shows the virtual buttons to a player alone on a touch screen, while no gamepad is connected.
+     * Shows the virtual buttons to a player alone on a touch screen, while no gamepad plays for it.
      */
     private void showButtons()
     {
-        touch.show(touchScreen && alone && !input.getPlayer().isGamepadConnected());
+        touch.show(touchScreen && alone && !seating.isPadConnected(Side.LEFT));
     }
 
     /**
@@ -181,7 +232,9 @@ public final class Controls
     {
         showButtons();
         input.advance();
+        seats.getState(0).advance();
         seats.advance();
+        updateGamepads();
         touch.update(touchScreen, input.wasPressed(Actions.CLICK));
     }
 
@@ -194,40 +247,51 @@ public final class Controls
      */
     public void read(Side side, Intent intent)
     {
-        final InputState first = input.getState();
-        if (side == Side.LEFT)
+        intent.setWalk(0.0);
+        intent.setBlock(false);
+        double aim = 0.0;
+        for (final Side set : SIDES)
         {
-            read(first, Actions.FIRST, first, alone ? Actions.SECOND : Actions.FIRST, intent);
+            if (seating.hasKeys(side, set))
+            {
+                aim = read(input.getState(), KEYS[set.ordinal()], aim, intent);
+            }
         }
-        else
+        for (int slot = 0; slot < GamepadSeats.SEATS; slot++)
         {
-            read(first, Actions.SECOND, seats.getState(SECOND), Actions.FIRST, intent);
+            if (seating.hasPad(side, slot))
+            {
+                aim = read(seats.getState(slot), Actions.FIRST, aim, intent);
+            }
         }
+        intent.setAim(getZone(aim));
     }
 
     /**
-     * Reads a soldier from two seats at once, the stronger of the two for the walk and for the aim.
+     * Adds what a seat asks for to an intent, the stronger of the two for the walk and for the aim.
      *
-     * @param one The first state.
-     * @param oneSeat The seat of the first state.
-     * @param other The second state.
-     * @param otherSeat The seat of the second state.
+     * @param state The state of the seat.
+     * @param seat The seat.
+     * @param aim The aim of the seats read before.
      * @param intent The intent to fill.
+     * @return The aim, from {@code -1} high to {@code 1} low.
      */
-    private static void read(InputState one, Actions.Seat oneSeat, InputState other, Actions.Seat otherSeat,
-                             Intent intent)
+    private static double read(InputState state, Actions.Seat seat, double aim, Intent intent)
     {
-        intent.setWalk(getStrongest(one.getValue(oneSeat.walk()), other.getValue(otherSeat.walk())));
-        intent.setAim(getZone(getStrongest(one.getValue(oneSeat.aim()), other.getValue(otherSeat.aim()))));
-        intent.setBlock(one.isDown(oneSeat.block()) || other.isDown(otherSeat.block()));
-        if (one.wasPressed(oneSeat.attack()) || other.wasPressed(otherSeat.attack()))
+        intent.setWalk(getStrongest(intent.getWalk(), state.getValue(seat.walk())));
+        if (state.isDown(seat.block()))
+        {
+            intent.setBlock(true);
+        }
+        if (state.wasPressed(seat.attack()))
         {
             intent.setAttack(true);
         }
-        if (one.wasPressed(oneSeat.jump()) || other.wasPressed(otherSeat.jump()))
+        if (state.wasPressed(seat.jump()))
         {
             intent.setJump(true);
         }
+        return getStrongest(aim, state.getValue(seat.aim()));
     }
 
     /**
@@ -267,14 +331,88 @@ public final class Controls
     }
 
     /**
-     * Tells whether an action was pressed at this step by either player.
+     * Takes the gamepads unplugged at this step, and the last device used.
+     */
+    private void updateGamepads()
+    {
+        boolean any = false;
+        for (int slot = 0; slot < connected.length; slot++)
+        {
+            final boolean now = seats.isConnected(slot);
+            unplugged[slot] = connected[slot] && !now;
+            connected[slot] = now;
+            any |= now;
+            if (isUsed(seats.getState(slot)))
+            {
+                lastSlot = slot;
+                padUsed = true;
+            }
+        }
+        final int code = input.getState().getPressedCode();
+        if (!any || InputCodes.isKey(code) || InputCodes.isPointer(code))
+        {
+            padUsed = false;
+        }
+    }
+
+    /**
+     * Tells whether a gamepad is used at this step.
      *
-     * @param action The action, of both states.
+     * @param state The state of the gamepad.
+     * @return {@code true} if a button was pressed or an axis pushed.
+     */
+    private static boolean isUsed(InputState state)
+    {
+        return state.getPressedCode() != InputState.NO_CODE || state.getPushedAxis() != InputState.NO_CODE;
+    }
+
+    /**
+     * Tells whether the player used a gamepad last, to name its buttons rather than the keys.
+     *
+     * @return {@code true} from a button of a gamepad until a key, a click or a tap, or until no gamepad is plugged in.
+     */
+    public boolean isPadUsed()
+    {
+        return padUsed;
+    }
+
+    /**
+     * Tells whether a gamepad plugged in plays for a player.
+     *
+     * @param side The side of the player.
+     * @return {@code true} if one does, {@code false} if only the keys do.
+     */
+    public boolean hasGamepad(Side side)
+    {
+        return seating.isPadConnected(side);
+    }
+
+    /**
+     * Tells whether a gamepad that plays for a player was unplugged at this step.
+     *
+     * @param side The side of the player.
+     * @return {@code true} if one was.
+     */
+    public boolean wasUnplugged(Side side)
+    {
+        boolean lost = false;
+        for (int slot = 0; slot < unplugged.length; slot++)
+        {
+            lost |= unplugged[slot] && seating.hasPad(side, slot);
+        }
+        return lost;
+    }
+
+    /**
+     * Tells whether a gamepad asks at this step to give up the key being captured: {@code B} or its back button, which
+     * are no key.
+     *
      * @return {@code true} if pressed.
      */
-    private boolean wasPressed(Action action)
+    public boolean wasCaptureCancelled()
     {
-        return input.wasPressed(action) || seats.getState(SECOND).wasPressed(action);
+        final int code = input.getState().getPressedCode();
+        return input.isCapturing() && (code == GamepadButton.B || code == GamepadButton.BACK);
     }
 
     /**
@@ -284,7 +422,7 @@ public final class Controls
      */
     public boolean wasPause()
     {
-        return wasPressed(Actions.PAUSE);
+        return input.wasPressed(Actions.PAUSE);
     }
 
     /**
@@ -295,7 +433,7 @@ public final class Controls
      */
     public boolean wasLeave()
     {
-        return wasPressed(Actions.LEAVE);
+        return input.wasPressed(Actions.LEAVE);
     }
 
     /**
@@ -306,7 +444,7 @@ public final class Controls
      */
     public boolean wasBack()
     {
-        return wasPressed(Actions.BACK);
+        return input.wasPressed(Actions.BACK);
     }
 
     /**
@@ -317,7 +455,7 @@ public final class Controls
      */
     public boolean wasConfirm()
     {
-        return wasPressed(Actions.CONFIRM) || touch.wasTapped();
+        return input.wasPressed(Actions.CONFIRM) || touch.wasTapped();
     }
 
     /**
@@ -330,13 +468,35 @@ public final class Controls
      */
     public void rumble(Side side, double low, double high, double seconds)
     {
-        if (side == Side.LEFT)
+        if (isRumble())
         {
-            input.getPlayer().rumble(low, high, seconds);
+            for (int slot = 0; slot < slots.length; slot++)
+            {
+                if (seating.hasPad(side, slot) && (slot == lastSlot || !seating.isAnyPad(side)))
+                {
+                    rumble(slots[slot], low, high, seconds);
+                }
+            }
+            if (side == Side.LEFT)
+            {
+                rumble(builtIn, low, high, seconds);
+            }
         }
-        else if (secondDevice != null && isRumble() && secondDevice.canRumble())
+    }
+
+    /**
+     * Shakes a device that can.
+     *
+     * @param device The device, {@code null} for none.
+     * @param low The heavy motor, in {@code [0, 1]}.
+     * @param high The light motor, in {@code [0, 1]}.
+     * @param seconds The time, in seconds, positive.
+     */
+    private static void rumble(InputDevice device, double low, double high, double seconds)
+    {
+        if (device != null && device.canRumble())
         {
-            secondDevice.rumble(low, high, seconds);
+            device.rumble(low, high, seconds);
         }
     }
 
@@ -346,10 +506,6 @@ public final class Controls
     public void stopRumble()
     {
         input.getPlayer().stopRumble();
-        if (secondDevice != null)
-        {
-            secondDevice.stopRumble();
-        }
     }
 
     /**
@@ -360,10 +516,6 @@ public final class Controls
     public void setRumble(boolean enabled)
     {
         input.getPlayer().setRumble(enabled);
-        if (!enabled)
-        {
-            stopRumble();
-        }
     }
 
     /**
@@ -407,7 +559,7 @@ public final class Controls
     }
 
     /**
-     * Returns the input of the keyboard, the pointer and the first gamepad.
+     * Returns the input of the keyboard, the pointer and, for the menu, both gamepads.
      *
      * @return The input.
      */

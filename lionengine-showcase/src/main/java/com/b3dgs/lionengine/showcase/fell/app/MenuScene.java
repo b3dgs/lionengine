@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.KeySlots;
 import com.b3dgs.lionengine.showcase.MenuFrame;
+import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.showcase.MenuLayout;
 import com.b3dgs.lionengine.showcase.MenuLook;
 import com.b3dgs.lionengine.showcase.MenuOption;
@@ -166,6 +167,25 @@ final class MenuScene extends ShowcaseMenu<Game>
         }
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * A gamepad has no key to bind: its buttons that go back cancel, so that a player who holds nothing else is not
+     * left waiting.
+     * </p>
+     */
+    @Override
+    protected boolean capture(MenuInput captured, KeySlots keys, int slot)
+    {
+        final boolean cancelled = getGame().getControls().wasCaptureCancelled();
+        if (cancelled)
+        {
+            captured.stopCapture();
+        }
+        return cancelled || super.capture(captured, keys, slot);
+    }
+
     @Override
     protected void onKeyBound()
     {
@@ -251,37 +271,26 @@ final class MenuScene extends ShowcaseMenu<Game>
 
     /**
      * Draws the help lines over their veil: the keys of the menu, and above them on the main page the keys of the
-     * players and how to aim. A player by touch reads one line, the virtual buttons of a match telling what they do.
+     * players and how to aim. A player who used a gamepad last reads its buttons. A player by touch reads one line, the
+     * virtual buttons of a match telling what they do.
      *
      * @param text The text drawer.
      * @param strings The texts.
      */
     private void renderHelp(GameText text, GameStrings strings)
     {
-        final Mode mode = getGame().getSettings().getMode();
-        final boolean touch = getGame().getControls().isTouch() && !isCapturing();
-        final boolean main = getPage() == MenuPages.MAIN;
         if (revision != strings.getRevision())
         {
             writeKeys();
         }
-        int y = HELP_Y;
-        if (touch)
+        drawLine(text, getHelpLine(strings), HELP_Y, Palette.PARCHMENT);
+        final int y = switch (getPage())
         {
-            drawLine(text, strings.get("menu.help.touch"), y, Palette.PARCHMENT);
-        }
-        else
-        {
-            drawLine(text, getHelp(main ? "menu.help.main" : "menu.help"), y, Palette.PARCHMENT);
-        }
-        if (main && !touch && mode != Mode.CPU_VS_CPU)
-        {
-            y = renderKeys(text, strings, mode, y);
-        }
-        else if (getPage() == MenuPages.MOVES)
-        {
-            y = renderMoves(text, strings, y);
-        }
+            case MenuPages.MAIN -> renderKeys(text, strings, HELP_Y);
+            case MenuPages.MOVES -> renderMoves(text, strings, HELP_Y);
+            case MenuPages.KEYS_LEFT, MenuPages.KEYS_RIGHT -> renderGamepads(text, strings, HELP_Y);
+            default -> HELP_Y;
+        };
         final double top = (double) y - VEIL_MARGIN;
         Draw.bar(getGame().getCommands(),
                  getGame().getAssets().getWhite(),
@@ -295,25 +304,71 @@ final class MenuScene extends ShowcaseMenu<Game>
     }
 
     /**
-     * Draws the keys of the players and how to aim.
+     * Returns the line that tells how to play the menu, for the device used last.
+     *
+     * @param strings The texts.
+     * @return The line.
+     */
+    private String getHelpLine(GameStrings strings)
+    {
+        final Controls controls = getGame().getControls();
+        final boolean main = getPage() == MenuPages.MAIN;
+        final String line;
+        if (isCapturing() || !controls.isPadUsed() && !controls.isTouch())
+        {
+            line = getHelp(main ? "menu.help.main" : "menu.help");
+        }
+        else if (controls.isPadUsed())
+        {
+            line = strings.get(main ? "menu.help.main.pad" : "menu.help.pad");
+        }
+        else
+        {
+            line = strings.get("menu.help.touch");
+        }
+        return line;
+    }
+
+    /**
+     * Draws which gamepads are plugged in.
      *
      * @param text The text drawer.
      * @param strings The texts.
-     * @param mode Who plays.
+     * @param bottom The top of the line under it, in pixels.
+     * @return The top of the line, in pixels.
+     */
+    private int renderGamepads(GameText text, GameStrings strings, int bottom)
+    {
+        final int y = bottom - LINE;
+        drawLine(text, getGame().getControls().getSeats().getLabel(strings), y, Palette.PARCHMENT);
+        return y;
+    }
+
+    /**
+     * Draws the keys of the players and how to aim, where someone plays with them: not by touch.
+     *
+     * @param text The text drawer.
+     * @param strings The texts.
      * @param bottom The top of the line under them, in pixels.
      * @return The top of the first line, in pixels.
      */
-    private int renderKeys(GameText text, GameStrings strings, Mode mode, int bottom)
+    private int renderKeys(GameText text, GameStrings strings, int bottom)
     {
-        int y = bottom - LINE;
-        drawLine(text, strings.get("menu.aim"), y, Palette.PARCHMENT);
-        if (mode == Mode.TWO_PLAYERS)
+        final Mode mode = getGame().getSettings().getMode();
+        final Controls controls = getGame().getControls();
+        int y = bottom;
+        if (mode != Mode.CPU_VS_CPU && (controls.isPadUsed() || !controls.isTouch()))
         {
             y -= LINE;
-            drawLine(text, getKeyLine(Side.RIGHT), y, Palette.AZURE);
+            drawLine(text, strings.get("menu.aim"), y, Palette.PARCHMENT);
+            if (mode == Mode.TWO_PLAYERS)
+            {
+                y -= LINE;
+                drawLine(text, getKeyLine(Side.RIGHT), y, Palette.AZURE);
+            }
+            y -= LINE;
+            drawLine(text, getKeyLine(Side.LEFT), y, Palette.CRIMSON);
         }
-        y -= LINE;
-        drawLine(text, getKeyLine(Side.LEFT), y, Palette.CRIMSON);
         return y;
     }
 
@@ -359,7 +414,7 @@ final class MenuScene extends ShowcaseMenu<Game>
      */
     String getKeyLine(Side side)
     {
-        final boolean pad = getGame().getControls().getSeats().isConnected(side.ordinal());
+        final boolean pad = getGame().getControls().hasGamepad(side);
         return pad ? getGame().getStrings().get("menu.pad") : keyLines[side.ordinal()];
     }
 }

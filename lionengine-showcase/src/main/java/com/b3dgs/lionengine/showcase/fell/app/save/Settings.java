@@ -33,8 +33,9 @@ import com.b3dgs.lionengine.showcase.fell.Weapon;
 
 /**
  * The options of the game chosen in its menu: who plays, the difficulty, the rounds, the weather, the loadout of each
- * soldier, the gore, the volumes, the rumble and the keys of both players. The display options and the language belong
- * to the showcase. Kept in the settings file of the game between two runs (REQ-SAVE-006, ADR-0193, ADR-0504).
+ * soldier, the gore, the volumes, the rumble, what each player plays with and the keys of both. The display options and
+ * the language belong to the showcase. Kept in the settings file of the game between two runs (REQ-SAVE-006, ADR-0193,
+ * ADR-0504).
  *
  * @since 11.0.0
  */
@@ -68,6 +69,11 @@ public final class Settings implements SettingsContent
     private static final String[] MEMBER_LOADOUTS =
     {
         "crimson", "azure"
+    };
+    /** Members of the settings file: what each player plays with. */
+    private static final String[] MEMBER_DEVICES =
+    {
+        "crimson_device", "azure_device"
     };
     /** Member of the settings file: the keys of both players, by slot. */
     private static final String MEMBER_KEYS = "keys";
@@ -134,6 +140,11 @@ public final class Settings implements SettingsContent
     {
         Loadout.DEFAULT, Loadout.DEFAULT.withWeapon(Weapon.AXE)
     };
+    /** What each player plays with; a gamepad is chosen by one player at most. */
+    private final Device[] devices =
+    {
+        Device.AUTO, Device.AUTO
+    };
     /** Who plays. */
     private Mode mode = Mode.VS_CPU;
     /** How well the computer fights. */
@@ -189,6 +200,7 @@ public final class Settings implements SettingsContent
             writer.name(MEMBER_LOADOUTS[side.ordinal()]).beginObject();
             write(writer, getLoadout(side));
             writer.endObject();
+            writer.name(MEMBER_DEVICES[side.ordinal()]).value(getDevice(side).name());
         }
         keys.write(writer, MEMBER_KEYS);
     }
@@ -222,6 +234,12 @@ public final class Settings implements SettingsContent
         for (final Side side : SIDES)
         {
             setLoadout(side, read(reader.getObject(MEMBER_LOADOUTS[side.ordinal()]), getLoadout(side)));
+            final int rank = side.ordinal();
+            devices[rank] = reader.getEnum(MEMBER_DEVICES[rank], Device.class, devices[rank]);
+        }
+        if (isTaken(Side.RIGHT, getDevice(Side.RIGHT)))
+        {
+            devices[Side.RIGHT.ordinal()] = Device.AUTO;
         }
         keys.read(reader, MEMBER_KEYS);
     }
@@ -338,6 +356,45 @@ public final class Settings implements SettingsContent
     public void toggleRumble()
     {
         rumble = !rumble;
+    }
+
+    /**
+     * Changes what a player plays with; the gamepad the other player chose is passed over.
+     *
+     * @param side The side of the player.
+     * @param step {@code 1} for the next one, {@code -1} for the previous one.
+     */
+    public void cycleDevice(Side side, int step)
+    {
+        Device device = cycle(getDevice(side), step);
+        if (isTaken(side, device))
+        {
+            device = cycle(device, step);
+        }
+        devices[side.ordinal()] = device;
+    }
+
+    /**
+     * Tells whether a device is a gamepad the other player chose.
+     *
+     * @param side The side of the player.
+     * @param device The device.
+     * @return {@code true} if the player cannot have it.
+     */
+    private boolean isTaken(Side side, Device device)
+    {
+        return device.isPad() && device == getDevice(side.getOther());
+    }
+
+    /**
+     * Returns what a player plays with.
+     *
+     * @param side The side of the player.
+     * @return The device.
+     */
+    public Device getDevice(Side side)
+    {
+        return devices[side.ordinal()];
     }
 
     /**

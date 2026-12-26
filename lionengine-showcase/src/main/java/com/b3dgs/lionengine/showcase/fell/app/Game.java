@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
+import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.app.audio.Sounds;
 import com.b3dgs.lionengine.showcase.fell.app.figure.Figures;
 import com.b3dgs.lionengine.showcase.fell.app.hud.Hud;
@@ -172,8 +173,7 @@ public final class Game extends ShowcaseGame
     }
 
     /**
-     * Gives the first gamepad slot to the crimson player, whose buttons also play the menu, and the second one to the
-     * azure player (ADR-0138).
+     * Gives the gamepad slots to the players, as their settings say (ADR-0521); each one also plays the menu.
      *
      * @param slots The gamepad slots, in order; those after the second one are left unattached.
      */
@@ -204,6 +204,7 @@ public final class Game extends ShowcaseGame
     {
         keep(store, NAME, settings);
         controls.apply();
+        applyDevices();
         applyRumble();
         applyGore();
         applyVolumes();
@@ -215,6 +216,23 @@ public final class Game extends ShowcaseGame
     void applyVolumes()
     {
         parts.sounds().setVolumes(settings.getMusic(), settings.getEffects(), Settings.MAX_VOLUME);
+    }
+
+    /**
+     * Gives each player what the settings say it plays with.
+     */
+    void applyDevices()
+    {
+        for (final Side side : Side.values())
+        {
+            switch (settings.getDevice(side))
+            {
+                case KEYBOARD -> controls.setKeyboard(side);
+                case PAD_1 -> controls.setGamepad(side, 0);
+                case PAD_2 -> controls.setGamepad(side, 1);
+                default -> controls.setAuto(side);
+            }
+        }
     }
 
     /**

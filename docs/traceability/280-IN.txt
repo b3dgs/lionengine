@@ -37,3 +37,6 @@
 + REQ-IN-006 | ADR | ADR-0472
 + REQ-IN-006 | Tests | `KeyCaptureExampleTest.testCaptureAxis` (ADR-0472)
 + REQ-IN-007 | ADR | ADR-0472
++ REQ-IN-007 | ADR | ADR-0521
++ REQ-IN-007 | Tests | `ControlsTest` of the showcase package `fell.app.input` (`testKeyboardAndGamepad`, `testOtherGamepad`, `testAloneGamepads`: each player of Crimson Fell on the keyboard or on a gamepad it chose) and `GamepadGameTest.testKeyboardAgainstGamepad` of `fell.app` (ADR-0521)
++ REQ-IN-005 | Tests | `GamepadGameTest.testKeyboardAgainstGamepad`, `testIdleUnplugged` of the showcase package `fell.app` (a gamepad unplugged pauses the match of its player, ADR-0521)

@@ -32,12 +32,13 @@ import com.b3dgs.lionengine.showcase.fell.Side;
  * <p>
  * A soldier is played by five actions ({@link Seat}). The keyboard plays two of them on the first input state, the seat
  * {@link #FIRST} of the crimson player and the seat {@link #SECOND} of the azure one; a gamepad plays the seat
- * {@link #FIRST} of its own state, so that both gamepads have the same buttons. The menu keys are fixed.
+ * {@link #FIRST} of its own state, so that both gamepads have the same buttons and play for either soldier. The menu,
+ * the pause and the way out are read on the first state, from the keyboard and both gamepads; they are fixed.
  * </p>
  */
 final class Actions
 {
-    /** The seat of the first player of an input state: its keys, the gamepad and the virtual buttons. */
+    /** The seat of the first player of an input state: its keys and the virtual buttons, or a gamepad. */
     static final Seat FIRST = Seat.create(0, "");
     /** The seat of the second player on the keyboard. */
     static final Seat SECOND = Seat.create(Seat.COUNT, "2");
@@ -61,7 +62,7 @@ final class Actions
     static final Action CLICK = Action.digital(PAUSE.id() + 1, "click");
 
     /**
-     * Builds the bindings of the keyboard, the pointer and the first gamepad.
+     * Builds the bindings of the keyboard and of the pointer, and what every gamepad does beside playing a soldier.
      *
      * @param keys The keys of the two players.
      * @return The bindings.
@@ -71,7 +72,6 @@ final class Actions
         final BindingsBuilder builder = new BindingsBuilder();
         bindKeys(builder, FIRST, keys, Side.LEFT);
         bindKeys(builder, SECOND, keys, Side.RIGHT);
-        bindGamepad(builder);
         builder.bind(UP, Key.UP, GamepadButton.DPAD_UP)
                .bind(DOWN, Key.DOWN, GamepadButton.DPAD_DOWN)
                .bind(LEFT, Key.LEFT, GamepadButton.DPAD_LEFT)
@@ -80,9 +80,10 @@ final class Actions
                .bind(DOWN, GamepadAxis.LEFT_Y)
                .bindNegative(LEFT, GamepadAxis.LEFT_X)
                .bind(RIGHT, GamepadAxis.LEFT_X)
-               .bind(CONFIRM, Key.ENTER)
-               .bind(BACK, Key.ESCAPE, Key.BACK)
-               .bind(LEAVE, Key.ESCAPE, Key.BACK)
+               .bind(CONFIRM, Key.ENTER, GamepadButton.A)
+               .bind(BACK, Key.ESCAPE, Key.BACK, GamepadButton.B, GamepadButton.BACK)
+               .bind(LEAVE, Key.ESCAPE, Key.BACK, GamepadButton.BACK)
+               .bind(PAUSE, GamepadButton.START)
                .bind(CLICK, PointerButton.LEFT);
         if (!isUsed(keys, Key.P))
         {
@@ -92,14 +93,24 @@ final class Actions
     }
 
     /**
-     * Builds the bindings of the second gamepad.
+     * Builds the bindings of a gamepad that plays a soldier, on the first seat of its own state.
      *
      * @return The bindings.
      */
-    static Bindings createSecond()
+    static Bindings createGamepad()
     {
         final BindingsBuilder builder = new BindingsBuilder();
-        bindGamepad(builder);
+        builder.bind(FIRST.walk(), GamepadAxis.LEFT_X, GamepadButton.DPAD_RIGHT)
+               .bindNegative(FIRST.walk(), GamepadButton.DPAD_LEFT)
+               .bind(FIRST.aim(), GamepadAxis.LEFT_Y, GamepadButton.DPAD_DOWN)
+               .bindNegative(FIRST.aim(), GamepadButton.DPAD_UP)
+               .bind(FIRST.attack(), GamepadButton.X, GamepadButton.Y)
+               .bind(FIRST.block(),
+                     GamepadButton.B,
+                     GamepadButton.RIGHT_SHOULDER,
+                     GamepadAxis.RIGHT_TRIGGER,
+                     GamepadAxis.LEFT_TRIGGER)
+               .bind(FIRST.jump(), GamepadButton.A);
         return builder.build();
     }
 
@@ -120,30 +131,6 @@ final class Actions
                .bind(seat.attack(), keys.get(PlayerKeys.getSlot(side, PlayerKeys.ATTACK)))
                .bind(seat.block(), keys.get(PlayerKeys.getSlot(side, PlayerKeys.BLOCK)))
                .bind(seat.jump(), keys.get(PlayerKeys.getSlot(side, PlayerKeys.JUMP)));
-    }
-
-    /**
-     * Binds a gamepad to the first seat of its state, and to the buttons that pause, confirm and leave.
-     *
-     * @param builder The builder.
-     */
-    private static void bindGamepad(BindingsBuilder builder)
-    {
-        builder.bind(FIRST.walk(), GamepadAxis.LEFT_X, GamepadButton.DPAD_RIGHT)
-               .bindNegative(FIRST.walk(), GamepadButton.DPAD_LEFT)
-               .bind(FIRST.aim(), GamepadAxis.LEFT_Y, GamepadButton.DPAD_DOWN)
-               .bindNegative(FIRST.aim(), GamepadButton.DPAD_UP)
-               .bind(FIRST.attack(), GamepadButton.X, GamepadButton.Y)
-               .bind(FIRST.block(),
-                     GamepadButton.B,
-                     GamepadButton.RIGHT_SHOULDER,
-                     GamepadAxis.RIGHT_TRIGGER,
-                     GamepadAxis.LEFT_TRIGGER)
-               .bind(FIRST.jump(), GamepadButton.A)
-               .bind(CONFIRM, GamepadButton.A)
-               .bind(BACK, GamepadButton.B, GamepadButton.BACK)
-               .bind(LEAVE, GamepadButton.BACK)
-               .bind(PAUSE, GamepadButton.START);
     }
 
     /**

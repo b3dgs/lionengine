@@ -291,7 +291,7 @@ final class TouchGameTest
     }
 
     /**
-     * Two players have no virtual buttons, nor a player alone while a gamepad is plugged in.
+     * Two players have no virtual buttons, nor a player alone while a gamepad is plugged in; unplugged, it pauses.
      */
     @Test
     void testHidden()
@@ -308,8 +308,8 @@ final class TouchGameTest
         rig.getPad(0).disconnect();
         rig.frames(1);
         assertEquals(BUTTONS, countButtons());
+        assertTrue(rig.getPlay().isPaused());
 
-        rig.tap(Key.BACK);
         rig.tap(Key.BACK);
         rig.getGame().getSettings().cycleMode(1);
         fight();

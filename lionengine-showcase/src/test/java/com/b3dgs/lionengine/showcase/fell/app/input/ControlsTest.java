@@ -223,6 +223,183 @@ final class ControlsTest
     }
 
     /**
+     * Attaches two gamepads and plugs them in.
+     *
+     * @return The gamepads.
+     */
+    private List<FakeDevice> plug()
+    {
+        final List<FakeDevice> pads = List.of(createPad(1), createPad(2));
+        controls.attachGamepads(List.copyOf(pads));
+        pads.forEach(FakeDevice::connect);
+        inbox.deliverAll();
+        return pads;
+    }
+
+    /**
+     * Tells whether a side attacks when a button of a gamepad is pressed.
+     *
+     * @param pad The gamepad.
+     * @param side The side.
+     * @return {@code true} if it attacks.
+     */
+    private boolean isAttack(FakeDevice pad, Side side)
+    {
+        pad.press(GamepadButton.X);
+        inbox.deliverAll();
+        press(side);
+        pad.release(GamepadButton.X);
+        inbox.deliverAll();
+        controls.advance();
+        return intent.isAttack();
+    }
+
+    /**
+     * Tells whether a side attacks when a key is pressed.
+     *
+     * @param key The key.
+     * @param side The side.
+     * @return {@code true} if it attacks.
+     */
+    private boolean isAttack(int key, Side side)
+    {
+        press(side, key);
+        release(key);
+        return intent.isAttack();
+    }
+
+    /**
+     * One player on the keyboard, the other on the gamepad, whatever their sides: each device plays one soldier, and
+     * the player of the keyboard has both sets of keys.
+     *
+     * @param side The side of the player of the keyboard.
+     */
+    @ParameterizedTest
+    @EnumSource(Side.class)
+    void testKeyboardAndGamepad(Side side)
+    {
+        final FakeDevice pad = plug().get(0);
+        controls.setKeyboard(side);
+        controls.setGamepad(side.getOther(), 0);
+
+        assertTrue(isAttack(pad, side.getOther()));
+        assertFalse(isAttack(pad, side));
+        for (final int key : new int[] {Key.F, Key.J})
+        {
+            assertTrue(isAttack(key, side));
+            assertFalse(isAttack(key, side.getOther()));
+        }
+        assertFalse(controls.hasGamepad(side));
+        assertTrue(controls.hasGamepad(side.getOther()));
+
+        controls.rumble(side, 0.5, 0.5, 0.1);
+        assertEquals(0, pad.getRumbleCount());
+        controls.rumble(side.getOther(), 0.5, 0.5, 0.1);
+        assertEquals(1, pad.getRumbleCount());
+    }
+
+    /**
+     * The keys of a player take the place of the gamepad it chose while that one is not plugged in.
+     */
+    @Test
+    void testUnplugged()
+    {
+        final FakeDevice pad = plug().get(0);
+        controls.setGamepad(Side.LEFT, 0);
+        controls.advance();
+        assertFalse(isAttack(Key.F, Side.LEFT));
+        assertTrue(isAttack(Key.F, Side.RIGHT));
+
+        pad.disconnect();
+        inbox.deliverAll();
+        controls.advance();
+        assertTrue(controls.wasUnplugged(Side.LEFT));
+        assertFalse(controls.wasUnplugged(Side.RIGHT));
+        controls.advance();
+        assertFalse(controls.wasUnplugged(Side.LEFT));
+        assertTrue(isAttack(Key.F, Side.LEFT));
+        assertFalse(isAttack(Key.F, Side.RIGHT));
+    }
+
+    /**
+     * A player left on the default takes the other gamepad when the opponent chose the one of its rank.
+     */
+    @Test
+    void testOtherGamepad()
+    {
+        final List<FakeDevice> pads = plug();
+        controls.setGamepad(Side.RIGHT, 0);
+
+        assertTrue(isAttack(pads.get(0), Side.RIGHT));
+        assertFalse(isAttack(pads.get(0), Side.LEFT));
+        assertTrue(isAttack(pads.get(1), Side.LEFT));
+        assertFalse(isAttack(pads.get(1), Side.RIGHT));
+        assertTrue(isAttack(Key.F, Side.LEFT));
+
+        controls.setAuto(Side.RIGHT);
+        assertTrue(isAttack(pads.get(0), Side.LEFT));
+        assertTrue(isAttack(pads.get(1), Side.RIGHT));
+    }
+
+    /**
+     * A player alone has any gamepad, and only the one in its hands rumbles; one who chose the keyboard has none.
+     */
+    @Test
+    void testAloneGamepads()
+    {
+        final List<FakeDevice> pads = plug();
+        controls.setAlone(true);
+        assertTrue(isAttack(pads.get(0), Side.LEFT));
+        assertTrue(isAttack(pads.get(1), Side.LEFT));
+        controls.rumble(Side.LEFT, 0.5, 0.5, 0.1);
+        assertEquals(0, pads.get(0).getRumbleCount());
+        assertEquals(1, pads.get(1).getRumbleCount());
+
+        controls.setKeyboard(Side.LEFT);
+        assertFalse(isAttack(pads.get(0), Side.LEFT));
+        assertTrue(isAttack(Key.J, Side.LEFT));
+    }
+
+    /**
+     * Either gamepad pauses, confirms and leaves, and the last device used is told until another one is.
+     */
+    @Test
+    void testPadUsed()
+    {
+        final List<FakeDevice> pads = plug();
+        controls.advance();
+        assertFalse(controls.isPadUsed());
+        for (final FakeDevice pad : pads)
+        {
+            pad.press(GamepadButton.START);
+            pad.press(GamepadButton.A);
+            pad.press(GamepadButton.BACK);
+            inbox.deliverAll();
+            controls.advance();
+            assertTrue(controls.wasPause());
+            assertTrue(controls.wasConfirm());
+            assertTrue(controls.wasLeave());
+            assertTrue(controls.wasBack());
+            assertTrue(controls.isPadUsed());
+            pad.release(GamepadButton.START);
+            pad.release(GamepadButton.A);
+            pad.release(GamepadButton.BACK);
+            inbox.deliverAll();
+            press(Side.LEFT, Key.F);
+            assertFalse(controls.isPadUsed());
+            release(Key.F);
+        }
+        pads.get(0).axis(GamepadAxis.LEFT_Y, 1.0);
+        inbox.deliverAll();
+        controls.advance();
+        assertTrue(controls.isPadUsed());
+        pads.forEach(FakeDevice::disconnect);
+        inbox.deliverAll();
+        controls.advance();
+        assertFalse(controls.isPadUsed());
+    }
+
+    /**
      * Each soldier rumbles the gamepad of its player, unless the rumble is off; the pause stops both.
      */
     @Test

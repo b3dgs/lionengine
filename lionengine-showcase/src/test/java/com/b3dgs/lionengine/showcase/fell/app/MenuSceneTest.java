@@ -340,7 +340,7 @@ final class MenuSceneTest
     }
 
     /**
-     * A key page binds the next key pressed, which the way back cancels; the line of the main page follows.
+     * A page of controls binds the next key pressed, which the way back cancels; the line of the main page follows.
      */
     @Test
     void testKeys()
@@ -350,25 +350,25 @@ final class MenuSceneTest
         rig.choose(Options.KEYS_LEFT);
         rig.tap(Key.ENTER);
         assertEquals(MenuPages.KEYS_LEFT, menu.getPage());
-        checkPage(8);
+        checkPage(9);
         rig.choose(Options.find(MenuPages.KEYS_LEFT, "option.attack"));
         rig.tap(Key.ENTER);
         assertTrue(menu.isWaiting(menu.getSelected()));
-        assertTrue(rig.isDrawn("PRESS THE NEW KEY FOR ATTACK  -  ESC: CANCEL", Palette.PARCHMENT));
+        assertTrue(rig.isDrawn("PRESS THE NEW KEY FOR ATTACK  -  ESC OR PAD B: CANCEL", Palette.PARCHMENT));
         rig.tap(Key.ESCAPE);
         assertEquals(MenuPages.KEYS_LEFT, menu.getPage());
-        assertEquals("F", menu.getValue(PlayerKeys.ATTACK));
+        assertEquals("F", menu.getValue(1 + PlayerKeys.ATTACK));
         rig.tap(Key.ENTER);
         rig.tap(Key.SPACE);
-        assertEquals("SPACE", menu.getValue(PlayerKeys.ATTACK));
+        assertEquals("SPACE", menu.getValue(1 + PlayerKeys.ATTACK));
         assertEquals("CRIMSON: W A S D   ATTACK: SPACE   BLOCK: G   JUMP: H", menu.getKeyLine(Side.LEFT));
 
         rig.tap(Key.ESCAPE);
         rig.choose(Options.KEYS_RIGHT);
         rig.tap(Key.ENTER);
         assertEquals(MenuPages.KEYS_RIGHT, menu.getPage());
-        assertEquals("LEFT", menu.getValue(PlayerKeys.WALK_LEFT));
-        assertEquals("J", menu.getValue(PlayerKeys.ATTACK));
+        assertEquals("LEFT", menu.getValue(1 + PlayerKeys.WALK_LEFT));
+        assertEquals("J", menu.getValue(1 + PlayerKeys.ATTACK));
     }
 
     /**

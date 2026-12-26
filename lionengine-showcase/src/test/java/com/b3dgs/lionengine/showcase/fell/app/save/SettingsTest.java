@@ -77,6 +77,27 @@ final class SettingsTest
     }
 
     /**
+     * What a player plays with goes through the devices, past the gamepad the other player chose.
+     */
+    @Test
+    void testDevice()
+    {
+        assertEquals(Device.AUTO, settings.getDevice(Side.LEFT));
+        settings.cycleDevice(Side.LEFT, 1);
+        assertEquals(Device.KEYBOARD, settings.getDevice(Side.LEFT));
+        settings.cycleDevice(Side.LEFT, 1);
+        assertEquals(Device.PAD_1, settings.getDevice(Side.LEFT));
+        settings.cycleDevice(Side.RIGHT, 1);
+        assertEquals(Device.KEYBOARD, settings.getDevice(Side.RIGHT));
+        settings.cycleDevice(Side.RIGHT, 1);
+        assertEquals(Device.PAD_2, settings.getDevice(Side.RIGHT));
+        settings.cycleDevice(Side.LEFT, 1);
+        assertEquals(Device.AUTO, settings.getDevice(Side.LEFT));
+        settings.cycleDevice(Side.LEFT, -1);
+        assertEquals(Device.PAD_1, settings.getDevice(Side.LEFT));
+    }
+
+    /**
      * What each gore shows.
      */
     @Test

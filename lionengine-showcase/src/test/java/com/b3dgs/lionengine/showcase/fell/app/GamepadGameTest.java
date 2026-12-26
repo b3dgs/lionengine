@@ -113,6 +113,100 @@ final class GamepadGameTest
     }
 
     /**
+     * The second gamepad plays the menu too, whose help names its buttons until a key is pressed.
+     */
+    @Test
+    void testMenuSecond()
+    {
+        assertTrue(rig.isShown("menu.help.main", Palette.PARCHMENT));
+        rig.tap(1, GamepadButton.DPAD_DOWN);
+        assertEquals(Options.MOVES, rig.getMenu().getSelected());
+        assertTrue(rig.isShown("menu.help.main.pad", Palette.PARCHMENT));
+        rig.tap(1, GamepadButton.A);
+        assertEquals(MenuPages.MOVES, rig.getMenu().getPage());
+        assertTrue(rig.isShown("menu.help.pad", Palette.PARCHMENT));
+        rig.tap(1, GamepadButton.B);
+        assertEquals(MenuPages.MAIN, rig.getMenu().getPage());
+        rig.tap(Key.UP);
+        assertTrue(rig.isShown("menu.help.main", Palette.PARCHMENT));
+    }
+
+    /**
+     * The page of the controls gives a player a device, and tells the gamepads plugged in; a gamepad gives up the key
+     * it cannot bind.
+     */
+    @Test
+    void testDevices()
+    {
+        final MenuScene menu = rig.getMenu();
+        rig.openPage(Options.OPTIONS);
+        rig.choose(Options.KEYS_LEFT);
+        rig.tap(0, GamepadButton.A);
+        assertEquals(MenuPages.KEYS_LEFT, menu.getPage());
+        assertEquals("PLAYS WITH", menu.getLabel(0));
+        assertEquals("AUTO", menu.getValue(0));
+        assertTrue(rig.isDrawn("PAD 1: ON   PAD 2: ON", Palette.PARCHMENT));
+        rig.tap(0, GamepadButton.DPAD_RIGHT);
+        assertEquals("KEYBOARD", menu.getValue(0));
+        assertTrue(menu.getKeyLine(Side.LEFT).startsWith("CRIMSON"));
+
+        rig.tap(0, GamepadButton.DPAD_DOWN);
+        for (final int button : new int[] {GamepadButton.B, GamepadButton.BACK})
+        {
+            rig.tap(0, GamepadButton.A);
+            assertTrue(menu.isWaiting(menu.getSelected()));
+            rig.tap(0, button);
+            assertFalse(menu.isWaiting(menu.getSelected()));
+            assertEquals(MenuPages.KEYS_LEFT, menu.getPage());
+            assertEquals("A", menu.getValue(1));
+        }
+    }
+
+    /**
+     * The crimson player on the keyboard, the azure one on the only gamepad: each plays its own soldier; the gamepad
+     * unplugged pauses the match, and the line tells the keys again.
+     */
+    @Test
+    void testKeyboardAgainstGamepad()
+    {
+        rig.getPad(1).disconnect();
+        final Game game = rig.getGame();
+        game.getSettings().cycleDevice(Side.LEFT, 1);
+        game.getSettings().cycleDevice(Side.RIGHT, 2);
+        game.applyDevices();
+        final Duel duel = fight();
+        rig.tap(0, GamepadButton.X);
+        assertEquals(Move.WINDUP, duel.getSoldier(Side.RIGHT).getMove());
+        assertEquals(Move.STAND, duel.getSoldier(Side.LEFT).getMove());
+        rig.tap(Key.F);
+        assertEquals(Move.WINDUP, duel.getSoldier(Side.LEFT).getMove());
+
+        rig.tap(0, GamepadButton.START);
+        assertTrue(rig.isShown("play.resume.pad", Palette.PARCHMENT));
+        rig.tap(0, GamepadButton.A);
+        assertFalse(rig.getPlay().isPaused());
+        rig.getPad(0).disconnect();
+        rig.frames(1);
+        assertTrue(rig.getPlay().isPaused());
+        assertTrue(rig.isShown("play.resume", Palette.PARCHMENT));
+    }
+
+    /**
+     * A gamepad nobody plays with does not pause when it is unplugged.
+     */
+    @Test
+    void testIdleUnplugged()
+    {
+        final Game game = rig.getGame();
+        game.getSettings().cycleDevice(Side.LEFT, 1);
+        game.applyDevices();
+        fight();
+        rig.getPad(0).disconnect();
+        rig.frames(1);
+        assertFalse(rig.getPlay().isPaused());
+    }
+
+    /**
      * Three attacks in the zones of a combination make a special attack with the pad and the button that attacks.
      */
     @Test

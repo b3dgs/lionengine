@@ -44,9 +44,9 @@ final class MenuPages
     static final int ARM_LEFT = OPTIONS + 1;
     /** Page that arms the azure soldier. */
     static final int ARM_RIGHT = ARM_LEFT + 1;
-    /** Page of the keys of the crimson player. */
+    /** Page of what the crimson player plays with, and of its keys. */
     static final int KEYS_LEFT = ARM_RIGHT + 1;
-    /** Page of the keys of the azure player. */
+    /** Page of what the azure player plays with, and of its keys. */
     static final int KEYS_RIGHT = KEYS_LEFT + 1;
     /** Page of the CRT. */
     static final int CRT = KEYS_RIGHT + 1;
@@ -223,7 +223,7 @@ final class MenuPages
     }
 
     /**
-     * Lists the options of the page of the keys of a player.
+     * Lists the options of the page of the controls of a player: what it plays with, then its keys.
      *
      * @param side The side of the player.
      * @return The options.
@@ -231,6 +231,13 @@ final class MenuPages
     private static List<MenuOption<Game>> createKeys(Side side)
     {
         final List<MenuOption<Game>> options = new ArrayList<>();
+        options.add(MenuOption.value("option.device",
+                                     g -> g.getStrings().getChoice(g.getSettings().getDevice(side)),
+                                     (g, step) ->
+                                     {
+                                         g.getSettings().cycleDevice(side, step);
+                                         g.applyDevices();
+                                     }));
         for (int key = 0; key < KEYS.length; key++)
         {
             options.add(MenuOption.key(KEYS[key], g -> g.getSettings().getKeys(), PlayerKeys.getSlot(side, key)));
