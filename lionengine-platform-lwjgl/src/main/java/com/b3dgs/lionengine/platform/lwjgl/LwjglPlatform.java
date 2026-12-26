@@ -50,8 +50,8 @@ import com.b3dgs.lionengine.platform.ThreadWorkerPool;
  * context is OpenGL 2.1 (GLSL 1.20), with framebuffer objects, current on the loop thread, which the {@code GlContext}
  * capability gives to the renderer; it is never lost while the window lives. Each frame handles the window events,
  * applies a pending display request, runs one iteration of the loop and shows the frame with vertical synchronization;
- * a frame lasts at least one refresh period of the video mode in effect (60 Hz when unknown), so the loop is paced
- * where the system has no vertical synchronization too. A loop whose frame rate cap is below the refresh rate
+ * where the system has none, the frames follow each other by one refresh period of the video mode in effect (60 Hz when
+ * unknown), a late one not delaying the next ones (ADR-0524). A loop whose frame rate cap is below the refresh rate
  * ({@code LoopDriver.getMaxFrameRate()}) is paced by its cap, the vertical synchronization off meanwhile (ADR-0448).
  * The {@code WindowAppearance} capability gives the title and the icon of the window (ADR-0139), the
  * {@code SystemCursor} capability hides the system cursor over its content
@@ -322,22 +322,26 @@ public final class LwjglPlatform extends AbstractPlatform
     }
 
     /**
-     * Runs the frames until the loop stops or fails, each lasting at least its period; an interrupted thread asks the
-     * loop to stop. The window, GLFW and the worker pool are closed at the end, a failure included.
+     * Runs the frames until the loop stops or fails, on the schedule of {@link LwjglPacer}; an interrupted thread asks
+     * the loop to stop. The window, GLFW and the worker pool are closed at the end, a failure included.
      */
     private void run()
     {
+        long deadline = System.nanoTime();
         try
         {
             do
             {
-                final long begin = System.nanoTime();
                 frame();
                 if (Thread.currentThread().isInterrupted())
                 {
                     getDriver().stop();
                 }
-                FramePacer.waitUntil(begin + getPeriod());
+                deadline = LwjglPacer.nextDeadline(deadline,
+                                                   getPeriod(),
+                                                   System.nanoTime(),
+                                                   !capped && !isBackground());
+                FramePacer.waitUntil(deadline);
             }
             while (getDriver().isRunning());
         }
