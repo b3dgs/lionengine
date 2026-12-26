@@ -5,7 +5,7 @@ A game hosts a session or runs a dedicated server; players join it by address wi
 - State: Available
 - Modules: `network`, `platform-api` and `platform-android` (the multicast lock)
 - Requirements: `REQ-NET-001` to `REQ-NET-018`
-- Decision records (the reasons, opened by number): ADR-0018, ADR-0020, ADR-0038, ADR-0039, ADR-0100, ADR-0101, ADR-0103, ADR-0106, ADR-0108, ADR-0109, ADR-0110, ADR-0115, ADR-0117, ADR-0400, ADR-0466, ADR-0474, ADR-0485
+- Decision records (the reasons, opened by number): ADR-0018, ADR-0020, ADR-0038, ADR-0039, ADR-0100, ADR-0101, ADR-0103, ADR-0106, ADR-0108, ADR-0109, ADR-0110, ADR-0115, ADR-0117, ADR-0400, ADR-0466, ADR-0474, ADR-0485, ADR-0520
 
 ## What it does
 
@@ -104,7 +104,7 @@ sequenceDiagram
 
 ### Statistics
 
-`ConnectionStats`: the round trip and the bytes per second, smoothed by 0.1; the loss over the last 64 packets; the packets dropped by cause; the messages sent again; the attempts to join. The server counts apart what comes from an address without a connection (`getDrops`).
+`ConnectionStats`: the round trip and the bytes per second, smoothed by 0.1; the loss over the last 64 packets; the packets dropped by cause; the messages sent again; the attempts to join; the silence of the peer (`getSilence()`), the seconds without a valid packet at the last update, near 0.1 s while it lives, to tell the players that someone does not answer before the timeout. The server counts apart what comes from an address without a connection (`getDrops`).
 
 ### Discovery
 

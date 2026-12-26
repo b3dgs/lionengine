@@ -112,6 +112,7 @@ public final class JoinExample
                                   played.refusal(),
                                   played.roundTrip(),
                                   played.loss(),
+                                  played.silence(),
                                   playersAfterLeave,
                                   hostEnd.getDisconnectReason());
         }
@@ -127,7 +128,7 @@ public final class JoinExample
      * @param network The LAN.
      * @param address The LAN address of the server.
      * @param lan The conditions of the LAN.
-     * @return What the guests got: the guest id, the refusal, the round trip and the loss.
+     * @return What the guests got: the guest id, the refusal, the round trip, the loss and the silence of the server.
      */
     private static JoinResult play(long[] now,
                                    NetworkServer server,
@@ -156,6 +157,7 @@ public final class JoinExample
                                   refusal.getRejectReason(),
                                   guest.getStats().getRoundTrip(),
                                   guest.getStats().getPacketLoss(),
+                                  guest.getStats().getSilence(),
                                   0,
                                   null);
         }
@@ -209,6 +211,7 @@ public final class JoinExample
         log.log(LogLevel.INFO, "Second guest refused: " + result.refusal());
         log.log(LogLevel.INFO, "Guest round trip (s):", result.roundTrip());
         log.log(LogLevel.INFO, "Guest packet loss:", result.loss());
+        log.log(LogLevel.INFO, "Server silent for (s):", result.silence());
         log.log(LogLevel.INFO, "Players after the guest left:", result.playersAfterLeave());
         log.log(LogLevel.INFO, "Host client disconnected with: " + result.hostEnd());
     }

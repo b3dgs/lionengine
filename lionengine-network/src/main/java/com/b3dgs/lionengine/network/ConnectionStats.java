@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.Clock;
 
 /**
  * Measurements of one connection, read at any time without allocation (REQ-NET-012, ADR-0039 section 10, ADR-0103,
- * ADR-0106).
+ * ADR-0106, ADR-0520).
  *
  * <p>
  * One instance per connection, updated in place by its session: {@link NetworkClient#getStats()} for a client (the
@@ -42,6 +42,10 @@ import com.b3dgs.lionengine.Clock;
  * measure of a live connection holds its traffic; smoothed like the round trip.</li>
  * <li>Resent messages: each copy of a reliable message sent again because no acknowledgement of it arrived within
  * 0.1 s; a fragment of a large message counts as one message.</li>
+ * <li>Silence: the time between the last valid packet of the peer, or the start of the connection, and the last update
+ * of the session. A live peer sends one at least every 0.1 s, so it stays near that interval and the jitter of the
+ * network; at the timeout of the session the connection ends. An update that receives a packet sets it to {@code 0},
+ * also when the late one was this side, which was not updated for a while.</li>
  * </ul>
  *
  * @since 11.0.0
@@ -99,6 +103,8 @@ public final class ConnectionStats
     private int attempts;
     /** Copies of reliable messages sent again. */
     private int resent;
+    /** Time without any valid packet from the peer at the last update, in seconds. */
+    private double silence;
 
     /**
      * Creates empty measurements.
@@ -185,6 +191,18 @@ public final class ConnectionStats
     }
 
     /**
+     * Returns the time since the last valid packet of the peer, to tell the players that someone does not answer before
+     * the timeout ends the connection ({@link ServerConfig#getTimeout()}, {@link ClientConfig#getTimeout()}).
+     *
+     * @return The seconds without any valid packet at the last update of the session, {@code 0} at an update that
+     *         received one; the last value once the connection ended.
+     */
+    public double getSilence()
+    {
+        return silence;
+    }
+
+    /**
      * Clears every measure, at the start of a connection.
      *
      * @param now The current time, in nanoseconds, the start of the first rate measure.
@@ -206,6 +224,17 @@ public final class ConnectionStats
         lastMeasure = now;
         attempts = 0;
         resent = 0;
+        silence = 0.0;
+    }
+
+    /**
+     * Sets the time without any valid packet from the peer.
+     *
+     * @param seconds The seconds, not negative.
+     */
+    void setSilence(double seconds)
+    {
+        silence = seconds;
     }
 
     /**

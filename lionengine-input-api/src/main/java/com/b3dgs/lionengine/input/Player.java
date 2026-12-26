@@ -23,15 +23,16 @@ import com.b3dgs.lionengine.Checks;
 
 /**
  * A local player: the devices assigned to it and its bindings, read through its own {@link InputState} (REQ-MP-001,
- * REQ-IN-007, ADR-0035, ADR-0099, ADR-0472).
+ * REQ-IN-007, REQ-IN-016, ADR-0035, ADR-0099, ADR-0472, ADR-0519).
  *
  * <p>
  * Several local players (split-screen) are several players, each with its own devices and bindings: the keyboard for
- * one, a gamepad for another, or the left and right halves of one keyboard through two devices. A device is assigned
- * to one player at a time: {@link #assign(InputDevice)} attaches it to the state of this player, which detaches it
- * from the state of the previous one (releasing what it held there, with released edges at its next step); a device
- * moved this way is no longer assigned to the previous player. The game advances the state of each player once per
- * update step ({@link InputState#advance()}), before the scene update, and reads its actions there.
+ * one, a gamepad for another, or one keyboard for both. {@link #assign(InputDevice)} gives a device to this player
+ * alone: it is attached to its state, which detaches it from the state of the previous one (releasing what it held
+ * there, with released edges at its next step); a device moved this way is no longer assigned to the previous player.
+ * {@link #share(InputDevice)} assigns it to this player too: two players on one keyboard share it, and the bindings of
+ * each name its own keys. The game advances the state of each player once per update step
+ * ({@link InputState#advance()}), before the scene update, and reads its actions there.
  * </p>
  *
  * <p>
@@ -50,6 +51,9 @@ import com.b3dgs.lionengine.Checks;
  */
 public final class Player
 {
+    /** Name of a device in the refusals. */
+    private static final String DEVICE_NAME = "Device";
+
     /** Action state of the player. */
     private final InputState state;
     /** Devices assigned through this player, some possibly moved to another state since. */
@@ -79,27 +83,37 @@ public final class Player
     }
 
     /**
-     * Assigns a device to the player: its events are applied to the state of the player from now on. A device
-     * assigned to another player, or attached to another state, moves to this player; assigning a device of this
-     * player does nothing.
+     * Assigns a device to the player alone: its events are applied to the state of the player from now on. A device
+     * assigned to other players, or attached to other states, moves to this player; assigning a device that only this
+     * player has does nothing.
      *
      * @param device The device (never {@code null}).
      * @throws IllegalArgumentException If {@code device} is {@code null}.
      */
     public void assign(InputDevice device)
     {
-        Checks.notNull(device, "Device");
+        Checks.notNull(device, DEVICE_NAME);
         device.attach(state);
-        prune();
-        if (indexOf(device) < 0)
-        {
-            devices.add(device);
-        }
+        add(device);
     }
 
     /**
-     * Unassigns a device of the player: it is detached, which releases what it held in the state of the player with
-     * released edges at the next step.
+     * Assigns a device to the player and leaves it to those who have it: its events are applied to the state of each
+     * of them from now on, and the bindings of each choose what they do. Sharing a device of this player does nothing.
+     *
+     * @param device The device (never {@code null}).
+     * @throws IllegalArgumentException If {@code device} is {@code null}.
+     */
+    public void share(InputDevice device)
+    {
+        Checks.notNull(device, DEVICE_NAME);
+        device.share(state);
+        add(device);
+    }
+
+    /**
+     * Unassigns a device of the player: it is detached from its state, which releases what it held there with released
+     * edges at the next step; the players who share it keep it.
      *
      * @param device The device.
      * @return {@code true} if the device was assigned to this player, {@code false} otherwise (nothing changed).
@@ -109,7 +123,7 @@ public final class Player
         final boolean assigned = isAssigned(device);
         if (assigned)
         {
-            device.detach();
+            device.detach(state);
         }
         prune();
         return assigned;
@@ -215,6 +229,20 @@ public final class Player
     public boolean isRumbleEnabled()
     {
         return rumbleWanted;
+    }
+
+    /**
+     * Keeps a device just attached to the state of the player, once.
+     *
+     * @param device The device.
+     */
+    private void add(InputDevice device)
+    {
+        prune();
+        if (indexOf(device) < 0)
+        {
+            devices.add(device);
+        }
     }
 
     /**

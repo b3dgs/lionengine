@@ -31,7 +31,9 @@ final class ActionSet
 abstract class AdapterDevice implements InputDevice
   long getDroppedCount()
   void attach(InputState state)
+  void share(InputState state)
   void detach()
+  void detach(InputState state)
   boolean isAttached()
   boolean isAttachedTo(InputState state)
   int getIndex()
@@ -88,7 +90,9 @@ final class DeviceEvents implements InputDevice
   boolean disconnect()
   long getDroppedCount()
   void attach(InputState state)
+  void share(InputState state)
   void detach()
+  void detach(InputState state)
   boolean isAttached()
   boolean isAttachedTo(InputState state)
   int getIndex()
@@ -135,7 +139,9 @@ final class InputCodes
 interface InputDevice
   double MAX_RUMBLE_SECONDS
   void attach(InputState state)
+  void share(InputState state)
   void detach()
+  void detach(InputState state)
   boolean isAttached()
   boolean isAttachedTo(InputState state)
   int getIndex()
@@ -315,6 +321,7 @@ final class Player
   Player(Bindings bindings)
   InputState getState()
   void assign(InputDevice device)
+  void share(InputDevice device)
   boolean unassign(InputDevice device)
   boolean isAssigned(InputDevice device)
   List<InputDevice> getDevices()

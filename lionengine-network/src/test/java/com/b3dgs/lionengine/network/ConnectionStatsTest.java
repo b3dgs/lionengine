@@ -66,6 +66,7 @@ final class ConnectionStatsTest
         assertEquals(0.0, stats.getSentBytesPerSecond(), EPSILON);
         assertEquals(0.0, stats.getReceivedBytesPerSecond(), EPSILON);
         assertEquals(0, stats.getConnectionAttempts());
+        assertEquals(0.0, stats.getSilence(), EPSILON);
         for (final DropCause cause : DropCause.values())
         {
             assertEquals(0, stats.getDrops(cause));
@@ -205,7 +206,9 @@ final class ConnectionStatsTest
         sent.acknowledge(0, 0, TENTH, stats);
         stats.sent(10);
         stats.measureRates(TENTH);
+        stats.setSilence(1.5);
 
+        assertEquals(1.5, stats.getSilence(), EPSILON);
         assertEquals(2, stats.getDrops(DropCause.TOKEN));
         assertEquals(1, stats.getDrops(DropCause.ADDRESS));
         assertEquals(1, stats.getConnectionAttempts());
@@ -214,6 +217,7 @@ final class ConnectionStatsTest
 
         stats.reset(TENTH);
 
+        assertEquals(0.0, stats.getSilence(), EPSILON);
         assertEquals(0, stats.getDrops(DropCause.TOKEN));
         assertEquals(0, stats.getConnectionAttempts());
         assertEquals(0.0, stats.getRoundTrip(), EPSILON);

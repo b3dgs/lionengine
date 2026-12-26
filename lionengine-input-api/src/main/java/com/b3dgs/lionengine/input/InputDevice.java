@@ -18,7 +18,8 @@ package com.b3dgs.lionengine.input;
 
 /**
  * An input device as the game wires it: a source of presses and releases of engine codes that reach the {@link
- * InputState} it is attached to (REQ-IN-002, REQ-IN-003, REQ-IN-005, ADR-0035, ADR-0040, ADR-0097, ADR-0099, ADR-0472).
+ * InputState} it is attached to, or each of those that share it (REQ-IN-002, REQ-IN-003, REQ-IN-005, REQ-IN-016,
+ * ADR-0035, ADR-0040, ADR-0097, ADR-0099, ADR-0472, ADR-0519).
  *
  * <p>
  * An adapter ({@code input-awt}, {@code input-android}), usually an {@link AdapterDevice}, maps its platform events to
@@ -26,6 +27,13 @@ package com.b3dgs.lionengine.input;
  * applies them to the attached state. A device created detached drops its events until {@link #attach(InputState)}. A
  * press of a code the device already holds (key repeat) is not posted. The abstract suite {@code InputDeviceContract}
  * of the {@code input-api} test JAR checks every implementation.
+ * </p>
+ *
+ * <p>
+ * Shared device: {@link #attach(InputState)} gives the device to one state, {@link #share(InputState)} adds a state to
+ * those it feeds, so that two players play on one keyboard, each with bindings of its own keys. Every state gets every
+ * event and keeps its own account of what the device holds: {@link #detach(InputState)} releases it in that state
+ * alone, and the others see nothing.
  * </p>
  *
  * <p>
@@ -43,8 +51,8 @@ package com.b3dgs.lionengine.input;
  * it to, with a heavy low-frequency motor and a light high-frequency one, each from {@code 0} to {@code 1}, for a
  * duration in seconds. A device that has no motor, such as a keyboard and mouse, keeps the default methods: it tells
  * that it cannot rumble and ignores the requests, so a game rumbles the devices of its players with the same code on
- * every platform. The rumble stops at its end, at a new request, on focus loss, at the disconnection, at the detachment
- * and when the adapter closes.
+ * every platform. The rumble stops at its end, at a new request, on focus loss, at the disconnection, at the
+ * detachment from its last state and when the adapter closes.
  * </p>
  *
  * <p>
@@ -54,9 +62,10 @@ package com.b3dgs.lionengine.input;
  * </p>
  *
  * <p>
- * Threads: {@link #getKeyCharacter(int)}, {@link #attach(InputState)}, {@link #detach()} and {@link #isAttached()} on
- * the runtime thread, or on the application thread before the loop starts; {@link #canRumble()}, {@link #rumble(double,
- * double, double)} and {@link #stopRumble()} on the runtime thread; the platform events on the platform thread.
+ * Threads: {@link #getKeyCharacter(int)}, {@link #attach(InputState)}, {@link #share(InputState)}, {@link #detach()},
+ * {@link #detach(InputState)} and {@link #isAttached()} on the runtime thread, or on the application thread before the
+ * loop starts; {@link #canRumble()}, {@link #rumble(double, double, double)} and {@link #stopRumble()} on the runtime
+ * thread; the platform events on the platform thread.
  * </p>
  *
  * @since 11.0.0
@@ -67,8 +76,8 @@ public interface InputDevice
     double MAX_RUMBLE_SECONDS = 10.0;
 
     /**
-     * Routes the events delivered from now on to a state. When the device is attached to another state, it is
-     * detached from it first ({@link #detach()}); attaching it to its current state does nothing.
+     * Routes the events delivered from now on to a state alone. When the device is attached to other states, it is
+     * detached from them first ({@link #detach(InputState)}); attaching it to its only state does nothing.
      *
      * <p>
      * Codes held on the platform at the attachment are not pressed in the new state: they count from their next
@@ -81,11 +90,33 @@ public interface InputDevice
     void attach(InputState state);
 
     /**
-     * Releases in the attached state every code this device pressed in it and has not released, which gives their
-     * released edges at the next step, then drops the events delivered until the next {@link #attach(InputState)}.
-     * Does nothing when the device is not attached.
+     * Routes the events delivered from now on to a state too, those already attached kept: the device is shared. Does
+     * nothing when this state is attached; attaches a detached device as {@link #attach(InputState)}.
+     *
+     * <p>
+     * Codes held on the platform at this moment are not pressed in the new state: they count there from their next
+     * press.
+     * </p>
+     *
+     * @param state The state the events are applied to as well (never {@code null}).
+     * @throws IllegalArgumentException If {@code state} is {@code null}.
+     */
+    void share(InputState state);
+
+    /**
+     * Releases in every attached state the codes this device pressed in it and has not released, which gives their
+     * released edges at the next step, then drops the events delivered until the next {@link #attach(InputState)} or
+     * {@link #share(InputState)}. Does nothing when the device is not attached.
      */
     void detach();
+
+    /**
+     * Detaches the device from one state, as {@link #detach()}, the others that share it seeing nothing; when it was
+     * the only one, the device is detached. Does nothing when this state is not attached.
+     *
+     * @param state The state to leave ({@code null} does nothing).
+     */
+    void detach(InputState state);
 
     /**
      * Tells whether the device is attached to a state.
@@ -95,7 +126,7 @@ public interface InputDevice
     boolean isAttached();
 
     /**
-     * Tells whether the device is attached to a given state.
+     * Tells whether the device is attached to a given state, alone or shared.
      *
      * @param state The state to compare with ({@code null} gives {@code false}).
      * @return {@code true} if the events of the device are routed to this state.

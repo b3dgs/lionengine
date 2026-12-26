@@ -177,12 +177,13 @@ import com.b3dgs.lionengine.network.NetworkClient;
  * </p>
  *
  * <p>
- * <b>Invalid snapshot.</b> A snapshot whose structure is invalid, delta included, comes from a server that breaks the
- * protocol: it is dropped before the world changes and the session leaves the server with
+ * <b>Invalid snapshot.</b> A snapshot whose structure is invalid, delta included, or that holds a value its codec
+ * refuses ({@link com.b3dgs.lionengine.network.NetReader#fail()}) or does not read whole, comes from a server that
+ * breaks the protocol: it is dropped before the world changes and the session leaves the server with
  * {@link DisconnectReason#PROTOCOL_ERROR}, told to its {@link com.b3dgs.lionengine.network.ConnectionListener}s like
- * any other end; the world keeps its last state and its updates go on, without snapshot. A codec that reads back more
- * or fewer bytes than it wrote, or fails its reader, is an error of the game: it fails the update with
- * {@link IllegalStateException} while the traits are written, the world then being undefined.
+ * any other end; the world keeps its last state and its updates go on, without snapshot. A value refused logs a
+ * warning with the id of its trait, since a codec of the game that does not read what it wrote gives the same end. To
+ * know it in time, each trait of a snapshot is read once outside the world, then into its object (ADR-0520).
  * </p>
  *
  * <p>
@@ -305,8 +306,8 @@ public final class ClientWorld implements AutoCloseable
      * @param schema The schema (never {@code null}).
      * @param epoch The world epoch of the server world this world mirrors ({@link ServerWorld#getEpoch()}), not
      *            negative: only its snapshots are applied.
-     * @param log The log of the runtime thread (never {@code null}), which receives the warning of a step rate that is
-     *            not the one of the server.
+     * @param log The log of the runtime thread (never {@code null}), which receives the warnings of a step rate that is
+     *            not the one of the server and of a value refused by a codec.
      * @throws IllegalArgumentException If an argument is {@code null}, the epoch is negative, or the configuration of
      *             the session does not come from this schema.
      * @throws IllegalStateException If the world failed or is flushing.
@@ -368,9 +369,9 @@ public final class ClientWorld implements AutoCloseable
      *
      * @param stepSeconds The step duration, in seconds, as {@link World#update(double)} takes it: one second divided by
      *            the step rate of the server ({@link #hasStepRateMismatch()} otherwise).
-     * @throws IllegalStateException If closed, if the session is closed, if a snapshot is read back wrongly by a codec,
-     *             if game code broke the structural rule, if the input source was rebound to bindings
-     *             lacking an action of the schema, or if the world fails.
+     * @throws IllegalStateException If closed, if the session is closed, if a codec reads the same bytes
+     *             otherwise the second time, if game code broke the structural rule, if the input source was rebound
+     *             to bindings lacking an action of the schema, or if the world fails.
      * @throws IllegalArgumentException If the step duration is refused by the world.
      */
     public void update(double stepSeconds)
@@ -663,10 +664,23 @@ public final class ClientWorld implements AutoCloseable
             snapshots.drop();
             if (client.getState() == ConnectionState.CONNECTED)
             {
+                logRefused();
                 client.disconnect(DisconnectReason.PROTOCOL_ERROR);
             }
         }
         return complete;
+    }
+
+    /**
+     * Logs the trait whose codec refused the snapshot dropped, if one did.
+     */
+    private void logRefused()
+    {
+        final String trait = applier.getRefusedTrait();
+        if (trait != null)
+        {
+            log.log(LogLevel.WARNING, "Server left, value refused or not read whole by the codec of trait:", trait);
+        }
     }
 
     /**

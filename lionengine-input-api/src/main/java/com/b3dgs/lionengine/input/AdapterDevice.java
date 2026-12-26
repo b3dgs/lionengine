@@ -25,7 +25,8 @@ import com.b3dgs.lionengine.Checks;
  * <p>
  * An adapter creates the events of its device, gives them to this constructor and to the listener of its platform, and
  * is left with its own part: the listener and the table of codes. A device with motors overrides the rumble methods,
- * and {@link #detach()} to stop its rumble, which calls this one first. Threads: as {@link InputDevice};
+ * and {@link #detach()} to stop its rumble, which calls this one first and is called too when
+ * {@link #detach(InputState)} leaves the last state. Threads: as {@link InputDevice};
  * {@link #getDroppedCount()} from any thread.
  * </p>
  *
@@ -67,9 +68,28 @@ public abstract class AdapterDevice implements InputDevice
     }
 
     @Override
+    public void share(InputState state)
+    {
+        events.share(state);
+    }
+
+    @Override
     public void detach()
     {
         events.detach();
+    }
+
+    @Override
+    public void detach(InputState state)
+    {
+        if (events.isAttachedTo(state))
+        {
+            events.detach(state);
+            if (!events.isAttached())
+            {
+                detach();
+            }
+        }
     }
 
     @Override

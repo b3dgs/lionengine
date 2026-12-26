@@ -109,7 +109,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Play with the keyboard and mouse on desktop | `input-awt` | `AwtInput`, `InputDevice`, `AdapterDevice`, `DeviceEvents`, `PointerConversion` | `InputDesktop`, `TouchTargetsDesktop`
 - Play with the keyboard and mouse in the desktop window drawn with OpenGL | `input-glfw`, `platform-lwjgl` (hook) | `GlfwInput`, `LwjglInputListener`, `LwjglPlatform`, `InputDevice` | `InputLwjgl`
 - Play by touch, keys and gamepads on Android | `input-android`, `platform-android` (hook), `input-api` | `AndroidInput`, `Gamepads`, `AndroidInputListener`, `AndroidPlatform`, `InputDevice`, `Key` | `TouchTargetsAndroid`, `TouchTargets`
-- Play with several local players, plug gamepads in and out, record and replay input | `input-api` | `Player`, `InputState`, `InputDevice`, `DeviceEvents`, `ActionFrame` | `PlayersExample`
+- Play with several local players, plug gamepads in and out, record and replay input | `input-api` | `Player`, `InputState`, `InputDevice`, `DeviceEvents`, `ActionFrame` | `PlayersExample`, `SharedKeyboardExample`
 - Play with gamepads on desktop | `input-sdl` | `SdlGamepads`, `Gamepads`, `InputDevice`, `FocusListener` | `GamepadDesktop`, `GamepadLwjgl`
 - Rumble a gamepad or vibrate the phone | `input-api`, `input-sdl`, `input-android` | `InputDevice`, `SdlGamepads`, `AndroidInput` | `GamepadDesktop`
 - Read the text a player types (a name field, a chat line) | `input-api`, `input-awt`, `input-glfw`, `input-android` | `InputState`, `TypedText`, `DeviceEvents` | `NameEntryExample`

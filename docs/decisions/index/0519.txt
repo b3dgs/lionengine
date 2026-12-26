@@ -1,0 +1,2 @@
+index: - [`ADR-0519`](0519-one-input-device-shared-by-several-players.md) — One input device shared by several players: `InputDevice.share` and `detach(InputState)`, `Player.share`, two players on one keyboard with their own bindings; what is held kept by state, the rumble stopped with the last one (owner's request, ACCEPTED, 2026-12-26).
+supersession: | [`ADR-0519`](0519-one-input-device-shared-by-several-players.md) | [`ADR-0099`](0099-input-focus-loss-hot-plug-players-and-recording.md) decision 5 (in part) | a device may belong to several players at once |

@@ -785,6 +785,7 @@ public final class NetworkClient implements AutoCloseable
      */
     private void connecting(long now)
     {
+        connection.measureSilence(now);
         if (Protocol.elapsed(now, connectStart, timeout))
         {
             end(DisconnectReason.TIMEOUT, NO_TEXT);

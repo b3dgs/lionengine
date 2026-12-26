@@ -272,6 +272,26 @@ final class AndroidRouterTest
     }
 
     /**
+     * With several states, the close request is vetoed while one of them binds the back key.
+     */
+    @Test
+    void testCloseRequestShared()
+    {
+        final InputState back = new InputState(AndroidFixtures.bindingsWithBack());
+        router.setState(state);
+        router.addState(back);
+        router.addState(back);
+        assertFalse(router.onCloseRequested());
+
+        router.removeState(state);
+        assertFalse(router.onCloseRequested());
+        router.removeState(back);
+        assertTrue(router.onCloseRequested());
+        router.removeState(null);
+        assertTrue(router.onCloseRequested());
+    }
+
+    /**
      * Routing keys, touches and gamepad events through the inbox of a game loop allocates nothing, measured in steady
      * state by {@link AllocationMeasure}.
      */

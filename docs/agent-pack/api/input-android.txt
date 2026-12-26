@@ -9,6 +9,8 @@ final class AndroidInput extends AdapterDevice implements Gamepads
   InputDevice getGamepad(int slot)
   long getDroppedCount()
   void attach(InputState state)
+  void share(InputState state)
+  void detach(InputState state)
   void detach()
   boolean canRumble()
   void rumble(double low, double high, double seconds)

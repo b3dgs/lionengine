@@ -211,7 +211,8 @@ final class SessionLink
     }
 
     /**
-     * Maintains a connection at an update: sends what is due and measures the byte rates, unless it has to end.
+     * Maintains a connection at an update: measures the silence of its peer, then sends what is due and measures the
+     * byte rates, unless it has to end.
      *
      * @param connection The connection.
      * @param now The current time, in nanoseconds.
@@ -223,6 +224,7 @@ final class SessionLink
     DisconnectReason maintain(Connection connection, long now, long timeout)
     {
         DisconnectReason reason = null;
+        connection.measureSilence(now);
         if (connection.isSilent(now, timeout))
         {
             reason = DisconnectReason.TIMEOUT;

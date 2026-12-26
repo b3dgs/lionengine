@@ -43,6 +43,8 @@ final class NetworkLivenessTest
     private static final long KEEPALIVE = 100_000_000L;
     /** Timeout, in nanoseconds. */
     private static final long TIMEOUT = 10_000_000_000L;
+    /** The longest silence of a live peer, in seconds: the keepalive interval and two steps. */
+    private static final double ALIVE = 0.14;
     /** Local IPv4 address. */
     private static final String LOCAL_HOST = "127.0.0.1";
     /** Steps before the default timeout: the last one below 10 s. */
@@ -162,6 +164,43 @@ final class NetworkLivenessTest
 
         assertEquals("DISCONNECTED TIMEOUT", log.last());
         assertEquals(ConnectionState.DISCONNECTED, client.getState());
+    }
+
+    /**
+     * The silence of a peer is measured at each update on both sides: near the keepalive interval while it lives, the
+     * time since its last packet once it stops, {@code 0} when it is back (ADR-0520).
+     */
+    @Test
+    void testSilence()
+    {
+        final NetworkClient client = rig.join("Ann", new EventLog());
+        rig.run(SECOND);
+        final ConnectionStats ofServer = client.getStats();
+        final ConnectionStats ofClient = rig.getServer().getStats(client.getPlayerId());
+        for (int i = 0; i < SECOND; i++)
+        {
+            rig.step();
+            assertTrue(ofServer.getSilence() < ALIVE, () -> "Server " + ofServer.getSilence());
+            assertTrue(ofClient.getSilence() < ALIVE, () -> "Client " + ofClient.getSilence());
+        }
+
+        rig.freeze(client);
+        rig.run(SECOND * 3);
+        assertEquals(3.0, ofClient.getSilence(), ALIVE);
+
+        client.update();
+        rig.step();
+        assertEquals(0.0, ofClient.getSilence());
+        assertEquals(1, rig.getServer().getConnectionCount());
+        assertEquals(0.0, ofServer.getSilence());
+
+        rig.setServerRunning(false);
+        for (int i = 0; i < SECOND * 2; i++)
+        {
+            rig.step();
+            client.update();
+        }
+        assertEquals(2.0, ofServer.getSilence(), ALIVE);
     }
 
     /**

@@ -39,8 +39,10 @@ import com.b3dgs.lionengine.network.NetReader;
  * </ol>
  *
  * <p>
- * A codec that reads more or fewer bytes than were written for its trait, or that fails the reader, fails with
- * {@link IllegalStateException} during phase 2. Allocates nothing once the arrays of the decoder and the maps fit, and
+ * Before the phases, {@link #check(SnapshotMessage, int)} reads every trait with its codec into an instance outside the
+ * world: a codec that reads more or fewer bytes than the trait has, or that fails the reader, refuses the snapshot
+ * ({@link #getRefusedTrait()}, ADR-0520). A codec that then reads the same bytes otherwise during phase 2 fails with
+ * {@link IllegalStateException}. Allocates nothing once the arrays of the decoder and the maps fit, and
  * the world and its storages too.
  * </p>
  */
@@ -73,6 +75,8 @@ final class SnapshotApplier
     private final ProxyMap predicted = new ProxyMap();
     /** {@code true} if a structural change was recorded since the last flush. */
     private boolean recorded;
+    /** The id of the trait refused by the last check, {@code null} if none. */
+    private String refused;
 
     /**
      * Creates an applier, with the replicated traits of the world.
@@ -117,7 +121,8 @@ final class SnapshotApplier
     }
 
     /**
-     * Checks a snapshot before the world changes and keeps its headers for {@link #apply(SnapshotMessage, boolean)}.
+     * Checks a snapshot before the world changes, its structure then its values, and keeps its headers for
+     * {@link #apply(SnapshotMessage, boolean)}.
      *
      * @param message The snapshot.
      * @param local The player id of the local player, {@code 0} for none.
@@ -126,7 +131,18 @@ final class SnapshotApplier
     boolean check(SnapshotMessage message, int local)
     {
         localPlayer = local;
-        return decoder.decode(message);
+        refused = null;
+        return decoder.decode(message) && checkTraits(decoder.rewind(message));
+    }
+
+    /**
+     * Returns the trait whose codec refused the snapshot checked last.
+     *
+     * @return The registry id of the trait, or {@code null} if no codec refused it.
+     */
+    String getRefusedTrait()
+    {
+        return refused;
     }
 
     /**
@@ -204,6 +220,46 @@ final class SnapshotApplier
     ProxyMap getPredicted()
     {
         return predicted;
+    }
+
+    /**
+     * Reads the traits of every object with their codecs, outside the world.
+     *
+     * @param reader The reader, positioned on the first object.
+     * @return {@code true} if every codec read its bytes, no more and no fewer, and accepted the value.
+     */
+    private boolean checkTraits(NetReader reader)
+    {
+        for (int i = 0; i < decoder.getCount() && refused == null; i++)
+        {
+            decoder.readObjectHeader();
+            final long mask = decoder.getMask(i);
+            for (int rank = 0; rank < traits.size() && refused == null; rank++)
+            {
+                if ((mask & 1L << rank) != 0L)
+                {
+                    checkTrait(reader, rank);
+                }
+            }
+        }
+        return refused == null;
+    }
+
+    /**
+     * Reads one trait with its codec, outside the world, and keeps its id if it is refused.
+     *
+     * @param reader The reader, on the length of the trait.
+     * @param rank The trait rank.
+     */
+    private void checkTrait(NetReader reader, int rank)
+    {
+        final int length = reader.readVarInt();
+        final int start = reader.getPosition();
+        traits.readFrom(rank, reader);
+        if (reader.hasFailed() || reader.getPosition() - start != length)
+        {
+            refused = traits.getId(rank);
+        }
     }
 
     /**

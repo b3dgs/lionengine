@@ -34,15 +34,17 @@ import com.b3dgs.lionengine.network.NetWriter;
  * </p>
  * <ul>
  * <li>{@link #read(NetReader, Object)} reads exactly the bytes {@link #write(Object, NetWriter)} wrote, in the same
- * order: a client fails with {@link IllegalStateException} when a codec reads more or fewer bytes than were written for
- * its trait.</li>
+ * order: a client leaves its server with {@link com.b3dgs.lionengine.network.DisconnectReason#PROTOCOL_ERROR} when a
+ * codec reads more or fewer bytes than were written for its trait, and logs the id of the trait.</li>
  * <li>The same values give the same bytes, so that the server skips unchanged traits in its deltas and a client checks
  * its predictions byte for byte (ADR-0115, ADR-0128): a codec that quantizes makes a prediction differ whenever the
  * quantization does.</li>
  * <li>A {@code double} is written exactly ({@link NetWriter#writeDouble(double)}) unless the game chooses to quantize
  * it.</li>
  * <li>A value the codec refuses (out of range, not finite) is reported with {@link NetReader#fail()}, never by an
- * exception: the client then fails with {@link IllegalStateException}.</li>
+ * exception: the client then leaves its server the same way, its world unchanged.</li>
+ * <li>{@link #read(NetReader, Object)} changes the instance given only: a client reads each trait of a snapshot into an
+ * instance outside its world first, to refuse the snapshot before the world changes (ADR-0520).</li>
  * <li>No state between calls: one instance serves every world, on both sides.</li>
  * </ul>
  *
