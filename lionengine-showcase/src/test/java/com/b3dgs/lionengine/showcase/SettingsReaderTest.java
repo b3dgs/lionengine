@@ -29,6 +29,8 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.input.GamepadAxis;
+import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -214,6 +216,30 @@ final class SettingsReaderTest
         assertNull(reader.getKeys("number", 2));
         assertNull(reader.getKeys("scalar", 2));
         assertEquals(6, saves.getWarnings());
+    }
+
+    /**
+     * An array of names of buttons of a gamepad gives their codes; a key, a direction, the start button or a stick
+     * moved is not offered (ADR-0522).
+     */
+    @Test
+    void testButtons()
+    {
+        final SettingsReader reader = read("\"good\": [\"GAMEPAD_RIGHT_STICK\", \"GAMEPAD_AXIS_LEFT_TRIGGER\"],"
+                                           + " \"key\": [\"KEY_A\"], \"pad\": [\"GAMEPAD_DPAD_UP\"],"
+                                           + " \"start\": [\"GAMEPAD_START\"], \"axis\": [\"GAMEPAD_AXIS_LEFT_X\"]");
+
+        assertArrayEquals(new int[]
+        {
+            GamepadButton.RIGHT_STICK, GamepadAxis.LEFT_TRIGGER
+        }, reader.getButtons("good", 2));
+        assertNull(reader.getButtons("missing", 1));
+        assertEquals(0, saves.getWarnings());
+        for (final String name : new String[] {"key", "pad", "start", "axis"})
+        {
+            assertNull(reader.getButtons(name, 1));
+        }
+        assertEquals(4, saves.getWarnings());
     }
 
     /**

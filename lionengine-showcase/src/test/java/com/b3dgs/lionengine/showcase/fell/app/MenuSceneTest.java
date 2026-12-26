@@ -350,7 +350,7 @@ final class MenuSceneTest
         rig.choose(Options.KEYS_LEFT);
         rig.tap(Key.ENTER);
         assertEquals(MenuPages.KEYS_LEFT, menu.getPage());
-        checkPage(9);
+        checkPage(10);
         rig.choose(Options.find(MenuPages.KEYS_LEFT, "option.attack"));
         rig.tap(Key.ENTER);
         assertTrue(menu.isWaiting(menu.getSelected()));

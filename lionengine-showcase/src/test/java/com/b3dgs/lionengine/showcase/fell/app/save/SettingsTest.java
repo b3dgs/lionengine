@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.showcase.KeySlots;
 import com.b3dgs.lionengine.showcase.fell.ArmorGrade;
@@ -40,7 +41,9 @@ import com.b3dgs.lionengine.showcase.fell.Weapon;
 final class SettingsTest
 {
     /** The settings. */
-    private final Settings settings = new Settings(new KeySlots(Key.A));
+    private final Settings settings = new Settings(new KeySlots(Key.A),
+                                                   new KeySlots(GamepadButton.X),
+                                                   new KeySlots(GamepadButton.Y));
 
     /**
      * Each option goes through its values and wraps.
@@ -74,6 +77,8 @@ final class SettingsTest
         assertFalse(settings.isRumble());
         assertEquals("10", Settings.getLabel(settings.getMusic()));
         assertEquals(Key.A, settings.getKeys().get(0));
+        assertEquals(GamepadButton.X, settings.getButtons(Side.LEFT).get(0));
+        assertEquals(GamepadButton.Y, settings.getButtons(Side.RIGHT).get(0));
     }
 
     /**

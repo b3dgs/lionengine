@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase;
 
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.IntPredicate;
 
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
@@ -266,11 +267,38 @@ public final class SettingsReader
      */
     public int[] getKeys(String name, int count)
     {
+        return getCodes(name, count, SettingsReader::isBindable);
+    }
+
+    /**
+     * Returns the codes of an array member of names of buttons of a gamepad, such as
+     * {@code ["GAMEPAD_X", "GAMEPAD_AXIS_RIGHT_TRIGGER"]} (ADR-0522).
+     *
+     * @param name The member name.
+     * @param count The number of buttons expected.
+     * @return The codes, in the order of the array; {@code null} when the member is missing, or when it is not an array
+     *         of {@code count} different names of {@link KeySlots#isButton(int)} (a warning is logged for that case).
+     */
+    public int[] getButtons(String name, int count)
+    {
+        return getCodes(name, count, KeySlots::isButton);
+    }
+
+    /**
+     * Returns the codes of an array member of names.
+     *
+     * @param name The member name.
+     * @param count The number of names expected.
+     * @param offered Tells the codes the array may name.
+     * @return The codes, {@code null} for none.
+     */
+    private int[] getCodes(String name, int count, IntPredicate offered)
+    {
         int[] codes = null;
         final String[] names = getStrings(name, count);
         if (names != null)
         {
-            codes = toCodes(names);
+            codes = toCodes(names, offered);
             if (codes == null)
             {
                 notOffered(name);
@@ -437,20 +465,20 @@ public final class SettingsReader
     }
 
     /**
-     * Converts key names to key codes.
+     * Converts names to codes.
      *
      * @param names The names.
-     * @return The codes, {@code null} if a name is neither a key name nor the name of a notch of the wheel, or two
-     *         names are the same.
+     * @param offered Tells the codes the names may be of.
+     * @return The codes, {@code null} if a name is not the one of a code offered, or two names are the same.
      */
-    private static int[] toCodes(String[] names)
+    private static int[] toCodes(String[] names, IntPredicate offered)
     {
         final int[] codes = new int[names.length];
         final Set<String> seen = new HashSet<>();
         boolean valid = true;
         for (int i = 0; i < names.length; i++)
         {
-            final boolean key = InputCodes.isName(names[i]) && isBindable(InputCodes.getCode(names[i]));
+            final boolean key = InputCodes.isName(names[i]) && offered.test(InputCodes.getCode(names[i]));
             valid &= key && seen.add(names[i]);
             if (key)
             {

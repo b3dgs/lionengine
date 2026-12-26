@@ -31,16 +31,16 @@ import com.b3dgs.lionengine.showcase.fell.Side;
  *
  * <p>
  * A soldier is played by five actions ({@link Seat}). The keyboard plays two of them on the first input state, the seat
- * {@link #FIRST} of the crimson player and the seat {@link #SECOND} of the azure one; a gamepad plays the seat
- * {@link #FIRST} of its own state, so that both gamepads have the same buttons and play for either soldier. The menu,
- * the pause and the way out are read on the first state, from the keyboard and both gamepads; they are fixed.
+ * {@link #FIRST} of the crimson player and the seat {@link #SECOND} of the azure one; a gamepad has
+ * both seats on its own state, each with the buttons of its player, so that either gamepad plays for either soldier.
+ * The menu, the pause and the way out are read on the first state, from the keyboard and both gamepads; they are fixed.
  * </p>
  */
 final class Actions
 {
-    /** The seat of the first player of an input state: its keys and the virtual buttons, or a gamepad. */
+    /** The seat of the first player of an input state: its keys and the virtual buttons. */
     static final Seat FIRST = Seat.create(0, "");
-    /** The seat of the second player on the keyboard. */
+    /** The seat of the second player. */
     static final Seat SECOND = Seat.create(Seat.COUNT, "2");
     /** Menu: previous option. */
     static final Action UP = Action.digital(2 * Seat.COUNT, "up");
@@ -60,6 +60,12 @@ final class Actions
     static final Action PAUSE = Action.digital(LEAVE.id() + 1, "pause");
     /** Button of the pointer. */
     static final Action CLICK = Action.digital(PAUSE.id() + 1, "click");
+
+    /** The buttons of a gamepad that block beside the one chosen. */
+    private static final int[] BLOCKS =
+    {
+        GamepadButton.RIGHT_SHOULDER, GamepadAxis.RIGHT_TRIGGER, GamepadAxis.LEFT_TRIGGER
+    };
 
     /**
      * Builds the bindings of the keyboard and of the pointer, and what every gamepad does beside playing a soldier.
@@ -93,25 +99,50 @@ final class Actions
     }
 
     /**
-     * Builds the bindings of a gamepad that plays a soldier, on the first seat of its own state.
+     * Builds the bindings of a gamepad that plays a soldier, on a state of its own: the seat {@link #FIRST} with the
+     * buttons of the crimson player and the seat {@link #SECOND} with those of the azure one, so that the player
+     * who has the gamepad reads its own seat.
      *
+     * @param left The buttons of the crimson player ({@link PadButtons}).
+     * @param right The buttons of the azure player.
      * @return The bindings.
      */
-    static Bindings createGamepad()
+    static Bindings createGamepad(KeySlots left, KeySlots right)
     {
         final BindingsBuilder builder = new BindingsBuilder();
-        builder.bind(FIRST.walk(), GamepadAxis.LEFT_X, GamepadButton.DPAD_RIGHT)
-               .bindNegative(FIRST.walk(), GamepadButton.DPAD_LEFT)
-               .bind(FIRST.aim(), GamepadAxis.LEFT_Y, GamepadButton.DPAD_DOWN)
-               .bindNegative(FIRST.aim(), GamepadButton.DPAD_UP)
-               .bind(FIRST.attack(), GamepadButton.X, GamepadButton.Y)
-               .bind(FIRST.block(),
-                     GamepadButton.B,
-                     GamepadButton.RIGHT_SHOULDER,
-                     GamepadAxis.RIGHT_TRIGGER,
-                     GamepadAxis.LEFT_TRIGGER)
-               .bind(FIRST.jump(), GamepadButton.A);
+        bindGamepad(builder, FIRST, left);
+        bindGamepad(builder, SECOND, right);
         return builder.build();
+    }
+
+    /**
+     * Binds a gamepad to a seat: the stick and the pad, the buttons the player chose, and the other ones that attack or
+     * block, unless the player chose them for something.
+     *
+     * @param builder The builder.
+     * @param seat The seat.
+     * @param buttons The buttons of the player.
+     */
+    private static void bindGamepad(BindingsBuilder builder, Seat seat, KeySlots buttons)
+    {
+        builder.bind(seat.walk(), GamepadAxis.LEFT_X, GamepadButton.DPAD_RIGHT)
+               .bindNegative(seat.walk(), GamepadButton.DPAD_LEFT)
+               .bind(seat.aim(), GamepadAxis.LEFT_Y, GamepadButton.DPAD_DOWN)
+               .bindNegative(seat.aim(), GamepadButton.DPAD_UP)
+               .bind(seat.attack(), buttons.get(PadButtons.ATTACK))
+               .bind(seat.block(), buttons.get(PadButtons.BLOCK))
+               .bind(seat.jump(), buttons.get(PadButtons.JUMP));
+        if (!isUsed(buttons, GamepadButton.Y))
+        {
+            builder.bind(seat.attack(), GamepadButton.Y);
+        }
+        for (final int code : BLOCKS)
+        {
+            if (!isUsed(buttons, code))
+            {
+                builder.bind(seat.block(), code);
+            }
+        }
     }
 
     /**
@@ -134,10 +165,10 @@ final class Actions
     }
 
     /**
-     * Tells whether a player has a key.
+     * Tells whether a slot has a key or a button.
      *
-     * @param keys The keys of the two players.
-     * @param code The key code.
+     * @param keys The keys of the two players, or the buttons of one.
+     * @param code The code.
      * @return {@code true} if a slot holds it.
      */
     private static boolean isUsed(KeySlots keys, int code)

@@ -48,8 +48,12 @@ final class ControlsTest
 {
     /** The keys of both players. */
     private final KeySlots keys = PlayerKeys.create();
+    /** The buttons of the crimson player. */
+    private final KeySlots leftButtons = PadButtons.create();
+    /** The buttons of the azure player. */
+    private final KeySlots rightButtons = PadButtons.create();
     /** The input. */
-    private final Controls controls = new Controls(keys);
+    private final Controls controls = new Controls(keys, leftButtons, rightButtons);
     /** The state of the keyboard. */
     private final InputState state = controls.getInput().getState();
     /** The events of the gamepads. */
@@ -358,6 +362,43 @@ final class ControlsTest
         controls.setKeyboard(Side.LEFT);
         assertFalse(isAttack(pads.get(0), Side.LEFT));
         assertTrue(isAttack(Key.J, Side.LEFT));
+    }
+
+    /**
+     * The buttons a player chose play its soldier on whatever gamepad it has, once taken; those left free attack and
+     * block as before, and the other player keeps its own.
+     */
+    @Test
+    void testButtonsChanged()
+    {
+        final List<FakeDevice> pads = plug();
+        leftButtons.set(PadButtons.ATTACK, GamepadButton.RIGHT_SHOULDER);
+        leftButtons.set(PadButtons.JUMP, GamepadButton.Y);
+        controls.apply();
+        for (int slot = 0; slot < pads.size(); slot++)
+        {
+            final FakeDevice pad = pads.get(slot);
+            controls.setGamepad(Side.LEFT, slot);
+            assertFalse(isAttack(pad, Side.LEFT), "X is free");
+            pad.press(GamepadButton.RIGHT_SHOULDER);
+            inbox.deliverAll();
+            press(Side.LEFT);
+            assertTrue(intent.isAttack());
+            assertFalse(intent.isBlock());
+            pad.release(GamepadButton.RIGHT_SHOULDER);
+            pad.press(GamepadButton.Y);
+            pad.axis(GamepadAxis.LEFT_TRIGGER, 1.0);
+            inbox.deliverAll();
+            press(Side.LEFT);
+            assertFalse(intent.isAttack());
+            assertTrue(intent.isJump());
+            assertTrue(intent.isBlock());
+            pad.release(GamepadButton.Y);
+            pad.axis(GamepadAxis.LEFT_TRIGGER, 0.0);
+            inbox.deliverAll();
+            controls.advance();
+            assertTrue(isAttack(pads.get(1 - slot), Side.RIGHT));
+        }
     }
 
     /**

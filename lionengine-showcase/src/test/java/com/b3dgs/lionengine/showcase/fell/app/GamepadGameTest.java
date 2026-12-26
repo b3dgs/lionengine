@@ -40,6 +40,7 @@ import com.b3dgs.lionengine.showcase.fell.Soldier;
 import com.b3dgs.lionengine.showcase.fell.Tuning;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
 import com.b3dgs.lionengine.showcase.fell.Zone;
+import com.b3dgs.lionengine.showcase.fell.app.input.PadButtons;
 
 /**
  * Plays Crimson Fell with two gamepads: the menu, a match, the pause from either of them, the rumble of the soldier
@@ -160,6 +161,52 @@ final class GamepadGameTest
             assertEquals(MenuPages.KEYS_LEFT, menu.getPage());
             assertEquals("A", menu.getValue(1));
         }
+    }
+
+    /**
+     * A page binds the buttons of a player to the next one pressed, a trigger included: a button of another action
+     * takes its place, and what cannot be chosen is ignored; the back button and {@code ESCAPE} cancel.
+     */
+    @Test
+    void testButtons()
+    {
+        final MenuScene menu = rig.getMenu();
+        rig.openPage(Options.OPTIONS);
+        rig.choose(Options.KEYS_LEFT);
+        rig.tap(0, GamepadButton.A);
+        rig.choose(Options.find(MenuPages.KEYS_LEFT, "option.buttons"));
+        rig.tap(0, GamepadButton.A);
+        assertEquals(MenuPages.PAD_LEFT, menu.getPage());
+        assertTrue(rig.isShown("page.buttons.left", Palette.WHITE));
+        assertEquals("X", menu.getValue(PadButtons.ATTACK));
+
+        rig.tap(0, GamepadButton.A);
+        assertTrue(rig.isShown("menu.capture.pad", Palette.PARCHMENT));
+        rig.tap(0, GamepadButton.START);
+        rig.tap(0, GamepadButton.DPAD_DOWN);
+        rig.tap(Key.SPACE);
+        assertTrue(menu.isWaiting(menu.getSelected()));
+        rig.tap(0, GamepadButton.B);
+        assertEquals(MenuPages.PAD_LEFT, menu.getPage());
+        assertEquals("B", menu.getValue(PadButtons.ATTACK));
+        assertEquals("X", menu.getValue(PadButtons.BLOCK));
+
+        rig.tap(0, GamepadButton.A);
+        rig.tap(0, GamepadButton.BACK);
+        rig.tap(0, GamepadButton.A);
+        rig.tap(Key.ESCAPE);
+        assertFalse(menu.isWaiting(menu.getSelected()));
+        assertEquals(MenuPages.PAD_LEFT, menu.getPage());
+        assertEquals("B", menu.getValue(PadButtons.ATTACK));
+
+        rig.tap(0, GamepadButton.A);
+        rig.getPad(0).axis(GamepadAxis.RIGHT_TRIGGER, 1.0);
+        rig.frames(1);
+        rig.getPad(0).axis(GamepadAxis.RIGHT_TRIGGER, 0.0);
+        rig.frames(1);
+        assertEquals("RT", menu.getValue(PadButtons.ATTACK));
+        assertTrue(menu.getKeyLine(Side.LEFT).endsWith("RT: ATTACK   X: BLOCK   A: JUMP"));
+        assertTrue(menu.getKeyLine(Side.RIGHT).endsWith("X: ATTACK   B: BLOCK   A: JUMP"));
     }
 
     /**

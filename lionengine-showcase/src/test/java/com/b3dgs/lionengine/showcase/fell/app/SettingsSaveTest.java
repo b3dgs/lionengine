@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.platform.PlatformEvent;
@@ -33,6 +34,7 @@ import com.b3dgs.lionengine.showcase.fell.Loadout;
 import com.b3dgs.lionengine.showcase.fell.Move;
 import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
+import com.b3dgs.lionengine.showcase.fell.app.input.PadButtons;
 import com.b3dgs.lionengine.showcase.fell.app.input.PlayerKeys;
 import com.b3dgs.lionengine.showcase.fell.app.save.Device;
 import com.b3dgs.lionengine.showcase.fell.app.save.Gore;
@@ -89,6 +91,7 @@ final class SettingsSaveTest
             settings.setLoadout(Side.LEFT, Loadout.of(Weapon.GREATAXE, false, ArmorGrade.PLATE));
             settings.setLoadout(Side.RIGHT, Loadout.of(Weapon.SWORD, true, ArmorGrade.NONE));
             settings.getKeys().set(PlayerKeys.getSlot(Side.RIGHT, PlayerKeys.ATTACK), Key.M);
+            settings.getButtons(Side.RIGHT).set(PadButtons.ATTACK, GamepadAxis.RIGHT_TRIGGER);
             rig.getGame().getStrings().setLanguage(Language.ITALIAN);
             rig.openPage(Options.OPTIONS);
             assertEquals(1, saves.getWrites(NAME));
@@ -120,7 +123,8 @@ final class SettingsSaveTest
             final PlayScene scene = rig.play();
             rig.frames(150);
             rig.getPad(0).connect();
-            rig.tap(0, GamepadButton.X);
+            rig.getPad(0).axis(GamepadAxis.RIGHT_TRIGGER, 1.0);
+            rig.frames(1);
             assertEquals(Move.WINDUP,
                          scene.getBout().getDuel().getSoldier(Side.RIGHT).getMove());
             assertEquals(1, saves.getWrites(NAME));
@@ -172,11 +176,12 @@ final class SettingsSaveTest
                         + " \"weather\": \"HAIL\","
                         + " \"music\": 2, \"crimson\": {\"weapon\": \"GREATSWORD\", \"shield\": true,"
                         + " \"helmet\": \"MITHRIL\", \"greaves\": \"PLATE\"},"
-                        + " \"crimson_device\": \"PAD_2\", \"azure_device\": \"PAD_2\", \"keys\": [\"KEY_A\"]}");
+                        + " \"crimson_device\": \"PAD_2\", \"azure_device\": \"PAD_2\","
+                        + " \"crimson_buttons\": [\"GAMEPAD_X\", \"GAMEPAD_START\", \"GAMEPAD_A\"], \"keys\": [\"KEY_A\"]}");
         try (FellRig rig = start())
         {
             final Settings settings = rig.getGame().getSettings();
-            assertEquals(5, saves.getWarnings(), saves.getMessages().toString());
+            assertEquals(6, saves.getWarnings(), saves.getMessages().toString());
             assertEquals(Mode.VS_CPU, settings.getMode());
             assertEquals(2, settings.getRounds());
             assertEquals(Weather.RANDOM, settings.getWeather());
@@ -188,6 +193,7 @@ final class SettingsSaveTest
             assertEquals(ArmorGrade.PLATE, loadout.greaves());
             assertEquals(Key.F, settings.getKeys().get(PlayerKeys.ATTACK));
             assertEquals(Device.PAD_2, settings.getDevice(Side.LEFT));
+            assertEquals(GamepadButton.B, settings.getButtons(Side.LEFT).get(PadButtons.BLOCK));
             assertEquals(Device.AUTO, settings.getDevice(Side.RIGHT), "Two players never share a gamepad");
         }
     }

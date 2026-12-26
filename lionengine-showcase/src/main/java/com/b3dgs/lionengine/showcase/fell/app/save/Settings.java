@@ -33,9 +33,9 @@ import com.b3dgs.lionengine.showcase.fell.Weapon;
 
 /**
  * The options of the game chosen in its menu: who plays, the difficulty, the rounds, the weather, the loadout of each
- * soldier, the gore, the volumes, the rumble, what each player plays with and the keys of both. The display options and
- * the language belong to the showcase. Kept in the settings file of the game between two runs (REQ-SAVE-006, ADR-0193,
- * ADR-0504).
+ * soldier, the gore, the volumes, the rumble, what each player plays with, and the keys and the buttons of both.
+ * The display options and the language belong to the showcase. Kept in the settings file of the game between two runs
+ * (REQ-SAVE-006, ADR-0193, ADR-0504).
  *
  * @since 11.0.0
  */
@@ -77,6 +77,11 @@ public final class Settings implements SettingsContent
     };
     /** Member of the settings file: the keys of both players, by slot. */
     private static final String MEMBER_KEYS = "keys";
+    /** Members of the settings file: the buttons of each player on a gamepad, by slot. */
+    private static final String[] MEMBER_BUTTONS =
+    {
+        "crimson_buttons", "azure_buttons"
+    };
     /** Member of a loadout: the weapon. */
     private static final String MEMBER_WEAPON = "weapon";
     /** Member of a loadout: the shield. */
@@ -135,6 +140,8 @@ public final class Settings implements SettingsContent
 
     /** The keys of both players. */
     private final KeySlots keys;
+    /** The buttons of each player on a gamepad. */
+    private final KeySlots[] buttons;
     /** The loadout of each side. */
     private final Loadout[] loadouts =
     {
@@ -168,12 +175,18 @@ public final class Settings implements SettingsContent
      * the full gore.
      *
      * @param keys The keys of both players, with their defaults, kept: the menu changes them.
+     * @param leftButtons The buttons of the crimson player on a gamepad, kept as the keys.
+     * @param rightButtons The buttons of the azure player on a gamepad, kept as the keys.
      */
-    public Settings(KeySlots keys)
+    public Settings(KeySlots keys, KeySlots leftButtons, KeySlots rightButtons)
     {
         super();
 
         this.keys = keys;
+        buttons = new KeySlots[]
+        {
+            leftButtons, rightButtons
+        };
     }
 
     @Override
@@ -201,6 +214,7 @@ public final class Settings implements SettingsContent
             write(writer, getLoadout(side));
             writer.endObject();
             writer.name(MEMBER_DEVICES[side.ordinal()]).value(getDevice(side).name());
+            getButtons(side).write(writer, MEMBER_BUTTONS[side.ordinal()]);
         }
         keys.write(writer, MEMBER_KEYS);
     }
@@ -236,6 +250,7 @@ public final class Settings implements SettingsContent
             setLoadout(side, read(reader.getObject(MEMBER_LOADOUTS[side.ordinal()]), getLoadout(side)));
             final int rank = side.ordinal();
             devices[rank] = reader.getEnum(MEMBER_DEVICES[rank], Device.class, devices[rank]);
+            getButtons(side).readButtons(reader, MEMBER_BUTTONS[rank]);
         }
         if (isTaken(Side.RIGHT, getDevice(Side.RIGHT)))
         {
@@ -533,6 +548,17 @@ public final class Settings implements SettingsContent
     public boolean isRumble()
     {
         return rumble;
+    }
+
+    /**
+     * Returns the buttons of a player on a gamepad.
+     *
+     * @param side The side of the player.
+     * @return The buttons, by slot.
+     */
+    public KeySlots getButtons(Side side)
+    {
+        return buttons[side.ordinal()];
     }
 
     /**

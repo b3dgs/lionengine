@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.showcase.fell.app.audio.Sounds;
 import com.b3dgs.lionengine.showcase.fell.app.figure.Figures;
 import com.b3dgs.lionengine.showcase.fell.app.hud.Hud;
 import com.b3dgs.lionengine.showcase.fell.app.input.Controls;
+import com.b3dgs.lionengine.showcase.fell.app.input.PadButtons;
 import com.b3dgs.lionengine.showcase.fell.app.input.PlayerKeys;
 import com.b3dgs.lionengine.showcase.fell.app.save.Gore;
 import com.b3dgs.lionengine.showcase.fell.app.save.Settings;
@@ -102,9 +103,11 @@ public final class Game extends ShowcaseGame
     }
 
     /** Game options. */
-    private final Settings settings = new Settings(PlayerKeys.create());
+    private final Settings settings = new Settings(PlayerKeys.create(), PadButtons.create(), PadButtons.create());
     /** Input. */
-    private final Controls controls = new Controls(settings.getKeys());
+    private final Controls controls = new Controls(settings.getKeys(),
+                                                   settings.getButtons(Side.LEFT),
+                                                   settings.getButtons(Side.RIGHT));
     /** The source of the seeds of the matches and of the loadouts drawn. */
     private final RandomSource random;
     /** The parts that hold files: the font and the fills, the stage, the soldiers, the display and the sounds. */

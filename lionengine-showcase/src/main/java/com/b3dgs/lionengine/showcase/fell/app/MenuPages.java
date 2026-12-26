@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.showcase.fell.ArmorSlot;
 import com.b3dgs.lionengine.showcase.fell.Combo;
 import com.b3dgs.lionengine.showcase.fell.Loadout;
 import com.b3dgs.lionengine.showcase.fell.Side;
+import com.b3dgs.lionengine.showcase.fell.app.input.PadButtons;
 import com.b3dgs.lionengine.showcase.fell.app.input.PlayerKeys;
 import com.b3dgs.lionengine.showcase.fell.app.save.Mode;
 import com.b3dgs.lionengine.showcase.fell.app.save.Settings;
@@ -52,6 +53,10 @@ final class MenuPages
     static final int CRT = KEYS_RIGHT + 1;
     /** Page that teaches the special attacks and the counterattack. */
     static final int MOVES = CRT + 1;
+    /** Page of the buttons of the crimson player on a gamepad. */
+    static final int PAD_LEFT = MOVES + 1;
+    /** Page of the buttons of the azure player on a gamepad. */
+    static final int PAD_RIGHT = PAD_LEFT + 1;
 
     /** Rank of the play option on the main page, the one chosen when the menu is entered. */
     static final int PLAY_ROW = 6;
@@ -82,7 +87,9 @@ final class MenuPages
                        createKeys(Side.LEFT),
                        createKeys(Side.RIGHT),
                        StandardOptions.crtPage(StandardOptions.back()),
-                       createMoves());
+                       createMoves(),
+                       createButtons(Side.LEFT),
+                       createButtons(Side.RIGHT));
     }
 
     /**
@@ -223,7 +230,8 @@ final class MenuPages
     }
 
     /**
-     * Lists the options of the page of the controls of a player: what it plays with, then its keys.
+     * Lists the options of the page of the controls of a player: what it plays with, its keys, then
+     * the page of its buttons.
      *
      * @param side The side of the player.
      * @return The options.
@@ -242,8 +250,24 @@ final class MenuPages
         {
             options.add(MenuOption.key(KEYS[key], g -> g.getSettings().getKeys(), PlayerKeys.getSlot(side, key)));
         }
+        options.add(MenuOption.page("option.buttons", side == Side.LEFT ? PAD_LEFT : PAD_RIGHT));
         options.add(StandardOptions.back());
         return options;
+    }
+
+    /**
+     * Lists the options of the page of the buttons of a player on a gamepad.
+     *
+     * @param side The side of the player.
+     * @return The options.
+     */
+    private static List<MenuOption<Game>> createButtons(Side side)
+    {
+        return List.of(MenuOption.key(KEYS[PlayerKeys.ATTACK],
+                                      g -> g.getSettings().getButtons(side), PadButtons.ATTACK),
+                       MenuOption.key(KEYS[PlayerKeys.BLOCK], g -> g.getSettings().getButtons(side), PadButtons.BLOCK),
+                       MenuOption.key(KEYS[PlayerKeys.JUMP], g -> g.getSettings().getButtons(side), PadButtons.JUMP),
+                       StandardOptions.back());
     }
 
     /**

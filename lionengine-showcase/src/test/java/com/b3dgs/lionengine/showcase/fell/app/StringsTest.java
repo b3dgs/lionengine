@@ -60,9 +60,12 @@ final class StringsTest
                                                       "page.arms.right",
                                                       "page.keys.left",
                                                       "page.keys.right",
+                                                      "page.buttons.left",
+                                                      "page.buttons.right",
                                                       "shield.wooden",
                                                       "shield.none",
                                                       "menu.capture",
+                                                      "menu.capture.pad",
                                                       "menu.help.touch",
                                                       "menu.help.main.pad",
                                                       "menu.help.pad",
@@ -277,6 +280,8 @@ final class StringsTest
             {
                 assertTrue(text.width(rig.getMenu().getKeyLine(side), 1) <= LINE, language.name());
             }
+            final String buttons = strings.append(new StringBuilder(), "menu.pad", "RB", "RT", "RS").toString();
+            assertTrue(text.width(buttons, 1) <= LINE, language + " " + buttons);
             for (final String key : TEXTS)
             {
                 final int width = text.width(strings.get(key), 1);

@@ -20,10 +20,12 @@ import java.util.List;
 
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.input.Action;
+import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputCodes;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
@@ -42,8 +44,8 @@ import com.b3dgs.lionengine.ui.UiActions;
  * <p>
  * The keyboard plays both sides, each with its own keys ({@link PlayerKeys}), and two gamepads play the side their
  * player chose ({@link #setAuto(Side)}, {@link #setKeyboard(Side)}, {@link #setGamepad(Side, int)}, ADR-0521): the
- * left stick or the pad walks and aims, {@code X} or {@code Y} attacks, {@code B}, the right shoulder or a trigger
- * blocks, {@code A} hops and {@code START} pauses. The keyboard and both gamepads play the menu. On a touch screen a
+ * left stick or the pad walks and aims, {@code START} pauses, and the buttons that attack, block and hop are those of
+ * the player ({@link PadButtons}, ADR-0522). The keyboard and both gamepads play the menu. On a touch screen a
  * player alone has virtual buttons, hidden while a gamepad plays for it.
  * </p>
  *
@@ -60,7 +62,7 @@ public final class Controls
     private static final double AIM_THRESHOLD = 0.5;
     /** The two sides. */
     private static final Side[] SIDES = Side.values();
-    /** The keys of each side. */
+    /** The seat of each side, for its keys and for its gamepad. */
     private static final Actions.Seat[] KEY_SETS =
     {
         Actions.FIRST, Actions.SECOND
@@ -78,6 +80,10 @@ public final class Controls
 
     /** The keys of the two players, kept by the settings. */
     private final KeySlots keys;
+    /** The buttons of the crimson player on a gamepad, kept by the settings. */
+    private final KeySlots leftButtons;
+    /** The buttons of the azure player on a gamepad, kept by the settings. */
+    private final KeySlots rightButtons;
     /** Input of the keyboard, the pointer and, for the menu, both gamepads. */
     private final MenuInput input;
     /** The gamepads: each one plays a soldier through its own state. */
@@ -108,24 +114,32 @@ public final class Controls
      *
      * @param keys The keys of the two players ({@link PlayerKeys#create()}), kept: call {@link #apply()} after a
      *            change.
+     * @param leftButtons The buttons of the crimson player ({@link PadButtons#create()}), kept as the keys.
+     * @param rightButtons The buttons of the azure player, kept as the keys.
      */
-    public Controls(KeySlots keys)
+    public Controls(KeySlots keys, KeySlots leftButtons, KeySlots rightButtons)
     {
         super();
 
         this.keys = keys;
+        this.leftButtons = leftButtons;
+        this.rightButtons = rightButtons;
         input = new MenuInput(Actions.createFirst(keys));
-        seats = new GamepadSeats(new InputState(Actions.createGamepad()), Actions.createGamepad());
+        final Bindings gamepad = Actions.createGamepad(leftButtons, rightButtons);
+        seats = new GamepadSeats(new InputState(gamepad), gamepad);
         seating = new Seating(seats);
         touch = new TouchPad(input.getState());
     }
 
     /**
-     * Takes the keys of the players again, after a change.
+     * Takes the keys and the buttons of the players again, after a change.
      */
     public void apply()
     {
         input.setBindings(Actions.createFirst(keys));
+        final Bindings gamepad = Actions.createGamepad(leftButtons, rightButtons);
+        seats.getState(0).setBindings(gamepad);
+        seats.setBindings(gamepad);
     }
 
     /**
@@ -261,7 +275,7 @@ public final class Controls
         {
             if (seating.hasPad(side, slot))
             {
-                aim = read(seats.getState(slot), Actions.FIRST, aim, intent);
+                aim = read(seats.getState(slot), KEY_SETS[side.ordinal()], aim, intent);
             }
         }
         intent.setAim(getZone(aim));
@@ -401,6 +415,31 @@ public final class Controls
             lost |= unplugged[slot] && seating.hasPad(side, slot);
         }
         return lost;
+    }
+
+    /**
+     * Binds the button of a gamepad pressed at this step, while capturing, to a slot of buttons: {@code ESCAPE}, the
+     * back key or the back button of a gamepad cancels; either ends the capture. Any other key or button is ignored.
+     *
+     * @param buttons The buttons of a player.
+     * @param slot The slot captured.
+     * @return {@code true} if the capture ended at this step.
+     */
+    public boolean captureButton(KeySlots buttons, int slot)
+    {
+        final int pressed = input.getState().getPressedCode();
+        final int code = pressed == InputState.NO_CODE ? input.getState().getPushedAxis() : pressed;
+        final boolean chosen = KeySlots.isButton(code);
+        final boolean ended = chosen || code == Key.ESCAPE || code == Key.BACK || code == GamepadButton.BACK;
+        if (chosen)
+        {
+            buttons.set(slot, code);
+        }
+        if (ended)
+        {
+            input.stopCapture();
+        }
+        return ended;
     }
 
     /**
