@@ -61,7 +61,7 @@ public final class Controls
     /** The two sides. */
     private static final Side[] SIDES = Side.values();
     /** The keys of each side. */
-    private static final Actions.Seat[] KEYS =
+    private static final Actions.Seat[] KEY_SETS =
     {
         Actions.FIRST, Actions.SECOND
     };
@@ -254,7 +254,7 @@ public final class Controls
         {
             if (seating.hasKeys(side, set))
             {
-                aim = read(input.getState(), KEYS[set.ordinal()], aim, intent);
+                aim = read(input.getState(), KEY_SETS[set.ordinal()], aim, intent);
             }
         }
         for (int slot = 0; slot < GamepadSeats.SEATS; slot++)
