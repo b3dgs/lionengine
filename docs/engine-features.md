@@ -65,7 +65,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 | Pearl Puff (ADR-0112) | a maze chase in a coral reef, one or two players | objects and standard traits, a random or crafted maze as a tile map, distance maps, state machines, camera shake |
 | Fox Hop (ADR-0133, ADR-0268, ADR-0301, ADR-0303, ADR-0311, ADR-0312, ADR-0390) | a platform game in a meadow | the level format, jump and slopes, one-way planks, lifts and crates, a loop, rigid bodies, a background in perspective, a water, the debug overlay and the in-game editor |
 | Star Moth (ADR-0148, ADR-0315) | a side-scrolling shooter in a nebula | waves from a seed, fast objects, sprite sheets and color variants, slow motion, camera zoom, pointer capture |
-| Grim Hollow (ADR-0183, ADR-0184, ADR-0188, ADR-0313, ADR-0320, ADR-0352, ADR-0353) | a hack and slash seen from above | the inventory and its screen, several tile layers, terrains and animated tiles, distance maps and steering, a texture atlas, a cursor of its own, camera zoom by wheel and pinch |
+| Grim Hollow (ADR-0183, ADR-0184, ADR-0188, ADR-0313, ADR-0320, ADR-0352, ADR-0353) | a hack and slash seen from above | the inventory and its screen, several tile layers, terrains and animated tiles, distance maps and steering, a texture atlas, a cursor of its own, camera zoom by wheel and pinch, a rain seen from above (ADR-0539) |
 | Bog and Bone ([`features/real-time-strategy.md`](features/real-time-strategy.md)) | a real-time strategy game | A* paths, group moves, fog and minimap, command panels, network play |
 | Copper Coast (ADR-0455) | an arcade road racer | line tables for the road, positional sounds, a pitch that follows the speed, a muffled music |
 | Crimson Fell (ADR-0504) | a medieval duel, sword or axe, one against one, for one player, two or none | skeleton figures with a chosen gear and limbs that come off, a camera that frames two soldiers and moves back, the hours of a day in a loop with raster palettes on the scenery, a projected ground, particles tinted by the hour that land on it, a weather of rain, storm, snow, fog and dust in the wind, a slow motion on each cut (ADR-0515), the keyboard or a gamepad chosen by each player (ADR-0521), the keys and the buttons of a gamepad chosen by each (ADR-0522) |
@@ -155,6 +155,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - Volume, loop, pause and resume of a sound, a playlist or everything (example `AudioControlsExample`); a volume and fades per group: music, effects, interface and those of the game (example `MixerGroupExample`).
 - Sounds placed in the world: panned, and quieter with the distance; a pitch per sound; a low-pass filter per group, as under a pause menu (example `SpatialSoundExample`).
 - WAV and OGG Vorbis on the desktop and on Android (example `OggVorbisExample`). Desktop sound goes through Java Sound (example `JavaSoundExample`), Android sound respects the other applications (examples `SoundCheckDesktop`, `SoundCheckAndroid`).
+- On Android, a game takes the sound of the phone at its first sound: one that plays nothing leaves the music of another application alone.
 - Without a sound device the same game runs in silence, and a broken sound ends alone, reported to the game. A fake backend tests audio code (example `BeepExample`).
 - Atari ST and Amiga music as on those machines: SC68, SNDH and Sonic Arranger modules, at the replay rate of the game (example `Sc68Example`).
 - AdLib music of DOS games in the formats of AdPlug: LDS, D00, RAD, HSC, IMF, DRO, KSM, ROL, CMF and others (example `AdPlugExample`).
@@ -242,13 +243,15 @@ Physical gamepads on macOS are not verified (`OQ-189`).
 
 [`features/platform-and-rendering.md`](features/platform-and-rendering.md), [`features/platform-lwjgl.md`](features/platform-lwjgl.md), [`features/android-frontend.md`](features/android-frontend.md), [`features/composition.md`](features/composition.md) (the launchers), [`features/build-skeleton.md`](features/build-skeleton.md), [`features/contract-skeleton.md`](features/contract-skeleton.md), [`features/review-follow-ups.md`](features/review-follow-ups.md) (the costs of the hot paths and the checks)
 
-- A game gives its options and its first scene once; the launcher of each front-end opens the window or the activity, gives it its input, sound and saves, and releases everything (`AwtLauncher`, `LwjglLauncher`, `GameActivity`, example `LaunchExample`). A desktop game asks `LwjglPlatform.isAvailable` to run with OpenGL and keep AWT as its fallback.
+- A game gives its options and its first scene once; the launcher of each front-end opens the window or the activity, gives it its input, sound and saves, and releases everything (`AwtLauncher`, `LwjglLauncher`, `GameActivity`, example `LaunchExample`). A desktop game runs with OpenGL where the machine gives it and in an AWT window elsewhere, in one call (`DesktopLauncher`). A game that reads no gamepad says so and loads nothing for them, and one with large saves gives their largest size (`LaunchOptions`).
 - Desktop through Java AWT, the reference platform (example `MovingRectangleDesktop`).
 - Desktop through LWJGL: a GLFW window drawn with OpenGL, with the shader filters and exclusive full screen (example `MovingRectangleLwjgl`). macOS needs the JVM option `-XstartOnFirstThread` and is not verified (`OQ-190`).
 - Android from API 26: the game runs in its activity, drawn with OpenGL ES 2.0, full screen or with the system bars, and survives the loss of its graphics context (examples `MovingRectangleAndroid`, `DesertRunAndroid`, `DisplayModesAndroid`).
 - A headless platform for tests and servers, with a recording renderer (example `HeadlessGameTest`).
 - The renderers give the same pixels.
 - A game hides the system cursor to draw its own (example `CursorExample`), captures the mouse to read its relative motion (example `PointerCaptureExample`), and knows whether a hardware keyboard is attached.
+- On Android a game knows the borders of the screen where the gestures of the system start, and keeps its touch controls clear of them (example `SafeAreaExample`).
+- A game lives in its own repository, a copy of the sample project, takes the versions of the modules from one list (`lionengine-bom`) and follows the engine at a pinned revision ([`game-development-guide.md`](game-development-guide.md), "Starting a game in its own repository").
 - Java 21 is the level of a game on every platform; it runs on a later runtime too. The desktop systems supported, those only targeted (`OQ-278`) and what the CI runs on each are in the table of [`testing.md`](testing.md), "Desktop systems and what the CI runs on each".
 
 ## Multiplayer and network

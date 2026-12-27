@@ -38,6 +38,15 @@ A launcher sets both from the title and the icon of its `LaunchOptions` (ADR-048
 
 `platform.getCapability(HardwareKeyboard.class)` is `null` where a keyboard is always there or the platform cannot tell (AWT, LWJGL, libretro, the headless platform): take it as a keyboard being there; on Android `isAttached()` is `true` while a typing keyboard (`KEYBOARD_QWERTY`) is attached and not hidden, and follows a keyboard plugged in or out at once (configuration changes heard by the platform, nothing posted to the inbox, nothing for the activity to forward); ask it on the runtime thread when a page opens or at each step, it allocates nothing; on Android the typed text comes from a hardware keyboard only (ADR-0205), so offer a typed line (a name, an address, a chat) only while it is `true`; no on-screen keyboard; tests: `HardwareKeyboardContract` and `FakeHardwareKeyboard` (`setAttached`) of the `platform-api` test JAR, set with `HeadlessPlatform.setCapability` (REQ-PLATFORM-005, ADR-0291, ADR-0293)
 
+## Keep a touch control clear of the system gestures (Android)
+
+- Module: `platform-api` (capability), `platform-android`
+- Types: `SafeArea`, `Platform`, `PresentationGeometry`
+- Example: `SafeAreaExample`
+- Since: 11.0.0
+
+`platform.getCapability(SafeArea.class)` is `null` where the system takes no gesture (AWT, LWJGL, the headless platform): place the controls to the edges; on Android `getLeft()`, `getTop()`, `getRight()`, `getBottom()` give how far the gestures reach inside the surface from each side, in device pixels, `0` below API 29 and until measured; read them on the runtime thread when the controls are placed, or at each step, since they follow the window at a frame boundary without an event; convert with `PresentationGeometry`: the left edge `toLogicalX(area.getLeft())`, the bottom one `toLogicalY(platform.getSurfaceHeight() - area.getBottom())`; nothing is reserved, the touches of these borders reach the game until the system recognizes its gesture; tests: `FakeSafeArea.setInsets` and `SafeAreaContract` of the `platform-api` test JAR (REQ-PLATFORM-007, ADR-0538)
+
 ## Write a platform: share its display state, its worker pool, its listeners, the events it posts and the pacing of its frames
 
 - Module: `platform-api`

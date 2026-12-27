@@ -5,7 +5,7 @@ What a game keeps between two runs (settings, progress, save slots), written who
 - State: Available
 - Modules: `core` (JSON writer, parameters that write), `resources`, `resources-android`, `composition`, `showcase`
 - Requirements: `REQ-SAVE-001` to `REQ-SAVE-008`
-- Decision records (the reasons, opened by number): ADR-0007, ADR-0025, ADR-0032, ADR-0147, ADR-0163, ADR-0189, ADR-0190, ADR-0191, ADR-0192, ADR-0193, ADR-0457, ADR-0458, ADR-0480, ADR-0481, ADR-0487, ADR-0528, ADR-0532
+- Decision records (the reasons, opened by number): ADR-0007, ADR-0025, ADR-0032, ADR-0147, ADR-0163, ADR-0189, ADR-0190, ADR-0191, ADR-0192, ADR-0193, ADR-0457, ADR-0458, ADR-0480, ADR-0481, ADR-0487, ADR-0528, ADR-0532, ADR-0536
 
 ## What it does
 
@@ -48,7 +48,7 @@ What a game keeps between two runs (settings, progress, save slots), written who
 - `read(key, decoder)` gives the first copy that is readable, within the limit and accepted by the decoder: the key, then its backup. `isLastReadFromBackup()` tells which. Without any copy: `ResourceException` with the reason `MISSING`. With copies that all fail: the failure of the key, that of the backup added as suppressed. A read never writes: the damaged key is replaced at the next write.
 - `list(folder)` gives the keys stored directly in the folder, sorted, without the backups, but with the key of a backup whose key is missing. `delete(key)` deletes the backup, then the key, and tells whether one existed.
 - A key that ends with `.bak` and a content longer than the limit are refused with an `IllegalArgumentException`.
-- `SaveStore.openOrOff(gameId, log)` and `openOrOff(folder, log)`, each with a read limit as an optional last argument, give a store on every machine: when the folder cannot be created or written, one warning tells the cause, `isOff()` is `true` and the saves stay in memory until the game ends (ADR-0481). A folder that stops accepting files later does not turn the store off: `write` throws. The store has the read limit given, off or not; one outside 1 byte to 16 MiB is an `IllegalArgumentException`, before the folder is created and before anything is logged.
+- `SaveStore.openOrOff(gameId, log)` and `openOrOff(folder, log)`, each with a read limit as an optional last argument, give a store on every machine: when the folder cannot be created or written, one warning tells the cause, `isOff()` is `true` and the saves stay in memory until the game ends (ADR-0481). A folder that stops accepting files later does not turn the store off: `write` throws. The store has the read limit given, off or not; one outside 1 byte to 16 MiB is an `IllegalArgumentException`, before the folder is created and before anything is logged. A launcher opens the store of a game with the limit of `LaunchOptions.withStorage(name, limit)` ([`composition.md`](composition.md)).
 
 ### Writable providers
 

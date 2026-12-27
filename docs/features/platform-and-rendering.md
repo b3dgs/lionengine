@@ -4,14 +4,14 @@ The platform object that owns the window or surface, runs the loop on the right 
 
 - State: Available
 - Modules: `platform-api`, `render-api`, `platform-awt`, `render-awt`, `test-support`, with `render-opengl`, `platform-lwjgl` and `platform-android` that implement the same contracts
-- Requirements: `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-001` to `REQ-PLATFORM-005`, `REQ-RT-001`, `REQ-RT-008`, `REQ-SPRITE-010`, `REQ-SPRITE-014`, `REQ-SPRITE-015`, `REQ-SPRITE-018`, `REQ-TEST-001`, `REQ-CORE-006`
-- Decision records (the reasons, opened by number): ADR-0008, ADR-0018, ADR-0022, ADR-0026, ADR-0031, ADR-0033, ADR-0040, ADR-0043, ADR-0046, ADR-0047, ADR-0052, ADR-0139, ADR-0154, ADR-0156, ADR-0165, ADR-0187, ADR-0196, ADR-0197, ADR-0253, ADR-0277, ADR-0291, ADR-0293, ADR-0300, ADR-0302, ADR-0351, ADR-0396, ADR-0452, ADR-0459, ADR-0460, ADR-0479, ADR-0483, ADR-0485, ADR-0487
+- Requirements: `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-001` to `REQ-PLATFORM-005`, `REQ-PLATFORM-007`, `REQ-RT-001`, `REQ-RT-008`, `REQ-SPRITE-010`, `REQ-SPRITE-014`, `REQ-SPRITE-015`, `REQ-SPRITE-018`, `REQ-TEST-001`, `REQ-CORE-006`
+- Decision records (the reasons, opened by number): ADR-0008, ADR-0018, ADR-0022, ADR-0026, ADR-0031, ADR-0033, ADR-0040, ADR-0043, ADR-0046, ADR-0047, ADR-0052, ADR-0139, ADR-0154, ADR-0156, ADR-0165, ADR-0187, ADR-0196, ADR-0197, ADR-0253, ADR-0277, ADR-0291, ADR-0293, ADR-0300, ADR-0302, ADR-0351, ADR-0396, ADR-0452, ADR-0459, ADR-0460, ADR-0479, ADR-0483, ADR-0485, ADR-0487, ADR-0538
 
 ## What it does
 
 - A game runs on several front-ends with the same code: it sees a `Platform`, never a window of AWT, GLFW or Android.
 - A scene writes `CommandBuffer` entries (images, blend modes, layers, viewports with a zoom) and `Shapes`; a `RenderBackend` draws them on a logical frame and scales it to the surface.
-- Optional capabilities: the title and the icon of the window, the system cursor, whether a hardware keyboard is attached.
+- Optional capabilities: the title and the icon of the window, the system cursor, whether a hardware keyboard is attached, the borders the system gestures take.
 - `HeadlessGame` runs a game in a test, step by step, and records what it draws.
 
 Screen modes and scaling: [`display-modes.md`](display-modes.md); filters: [`output-filtering.md`](output-filtering.md); devices: [`input.md`](input.md); OpenGL on the desktop: [`platform-lwjgl.md`](platform-lwjgl.md); Android: [`android-frontend.md`](android-frontend.md); launchers: [`composition.md`](composition.md).
@@ -103,6 +103,7 @@ With `d` a channel of the frame, `s` the texel times the tint and `a` the opacit
 - `SystemCursor` (AWT, LWJGL): `setVisible(false)` hides the cursor of the system over the content of the window; it is visible until then, and the pointer is reported as before. `PointerCapture`, which holds the pointer, is in [`input.md`](input.md).
 - Both are applied when the window opens or without blocking the loop, and kept when the screen mode changes.
 - `HardwareKeyboard` (Android): `isAttached()` tells whether a typing keyboard is attached and not hidden, followed when it is plugged in or out; the keypad of a phone is not one. A game takes an absent capability as a keyboard being there. It shows no on-screen keyboard.
+- `SafeArea` (Android): `getLeft()`, `getTop()`, `getRight()` and `getBottom()` give how far the gestures of the system reach inside the surface from each side, in device pixels, never negative, `0` where none does. A slide that starts there may leave the game: a touch control stays clear of it. The insets are those of the system, its bars shown or hidden. They follow the window at a frame boundary without an event: a game reads them when it places its controls, at each step if it likes, on the runtime thread, and converts them with `PresentationGeometry.toLogicalX` and `toLogicalY`. They reserve nothing: the touches of these borders reach the game until the system recognizes its gesture. A game takes an absent capability as a surface free to its edges.
 
 ## API
 
@@ -112,6 +113,7 @@ Signatures: [`lionengine-platform-api.txt`](../agent-pack/api/lionengine-platfor
 |---|---|---|
 | `Platform`, `PlatformEvent`, the listeners | the platform of a game | `MovingRectangleDesktop` (a launcher), `DesertRunDesktop` (wired by hand) |
 | `WindowAppearance`, `SystemCursor`, `HardwareKeyboard` | capabilities | `CursorExample`, `NameEntryExample` |
+| `SafeArea` | capability | `SafeAreaExample` |
 | `CommandBuffer`, `RenderCommand`, `BlendMode` | what a scene writes | `MovingRectangle`, `RenderCommandExample`, `GlowExample` |
 | `Viewport` | clip, offset and zoom | `ZoomedViewExample` |
 | `Shapes` | primitives | `DebugShapesExample` |
@@ -138,14 +140,14 @@ None: no data file and no parameter. The views of the editor draw with `render-a
 
 - `PlatformContract`, bound by every platform; `AbstractPlatformTest`, `PlatformEventsTest`, `FramePacerTest`, and the geometry in `platform-api`.
 - `RenderBackendContract` and `ZoomBackendContract`, bound by `render-awt`, `render-opengl` and the recording backend, on desktop OpenGL too; `CommandBufferTest`, `CommandBufferZoomTest`, `ViewportTest`, `ShapesTest`.
-- `WindowAppearanceContract`, `SystemCursorContract`, `HardwareKeyboardContract`, with a fake of each in the test JAR of `platform-api`.
+- `WindowAppearanceContract`, `SystemCursorContract`, `HardwareKeyboardContract`, `SafeAreaContract`, with a fake of each in the test JAR of `platform-api`.
 - `AwtScaledTest`, `AwtUnscaledTest`, `AwtRotatedTest`, `AwtRunsTest` (the pixels of Java2D), `AwtFrameAllocationTest` (no allocation, run without escape analysis); the benchmarks of [`../testing.md`](../testing.md).
 - With a display (`xvfb-run -a mvn -B verify -Pplatform-tests`): `AwtPlatformWindowTest`, `AwtRenderBackendWindowTest`, `DesktopRendererParityTest`, `MovingRectangleDesktopTest`; on a device, `AndroidRenderParityTest` and `AndroidZoomParityTest`.
 
 ## Not done
 
 - The capabilities of the window are not checked on macOS, on Windows nor on Wayland (`OQ-190` for LWJGL on macOS).
-- A hardware keyboard plugged into a device is not checked: the emulator has none.
+- A hardware keyboard plugged into a device is not checked: the emulator has none. The insets of the system gestures are not checked on a device either: the emulator of the CI is at API 26.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 70

@@ -1,28 +1,23 @@
 # Roadmap
 
-**Status: VALIDATED — what is not built yet, in which order and why. Dates are not committed. What exists is in [`engine-features.md`](engine-features.md); it changes when a phase, its content or the order changes ([`features/README.md`](features/README.md) says what remains on each feature page).**
+**Status: VALIDATED — what is left and what it waits for. Dates are not committed. What exists is in [`engine-features.md`](engine-features.md); this page changes when an item is added, settled or reordered ([`features/README.md`](features/README.md) says what remains on each feature page).**
 
 ## Where the plan stands
 
-Phases 0 to 5 and the editor phases E0 to E7 are done: [`engine-features.md`](engine-features.md) says what exists. Every feature page is *Available*, and the section "Not done" of each says what it leaves out.
+Every phase, 0 to 6, and every editor phase, E0 to E7, has its expected output: no phase is left. [`engine-features.md`](engine-features.md) says what exists. Every feature page is *Available*, and the section "Not done" of each says what it leaves out.
 
-The column "Phase" of the state table of `engine-features.md` uses these numbers: 0, decisions and skeleton; 1, testable foundation; 2, 2D rendering and media; 3, game world; 4, platforms; 5, advanced extensibility; 6, first game. An area that names phase 6 exists: only the game of that phase is left.
+The column "Phase" of the state table of `engine-features.md` uses these numbers: 0, decisions and skeleton; 1, testable foundation; 2, 2D rendering and media; 3, game world; 4, platforms; 5, advanced extensibility; 6, first game.
 
 What is left:
 
-1. **Phase 6, the first game**, the only phase left. It comes after the engine phases because it is built on the public engine API only, and it shows what that API lacks.
-2. **What waits for a device, a game or an answer** ("Waiting" below). No phase waits for it.
-3. **The conditions of a release** ("Release gate" below). They block the release they name, not a phase.
+1. **What waits for a device, a game or an answer** ("Waiting" below).
+2. **The conditions of a release** ("Release gate" below). They block the release they name, nothing else.
+
+Work also comes from outside this page: the engine change requests of the games, and the requests of the owner.
 
 ## Phase 6 — first game
 
-The owner starts it.
-
-- Create the game repository from [`templates/GAME-AGENTS-TEMPLATE.md`](templates/GAME-AGENTS-TEMPLATE.md) (ADR-0023).
-- Build the game in small batches with local and cloud agents ([`agent-workflow.md`](agent-workflow.md)).
-- Every missing engine capability becomes an engine change request (GitHub issue template, ADR-0023), not a workaround buried in the game.
-
-**Expected output:** a playable game built only on the public engine API, plus the list of API gaps and documentation fixes it revealed.
+Its expected output, a playable game built only on the public engine API with the list of the gaps it revealed, is reached by two games, each in its own repository: Lionheart Remake (`b3dgs/lionheart-remake`) and Swell Window (`b3dgs/swell-window`). What they lack comes back as engine change requests. How a game repository starts and follows the engine is in [`game-development-guide.md`](game-development-guide.md), "Starting a game in its own repository" (ADR-0540).
 
 ## Waiting
 
@@ -42,7 +37,7 @@ The engine editor (ADR-0330): done. Its parts, its rules and its compatibility c
 
 ## Release gate
 
-What must be settled before a release. Nothing here blocks a phase: each question is answered, or its assumption accepted by the owner, before the release it names. The state of each is in [`open-questions.md`](open-questions.md), "Open now".
+What must be settled before a release. Each question is answered, or its assumption accepted by the owner, before the release it names. The state of each is in [`open-questions.md`](open-questions.md), "Open now".
 
 | Release | Open item | What is needed |
 |---|---|---|

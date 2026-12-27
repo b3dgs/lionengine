@@ -21,3 +21,5 @@
 + REQ-SAVE-006 | Tests | `SavedDocumentTest` (`testMissing`: a missing file told as an information; `testRefusedForMissing`: another file missing told as a warning; ADR-0528)
 + REQ-SAVE-005 | ADR | ADR-0532
 + REQ-SAVE-005 | Tests | `SaveStoreFolderTest.testReadLimit` and `testReadLimitArguments` (the read limit of a store opened, off or not; ADR-0532)
++ REQ-SAVE-005 | ADR | ADR-0536
++ REQ-SAVE-005 | Tests | `GameLaunchTest.testStorageReadLimit` (the read limit of a launch, in a folder and in memory; ADR-0536)

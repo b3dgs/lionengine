@@ -1,0 +1,2 @@
+index: - [`ADR-0539`](0539-the-rain-of-grim-hollow-on-the-precipitation.md) — The rain of Grim Hollow on the precipitation of the engine: `Precipitation` without ground, in pixels of the frame, the same look, sound and weather sequence of a seed (ACCEPTED, 2026-12-27).
+supersession: | [`ADR-0539`](0539-the-rain-of-grim-hollow-on-the-precipitation.md) | [`ADR-0305`](0305-showcase-tuning-from-the-owner-review-of-2026-12-09.md) decision 17 (in part) | the rain heard by the drops the weather asks for, not by those drawn |

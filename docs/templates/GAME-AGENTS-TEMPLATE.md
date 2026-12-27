@@ -1,6 +1,8 @@
 # Template: `AGENTS.md` for a game repository built on LionEngine
 
-**Status: VALIDATED — copy this into the root `AGENTS.md` of the game repository, then fill the placeholders. The game repository consumes the engine at a pinned engine revision, set in `scripts/engine.env` (ADR-0023).**
+**Status: VALIDATED — the rules of the `AGENTS.md` of a game repository. A game starts as a copy of the template repository `b3dgs/sample-project`, whose `AGENTS.md` is the filled form of this text with the commands of that repository; copy the text below only into a repository that starts another way, then fill the placeholders (ADR-0540).**
+
+The steps from nothing to a first scene are in [`../game-development-guide.md`](../game-development-guide.md), "Starting a game in its own repository".
 
 ---
 
@@ -20,11 +22,12 @@ This repository is a game built on LionEngine `<engine version>`. The engine liv
 - Use **only** classes and methods you found in the agent pack, or in the engine's code and sources/Javadoc artifacts of the pinned revision (`scripts/engine.env`). Never rely on your knowledge of other engines or of earlier LionEngine versions; their APIs differ.
 - At the start of a task, check the engine pin: compare `ENGINE_REF` of `scripts/engine.env` with the head of `main` of the engine repository (`git ls-remote <engine repository URL> refs/heads/main`). It is a read: nothing is written on the engine side. When the engine is ahead, move the pin first, in its own commit (`scripts/engine.env`, the engine installed at that revision, `python3 -I scripts/engine-pack.py`), build, and follow an API change of the engine before the task itself. Say in the report whether the pin moved, and report a move the task cannot absorb instead of staying behind silently.
 - Start from the closest engine example and copy its structure.
-- Launch the game through the launcher modules of its front-ends (`launcher-awt`, `launcher-lwjgl`, `launcher-android`), with one `LaunchOptions`, which also takes the shader files of the game (`withShaders`), and one `GameFactory` (engine ADR-0487, ADR-0490), unless its launch needs what they do not give (no SDL natives, an audio system with other settings): it then writes its launch with `GameWiring`. Either way, only the launcher classes of the game name a platform, a renderer, an input adapter or an audio backend.
+- Take the versions of the engine modules from `lionengine-bom`, imported once in each build (scope `import` in Maven, `platform(...)` in Gradle), and declare each engine module without a version (engine ADR-0536).
+- Launch the game through the launcher modules of its front-ends: `launcher-desktop` (the OpenGL window where the machine gives it, else the AWT one, the argument `--awt` to force the second) and `launcher-android`, or `launcher-awt` or `launcher-lwjgl` alone for a game with one desktop window, with one `LaunchOptions` and one `GameFactory` (engine ADR-0487, ADR-0490, ADR-0536). The options also take the shader files of the game (`withShaders`), the largest size of a save (`withStorage(name, limit)`) and a game without gamepads (`withGamepads(false)`: no class of SDL is loaded; its natives stay among the dependencies of the launcher). A game whose launch needs what they do not give (an audio system with other settings) writes its launch with `GameWiring`. Either way, only the launcher classes of the game name a platform, a renderer, an input adapter or an audio backend.
 - Compile the game for Java 21, the minimum of the engine, and build and run it on a JDK 21 or later (engine ADR-0393; a 32-bit system has no later runtime): no Java 22 or later construct (an unnamed variable `_`, a statement before `super(...)`, `java.lang.foreign`), and a `public static void main(String[] args)`, which a JDK 21 needs to start the game.
 - After each change: compile, run the headless tests, and run the game scenario if one exists. A method that does not compile does not exist: search for the right one, do not invent a replacement.
 - Respect engine conventions: world in meters with Y up, time in seconds, speeds in m/s, angles in degrees; pixels only at presentation; game state changes only in the update step; randomness from the world's seeded generator; input through actions.
-- If the engine lacks a needed capability, **do not patch around it in the game and do not edit the engine from a game task**. Stop that part of the work and open an *engine change request*: a GitHub issue in the engine repository with the template `engine_change_request.md` (need, triggering code, pinned version) (ADR-0023). A temporary workaround is written only if the owner asks for one, and it is marked in the code with the issue link.
+- If the engine lacks a needed capability, **do not patch around it in the game and do not edit the engine from a game task**. Stop that part of the work and open an *engine change request*: a GitHub issue in the engine repository with the template `engine_change_request.md` (need, triggering code, pinned revision) (ADR-0023). A temporary workaround is written only if the owner asks for one, and it is marked in the code with the issue link.
 
 ## 3. Game rules
 
@@ -34,8 +37,15 @@ This repository is a game built on LionEngine `<engine version>`. The engine liv
 - Assets: lowercase names with hyphens; a `provenance.json` per folder or `<asset>.provenance.json` per file (source, author, SPDX license, tool and model if generated, URL if third-party), checked by CI (ADR-0023, ADR-0032).
 - Data files (sprite sheets, maps, object definitions) are strict JSON with `format` and `version`; levels use the engine level format, edited with the editor; Tiled and LDtk maps are read or imported (ADR-0032, ADR-0333).
 - Every text a player sees (menus, option values, help lines, heads-up display, banners, subtitles, item names and descriptions) is read from strings files (`lionengine.strings`, one per language, loaded with `StringTableLoader`, ADR-0200), never written in the code: English, French, Spanish, German, Portuguese and Italian, a new or changed text written in every file in the same change, a game value given as a placeholder (`{0}`, `{n}` for a plural count), never concatenated. The player chooses the language in the options, kept in the settings, the language of the system on a first run; the font draws every character the texts use. A test checks that each language has every key of English with the same placeholders and only characters of the font. Game names, key names, logs and exception messages stay in English.
+- The modules: `game`, the shared logic; `desktop`, its desktop launcher; `editor`, the editor launcher of the game data, never shipped; the Gradle build `android/`, which compiles the sources of `game` with its own launcher. Never a dependency of `game` on a launcher or a frontend module.
 - Do not decide game design questions silently; record them in the design document as `TO BE DEFINED`.
 
-## 4. End of task
+## 4. Checks and merge
+
+- A pull request that changes only documents starts no build. Every other one runs the short build (Linux, JDK 21). The long build (JDK 21 and 25, Windows, the screen test, Android lint, the emulator check, the packages) runs when a platform path changes, on the label `full-build`, by hand, for a tag, and daily when the main branch changed.
+- Before the first push of a pull request that changes more than documents, commit, then run `python3 -I scripts/check-sonar.py` and fix what it reports.
+- An administrator of the repository starts the merge of an agent pull request; this is its approval.
+
+## 5. End of task
 
 Same report as the engine `AGENTS.md`: summary, requirements/design items covered, files changed, tests run and results, limits, engine change requests raised, questions remaining.

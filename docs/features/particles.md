@@ -5,7 +5,7 @@ Many short-lived images that move by themselves, such as sparks, smoke, dust or 
 - State: Available
 - Modules: `graphics`, `scenery`
 - Requirements: `REQ-PART-001` to `REQ-PART-014`
-- Decision records (the reasons, opened by number): ADR-0013, ADR-0026, ADR-0032, ADR-0194, ADR-0196, ADR-0211, ADR-0214, ADR-0292, ADR-0331, ADR-0461, ADR-0483, ADR-0484, ADR-0508, ADR-0509, ADR-0510, ADR-0512, ADR-0527, ADR-0531
+- Decision records (the reasons, opened by number): ADR-0013, ADR-0026, ADR-0032, ADR-0194, ADR-0196, ADR-0211, ADR-0214, ADR-0292, ADR-0331, ADR-0461, ADR-0483, ADR-0484, ADR-0508, ADR-0509, ADR-0510, ADR-0512, ADR-0527, ADR-0531, ADR-0539
 
 ## What it does
 
@@ -163,7 +163,7 @@ Signatures: [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.tx
 | `Precipitation` (`scenery`), `setFallSpread` | a rain or a snow that fills a view, the fall by size | `PrecipitationExample` |
 | `ParticleLoader` | the definition from a file | `ParticleLoaderExample` |
 
-In the showcase, the blood, the splinters and the dust of Crimson Fell take the light of the hour, and the blood and the splinters fall on a ground with a depth, the drops leaving a spot where they land. Its rain, its snow and the grains of its gales are a precipitation at each of three depths, in the gusts of its weather.
+In the showcase, the blood, the splinters and the dust of Crimson Fell take the light of the hour, and the blood and the splinters fall on a ground with a depth, the drops leaving a spot where they land. Its rain, its snow and the grains of its gales are a precipitation at each of three depths, in the gusts of its weather. The rain of Grim Hollow, seen from above, is a precipitation without ground, in pixels of the frame, so that its density is the same at every zoom of the camera.
 
 ## Files and formats
 

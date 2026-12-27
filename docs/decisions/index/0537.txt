@@ -1,0 +1,2 @@
+index: - [`ADR-0537`](0537-the-audio-focus-of-android-asked-at-the-first-voice.md) — The audio focus of Android asked at the first voice: never by a silent game, left to `resumeOutput()` by a first voice played while paused; the hook `MixedBackend.prepareVoice` (ACCEPTED, 2026-12-27).
+supersession: | [`ADR-0537`](0537-the-audio-focus-of-android-asked-at-the-first-voice.md) | [`ADR-0126`](0126-android-audio-backend-shared-mixer-and-ogg-vorbis-on-jorbis.md) decision 4 (in part) | the focus requested by the first voice, not at the creation of the backend |

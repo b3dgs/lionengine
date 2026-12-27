@@ -126,12 +126,13 @@ Every shared module is compiled against `android.jar`, linted and dexed with D8 
 | Platform (ADR-0114, ADR-0119, ADR-0146) | `GLSurfaceView`, `GLES20`, `ActivityLifecycleCallbacks`; the GL thread ended with the activity; the background told on the GL thread before `onPause` returns; `OnBackInvokedDispatcher` (API 33) behind a version check | `AndroidPlatformTest` |
 | Screen and display modes (ADR-0144) | `Display.getSupportedModes` and `preferredDisplayModeId`, `WindowInsets`; `DisplayCutout` (API 28), `WindowInsetsController` and the typed insets (API 30) behind version checks | `AndroidScreenTest`; JVM tests of the plain-Java parts. The emulator has no cutout and API 26: the newer paths run on a phone only |
 | Hardware keyboard (ADR-0293) | `ComponentCallbacks` on the application context, the fields `keyboard` and `hardKeyboardHidden` of `Configuration` | `AndroidKeyboardTest`, `AndroidKeyboardContractTest` (JVM), `AndroidPlatformTest` |
+| Safe area (ADR-0538) | `WindowInsets.getSystemGestureInsets` (API 29), `getInsetsIgnoringVisibility` of the system gestures (API 30), behind version checks; `0` below | `AndroidSafeAreaTest` (JVM, with `SafeAreaContract`); the insets of a window run on a phone only |
 | Multicast lock (ADR-0110) | `WifiManager.createMulticastLock`, permission `CHANGE_WIFI_MULTICAST_STATE` declared by `platform-android` | `MulticastLockTest` |
 | Window appearance (ADR-0187) | none: the title and the icon come from the manifest; the manifest of the library gives the engine icon to an application that names none | none |
 | Assets and storage (ADR-0116, ADR-0189) | `AssetManager.open`; `Context.getFilesDir()` with the shared `FileStorageProvider` | `AssetProviderTest`, `StorageProviderTest` |
 | Image decoding (ADR-0116) | `BitmapFactory` with `inPreferredConfig` `ARGB_8888`, `inScaled`, `inPremultiplied`; JPEG, BMP and WebP by the platform, GIF by `GifDecoder` of the engine by default (ADR-0120); an animated WebP is not verified | `BitmapFactoryDecoderTest`: JPEG and lossy WebP within 8 units per channel, the others exactly |
 | Input and rumble (ADR-0122, ADR-0202) | the key, touch and motion events; `Vibrator` and `VibrationEffect.createOneShot` (API 26), `VibratorManager` and `CombinedVibration` from API 31 behind a version check | `AndroidInputTest`; JVM tests of the tables and the routing |
-| Audio backend (ADR-0126) | `AudioTrack` with `AudioAttributes`, the focus through `AudioFocusRequest` (API 26) | `AndroidAudioTest`; the latency on a physical phone by `AndroidAudioLatencyTest`, not measured |
+| Audio backend (ADR-0126, ADR-0537) | `AudioTrack` with `AudioAttributes`, the focus through `AudioFocusRequest` (API 26), asked at the first voice | `AndroidAudioTest`; `AndroidAudioBackendTest` (JVM, the focus); the latency on a physical phone by `AndroidAudioLatencyTest`, not measured |
 
 ### Rules that a game meets
 
@@ -159,7 +160,7 @@ The job consumes the modules installed in the local Maven repository by `mvn -B 
 
 | Module | Holds | Depends on |
 |---|---|---|
-| `platform-android` | `AndroidPlatform` with its OpenGL ES 2.0 surface (ADR-0114), the multicast lock (ADR-0110) and the hardware keyboard (ADR-0293); its manifest is merged into the game's | `platform-api`, `render-opengl` |
+| `platform-android` | `AndroidPlatform` with its OpenGL ES 2.0 surface (ADR-0114), the multicast lock (ADR-0110), the hardware keyboard (ADR-0293) and the safe area (ADR-0538); its manifest is merged into the game's | `platform-api`, `render-opengl` |
 | `resources-android`, `graphics-android` | `AssetProvider`; `BitmapFactoryDecoder` (ADR-0116) | `resources`; `graphics` |
 | `input-android` | `AndroidInput` (ADR-0122) | `input-api`, `platform-android` |
 | `audio-android` | `AndroidAudioBackend` (ADR-0126) | `audio-api` and `audio-mixer`, both as `api`: an application compiles against `MixedBackend`, which the backend extends (ADR-0471) |

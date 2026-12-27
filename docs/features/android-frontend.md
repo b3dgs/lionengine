@@ -4,8 +4,8 @@ The front-end that runs a game on Android from API 26: the platform over an acti
 
 - State: Available
 - Modules: `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android`, `launcher-android`, with the shared `render-opengl`, `audio-mixer` and `audio-codec-ogg`; the applications `android/examples`, `android/showcase`, `android/verification`
-- Requirements: `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-002`, `REQ-PLATFORM-005`, `REQ-PLATFORM-006`, `REQ-RT-008`, `REQ-RT-010`, `REQ-SPRITE-004`, `REQ-SPRITE-009`, `REQ-SPRITE-010`, `REQ-FILTER-002`, `REQ-FILTER-003`, `REQ-DISPLAY-001` to `REQ-DISPLAY-008`, `REQ-RES-002`, `REQ-IN-002`, `REQ-IN-007`, `REQ-AUDIO-001` to `REQ-AUDIO-003`, `REQ-NET-013`, `REQ-SAVE-004`, `REQ-PERF-002` and `REQ-ECS-009` on Android
-- Decision records (the reasons, opened by number): ADR-0044, ADR-0110, ADR-0114, ADR-0116, ADR-0117, ADR-0119, ADR-0120, ADR-0122, ADR-0126, ADR-0144, ADR-0145, ADR-0146, ADR-0147, ADR-0162, ADR-0187, ADR-0189, ADR-0293, ADR-0310, ADR-0317, ADR-0460, ADR-0464, ADR-0465, ADR-0471, ADR-0472, ADR-0487, ADR-0490
+- Requirements: `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-002`, `REQ-PLATFORM-005`, `REQ-PLATFORM-006`, `REQ-PLATFORM-007`, `REQ-RT-008`, `REQ-RT-010`, `REQ-SPRITE-004`, `REQ-SPRITE-009`, `REQ-SPRITE-010`, `REQ-FILTER-002`, `REQ-FILTER-003`, `REQ-DISPLAY-001` to `REQ-DISPLAY-008`, `REQ-RES-002`, `REQ-IN-002`, `REQ-IN-007`, `REQ-AUDIO-001` to `REQ-AUDIO-003`, `REQ-NET-013`, `REQ-SAVE-004`, `REQ-PERF-002` and `REQ-ECS-009` on Android
+- Decision records (the reasons, opened by number): ADR-0044, ADR-0110, ADR-0114, ADR-0116, ADR-0117, ADR-0119, ADR-0120, ADR-0122, ADR-0126, ADR-0144, ADR-0145, ADR-0146, ADR-0147, ADR-0162, ADR-0187, ADR-0189, ADR-0293, ADR-0310, ADR-0317, ADR-0460, ADR-0464, ADR-0465, ADR-0471, ADR-0472, ADR-0487, ADR-0490, ADR-0533, ADR-0536, ADR-0537, ADR-0538
 
 ## What it does
 
@@ -20,7 +20,7 @@ The front-end that runs a game on Android from API 26: the platform over an acti
 
 ### Launching a game (`launcher-android`)
 
-- A game extends `GameActivity`, gives its `LaunchOptions` in `createOptions()` and its first scene in `create(context)`. `onCreate` creates the platform, `GlRenderBackend` over the shader files of the options, `AndroidInput`, the audio backend and the save store of the files folder of the application, then starts the game. The volume keys change the music volume.
+- A game extends `GameActivity`, gives its `LaunchOptions` in `createOptions()` and its first scene in `create(context)`. `onCreate` creates the platform, `GlRenderBackend` over the shader files of the options, `AndroidInput`, the audio backend and the save store of the files folder of the application, with the largest size of a save the options give, then starts the game. The option `withGamepads(false)` is ignored: the gamepads come with the device. The volume keys change the music volume.
 - The title and the icon of the options are not used: Android takes both from the manifest. `platform-android` gives the icon of the engine to an application that names none (ADR-0187).
 - `onDestroy` leaves the scenes, stops the short sounds, runs the release tasks of the game, then closes the audio backend, whether the activity finishes or is created again. An activity created again starts a new game.
 - The manifest of the game declares on its activity every configuration change the game must survive, since an activity created again starts a new game: `orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection`. A rotation then resizes the surface.
@@ -33,14 +33,14 @@ The front-end that runs a game on Android from API 26: the platform over an acti
 - `start(driver, inbox)` returns at once. The surface (`getView()`, a `GLSurfaceView`) becomes the content of the activity unless the game placed it in a layout, takes the focus and keeps the screen on.
 - The platform observes its activity through `ActivityLifecycleCallbacks`: the game forwards nothing.
 - The loop runs on the GL thread, one iteration per frame, paced by the display. A pending display request is applied before the iteration.
-- Pause: the platform posts `BACKGROUND` and waits at most 200 ms for its delivery on the GL thread, then pauses the loop and that thread. Nothing runs or draws in the background. When the event is not delivered in time, or no loop runs, or the inbox is full, a warning is logged; an event posted but late is delivered after the resume, before `FOREGROUND` (ADR-0146).
+- Pause: the platform posts `BACKGROUND` and waits at most 200 ms for its delivery on the GL thread, then pauses the loop and that thread. Nothing runs or draws in the background. When the event is not delivered in time, a warning is logged: `not delivered before the pause: no loop runs` without a loop, also when the closed inbox of a stopped loop refuses it; `refused by the full inbox` only while a loop runs. An event posted but late is delivered after the resume, before `FOREGROUND` (ADR-0146).
 - Resume: the loop goes on without catching up the time spent. `FOREGROUND` follows only a `BACKGROUND`.
 - The window focus posts `FOCUS_GAINED` and `FOCUS_LOST`.
 - The back key, or the back callback from API 33, posts a close request, which the close listeners may refuse. A repeated back key asks once.
 - When the loop stops or fails, the activity finishes. When the activity is destroyed, the loop stops, the GL thread ends (waited for at most 2 s) and the worker pool closes: the caches it used then accept their release on the main thread (ADR-0119).
 - Each GL context after the first posts `CONTEXT_LOST` then `CONTEXT_RESTORED`. The context is kept over a pause when the device allows it.
 - The worker pool has one worker.
-- Capabilities: `GlContext`; `HardwareKeyboard`, true while a typing keyboard is attached and not hidden; `MulticastLock` on a device with Wi-Fi. There is no `WindowAppearance`.
+- Capabilities: `GlContext`; `HardwareKeyboard`, true while a typing keyboard is attached and not hidden; `SafeArea`, the insets of the system gestures, measured on the main thread at each change of the insets of the window or of the layout, applied together at the next frame boundary, `0` below API 29 and until measured (rules: [`platform-and-rendering.md`](platform-and-rendering.md), "Capabilities of the window"); `MulticastLock` on a device with Wi-Fi. There is no `WindowAppearance`.
 - `Host` of `multiplayer` holds the multicast lock; a game that uses `network` alone holds it itself (ADR-0117).
 - `AndroidLogSink` writes to the log of the system under the tag `lionengine`.
 
@@ -100,7 +100,7 @@ The front-end that runs a game on Android from API 26: the platform over an acti
 - Buffers of `BUFFER_FRAMES` 512 are mixed on a daemon thread at `THREAD_PRIORITY_URGENT_AUDIO` into a track that holds at least `TRACK_BUFFERS` 3 buffers, or the minimum of the device. With the smallest track the latency is 4 buffers, 42.7 ms at 48,000 Hz, plus the device; the target is 100 ms, best effort (`REQ-AUDIO-003`).
 - No track is an `IllegalStateException`. `openOrSilent(context, inbox, log)` logs `No audio track: the game runs without sound` instead and gives a silent backend.
 - `getSampleRate()`, `getMixedFrames()` and `getPlayedFrames()` (the head of the track in 64 bits) serve a game that follows its sound.
-- Audio focus: asked for at the creation and at each `resumeOutput()` when it is not held, given up at each `pauseOutput()` and at the close. While the engine pauses the output or the focus is lost, for good, for a while or with ducking allowed, the voices are kept and the track is paused. After a loss for good, they are held until the next `resumeOutput()`.
+- Audio focus: asked for when the first sound or stream is played, never by a game that plays nothing. A first voice played while the output is paused leaves the request to `resumeOutput()`. Once a voice was played, each `resumeOutput()` asks again when the focus is not held, even with no voice left; another voice asks nothing, so after a refusal the voices wait for the next `resumeOutput()`. The focus is given up at each `pauseOutput()` and at the close (ADR-0537). While the engine pauses the output or the focus is lost, for good, for a while or with ducking allowed, the voices are kept and the track is paused. After a loss for good, they are held until the next `resumeOutput()`.
 - Three failed writes in a row end the mixing thread.
 - OGG Vorbis is `OggVorbisDecoder` of `audio-codec-ogg`, the decoder and the samples of the desktop, registered by the game for `ogg` (ADR-0126).
 - In the background the sound pauses through `BackgroundAudioPause` of [`composition.md`](composition.md), told before `onPause` returns; the game writes no `onPause` nor `onResume`.
@@ -154,7 +154,7 @@ Dependencies: `platform-android` on `platform-api` and `render-opengl`; `input-a
 
 ## Platforms
 
-- The minimum is API 26 (ADR-0162). What is newer runs behind a version check: the display cutout (API 28), `WindowInsetsController` and the typed insets (API 30), the combined vibration (API 31), `OnBackInvokedDispatcher` (API 33).
+- The minimum is API 26 (ADR-0162). What is newer runs behind a version check: the display cutout (API 28), the insets of the system gestures (API 29), `WindowInsetsController` and the typed insets (API 30), the combined vibration (API 31), `OnBackInvokedDispatcher` (API 33).
 - `render-opengl`, `audio-mixer` and `audio-codec-ogg` are shared modules, dexed and checked by lint. The lint `NewApi` is an error everywhere. A `java.nio` buffer is flipped or cleared through a `Buffer` reference (ADR-0044).
 
 ## Editor impact
@@ -167,7 +167,7 @@ Commands: [`android-compatibility.md`](../android-compatibility.md), "Android ve
 
 - JVM, Maven: the suites of `render-opengl` over `FakeGl` and `FakeGlContext` (its test JAR), with the contract of `RenderBackend` as a GPU backend, the textures, the context loss, the failures and the allocation; the mixer suites of `audio-mixer`; the decoder tests of `audio-codec-ogg`; the touch tests of the showcase (`TouchButtonsTest`, `SwipeTest`, a `TouchGameTest` for each game but Star Moth).
 - `DesktopRendererParityTest` compares the renderer with `render-awt` on a real desktop OpenGL ([`platform-lwjgl.md`](platform-lwjgl.md)).
-- JVM, Gradle: the plain Java parts of `platform-android` (modes, insets, display, keyboard), of `input-android` (codes, touches, gamepads, routing, rumble, the `InputDeviceContract` suite) and of `audio-android` over a fake device (the `AudioBackendContract` suite at 44,100 and 48,000 Hz, focus, pause, close).
+- JVM, Gradle: the plain Java parts of `platform-android` (modes, insets, display, keyboard, the safe area with its suite `SafeAreaContract`, the warning of a background event not delivered), of `input-android` (codes, touches, gamepads, routing, rumble, the `InputDeviceContract` suite) and of `audio-android` over a fake device (the `AudioBackendContract` suite at 44,100 and 48,000 Hz, the focus from the first voice on, pause, close).
 - Device, API 26 emulator, `android/verification`: `AndroidPlatformTest`, `AndroidScreenTest`, `AndroidInputTest`, `AndroidAudioTest`, `OggVorbisTest`, `AssetProviderTest`, `StorageProviderTest`, `BitmapFactoryDecoderTest`, `AndroidFilterTest`, and the parity tests of the GPU against the CPU, such as `AndroidRenderParityTest`.
 - Device, `android/showcase`: `ShowcaseActivityTest` launches each game, plays its game scene and finishes the activity.
 - By the owner on a physical phone, never in the CI: `AndroidAudioLatencyTest` (`audioLatency=true`), `AndroidStepBenchmarkTest` and `ShowcaseActivityTest.testFrameBenchmark` (`benchmark=true`).
@@ -177,7 +177,8 @@ Commands: [`android-compatibility.md`](../android-compatibility.md), "Android ve
 - The budgets of `REQ-PERF-002`, `REQ-ECS-009` and `REQ-AUDIO-003` are not measured on the reference phone ([`testing.md`](../testing.md), "Measured budgets"). The frame measure leaves out the buffer swap and the GPU, and counts the allocations of the whole process.
 - A mouse plays as a touch: its hover and its other buttons are not read.
 - The list of display modes keeps the orientation of the display at the creation: after a rotation, its sizes and those of the screen are swapped.
-- The emulator has one display mode, no cutout and API 26: a mode change, a cutout, the paths of API 28 to 33 and a real gamepad are exercised on a phone only.
+- The emulator has one display mode, no cutout and API 26: a mode change, a cutout, the paths of API 28 to 33 (the insets of the system gestures among them) and a real gamepad are exercised on a phone only. The safe area and the request of the audio focus were not watched on a device.
+- The gestures of the system cannot be turned off near a control (`setSystemGestureExclusionRects`): the game moves the control.
 - The audio focus cannot be turned off, there is no ducking, and nothing tells the game that the track died.
 - Multi-window, picture-in-picture and foldable postures beyond a resize, Android TV and Wear, store packaging and signing.
 - The state of the game is not kept over a process death: the game saves it.

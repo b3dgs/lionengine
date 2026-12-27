@@ -21,7 +21,6 @@ Rules:
 | `OQ-189` | Physical gamepads on macOS beside AWT | Postponed by the owner: macOS unverified | Before a macOS release of a game played with gamepads |
 | `OQ-190` | `LwjglPlatform` and `input-glfw` on macOS | Postponed by the owner: macOS unverified | Before a macOS release of a game on the LWJGL platform |
 | `OQ-278` | Linux ARM32: how it is verified and what is claimed for it; Linux x86 (32-bit): its package | Open, answered by the owner before the batch that adds the Linux ARM32 job or one of the two packages | Before a game is distributed for Linux ARM32, or packaged for Linux x86 |
-| `OQ-339` | One desktop launcher with its fallback, and a list of versions for the games | Open | Before the release of version 11 |
 
 <!-- generated:end open-now -->
 
@@ -86,22 +85,6 @@ Linux ARM32 is wanted by the owner, Linux x86 "only if possible" (ADR-0393).
 - (C) GLFW, SDL and the LWJGL natives built for Linux x86 in a repository of the project, as the codecs are.
 
 Assumption until the answer: neither system has a package, Linux ARM32 is not claimed, and nothing in the build depends on them.
-
-## OQ-339: One desktop launcher with its fallback, and a list of versions for the games
-
-**1. "OpenGL, else AWT".** The showcase (`DesktopLauncher`) and Lionheart Remake each write the choice between `LwjglLauncher` and `AwtLauncher`: the LWJGL platform when `LwjglPlatform.isAvailable` says yes, the AWT one otherwise or with the argument `--awt`.
-
-- (A, recommended) a leaf module `lionengine-launcher-desktop`, over `launcher-lwjgl` and `launcher-awt`, with one call that takes the options, the factory and the launch arguments;
-- (B) each game keeps its lines, and the game development guide shows them.
-
-**2. The versions of the engine modules.** A game declares each engine module it uses with its version, in its Maven build and again in its Gradle build.
-
-- (A, recommended) a `lionengine-bom` artifact, which lists every module of the engine and which a game imports once in each build;
-- (B) nothing changes: a game keeps one property for the version, repeated on each module.
-
-Assumption until the answer: neither module exists; a game writes the choice itself, as the showcase does.
-
-What waits on it: the removal of these lines from the games.
 
 ## Numbers used and closed without a record
 
