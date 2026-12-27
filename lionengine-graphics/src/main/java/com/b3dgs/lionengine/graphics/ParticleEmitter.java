@@ -134,8 +134,6 @@ public final class ParticleEmitter implements AutoCloseable
     private static final String NAME_DEFINITION = "Definition";
     /** Name of a number of particles, for a message. */
     private static final String BURST = "Burst";
-    /** Message of a use after the close. */
-    private static final String ERROR_CLOSED = "Particle emitter is closed";
     /** Separator of the values of a message. */
     private static final String SEPARATOR = ", ";
 
@@ -296,7 +294,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void setDefinition(ParticleDefinition definition)
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         Checks.notNull(definition, NAME_DEFINITION);
         if (definition.getFirstFrame() != this.definition.getFirstFrame()
             || definition.getLastFrame() != this.definition.getLastFrame())
@@ -348,7 +346,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void setPosition(double metersX, double metersY)
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         Checks.finite(metersX, metersY, "Position");
         x = metersX;
         y = metersY;
@@ -386,7 +384,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void setVelocity(double metersPerSecondX, double metersPerSecondY)
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         Checks.finite(metersPerSecondX, metersPerSecondY, "Velocity");
         velocityX = metersPerSecondX;
         velocityY = metersPerSecondY;
@@ -425,7 +423,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void setWind(double metersPerSecondX, double metersPerSecondY)
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         Checks.finite(metersPerSecondX, metersPerSecondY, "Wind");
         windX = metersPerSecondX;
         windY = metersPerSecondY;
@@ -459,7 +457,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void setLayer(int value)
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         layer = value;
     }
 
@@ -484,7 +482,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void setTint(int argb)
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         tint = argb;
     }
 
@@ -529,7 +527,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void setGround(double lowY, double highY)
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         if (Double.compare(lowY, NO_GROUND) != 0 || Double.compare(highY, NO_GROUND) != 0)
         {
             Checks.finite(lowY, highY, "Ground");
@@ -590,7 +588,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void setFloor(ParticleFloor floor)
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         pool.floor = floor;
     }
 
@@ -608,7 +606,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void setFloorGap(ParticleRange meters)
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         if (meters != null)
         {
             Checks.notNegative(meters.min(), "Floor gap");
@@ -638,7 +636,7 @@ public final class ParticleEmitter implements AutoCloseable
     public double getLandingX(int index)
     {
         pool.checkLanding(index);
-        return pool.landingXs[index];
+        return pool.landingPlaces[index * 2];
     }
 
     /**
@@ -653,7 +651,7 @@ public final class ParticleEmitter implements AutoCloseable
     public double getLandingY(int index)
     {
         pool.checkLanding(index);
-        return pool.landingYs[index];
+        return pool.landingPlaces[index * 2 + 1];
     }
 
     /**
@@ -749,7 +747,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void setRateScale(double scale)
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         rateScale = Checks.notNegative(scale, "Rate scale");
     }
 
@@ -771,7 +769,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void start()
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         emitting = true;
     }
 
@@ -782,7 +780,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void stop()
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         emitting = false;
         carry = 0.0;
     }
@@ -807,9 +805,14 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void burst(int particles)
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         Checks.notNegative(particles, BURST);
-        emit(particles, definition.getArea(), definition.getAreaWidth(), definition.getAreaHeight());
+        dropped += pool.emit(this,
+                             frameCount,
+                             particles,
+                             definition.getArea(),
+                             definition.getAreaWidth(),
+                             definition.getAreaHeight());
     }
 
     /**
@@ -825,11 +828,11 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void burst(int particles, double width, double height)
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         Checks.notNegative(particles, BURST);
         Checks.notNegative(width, "Burst width");
         Checks.notNegative(height, "Burst height");
-        emit(particles, ParticleArea.RECTANGLE, width, height);
+        dropped += pool.emit(this, frameCount, particles, ParticleArea.RECTANGLE, width, height);
     }
 
     /**
@@ -846,7 +849,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void keepInside(double left, double bottom, double right, double top)
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         if (!(left <= right && bottom <= top))
         {
             throw new IllegalArgumentException("Rectangle not in order: " + left
@@ -871,7 +874,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void keepAboveGround()
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         pool.keepAboveGround();
     }
 
@@ -886,7 +889,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void update(double seconds)
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         Checks.notNegative(seconds, "Step");
         pool.update(seconds, definition, windX, windY);
         if (emitting)
@@ -894,7 +897,12 @@ public final class ParticleEmitter implements AutoCloseable
             carry += definition.getRate() * rateScale * seconds;
             final double whole = Math.floor(carry);
             carry -= whole;
-            emit(whole, definition.getArea(), definition.getAreaWidth(), definition.getAreaHeight());
+            dropped += pool.emit(this,
+                                 frameCount,
+                                 whole,
+                                 definition.getArea(),
+                                 definition.getAreaWidth(),
+                                 definition.getAreaHeight());
         }
     }
 
@@ -905,14 +913,15 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void clear()
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         pool.count = 0;
         pool.landings = 0;
         carry = 0.0;
     }
 
     /**
-     * Adds the render commands of the particles alive, the oldest first, but for those hidden under a floor.
+     * Adds the render commands of the particles alive, the oldest first, but for those hidden under a floor, and for
+     * one whose size or opacity is {@code 0} or whose frame is empty.
      *
      * @param commands The command buffer of the frame (never {@code null}).
      * @param scale The pixels of the logical frame per meter, zoom included, positive and finite.
@@ -927,7 +936,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public void render(CommandBuffer commands, double scale, double offsetX, double offsetY, double factor)
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         ParticleLook.checkFrame(commands, scale, offsetX, offsetY, factor);
         final int texture = sheet == null ? pixel : sheet.getImage().getTexture();
         final int shown = Argb.channel(tint, Argb.ALPHA_SHIFT) > 0 ? pool.count : 0;
@@ -935,7 +944,32 @@ public final class ParticleEmitter implements AutoCloseable
         {
             if (pool.isShown(i))
             {
-                draw(commands, texture, i, scale, offsetX, offsetY, factor);
+                final double life = pool.ages[i] / pool.lives[i];
+                final double eased = definition.getEasing().apply(life);
+                final double size = Math.max(0.0, ParticleLook.lerp(pool.sizeStarts[i], pool.sizeEnds[i], eased));
+                final double faded = ParticleLook.lerp(definition.getOpacityStart(), definition.getOpacityEnd(), eased);
+                final double opacity = Math.clamp(faded, 0.0, 1.0);
+                final int base = ParticleLook.frame(definition, frameCount, pool.frames[i], life) * SheetCells.STRIDE;
+                final int width = frames[base + SheetCells.WIDTH];
+                final int height = frames[base + SheetCells.HEIGHT];
+                if (size > 0.0 && opacity > 0.0 && width > 0 && height > 0)
+                {
+                    final double spriteScale = size * scale / frameWidth;
+                    final double shownX = ParticleLook.lerp(pool.previousXs[i], pool.xs[i], factor);
+                    final double shownY = ParticleLook.lerp(pool.previousYs[i], pool.ys[i], factor);
+                    final double turn = ParticleLook.lerp(pool.previousRotations[i], pool.rotations[i], factor);
+                    final double heading = ParticleLook.heading(definition, pool.velocityXs[i], pool.velocityYs[i]);
+                    commands.add(texture, frames[base + SheetCells.LEFT], frames[base + SheetCells.TOP], width, height)
+                            .position((float) (offsetX + shownX * scale), (float) (offsetY - shownY * scale))
+                            .scale((float) spriteScale, (float) spriteScale)
+                            .rotation((float) (turn + heading))
+                            .pivot((float) (frameWidth * HALF - frames[base + SheetCells.OFFSET_X]),
+                                   (float) (frameHeight * HALF - frames[base + SheetCells.OFFSET_Y]))
+                            .tint(ParticleLook.color(definition, tint, eased))
+                            .alpha((float) opacity)
+                            .layer(layer)
+                            .blend(definition.getBlend());
+                }
             }
         }
     }
@@ -963,7 +997,7 @@ public final class ParticleEmitter implements AutoCloseable
                        double factor,
                        ParticlePainter painter)
     {
-        checkOpen();
+        ParticleLook.checkOpen(closed);
         ParticleLook.checkFrame(commands, scale, offsetX, offsetY, factor);
         Checks.notNull(painter, "Painter");
         for (int i = 0; i < pool.count; i++)
@@ -992,86 +1026,6 @@ public final class ParticleEmitter implements AutoCloseable
             {
                 textures.release(pixel);
             }
-        }
-    }
-
-    /**
-     * Adds particles, as many as the pool has room for, and counts the others as dropped.
-     *
-     * @param wanted The particles asked for, a whole number at least {@code 0}.
-     * @param area The shape of the area they appear in.
-     * @param width The width of the area, in meters.
-     * @param height The height of the area, in meters.
-     */
-    private void emit(double wanted, ParticleArea area, double width, double height)
-    {
-        final int free = pool.getFree();
-        final int made = (int) Math.min(wanted, free);
-        for (int i = 0; i < made; i++)
-        {
-            pool.place(area, x, y, width, height);
-            pool.spawn(definition, frameCount, velocityX, velocityY);
-        }
-        dropped += (long) (wanted - made);
-    }
-
-    /**
-     * Adds the render command of one particle, unless its size or its opacity is {@code 0}, or its frame is empty.
-     *
-     * @param commands The command buffer.
-     * @param texture The texture.
-     * @param i The index of the particle.
-     * @param scale The pixels per meter.
-     * @param offsetX The horizontal screen position of the world origin.
-     * @param offsetY The vertical screen position of the world origin.
-     * @param factor The interpolation between the last two updates.
-     */
-    private void draw(CommandBuffer commands,
-                      int texture,
-                      int i,
-                      double scale,
-                      double offsetX,
-                      double offsetY,
-                      double factor)
-    {
-        final double life = pool.ages[i] / pool.lives[i];
-        final double eased = definition.getEasing().apply(life);
-        final double size = Math.max(0.0, ParticleLook.lerp(pool.sizeStarts[i], pool.sizeEnds[i], eased));
-        final double faded = ParticleLook.lerp(definition.getOpacityStart(), definition.getOpacityEnd(), eased);
-        final double opacity = Math.clamp(faded, 0.0, 1.0);
-        final int base = ParticleLook.frame(definition, frameCount, pool.frames[i], life) * SheetCells.STRIDE;
-        final int width = frames[base + SheetCells.WIDTH];
-        final int height = frames[base + SheetCells.HEIGHT];
-        if (size > 0.0 && opacity > 0.0 && width > 0 && height > 0)
-        {
-            final double spriteScale = size * scale / frameWidth;
-            final double shownX = ParticleLook.lerp(pool.previousXs[i], pool.xs[i], factor);
-            final double shownY = ParticleLook.lerp(pool.previousYs[i], pool.ys[i], factor);
-            final double turn = ParticleLook.lerp(pool.previousRotations[i], pool.rotations[i], factor);
-            final double heading = ParticleLook.heading(definition, pool.velocityXs[i], pool.velocityYs[i]);
-            commands.add(texture, frames[base + SheetCells.LEFT], frames[base + SheetCells.TOP], width, height)
-                    .position((float) (offsetX + shownX * scale), (float) (offsetY - shownY * scale))
-                    .scale((float) spriteScale, (float) spriteScale)
-                    .rotation((float) (turn + heading))
-                    .pivot((float) (frameWidth * HALF - frames[base + SheetCells.OFFSET_X]),
-                           (float) (frameHeight * HALF - frames[base + SheetCells.OFFSET_Y]))
-                    .tint(ParticleLook.color(definition, tint, eased))
-                    .alpha((float) opacity)
-                    .layer(layer)
-                    .blend(definition.getBlend());
-        }
-    }
-
-    /**
-     * Checks that the emitter is not closed.
-     *
-     * @throws IllegalStateException If it is closed.
-     */
-    private void checkOpen()
-    {
-        if (closed)
-        {
-            throw new IllegalStateException(ERROR_CLOSED);
         }
     }
 }

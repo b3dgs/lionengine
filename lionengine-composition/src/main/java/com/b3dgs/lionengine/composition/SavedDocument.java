@@ -78,6 +78,8 @@ public final class SavedDocument<T> implements LifecycleListener
     static final String NO_FILE = "No file, defaults used: ";
     /** Warning start: a refused content is lost, another one being kept. */
     static final String NOT_KEPT = "Refused file not kept, an earlier one is there: ";
+    /** Information start: the content kept aside by an earlier run cannot be read, it is taken as another one. */
+    static final String KEPT_NOT_READ = "Kept file not read: ";
     /** Warning start: neither copy could be read. */
     static final String NOT_READ = "File not read, defaults used: ";
     /** Warning start: the file was read from its backup. */
@@ -303,7 +305,15 @@ public final class SavedDocument<T> implements LifecycleListener
         }
         catch (final ResourceException exception)
         {
-            content = exception.getReason() == ResourceException.Reason.MISSING ? null : new byte[0];
+            if (exception.getReason() == ResourceException.Reason.MISSING)
+            {
+                content = null;
+            }
+            else
+            {
+                log.log(LogLevel.INFO, KEPT_NOT_READ + refusedKey.path(), exception);
+                content = new byte[0];
+            }
         }
         return content;
     }

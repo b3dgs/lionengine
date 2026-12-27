@@ -94,9 +94,9 @@ final class Effects
     /** The emitters: the dust, the flames and the sparks. */
     private final ParticleBank bank;
     /** Part of a puff of dust not emitted yet. */
-    private double dust;
+    private double dustLeft;
     /** Part of a flame not emitted yet. */
-    private double flame;
+    private double flameLeft;
     /** Side of the exhaust of the next flames: {@code 1} the right one, {@code -1} the left one. */
     private double side = 1.0;
 
@@ -116,8 +116,8 @@ final class Effects
     void reset()
     {
         bank.clear();
-        dust = 0.0;
-        flame = 0.0;
+        dustLeft = 0.0;
+        flameLeft = 0.0;
     }
 
     /**
@@ -128,10 +128,10 @@ final class Effects
      */
     void update(Race race, double stepSeconds)
     {
-        dust = race.isOffRoad() && race.getSpeed() > DUST_SPEED ? dust + DUST_RATE * stepSeconds : 0.0;
-        flame = race.isTurbo() ? flame + FLAME_RATE * stepSeconds : 0.0;
-        dust = bank.emit(DUST, dust, 0.0, DUST_Y);
-        flame = bank.emit(FLAME, flame, side * FLAME_X, FLAME_Y);
+        dustLeft = race.isOffRoad() && race.getSpeed() > DUST_SPEED ? dustLeft + DUST_RATE * stepSeconds : 0.0;
+        flameLeft = race.isTurbo() ? flameLeft + FLAME_RATE * stepSeconds : 0.0;
+        dustLeft = bank.emit(DUST, dustLeft, 0.0, DUST_Y);
+        flameLeft = bank.emit(FLAME, flameLeft, side * FLAME_X, FLAME_Y);
         side = -side;
         if ((race.getEvents() & (Race.EVENT_BUMP | Race.EVENT_CRASH)) != 0)
         {

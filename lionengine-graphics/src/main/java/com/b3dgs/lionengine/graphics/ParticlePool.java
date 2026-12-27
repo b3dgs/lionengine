@@ -93,10 +93,11 @@ final class ParticlePool
      * negative for a hidden one, the way left before it is shown.
      */
     final double[] ways;
-    /** Horizontal positions where particles landed in the last update, in meters: the first {@link #landings}. */
-    final double[] landingXs;
-    /** Heights where they landed, in meters. */
-    final double[] landingYs;
+    /**
+     * Places where particles landed in the last update, in meters, for the first {@link #landings}: the horizontal
+     * position then the height of each.
+     */
+    final double[] landingPlaces;
     /** Lowest height of the ground, in meters; {@link ParticleEmitter#NO_GROUND} for none. */
     double groundLow = ParticleEmitter.NO_GROUND;
     /** Highest height of the ground, in meters, at least the lowest one; the same for one height and for no ground. */
@@ -140,8 +141,7 @@ final class ParticlePool
         bounces = new int[capacity];
         depths = new double[capacity];
         ways = new double[capacity];
-        landingXs = new double[capacity];
-        landingYs = new double[capacity];
+        landingPlaces = new double[capacity * 2];
     }
 
     /**
@@ -206,14 +206,7 @@ final class ParticlePool
                 xs[i] = x + (random.nextDouble() - HALF) * width;
                 ys[i] = y + (random.nextDouble() - HALF) * height;
             }
-            case CIRCLE ->
-            {
-                // An ellipse, each place of its surface as likely.
-                final double radius = Math.sqrt(random.nextDouble()) * HALF;
-                final double angle = random.nextDouble() * TURN;
-                xs[i] = x + Angles.cos(angle) * radius * width;
-                ys[i] = y + Angles.sin(angle) * radius * height;
-            }
+            case CIRCLE -> placeInEllipse(i, x, y, width, height);
             default ->
             {
                 xs[i] = x;
@@ -222,6 +215,45 @@ final class ParticlePool
         }
         previousXs[i] = xs[i];
         previousYs[i] = ys[i];
+    }
+
+    /**
+     * Places a particle in an ellipse, each place of its surface as likely.
+     *
+     * @param i The index of the particle.
+     * @param x The horizontal center of the ellipse, in meters.
+     * @param y The vertical center of the ellipse, in meters.
+     * @param width The width of the ellipse, in meters.
+     * @param height The height of the ellipse, in meters.
+     */
+    private void placeInEllipse(int i, double x, double y, double width, double height)
+    {
+        final double radius = Math.sqrt(random.nextDouble()) * HALF;
+        final double angle = random.nextDouble() * TURN;
+        xs[i] = x + Angles.cos(angle) * radius * width;
+        ys[i] = y + Angles.sin(angle) * radius * height;
+    }
+
+    /**
+     * Adds particles at the place of an emitter, as many as the pool has room for.
+     *
+     * @param emitter The emitter: its definition, its position and its velocity.
+     * @param frameCount The number of frames of the definition.
+     * @param wanted The particles asked for, a whole number at least {@code 0}.
+     * @param area The shape of the area they appear in.
+     * @param width The width of the area, in meters.
+     * @param height The height of the area, in meters.
+     * @return The particles that found no room.
+     */
+    long emit(ParticleEmitter emitter, int frameCount, double wanted, ParticleArea area, double width, double height)
+    {
+        final int made = (int) Math.min(wanted, getFree());
+        for (int i = 0; i < made; i++)
+        {
+            place(area, emitter.getX(), emitter.getY(), width, height);
+            spawn(emitter.getDefinition(), frameCount, emitter.getVelocityX(), emitter.getVelocityY());
+        }
+        return (long) (wanted - made);
     }
 
     /**
@@ -635,8 +667,8 @@ final class ParticlePool
      */
     private void addLanding(double x, double y)
     {
-        landingXs[landings] = x;
-        landingYs[landings] = y;
+        landingPlaces[landings * 2] = x;
+        landingPlaces[landings * 2 + 1] = y;
         landings++;
     }
 }

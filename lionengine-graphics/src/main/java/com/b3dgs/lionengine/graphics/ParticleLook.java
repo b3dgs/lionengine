@@ -30,6 +30,8 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  */
 final class ParticleLook
 {
+    /** Message of a use after the close. */
+    private static final String ERROR_CLOSED = "Particle emitter is closed";
     /** Shift of the red channel. */
     private static final int RED = 16;
     /** Shift of the green channel. */
@@ -59,6 +61,20 @@ final class ParticleLook
             frames = sheet.copyCells(first, count);
         }
         return frames;
+    }
+
+    /**
+     * Checks that an emitter is not closed.
+     *
+     * @param closed If the emitter is closed.
+     * @throws IllegalStateException If it is closed.
+     */
+    static void checkOpen(boolean closed)
+    {
+        if (closed)
+        {
+            throw new IllegalStateException(ERROR_CLOSED);
+        }
     }
 
     /**
