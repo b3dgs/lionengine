@@ -39,8 +39,8 @@ import com.b3dgs.lionengine.audio.mixer.RampStream;
 /**
  * Tests of the {@link AndroidAudioBackend} with its mixing thread on a {@link FakeDevice}, on the JVM (ADR-0069,
  * ADR-0117, ADR-0126, REQ-AUDIO-002, REQ-AUDIO-003): the thread at the priority of audio threads, the audio focus
- * requested at the creation and at each resume, given up at each pause and at the close, a loss holding the output, the
- * close stopping the thread before the release of the device, the defaults and the positions.
+ * requested by the first voice and at each later resume, given up at each pause and at the close, a loss holding the
+ * output, the close stopping the thread before the release of the device, the defaults and the positions.
  */
 final class AndroidAudioBackendTest
 {
@@ -145,12 +145,40 @@ final class AndroidAudioBackendTest
     }
 
     /**
-     * The focus is requested at the creation; granted, the output plays and the device is never paused.
+     * A backend that plays no sound never requests the focus, through a pause and a resume of the output too, so that
+     * the music of another application goes on; its output is not held and it has nothing to give up.
+     */
+    @Test
+    void testSilentNoFocus()
+    {
+        create();
+        assertFalse(backend.isFocused());
+        assertFalse(backend.isHeld());
+
+        backend.pauseOutput();
+        assertTrue(backend.isHeld());
+        assertTrue(device.isPaused());
+        backend.resumeOutput();
+        assertFalse(backend.isHeld());
+        assertFalse(device.isPaused());
+        backend.close();
+
+        assertEquals(0, device.getRequests());
+        assertEquals(0, device.getAbandons());
+    }
+
+    /**
+     * The first voice requests the focus, once, and a second voice does not request it again; granted, the output
+     * plays and the device is never paused.
      */
     @Test
     void testFocusGranted()
     {
         create();
+
+        backend.play(sound(), 1.0, false);
+        assertEquals(1, device.getRequests());
+        backend.play(sound(), 1.0, false);
 
         assertEquals(1, device.getRequests());
         assertTrue(backend.isFocused());
@@ -159,21 +187,73 @@ final class AndroidAudioBackendTest
     }
 
     /**
-     * A focus refused at the creation holds the output: the device is paused and a voice played meanwhile waits; the
-     * next resume of the output requests the focus again and the voice plays.
+     * The first stream requests the focus as the first sound does.
+     */
+    @Test
+    void testFocusStream()
+    {
+        create();
+
+        backend.play(new RampStream(FORMAT, -1L), 1.0);
+
+        assertEquals(1, device.getRequests());
+        assertTrue(backend.isFocused());
+    }
+
+    /**
+     * A first voice played while the output is paused does not request the focus in the background: the resume of the
+     * output does, and the voice plays.
+     */
+    @Test
+    void testFirstVoiceWhilePaused()
+    {
+        create();
+        backend.pauseOutput();
+        final int voice = backend.play(sound(), 1.0, false);
+        assertEquals(0, device.getRequests());
+
+        backend.resumeOutput();
+
+        assertEquals(1, device.getRequests());
+        assertTrue(backend.isFocused());
+        step();
+        assertEquals(List.of(Integer.valueOf(voice)), ended);
+    }
+
+    /**
+     * A game that played before asks for the focus again at the resume of the output, even when no voice is left.
+     */
+    @Test
+    void testResumeAfterLastVoice()
+    {
+        create();
+        backend.stop(backend.play(sound(), 1.0, false));
+
+        backend.pauseOutput();
+        backend.resumeOutput();
+
+        assertEquals(2, device.getRequests());
+        assertTrue(backend.isFocused());
+    }
+
+    /**
+     * A focus refused to the first voice holds the output: the device is paused and the voice waits, a second voice not
+     * requesting the focus again; the next resume of the output requests it again and the voices play.
      */
     @Test
     void testFocusRefused()
     {
         device.setGrant(false);
         create();
+        final int first = backend.play(sound(), 1.0, false);
         assertTrue(backend.isHeld());
         assertTrue(device.isPaused());
-        final int voice = backend.play(sound(), 1.0, false);
+        final int second = backend.play(sound(), 1.0, false);
 
         step();
+        assertEquals(1, device.getRequests());
         assertTrue(ended.isEmpty());
-        assertTrue(backend.isPlaying(voice));
+        assertTrue(backend.isPlaying(first));
         device.setGrant(true);
         backend.resumeOutput();
 
@@ -181,7 +261,7 @@ final class AndroidAudioBackendTest
         assertFalse(backend.isHeld());
         assertFalse(device.isPaused());
         step();
-        assertEquals(List.of(Integer.valueOf(voice)), ended);
+        assertEquals(List.of(Integer.valueOf(first), Integer.valueOf(second)), ended);
     }
 
     /**
@@ -216,6 +296,7 @@ final class AndroidAudioBackendTest
     void testOutputPauseAndFocus()
     {
         create();
+        backend.play(sound(), 1.0, false);
 
         backend.pauseOutput();
         backend.pauseOutput();
@@ -242,6 +323,7 @@ final class AndroidAudioBackendTest
     {
         device.setGrant(false);
         create();
+        backend.play(sound(), 1.0, false);
 
         backend.pauseOutput();
         backend.pauseOutput();
@@ -262,6 +344,7 @@ final class AndroidAudioBackendTest
     void testResumeAfterLoss()
     {
         create();
+        backend.play(sound(), 1.0, false);
         device.changeFocus(false);
         device.setGrant(false);
 

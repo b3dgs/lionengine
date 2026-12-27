@@ -46,7 +46,8 @@ import com.b3dgs.lionengine.platform.ScreenMode;
  * {@link ScreenMode#FULL_SCREEN} the window asks the system for the target mode ({@code preferredDisplayModeId},
  * API 23), otherwise for none. The system tells each change of the display
  * ({@code DisplayManager.DisplayListener}, API 17): the mode then in effect is given to the platform, as is the window
- * size of the windowed screen mode at each change of the insets or of the layout. Main thread.
+ * size of the windowed screen mode at each change of the insets or of the layout, and the insets of the system gestures
+ * inside the surface are measured then ({@link AndroidSafeArea}). Main thread.
  * </p>
  */
 final class AndroidScreen implements DisplayManager.DisplayListener,
@@ -169,6 +170,33 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
     }
 
     /**
+     * Reads the insets of the system gestures, whether the system bars are shown or hidden: hidden, the first gesture
+     * shows them again.
+     *
+     * @param insets The insets of the window.
+     * @return The insets by side, zero below API 29.
+     */
+    @SuppressWarnings("deprecation")
+    private static int[] readGestures(WindowInsets insets)
+    {
+        final int[] gestures = new int[AndroidInsets.SIDES];
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+        {
+            final Insets system;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+            {
+                system = insets.getInsetsIgnoringVisibility(WindowInsets.Type.systemGestures());
+            }
+            else
+            {
+                system = insets.getSystemGestureInsets();
+            }
+            set(gestures, system.left, system.top, system.right, system.bottom);
+        }
+        return gestures;
+    }
+
+    /**
      * Sets the four sides of insets.
      *
      * @param sides The sides to set.
@@ -193,6 +221,8 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
     private final Display display;
     /** Display modes of the device. */
     private final AndroidModes modes;
+    /** Insets of the system gestures inside the surface. */
+    private final AndroidSafeArea safeArea = new AndroidSafeArea();
     /** Platform told of the changes, {@code null} until the start. */
     private AndroidPlatform platform;
     /** Screen mode realized by the window. */
@@ -233,6 +263,16 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
     AndroidModes getModes()
     {
         return modes;
+    }
+
+    /**
+     * Returns the insets of the system gestures inside the surface.
+     *
+     * @return The area, measured from the start.
+     */
+    AndroidSafeArea getSafeArea()
+    {
+        return safeArea;
     }
 
     /**
@@ -369,12 +409,35 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
         }
     }
 
+    /**
+     * Measures the insets of the system gestures inside the surface, once it is laid out: those of the window, whatever
+     * a parent of the surface consumes, less the distance from the edges of the window to those of the surface.
+     */
+    private void measureSafeArea()
+    {
+        final WindowInsets window = view.getRootWindowInsets();
+        if (window != null && view.getWidth() > 0 && view.getHeight() > 0)
+        {
+            final int[] position = new int[2];
+            view.getLocationInWindow(position);
+            final View root = view.getRootView();
+            final int[] outside = new int[AndroidInsets.SIDES];
+            set(outside,
+                position[0],
+                position[1],
+                root.getWidth() - position[0] - view.getWidth(),
+                root.getHeight() - position[1] - view.getHeight());
+            safeArea.measure(readGestures(window), outside);
+        }
+    }
+
     @Override
     public WindowInsets onApplyWindowInsets(View target, WindowInsets windowInsets)
     {
         insets = readInsets(windowInsets, screenMode == ScreenMode.WINDOWED);
         applyMargins();
         tellWindowSize();
+        measureSafeArea();
         return target.onApplyWindowInsets(windowInsets);
     }
 
@@ -390,6 +453,7 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
                                int oldBottom)
     {
         tellWindowSize();
+        measureSafeArea();
     }
 
     @Override

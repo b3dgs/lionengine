@@ -23,13 +23,15 @@ import com.b3dgs.lionengine.audio.mixer.SoftwareMixer;
  * application (ADR-0069, ADR-0117, ADR-0126).
  *
  * <p>
- * The output plays while the engine has not paused it and the focus is held; otherwise it is held: the mixer holds
- * every voice (none ends, no stream is read, a voice played meanwhile waits) and the device is paused, so that the
- * device does not run while the game is in the background. The focus is requested at the start and at each resume of
- * the output when it is not held, and given up at each pause of the output and at the close, also when it was refused
- * or lost, since the platform keeps a request until it is given up; a loss of the focus,
- * for good or for a while (a call, another application playing, a notification asking to duck), holds the output
- * until the focus comes back, or until the next resume of the output after a loss for good.
+ * The output plays while the engine has not paused it and the focus is held, or not needed yet: until the first voice
+ * nothing is heard and no focus is requested, so that a silent game leaves the music of another application alone.
+ * Otherwise the output is held: the mixer holds every voice (none ends, no stream is read, a voice played meanwhile
+ * waits) and the device is paused, so that the device does not run while the game is in the background. The focus is
+ * requested by the first voice, or by the resume of the output when it is paused then, and at each later resume when it
+ * is not held, and given up at each pause of the output and at the close, also when it was refused or lost, since the
+ * platform keeps a request until it is given up; a loss of the focus, for good or for a while (a call, another
+ * application playing, a notification asking to duck), holds the output until the focus comes back, or until the next
+ * resume of the output after a loss for good.
  * </p>
  *
  * <p>
@@ -45,6 +47,8 @@ final class AndroidOutput implements AndroidFocusListener
     private final AndroidAudioDevice device;
     /** {@code true} while the engine pauses the output. */
     private boolean paused;
+    /** {@code true} once a voice was played: the output needs the focus. */
+    private boolean needed;
     /** {@code true} while the focus is held. */
     private boolean focused;
     /** {@code true} while a request is registered with the platform, granted or not, until it is given up. */
@@ -55,7 +59,7 @@ final class AndroidOutput implements AndroidFocusListener
     private boolean closed;
 
     /**
-     * Creates the state: the output plays until {@link #start()}.
+     * Creates the state: the output plays, without focus until {@link #play()}.
      *
      * @param mixer The mixer.
      * @param device The device.
@@ -67,12 +71,20 @@ final class AndroidOutput implements AndroidFocusListener
     }
 
     /**
-     * Requests the focus, holding the output if refused.
+     * Prepares the output for a voice about to play: the first one requests the focus, holding the output if refused,
+     * or leaves the request to the resume of a paused output; the next ones change nothing.
      */
-    synchronized void start()
+    synchronized void play()
     {
-        focused = request();
-        apply();
+        if (!closed && !needed)
+        {
+            needed = true;
+            if (!paused)
+            {
+                focused = request();
+                apply();
+            }
+        }
     }
 
     /**
@@ -89,14 +101,14 @@ final class AndroidOutput implements AndroidFocusListener
     }
 
     /**
-     * Resumes the output for the engine, requesting the focus if not held.
+     * Resumes the output for the engine, requesting the focus if needed and not held.
      */
     synchronized void resume()
     {
         if (!closed)
         {
             paused = false;
-            if (!focused)
+            if (needed && !focused)
             {
                 focused = request();
             }
@@ -129,7 +141,7 @@ final class AndroidOutput implements AndroidFocusListener
     /**
      * Tells whether the output is held, for the tests.
      *
-     * @return {@code true} while the engine pauses it or the focus is not held.
+     * @return {@code true} while the engine pauses it or the focus is needed and not held.
      */
     synchronized boolean isHeld()
     {
@@ -183,7 +195,7 @@ final class AndroidOutput implements AndroidFocusListener
      */
     private void apply()
     {
-        final boolean hold = paused || !focused;
+        final boolean hold = paused || needed && !focused;
         if (hold != held)
         {
             held = hold;

@@ -45,6 +45,7 @@ import com.b3dgs.lionengine.platform.MulticastLock;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.PlatformListeners;
 import com.b3dgs.lionengine.platform.PostedPlatformEvent;
+import com.b3dgs.lionengine.platform.SafeArea;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.ThreadWorkerPool;
 import com.b3dgs.lionengine.platform.WindowSize;
@@ -107,10 +108,11 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * the system reports and posted to the display listeners, and tells while it is not the one asked for. The other screen
  * modes ask for no mode. Capabilities: {@link GlContext} (the binding and the context of the GL thread),
  * {@link HardwareKeyboard} (whether a typing keyboard is attached, read from the configuration at the creation and at
- * each configuration change, ADR-0293) and, on a device with Wi-Fi, {@link MulticastLock}. The worker pool has one
- * worker. Threads: the constructor, {@link #start(LoopDriver, Inbox)}, {@link #getView()} and
- * {@link #addInputListener(AndroidInputListener)} on the main thread; the other methods on the runtime thread, which is
- * the GL thread.
+ * each configuration change, ADR-0293), {@link SafeArea} (the insets of the system gestures inside the surface,
+ * measured at each change of the insets or of the layout, zero below API 29) and, on a device with Wi-Fi,
+ * {@link MulticastLock}. The worker pool has one worker. Threads: the constructor, {@link #start(LoopDriver, Inbox)},
+ * {@link #getView()} and {@link #addInputListener(AndroidInputListener)} on the main thread; the other methods on the
+ * runtime thread, which is the GL thread.
  * </p>
  *
  * @since 11.0.0
@@ -169,6 +171,28 @@ public final class AndroidPlatform extends AbstractPlatform
         checkArguments(width, height, request, logSink);
         checkMainThread();
         return new AndroidScreen(activity, new AndroidView(activity));
+    }
+
+    /**
+     * Returns why a background event cannot be delivered. Without a loop the reason is its absence, whether the event
+     * was accepted or not: a stopped loop has closed its inbox, which refuses it without being full.
+     *
+     * @param posted {@code true} if the inbox accepted the event.
+     * @param running {@code true} if a loop runs on the GL thread.
+     * @return The reason, {@code null} if the event is to be delivered.
+     */
+    static String getUndeliverable(boolean posted, boolean running)
+    {
+        String reason = null;
+        if (!running)
+        {
+            reason = "not delivered before the pause: no loop runs";
+        }
+        else if (!posted)
+        {
+            reason = "refused by the full inbox";
+        }
+        return reason;
     }
 
     /**
@@ -535,20 +559,8 @@ public final class AndroidPlatform extends AbstractPlatform
      */
     private void awaitBackground(boolean posted, CountDownLatch delivered)
     {
-        final String reason;
-        if (!posted)
-        {
-            reason = "refused by the full inbox";
-        }
-        else if (stopped || renderer.getThread() == null)
-        {
-            reason = "not delivered before the pause: no loop runs";
-        }
-        else if (await(delivered))
-        {
-            reason = null;
-        }
-        else
+        String reason = getUndeliverable(posted, !stopped && renderer.getThread() != null);
+        if (reason == null && !await(delivered))
         {
             reason = "not delivered within " + BACKGROUND_MILLIS + " ms";
         }
@@ -627,12 +639,14 @@ public final class AndroidPlatform extends AbstractPlatform
     }
 
     /**
-     * Applies at the frame boundary the pending display request, then the display mode in effect and the window size
-     * the main thread measured, posts the result when a request was applied or the result changed, and has the window
-     * realize a new screen mode or display mode on the main thread.
+     * Applies at the frame boundary the insets of the system gestures the main thread measured and the pending display
+     * request, then the display mode in effect and the window size the main thread measured, posts the result when a
+     * request was applied or the result changed, and has the window realize a new screen mode or display mode on the
+     * main thread.
      */
     private void applyDisplay()
     {
+        screen.getSafeArea().apply();
         boolean changed = takeRequest();
         final DisplayMode mode = currentMode;
         boolean post = changed;
@@ -691,6 +705,10 @@ public final class AndroidPlatform extends AbstractPlatform
         else if (HardwareKeyboard.class.equals(type))
         {
             capability = keyboard;
+        }
+        else if (SafeArea.class.equals(type))
+        {
+            capability = screen.getSafeArea();
         }
         return capability == null ? null : type.cast(capability);
     }
