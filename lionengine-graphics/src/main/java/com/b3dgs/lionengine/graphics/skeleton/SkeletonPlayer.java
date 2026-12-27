@@ -42,9 +42,10 @@ import com.b3dgs.lionengine.graphics.AnimationLoop;
  * <p>
  * Blend: {@link #play(String, double)} and {@link #stop(double)} keep the pose shown at the call, then leave it
  * linearly for the new animation, which plays meanwhile, during the duration given. The blend advances with the step
- * whatever the speed, and a call during a blend starts from the pose shown: a figure never jumps. A rotation starts
- * by the shortest way and keeps its side, also when the new animation then turns past the opposite of the pose left.
- * Without duration the figure takes the new pose at once.
+ * whatever the speed, and a call during a blend starts from the pose shown: a figure never jumps. A rotation takes
+ * the shortest way from the pose left to the pose the figure blends to when the first step of the blend begins, after
+ * a {@link #setTime(double)} called before that step, then keeps its side, also when that pose turns past the opposite
+ * of the pose left. Without duration the figure takes the new pose at once.
  * </p>
  *
  * <p>
@@ -179,7 +180,9 @@ public final class SkeletonPlayer
     }
 
     /**
-     * Moves to a time of the animation: the pose the animation has after this time at a speed of {@code 1}.
+     * Moves to a time of the animation: the pose the animation has after this time at a speed of {@code 1}. Before the
+     * first step of a blend, the blend starts at this pose, each rotation by the shortest way; after it, the rotations
+     * keep the side they took.
      *
      * @param seconds The time since the start, in seconds, zero or positive; past the duration, the end for
      *            {@link AnimationLoop#ONCE}, the place in the current pass for the two loop modes that go on.
@@ -194,7 +197,7 @@ public final class SkeletonPlayer
             throw new IllegalStateException("No animation played, cannot set its time");
         }
         moveTo(motion.getAnimation().wrap(seconds));
-        if (isBlending())
+        if (blendTime > 0.0 && isBlending())
         {
             followTurns();
         }
@@ -234,7 +237,21 @@ public final class SkeletonPlayer
     }
 
     /**
-     * Advances the animation and the blend.
+     * Chooses the side of each rotation when no time of the blend has passed: the shortest way to the pose of this
+     * moment, whatever was set since the start of the blend. Called on every player of the figure before the first one
+     * advances, so that an overlay reads the player under it where it is.
+     */
+    void startBlend()
+    {
+        if (isBlending() && blendTime <= 0.0)
+        {
+            Arrays.fill(turns, 0.0);
+            followTurns();
+        }
+    }
+
+    /**
+     * Advances the animation and the blend, once started by {@link #startBlend()}.
      *
      * @param step The step, in seconds, zero or positive.
      */
@@ -326,11 +343,6 @@ public final class SkeletonPlayer
         motion = next;
         time = 0.0;
         stale = true;
-        if (isBlending())
-        {
-            Arrays.fill(turns, 0.0);
-            followTurns();
-        }
     }
 
     /**

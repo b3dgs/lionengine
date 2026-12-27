@@ -56,6 +56,8 @@ final class SkeletonPlayerTest
     private static final String BACK = "back";
     /** Two tenths of a second that turn the arm from 0 to 130 degrees, past the opposite of -70 degrees. */
     private static final String SWING = "swing";
+    /** A second that turns the arm from 100 to 260 degrees, on each side of the opposite of 0. */
+    private static final String TURN = "turn";
 
     /** The figure. */
     private Skeleton figure;
@@ -107,6 +109,12 @@ final class SkeletonPlayerTest
                                                                                              .key(0.2)
                                                                                              .rotation(130.0)
                                                                                              .build();
+        final SkeletonAnimation turn = new SkeletonAnimationBuilder(1.0, AnimationLoop.ONCE).bone(ARM)
+                                                                                            .key(0.0)
+                                                                                            .rotation(100.0)
+                                                                                            .key(1.0)
+                                                                                            .rotation(260.0)
+                                                                                            .build();
         figure = new SkeletonFixture().create(new SkeletonDefinitionBuilder().bone(new SkeletonBone(LEGS,
                                                                                                     null,
                                                                                                     0.0,
@@ -122,7 +130,8 @@ final class SkeletonPlayerTest
                                                                              .animation(HOLD, hold)
                                                                              .animation(SWAY, sway)
                                                                              .animation(BACK, back)
-                                                                             .animation(SWING, swing));
+                                                                             .animation(SWING, swing)
+                                                                             .animation(TURN, turn));
     }
 
     /**
@@ -494,8 +503,63 @@ final class SkeletonPlayerTest
         base.play(BACK);
         base.play(SWING, 0.4);
         base.setTime(0.1);
+        figure.update(0.1);
         base.setTime(0.2);
-        figure.update(0.2);
+        figure.update(0.1);
         assertEquals(30.0, figure.getBoneRotation(ARM), SkeletonFixture.EPSILON);
+    }
+
+    /**
+     * Updates a figure whose arm leaves 0 degrees for 260 degrees with a blend of 0.4 seconds, and checks that it goes
+     * by the shortest way, 100 degrees back.
+     */
+    private void assertShortest()
+    {
+        assertEquals(0.0, figure.getBoneRotation(ARM), SkeletonFixture.EPSILON);
+        for (int i = 1; i < 4; i++)
+        {
+            figure.update(0.1);
+            assertEquals(-25.0 * i, figure.getBoneRotation(ARM), SkeletonFixture.EPSILON);
+        }
+    }
+
+    /**
+     * A blend starts at the pose of the last time set before its first step: the poses before it, never shown, do not
+     * choose the side the bone turns by. The same for the overlay.
+     *
+     * @param over {@code true} for the overlay, {@code false} for the base.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        false, true
+    })
+    void testBlendTimeSetAtStart(boolean over)
+    {
+        final SkeletonPlayer player = over ? figure.getOverlay() : figure.getBase();
+        player.setSpeed(0.0);
+        player.play(TURN, 0.4);
+        player.setTime(0.2);
+        figure.update(0.0);
+        player.setTime(1.0);
+
+        assertShortest();
+    }
+
+    /**
+     * An overlay that gives the arm back starts its blend at the pose the base has at the first step, also when the
+     * base is changed after the stop.
+     */
+    @Test
+    void testOverlayStopThenBaseChanged()
+    {
+        final SkeletonPlayer base = figure.getBase();
+        base.setSpeed(0.0);
+        base.play(TURN);
+        figure.getOverlay().play(WALK);
+        figure.getOverlay().stop(0.4);
+        base.setTime(1.0);
+
+        assertShortest();
     }
 }
