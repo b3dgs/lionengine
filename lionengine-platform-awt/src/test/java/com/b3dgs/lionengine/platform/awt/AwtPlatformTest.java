@@ -18,17 +18,23 @@ package com.b3dgs.lionengine.platform.awt;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
 
 import java.awt.GraphicsEnvironment;
 import java.util.Collections;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import com.b3dgs.lionengine.LogSink;
+import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.ScalingPolicy;
@@ -42,6 +48,10 @@ final class AwtPlatformTest
     private static final String D3D = "sun.java2d.d3d";
     /** System property of the name of the operating system. */
     private static final String OS_NAME = "os.name";
+    /** Seconds to wait for a thread, long enough for a busy machine. */
+    private static final long TIMEOUT_SECONDS = 10L;
+    /** Milliseconds given to a start to return too early. */
+    private static final long WAIT_MILLIS = 200L;
     /** Windowed request. */
     private static final DisplayRequest REQUEST = new DisplayRequest(ScreenMode.WINDOWED,
                                                                      null,
@@ -87,6 +97,145 @@ final class AwtPlatformTest
         assertEquals(110L, AwtPlatform.nextDeadline(100L, 10L, 115L));
         assertEquals(110L, AwtPlatform.nextDeadline(100L, 10L, 120L));
         assertEquals(121L, AwtPlatform.nextDeadline(100L, 10L, 121L));
+    }
+
+    /**
+     * A start interrupted while a step runs asks the loop to stop, and ends only once the runtime thread has ended,
+     * with the interrupt flag set, an interruption that comes again included.
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    void testInterruptedWaitsForRuntimeThread() throws InterruptedException
+    {
+        final CountDownLatch stepping = new CountDownLatch(1);
+        final CountDownLatch release = new CountDownLatch(1);
+        final StopLatchDriver driver = new StopLatchDriver();
+        final AtomicBoolean ended = new AtomicBoolean();
+        final AtomicBoolean endedAtReturn = new AtomicBoolean();
+        final AtomicBoolean interrupted = new AtomicBoolean();
+        final Thread starter = new Thread(() ->
+        {
+            AwtPlatform.run(() ->
+            {
+                stepping.countDown();
+                await(release);
+                ended.set(true);
+            }, driver);
+            endedAtReturn.set(ended.get());
+            interrupted.set(Thread.currentThread().isInterrupted());
+        });
+        starter.start();
+        await(stepping);
+
+        starter.interrupt();
+        await(driver.stopped);
+        starter.interrupt();
+        starter.join(WAIT_MILLIS);
+        assertTrue(starter.isAlive(), "The start returned while a step runs");
+        release.countDown();
+        starter.join();
+
+        assertTrue(endedAtReturn.get());
+        assertTrue(interrupted.get());
+    }
+
+    /**
+     * An interrupted start throws the failure of the loop, with the interrupt flag set.
+     */
+    @Test
+    void testInterruptedFailure()
+    {
+        final StopLatchDriver driver = new StopLatchDriver();
+        final IllegalStateException failure = new IllegalStateException("loop");
+        final Runnable loop = () ->
+        {
+            await(driver.stopped);
+            throw failure;
+        };
+
+        Thread.currentThread().interrupt();
+        final IllegalStateException thrown;
+        final boolean interrupted;
+        try
+        {
+            thrown = assertThrows(IllegalStateException.class, () -> AwtPlatform.run(loop, driver));
+        }
+        finally
+        {
+            interrupted = Thread.interrupted();
+        }
+
+        assertSame(failure, thrown);
+        assertTrue(interrupted);
+    }
+
+    /**
+     * Waits for a latch.
+     *
+     * @param latch The latch.
+     */
+    private static void await(CountDownLatch latch)
+    {
+        try
+        {
+            assertTrue(latch.await(TIMEOUT_SECONDS, TimeUnit.SECONDS), "Not reached in time");
+        }
+        catch (final InterruptedException exception)
+        {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /**
+     * Loop driver that tells when it is asked to stop, and does nothing else.
+     */
+    private static final class StopLatchDriver implements LoopDriver
+    {
+        /** Counted down when the loop is asked to stop. */
+        private final CountDownLatch stopped = new CountDownLatch(1);
+
+        @Override
+        public void stop()
+        {
+            stopped.countDown();
+        }
+
+        @Override
+        public void iterate()
+        {
+            // Nothing to run.
+        }
+
+        @Override
+        public boolean isRunning()
+        {
+            return stopped.getCount() > 0L;
+        }
+
+        @Override
+        public void pause()
+        {
+            // Never paused.
+        }
+
+        @Override
+        public void resume()
+        {
+            // Never paused.
+        }
+
+        @Override
+        public void dropLag()
+        {
+            // No time.
+        }
+
+        @Override
+        public void setTimeScale(double scale)
+        {
+            // No time.
+        }
     }
 
     /**

@@ -27,6 +27,12 @@ package com.b3dgs.lionengine;
  * </p>
  *
  * <p>
+ * The platform closes its pool at the end of the loop: the tasks not started are dropped and the running ones
+ * interrupted, without a wait for their end. A task that ends after the loop finds the {@link Inbox} closed and frees
+ * its result itself ({@link AsyncDiscard}).
+ * </p>
+ *
+ * <p>
  * Thread: {@link #submit(WorkerTask)} is called on the runtime thread; the task runs on a worker.
  * </p>
  *

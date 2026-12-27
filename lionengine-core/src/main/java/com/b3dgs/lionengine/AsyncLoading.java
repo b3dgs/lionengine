@@ -39,10 +39,15 @@ package com.b3dgs.lionengine;
  *
  * <p>
  * A full inbox never loses a completion: a worker retries the post every millisecond until the inbox accepts it, and
- * gives up only when interrupted (the pool is closed, the request stays pending). Without worker the post happens on
- * the submitting thread, which delivers the inbox itself, so a rejected post fails the request at once, before
- * {@link #submit(WorkerPool, Inbox, AsyncWork, AsyncCompletion)} returns, with an {@link IllegalStateException}. The
- * result is discarded in both cases.
+ * gives up only when interrupted (the pool is closed) or when the inbox is closed; the request stays pending. Without
+ * worker the post happens on the submitting thread, which delivers the inbox itself, so a rejected post fails the
+ * request at once, before {@link #submit(WorkerPool, Inbox, AsyncWork, AsyncCompletion)} returns, with an
+ * {@link IllegalStateException}. The result is discarded in both cases.
+ * </p>
+ *
+ * <p>
+ * End of the loop: it closes the inbox, so no completion runs any more. A result that waits there, or that a worker
+ * posts after, goes to the discard of its request, and the request stays as it is.
  * </p>
  *
  * <p>

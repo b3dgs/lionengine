@@ -231,7 +231,8 @@ public final class GameLaunch implements AutoCloseable
     }
 
     /**
-     * Ends the game, once the loop has stopped: leaves every scene, stops the short sounds, then runs the tasks
+     * Ends the game, once the loop has stopped: closes the inbox of the loop, whose waiting results are discarded
+     * ({@link GameWiring#close()}), leaves every scene, stops the short sounds, then runs the tasks
      * of {@link GameContext#onClose(Runnable)}, the last one added first, where the game stops a long sound or a
      * playlist it kept across the scenes. A step that fails does not keep the next ones
      * from running: the first failure is thrown at the end, the others added to it. Idempotent.

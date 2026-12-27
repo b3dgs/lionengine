@@ -109,6 +109,18 @@ final class AsyncLoadingTest
             return spy.getDroppedCount();
         }
 
+        @Override
+        public void close()
+        {
+            spy.close();
+        }
+
+        @Override
+        public boolean isClosed()
+        {
+            return spy.isClosed();
+        }
+
         /**
          * Waits for a refused post.
          *
@@ -468,6 +480,100 @@ final class AsyncLoadingTest
 
         assertFalse(pool.thread.isAlive());
         assertEquals("slime", discarded.get());
+    }
+
+    /**
+     * The results that wait when the inbox is closed go once to their discard, never to their completion, a cancelled
+     * request included; a work that failed has nothing to discard, and the states do not change.
+     */
+    @Test
+    void testDiscardWaitingAtClose()
+    {
+        final List<String> discarded = new ArrayList<>();
+        final AsyncHandle<String> waiting = AsyncLoading.submit(workers,
+                                                                inbox,
+                                                                () -> "hero",
+                                                                this::count,
+                                                                discarded::add);
+        final AsyncHandle<String> cancelled = AsyncLoading.submit(workers,
+                                                                  inbox,
+                                                                  () -> "slime",
+                                                                  this::count,
+                                                                  discarded::add);
+        final AsyncHandle<String> failed = AsyncLoading.submit(workers, inbox, () -> null, this::count, discarded::add);
+        workers.runAll();
+        cancelled.cancel();
+
+        inbox.close();
+        inbox.close();
+        inbox.deliverAll();
+
+        assertEquals(List.of("hero", "slime"), discarded);
+        assertEquals(0, completions.get());
+        assertEquals(AsyncState.PENDING, waiting.getState());
+        assertEquals(AsyncState.CANCELLED, cancelled.getState());
+        assertEquals(AsyncState.PENDING, failed.getState());
+    }
+
+    /**
+     * A worker that ends after the inbox was closed discards its result and ends, without an interruption, as one that
+     * waited for a full inbox when it was closed.
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    void testDiscardAfterClose() throws InterruptedException
+    {
+        final AtomicReference<String> discarded = new AtomicReference<>();
+        final ThreadPool pool = new ThreadPool();
+        inbox.close();
+        AsyncLoading.submit(pool, inbox, () -> "hero", this::count, discarded::set);
+        pool.thread.join(TIMEOUT_MILLIS);
+        assertFalse(pool.thread.isAlive());
+        assertEquals("hero", discarded.get());
+
+        final FullInbox full = new FullInbox();
+        AsyncLoading.submit(pool, full, () -> "slime", this::count, discarded::set);
+        full.awaitRefused();
+        full.close();
+        pool.thread.join(TIMEOUT_MILLIS);
+
+        assertFalse(pool.thread.isAlive());
+        assertEquals("slime", discarded.get());
+        assertEquals(0, completions.get());
+    }
+
+    /**
+     * Without worker, a closed inbox fails the request at once and its result is discarded.
+     */
+    @Test
+    void testSynchronousInboxClosed()
+    {
+        final List<String> discarded = new ArrayList<>();
+        inbox.close();
+
+        final AsyncHandle<String> handle = AsyncLoading.submit(new FakeWorkerPool(0),
+                                                               inbox,
+                                                               () -> "hero",
+                                                               this::count,
+                                                               discarded::add);
+
+        assertEquals(AsyncState.FAILED, handle.getState());
+        assertTrue(handle.getFailure().getMessage().startsWith("Inbox closed"));
+        assertEquals(List.of("hero"), discarded);
+        assertEquals(0, completions.get());
+    }
+
+    /**
+     * Completion that counts its calls.
+     *
+     * @param result The result of the work.
+     * @return The result.
+     */
+    private String count(String result)
+    {
+        completions.incrementAndGet();
+        return result;
     }
 
     /**

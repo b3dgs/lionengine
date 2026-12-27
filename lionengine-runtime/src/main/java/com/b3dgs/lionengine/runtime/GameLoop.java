@@ -57,6 +57,12 @@ import com.b3dgs.lionengine.LoopDriver;
  * </p>
  *
  * <p>
+ * The iteration that stops or fails the loop ends by closing the {@link #getInbox() inbox}: the events that wait there
+ * are discarded, on the runtime thread, and those posted after are refused ({@link Inbox#close()}). A loop that ends
+ * without that last iteration, such as on Android, leaves the close to the wiring of the game.
+ * </p>
+ *
+ * <p>
  * Threads: {@link #iterate()} and the other methods on the runtime thread; the control requests
  * ({@link #pause()}, {@link #resume()}, {@link #dropLag()}, {@link #stop()}, {@link #setTimeScale(double)}) and posting
  * to the {@link #getInbox() inbox} from any thread. An iteration allocates nothing in steady state.
@@ -150,7 +156,7 @@ public final class GameLoop implements LoopDriver
     /**
      * Returns the inbox of the loop, to hand to the event producers (platform, input adapters, loaders).
      *
-     * @return The inbox (never {@code null}); delivered at the start of each iteration.
+     * @return The inbox (never {@code null}); delivered at the start of each iteration, closed at the end of the loop.
      */
     public Inbox getInbox()
     {
@@ -236,6 +242,10 @@ public final class GameLoop implements LoopDriver
             if (!completed)
             {
                 state = LoopState.FAILED;
+            }
+            if (!isRunning())
+            {
+                inbox.close();
             }
         }
     }

@@ -317,11 +317,14 @@ public final class GameWiring
     }
 
     /**
-     * Leaves every scene of the stack and removes the background audio pause; meant for the end of the game, once the
-     * loop has stopped, outside any update and render. Releases nothing the game owns. Idempotent.
+     * Closes the inbox of the loop, then leaves every scene of the stack and removes the background audio pause; meant
+     * for the end of the game, once the loop has stopped, outside any update and render. The loop closed the inbox
+     * itself if it ran its last iteration; else the results that wait there are discarded here, on the calling thread
+     * ({@link Inbox#close()}). Releases nothing the game owns. Idempotent.
      */
     public void close()
     {
+        loop.getInbox().close();
         scenes.clear();
         if (audioPause != null)
         {
