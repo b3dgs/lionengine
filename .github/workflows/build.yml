@@ -171,13 +171,20 @@ jobs:
           # The commit of the last green gate: the gate runs, and the skipped ones, are the runs named "full build
           # gate" (run-name), and a skipped one has the commit of the green gate before it. A gate is green when its
           # run succeeded, or when its check "required (full)" did: a full build job that found no runner fails the
-          # run, not the gate (ADR-0399), and such a gate must not be built again every day.
+          # run, not the gate (ADR-0399), and such a gate must not be built again every day. The runs are asked by
+          # event, the daily ones and those started by hand, so that the builds of the merges, many more, do not
+          # push the last gate out of the page; a listing that fails stops the step.
           last_green() {
-            local runs id sha conclusion
-            runs=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs" \
-              -f branch=main -f status=completed -F per_page=100 \
-              --jq '.workflow_runs[] | select(.display_title == "full build gate") | [.id, .head_sha, .conclusion] | @tsv')
-            while IFS=$'\t' read -r id sha conclusion; do
+            local runs event created id sha conclusion
+            runs=
+            for event in schedule workflow_dispatch; do
+              runs+=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs" \
+                -f branch=main -f status=completed -f event="$event" -F per_page=100 \
+                --jq '.workflow_runs[] | select(.display_title == "full build gate")
+                  | [.created_at, .id, .head_sha, .conclusion] | @tsv') || return 1
+              runs+=$'\n'
+            done
+            while IFS=$'\t' read -r created id sha conclusion; do
               [ -n "$id" ] || continue
               if [ "$conclusion" = success ] ||
                   [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" \
@@ -185,7 +192,7 @@ jobs:
                 echo "$sha"
                 return 0
               fi
-            done <<< "$runs"
+            done < <(sort -r <<< "$runs")
           }
           plan_range() {
             plan=$(python3 -I scripts/build-tier.py --plan "$@")

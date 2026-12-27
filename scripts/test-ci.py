@@ -399,17 +399,21 @@ class WorkflowTest(unittest.TestCase):
         body = BUILD.split("      - name: Tier of the build", 1)[1]
         script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n  linux:", 1)[0])
         with tempfile.TemporaryDirectory() as tmp:
-            # The gate runs of main, newest first, as "id, commit, conclusion", and whether the check "required (full)"
-            # of a run that did not succeed did: a gate with a job that found no runner is green (ADR-0399).
-            old, new, lost = "1\told\tsuccess", "1\tnew\tsuccess", "2\tnew\tfailure\n1\told\tsuccess"
-            for event, after, pr, runs, required, expected in [
-                ("workflow_dispatch", "false", "", old, "false", "full"),
-                ("workflow_dispatch", "true", "", old, "false", "after-merge"),
-                ("schedule", "", "", old, "false", "full"), ("schedule", "", "", new, "false", "none"),
-                ("schedule", "", "", lost, "true", "none"), ("schedule", "", "", lost, "false", "full"),
-                ("schedule", "", "", "", "false", "full"),
-                ("pull_request", "", "12", "", "false", "full"), ("workflow_dispatch", "false", "12", "", "false", "full"),
-                ("push", "", "", "", "false", "full")
+            # The gate runs of main as "date, id, commit, conclusion", those of the schedule then those started by
+            # hand, and whether the check "required (full)" of a run that did not succeed did: a gate with a job that
+            # found no runner is green (ADR-0399). The newest green one counts, whatever its event.
+            old, new = "2026-12-01\t1\told\tsuccess", "2026-12-02\t2\tnew\tsuccess"
+            lost = "2026-12-02\t2\tnew\tfailure\n" + old
+            for event, after, pr, runs, manual, required, expected in [
+                ("workflow_dispatch", "false", "", old, "", "false", "full"),
+                ("workflow_dispatch", "true", "", old, "", "false", "after-merge"),
+                ("schedule", "", "", old, "", "false", "full"), ("schedule", "", "", new, "", "false", "none"),
+                ("schedule", "", "", old, new, "false", "none"), ("schedule", "", "", new, old, "false", "none"),
+                ("schedule", "", "", lost, "", "true", "none"), ("schedule", "", "", lost, "", "false", "full"),
+                ("schedule", "", "", "", "", "false", "full"), ("schedule", "", "", old, "", "false", "fails"),
+                ("pull_request", "", "12", "", "", "false", "full"),
+                ("workflow_dispatch", "false", "12", "", "", "false", "full"),
+                ("push", "", "", "", "", "false", "full")
             ]:
                 path = Path(tmp, "out")
                 path.write_text("", encoding="utf-8")
@@ -417,11 +421,18 @@ class WorkflowTest(unittest.TestCase):
                 env = dict(os.environ, GITHUB_EVENT_NAME=event, GITHUB_REF="refs/heads/main",
                            GITHUB_REPOSITORY="sample/test", GITHUB_SHA="new", PR_HEAD="new",
                            PULL_REQUEST=pr, AFTER_MERGE=after, BEFORE="", GITHUB_OUTPUT=str(path),
-                           GITHUB_STEP_SUMMARY=tmp + "/summary", REPLY=reply, REQUIRED=required)
-                stub = 'gh() { case "$*" in */jobs\\?*) echo "$REQUIRED" ;; *) echo "$REPLY" ;; esac; }\n'
-                subprocess.run(["bash", "-ec", stub + script], cwd=ROOT, env=env, check=True, capture_output=True)
+                           GITHUB_STEP_SUMMARY=tmp + "/summary", REPLY=reply, MANUAL=manual, REQUIRED=required,
+                           LISTING="1" if expected == "fails" else "0")
+                stub = ('gh() { case "$*" in */jobs\\?*) echo "$REQUIRED" ;; *event=workflow_dispatch*) echo "$MANUAL" ;;'
+                        ' *event=schedule*) echo "$REPLY"; return "$LISTING" ;; *) echo "$REPLY" ;; esac; }\n')
+                result = subprocess.run(["bash", "-ec", stub + script], cwd=ROOT, env=env, capture_output=True)
+                if expected == "fails":
+                    # A listing of the runs that fails stops the step: no gate is skipped or built on a guess.
+                    self.assertNotEqual(0, result.returncode)
+                    continue
+                self.assertEqual(0, result.returncode, result.stderr)
                 output = dict(line.split("=", 1) for line in path.read_text().splitlines())
-                self.assertEqual(expected, output["tier"], (event, runs, required))
+                self.assertEqual(expected, output["tier"], (event, runs, manual, required))
                 self.assertEqual(expected, json.loads(output["plan"])["tier"])
                 self.assertEqual("complete" if expected == "full" else "omit", output["android"])
 
