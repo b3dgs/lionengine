@@ -40,7 +40,8 @@ import com.b3dgs.lionengine.showcase.fell.app.stage.Stage;
  * ({@link SlowMotion}, ADR-0515), a special attack that lands in a shorter one (ADR-0516), and the last blow of the
  * match in a longer one, the camera close to the fallen.
  * {@code P} or {@code START} pauses and resumes; {@code ESCAPE} pauses a match going on and leaves it once paused or
- * over, so that one key pressed by mistake never loses a match. A gamepad unplugged while its player fights pauses too
+ * over (the button {@code B} of a gamepad, which blocks, only once a new match is offered), so that one key pressed by
+ * mistake never loses a match. A gamepad unplugged while its player fights pauses too
  * (ADR-0521). A confirmation resumes a pause and, once the end was seen, fights again with the same loadouts. In a
  * match of the computer against itself nobody plays: a confirmation pauses it too.
  * </p>
@@ -131,7 +132,7 @@ final class PlayScene implements Scene
         {
             updatePaused(controls);
         }
-        else if (isOver() && controls.wasBack())
+        else if (isOver() && isExitAsked(controls))
         {
             game.showMenu();
         }
@@ -149,6 +150,18 @@ final class PlayScene implements Scene
         {
             advance(stepSeconds);
         }
+    }
+
+    /**
+     * Tells whether the input asks to leave a match that is over. The button {@code B} of a gamepad, which blocks, is
+     * read only once a new match is offered, so that a block asked just after the last blow does not skip the end.
+     *
+     * @param controls The input.
+     * @return {@code true} to go back to the menu.
+     */
+    private boolean isExitAsked(Controls controls)
+    {
+        return controls.wasLeave() || isAgainOffered() && controls.wasBack();
     }
 
     /**

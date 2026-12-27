@@ -110,13 +110,13 @@ public final class Cpu
     /** {@code true} if it decided to hold a guard. */
     private boolean watching;
     /** Zone aimed at. */
-    private Zone aim = Zone.MID;
+    private Zone aim;
     /** {@code true} while it backs off to rest. */
     private boolean resting;
     /** Attacks of the opponent already seen. */
     private int seen;
-    /** Zone of the last attack of the opponent. */
-    private Zone last = Zone.MID;
+    /** Zone of the last attack of the opponent, {@code null} before the first one of the round. */
+    private Zone last;
     /** Times the opponent repeated that zone in a row. */
     private int repeats;
     /** Answer to the attack that comes. */
@@ -165,8 +165,10 @@ public final class Cpu
         decision = 0.0;
         walk = 0;
         watching = false;
+        aim = Zone.MID;
         resting = false;
         seen = 0;
+        last = null;
         repeats = 0;
         answer = Answer.NONE;
         reaction = 0.0;

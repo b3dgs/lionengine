@@ -320,17 +320,17 @@ final class FeatsTest
         rig.getHud().flash(side.getOther(), 0.5);
 
         final RenderCommand veil = rig.frame(duel, 0.0).getFirst();
-        assertEquals(Flash.getColor(side), veil.getTint());
+        assertEquals(Hud.getFlashColor(side), veil.getTint());
         assertEquals(HudRig.LAYER, veil.getLayer());
         assertEquals(Hud.WIDTH, HudRig.getWidth(veil));
         assertEquals((float) Hud.HEIGHT, veil.getScaleY() * veil.getSourceHeight());
         double last = getFlash(duel, side, Fights.STEP);
-        assertEquals(Flash.ALPHA, last, 1.0e-6);
+        assertEquals(Hud.FLASH_ALPHA, last, 1.0e-6);
         for (int i = 1; i < 10; i++)
         {
             final double alpha = getFlash(duel, side, Fights.STEP);
             assertTrue(alpha < last);
-            assertTrue(i < 4 || alpha < Flash.ALPHA / 2.0, "Quick out");
+            assertTrue(i < 4 || alpha < Hud.FLASH_ALPHA / 2.0, "Quick out");
             last = alpha;
         }
         assertEquals(0.0, getFlash(duel, side, Fights.STEP));
@@ -348,9 +348,35 @@ final class FeatsTest
     {
         return rig.frame(duel, seconds)
                   .stream()
-                  .filter(command -> command.getTint() == Flash.getColor(side))
+                  .filter(command -> command.getTint() == Hud.getFlashColor(side))
                   .mapToDouble(RenderCommand::getAlpha)
                   .sum();
+    }
+
+    /**
+     * The opacity of the veil falls with the square of the time left, at every frame; a weaker flash than the one still
+     * seen is not shown, a stronger one is.
+     */
+    @Test
+    void testFlashDecay()
+    {
+        final Duel duel = fight().getDuel();
+        final double time = 0.16;
+        rig.getHud().flash(Side.LEFT, 0.8);
+        double left = time;
+        for (int frame = 0; frame < 12; frame++)
+        {
+            final double part = left / time;
+            assertEquals(0.5 * 0.8 * part * part, getFlash(duel, Side.LEFT, Fights.STEP), 1.0e-6, "Frame " + frame);
+            left = Math.max(0.0, left - Fights.STEP);
+        }
+
+        rig.getHud().flash(Side.RIGHT, 1.0);
+        assertEquals(0.5, getFlash(duel, Side.RIGHT, 0.04), 1.0e-6);
+        rig.getHud().flash(Side.LEFT, 0.4);
+        assertEquals(0.0, getFlash(duel, Side.LEFT, 0.0));
+        rig.getHud().flash(Side.LEFT, 0.6);
+        assertEquals(0.3, getFlash(duel, Side.LEFT, 0.0), 1.0e-6);
     }
 
     /**
@@ -361,10 +387,10 @@ final class FeatsTest
     {
         final Duel duel = fight().getDuel();
         rig.getHud().flash(Side.LEFT, 0.3);
-        assertEquals(Flash.ALPHA * 0.3, getFlash(duel, Side.LEFT, 0.0), 1.0e-6);
+        assertEquals(Hud.FLASH_ALPHA * 0.3, getFlash(duel, Side.LEFT, 0.0), 1.0e-6);
         rig.getHud().flash(Side.RIGHT, 0.8);
         assertEquals(0.0, getFlash(duel, Side.LEFT, 0.0));
-        assertEquals(Flash.ALPHA * 0.8, getFlash(duel, Side.RIGHT, 0.0), 1.0e-6);
+        assertEquals(Hud.FLASH_ALPHA * 0.8, getFlash(duel, Side.RIGHT, 0.0), 1.0e-6);
         rig.getHud().start(duel);
         assertEquals(0.0, getFlash(duel, Side.RIGHT, 0.0));
     }
