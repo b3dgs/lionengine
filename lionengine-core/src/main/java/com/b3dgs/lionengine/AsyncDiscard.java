@@ -22,15 +22,16 @@ package com.b3dgs.lionengine;
  *
  * <p>
  * The result of a work goes to one of the two, once: to the {@link AsyncCompletion} of a request still {@link
- * AsyncState#PENDING} at its delivery, or here when the request was cancelled before it, or when the inbox never
- * accepted the result. A work that failed has no result, so nothing is discarded; a completion that fails keeps the
- * charge of the result it was given.
+ * AsyncState#PENDING} at its delivery, or here when the request was cancelled before it, when the inbox never accepted
+ * the result, or when the inbox was closed before the delivery. A work that failed has no result, so nothing is
+ * discarded; a completion that fails keeps the charge of the result it was given.
  * </p>
  *
  * <p>
  * Threads: called on the runtime thread, at the inbox delivery of a cancelled request, or during the submission when
- * the pool has no worker and the inbox refused the result. When the pool is closed while its worker still waits for a
- * full inbox, it is called on that worker: it frees the result and touches no engine state.
+ * the pool has no worker and the inbox refused the result. At the end of the loop, it is called on the thread that
+ * closes the inbox for a result that waits there, or on the worker for a result the closed inbox refused or a worker
+ * interrupted while it waited for a full inbox: it frees the result and touches no engine state.
  * </p>
  *
  * @param <R> The type of the result of the work.
@@ -41,7 +42,7 @@ public interface AsyncDiscard<R>
 {
     /**
      * Frees a result no completion will get. It must not throw: nothing reports its failure to the code that made the
-     * request.
+     * request, a close of the inbox logs it only.
      *
      * @param result The result of the work (never {@code null}).
      */

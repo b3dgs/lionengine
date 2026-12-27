@@ -25,23 +25,23 @@ import com.b3dgs.lionengine.showcase.hollow.Events;
  *
  * <p>
  * A weather lasts between {@value #SHORTEST} and {@value #LONGEST} s, then another one is drawn; the rain and the wind
- * ease toward what the weather asks instead of starting at once. While at least {@value #HEARD_DROPS} drops are drawn,
- * {@link Events#RAIN} is told every {@value #RAIN_PERIOD} s, at the volume of the rain ({@link #getRainVolume()}, which
- * is {@code 0} with fewer drops so that no rain is heard without drops falling), and {@link Events#WIND} every
- * {@value #WIND_PERIOD} s while the wind blows hard: the sounds are short and overlap. In a storm a lightning
- * whitens the sky every few seconds and {@link Events#THUNDER} follows it. The weather changes nothing in the rules of
- * the hunt.
+ * ease toward what the weather asks instead of starting at once. While the rain asks for at least {@value #HEARD_DROPS}
+ * drops, {@link Events#RAIN} is told every {@value #RAIN_PERIOD} s, at the volume of the rain
+ * ({@link #getRainVolume()}, which is {@code 0} with fewer drops so that no rain is heard without drops falling), and
+ * {@link Events#WIND} every {@value #WIND_PERIOD} s while the wind blows hard: the sounds are short and overlap. In a
+ * storm a lightning whitens the sky every few seconds and {@link Events#THUNDER} follows it. The weather changes
+ * nothing in the rules of the hunt.
  * </p>
  *
  * <p>
- * The rain drops and the falling leaves are kept here as points of a square of side {@code 1}: the horizontal
- * coordinate grows to the right and the vertical one downward, and both wrap around. The same seed gives the same
- * weather.
+ * The drops are those of {@link Rain}, which fills the frame with as many as the weather asks. The falling leaves are
+ * kept here as points of a square of side {@code 1}: the horizontal coordinate grows to the right and the vertical one
+ * downward, and both wrap around. The same seed gives the same weather.
  * </p>
  */
 final class Weather
 {
-    /** Most rain drops shown. */
+    /** Drops asked for in the frame under the heaviest rain. */
     static final int DROPS = 96;
     /** Most leaves shown. */
     static final int LEAVES = 24;
@@ -53,8 +53,10 @@ final class Weather
     static final double RAIN_PERIOD = 2.6;
     /** Time between two sounds of wind, in seconds. */
     static final double WIND_PERIOD = 2.2;
-    /** Fewest drops drawn for the rain to be heard: a quarter of them. */
+    /** Fewest drops asked for the rain to be heard: a quarter of them. */
     static final int HEARD_DROPS = DROPS / 4;
+    /** Numbers left aside before those of the leaves: the weather of a seed is a fixed sequence, which counts them. */
+    private static final int SKIPPED = 2 * DROPS;
     /** The climates, in the order the next one is drawn from. */
     private static final Climate[] CLIMATES = Climate.values();
     /** Longest first clear sky, in seconds: the weather shows itself early. */
@@ -73,10 +75,6 @@ final class Weather
     private static final double ECHO_LEAST = 0.3;
     /** What a draw adds to the time between a lightning and its thunder, in seconds. */
     private static final double ECHO_SPAN = 0.9;
-    /** Slowest fall of a drop, in squares per second. */
-    private static final double DROP_FALL = 1.7;
-    /** Slant the full wind gives to the rain, in squares per second. */
-    private static final double SLANT = 0.5;
     /** Slowest fall of a leaf, in squares per second. */
     private static final double LEAF_FALL = 0.1;
     /** Drift the full wind gives to a leaf, in squares per second. */
@@ -88,10 +86,6 @@ final class Weather
     /** Part of the leaves that fall whatever the wind. */
     private static final double CALM_LEAVES = 0.25;
 
-    /** Horizontal position of each drop. */
-    private final double[] dropX = new double[DROPS];
-    /** Vertical position of each drop. */
-    private final double[] dropY = new double[DROPS];
     /** Horizontal position of each leaf. */
     private final double[] leafX = new double[LEAVES];
     /** Vertical position of each leaf. */
@@ -149,10 +143,9 @@ final class Weather
         rainWait = 0.0;
         windWait = 0.0;
         time = 0.0;
-        for (int i = 0; i < DROPS; i++)
+        for (int i = 0; i < SKIPPED; i++)
         {
-            dropX[i] = random.nextDouble();
-            dropY[i] = random.nextDouble();
+            random.nextLong();
         }
         for (int i = 0; i < LEAVES; i++)
         {
@@ -257,18 +250,12 @@ final class Weather
     }
 
     /**
-     * Moves the drops and the leaves.
+     * Moves the leaves.
      *
      * @param seconds The time elapsed, in seconds.
      */
     private void move(double seconds)
     {
-        for (int i = 0; i < DROPS; i++)
-        {
-            final double fall = DROP_FALL * (1.0 + (double) (i % LEAVES) / DROPS);
-            dropX[i] = wrap(dropX[i] + wind * SLANT * seconds);
-            dropY[i] = wrap(dropY[i] + fall * seconds);
-        }
         for (int i = 0; i < LEAVES; i++)
         {
             final double fall = LEAF_FALL * (1.0 + (double) i / LEAVES);
@@ -299,9 +286,9 @@ final class Weather
     }
 
     /**
-     * Returns the volume of the sound of the rain: it follows the drops drawn.
+     * Returns the volume of the sound of the rain: it follows the drops asked for.
      *
-     * @return The rain, from {@code 0} to {@code 1}, while at least {@value #HEARD_DROPS} drops are drawn; {@code 0}
+     * @return The rain, from {@code 0} to {@code 1}, for at least {@value #HEARD_DROPS} drops asked for; {@code 0}
      *         with fewer drops, under a clear sky and under a still weather.
      */
     double getRainVolume()
@@ -330,9 +317,9 @@ final class Weather
     }
 
     /**
-     * Returns the count of drops to show.
+     * Returns the count of drops the rain asks for in the frame; those of {@link Rain} reach it as they fall.
      *
-     * @return The count, from {@code 0} to {@value #DROPS}: the first drops are shown.
+     * @return The count, from {@code 0} to {@value #DROPS}.
      */
     int getDropCount()
     {
@@ -347,28 +334,6 @@ final class Weather
     int getLeafCount()
     {
         return lively ? (int) (Math.min(1.0, CALM_LEAVES + wind) * LEAVES) : 0;
-    }
-
-    /**
-     * Returns the horizontal position of a drop.
-     *
-     * @param index The drop.
-     * @return The position in the square.
-     */
-    double getDropX(int index)
-    {
-        return dropX[index];
-    }
-
-    /**
-     * Returns the vertical position of a drop.
-     *
-     * @param index The drop.
-     * @return The position in the square, downward.
-     */
-    double getDropY(int index)
-    {
-        return dropY[index];
     }
 
     /**

@@ -37,8 +37,8 @@ public interface ParticlePainter
      * Draws one particle, which is not hidden.
      *
      * @param commands The command buffer of the frame.
-     * @param emitter The emitter, whose getters by index give the velocity, the size, the share of the life and the way
-     *            of the particle.
+     * @param emitter The emitter, whose values by index ({@link ParticleEmitter#getParticles()}) give the velocity, the
+     *            size, the share of the life and the way of the particle.
      * @param index The index of the particle, the oldest first, in {@code [0, emitter.getCount())}.
      * @param screenX The horizontal position of its center in the logical frame, in pixels, interpolated.
      * @param screenY The vertical position of its center in the logical frame, in pixels from the top, interpolated.

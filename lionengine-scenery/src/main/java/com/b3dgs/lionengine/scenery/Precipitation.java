@@ -31,8 +31,9 @@ import com.b3dgs.lionengine.graphics.ParticleRange;
  * Use: the game creates the emitter, gives it its ground, its tint, its layer and, at any step, its wind; it gives the
  * density here and, at each step, the rectangle of the world the view shows. It draws the emitter, reads its landings
  * and closes it. While it feeds an emitter, the precipitation calls {@link ParticleEmitter#update(double)},
- * {@link ParticleEmitter#setPosition(double, double)} and {@link ParticleEmitter#setVelocity(double, double)}, and the
- * game calls none of the three, nor {@link ParticleEmitter#start()}.
+ * {@link ParticleEmitter#setPosition(double, double)}, {@link ParticleEmitter#setVelocity(double, double)} and
+ * {@link ParticleEmitter#setSizeVelocity(double, double)}, and the game calls none of the four, nor
+ * {@link ParticleEmitter#start()}.
  * </p>
  *
  * <pre>
@@ -54,12 +55,20 @@ import com.b3dgs.lionengine.graphics.ParticleRange;
  * </pre>
  *
  * <p>
- * Fall: all the particles share one velocity, that of the fall. With a drag, it is the velocity to which the wind, the
- * gravity and the drag bring a particle, {@code wind + gravity / drag}; when the wind changes, it follows it as the
- * particles do. Without drag, it is the mean velocity of the definition, and the wind has no effect. A particle is born
- * with the velocity its definition draws, of which the mean is replaced by the velocity of the fall: the direction and
- * the speed of the definition only spread the particles around it. The rate and the area of the definition are not
- * used.
+ * Fall: all the particles share one velocity, that of the fall, unless it has a spread. With a drag, it is the velocity
+ * to which the wind, the gravity and the drag bring a particle, {@code wind + gravity / drag}; when the wind changes,
+ * it follows it as the particles do. Without drag, it is the mean velocity of the definition, and the wind has no
+ * effect. A particle is born with the velocity its definition draws, of which the mean is replaced by the velocity of
+ * the fall: the direction and the speed of the definition only spread the particles around it. The rate and the area of
+ * the definition are not used.
+ * </p>
+ *
+ * <p>
+ * Spread: with {@link #setFallSpread(double)}, the large particles fall faster than the small ones. The largest start
+ * size of the definition falls faster by the share given, the smallest slower by it, and the others in proportion to
+ * their size between them. The share is one of {@code gravity / drag}, or of the mean velocity of the definition
+ * without drag; the wind carries them all alike, so that the slow ones lean more. The density is the same for every
+ * size.
  * </p>
  *
  * <p>
@@ -81,10 +90,10 @@ import com.b3dgs.lionengine.graphics.ParticleRange;
  * </p>
  *
  * <p>
- * The life of the definition is at least the time a particle takes to cross the view: a shorter one leaves the bottom
- * empty. The capacity of the emitter is at least the density times the largest area filled; what it has no room for is
- * counted by {@link ParticleEmitter#getDropped()}. The same seed, calls and steps give the same particles. Nothing
- * allocates after the constructor. Runtime thread only.
+ * The life of the definition is at least the time the slowest particle takes to cross the view: a shorter one leaves
+ * the bottom empty. The capacity of the emitter is at least the density times the largest area filled; what it has no
+ * room for is counted by {@link ParticleEmitter#getDropped()}. The same seed, calls and steps give the same particles.
+ * Nothing allocates after the constructor. Runtime thread only.
  * </p>
  *
  * @since 11.0.0
@@ -126,6 +135,14 @@ public final class Precipitation
     private final FallArea filled = new FallArea();
     /** Area to fill, computed by an update. */
     private final FallArea next = new FallArea();
+    /** Part of the filled area, carried by the fall, that the particles of every size still fill. */
+    private final FallArea common = new FallArea();
+    /** Share of the fall the largest particles have more, and the smallest less. */
+    private double spread;
+    /** Horizontal velocity of the largest particles more than the fall, in meters per second. */
+    private double spreadX;
+    /** Vertical velocity of the largest particles more than the fall, in meters per second. */
+    private double spreadY;
     /** Density, in particles per square meter. */
     private double density;
     /** Horizontal velocity of the fall, in meters per second. */
@@ -173,6 +190,31 @@ public final class Precipitation
     }
 
     /**
+     * Sets the spread of the fall by the size of the particles, from the next update: a particle of the largest start
+     * size falls faster than the others by this share, one of the smallest slower by it, and one between them in
+     * proportion. The particles in flight take it by the drag of their definition; without drag, the new ones only.
+     * Nothing changes for a definition of one start size. No random number is drawn for it.
+     *
+     * @param share The share of the fall without the wind, in {@code [0, 1]}; {@code 0} by default, one velocity for
+     *            all.
+     * @throws IllegalArgumentException If the share is outside {@code [0, 1]}.
+     */
+    public void setFallSpread(double share)
+    {
+        spread = Checks.unit(share, "Fall spread");
+    }
+
+    /**
+     * Returns the spread of the fall by the size of the particles.
+     *
+     * @return The share, in {@code [0, 1]}.
+     */
+    public double getFallSpread()
+    {
+        return spread;
+    }
+
+    /**
      * Updates the emitter by an update step, then removes the particles that left the view and fills what the fall and
      * the view left empty.
      *
@@ -202,12 +244,22 @@ public final class Precipitation
             next.include(view);
         }
         view.set(viewLeft, viewBottom, viewLeft + viewWidth, viewBottom + viewHeight);
-        next.grow(emitter.getReach() + Math.abs(moveX), emitter.getReach() + Math.abs(moveY));
+        final double apartX = Math.abs(spreadX * seconds);
+        final double apartY = Math.abs(spreadY * seconds);
+        next.grow(emitter.getReach() + Math.abs(moveX) + apartX, emitter.getReach() + Math.abs(moveY) + apartY);
         next.bottom = Math.max(next.bottom, emitter.getGround());
         emitter.keepInside(next.left, Math.min(next.bottom, next.top), next.right, next.top);
 
         filled.translate(moveX, moveY);
+        common.set(filled);
+        common.grow(-apartX, -apartY);
+        final int first = emitter.getCount();
         fill();
+        if (apartX > 0.0 || apartY > 0.0)
+        {
+            // Every size has an area of its own, carried by its own velocity: what was born in it is one too many.
+            emitter.keepOutside(first, filled.left, filled.bottom, filled.right, filled.top, seconds);
+        }
         if (emitter.getGroundHigh() > emitter.getGround())
         {
             // The strips are cut at the lowest height only: those born under their own would all land at the next step.
@@ -251,8 +303,30 @@ public final class Precipitation
         {
             fallX = meanX;
             fallY = meanY;
+            spreadX = meanX * spread;
+            spreadY = meanY * spread;
         }
-        else if (falling)
+        else
+        {
+            advanceFall(definition, drag, seconds);
+            spreadX = definition.getGravityX() / drag * spread;
+            spreadY = definition.getGravityY() / drag * spread;
+        }
+        falling = true;
+        emitter.setVelocity(fallX - meanX, fallY - meanY);
+        emitter.setSizeVelocity(spreadX, spreadY);
+    }
+
+    /**
+     * Advances the velocity of the fall by the drag, or gives the one it tends to if it is not known.
+     *
+     * @param definition The definition of the particles.
+     * @param drag Its drag, per second, above {@code 0}.
+     * @param seconds The seconds of the step.
+     */
+    private void advanceFall(ParticleDefinition definition, double drag, double seconds)
+    {
+        if (falling)
         {
             final double slow = 1.0 / (1.0 + drag * seconds);
             fallX = (fallX + (definition.getGravityX() + drag * emitter.getWindX()) * seconds) * slow;
@@ -263,23 +337,21 @@ public final class Precipitation
             fallX = emitter.getWindX() + definition.getGravityX() / drag;
             fallY = emitter.getWindY() + definition.getGravityY() / drag;
         }
-        falling = true;
-        emitter.setVelocity(fallX - meanX, fallY - meanY);
     }
 
     /**
-     * Fills what the area filled before, carried by the fall, does not cover of the area to fill.
+     * Fills what the area filled before, carried by the fall, does not cover of the area to fill for every size.
      */
     private void fill()
     {
-        if (filled.overlaps(next))
+        if (common.overlaps(next))
         {
-            final double low = Math.max(filled.bottom, next.bottom);
-            final double high = Math.min(filled.top, next.top);
+            final double low = Math.max(common.bottom, next.bottom);
+            final double high = Math.min(common.top, next.top);
             fill(ABOVE, next.left, high, next.right, next.top);
             fill(BELOW, next.left, next.bottom, next.right, low);
-            fill(LEFT, next.left, low, filled.left, high);
-            fill(RIGHT, filled.right, low, next.right, high);
+            fill(LEFT, next.left, low, common.left, high);
+            fill(RIGHT, common.right, low, next.right, high);
         }
         else
         {

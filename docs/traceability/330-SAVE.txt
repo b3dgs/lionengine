@@ -5,7 +5,7 @@
 | REQ-SAVE-005 | Must | VALIDATED | ADR-0189, ADR-0191 | — | `SaveStoreTest` (a truncated key read from its backup and reported, both copies corrupt, a missing key read from its backup, neither copy `MISSING`, an unreadable key, a copy over the read limit, the backup made at the next write, write failures, `list` and `delete`), `SaveStoreExampleTest` | verified by tests |
 | REQ-SAVE-006 | Should | VALIDATED | ADR-0189, ADR-0193 | — | `SaveOnBackgroundExampleTest` (`BACKGROUND` posted on the headless platform saves the progress once, nothing is saved when nothing changed or after `detach`, an unreadable file gives the defaults), `SettingsFileTest` (first start, saved then read, the background event, a damaged file, a failing write retried), `SettingsSaveTest` of each game (nothing written during play, counted on the provider); classes and examples: `SaveOnBackgroundExample` | verified by tests |
 | REQ-SAVE-007 | Should | VALIDATED | ADR-0189, ADR-0193 | — | `SettingsSaveTest` of rally, reef, meadow, nebula and hollow (options come back over the same `MemoryProvider`, a missing file gives the defaults without a warning, a corrupt, newer or other-format one and a value no longer offered the defaults with one), `SettingsReaderTest`, `DisplaySaveTest` (screen mode, sizes, CRT before and after it is offered, the keys), the launch tests (a store given to `DesktopLauncher.launch`) | verified by tests (desktop and headless; Android build by the CI job) |
-| REQ-SAVE-008 | Should | VALIDATED | ADR-0528 | — | `SavedDocumentTest` (`testFailingWrite`, `testFailingSave`, `testKeepRefused`, `testKeepFirstRefused`, `testKeepWithBackup`, `testKeepFailing`), `SaveOnBackgroundExampleTest.testUnreadableProgress`; classes and examples: `SavedDocument` (`composition`), `SaveOnBackgroundExample` | verified by tests |
+| REQ-SAVE-008 | Should | VALIDATED | ADR-0528, ADR-0532 | — | `SavedDocumentTest` (`testFailingWrite`, `testFailingSave`, `testMissing`, `testRefused`, `testUnreadable`, `testRefusedBackupAlone`, `testKeepRefused`, `testKeepFirstRefused`, `testKeepLatestRefused`, `testKeepWithBackup`, `testKeepFailing`), `SaveOnBackgroundExampleTest.testUnreadableProgress`; classes and examples: `SavedDocument` (`composition`), `SaveOnBackgroundExample` | verified by tests |
 + REQ-SAVE-005 | ADR | ADR-0457
 + REQ-SAVE-005 | Tests | `SaveStoreTest.testRefusedKeyKeepsBackup`, `testRefusalForgotten` and `testTooLongKeyWritableAfterRead` (ADR-0457)
 + REQ-SAVE-001 | ADR | ADR-0480
@@ -19,3 +19,7 @@
 + REQ-SAVE-007 | Tests | `SettingsSaveTest` of the showcase game Crimson Fell (the options, the loadouts and the keys of both players come back, a corrupt file and values no longer offered give the defaults, ADR-0504)
 + REQ-SAVE-006 | ADR | ADR-0528
 + REQ-SAVE-006 | Tests | `SavedDocumentTest` (`testMissing`: a missing file told as an information; `testRefusedForMissing`: another file missing told as a warning; ADR-0528)
++ REQ-SAVE-005 | ADR | ADR-0532
++ REQ-SAVE-005 | Tests | `SaveStoreFolderTest.testReadLimit` and `testReadLimitArguments` (the read limit of a store opened, off or not; ADR-0532)
++ REQ-SAVE-005 | ADR | ADR-0536
++ REQ-SAVE-005 | Tests | `GameLaunchTest.testStorageReadLimit` (the read limit of a launch, in a folder and in memory; ADR-0536)

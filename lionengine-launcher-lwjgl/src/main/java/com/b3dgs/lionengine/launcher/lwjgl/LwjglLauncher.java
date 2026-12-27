@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.composition.GameLaunch;
 import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.input.glfw.GlfwInput;
 import com.b3dgs.lionengine.input.sdl.SdlGamepads;
+import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.SaveStore;
@@ -41,7 +42,8 @@ import com.b3dgs.lionengine.resources.SaveStore;
  *
  * <p>
  * It gives the game the keyboard and the mouse of the window, the gamepads of SDL, Java Sound, silent without a sound
- * device, and its saves; a machine without the SDL natives plays without gamepads. When the window is closed or the
+ * device, and its saves; a machine without the SDL natives plays without gamepads, as does a game whose options leave
+ * them out ({@link LaunchOptions#withGamepads(boolean)}), and SDL is then not loaded. When the window is closed or the
  * game stops its loop, it leaves the scenes, stops the sounds, runs the release tasks of the game, then closes the
  * sound output and the gamepads.
  * </p>
@@ -50,8 +52,8 @@ import com.b3dgs.lionengine.resources.SaveStore;
  * The options here: the title and the icon are those of the window (the icon is ignored where the system has none per
  * window, macOS and Wayland); the logical size, the loop and the log apply as they are; the display request is best
  * effort, a standard output filter always being drawn; the name of the saves is the folder of
- * {@link SaveStore#openOrOff(String, Log)}, off when it cannot be used; the renderer reads the shaders of the custom
- * output filters from {@link LaunchOptions#shaders()} (ADR-0490), when the game registers them in its factory.
+ * {@link SaveStore#openOrOff(String, Log, int)}, off when it cannot be used; the renderer reads the shaders of the
+ * custom output filters from {@link LaunchOptions#shaders()} (ADR-0490), when the game registers them in its factory.
  * </p>
  *
  * <p>
@@ -89,14 +91,31 @@ public final class LwjglLauncher
         final Inbox inbox = launch.getInbox();
         launch.setDevice(new GlfwInput(platform, inbox));
         launch.openStorage(SaveStore::openOrOff);
-        try (SdlGamepads gamepads = SdlGamepads.openOrNone(platform, inbox, log);
+        try (SdlGamepads gamepads = openGamepads(options, platform, inbox);
              AudioBackend audio = JavaSoundBackend.openOrSilent(inbox, log);
              launch)
         {
-            launch.setGamepads(gamepads);
+            if (gamepads != null)
+            {
+                launch.setGamepads(gamepads);
+            }
             launch.setAudioBackend(audio);
             launch.start(factory);
         }
+    }
+
+    /**
+     * Opens the gamepads the options ask for. Without them, no class of the SDL adapter is loaded.
+     *
+     * @param options The options of the game.
+     * @param platform The platform, told the focus changes.
+     * @param inbox The inbox of the loop.
+     * @return The gamepads, {@code null} when the options leave them out.
+     * @throws IllegalArgumentException If the gamepads are asked for without a platform or an inbox.
+     */
+    static SdlGamepads openGamepads(LaunchOptions options, Platform platform, Inbox inbox)
+    {
+        return options.gamepads() ? SdlGamepads.openOrNone(platform, inbox, options.log()) : null;
     }
 
     /**

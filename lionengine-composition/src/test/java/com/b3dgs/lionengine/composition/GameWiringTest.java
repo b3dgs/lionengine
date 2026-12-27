@@ -30,6 +30,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.AllocationMeasure;
+import com.b3dgs.lionengine.InboxEvent;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
@@ -188,6 +189,38 @@ final class GameWiringTest
         assertEquals("exit", scene.getEvents().get(scene.getEvents().size() - 1));
         assertNull(wiring.getScenes().getActive());
         wiring.close();
+    }
+
+    /**
+     * The close of a game whose loop never ended closes the inbox, before the scenes are left: a result that waits is
+     * discarded, and a later one is refused.
+     */
+    @Test
+    void testCloseInbox()
+    {
+        final RecordingScene scene = new RecordingScene(wiring, null);
+        wiring.start(scene);
+        frame();
+        wiring.getInbox().post(new InboxEvent()
+        {
+            @Override
+            public void deliver()
+            {
+                scene.getEvents().add("deliver");
+            }
+
+            @Override
+            public void discard()
+            {
+                scene.getEvents().add("discard");
+            }
+        });
+
+        wiring.close();
+        wiring.close();
+
+        assertEquals(List.of("enter", "discard", "exit"), scene.getEvents());
+        assertTrue(wiring.getInbox().isClosed());
     }
 
     /**

@@ -25,11 +25,12 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.showcase.hollow.Events;
 
 /**
  * Tests of the weather: a still weather that stays clear and silent, and a changing one that passes through the rain,
- * the storm and the wind, tells their sounds and moves its drops and its leaves (REQ-DOC-001, ADR-0188).
+ * the storm and the wind, tells their sounds and moves its leaves (REQ-DOC-001, ADR-0188).
  */
 final class WeatherTest
 {
@@ -39,6 +40,8 @@ final class WeatherTest
     private static final int TEN_MINUTES = 10 * 60 * 60;
     /** Seed of the weather. */
     private static final long SEED = 11L;
+    /** Hash of ten minutes of the weather of the seed. */
+    private static final long SEQUENCE = -2897659183085317324L;
     /** Tolerance of the values. */
     private static final double DELTA = 1.0e-9;
 
@@ -88,9 +91,9 @@ final class WeatherTest
         assertTrue(weather.getWind() > 0.0);
         assertTrue(weather.getLeafCount() > 0);
         assertTrue(weather.getLeafCount() <= Weather.LEAVES);
-        for (int i = 0; i < Weather.DROPS; i++)
+        for (int i = 0; i < Weather.LEAVES; i++)
         {
-            assertInSquare(weather.getDropX(i), weather.getDropY(i));
+            assertInSquare(weather.getLeafX(i), weather.getLeafY(i));
         }
     }
 
@@ -112,7 +115,7 @@ final class WeatherTest
 
     /**
      * Over ten minutes the weather goes through the rain, the storm and the wind: the rain and the wind stay in range,
-     * every sound is heard, a lightning is bright and fades, and the drops and the leaves stay in the square.
+     * every sound is heard, a lightning is bright and fades, and the leaves stay in the square.
      */
     @Test
     void testChanging()
@@ -192,7 +195,7 @@ final class WeatherTest
     }
 
     /**
-     * The rain is heard only while drops are drawn, at least {@link Weather#HEARD_DROPS} of them: its sound is told
+     * The rain is heard only while it asks for drops, at least {@link Weather#HEARD_DROPS} of them: its sound is told
      * then only, at the volume of the rain, and the volume is none with fewer drops, as the rain eases in and out.
      */
     @Test
@@ -255,18 +258,40 @@ final class WeatherTest
     }
 
     /**
-     * The drops fall and slant: they move between two steps of the rain, and the leaves drift.
+     * The weather of a seed is a fixed sequence: the sounds, the rain, the wind and the lightnings of each step of ten
+     * minutes, and the places where the leaves start, whatever draws the rain (its drops have a random source of their
+     * own, see {@link Rain}).
+     */
+    @Test
+    void testSequence()
+    {
+        weather.reset(SEED, true);
+        long hash = 0L;
+        for (int i = 0; i < Weather.LEAVES; i++)
+        {
+            hash = mix(mix(hash, weather.getLeafX(i)), weather.getLeafY(i));
+        }
+        for (int i = 0; i < TEN_MINUTES; i++)
+        {
+            hash = mix(hash, weather.update(STEP));
+            hash = mix(mix(mix(hash, weather.getRain()), weather.getWind()), weather.getFlash());
+            hash = mix(hash, weather.getRainVolume());
+        }
+
+        assertEquals(SEQUENCE, hash);
+    }
+
+    /**
+     * The leaves drift: they move between two steps.
      */
     @Test
     void testMove()
     {
         weather.reset(SEED, true);
-        final double dropY = weather.getDropY(0);
         final double leafY = weather.getLeafY(0);
 
         weather.update(STEP);
 
-        assertNotEquals(dropY, weather.getDropY(0), DELTA);
         assertNotEquals(leafY, weather.getLeafY(0), DELTA);
     }
 
@@ -290,6 +315,18 @@ final class WeatherTest
     }
 
     /**
+     * Adds a value to a hash of a sequence.
+     *
+     * @param hash The hash.
+     * @param value The value.
+     * @return The hash with the value.
+     */
+    private static long mix(long hash, double value)
+    {
+        return RandomSource.mix64(hash ^ Double.doubleToLongBits(value));
+    }
+
+    /**
      * Records the events of ten minutes of a weather.
      *
      * @param seed The seed.
@@ -308,14 +345,10 @@ final class WeatherTest
     }
 
     /**
-     * Checks that every drop and every leaf is in the square.
+     * Checks that every leaf is in the square.
      */
     private void inSquare()
     {
-        for (int i = 0; i < Weather.DROPS; i++)
-        {
-            assertInSquare(weather.getDropX(i), weather.getDropY(i));
-        }
         for (int i = 0; i < Weather.LEAVES; i++)
         {
             assertInSquare(weather.getLeafX(i), weather.getLeafY(i));

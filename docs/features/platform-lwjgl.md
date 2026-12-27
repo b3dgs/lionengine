@@ -3,13 +3,13 @@
 A desktop platform beside the AWT one: a GLFW window with an OpenGL context, through LWJGL, on which `render-opengl` draws the same pixels as `render-awt`, with the filters on the GPU. `input-glfw` gives its keyboard and mouse.
 
 - State: Available
-- Modules: `platform-lwjgl`, `input-glfw`, with `render-opengl` and `launcher-lwjgl`
+- Modules: `platform-lwjgl`, `input-glfw`, with `render-opengl`, `launcher-lwjgl` and `launcher-desktop`
 - Requirements: `REQ-FE-001`, `REQ-FE-002`, `REQ-PLATFORM-002` to `REQ-PLATFORM-004`, `REQ-RT-008`, `REQ-DISPLAY-001` to `REQ-DISPLAY-008`, `REQ-FILTER-001` to `REQ-FILTER-004`, `REQ-IN-002` to `REQ-IN-005`
-- Decision records (the reasons, opened by number): ADR-0022, ADR-0043, ADR-0052, ADR-0061, ADR-0102, ADR-0124, ADR-0127, ADR-0129, ADR-0138, ADR-0164, ADR-0205, ADR-0277, ADR-0306, ADR-0351, ADR-0393, ADR-0448, ADR-0459, ADR-0465, ADR-0472, ADR-0487, ADR-0490, ADR-0523
+- Decision records (the reasons, opened by number): ADR-0022, ADR-0043, ADR-0052, ADR-0061, ADR-0102, ADR-0124, ADR-0127, ADR-0129, ADR-0138, ADR-0164, ADR-0205, ADR-0277, ADR-0306, ADR-0351, ADR-0393, ADR-0448, ADR-0459, ADR-0465, ADR-0472, ADR-0487, ADR-0490, ADR-0523, ADR-0536
 
 ## What it does
 
-- A game goes from the AWT platform to this one by its launcher only: `LwjglLauncher` in place of `AwtLauncher`, with the same `LaunchOptions`.
+- A game goes from the AWT platform to this one by its launcher only: `LwjglLauncher` in place of `AwtLauncher`, or `DesktopLauncher`, which takes this platform where the machine gives it, with the same `LaunchOptions`.
 - `WINDOWED`, `FULL_WINDOW` and exclusive `FULL_SCREEN`, with the video modes of the primary monitor.
 - The window appearance, the system cursor and the pointer capture, the same as on AWT ([`platform-and-rendering.md`](platform-and-rendering.md)).
 - Gamepads come from `input-sdl`, which works beside it.
@@ -20,7 +20,7 @@ A desktop platform beside the AWT one: a GLFW window with an OpenGL context, thr
 
 - `new LwjglPlatform(logicalWidth, logicalHeight, request, logSink)` is called on the main thread; on macOS that is the first thread of the process, with the JVM option `-XstartOnFirstThread`. It reads the primary monitor.
 - It is an `IllegalStateException` with the reason when there is no display, when the natives are missing, on the wrong thread of macOS, or while another LWJGL platform is alive: there is one at a time in a process. `start` throws one too when the driver gives no OpenGL 2.1 context with framebuffer objects.
-- `LwjglPlatform.isAvailable(logSink)` finds all these cases before a game is created: it opens the window of the platform without showing it, closes it, and returns whether that worked, the reason logged as a warning. It is called on the main thread. A game that wants OpenGL with AWT as its fallback chooses its launcher with it.
+- `LwjglPlatform.isAvailable(logSink)` finds all these cases before a game is created: it opens the window of the platform without showing it, closes it, and returns whether that worked, the reason logged as a warning. It is called on the main thread. `DesktopLauncher` of `launcher-desktop` calls it to run a game with OpenGL and keep AWT as its fallback ([`composition.md`](composition.md)).
 - `start` is called on the thread that created the platform; another one is refused. The window opens with an OpenGL 2.1 context with framebuffer objects, the loop runs on that thread, and `start` returns when it stops, after it closed the window, GLFW and the workers. A failure of the loop is thrown as it is; an interrupted thread stops the loop after the frame in progress.
 - Each frame, in order: the events of the window, a close request, the pending display request, the window capabilities, one iteration of the loop, the swap of the buffers.
 - The swap waits for the screen, whose real rate paces the frames, unless the display request turns the vertical synchronization off ([`display-modes.md`](display-modes.md)). Where it does not wait, the frames follow each other by one refresh period of the mode in effect (60 Hz when unknown): a wait that ends late does not delay the next frames, and a frame late by more than one period starts a new schedule. The rate is at most 10 Hz while the window is iconified. A maximum frame rate below the refresh rate paces the loop instead, without waiting for the screen.
@@ -54,6 +54,7 @@ Signatures: [`lionengine-platform-lwjgl.txt`](../agent-pack/api/lionengine-platf
 | Type | Module | Example |
 |---|---|---|
 | `LwjglLauncher` | `launcher-lwjgl` | `MovingRectangleLwjgl`, `CrtLwjgl` |
+| `DesktopLauncher` | `launcher-desktop` | `LaunchExample` |
 | `LwjglPlatform`, `LwjglInputListener` | `platform-lwjgl` | `GamepadLwjgl` |
 | `GlfwInput` | `input-glfw` | `InputLwjgl` |
 | `GlRenderBackend`, `GlContext` | `render-opengl` | `CrtLwjgl` |
@@ -65,7 +66,7 @@ The launch options are in [`composition.md`](composition.md). The showcase games
 - One thread creates the platform, starts it and runs the loop, GLFW, the context, the events and the renderer. Other threads use the inbox, the control of the loop and the 2 workers only.
 - The platform owns its window, its context and its workers, closed when `start` returns. A game that fails before the start leaves GLFW started until the process ends.
 - Nothing is allocated per frame nor per input event.
-- No LWJGL type is in a public signature. Only `input-glfw`, `launcher-lwjgl`, the examples and the showcase depend on `platform-lwjgl`.
+- No LWJGL type is in a public signature. Only `input-glfw`, `launcher-lwjgl`, `launcher-desktop`, the examples and the showcase depend on `platform-lwjgl`.
 
 ## Platforms
 

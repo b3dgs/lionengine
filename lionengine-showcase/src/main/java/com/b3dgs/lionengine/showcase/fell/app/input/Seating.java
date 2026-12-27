@@ -26,14 +26,15 @@ import com.b3dgs.lionengine.showcase.fell.Side;
  *
  * <p>
  * By default a player has its own keys and the gamepad of its rank, or the other gamepad when the opponent chose that
- * one; a player alone then has both sets of keys and any gamepad. A player may choose the keyboard alone, or one
+ * one; a player alone then has both sets of keys and any gamepad, and a player whose opponent chose the keyboard has
+ * any gamepad besides its own keys. A player may choose the keyboard alone, or one
  * gamepad alone, whose place its keys take while it is not plugged in. A player whose opponent leaves the keyboard has
  * both sets of keys.
  * </p>
  */
 final class Seating
 {
-    /** Choice of the keys and of a gamepad given by rank. */
+    /** Choice of the keys and of a gamepad given by rank, of any gamepad alone or against the keyboard alone. */
     static final int AUTO = -1;
     /** Choice of the keyboard alone. */
     static final int KEYBOARD = -2;
@@ -83,11 +84,11 @@ final class Seating
      * Tells whether a player may play with any gamepad.
      *
      * @param side The side of the player.
-     * @return {@code true} for a player alone who chose none.
+     * @return {@code true} for a player who chose none, alone or against an opponent who chose the keyboard.
      */
     boolean isAnyPad(Side side)
     {
-        return alone && choices[side.ordinal()] == AUTO;
+        return choices[side.ordinal()] == AUTO && (alone || choices[side.getOther().ordinal()] == KEYBOARD);
     }
 
     /**
@@ -105,7 +106,7 @@ final class Seating
         {
             final boolean taken = choices[side.getOther().ordinal()] == side.ordinal();
             final int rank = taken ? side.getOther().ordinal() : side.ordinal();
-            plays = alone || slot == rank;
+            plays = isAnyPad(side) || slot == rank;
         }
         else
         {

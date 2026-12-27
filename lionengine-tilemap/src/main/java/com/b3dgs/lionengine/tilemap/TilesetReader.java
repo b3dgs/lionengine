@@ -68,10 +68,15 @@ final class TilesetReader
                                              TilesetSchema.MARGIN.readInt(root),
                                              TilesetSchema.SPACING.readInt(root));
         final long cells = (long) grid.columns() * grid.rows();
-        if (cells > TileMap.MAX_TILES)
+        if (cells > TileMap.MAX_FILE_TILES)
         {
             throw root.createError(TilesetSchema.ROWS.getName(),
-                                   "More tiles than " + TileMap.MAX_TILES + ": " + grid.columns() + 'x' + grid.rows());
+                                   "More tiles than "
+                                                                    + TileMap.MAX_FILE_TILES
+                                                                    + ": "
+                                                                    + grid.columns()
+                                                                    + 'x'
+                                                                    + grid.rows());
         }
         final int count = (int) cells;
         final TileProperties tiles = new TileProperties(count);

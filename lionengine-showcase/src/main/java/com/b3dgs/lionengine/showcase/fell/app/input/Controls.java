@@ -171,7 +171,8 @@ public final class Controls
 
     /**
      * Gives a player its keys and the gamepad of its rank, the first one for the crimson player, or the other gamepad
-     * when the opponent chose that one. A player alone has any gamepad. This is what both players have at first.
+     * when the opponent chose that one. A player alone, or whose opponent chose the keyboard, has any gamepad. This is
+     * what both players have at first.
      *
      * @param side The side of the player.
      */

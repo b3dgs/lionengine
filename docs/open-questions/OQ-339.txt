@@ -1,1 +1,0 @@
-open: | `OQ-339` | One desktop launcher with its fallback, and a list of versions for the games | Open | Before the release of version 11 |

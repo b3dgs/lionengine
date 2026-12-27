@@ -116,7 +116,7 @@ final class LdtkTileset
         id = readImage(project, object);
         final int columns = TiledTileset.readPositive(configuration, COLUMNS);
         final int rows = TiledTileset.readPositive(configuration, ROWS);
-        if ((long) columns * rows > TileMap.MAX_TILES)
+        if ((long) columns * rows > TileMap.MAX_FILE_TILES)
         {
             throw configuration.createError(COLUMNS, "Too many tiles: " + columns + 'x' + rows);
         }

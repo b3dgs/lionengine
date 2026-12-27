@@ -11,6 +11,8 @@ Usage:
 
   python3 -I scripts/build-tier.py --plan < changed-files   print the JSON test plan (ADR-0397).
   python3 -I scripts/build-tier.py --plan BASE HEAD [--push]   plan a PR or a two-commit push range.
+  python3 -I scripts/build-tier.py --benchmark BASE HEAD   print "true" when the range changes what benchmark.yml
+                                                     measures (a benchmarked module or one it depends on), else "false".
   CI_SCOPE controls the rollout stage. The plain command prints the effective tier for the same stage.
 
 Standard library only.
@@ -60,6 +62,9 @@ CHECKERS = re.compile(r"scripts/(?:check-(?:modules|docs|provenance|website|sona
                       r"|merge-docs|dispatch-check|update-branch)\.py|scripts/(?:local-task|screenshot-game)\.sh"
                       r"|\.github/workflows/(?!build\.yml$)[^/]+\.yml|\.github/ISSUE_TEMPLATE/[^/]+")
 ANDROID = ("omit", "compatibility", "complete")
+BENCHMARK = ".github/workflows/benchmark.yml"
+# What the benchmarks are built and chosen with, beside the modules, .mvn/ and the local actions.
+BENCHMARK_INPUTS = {"pom.xml", BENCHMARK, "scripts/build-tier.py", "scripts/check-modules.py"}
 
 
 def changed_files(base, head, push=False):
@@ -103,6 +108,31 @@ def downstream(changed, consumers):
             affected.add(module)
             pending.append(module)
     return affected
+
+
+def benchmarked():
+    """Return the modules that the commands of benchmark.yml measure."""
+    commands = re.findall(r"run: mvn .* -pl (\S+) .* -Pbenchmark", Path(ROOT, BENCHMARK).read_text(encoding="utf-8"))
+    modules = {name.removeprefix("lionengine-") for names in commands for name in names.split(",")}
+    if not modules or not modules <= set(graph()[0]):
+        raise ValueError("unrecognized modules in " + BENCHMARK)
+    return modules
+
+
+def benchmark_needed(paths):
+    """Tell whether a change can move a benchmark: a measured module, a module one of them depends on (as Maven builds
+    them with -am, test dependencies included), or what builds and runs them. An unknown change does."""
+    if not paths:
+        return True
+    consumers = graph()[0]
+    measured = benchmarked()
+    for path in paths:
+        if path in BENCHMARK_INPUTS or path.startswith((".mvn/", ".github/actions/")):
+            return True
+        module = re.match(r"lionengine-([a-z0-9-]+)/", path)
+        if module and module[1] in consumers and downstream({module[1]}, consumers) & measured:
+            return True
+    return False
 
 
 @functools.lru_cache(maxsize=1)
@@ -343,6 +373,9 @@ def main(arguments):
     stage = os.environ.get("CI_SCOPE") or "observe"
     if arguments[:1] == ["--plan"] and (len(arguments) == 3 or len(arguments) == 4 and arguments[3] == "--push"):
         write_plan(changed_files(arguments[1], arguments[2], len(arguments) == 4), stage)
+        return 0
+    if arguments[:1] == ["--benchmark"] and len(arguments) == 3:
+        print(str(benchmark_needed(changed_files(arguments[1], arguments[2], push=True))).lower())
         return 0
     if arguments and arguments != ["--plan"]:
         print(__doc__, file=sys.stderr)

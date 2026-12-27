@@ -194,6 +194,14 @@ public final class TileMap implements TileShapes
      */
     public static final int MAX_TILES = 0x1000_0000;
     /**
+     * Largest number of tiles a tileset file may ask for: {@code 2^20}, an image of 8192 &times; 8192 pixels in tiles
+     * of 8, about 32 MB of properties. The readers of the Tiled, LDtk and engine tilesets refuse a file that gives a
+     * larger number before they allocate the properties of its tiles (REQ-MAP-004).
+     *
+     * @since 11.0.0
+     */
+    public static final int MAX_FILE_TILES = 0x10_0000;
+    /**
      * Largest number of cells of a map: {@code 2^26}, a map of 8192 &times; 8192 cells, 256 MB of cells (ADR-0462). A
      * loader refuses a file that gives a larger size before it allocates the cells.
      */

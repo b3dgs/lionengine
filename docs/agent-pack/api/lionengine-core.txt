@@ -96,8 +96,11 @@ interface Inbox
   boolean post(InboxEvent event)
   void deliverAll()
   long getDroppedCount()
+  default void close()
+  default boolean isClosed()
 interface InboxEvent
   void deliver()
+  default void discard()
 final class JsonArray extends JsonValue
   Kind getKind()
   JsonArray asArray()
@@ -268,6 +271,7 @@ interface PluralRule
   static PluralRule forLanguage(String language)
   PluralCategory select(long count)
 final class RandomSource
+  static long mix64(long value)
   RandomSource(long seed)
   void reseed(long seed)
   long nextLong()

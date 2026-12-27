@@ -157,11 +157,12 @@
             <artifactId>lionengine-multiplayer</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- ADR-0104, ADR-0138, ADR-0487: the launchers of the AWT and LWJGL desktops, chosen by the launch argument:
-             they bring the platforms, their renderers and their devices, the SDL gamepads and Java Sound. -->
+        <!-- ADR-0104, ADR-0138, ADR-0487, ADR-0523: the launcher of the desktop, OpenGL or AWT, and the one a launch
+             argument forces: they bring the platforms, their renderers and their devices, the SDL gamepads and Java
+             Sound. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
-            <artifactId>lionengine-launcher-awt</artifactId>
+            <artifactId>lionengine-launcher-desktop</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>

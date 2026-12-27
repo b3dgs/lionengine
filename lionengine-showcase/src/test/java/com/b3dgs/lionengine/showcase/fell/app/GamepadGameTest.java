@@ -246,6 +246,7 @@ final class GamepadGameTest
     {
         final Game game = rig.getGame();
         game.getSettings().cycleDevice(Side.LEFT, 1);
+        game.getSettings().cycleDevice(Side.RIGHT, 3);
         game.applyDevices();
         fight();
         rig.getPad(0).disconnect();

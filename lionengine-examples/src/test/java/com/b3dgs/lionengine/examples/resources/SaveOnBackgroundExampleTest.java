@@ -119,6 +119,7 @@ final class SaveOnBackgroundExampleTest
     {
         final SaveOnBackgroundExample game = SaveOnBackgroundExample.attach(platform, store, log);
         assertEquals(Progress.DEFAULTS, game.getProgress());
+        assertFalse(game.isProgressAtRisk());
         assertEquals(0L, warnings());
 
         game.reach(3, 450);
@@ -132,6 +133,7 @@ final class SaveOnBackgroundExampleTest
 
         final SaveOnBackgroundExample next = SaveOnBackgroundExample.attach(platform, store, log);
         assertEquals(new Progress(3, 450), next.getProgress());
+        assertFalse(next.isProgressAtRisk());
         assertEquals(0L, warnings());
     }
 
@@ -178,7 +180,7 @@ final class SaveOnBackgroundExampleTest
 
     /**
      * A corrupt file and a file of a newer version give the defaults with a warning, and the game goes on;
-     * the refused content is kept aside by the first save that replaces it.
+     * the refused content is kept aside at the start, the first one refused only, so that the second one is at risk.
      */
     @Test
     void testUnreadableProgress()
@@ -188,6 +190,8 @@ final class SaveOnBackgroundExampleTest
         corrupt.detach();
         assertEquals(Progress.DEFAULTS, corrupt.getProgress());
         assertEquals(1L, warnings());
+        assertFalse(corrupt.isProgressAtRisk());
+        assertTrue(store.delete(SaveOnBackgroundExample.REFUSED_KEY));
 
         final byte[] newer = new JsonWriter().beginObject()
                                              .name(Configuration.FORMAT)
@@ -201,10 +205,12 @@ final class SaveOnBackgroundExampleTest
         assertEquals(Progress.DEFAULTS, later.getProgress());
         assertEquals(2L, warnings());
 
-        assertFalse(memory.has(SaveOnBackgroundExample.REFUSED_KEY));
-        later.reach(2, 10);
-        assertTrue(later.save());
+        assertFalse(later.isProgressAtRisk());
         assertArrayEquals(newer, store.read(SaveOnBackgroundExample.REFUSED_KEY, (key, data) -> data));
+        later.detach();
+
+        store.write(SaveOnBackgroundExample.PROGRESS_KEY, "{".getBytes(StandardCharsets.UTF_8));
+        assertTrue(SaveOnBackgroundExample.attach(platform, store, log).isProgressAtRisk());
     }
 
     /**

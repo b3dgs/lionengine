@@ -1,0 +1,1 @@
+index: - [`ADR-0538`](0538-the-safe-area-of-the-system-gestures.md) — The safe area of the system gestures: the platform capability `SafeArea`, the insets of the gestures of Android inside the surface, `null` elsewhere, no exclusion rectangle; `FakeSafeArea` and `SafeAreaContract`; `REQ-PLATFORM-007`; example `SafeAreaExample` (ACCEPTED, 2026-12-27).

@@ -164,6 +164,135 @@ final class GameLoopInboxTest
     }
 
     /**
+     * Event that writes a letter when it is delivered and the same letter in upper case when it is discarded.
+     *
+     * @param calls The letters written.
+     * @param letter The letter, in lower case.
+     */
+    private record Letter(StringBuilder calls, char letter) implements InboxEvent
+    {
+        @Override
+        public void deliver()
+        {
+            calls.append(letter);
+        }
+
+        @Override
+        public void discard()
+        {
+            calls.append(Character.toUpperCase(letter));
+        }
+    }
+
+    /**
+     * A loop that stops closes its inbox: the events that wait are discarded once, in arrival order, those posted after
+     * are refused and not counted as dropped.
+     */
+    @Test
+    void testCloseAtStop()
+    {
+        final StringBuilder calls = new StringBuilder();
+        final GameLoopTest.Recorder recorder = new GameLoopTest.Recorder();
+        final GameLoop[] loops = new GameLoop[1];
+        final RenderCallback render = (alpha, delta) ->
+        {
+            loops[0].getInbox().post(new Letter(calls, 'a'));
+            loops[0].getInbox().post(new Letter(calls, 'b'));
+        };
+        loops[0] = new GameLoop(GameLoopTest.CONFIG, new ControllableClock(), new Log(recorder), recorder, render);
+        final Inbox inbox = loops[0].getInbox();
+        loops[0].iterate();
+        assertFalse(inbox.isClosed());
+        assertEquals("", calls.toString());
+
+        loops[0].stop();
+        loops[0].iterate();
+
+        assertSame(LoopState.STOPPED, loops[0].getState());
+        assertTrue(inbox.isClosed());
+        assertEquals("abAB", calls.toString());
+        assertFalse(inbox.post(new Letter(calls, 'c')));
+        inbox.close();
+        inbox.deliverAll();
+        assertEquals("abAB", calls.toString());
+        assertEquals(0L, inbox.getDroppedCount());
+    }
+
+    /**
+     * A loop that fails closes its inbox: the events the failed delivery did not reach are discarded, and so are those
+     * posted during it; the failure is the one of the event.
+     */
+    @Test
+    void testCloseAtFailure()
+    {
+        final StringBuilder calls = new StringBuilder();
+        final GameLoop loop = start(16, new ControllableClock(), new GameLoopTest.Recorder());
+        final Inbox inbox = loop.getInbox();
+        inbox.post(new Letter(calls, 'a'));
+        inbox.post(() ->
+        {
+            inbox.post(new Letter(calls, 'c'));
+            throw new IllegalStateException("event");
+        });
+        inbox.post(new Letter(calls, 'b'));
+
+        assertEquals("event", assertThrows(IllegalStateException.class, loop::iterate).getMessage());
+
+        assertSame(LoopState.FAILED, loop.getState());
+        assertTrue(inbox.isClosed());
+        assertEquals("aBC", calls.toString());
+    }
+
+    /**
+     * An inbox closed during a delivery delivers no other event: those left are discarded, once.
+     */
+    @Test
+    void testCloseDuringDelivery()
+    {
+        final StringBuilder calls = new StringBuilder();
+        final BoundedInbox inbox = new BoundedInbox(4, new Log());
+        inbox.post(new Letter(calls, 'a'));
+        inbox.post(inbox::close);
+        inbox.post(new Letter(calls, 'b'));
+
+        inbox.deliverAll();
+        inbox.deliverAll();
+
+        assertEquals("aB", calls.toString());
+    }
+
+    /**
+     * A discard that throws is logged and the next events are discarded all the same.
+     */
+    @Test
+    void testCloseDiscardFailure()
+    {
+        final StringBuilder calls = new StringBuilder();
+        final GameLoopTest.Recorder recorder = new GameLoopTest.Recorder();
+        final BoundedInbox inbox = new BoundedInbox(4, new Log(recorder));
+        inbox.post(new InboxEvent()
+        {
+            @Override
+            public void deliver()
+            {
+                calls.append('x');
+            }
+
+            @Override
+            public void discard()
+            {
+                throw new IllegalStateException("discard");
+            }
+        });
+        inbox.post(new Letter(calls, 'a'));
+
+        inbox.close();
+
+        assertEquals("A", calls.toString());
+        assertEquals(List.of("ERROR " + BoundedInbox.ERROR_DISCARD), recorder.logged);
+    }
+
+    /**
      * A delivery cannot start from inside a delivery.
      */
     @Test

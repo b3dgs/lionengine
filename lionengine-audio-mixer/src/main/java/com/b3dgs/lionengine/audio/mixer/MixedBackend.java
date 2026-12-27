@@ -21,6 +21,7 @@ import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.FadeListener;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmStream;
+import com.b3dgs.lionengine.audio.VoiceChecks;
 import com.b3dgs.lionengine.audio.VoiceListener;
 
 /**
@@ -30,9 +31,9 @@ import com.b3dgs.lionengine.audio.VoiceListener;
  * <p>
  * A backend extends it with its output only: it opens the output, gives it to the constructor, and calls {@link
  * #start()} at the end of its own constructor. Every play and control goes to the mixer. The backend overrides what its
- * platform needs: {@link #enterThread()} to set the mixing thread up, {@link #pauseOutput()} and {@link
- * #resumeOutput()} to hold its device too, {@link #releaseOutput()} for what is freed only once the mixing thread has
- * ended.
+ * platform needs: {@link #enterThread()} to set the mixing thread up, {@link #prepareVoice()} to get the output ready
+ * for a voice, {@link #pauseOutput()} and {@link #resumeOutput()} to hold its device too, {@link #releaseOutput()} for
+ * what is freed only once the mixing thread has ended.
  * </p>
  *
  * <p>
@@ -107,6 +108,18 @@ public abstract class MixedBackend implements AudioBackend
     }
 
     /**
+     * Prepares the output for a voice, called on the runtime thread by each play of a sound or of a stream, before the
+     * voice is given to the mixer, for example to request the audio focus of the platform. Not called by a play refused
+     * for its arguments or after the close; called by one that then finds every voice busy. Does nothing by default.
+     *
+     * @since 11.0.0
+     */
+    protected void prepareVoice()
+    {
+        // Nothing to prepare by default.
+    }
+
+    /**
      * Releases what the output holds beyond its close, called once by {@link #close()} after the mixing thread ended.
      * Does nothing by default.
      */
@@ -156,12 +169,16 @@ public abstract class MixedBackend implements AudioBackend
     @Override
     public final int play(PcmBuffer buffer, double gain, double pan, double pitch, double lowPass, boolean looping)
     {
+        VoiceChecks.checkPlay(buffer, gain, pan, pitch, lowPass);
+        prepareIfOpen();
         return mixer.play(buffer, gain, pan, pitch, lowPass, looping);
     }
 
     @Override
     public final int play(PcmStream stream, double gain, double pan, double pitch, double lowPass)
     {
+        VoiceChecks.checkPlay(stream, gain, pan, pitch, lowPass);
+        prepareIfOpen();
         return mixer.play(stream, gain, pan, pitch, lowPass);
     }
 
@@ -252,6 +269,17 @@ public abstract class MixedBackend implements AudioBackend
             output.close();
             join();
             releaseOutput();
+        }
+    }
+
+    /**
+     * Prepares the output for a voice, unless closed: the mixer then refuses the voice.
+     */
+    private void prepareIfOpen()
+    {
+        if (!closed)
+        {
+            prepareVoice();
         }
     }
 

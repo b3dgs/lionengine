@@ -73,15 +73,23 @@ public final class RandomSource
     private static final String ERROR_BOUNDS = "Invalid bounds: ";
 
     /**
-     * Returns the output of SplitMix64 for a state (Steele, Lea and Flood; reference code by Vigna). The generator
-     * adds {@link #GOLDEN_GAMMA} to its state, then returns this function of the new state.
+     * Mixes the bits of a value: the output function of SplitMix64 (Steele, Lea and Flood; reference code by Vigna),
+     * which expands the seed of a generator. It turns an index, a cell or a seed combined with them into a stable
+     * number that looks random, without a generator nor its order of calls.
      *
-     * @param state The state, already incremented.
-     * @return The output.
+     * <p>
+     * A bijection of the 64-bit values: two different values never give the same result, and {@code 0} gives
+     * {@code 0}. Its numbers never change from one version to another, nor from one platform to another: saved games
+     * and recorded seeds rely on them. Allocates nothing; may be called from any thread. Not meant for security.
+     * </p>
+     *
+     * @param value The value to mix, any {@code long}.
+     * @return The mixed value, any {@code long}.
+     * @since 11.0.0
      */
-    static long mix64(long state)
+    public static long mix64(long value)
     {
-        long z = state;
+        long z = value;
         z = (z ^ z >>> MIX_SHIFT_1) * MIX_MULTIPLIER_1;
         z = (z ^ z >>> MIX_SHIFT_2) * MIX_MULTIPLIER_2;
         return z ^ z >>> MIX_SHIFT_3;

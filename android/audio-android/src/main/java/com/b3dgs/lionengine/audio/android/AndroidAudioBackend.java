@@ -60,15 +60,17 @@ import com.b3dgs.lionengine.audio.mixer.SoftwareMixer;
  * </p>
  *
  * <p>
- * Audio focus: the backend requests the audio focus of the application ({@code AUDIOFOCUS_GAIN}) when it is created and
- * at each {@link #resumeOutput()} when it does not hold it, and gives it up at each {@link #pauseOutput()} and at the
- * close, also after a refusal or a loss. While the output is paused or the focus is lost, the output is held: every
- * voice is kept as during an output pause and the track is paused, so that the device sleeps while the game is in the
- * background. A loss for a while (a call, a notification) lasts until the focus comes back; after a loss for good
- * (another application playing) the output stays held until the next {@link #resumeOutput()}. The game pauses the
+ * Audio focus: the backend requests the audio focus of the application ({@code AUDIOFOCUS_GAIN}) when the first voice,
+ * a sound or a stream, is played, not before, so that a game that plays no sound leaves the music of another
+ * application alone; then at each {@link #resumeOutput()} when it does not hold it. A first voice played while the
+ * output is paused leaves the request to the resume. It gives the focus up at each {@link #pauseOutput()} and at the
+ * close, also after a refusal or a loss. While the output is paused or the focus is refused or lost, the output is
+ * held: every voice is kept as during an output pause and the track is paused, so that the device sleeps while the game
+ * is in the background. A loss for a while (a call, a notification) lasts until the focus comes back; after a loss for
+ * good (another application playing) the output stays held until the next {@link #resumeOutput()}. The game pauses the
  * output when it goes to the background with {@code Audio.setMasterPaused} (ADR-0117), from its activity: {@code true}
- * in {@code onPause()} after {@code super.onPause()}, {@code false} in {@code onResume()} before {@code
- * super.onResume()}, while the platform has parked the loop (ADR-0146).
+ * in {@code onPause()} after {@code super.onPause()}, {@code false} in {@code onResume()} before
+ * {@code super.onResume()}, while the platform has parked the loop (ADR-0146).
  * </p>
  *
  * <p>
@@ -148,8 +150,8 @@ public final class AndroidAudioBackend extends MixedBackend
     private final AndroidOutput output;
 
     /**
-     * Creates a backend with {@link #DEFAULT_MAX_VOICES} voices, opens the track, starts the mixing thread and
-     * requests the audio focus.
+     * Creates a backend with {@link #DEFAULT_MAX_VOICES} voices, opens the track and starts the mixing thread; the
+     * audio focus is requested by the first voice.
      *
      * @param context The context of the application or of the activity, for the audio manager (never {@code null}).
      * @param inbox The inbox of the loop, receiving the ends of the voices and of the fades (never {@code null}).
@@ -162,7 +164,7 @@ public final class AndroidAudioBackend extends MixedBackend
     }
 
     /**
-     * Creates a backend, opens the track, starts the mixing thread and requests the audio focus.
+     * Creates a backend, opens the track and starts the mixing thread; the audio focus is requested by the first voice.
      *
      * @param context The context of the application or of the activity, for the audio manager (never {@code null}).
      * @param inbox The inbox of the loop, receiving the ends of the voices and of the fades (never {@code null}).
@@ -177,7 +179,7 @@ public final class AndroidAudioBackend extends MixedBackend
     }
 
     /**
-     * Creates a backend on a device, starts the mixing thread and requests the audio focus.
+     * Creates a backend on a device and starts the mixing thread; the audio focus is requested by the first voice.
      *
      * @param inbox The inbox.
      * @param maxVoices The voice limit.
@@ -190,7 +192,6 @@ public final class AndroidAudioBackend extends MixedBackend
         this.device = device;
         output = new AndroidOutput(getMixer(), device);
         start();
-        output.start();
     }
 
     /**
@@ -237,7 +238,7 @@ public final class AndroidAudioBackend extends MixedBackend
     /**
      * Tells whether the output is held, for the tests.
      *
-     * @return {@code true} while the output is paused or the focus is not held.
+     * @return {@code true} while the output is paused, or once a voice was played while the focus is not held.
      */
     boolean isHeld()
     {
@@ -265,7 +266,8 @@ public final class AndroidAudioBackend extends MixedBackend
     }
 
     /**
-     * Resumes the output: the audio focus is requested if not held, and the voices play on once it is held.
+     * Resumes the output: the audio focus is requested if a voice was played and it is not held, and the voices play on
+     * once it is held.
      */
     @Override
     public void resumeOutput()
@@ -290,6 +292,15 @@ public final class AndroidAudioBackend extends MixedBackend
     protected void enterThread()
     {
         device.raisePriority();
+    }
+
+    /**
+     * Requests the audio focus for the first voice.
+     */
+    @Override
+    protected void prepareVoice()
+    {
+        output.play();
     }
 
     /**

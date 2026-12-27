@@ -35,13 +35,13 @@ import com.b3dgs.lionengine.resources.SaveStore;
  * {@link SavedDocument} (REQ-SAVE-006, REQ-SAVE-007, ADR-0147, ADR-0193, ADR-0481).
  *
  * <p>
- * The document reads the progress once at the start, through a {@link SaveStore}: a missing file gives
- * the defaults, an unreadable or newer one too with a warning, and the game never stops on it; the content of a refused
- * file is kept aside before the first save replaces it. The game changes the progress in memory during
- * play; the document writes it when the platform tells that the application went to the background, or when the game
- * asks at a checkpoint, only if it changed. Each member of the file is declared once, as a {@link Parameter}, which
- * reads it ({@link Parameter#readOr}: a bad member gives its default with a warning and does not lose the others) and
- * writes it. Runtime thread only; headless.
+ * The document reads the progress once at the start, through a {@link SaveStore}: a missing file gives the defaults,
+ * an unreadable or newer one too with a warning, and the game never stops on it; the content of a refused file is
+ * kept aside at once, and {@link #isProgressAtRisk()} tells when a save would replace the only copy. The game changes
+ * the progress in memory during play; the document writes it when the platform tells that the application went to the
+ * background, or when the game asks at a checkpoint, only if it changed. Each member of the file is declared once, as
+ * a {@link Parameter}, which reads it ({@link Parameter#readOr}: a bad member gives its default with a warning and
+ * does not lose the others) and writes it. Runtime thread only; headless.
  * </p>
  *
  * <p>
@@ -139,6 +139,22 @@ public final class SaveOnBackgroundExample
     public boolean isSavingOff()
     {
         return store.isOff();
+    }
+
+    /**
+     * Tells whether a save would replace a progress that was not read and has no copy, for a game that asks its player
+     * to confirm before a new game.
+     *
+     * @return {@code true} if the file of the progress is there, was not read, and is nowhere else.
+     */
+    public boolean isProgressAtRisk()
+    {
+        return switch (progress.getLoad())
+        {
+            case READ, MISSING -> false;
+            case REFUSED -> !progress.isRefusedKept();
+            case UNREADABLE -> true;
+        };
     }
 
     /**

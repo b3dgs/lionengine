@@ -7,8 +7,8 @@ Usage (from the repository root):
 Standard library only. Exit code 0 when every asset has a valid provenance entry, 1 otherwise.
 
 Asset folders: src/main/resources and src/test/resources of every lionengine-* module, website/src/public (the
-images of the tutorial website, ADR-0350), and every folder named "assets" outside target and node_modules
-directories. Asset files: images, sounds, maps, tilesets, definition files and shader sources
+images of the tutorial website, ADR-0350), and every folder named "assets" outside the outputs of a build (the
+directories target, build and node_modules). Asset files: images, sounds, maps, tilesets, definition files and shader sources
 (see ASSET_EXTENSIONS; a batch adding another asset kind extends the list). A file of an unknown kind in an asset
 folder is a problem, unless a provenance entry covers it or its kind is known to be no asset (NO_ASSET_EXTENSIONS);
 hidden files and Python caches are ignored.
@@ -52,6 +52,8 @@ SUFFIX = ".provenance.json"
 SOURCES = ("hand-made", "generated", "third-party")
 REQUIRED = ("format", "version", "source", "author", "license", "date")
 OPTIONAL = ("tool", "model", "url", "comment")
+# Directories a build writes (Maven, Gradle, npm): the copies of the assets they hold are not assets.
+BUILD_OUTPUTS = ("target", "build", "node_modules")
 SPDX = re.compile(r"^[A-Za-z0-9.+-]+(\s+(AND|OR|WITH)\s+[A-Za-z0-9.+-]+)*$")
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?$")
 
@@ -115,7 +117,7 @@ def asset_folders(root):
     if os.path.isdir(website):
         yield website
     for directory, dirnames, _ in os.walk(root):
-        dirnames[:] = [d for d in dirnames if not d.startswith(".") and d not in ("target", "node_modules")]
+        dirnames[:] = [d for d in dirnames if not d.startswith(".") and d not in BUILD_OUTPUTS]
         if os.path.basename(directory) == "assets":
             yield directory
 

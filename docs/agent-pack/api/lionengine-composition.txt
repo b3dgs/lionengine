@@ -43,7 +43,7 @@ final class GameLaunch implements AutoCloseable
   void start(GameFactory factory)
   void close()
   interface StorageOpener
-    SaveStore open(String name, Log log)
+    SaveStore open(String name, Log log, int readLimit)
 final class GameWiring
   GameWiring(Platform platform, RenderBackend backend, int commandCapacity, Log log)
   GameWiring(Platform platform, RenderBackend backend, int commandCapacity, LoopConfig config, Clock clock, Log log)
@@ -59,13 +59,15 @@ final class GameWiring
   GameLoop getLoop()
   SceneManager getScenes()
   CommandBuffer getCommands()
-record LaunchOptions(String title, WindowIcon icon, LogicalSize size, DisplayRequest display, LoopConfig loop, String storage, Resources shaders, Log log)
+record LaunchOptions(String title, WindowIcon icon, LogicalSize size, DisplayRequest display, LoopConfig loop, boolean gamepads, String storage, int readLimit, Resources shaders, Log log)
   static LaunchOptions of(String title, int width, int height)
   LaunchOptions withIcon(WindowIcon image)
   LaunchOptions withDisplay(DisplayRequest request)
   LaunchOptions withLoop(LoopConfig config)
   LaunchOptions withUpdateRate(int rate)
+  LaunchOptions withGamepads(boolean enabled)
   LaunchOptions withStorage(String name)
+  LaunchOptions withStorage(String name, int limit)
   LaunchOptions withShaders(Resources resources)
   LaunchOptions withLog(Log target)
 interface LoopHook
@@ -76,12 +78,19 @@ interface LoopHook
 final class SavedDocument<T> implements LifecycleListener
   SavedDocument(SaveStore store, ResourceKey key, SaveCodec<T> codec, T defaults, Log log)
   SavedDocument(SaveStore store, ResourceKey key, SaveCodec<T> codec, T defaults, Log log, ResourceKey refusedKey)
+  SavedDocument(SaveStore store, ResourceKey key, SaveCodec<T> codec, T defaults, Log log, ResourceKey refusedKey, Keep keep)
+  Load getLoad()
+  boolean isRefusedKept()
   T get()
   void set(T newValue)
   boolean save()
   void attach(Platform target)
   void detach()
   void onForegroundChanged(boolean foreground)
+  enum Load
+    READ, MISSING, REFUSED, UNREADABLE
+  enum Keep
+    FIRST, LATEST
 final class WindowIcons
   static WindowIcon load(Resources resources, ResourceKey key)
 final class WorldFollowLookup implements FollowLookup

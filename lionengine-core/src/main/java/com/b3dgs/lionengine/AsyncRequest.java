@@ -26,8 +26,9 @@ import java.util.concurrent.FutureTask;
  * <p>
  * The worker writes the result or the failure of the work, then the volatile flag {@code worked}, then posts the
  * event; the runtime thread reads the flag first at delivery, so it sees what the worker wrote. A worker that gives up
- * posting discards the result itself, which no other thread reads then. Every other field is read and written on the
- * runtime thread only.
+ * posting discards the result itself, which no other thread reads then; the result of an event accepted by an inbox
+ * closed before its delivery is discarded by the thread that closes the inbox, which got the event through its lock.
+ * Every other field is read and written on the runtime thread only.
  * </p>
  *
  * @param <R> The type of the result of the work.
@@ -41,6 +42,8 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
     private static final String ERROR_NOT_READY = "Asynchronous load not ready: ";
     /** Error message of a result refused by a full inbox, without worker. */
     private static final String ERROR_INBOX = "Inbox full: the result of the asynchronous load was refused";
+    /** Error message of a result refused by a closed inbox, without worker. */
+    private static final String ERROR_CLOSED = "Inbox closed: the result of the asynchronous load was refused";
     /** Error message of a work or completion that returned {@code null}. */
     private static final String ERROR_NULL_RESULT = "Asynchronous load returned null";
     /** Error message of a work that ended by an error, not by a runtime exception. */
@@ -104,7 +107,7 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
     /** {@code true} when the work runs on the submitting thread. */
     private final boolean synchronous;
     /** The event delivering the result, created once. */
-    private final InboxEvent delivery = this::deliver;
+    private final InboxEvent delivery = new InboxActions(this::deliverResult, this::discardResult);
     /** The result of the work, written by the worker before {@link #worked}. */
     private R result;
     /** The failure of the work, written by the worker before {@link #worked}. */
@@ -257,20 +260,25 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
     }
 
     /**
-     * Posts the result; on a worker, retries until the inbox accepts it or the worker is interrupted. A result never
-     * accepted is discarded.
+     * Posts the result; on a worker, retries until the inbox accepts it or is closed, or the worker is interrupted. A
+     * result never accepted is discarded.
      */
     private void post()
     {
         boolean waiting = !inbox.post(delivery);
         if (waiting && synchronous)
         {
-            fail(new IllegalStateException(ERROR_INBOX));
+            fail(new IllegalStateException(inbox.isClosed() ? ERROR_CLOSED : ERROR_INBOX));
             discardResult();
             waiting = false;
         }
         while (waiting)
         {
+            if (inbox.isClosed())
+            {
+                discardResult();
+                return;
+            }
             try
             {
                 Thread.sleep(RETRY_MILLIS);
@@ -301,7 +309,7 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
     /**
      * Delivers the result on the runtime thread: completes a pending request, discards the result of a cancelled one.
      */
-    private void deliver()
+    private void deliverResult()
     {
         if (worked && state == AsyncState.PENDING)
         {

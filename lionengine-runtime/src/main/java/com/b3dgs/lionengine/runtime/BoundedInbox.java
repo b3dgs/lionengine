@@ -33,11 +33,18 @@ import com.b3dgs.lionengine.LogLevel;
  * delivery waits for the next one. Rejected events are counted and reported once, as a warning, at the next delivery.
  * Allocates nothing.
  * </p>
+ *
+ * <p>
+ * The {@link GameLoop} closes it when it stops or fails. {@link #close()} discards the events that wait outside the
+ * lock too; a running delivery discards those it has left itself, so that each event has one end.
+ * </p>
  */
 final class BoundedInbox implements Inbox
 {
     /** Warning of rejected events, followed by their number. */
     static final String WARNING_DROPPED = "Inbox full, events dropped:";
+    /** Error of an event whose discard failed. */
+    static final String ERROR_DISCARD = "Inbox closed, the discard of an event failed";
 
     /** Guards the queue and the counters. */
     private final Object lock = new Object();
@@ -55,6 +62,8 @@ final class BoundedInbox implements Inbox
     private long dropped;
     /** Number of events rejected since the last report. */
     private long unreported;
+    /** Whether the inbox is closed, written under the lock. */
+    private volatile boolean closed;
     /** Whether a delivery is running, to reject a nested one. */
     private boolean deliveryRunning;
 
@@ -71,6 +80,24 @@ final class BoundedInbox implements Inbox
         this.log = log;
     }
 
+    /**
+     * Discards an event; its failure is logged, so that the next events are discarded too.
+     *
+     * @param event The event.
+     */
+    private void discard(InboxEvent event)
+    {
+        try
+        {
+            event.discard();
+        }
+        // CHECKSTYLE IGNORE LINE: IllegalCatch
+        catch (final RuntimeException exception)
+        {
+            log.log(LogLevel.ERROR, ERROR_DISCARD, exception);
+        }
+    }
+
     @Override
     public boolean post(InboxEvent event)
     {
@@ -78,13 +105,13 @@ final class BoundedInbox implements Inbox
         final boolean accepted;
         synchronized (lock)
         {
-            accepted = count < queue.length;
+            accepted = !closed && count < queue.length;
             if (accepted)
             {
                 queue[(head + count) % queue.length] = event;
                 count++;
             }
-            else
+            else if (!closed)
             {
                 dropped++;
                 unreported++;
@@ -98,7 +125,8 @@ final class BoundedInbox implements Inbox
      *
      * <p>
      * An exception thrown by an event stops the delivery: the remaining events of this delivery are discarded and the
-     * exception reaches the loop.
+     * exception reaches the loop. Once the inbox is closed, by an event or by another thread, the remaining events are
+     * discarded too.
      * </p>
      *
      * @throws IllegalStateException If called from an event of the running delivery.
@@ -131,15 +159,22 @@ final class BoundedInbox implements Inbox
             log.log(LogLevel.WARNING, WARNING_DROPPED, drops);
         }
         deliveryRunning = true;
+        int next = 0;
         try
         {
-            for (int i = 0; i < total; i++)
+            while (next < total && !closed)
             {
-                delivering[i].deliver();
+                final InboxEvent event = delivering[next];
+                next++;
+                event.deliver();
             }
         }
         finally
         {
+            for (int i = next; i < total; i++)
+            {
+                discard(delivering[i]);
+            }
             Arrays.fill(delivering, 0, total, null);
             deliveryRunning = false;
         }
@@ -152,5 +187,33 @@ final class BoundedInbox implements Inbox
         {
             return dropped;
         }
+    }
+
+    @Override
+    public void close()
+    {
+        final InboxEvent[] waiting;
+        synchronized (lock)
+        {
+            closed = true;
+            waiting = new InboxEvent[count];
+            for (int i = 0; i < waiting.length; i++)
+            {
+                final int index = (head + i) % queue.length;
+                waiting[i] = queue[index];
+                queue[index] = null;
+            }
+            count = 0;
+        }
+        for (final InboxEvent event : waiting)
+        {
+            discard(event);
+        }
+    }
+
+    @Override
+    public boolean isClosed()
+    {
+        return closed;
     }
 }

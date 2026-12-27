@@ -71,14 +71,14 @@ The times are orders of magnitude in a 4-processor cloud container with nothing 
 | Install everything, no tests (warm-up) | `mvn -B -q -T 1C install -DskipTests` | 1 to 3 min |
 | One module, one test class, offline | `mvn -B -q -o -pl lionengine-<module> verify -Dtest='<Class>*' -Dsurefire.failIfNoSpecifiedTests=false` | under a minute |
 | Full gate, parallel modules (while iterating) | `mvn -B -T 1C verify` | 5 min |
-| Full gate, as documented (before the push) | `mvn -B verify` | 8 min |
+| Full gate, as documented (before the push; `scripts/check-sonar.py` runs it) | `mvn -B verify` | 8 min |
 | Full gate with the platform tests, under Xvfb | `xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" mvn -B verify -Pplatform-tests` | 11 min and more |
 
 - Offline (`-o`) with `-pl`, Maven may refuse an artifact it downloaded from another repository ("present, but
   unavailable"): add `-Daether.enhancedLocalRepository.trackingFilename=_offline.repositories`.
 - Under Xvfb, keep the option `-noreset` of the CI: without it GLFW sometimes fails to start ("GLFW not initialized").
 
-- The CI and the documents run the build serially: use `-T 1C` to iterate, and run the documented serial `mvn -B verify` before the push. A failure seen only with `-T 1C` is
+- The CI and the documents run the build serially: use `-T 1C` to iterate, and the serial `mvn -B verify` runs before the push, inside `scripts/check-sonar.py`. A failure seen only with `-T 1C` is
   investigated, not ignored.
 - The warm-up with `-DskipTests` downloads no test provider: the first offline test run fails on
   `surefire-junit-platform` (absent); run that first one without `-o`.
@@ -108,18 +108,19 @@ The times are orders of magnitude in a 4-processor cloud container with nothing 
 Run in this order; each step must pass before the next. Push once, when everything passes. Local commits may be amended
 until the first push; later pushes only fix CI, grouped into one push.
 
-- [ ] 1. `mvn -B verify` on the whole reactor (serial, no skip flag).
-- [ ] 2. `python3 -I scripts/generate-docs.py` (its result is committed with the sources; it also regenerates
+- [ ] 1. `python3 -I scripts/generate-docs.py` (its result is committed with the sources; it also regenerates
   `docs/agent-pack/`, stale after any change of a public signature, an API index row or the guide, ADR-0405), then `python3 -I
-  scripts/check-modules.py`, `check-api-index.py`, `check-provenance.py`, `check-docs.py`, `check-website.py`; with a prompt that declares its files,
+  scripts/check-modules.py`, `check-api-index.py`, `check-provenance.py`, `check-docs.py`, `check-website.py` (the API index check reads the compiled classes of the loop build); with a prompt that declares its files,
   `python3 -I scripts/dispatch-check.py --changed <prompt file>` (the prompt saved in the scratchpad).
-- [ ] 3. Coverage of the new classes at least 80 %: the build writes only `jacoco.xml`; for the CSV run
+- [ ] 2. Commit as a Conventional Commit (`feat(inventory): ...`, `docs/conventions.md` "Commits and pull requests"; the pull request title follows the same format, it becomes the squash commit), with a `Refs: REQ-*, ADR-NNNN` footer and the attribution lines of the session.
+- [ ] 3. `python3 -I scripts/check-sonar.py` in the background, on the commit: it is the `mvn -B verify` of the whole
+  reactor, then the analysis (about 20 minutes), so do not run the plain command too. It refuses an uncommitted
+  file, since SonarCloud would leave its issues unreported. It may report issues in files the batch did not touch: fix
+  them too, amend the commit, and run it again until it prints `No issue beyond those of main`. Without a Sonar token,
+  run `mvn -B verify` on the whole reactor instead (serial, no skip flag), and report the analysis as not run.
+- [ ] 4. Coverage of the new classes at least 80 %: the build writes only `jacoco.xml`; for the CSV run
   `mvn -B -q org.jacoco:jacoco-maven-plugin:report -pl lionengine-<module>` after the tests ran, then read
   `lionengine-<module>/target/site/jacoco/jacoco.csv`.
-- [ ] 4. Commit as a Conventional Commit (`feat(inventory): ...`, `docs/conventions.md` "Commits and pull requests"; the pull request title follows the same format, it becomes the squash commit), with a `Refs: REQ-*, ADR-NNNN` footer and the attribution lines of the session.
-- [ ] 5. `python3 -I scripts/check-sonar.py` in the background (several minutes), on the commit: it refuses an uncommitted
-  file, since SonarCloud would leave its issues unreported. It may report issues in files the batch did not touch: fix
-  them too, amend the commit, and run it again until it prints `No issue beyond those of main`.
 
 - A Sonar issue the table of implementation-guide section 5 does not explain: [`pitfalls-java.md`](pitfalls-java.md).
 
@@ -155,7 +156,9 @@ several documents. To find the stale mentions, grep before editing, for example
 - [ ] Tier (`AGENTS.md` section 6, ADR-0395, ADR-0397): check it before the push with
   `git diff --no-renames --name-only origin/main... | python3 -I scripts/build-tier.py`, and add the label `full-build` when
   the scope is platform related (timing, memory, file paths, natives, a JVM option, a fix of the gate) and the tier
-  comes out standard. The benchmarks do not run on a pull request: a batch that touches a benchmarked path starts the
+  comes out standard. A pull request builds one architecture, Windows x86: a fix for Windows ARM64, Linux ARM64 or
+  Linux x86 is proved by `build.yml` started by hand on its branch (ADR-0530).
+  The benchmarks do not run on a pull request: a batch that touches a benchmarked path starts the
   workflow `benchmark.yml` by hand on its branch to read them (ADR-0269).
 - [ ] Merge: the `merge` job of `build.yml` merges a `claude/*`, `codex/*`, `packet/*` or `ccr-*` branch once the check
   `required` of the same run passes. A pull request of documentation only (`docs/`, `.claude/`, `.agents/`,
@@ -165,7 +168,8 @@ several documents. To find the stale mentions, grep before editing, for example
   runner case of `AGENTS.md` section 6; close only if the pull request must not be merged.
 - [ ] After the merge: the head branch is gone, and the `build` run of `main` for the merge commit is green with no
   cancelled job (it runs `linux` only; the other jobs of the tier ran on the pull request), and the `benchmark` run of
-  that commit (`benchmark.yml`) has its report. A Maven Central
+  that commit (`benchmark.yml`) has its report when the merge changed a benchmarked module or one of its dependencies
+  (its job is skipped otherwise, ADR-0530). A Maven Central
   429 in a setup step is not a code failure: re-run the failed jobs once. A branch ruleset can refuse the deletion (HTTP
   422 "Cannot delete this branch" in the merge job log, a warning only): report it, do not work around it.
 - [ ] End with the AGENTS.md section 7 report and the next prompt from

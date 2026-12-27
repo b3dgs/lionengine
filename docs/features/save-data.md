@@ -5,12 +5,12 @@ What a game keeps between two runs (settings, progress, save slots), written who
 - State: Available
 - Modules: `core` (JSON writer, parameters that write), `resources`, `resources-android`, `composition`, `showcase`
 - Requirements: `REQ-SAVE-001` to `REQ-SAVE-008`
-- Decision records (the reasons, opened by number): ADR-0007, ADR-0025, ADR-0032, ADR-0147, ADR-0163, ADR-0189, ADR-0190, ADR-0191, ADR-0192, ADR-0193, ADR-0457, ADR-0458, ADR-0480, ADR-0481, ADR-0487, ADR-0528
+- Decision records (the reasons, opened by number): ADR-0007, ADR-0025, ADR-0032, ADR-0147, ADR-0163, ADR-0189, ADR-0190, ADR-0191, ADR-0192, ADR-0193, ADR-0457, ADR-0458, ADR-0480, ADR-0481, ADR-0487, ADR-0528, ADR-0532, ADR-0536
 
 ## What it does
 
 - Holds a file as a value: read once at the start, saved when it changed, the defaults when it cannot be read.
-- Keeps aside, when the game asks for it, a file it refuses, before replacing it.
+- Tells the game what happened to the file, and keeps aside, when the game asks for it, a file it refuses.
 - Keeps several slots, lists and deletes them, and falls back to the previous content when a file is damaged.
 - Writes a file so that a stop at any moment leaves the previous content or the new one, never a mix.
 - Finds the folder of the player's data on each system.
@@ -22,11 +22,21 @@ What a game keeps between two runs (settings, progress, save slots), written who
 
 - `new SavedDocument<>(store, key, codec, defaults, log)` reads the file. When it is missing, as at the first start of a game, the value is the defaults and an information is logged (`No file, defaults used: <key>`), none when the store is off. When it is refused in both its copies, the value is the defaults and one warning is logged (`File not read, defaults used: <key>`). Read from its backup, it logs the warning `File read from its backup: <key>`. The game never stops on it.
 - `get()` and `set(value)` hold the value; a value that the game changes in place is only saved. `save()` writes it when its bytes differ from those last read or written, and tells whether it is saved. The defaults count as read, so a file that is missing, refused or read from its backup is not written until the value changes. `save()` never throws: whatever fails, the storage, a content over the read limit of the store or the codec, it gives `false`, logs `File not saved: <key>` once until a save succeeds, and the next save tries again.
-- `new SavedDocument<>(store, key, codec, defaults, log, refusedKey)` also keeps a content the codec refuses, such as that of a newer version of the game: the first save that replaces the file writes the refused content to `refusedKey` before. `null` keeps none, and a `refusedKey` equal to the key, or that of a backup, is an `IllegalArgumentException`.
-  - Nothing is written at the read, nor while the value does not change.
-  - The first content kept stays. A different one refused later is lost, with the warning `Refused file not kept, an earlier one is there: <refusedKey>`.
-  - While the content cannot be written, the save fails and the file is not replaced.
+- `new SavedDocument<>(store, key, codec, defaults, log, refusedKey)` also keeps a content the codec refuses, such as that of a newer version of the game: the constructor writes it to `refusedKey` at the read. `null` keeps none, and a `refusedKey` equal to the key, or that of a backup, is an `IllegalArgumentException`.
+  - The file itself is not written while the value does not change.
+  - A last argument, `SavedDocument.Keep`, says which content stays when an earlier run kept another one. `FIRST`, the default, keeps the earlier one, and the different one is not copied, with the warning `Refused file not kept, an earlier one is there: <refusedKey>` at the read. `LATEST` replaces the earlier one without a warning; the store leaves it in the backup of `refusedKey`.
+  - A copy that fails at the read logs the warning `Refused file not copied: <refusedKey>` and the game goes on. The save that replaces the file tries again before; while the content cannot be written, the save fails and the file is not replaced.
   - When the file and its backup are both refused, the content of the file is the one kept; it is kept too when the value comes from the backup. A file that cannot be read whole, or is over the read limit, has no content to keep.
+- `getLoad()` tells what happened to the file at the read; a save does not change it (ADR-0532). When the file and its backup fail for different reasons, it is the state of the file; with a backup alone, that of the backup.
+
+  | `SavedDocument.Load` | The file | The value |
+  |---|---|---|
+  | `READ` | read, or its backup | that of the file or of the backup |
+  | `MISSING` | none, or a store that is off | the defaults |
+  | `REFUSED` | refused by the codec, without a backup that gives a value | the defaults |
+  | `UNREADABLE` | a failure of the storage or a content over the read limit, without a backup that gives a value; the file may be whole | the defaults |
+
+- `isRefusedKept()` is `true` when the refused content of the file is under `refusedKey`, copied by this document or by an earlier run, also when the value comes from the backup. It is `false` when nothing was refused, no key was given, another content stays there, the copy failed, or the file is `UNREADABLE`. A save that makes a copy that failed turns it to `true`. A game asks its player before a new game replaces a file that is `UNREADABLE`, or `REFUSED` and not kept.
 - `attach(platform)` also saves it when the application goes to the background; `detach()` ends it. On Android the platform waits at most 200 ms for it (ADR-0147). A second `attach` without `detach` is refused.
 - The game saves at its checkpoints (a page of options left, a level ended, a slot chosen), never per frame.
 - A codec writes each member with `Parameter.write(writer, value)` and reads it with `Parameter.readOr(configuration, fallback, log)`: a refused or missing member gives the fallback and one warning, and the others are kept.
@@ -38,7 +48,7 @@ What a game keeps between two runs (settings, progress, save slots), written who
 - `read(key, decoder)` gives the first copy that is readable, within the limit and accepted by the decoder: the key, then its backup. `isLastReadFromBackup()` tells which. Without any copy: `ResourceException` with the reason `MISSING`. With copies that all fail: the failure of the key, that of the backup added as suppressed. A read never writes: the damaged key is replaced at the next write.
 - `list(folder)` gives the keys stored directly in the folder, sorted, without the backups, but with the key of a backup whose key is missing. `delete(key)` deletes the backup, then the key, and tells whether one existed.
 - A key that ends with `.bak` and a content longer than the limit are refused with an `IllegalArgumentException`.
-- `SaveStore.openOrOff(gameId, log)` and `openOrOff(folder, log)` give a store on every machine: when the folder cannot be created or written, one warning tells the cause, `isOff()` is `true` and the saves stay in memory until the game ends (ADR-0481). A folder that stops accepting files later does not turn the store off: `write` throws.
+- `SaveStore.openOrOff(gameId, log)` and `openOrOff(folder, log)`, each with a read limit as an optional last argument, give a store on every machine: when the folder cannot be created or written, one warning tells the cause, `isOff()` is `true` and the saves stay in memory until the game ends (ADR-0481). A folder that stops accepting files later does not turn the store off: `write` throws. The store has the read limit given, off or not; one outside 1 byte to 16 MiB is an `IllegalArgumentException`, before the folder is created and before anything is logged. A launcher opens the store of a game with the limit of `LaunchOptions.withStorage(name, limit)` ([`composition.md`](composition.md)).
 
 ### Writable providers
 
@@ -113,7 +123,7 @@ None: a save is a file of the game, not of its project. The editor writes its ow
 
 - `JsonWriterTest`, `ParameterWriteTest` (`core`): the round trips, the exact layout, the refusals, no allocation.
 - `WritableProviderContract`, run by `MemoryProvider` and `FileStorageProvider`; `FileStorageProviderTest`: the atomic replace, a failed write, the folder of the three systems.
-- `SaveStoreTest`, `SaveStoreFolderTest` (`resources`), `SavedDocumentTest` (`composition`): the damaged files, the backup, the store that is off; the missing file told without a warning, the saves that fail without stopping the game, the refused content kept.
+- `SaveStoreTest`, `SaveStoreFolderTest` (`resources`), `SavedDocumentTest` (`composition`): the damaged files, the backup, the store that is off; the missing file told without a warning, the saves that fail without stopping the game, each state of the file at the read, the refused content kept, the first or the latest, the read limit of a store opened.
 - `JsonWriterExampleTest`, `SaveStoreExampleTest`, `SaveOnBackgroundExampleTest` (`examples`); one settings test per showcase game: the options found again, a corrupt, a newer and a missing file.
 - On an Android device or emulator: `StorageProviderTest` and `LibraryProbeTest` of `android/verification`, commands in [`../android-compatibility.md`](../android-compatibility.md), "Android verification job".
 
@@ -121,7 +131,6 @@ None: a save is a file of the game, not of its project. The editor writes its ow
 
 - Saves in the cloud, encryption or signature, a write on a worker thread, a check of the free space, a list of the slots by date.
 - The serialization of a world: the game writes the values it wants.
-- A game is not told that a refused content was kept, but by the log; it does not choose to keep the last one.
 - No showcase game tells its player that saving is off, and no device test runs the saved document nor the JSON writer.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

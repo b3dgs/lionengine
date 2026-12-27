@@ -346,6 +346,41 @@ final class ControlsTest
     }
 
     /**
+     * A player left on the default has any gamepad, besides its keys, when the opponent chose the keyboard: the only
+     * one plugged in, whatever its slot, or both, and only the one in its hands rumbles.
+     *
+     * @param side The side of the player of the keyboard.
+     */
+    @ParameterizedTest
+    @EnumSource(Side.class)
+    void testAnyGamepadAgainstKeyboard(Side side)
+    {
+        final List<FakeDevice> pads = plug();
+        final Side other = side.getOther();
+        controls.setKeyboard(side);
+        for (final FakeDevice pad : pads)
+        {
+            assertTrue(isAttack(pad, other));
+            assertFalse(isAttack(pad, side));
+        }
+        controls.rumble(other, 0.5, 0.5, 0.1);
+        assertEquals(0, pads.get(0).getRumbleCount());
+        assertEquals(1, pads.get(1).getRumbleCount());
+        assertTrue(isAttack(Key.F, Side.LEFT));
+        assertFalse(isAttack(Key.F, Side.RIGHT));
+
+        for (int slot = 0; slot < pads.size(); slot++)
+        {
+            pads.get(slot).disconnect();
+            inbox.deliverAll();
+            controls.advance();
+            assertTrue(controls.wasUnplugged(other));
+            assertFalse(controls.wasUnplugged(side));
+            assertEquals(slot == 0, controls.hasGamepad(other));
+        }
+    }
+
+    /**
      * A player alone has any gamepad, and only the one in its hands rumbles; one who chose the keyboard has none.
      */
     @Test

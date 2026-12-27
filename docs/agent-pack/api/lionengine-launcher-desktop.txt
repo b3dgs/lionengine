@@ -1,0 +1,9 @@
+# lionengine-launcher-desktop: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.launcher.desktop
+
+final class DesktopLauncher
+  static final String AWT_ARGUMENT
+  static void launch(LaunchOptions options, GameFactory factory, String... arguments)
+  static boolean isOpenGl(LaunchOptions options, String... arguments)

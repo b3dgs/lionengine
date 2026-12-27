@@ -34,7 +34,8 @@ import com.b3dgs.lionengine.audio.PcmFormat;
 
 /**
  * Tests of the {@link MixedBackend} on a {@link ManualOutput}, headless (ADR-0070, ADR-0126, ADR-0464): its thread, its
- * default output pause, and its close, which releases the output once, after the end of the thread.
+ * preparation of a voice, its default output pause, and its close, which releases the output once, after the end of the
+ * thread.
  */
 final class MixedBackendTest
 {
@@ -102,6 +103,54 @@ final class MixedBackendTest
     }
 
     /**
+     * The output is prepared once for each sound and stream played, on the calling thread, before the voice reaches the
+     * mixer; the controls do not prepare it.
+     */
+    @Test
+    void testPrepareVoice()
+    {
+        final TestBackend backend = new TestBackend(output);
+        final PcmFormat format = new PcmFormat(RATE, PcmFormat.STEREO);
+        assertEquals(0, backend.prepares);
+
+        final int first = backend.play(new PcmBuffer(format, new short[2]), 1.0, true);
+        assertEquals(1, backend.prepares);
+        assertFalse(backend.playingAtPrepare);
+        final int second = backend.play(new RampStream(format, -1L), 1.0);
+
+        assertEquals(2, backend.prepares);
+        assertFalse(backend.playingAtPrepare);
+        assertTrue(backend.isPlaying(first));
+        assertTrue(backend.isPlaying(second));
+        backend.pause(first);
+        backend.resume(first);
+        backend.stop(first);
+        assertEquals(2, backend.prepares);
+        backend.close();
+    }
+
+    /**
+     * A play refused for its arguments or after the close does not prepare the output.
+     */
+    @Test
+    void testPrepareVoiceRefused()
+    {
+        final TestBackend backend = new TestBackend(output);
+        final PcmFormat format = new PcmFormat(RATE, PcmFormat.STEREO);
+        final PcmBuffer sound = new PcmBuffer(format, new short[2]);
+        final RampStream stream = new RampStream(format, -1L);
+
+        assertThrows(IllegalArgumentException.class, () -> backend.play((PcmBuffer) null, 1.0, false));
+        assertThrows(IllegalArgumentException.class, () -> backend.play(sound, 2.0, false));
+        assertThrows(IllegalArgumentException.class, () -> backend.play(stream, -1.0));
+        backend.close();
+        assertThrows(IllegalStateException.class, () -> backend.play(sound, 1.0, false));
+        assertThrows(IllegalStateException.class, () -> backend.play(stream, 1.0));
+
+        assertEquals(0, backend.prepares);
+    }
+
+    /**
      * The close stops the thread, then releases the output, once.
      */
     @Test
@@ -145,6 +194,10 @@ final class MixedBackendTest
 
         /** The thread set up. */
         private final AtomicReference<Thread> entered = new AtomicReference<>();
+        /** The preparations of a voice. */
+        private int prepares;
+        /** {@code true} if the voice about to play was already in the mixer at the last preparation. */
+        private boolean playingAtPrepare;
         /** The releases of the output. */
         private int releases;
         /** {@code true} if the thread ran at the release. */
@@ -176,6 +229,14 @@ final class MixedBackendTest
         protected void enterThread()
         {
             entered.set(Thread.currentThread());
+        }
+
+        @Override
+        protected void prepareVoice()
+        {
+            prepares++;
+            // The mixer numbers its voices from 1: the voice prepared is the one of this rank.
+            playingAtPrepare = isPlaying(prepares);
         }
 
         @Override

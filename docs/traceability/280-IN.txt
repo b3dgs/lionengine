@@ -47,3 +47,5 @@
 + REQ-IN-007 | Tests | `InputDeviceContract.testRumbleAttachedAgain` on every adapter with motors (stopped by a new state, kept by one that shares the device; ADR-0529)
 + REQ-IN-006 | ADR | ADR-0529
 + REQ-IN-006 | Tests | `MenuInputTest.testCancel` of the showcase (`ESCAPE` and the back key of Android give up the capture of a key; ADR-0529)
++ REQ-IN-007 | ADR | ADR-0535
++ REQ-IN-007 | Tests | `ControlsTest.testAnyGamepadAgainstKeyboard` of the showcase package `fell.app.input` (any gamepad for a player whose opponent chose the keyboard, ADR-0535)

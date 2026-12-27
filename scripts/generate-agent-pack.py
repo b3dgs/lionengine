@@ -137,7 +137,9 @@ def modules(root):
     group = tag(own, "groupId")
     version = tag(own, "version")
     lines = ["# Modules", "", STATUS, "",
-             f"Maven coordinates: `{group}:<module>:{version}`. Depend on the smallest set: a module brings the "
+             f"Maven coordinates: `{group}:<module>:{version}`. Import `lionengine-bom` once in the dependency "
+             "management of the build (type `pom`, scope `import`; `platform(...)` in a Gradle build) and declare "
+             "each module without a version. Depend on the smallest set: a module brings the "
              "engine modules it depends on, but not an optional one, which a game that uses the feature declares "
              "itself. Shared game code depends on no platform, renderer, input or audio "
              "backend (`*-awt`, `*-lwjgl`, `*-opengl`, `*-glfw`, `*-sdl`, `*-javasound`, the Android modules): "
@@ -149,7 +151,9 @@ def modules(root):
         head = pom.split("<dependencies>")[0]
         depends = []
         optional = set()
-        for block in re.findall(r"<dependency>(.*?)</dependency>", pom, re.S):
+        # A module of packaging pom (the list of versions) manages the modules, it depends on none of them.
+        managed = tag(head, "packaging") == "pom"
+        for block in () if managed else re.findall(r"<dependency>(.*?)</dependency>", pom, re.S):
             artifact = tag(block, "artifactId")
             if artifact.startswith("lionengine-") and tag(block, "scope") != "test" \
                     and "<type>test-jar</type>" not in block and artifact not in depends:
@@ -157,7 +161,7 @@ def modules(root):
                 if tag(block, "optional") == "true":
                     optional.add(artifact)
         scope = "test" if name == "lionengine-test-support" else \
-            "editor launcher" if name in EDITOR_MODULES else "compile"
+            "editor launcher" if name in EDITOR_MODULES else "import" if managed else "compile"
         lines.append(f"| `{name}` | {tag(head, 'description') or tag(head, 'name')} | "
                      f"{', '.join(f'`{d}`' + ' (optional)' * (d in optional) for d in depends) or 'none'} | {scope} |")
     lines += ["", "## Android modules", "",

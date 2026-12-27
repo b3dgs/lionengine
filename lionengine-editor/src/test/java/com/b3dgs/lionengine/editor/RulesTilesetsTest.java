@@ -122,7 +122,8 @@ final class RulesTilesetsTest
     }
 
     /**
-     * Test the tilesets that name nothing: not JSON, without rules, of a wrong type, of an impossible size.
+     * Test the tilesets that name nothing: not JSON, without rules, of a wrong type, of an impossible size, of more
+     * tiles than a tileset file may ask for.
      *
      * @param text The content of the tileset.
      * @param folder The folder of the project.
@@ -136,7 +137,9 @@ final class RulesTilesetsTest
         "{\"format\": \"lionengine.tileset\", \"rows\": 2, \"autoTileRules\": \"" + RULES + "\"}",
         "{\"format\": \"lionengine.tileset\", \"columns\": 2000000000, \"rows\": 2000000000, \"autoTileRules\": \""
                                                                                                                  + RULES
-                                                                                                                 + "\"}"
+                                                                                                                 + "\"}",
+        "{\"format\": \"lionengine.tileset\", \"columns\": 2048, \"rows\": 1024, \"autoTileRules\": \"" + RULES
+                                                                                                         + "\"}"
     })
     void testNothingNamed(String text, @TempDir Path folder) throws IOException
     {

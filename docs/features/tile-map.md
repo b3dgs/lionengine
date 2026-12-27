@@ -5,7 +5,7 @@ A grid of tiles taken from a sprite sheet: drawn through a rectangle, changed an
 - State: Available
 - Modules: `tilemap`
 - Requirements: `REQ-MAP-001` to `REQ-MAP-011`, `REQ-MAP-020`
-- Decision records (the reasons, opened by number): ADR-0009, ADR-0028, ADR-0086, ADR-0087, ADR-0088, ADR-0089, ADR-0090, ADR-0132, ADR-0136, ADR-0158, ADR-0182, ADR-0388, ADR-0462, ADR-0463, ADR-0475, ADR-0499
+- Decision records (the reasons, opened by number): ADR-0009, ADR-0028, ADR-0086, ADR-0087, ADR-0088, ADR-0089, ADR-0090, ADR-0132, ADR-0136, ADR-0158, ADR-0182, ADR-0388, ADR-0462, ADR-0463, ADR-0475, ADR-0499, ADR-0534
 
 ## What it does
 
@@ -24,7 +24,7 @@ Units: cells from the bottom-left one, Y up; pixels of the logical frame for the
 ### The grid
 
 - `new TileMap(group, tileset, width, height)`: the tileset is a grid sheet of the group, named by its key. A cell holds `TileMap.EMPTY` (`-1`) or a tile, the index of a cell of the sheet from `0`; a new map is empty. The cells are one flat `int[]`, by rows from the bottom one. The size of a tile in pixels is that of a cell of the sheet.
-- Limits: `TileMap.MAX_CELLS` (2^26) cells, `TileMap.MAX_TILES` (2^28) tiles.
+- Limits: `TileMap.MAX_CELLS` (2^26) cells, `TileMap.MAX_TILES` (2^28) tiles. A tileset file (Tiled, LDtk or of the engine) asks for at most `TileMap.MAX_FILE_TILES` (2^20) tiles: a larger number is a `DefinitionException` at its member (`tilecount`, `__cWid`, `rows`), before the memory of the tiles (ADR-0534).
 - Refused with an `IllegalArgumentException`: a size below `1` or beyond the limit, a sheet that is no grid, a tile outside the tileset; with an `IllegalStateException`: a tileset the group does not hold. A cell outside the map is an `IndexOutOfBoundsException`. A refused call changes nothing.
 - `set`, `clear` and `destroy` change a cell. The drawing and the collision follow at once.
 
@@ -129,7 +129,7 @@ The tileset file and the rules file have schemas and round trip through the edit
 - `TileMapTest`, `TileMapRenderTest`, `TileMapDestroyTest`, `TileMapCollisionTest`, `AutoTileRulesTest`: the rules above; the same commands on a small and a large map.
 - `TileMapShapeQueryContractTest` and `TileMapPlatformQueryContractTest`: the suite `ShapeQueryContract` of `physics` bound to the map. `TileMapPushOutTest` of `examples`: the collision on a map whose floor is destroyed.
 - `TileMapChunksTest`: the chunks give the picture of the tiles, with the limit, the changes and the closing.
-- `TiledMapLoaderTest`, `TiledLayersTest`, `TiledObjectsTest`, `TiledLayerTest`, `AutoTileRulesLoaderTest`, `Base64DecoderTest`, `ResourcePathsTest`, `MapLayersTest`, `TilesetLoaderTest`, `TilesetWriterTest`: each member read, each refusal with its place. `MapLoaderFailureTest`: a failed load leaves the group and the cache unchanged.
+- `TiledMapLoaderTest`, `TiledLayersTest`, `TiledObjectsTest`, `TiledLayerTest`, `AutoTileRulesLoaderTest`, `Base64DecoderTest`, `ResourcePathsTest`, `MapLayersTest`, `TilesetLoaderTest`, `TilesetWriterTest`, `LdtkMapLoaderTest`: each member read, each refusal with its place, the number of tiles of a file included. `MapLoaderFailureTest`: a failed load leaves the group and the cache unchanged.
 - `TileMapAllocationTest`: under 1 KiB in steady state; `TileMapRenderBenchmarkTest` (tag `benchmark`), without budget.
 - On an Android device or emulator: `TileMapTest` of `android/verification`.
 
@@ -137,7 +137,6 @@ The tileset file and the rules file have schemas and round trip through the edit
 
 - Several layers in one grid: a level has one map per layer.
 - Storage by chunks for a very large map.
-- A limit for the tiles of a tileset file under `TileMap.MAX_TILES` (`OQ-338`).
 - Other orientations than the orthogonal one.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

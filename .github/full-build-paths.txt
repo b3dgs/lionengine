@@ -1,11 +1,11 @@
 # Paths whose change runs the full tier of build.yml on a pull request (ADR-0395, ADR-0397): every system and JDK it
-# claims. ADR-0397 permits only the tested Android instrumentation exception in build-tier.py. A path this list does
-# not name and build-tier.py does not recognize is full too; the scripts and workflows no build job runs on another
-# system than Linux are recognized there (CHECKERS, ADR-0526).
-# Read by scripts/build-tier.py, the only reader: one pattern per line, matched against the whole path of each changed
-# file (old and new path of a renamed file), case-sensitive; "*" matches any characters, "/" included. A line that
-# matches no file of the repository fails "python3 -I scripts/build-tier.py --check" (linux job).
-# Add a path when its code behaves differently on another system, architecture, JDK or JVM; remove none without an ADR.
+# claims, but three architectures the gate builds (ADR-0530). ADR-0397 permits only the tested Android instrumentation
+# exception in build-tier.py. A path this list does not name and build-tier.py does not recognize is full too; the
+# scripts and workflows no build job runs on another system than Linux are recognized there (CHECKERS, ADR-0526). Read
+# by scripts/build-tier.py, the only reader: one pattern per line, matched against the whole path of each changed file
+# (old and new path of a renamed file), case-sensitive; "*" matches any characters, "/" included. A line that matches
+# no file of the repository fails "python3 -I scripts/build-tier.py --check" (linux job). Add a path when its code
+# behaves differently on another system, architecture, JDK or JVM; remove none without an ADR.
 
 # The build itself: what is compiled, with which options, dependencies, natives and JVM arguments, on which runner.
 pom.xml

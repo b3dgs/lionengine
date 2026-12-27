@@ -39,6 +39,7 @@ import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.audio.MixerGroup;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
@@ -1661,22 +1662,23 @@ final class GameTest
 
     /**
      * With the weather on, the leaves are drawn on the sky layer from the start, and when it rains the sky adds its
-     * gloom and its drops, as many as the weather tells; the storm adds the light of its lightning.
+     * gloom and the drops of its rain; the storm adds the light of its lightning.
      */
     @Test
     void testSky()
     {
         play();
         final Weather weather = scene().getWeather();
+        final ParticleEmitter drops = game.getParticles().getRain().getEmitter();
         boolean rained = false;
         boolean flashed = false;
         for (int i = 0; i < SECOND * 60 * 20 && !(rained && flashed); i++)
         {
             frames(1);
-            final int expected = (weather.getRain() > 0.0 ? 1 : 0) + weather.getDropCount() + weather.getLeafCount()
+            final int expected = (weather.getRain() > 0.0 ? 1 : 0) + drops.getCount() + weather.getLeafCount()
                                  + (weather.getFlash() > 0.0 ? 1 : 0);
             assertEquals(expected, drawn(View.SKY_LAYER), "Frame " + i);
-            rained |= weather.getDropCount() > 10;
+            rained |= drops.getCount() > 10;
             flashed |= weather.getFlash() > 0.0;
         }
 
@@ -1696,12 +1698,13 @@ final class GameTest
         frames(SECOND * 60);
 
         assertEquals(0, drawn(View.SKY_LAYER));
+        assertEquals(0, game.getParticles().getRain().getEmitter().getCount());
         assertEquals(0.0, scene().getWeather().getRain(), 1.0e-9);
         assertEquals(0, scene().getWeather().getLeafCount());
     }
 
     /**
-     * The weather is heard: a sound is played at the frame when enough drops are drawn for the rain to be heard.
+     * The weather is heard: a sound is played at the frame when the rain asks for enough drops to be heard.
      */
     @Test
     void testWeatherSounds()

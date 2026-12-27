@@ -36,17 +36,17 @@ import com.b3dgs.lionengine.resources.Resources;
  * com.b3dgs.lionengine.graphics.SheetLoader}): {@code image}, the resource key of the image (required), {@code
  * cellWidth} and {@code cellHeight}, the size of a tile in pixels (required, positive), {@code columns} and {@code
  * rows}, the numbers of tiles (required, positive, unlike a sheet file, so that the tiles are known without the image;
- * at most {@link TileMap#MAX_TILES} tiles), {@code margin} and {@code spacing}, in pixels (optional, zero or positive,
- * {@code 0} by default); {@code autoTileRules}, the resource key of the {@code lionengine.autotile} rules file of the
- * tiles ({@link AutoTileRulesLoader}, optional, none by default); {@code tiles}, an array of entries (optional, empty
- * by default), each {@code tile}, a tile from {@code 0} below {@code columns * rows} given once (required), {@code
- * collision}, {@code "empty"} (the default), {@code "solid"}, {@code "one-way"} or {@code "slope"} (optional), {@code
- * slopeLeft} and {@code slopeRight}, the heights of the surface of a slope tile at its left and right edges as
- * fractions of the side of a cell in {@code [-1, 2]} (required on a slope tile, refused on another), {@code sides}, the
- * solid sides of an empty or slope tile among {@code "left"}, {@code "right"}, {@code "top"} and {@code "bottom"},
- * each at most once (optional, none by default, refused on a solid or one-way tile, the top refused on a slope tile,
- * REQ-MAP-021), {@code marks}, the marks of the tile, numbers in {@code [0, 31]} (optional, none by default,
- * REQ-MAP-023), and {@code animation} (optional), an object of the members of an animation of a sheet file:
+ * at most {@link TileMap#MAX_FILE_TILES} tiles), {@code margin} and {@code spacing}, in pixels (optional, zero or
+ * positive, {@code 0} by default); {@code autoTileRules}, the resource key of the {@code lionengine.autotile} rules
+ * file of the tiles ({@link AutoTileRulesLoader}, optional, none by default); {@code tiles}, an array of entries
+ * (optional, empty by default), each {@code tile}, a tile from {@code 0} below {@code columns * rows} given once
+ * (required), {@code collision}, {@code "empty"} (the default), {@code "solid"}, {@code "one-way"} or {@code "slope"}
+ * (optional), {@code slopeLeft} and {@code slopeRight}, the heights of the surface of a slope tile at its left and
+ * right edges as fractions of the side of a cell in {@code [-1, 2]} (required on a slope tile, refused on another),
+ * {@code sides}, the solid sides of an empty or slope tile among {@code "left"}, {@code "right"}, {@code "top"} and
+ * {@code "bottom"}, each at most once (optional, none by default, refused on a solid or one-way tile, the top refused
+ * on a slope tile, REQ-MAP-021), {@code marks}, the marks of the tile, numbers in {@code [0, 31]} (optional, none by
+ * default, REQ-MAP-023), and {@code animation} (optional), an object of the members of an animation of a sheet file:
  * {@code frames} (tiles of the tileset, at least one), {@code frameDuration} (seconds, positive), {@code
  * frameDurations} (optional, seconds, positive, one per frame, over {@code frameDuration}) and {@code loop}
  * ({@code once}, {@code loop} or {@code ping-pong}); {@code comment}, at any level. A tile not listed is empty and

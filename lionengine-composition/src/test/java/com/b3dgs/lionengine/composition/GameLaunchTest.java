@@ -26,6 +26,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.charset.StandardCharsets;
@@ -54,6 +56,7 @@ import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.resources.MemoryProvider;
+import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
@@ -349,13 +352,13 @@ final class GameLaunchTest
     {
         final MemoryProvider folder = new MemoryProvider();
         final GameLaunch unnamed = launch();
-        unnamed.openStorage((name, log) -> new SaveStore(folder));
+        unnamed.openStorage((name, log, limit) -> new SaveStore(folder));
         unnamed.getContext().getSaves().write(SAVE, new byte[1]);
         assertFalse(folder.has(SAVE));
 
         options = options.withStorage("my-game");
         final GameLaunch named = launch();
-        named.openStorage((name, log) ->
+        named.openStorage((name, log, limit) ->
         {
             events.add(name);
             return new SaveStore(folder);
@@ -372,6 +375,52 @@ final class GameLaunchTest
     }
 
     /**
+     * The saves have the read limit of the options, under a name and in memory: a save longer than the default limit is
+     * read, and one longer than the limit is refused.
+     *
+     * @throws IOException If a file cannot be written in memory.
+     */
+    @Test
+    void testStorageReadLimit() throws IOException
+    {
+        final ResourceKey above = new ResourceKey("above.bin");
+        final int limit = SaveStore.DEFAULT_READ_LIMIT + 1;
+        final MemoryProvider folder = new MemoryProvider();
+        write(folder, SAVE, limit);
+        write(folder, above, limit + 1);
+        options = options.withStorage("my-game", limit);
+        final GameLaunch named = launch();
+        named.openStorage((name, log, bytes) -> new SaveStore(folder, bytes));
+        final SaveStore saves = named.getContext().getSaves();
+
+        assertArrayEquals(new byte[limit], saves.read(SAVE, (key, content) -> content));
+        assertThrows(ResourceException.class, () -> saves.read(above, (key, content) -> content));
+
+        options = options.withStorage(null, 1);
+        final GameLaunch unnamed = launch();
+        unnamed.openStorage((name, log, bytes) -> new SaveStore(folder));
+        final SaveStore memory = unnamed.getContext().getSaves();
+        final byte[] tooLong = new byte[2];
+        assertThrows(IllegalArgumentException.class, () -> memory.write(SAVE, tooLong));
+    }
+
+    /**
+     * Writes a file of zeros.
+     *
+     * @param folder The provider.
+     * @param key The key of the file.
+     * @param size The size of the file, in bytes.
+     * @throws IOException If the file cannot be written.
+     */
+    private static void write(MemoryProvider folder, ResourceKey key, int size) throws IOException
+    {
+        try (OutputStream output = folder.openWrite(key))
+        {
+            output.write(new byte[size]);
+        }
+    }
+
+    /**
      * A folder that cannot be used is logged once, the saves are off and kept in memory, and the launch goes on.
      */
     @Test
@@ -380,7 +429,7 @@ final class GameLaunchTest
         options = options.withStorage("my-game");
         final GameLaunch launch = launch();
         lines.clear();
-        launch.openStorage((name, log) -> SaveStore.openOrOff((File) null, log));
+        launch.openStorage((name, log, limit) -> SaveStore.openOrOff((File) null, log, limit));
         launch.getContext().getSaves().write(SAVE, new byte[1]);
 
         assertTrue(launch.getContext().getSaves().isOff());

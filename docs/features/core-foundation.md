@@ -50,7 +50,7 @@ Elsewhere in `core`: the threads and the loop ([`game-loop.md`](game-loop.md)), 
 
 ### Random source
 
-- `RandomSource`: xoshiro256\*\*, its state filled from a `long` seed by SplitMix64; integer operations only, so the same numbers everywhere. `reseed(seed)` starts again.
+- `RandomSource`: xoshiro256\*\*, its state filled from a `long` seed by SplitMix64; integer operations only, so the same numbers everywhere. `reseed(seed)` starts again. `RandomSource.mix64(value)`, the output function of SplitMix64, turns an index, a cell or a seed combined with them into a stable number, without a generator: a bijection of the 64-bit values, `0` giving `0`, whose numbers never change between versions or platforms. It allocates nothing, runs on any thread, and is not meant for security (ADR-0534).
 - `nextInt(bound)` is in `[0, bound)` without bias (multiply and reject of Lemire); `nextInt(min, max)` includes both ends.
 - `nextDouble()` is in `[0, 1)`, from the high 53 bits; `nextDouble(min, max)` in the range. `nextBoolean()` is the highest bit.
 
@@ -92,7 +92,7 @@ The schemas given to a registry and to a format are what the editor reads ([`par
 
 ## Tests
 
-In `core`: `LogTest`, `JsonReaderTest`, `JsonWriterTest`, `JsonValueTest`, `ConfigurationTest`, `FormatHeaderTest`, `RegistryTest`, `RegistryIdsTest`, `RandomSourceTest` (the published outputs of both algorithms), `AnglesTest` (the bits of `StrictMath`), `ValuesTest` (the bits of the formula, the target reached, both edges of a period), `ChecksTest`. `ValuesExampleTest` in `examples`.
+In `core`: `LogTest`, `JsonReaderTest`, `JsonWriterTest`, `JsonValueTest`, `ConfigurationTest`, `FormatHeaderTest`, `RegistryTest`, `RegistryIdsTest`, `RandomSourceTest` (the published outputs of both algorithms, the pinned numbers of `mix64`), `AnglesTest` (the bits of `StrictMath`), `ValuesTest` (the bits of the formula, the target reached, both edges of a period), `ChecksTest`. `ValuesExampleTest` in `examples`.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 30

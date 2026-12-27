@@ -9,6 +9,11 @@ Standard library only. Runs a SonarCloud branch analysis of the current commit o
 does not have (same rule, file and message; the line is ignored, since it moves with unrelated edits). Prints each
 as "rule file:line message". Exit code 0 when none remains, 1 when some remain or a step fails.
 
+The build of this check is the build of `mvn -B verify`: the profile "sonar" adds one goal, the scanner, after
+every other goal of the last module, and leaves out no test, no exclusion, no gate (checkstyle, -Werror, package rule,
+Javadoc). Run this instead of `mvn -B verify` before a push, not after it. When the build fails, the scanner sent
+nothing: fix the tree first. When only the scanner fails, the tree passed the gates and the tests.
+
 SonarCloud computes "new code only" for real pull requests, so a check before any push is a branch analysis
 compared with the open issues of main. It does not replace the quality gate of the CI job "linux", which also
 checks the coverage of the new code.
@@ -47,6 +52,9 @@ REPORT_TASK = os.path.join("target", "sonar", "report-task.txt")
 PAGE_SIZE = 500
 POLL_SECONDS = 5
 TIMEOUT_SECONDS = 900
+BUILD_PASSED = "The build passed: the gates and the tests of `mvn -B verify`, no need to run it on this commit."
+BUILD_FAILED = ("this was the build of the tree, with the gates and the tests of `mvn -B verify`: fix it first. If the "
+                "goal that failed is sonar-maven-plugin, the tree passed them and only the analysis failed.")
 
 
 def token():
@@ -103,6 +111,7 @@ def analyze(branch):
     ]
     print(f"Running: {' '.join(command)}", flush=True)
     subprocess.run(command, check=True, env=dict(os.environ, SONAR_TOKEN=token()))
+    print(BUILD_PASSED, flush=True)
 
 
 def task_id():
@@ -204,19 +213,24 @@ def main(arguments):
               "analysis branch on committed lines only, so they would pass unchecked: commit them, then run this "
               "again.", file=sys.stderr)
         return 1
+    failure = None
     try:
         analyze(branch)
         wait_task(task_id())
         remaining = new_issues(issues(branch), issues(REFERENCE_BRANCH))
-    except (OSError, RuntimeError, KeyError, ValueError, subprocess.CalledProcessError) as error:
-        print(f"check-sonar: {error}", file=sys.stderr)
-        return 1
+    except subprocess.CalledProcessError as error:
+        failure = f"Maven exited with {error.returncode}; {BUILD_FAILED}"
+    except (OSError, RuntimeError, KeyError, ValueError) as error:
+        failure = error
     finally:
         if not keep:
             try:
                 delete_branch(branch)
             except OSError as error:
                 print(f"warning: analysis branch {branch} not deleted ({error})", file=sys.stderr)
+    if failure is not None:
+        print(f"check-sonar: {failure}", file=sys.stderr)
+        return 1
     for issue in remaining:
         print(f"{issue['rule']} {path_of(issue)}:{issue.get('line', 0)} {issue['message']}")
     if remaining:

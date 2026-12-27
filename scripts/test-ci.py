@@ -2,6 +2,8 @@
 """Exercise the change planner, the blocking checks and the advisory reports. No SDK or network needed (the check of
 a packaged game lists its JARs with the jar tool of the JDK)."""
 
+from contextlib import redirect_stderr, redirect_stdout
+import io
 import json
 import os
 from pathlib import Path
@@ -22,6 +24,7 @@ TIER = runpy.run_path(str(ROOT / "scripts/build-tier.py"))
 MAVEN = runpy.run_path(str(ROOT / "scripts/ci-maven.py"))
 TREND = runpy.run_path(str(ROOT / "scripts/ci-trend.py"))
 DOCS = runpy.run_path(str(ROOT / "scripts/generate-docs.py"))
+CHECK_MODULES = runpy.run_path(str(ROOT / "scripts/check-modules.py"))
 CHECK_DOCS = runpy.run_path(str(ROOT / "scripts/check-docs.py"))
 GAME = "lionengine-showcase/src/main/java/com/b3dgs/lionengine/showcase/"
 EXAMPLE = "lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/"
@@ -345,6 +348,8 @@ class SelectionTest(unittest.TestCase):
 
 
 class WorkflowTest(unittest.TestCase):
+    SYSTEMS = ["windows-x86", "windows-arm64", "linux-arm64", "linux-x86"]
+
     def test_device_failures_are_printed(self):
         self.assertEqual(2, BUILD.count("|| { python3 -I ../scripts/android-test-failures.py "))
         with tempfile.TemporaryDirectory() as folder:
@@ -395,6 +400,36 @@ class WorkflowTest(unittest.TestCase):
             result = subprocess.run(["bash", "-ec", script], env=env, capture_output=True)
             self.assertEqual(expected, result.returncode, (tier, scope, android, result.stdout, result.stderr))
 
+    def test_required_architectures(self):
+        """Every architecture of the build is needed, but windows-arm64 when it found no runner (ADR-0399)."""
+        body = BUILD.split("      - name: Every job of the tier passed", 1)[1]
+        script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n  timing:", 1)[0])
+        lost, built = "\tcancelled\t0\n", "\tfailure\t1\n"
+        green = "".join(f"architectures ({system})\tsuccess\t1\n" for system in ("windows-x86", "linux-arm64"))
+        for result, jobs, expected in [
+            ("success", "", 0), ("skipped", "", 1), ("failure", "", 1),
+            ("failure", green + "architectures (windows-arm64)" + lost, 0),
+            ("failure", green + "architectures (windows-arm64)" + built, 1),
+            ("failure", green + "architectures (linux-x86)" + lost, 1),
+            ("failure", "architectures (windows-x86)" + lost, 1),
+        ]:
+            env = dict(os.environ, TIER="full", ANDROID_SCOPE="complete", ANDROID="success", LINUX="success",
+                       DESKTOP="success", JDK25="success", ARCHITECTURES=result, JOBS=jobs,
+                       GITHUB_REPOSITORY="sample/test", GITHUB_RUN_ID="1", GITHUB_RUN_ATTEMPT="1")
+            done = subprocess.run(["bash", "-ec", 'gh() { printf %s "$JOBS"; }\n' + script], env=env,
+                                  capture_output=True)
+            self.assertEqual(expected, done.returncode, (result, jobs, done.stdout, done.stderr))
+
+    def test_architectures_job_reads_its_systems(self):
+        """The matrix is the answer of the changes job, every system of which has its runner."""
+        job = BUILD.split("\n  architectures:\n", 1)[1].split("\n  required:\n", 1)[0]
+        listed = re.search(r"system: \$\{\{ fromJSON\(needs\.changes\.outputs\.architectures \|\| '([^']+)'\) \}\}", job)
+        self.assertEqual(self.SYSTEMS, json.loads(listed[1]))
+        self.assertIn("architectures: ${{ steps.tier.outputs.architectures }}", BUILD)
+        runners = json.loads(re.search(r"fromJSON\('(\{[^']+\})'\)\[matrix\.system\]", job)[1])
+        self.assertEqual({"windows-x86": "windows-latest", "windows-arm64": "windows-11-arm",
+                          "linux-arm64": "ubuntu-24.04-arm", "linux-x86": "ubuntu-latest"}, runners)
+
     def test_labels_gate_and_dispatch(self):
         body = BUILD.split("      - name: Tier of the build", 1)[1]
         script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n  linux:", 1)[0])
@@ -435,6 +470,8 @@ class WorkflowTest(unittest.TestCase):
                 self.assertEqual(expected, output["tier"], (event, runs, manual, required))
                 self.assertEqual(expected, json.loads(output["plan"])["tier"])
                 self.assertEqual("complete" if expected == "full" else "omit", output["android"])
+                self.assertEqual(["windows-x86"] if pr else self.SYSTEMS, json.loads(output["architectures"]),
+                                 (event, pr))
 
 
 class TimingTest(unittest.TestCase):
@@ -651,6 +688,115 @@ class BenchmarkWorkflowTest(unittest.TestCase):
         self.assertEqual(modules, set(re.findall(r"^ +(\S+)/target/benchmark-reports/$", upload, re.MULTILINE)))
 
 
+    def test_needed_by_a_measured_module_or_a_dependency(self):
+        needed = TIER["benchmark_needed"]
+        for path in ("lionengine-traits/src/main/java/A.java", "lionengine-core/src/main/java/A.java",
+                     "lionengine-graphics/pom.xml", "lionengine-render-awt/src/test/java/A.java", "pom.xml",
+                     ".mvn/maven.config", ".github/workflows/benchmark.yml", ".github/actions/setup-build/action.yml",
+                     "scripts/build-tier.py"):
+            with self.subTest(path=path):
+                self.assertTrue((ROOT / path).exists() or path.endswith("A.java"))
+                self.assertTrue(needed(["README.md", path]))
+        for path in ("README.md", GAME + "bog/Menu.java", EXAMPLE + "A.java", "lionengine-ui/src/main/java/A.java",
+                     "lionengine-ui/pom.xml", "lionengine-audio-mixer/src/main/java/A.java", "android/A.kt",
+                     ".github/workflows/build.yml", "scripts/check-docs.py"):
+            with self.subTest(path=path):
+                self.assertFalse(needed([path]))
+        self.assertTrue(needed([]), "an unknown change measures")
+
+    def test_a_new_dependency_is_followed(self):
+        consumers, fixtures, desktop = TIER["graph"]()
+        path = ["lionengine-ui/src/main/java/A.java"]
+        self.assertFalse(TIER["benchmark_needed"](path))
+        added = dict(consumers, ui=consumers["ui"] | {"scenery"})
+        with patch.dict(TIER["benchmark_needed"].__globals__, graph=lambda: (added, fixtures, desktop)):
+            self.assertTrue(TIER["benchmark_needed"](path))
+
+    def decide(self, folder, event, merged="", before=""):
+        """Run the step of the changes job in a repository, and return its answer."""
+        body = self.BENCHMARK.split("      - name: Changes of a benchmarked module", 1)[1]
+        script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n  benchmark:\n", 1)[0])
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=folder, check=True, capture_output=True, text=True)
+        output = Path(folder, ".git", "output")
+        output.write_text("", encoding="utf-8")
+        env = dict(os.environ, GITHUB_EVENT_NAME=event, MERGED=merged, BEFORE=before, GITHUB_SHA=head.stdout.strip(),
+                   GITHUB_OUTPUT=str(output), GITHUB_STEP_SUMMARY=str(Path(folder, ".git", "summary")))
+        result = subprocess.run(["bash", "-ec", script], cwd=folder, env=env, capture_output=True, text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        return output.read_text(encoding="utf-8").strip()
+
+    def test_step_of_a_merge(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for path in ("scripts/build-tier.py", "scripts/check-modules.py", ".github/workflows/benchmark.yml",
+                         ".github/full-build-paths.txt", "pom.xml", *(p.relative_to(ROOT).as_posix()
+                                                                      for p in ROOT.glob("lionengine-*/pom.xml"))):
+                target = Path(folder, path)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(ROOT / path, target)
+            git = ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false"]
+            subprocess.run([*git, "init", "-q"], cwd=folder, check=True)
+            commits = []
+            for name in ("start", "lionengine-core/A", "lionengine-ui/A"):
+                Path(folder, name).write_text(name, encoding="utf-8")
+                subprocess.run([*git, "add", "-A"], cwd=folder, check=True)
+                subprocess.run([*git, "commit", "-q", "-m", name], cwd=folder, check=True)
+                commits.append(subprocess.run(["git", "rev-parse", "HEAD"], cwd=folder, check=True,
+                                              capture_output=True, text=True).stdout.strip())
+            start, core, interface = commits
+            for event, merged, before, expected in [
+                ("workflow_dispatch", "", "", "true"), ("workflow_dispatch", interface, "", "false"),
+                ("workflow_dispatch", core, "", "true"), ("workflow_dispatch", start, "", "true"),
+                ("workflow_dispatch", "f" * 40, "", "true"), ("push", "", core, "false"), ("push", "", start, "true"),
+                ("push", "", "0" * 40, "true")
+            ]:
+                self.assertEqual("measure=" + expected, self.decide(folder, event, merged, before), (event, merged, before))
+
+    def test_merge_gives_its_commit(self):
+        merge = (ROOT / ".github/workflows/merge-agent-pr.yml").read_text(encoding="utf-8")
+        body = merge.split("      - name: Start the benchmarks of the merged branch", 1)[1]
+        script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n\n", 1)[0])
+        for reply, expected in (("echo abc", "inputs[merged]=abc"), ("return 1", "inputs[merged]=")):
+            stub = 'gh() { if [ "$1" = pr ]; then ' + reply + '; else echo "$*"; fi; }\n'
+            result = subprocess.run(["bash", "-ec", stub + script], capture_output=True, text=True,
+                                    env=dict(os.environ, URL="u", BASE="main", GITHUB_REPOSITORY="sample/test"))
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertTrue(result.stdout.strip().endswith("-f ref=main -f " + expected), result.stdout)
+        self.assertIn("    needs: changes\n    if: needs.changes.outputs.measure == 'true'\n", self.BENCHMARK)
+
+
+class AutoMergeWorkflowTest(unittest.TestCase):
+    """The workflow auto-merge-agent-prs.yml: no second build, and no merge without the required check."""
+
+    TEXT = (ROOT / ".github/workflows/auto-merge-agent-prs.yml").read_text(encoding="utf-8")
+
+    def test_no_maven_build(self):
+        for build in ("mvn ", "setup-build", "~/.m2", "check-api-index.py"):
+            self.assertNotIn(build, self.TEXT)
+
+    def test_checks_and_wait_stay(self):
+        verify = self.TEXT.split("\n  verify:\n", 1)[1].split("\n  wait:\n", 1)[0]
+        for check in ("check-docs.py", "check-website.py", "check-modules.py", "check-provenance.py"):
+            self.assertIn("python3 -I scripts/" + check, verify)
+        wait, merge = self.TEXT.split("\n  wait:\n", 1)[1].split("\n  merge:\n", 1)
+        self.assertIn("if: needs.verify.outputs.late == 'true'", wait)
+        self.assertIn("SHA: ${{ github.event.pull_request.head.sha }}", wait)
+        self.assertIn("needs: [verify, wait]", merge)
+        self.assertIn("needs.wait.result == 'skipped' && needs.verify.outputs.build != 'true'", merge)
+
+    def test_wait_script(self):
+        """The last check of the head commit decides; the wait ends without a merge when it does not pass."""
+        body = self.TEXT.split("      - name: Wait for the required check", 1)[1]
+        script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n\n", 1)[0])
+        for last, seconds, expected in [("required (standard): completed success", 0, 0),
+                                        ("required (full): completed success", 0, 0),
+                                        ("required (full): completed failure", 0, 1),
+                                        ("changes: completed success", 2400, 1), ("", 2400, 1)]:
+            stub = f'gh() {{ echo "2026-12-02 {last}"; }}\nsleep() {{ exit 9; }}\nSECONDS={seconds}\n'
+            result = subprocess.run(["bash", "-ec", stub + script], capture_output=True, text=True,
+                                    env=dict(os.environ, GITHUB_REPOSITORY="sample/test", SHA="new"))
+            self.assertEqual(expected, result.returncode, (last, result.stdout, result.stderr))
+
+
 class DispatchCheckTest(unittest.TestCase):
     """The check of scripts/dispatch-check.py: the generated files of the agent pack (ADR-0405) are never declared and
     never reported as changed outside the declared set (ADR-0218); its hand-written SKILL.md is a file like another."""
@@ -849,6 +995,22 @@ class SonarCheckTest(unittest.TestCase):
         self.assertIn("7 uncommitted file(s): New0.java, New1.java, New2.java, New3.java, New4.java and 2 more.",
                       message)
 
+    def test_failed_build(self):
+        """A failed build is told on the last line, after the deletion of the analysis branch, without the command."""
+        script = runpy.run_path(str(ROOT / "scripts/check-sonar.py"))["main"].__globals__
+        output = io.StringIO()
+        with patch.dict(script, current_branch=lambda: "topic", uncommitted=lambda: [],
+                        delete_branch=lambda branch: print(f"deleted {branch}", file=output)), \
+                patch("subprocess.run", side_effect=subprocess.CalledProcessError(1, ["mvn", "verify"])), \
+                redirect_stdout(output), redirect_stderr(output):
+            self.assertEqual(1, script["main"]([]))
+        lines = output.getvalue().splitlines()
+        self.assertEqual("deleted precheck/topic", lines[-2])
+        self.assertTrue(lines[-1].startswith("check-sonar: Maven exited with 1; this was the build of the tree"),
+                        lines[-1])
+        self.assertIn("fix it first", lines[-1])
+        self.assertNotIn(script["BUILD_PASSED"], lines)
+
 
 class MacRunTest(unittest.TestCase):
     """The function record of scripts/mac-run.sh: which results of a step make the script exit with 1."""
@@ -898,6 +1060,68 @@ class ProvenanceCheckTest(unittest.TestCase):
     def test_no_asset_types(self):
         result = self.check("generate.py", "reference.txt", "data.bin", ".gitkeep", "__pycache__/a.pyc")
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+
+    def test_build_outputs(self):
+        """The copies a Gradle or a Maven build makes of the assets are not assets: only the source folder is read."""
+        result = self.check("../../../../android/game/build/intermediates/assets/debug/ship.obj",
+                            "../../../../lionengine-x/target/classes/assets/ship.obj",
+                            "../../../../android/game/src/main/assets/ship.obj")
+        self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+        self.assertIn("1 problem(s) found", result.stdout)
+        self.assertIn("android/game/src/main/assets/ship.obj: unknown asset type", result.stdout.replace(os.sep, "/"))
+
+
+class ModuleBomTest(unittest.TestCase):
+    """The list of versions a game imports, against the modules of the aggregator (rule 10 of check-modules.py)."""
+
+    LISTED = ["bom", "core", "ui", "examples", "showcase", "showcase-editor"]
+
+    def check(self, *entries):
+        rows = "".join(f"<dependency><groupId>{group}</groupId><artifactId>lionengine-{name}</artifactId>"
+                       f"<version>{version}</version><type>{kind}</type></dependency>"
+                       for name, kind, group, version in entries)
+        with tempfile.TemporaryDirectory() as folder:
+            pom = Path(folder, "lionengine-bom/pom.xml")
+            pom.parent.mkdir()
+            pom.write_text('<project xmlns="http://maven.apache.org/POM/4.0.0"><dependencyManagement><dependencies>'
+                           + rows + "</dependencies></dependencyManagement></project>", encoding="utf-8")
+            return CHECK_MODULES["bom_errors"](folder, self.LISTED)
+
+    @staticmethod
+    def entry(name, kind="jar", group="${project.groupId}", version="${project.version}"):
+        return (name, kind, group, version)
+
+    def test_complete(self):
+        self.assertEqual([], self.check(self.entry("core"), self.entry("ui"), self.entry("core", "test-jar")))
+
+    def test_module_left_out(self):
+        for entries in ([self.entry("core")], [self.entry("core"), self.entry("ui", "test-jar")]):
+            with self.subTest(entries=entries):
+                self.assertEqual(["lionengine-bom does not list lionengine-ui"], self.check(*entries))
+
+    def test_other_module(self):
+        for name in ("showcase", "examples", "bom", "gone"):
+            with self.subTest(name=name):
+                errors = self.check(self.entry("core"), self.entry("ui"), self.entry(name))
+                self.assertEqual(1, len(errors), errors)
+                self.assertIn("not a library module", errors[0])
+
+    def test_twice_and_other_version(self):
+        errors = self.check(self.entry("core"), self.entry("core"), self.entry("ui", version="11.0.0"))
+        self.assertEqual(2, len(errors), errors)
+        self.assertIn("listed twice", errors[0])
+        self.assertIn("${project.version}", errors[1])
+
+    def test_no_list(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(1, len(CHECK_MODULES["bom_errors"](folder, self.LISTED)))
+
+    def test_repository(self):
+        """The list of the repository fails the check as soon as a module is taken out of it."""
+        _, listed = CHECK_MODULES["read_modules"](str(ROOT))
+        self.assertEqual([], CHECK_MODULES["bom_errors"](str(ROOT), listed))
+        self.assertEqual(["lionengine-bom does not list lionengine-new"],
+                         CHECK_MODULES["bom_errors"](str(ROOT), listed + ["new"]))
 
 
 if __name__ == "__main__":

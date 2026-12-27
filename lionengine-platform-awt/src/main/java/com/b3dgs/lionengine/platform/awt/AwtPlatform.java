@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.platform.awt;
 
+import java.util.concurrent.locks.LockSupport;
+
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.LoopDriver;
@@ -93,6 +95,8 @@ public final class AwtPlatform extends AbstractPlatform
     private static final String RUNTIME_THREAD = "lionengine-runtime";
     /** Number of loading workers, the desktop default (ADR-0031). */
     private static final int WORKERS = 2;
+    /** Delay between two checks of the end of the runtime thread by an interrupted start, in nanoseconds. */
+    private static final long END_WAIT_NANOS = 1_000_000L;
 
     /**
      * Computes the deadline of the next frame. A frame late by more than one period starts a new schedule instead of
@@ -160,6 +164,58 @@ public final class AwtPlatform extends AbstractPlatform
         return AwtDisplay.create(width, height, request);
     }
 
+    /**
+     * Runs the loop on the runtime thread and waits for its end. A failure of the loop is caught by the handler of
+     * uncaught exceptions of the runtime thread, which runs on that thread before it ends, then rethrown here. An
+     * interruption asks the loop to stop and the wait goes on until the thread has ended, with the interrupt flag set
+     * back at the end: the caller closes the game then.
+     *
+     * @param loop The body of the runtime thread.
+     * @param driver The loop, asked to stop when the calling thread is interrupted.
+     * @throws RuntimeException The failure of the loop.
+     * @throws Error The failure of the loop.
+     */
+    static void run(Runnable loop, LoopDriver driver)
+    {
+        final Throwable[] failure = new Throwable[1];
+        final Thread runtime = new Thread(loop, RUNTIME_THREAD);
+        runtime.setUncaughtExceptionHandler((thread, error) -> failure[0] = error);
+        runtime.start();
+        try
+        {
+            runtime.join();
+        }
+        catch (final InterruptedException exception)
+        {
+            driver.stop();
+            awaitEnd(runtime);
+            Thread.currentThread().interrupt();
+        }
+        if (failure[0] instanceof final RuntimeException exception)
+        {
+            throw exception;
+        }
+        if (failure[0] instanceof final Error error)
+        {
+            throw error;
+        }
+    }
+
+    /**
+     * Waits for the end of the runtime thread, whatever interrupts the calling thread meanwhile. The interrupt flag is
+     * cleared before each wait, which would not last otherwise: the caller sets it back.
+     *
+     * @param runtime The runtime thread.
+     */
+    private static void awaitEnd(Thread runtime)
+    {
+        while (runtime.isAlive())
+        {
+            Thread.interrupted();
+            LockSupport.parkNanos(END_WAIT_NANOS);
+        }
+    }
+
     /** Worker pool. */
     private final ThreadWorkerPool workerPool = new ThreadWorkerPool(WORKERS);
     /** Capabilities. */
@@ -170,11 +226,6 @@ public final class AwtPlatform extends AbstractPlatform
     private final DisplayState display = getDisplay();
     /** {@code true} if the frames are run by {@link #iterate()} instead of the runtime thread. */
     private final boolean manual;
-    /**
-     * Failure of the loop, {@code null} if none: written by the handler of uncaught exceptions of the runtime thread,
-     * which runs on that thread before it ends, and read after joining it.
-     */
-    private Throwable failure;
 
     /**
      * Creates a desktop platform; the window is opened by {@link #start(LoopDriver, Inbox)}.
@@ -267,38 +318,6 @@ public final class AwtPlatform extends AbstractPlatform
     }
 
     /**
-     * Runs the loop on the runtime thread and waits for its end. A failure of the loop is caught by the handler of
-     * uncaught exceptions of the runtime thread, then rethrown here.
-     *
-     * @throws RuntimeException The failure of the loop.
-     * @throws Error The failure of the loop.
-     */
-    private void run()
-    {
-        final Thread runtime = new Thread(this::loop, RUNTIME_THREAD);
-        runtime.setUncaughtExceptionHandler((thread, error) -> failure = error);
-        runtime.start();
-        try
-        {
-            runtime.join();
-        }
-        catch (final InterruptedException exception)
-        {
-            getDriver().stop();
-            Thread.currentThread().interrupt();
-            return;
-        }
-        if (failure instanceof final RuntimeException exception)
-        {
-            throw exception;
-        }
-        if (failure instanceof final Error error)
-        {
-            throw error;
-        }
-    }
-
-    /**
      * Body of the runtime thread: frames paced at the refresh rate of the display mode in effect until the loop stops
      * or fails, an interruption asking it to stop, then the window and the worker pool are closed; a failure leaves the
      * thread to its handler of uncaught exceptions.
@@ -372,8 +391,9 @@ public final class AwtPlatform extends AbstractPlatform
      * <p>
      * Opens the window, runs the loop on the thread {@code lionengine-runtime}, and returns when the loop stops, after
      * closing the window and the worker pool. If the waiting thread is interrupted, the loop is asked to stop and this
-     * method returns at once, with the interrupt flag set; an interruption of the thread of the loop asks it to stop
-     * too. A start that fails while the window opens closes the window and the worker pool.
+     * method still waits for the end of the thread of the loop, then returns, or throws the failure of the loop, with
+     * the interrupt flag set; an interruption of the thread of the loop asks it to stop too. A start that fails while
+     * the window opens closes the window and the worker pool.
      * </p>
      *
      * @throws IllegalStateException If the platform is already started, or this method is called on the AWT event
@@ -391,7 +411,7 @@ public final class AwtPlatform extends AbstractPlatform
         open();
         if (!manual)
         {
-            run();
+            run(this::loop, driver);
         }
     }
 

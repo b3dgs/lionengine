@@ -99,7 +99,7 @@ One file per language, keys of the game's choice (`strings/fr.json`): `"format":
 - Example: `RandomExample`
 - Since: 11.0.0
 
-Same seed, same values on every platform; `nextInt(bound)` without bias, `nextInt(min, max)` both bounds included, `nextDouble(min, max)`; `reseed(seed)` restarts in place; simulation code uses the world's generator only (`World.getRandomSource()`, REQ-DET-003)
+Same seed, same values on every platform; `nextInt(bound)` without bias, `nextInt(min, max)` both bounds included, `nextDouble(min, max)`; `reseed(seed)` restarts in place; `RandomSource.mix64(value)` turns an index or a cell into a stable number without a generator, the same in every version and on every platform (ADR-0534); simulation code uses the world's generator only (`World.getRandomSource()`, REQ-DET-003)
 
 ## Check a registry id or a name given by a player, a file or a network peer
 

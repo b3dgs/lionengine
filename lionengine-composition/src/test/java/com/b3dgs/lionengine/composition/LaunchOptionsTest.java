@@ -22,6 +22,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
@@ -34,6 +35,7 @@ import com.b3dgs.lionengine.resources.FileStorageProvider;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
@@ -60,7 +62,7 @@ final class LaunchOptionsTest
     }
 
     /**
-     * The usual options: a window of the logical size, the default loop, no saves, no shader file.
+     * The usual options: a window of the logical size, the default loop, the gamepads, no saves, no shader file.
      */
     @Test
     void testUsual()
@@ -70,7 +72,9 @@ final class LaunchOptionsTest
         assertEquals(new LogicalSize(WIDTH, HEIGHT), options.size());
         assertEquals(DisplayRequest.of(ScreenMode.WINDOWED), options.display());
         assertSame(LoopConfig.DEFAULT, options.loop());
+        assertTrue(options.gamepads());
         assertNull(options.storage());
+        assertEquals(SaveStore.DEFAULT_READ_LIMIT, options.readLimit());
         assertFalse(options.shaders().exists(new ResourceKey("shaders/any.frag")));
         assertNotNull(options.log());
     }
@@ -90,7 +94,8 @@ final class LaunchOptionsTest
                                              .withDisplay(display)
                                              .withLoop(loop)
                                              .withUpdateRate(50)
-                                             .withStorage("my-game")
+                                             .withGamepads(false)
+                                             .withStorage("my-game", 2)
                                              .withShaders(shaders)
                                              .withLog(log);
 
@@ -99,13 +104,16 @@ final class LaunchOptionsTest
                                        new LogicalSize(WIDTH, HEIGHT),
                                        display,
                                        loop.withUpdateRate(50),
+                                       false,
                                        "my-game",
+                                       2,
                                        shaders,
                                        log),
                      changed);
         assertEquals(options, changed.withIcon(null)
                                      .withDisplay(options.display())
                                      .withLoop(LoopConfig.DEFAULT)
+                                     .withGamepads(true)
                                      .withStorage(null)
                                      .withShaders(options.shaders())
                                      .withLog(options.log()));
@@ -124,9 +132,9 @@ final class LaunchOptionsTest
         assertThrows(IllegalArgumentException.class, () -> LaunchOptions.of(null, WIDTH, HEIGHT));
         assertThrows(IllegalArgumentException.class, () -> LaunchOptions.of(TITLE, 0, HEIGHT));
         assertThrows(IllegalArgumentException.class,
-                     () -> new LaunchOptions(TITLE, null, null, display, LoopConfig.DEFAULT, null, shaders, log));
+                     () -> new LaunchOptions(TITLE, null, null, display, LoopConfig.DEFAULT, true, null, 1, shaders, log));
         assertThrows(IllegalArgumentException.class,
-                     () -> new LaunchOptions(TITLE, null, size, display, null, null, shaders, log));
+                     () -> new LaunchOptions(TITLE, null, size, display, null, true, null, 1, shaders, log));
         assertThrows(IllegalArgumentException.class, () -> options.withDisplay(null));
         assertThrows(IllegalArgumentException.class, () -> options.withLoop(null));
         assertThrows(IllegalArgumentException.class, () -> options.withUpdateRate(0));
@@ -148,5 +156,22 @@ final class LaunchOptionsTest
         assertThrows(IllegalArgumentException.class, () -> options.withStorage(""));
         assertThrows(IllegalArgumentException.class, () -> options.withStorage("My game"));
         assertThrows(IllegalArgumentException.class, () -> options.withStorage("../game"));
+    }
+
+    /**
+     * The read limit of the saves follows the rule of the store, and a name given alone has the default one.
+     */
+    @Test
+    void testReadLimit()
+    {
+        final LaunchOptions longest = options.withStorage("my-game", SaveStore.MAX_READ_LIMIT);
+        final int above = SaveStore.MAX_READ_LIMIT + 1;
+
+        assertEquals(SaveStore.MAX_READ_LIMIT, longest.readLimit());
+        assertEquals("my-game", longest.storage());
+        assertEquals(SaveStore.DEFAULT_READ_LIMIT, longest.withStorage("other").readLimit());
+        assertThrows(IllegalArgumentException.class, () -> options.withStorage("my-game", 0));
+        assertThrows(IllegalArgumentException.class, () -> options.withStorage("my-game", above));
+        assertThrows(IllegalArgumentException.class, () -> options.withStorage("My game", 1));
     }
 }

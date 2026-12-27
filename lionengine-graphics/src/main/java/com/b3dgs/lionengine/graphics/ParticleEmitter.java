@@ -28,8 +28,9 @@ import com.b3dgs.lionengine.render.TextureStore;
  *
  * <p>
  * Pool: the capacity is fixed at creation and the particles are kept in parallel arrays of primitives, so that no call
- * allocates after the constructor. A particle asked for while the pool is full is dropped and counted by
- * {@link #getDropped()}; the particles alive keep their order, the oldest first, which is also their drawing order.
+ * allocates after the constructor, but for the texture of the white pixel. A particle asked for while the pool is full
+ * is dropped and counted by {@link #getDropped()}; the particles alive keep their order, the oldest first, which is
+ * also their drawing order.
  * </p>
  *
  * <p>
@@ -63,13 +64,19 @@ import com.b3dgs.lionengine.render.TextureStore;
  * </p>
  *
  * <p>
+ * Size and velocity: an emitter may have its largest particles go faster than its smallest ones
+ * ({@link #setSizeVelocity(double, double)}), as large drops fall faster than small ones. It draws no number for it.
+ * </p>
+ *
+ * <p>
  * Ground: an emitter may have one, a horizontal floor at a height ({@link #setGround(double)}). A particle that goes
  * down and reaches it in an update ends that update on it, at the place where it met it. It bounces the number of times
  * of the definition, each bounce giving back the restitution of its speed upwards and taking the friction of its speed
  * along the ground and of its spin, from the next update; then it lands: it dies at once, or stays there until the end
  * of its life ({@link ParticleContact}). A particle under the ground is not stopped while it goes up, and is put on the
  * ground by the first update in which it goes down. The places where particles landed in the last update are read by
- * index ({@link #getLandingCount()}, {@link #getLandingX(int)}, {@link #getLandingY(int)}), for a mark or a sound.
+ * index ({@link #getLandingCount()}, {@link #getLandingX(int)}, {@link #getLandingY(int)},
+ * {@link #getLandingSize(int)}), for a mark or a sound.
  * </p>
  *
  * <p>
@@ -102,17 +109,18 @@ import com.b3dgs.lionengine.render.TextureStore;
  * of a definition that is aligned ({@link ParticleDefinitionBuilder#aligned(boolean)}) is turned to the velocity its
  * particle has after the last update, its rotation added. A game that draws its particles in another way, such as
  * streaks on whole pixels, gives a painter ({@link #render(CommandBuffer, double, double, double, double,
- * ParticlePainter)}), called with the place of each particle that is not hidden.
+ * ParticlePainter)}), called with the place of each particle that is not hidden, whose values it reads by index
+ * ({@link #getParticles()}).
  * </p>
  *
  * <p>
- * Image: an emitter created with a {@link TextureStore} draws a texture of one white pixel that it owns and releases
- * at {@link #close()}, so that its particles are squares of their color; one created with a {@link SpriteSheet} draws
- * the cells of the sheet, tinted with the color of each particle by the backend, and owns
- * nothing: the sheet stays owned by its acquirer, and once its image is released the emitter can no longer be drawn.
- * The frames of a frame sheet (ADR-0237) are drawn trimmed, as by {@link Sprite}: the entry reads the rectangle of the
- * frame and keeps the picture of the untrimmed frame, its center and its scale from the frame size; an empty frame
- * adds no entry.
+ * Image: an emitter created with a {@link TextureStore} draws a texture of one white pixel that it owns, makes at its
+ * first render without a painter and releases at {@link #close()}, so that its particles are squares of their color:
+ * one that a painter always draws makes no texture. One created with a {@link SpriteSheet} draws the cells of the
+ * sheet, tinted with the color of each particle by the backend, and owns nothing: the sheet stays owned by its
+ * acquirer, and once its image is released the emitter can no longer be drawn. The frames of a frame sheet (ADR-0237)
+ * are drawn trimmed, as by {@link Sprite}: the entry reads the rectangle of the frame and keeps the picture of the
+ * untrimmed frame, its center and its scale from the frame size; an empty frame adds no entry.
  * </p>
  *
  * <p>
@@ -141,8 +149,8 @@ public final class ParticleEmitter implements AutoCloseable
     private ParticleDefinition definition;
     /** Store of the white pixel, {@code null} for a sheet. */
     private final TextureStore textures;
-    /** Texture of the white pixel; unused for a sheet. */
-    private final int pixel;
+    /** Texture of the white pixel, {@code 0} until a render needs it. */
+    private int pixel;
     /** Sheet of the frames, {@code null} for the white pixel. */
     private final SpriteSheet sheet;
     /** Width of a frame, in pixels. */
@@ -155,6 +163,8 @@ public final class ParticleEmitter implements AutoCloseable
     private final int frameCount;
     /** State of the particles. */
     private final ParticlePool pool;
+    /** Values of the particles, read by index. */
+    private final ParticleValues particles;
     /** Particles dropped for want of room. */
     private long dropped;
     /** Fraction of a particle carried to the next update. */
@@ -183,14 +193,15 @@ public final class ParticleEmitter implements AutoCloseable
     private boolean closed;
 
     /**
-     * Creates an emitter of particles drawn as squares of their color, with its texture of one white pixel.
+     * Creates an emitter of particles drawn as squares of their color, or by a painter. Its texture of one white pixel
+     * is made by the first render without a painter.
      *
      * @param definition The definition of the particles (never {@code null}); its frames must be {@code 0} to
      *            {@code 0}.
      * @param capacity The most particles alive at once, positive.
      * @param random The random source of the new particles (never {@code null}), owned by the caller and drawn from by
      *            the emitter only on the runtime thread.
-     * @param textures The texture store of the render backend (never {@code null}).
+     * @param textures The texture store of the render backend (never {@code null}), kept until the close.
      * @throws IllegalArgumentException If an argument is {@code null}, the capacity is not positive, or the definition
      *             asks for a frame beyond the first.
      */
@@ -254,10 +265,7 @@ public final class ParticleEmitter implements AutoCloseable
         frameCount = definition.getLastFrame() - definition.getFirstFrame() + 1;
         frames = ParticleLook.frames(sheet, definition.getFirstFrame(), frameCount);
         pool = new ParticlePool(capacity, random);
-        pixel = textures == null ? 0 : textures.create(1, 1, new int[]
-        {
-            WHITE
-        });
+        particles = new ParticleValues(pool);
     }
 
     /**
@@ -273,9 +281,9 @@ public final class ParticleEmitter implements AutoCloseable
     /**
      * Gives the emitter a new definition, used from the next update, for example when the file it was loaded from was
      * edited (REQ-EDIT-004). The capacity, the position, the layer, the random source, the texture or the sheet, the
-     * tint, the ground, the floor and its gap, the wind, the velocity, the scale of the rate, the fraction of a
-     * particle carried and the emitting state are kept, so that an emitter that emits keeps emitting at the rate of the
-     * new definition from the next {@link #update(double)}. The particles alive
+     * tint, the ground, the floor and its gap, the wind, the velocity, the one given by size, the scale of the rate,
+     * the fraction of a particle carried and the emitting state are kept, so that an emitter that emits keeps emitting
+     * at the rate of the new definition from the next {@link #update(double)}. The particles alive
      * keep what was drawn for them when they appeared (position, velocity, age, life, sizes, rotation, spin and frame),
      * and those that landed stay; what the definition gives to every particle at each update or drawing (gravity, drag,
      * what happens on the ground, colors, opacities, curve, blend mode, image turned to the velocity and the way the
@@ -408,6 +416,30 @@ public final class ParticleEmitter implements AutoCloseable
     public double getVelocityY()
     {
         return velocityY;
+    }
+
+    /**
+     * Sets the velocity the particles have by their size, in addition to the others: a large drop falls faster than a
+     * small one. A particle whose start size is the largest of the range of the definition has this velocity, one of
+     * the smallest size has the opposite one, and one between them has the part of its place in the range, {@code 0}
+     * in the middle; so does every particle of a definition of one start size. {@code (0, 0)} by default.
+     *
+     * <p>
+     * A particle is born with it, and the drag of the definition keeps it: the particle tends to
+     * {@code wind + gravity / drag} and this velocity. A change reaches the particles alive as the one of the wind, by
+     * the drag; without drag, it is for the next particles only. No number is drawn for it.
+     * </p>
+     *
+     * @param metersPerSecondX The horizontal velocity of the largest particles, in meters per second, finite.
+     * @param metersPerSecondY The vertical velocity of the largest particles, in meters per second, Y up, finite.
+     * @throws IllegalArgumentException If a value is not finite.
+     * @throws IllegalStateException If the emitter is closed.
+     */
+    public void setSizeVelocity(double metersPerSecondX, double metersPerSecondY)
+    {
+        ParticleLook.checkOpen(closed);
+        Checks.finite(metersPerSecondX, metersPerSecondY, "Size velocity");
+        pool.sizeVelocity.set(metersPerSecondX, metersPerSecondY);
     }
 
     /**
@@ -623,7 +655,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public int getLandingCount()
     {
-        return pool.landings;
+        return pool.landings.getCount();
     }
 
     /**
@@ -635,8 +667,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public double getLandingX(int index)
     {
-        pool.checkLanding(index);
-        return pool.landingPlaces[index * 2];
+        return pool.landings.getX(index);
     }
 
     /**
@@ -650,75 +681,33 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public double getLandingY(int index)
     {
-        pool.checkLanding(index);
-        return pool.landingPlaces[index * 2 + 1];
+        return pool.landings.getY(index);
     }
 
     /**
-     * Returns the horizontal velocity of a particle after the last update.
+     * Returns the size a particle had when it landed in the last update: its start size, taken to its end size along
+     * the curve of the definition by the share of its life it had lived. It is its start size
+     * ({@link ParticleValues#getSize(int)}) if its size does not change.
      *
-     * @param index The index of the particle, the oldest first.
-     * @return The velocity, in meters per second.
-     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCount())}.
-     */
-    public double getParticleVelocityX(int index)
-    {
-        pool.checkParticle(index);
-        return pool.velocityXs[index];
-    }
-
-    /**
-     * Returns the vertical velocity of a particle after the last update.
-     *
-     * @param index The index of the particle, the oldest first.
-     * @return The velocity, in meters per second, Y up.
-     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCount())}.
-     */
-    public double getParticleVelocityY(int index)
-    {
-        pool.checkParticle(index);
-        return pool.velocityYs[index];
-    }
-
-    /**
-     * Returns the start size a particle drew at its birth, whatever its age.
-     *
-     * @param index The index of the particle, the oldest first.
+     * @param index The index of the landing, the oldest particle first.
      * @return The size, in meters, at least {@code 0}.
-     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCount())}.
+     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getLandingCount())}.
      */
-    public double getParticleSize(int index)
+    public double getLandingSize(int index)
     {
-        pool.checkParticle(index);
-        return pool.sizeStarts[index];
+        return pool.landings.getSize(index);
     }
 
     /**
-     * Returns the share of its life a particle has lived: its age divided by its life.
+     * Returns the values of the particles alive, read by index: their velocity, their size, the share of their life
+     * and their way.
      *
-     * @param index The index of the particle, the oldest first.
-     * @return The share, in {@code [0, 1)}.
-     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCount())}.
+     * @return The values, always the same object, which follows the emitter; once the emitter is closed, it has no
+     *         particle left and refuses every index.
      */
-    public double getParticleShare(int index)
+    public ParticleValues getParticles()
     {
-        pool.checkParticle(index);
-        return pool.ages[index] / pool.lives[index];
-    }
-
-    /**
-     * Returns the way a particle has travelled since it was shown again under a floor
-     * ({@link #setFloorGap(ParticleRange)}), for an opacity that grows from there.
-     *
-     * @param index The index of the particle, the oldest first.
-     * @return The way, in meters along the path of the particle: {@link Double#POSITIVE_INFINITY} if it was never
-     *         hidden, and negative while it is hidden, the way left before it is shown.
-     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCount())}.
-     */
-    public double getParticleWay(int index)
-    {
-        pool.checkParticle(index);
-        return pool.ways[index];
+        return particles;
     }
 
     /**
@@ -864,6 +853,31 @@ public final class ParticleEmitter implements AutoCloseable
     }
 
     /**
+     * Removes the newest particles that are inside a rectangle carried by the velocity of their size
+     * ({@link #setSizeVelocity(double, double)}): for each particle, the rectangle is moved by this velocity, times its
+     * part of it, times the seconds. Such as those a burst put where the older ones of the same size already are. Its
+     * edges are outside, so that a rectangle without a surface removes nothing. They are neither dropped nor landed
+     * ones, and the landings of the last update stay.
+     *
+     * @param first The index of the first particle that may be removed, at least {@code 0}: the older ones stay. From
+     *            {@link #getCount()}, there is none.
+     * @param left The left edge, in meters.
+     * @param bottom The bottom edge, in meters, Y up.
+     * @param right The right edge, in meters.
+     * @param top The top edge, in meters, Y up.
+     * @param seconds The seconds the rectangle is carried for, finite.
+     * @throws IllegalArgumentException If the index is negative or the seconds are not finite.
+     * @throws IllegalStateException If the emitter is closed.
+     */
+    public void keepOutside(int first, double left, double bottom, double right, double top, double seconds)
+    {
+        ParticleLook.checkOpen(closed);
+        Checks.notNegative(first, "First particle");
+        Checks.finite(seconds, "Seconds");
+        pool.keepOutside(first, left, bottom, right, top, seconds);
+    }
+
+    /**
      * Removes the particles in flight that are under the ground they are to land on, such as those a burst over a large
      * area put there, which the next update would make land. On a ground with a depth
      * ({@link #setGround(double, double)}), the height that counts is the one of each particle. They are neither
@@ -915,13 +929,14 @@ public final class ParticleEmitter implements AutoCloseable
     {
         ParticleLook.checkOpen(closed);
         pool.count = 0;
-        pool.landings = 0;
+        pool.landings.clear();
         carry = 0.0;
     }
 
     /**
      * Adds the render commands of the particles alive, the oldest first, but for those hidden under a floor, and for
-     * one whose size or opacity is {@code 0} or whose frame is empty.
+     * one whose size or opacity is {@code 0} or whose frame is empty. The first call makes the texture of the white
+     * pixel, if the emitter has no sheet.
      *
      * @param commands The command buffer of the frame (never {@code null}).
      * @param scale The pixels of the logical frame per meter, zoom included, positive and finite.
@@ -938,7 +953,22 @@ public final class ParticleEmitter implements AutoCloseable
     {
         ParticleLook.checkOpen(closed);
         ParticleLook.checkFrame(commands, scale, offsetX, offsetY, factor);
-        final int texture = sheet == null ? pixel : sheet.getImage().getTexture();
+        final int texture;
+        if (sheet == null)
+        {
+            if (pixel == 0)
+            {
+                pixel = textures.create(1, 1, new int[]
+                {
+                    WHITE
+                });
+            }
+            texture = pixel;
+        }
+        else
+        {
+            texture = sheet.getImage().getTexture();
+        }
         final int shown = Argb.channel(tint, Argb.ALPHA_SHIFT) > 0 ? pool.count : 0;
         for (int i = 0; i < shown; i++)
         {
@@ -946,7 +976,7 @@ public final class ParticleEmitter implements AutoCloseable
             {
                 final double life = pool.ages[i] / pool.lives[i];
                 final double eased = definition.getEasing().apply(life);
-                final double size = Math.max(0.0, ParticleLook.lerp(pool.sizeStarts[i], pool.sizeEnds[i], eased));
+                final double size = pool.sizeOf(i, eased);
                 final double faded = ParticleLook.lerp(definition.getOpacityStart(), definition.getOpacityEnd(), eased);
                 final double opacity = Math.clamp(faded, 0.0, 1.0);
                 final int base = ParticleLook.frame(definition, frameCount, pool.frames[i], life) * SheetCells.STRIDE;
@@ -978,7 +1008,7 @@ public final class ParticleEmitter implements AutoCloseable
      * Has a painter draw the particles alive, the oldest first, but for those hidden under a floor, instead of their
      * image. The places are those of {@link #render(CommandBuffer, double, double, double, double)}. The painter draws
      * what it wants with the values of the emitter: neither the layer, the tint and the blend mode, nor a size or an
-     * opacity of {@code 0}, are applied for it. Nothing is allocated.
+     * opacity of {@code 0}, are applied for it. Nothing is allocated, and no texture is made.
      *
      * @param commands The command buffer of the frame, given to the painter (never {@code null}).
      * @param scale The pixels of the logical frame per meter, zoom included, positive and finite.
@@ -1012,7 +1042,7 @@ public final class ParticleEmitter implements AutoCloseable
     }
 
     /**
-     * Releases the texture of the white pixel, if any. Idempotent; the emitter cannot be used afterwards.
+     * Releases the texture of the white pixel, if a render made it. Idempotent; the emitter cannot be used afterwards.
      */
     @Override
     public void close()
@@ -1021,8 +1051,8 @@ public final class ParticleEmitter implements AutoCloseable
         {
             closed = true;
             pool.count = 0;
-            pool.landings = 0;
-            if (textures != null)
+            pool.landings.clear();
+            if (pixel != 0)
             {
                 textures.release(pixel);
             }

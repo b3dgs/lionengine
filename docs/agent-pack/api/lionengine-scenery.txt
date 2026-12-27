@@ -165,6 +165,8 @@ final class Precipitation
   Precipitation(ParticleEmitter emitter)
   void setDensity(double particlesPerSquareMeter)
   double getDensity()
+  void setFallSpread(double share)
+  double getFallSpread()
   void update(double seconds, double viewLeft, double viewBottom, double viewWidth, double viewHeight)
   void clear()
 final class Theme implements ThemeView

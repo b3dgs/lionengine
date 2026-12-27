@@ -10,7 +10,7 @@
 | REQ-PART-010 | Should | VALIDATED | ADR-0510 | — | `PrecipitationTest`, `ParticlePlacementTest`, `PrecipitationExampleTest`; classes and examples: `Precipitation` (`scenery`), `ParticleEmitter` (`graphics`), `PrecipitationExample` | verified by tests |
 | REQ-PART-011 | Should | VALIDATED | ADR-0512 | — | `ParticleGroundDepthTest`, `PrecipitationTest` (`testGroundWithDepth`, `testNoAllocation`), `ParticleGroundExampleTest`; classes and examples: `ParticleEmitter` (`graphics`), `Precipitation` (`scenery`), `ParticleGroundExample` | verified by tests |
 | REQ-PART-012 | Should | VALIDATED | ADR-0527 | — | `ParticleFloorTest`, `ParticleFloorExampleTest`; classes and examples: `ParticleEmitter`, `ParticleFloor` (`graphics`), `ParticleFloorExample` | verified by tests |
-| REQ-PART-013 | Should | VALIDATED | ADR-0527 | — | `ParticlePainterTest`, `ParticleFloorTest.testNoAllocation`, `ParticleFloorExampleTest.testStreaks`; classes and examples: `ParticleEmitter`, `ParticlePainter` (`graphics`), `ParticleFloorExample` | verified by tests |
+| REQ-PART-013 | Should | VALIDATED | ADR-0527, ADR-0541 | — | `ParticlePainterTest`, `ParticleValuesTest`, `ParticleFloorTest.testNoAllocation`, `ParticleFloorExampleTest.testStreaks`; classes and examples: `ParticleEmitter`, `ParticlePainter`, `ParticleValues` (`graphics`), `ParticleFloorExample` | verified by tests |
 | REQ-PART-014 | Should | VALIDATED | ADR-0527 | — | `ParticleBankTest`, `ParticleBankExampleTest`; classes and examples: `ParticleBank` (`graphics`), `ParticleBankExample` | verified by tests |
 + REQ-PART-001 | Tests | `GameTest.testSparks` (Star Moth, `nebula.app.Particles`, `particles/hit.json`), `GameTest.testBlood` and `SplashesTest` (Grim Hollow, `hollow.app.Particles`, `particles/blood.json`, `bones.json`, `wood.json`)
 + REQ-PART-001 | Tests | Star Moth engine glow and shards: `GameTest.testTrail` (`nebula.app.Particles`, `particles/trail.json`), `GameTest.testDebris` (`nebula.app.Particles`, `particles/debris.json`)
@@ -23,3 +23,11 @@
 + REQ-PART-009 | Tests | `EffectsTest.testStreaks` of the showcase package `fell.app.figure` (a drop of blood of Crimson Fell turned along its way as it falls, ADR-0504)
 + REQ-PART-010 | Tests | `WeatherTest.testShowers` of the showcase package `fell.app.stage` (the rain and the snow of Crimson Fell filling its view at three depths, in the wind and while the camera moves back, ADR-0504)
 + REQ-PART-011 | Tests | `EffectsTest.testBlood`, `testSplinters` of the showcase package `fell.app.figure` (the spots of the blood and the splinters of Crimson Fell spread in the depth of their ground), `WeatherTest.testLanding` of `fell.app.stage` (its rains landing across a band of the moor, each drop splashing where it landed), ADR-0504
++ REQ-PART-001 | ADR | ADR-0531
++ REQ-PART-001 | Tests | `ParticlePainterTest.testTextureOnDemand` (the white pixel made by the first render without a painter, ADR-0531)
++ REQ-PART-006 | ADR | ADR-0531
++ REQ-PART-006 | Tests | `ParticleSizeVelocityTest.testLandingSize` (the size of a landing on the ground and on a floor, ADR-0531)
++ REQ-PART-010 | ADR | ADR-0531
++ REQ-PART-010 | Tests | `PrecipitationSpreadTest`, `PrecipitationTest.testWithoutSpread` and `ParticleSizeVelocityTest` (the fall and the density by size, the same particles without a spread, ADR-0531)
++ REQ-PART-010 | ADR | ADR-0539
++ REQ-PART-010 | Tests | `RainTest` of Grim Hollow (the density in pixels, the wind, the showers, the pause, the seed; ADR-0539)

@@ -50,18 +50,18 @@ import com.b3dgs.lionengine.resources.Resources;
  * <p>
  * Refused with a {@link DefinitionException}: another major version, a project of several worlds ({@code worlds} not
  * empty), an unknown level, an unknown layer type, tiles in a layer without tileset, an unknown tileset uid, a tileset
- * without image ({@code relPath}), of more than {@link TileMap#MAX_TILES} tiles or of LDtk's embedded atlas ({@code
- * embedAtlas}), a tileset whose {@code tileGridSize} differs from the {@code __gridSize} of its layer, two tilesets of
- * one image with different grids, a layer whose maps have more than {@link TileMap#MAX_CELLS} cells together, a tile
- * position that is not two integers, a multiple of the grid, inside the layer, a tile {@code t} outside the tileset,
- * flips {@code f} with other bits than the two flips, a tile of a tag outside the tileset, a tile tagged with two of
- * solid, one-way and slope, a slope tile without valid heights; an entity whose position or pivot is not two numbers,
- * whose pivot is outside {@code [0, 1]}, whose size is negative; a field of an unknown type, of a value of the wrong
- * JSON kind, a point without its cell, a reference without its {@code entityIid}, a tile that is not one cell of the
- * grid of its tileset. Ignored: an {@code IntGrid} layer without tileset (its values), the level fields and its
- * background, the layer fields (visibility, opacity, offsets, parallax), the alpha {@code a} and the source {@code src}
- * of a tile, the tags, the tile and the color of an entity, the tilesets no layer uses, and every field this list does
- * not name, so that files of newer LDtk 1.x versions still load.
+ * without image ({@code relPath}), of more than {@link TileMap#MAX_FILE_TILES} tiles or of LDtk's embedded atlas
+ * ({@code embedAtlas}), a tileset whose {@code tileGridSize} differs from the {@code __gridSize} of its layer, two
+ * tilesets of one image with different grids, a layer whose maps have more than {@link TileMap#MAX_CELLS} cells
+ * together, a tile position that is not two integers, a multiple of the grid, inside the layer, a tile {@code t}
+ * outside the tileset, flips {@code f} with other bits than the two flips, a tile of a tag outside the tileset, a tile
+ * tagged with two of solid, one-way and slope, a slope tile without valid heights; an entity whose position or pivot is
+ * not two numbers, whose pivot is outside {@code [0, 1]}, whose size is negative; a field of an unknown type, of a
+ * value of the wrong JSON kind, a point without its cell, a reference without its {@code entityIid}, a tile that is not
+ * one cell of the grid of its tileset. Ignored: an {@code IntGrid} layer without tileset (its values), the level fields
+ * and its background, the layer fields (visibility, opacity, offsets, parallax), the alpha {@code a} and the source
+ * {@code src} of a tile, the tags, the tile and the color of an entity, the tilesets no layer uses, and every field
+ * this list does not name, so that files of newer LDtk 1.x versions still load.
  * </p>
  *
  * <p>

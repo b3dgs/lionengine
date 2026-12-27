@@ -146,11 +146,11 @@ public static Scene createScene(GameContext context)
 }
 ```
 
-`LwjglLauncher.launch` runs the same options and scene with OpenGL, and `GameActivity` on Android; [`LaunchExample`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/launcher/LaunchExample.java) adds input, sounds, saves and a scene flow. `ExampleWindow` is a helper of the examples.
+`DesktopLauncher.launch` runs the same options and scene with OpenGL where the machine gives it, else with AWT, and `GameActivity` on Android; [`LaunchExample`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/launcher/LaunchExample.java) adds input, sounds, saves and a scene flow. `ExampleWindow` is a helper of the examples.
 
 Where to go next:
 
-- 🚀 **Start from a working project**: copy the [sample project](https://github.com/b3dgs/sample-project), a minimal game for desktop and Android (one scene and its game loop, the build files of both platforms), and grow your game from it.
+- 🚀 **Start from a working project**: copy the [sample project](https://github.com/b3dgs/sample-project), a minimal game for desktop and Android (one scene and its game loop, the build files of both platforms), rename it with its script `rename-project.py`, and grow your game from it. Two games are built this way, each in its repository: [Lionheart Remake](https://github.com/b3dgs/lionheart-remake) and [Swell Window](https://github.com/b3dgs/swell-window).
 - 📖 **Learn step by step**: the [tutorial website](https://b3dgs.github.io/lionengine/) walks from the basics to a Tic Tac Toe and a platform game, in English and French.
 - 🗺️ **Follow the path from nothing to a small game**: [`docs/game-development-guide.md`](docs/game-development-guide.md).
 - 🔎 **Find the type for a task**: [`docs/api-index.md`](docs/api-index.md).
@@ -168,11 +168,12 @@ Maven modules (`lionengine-<name>`), plus the Android library modules built by G
 | World | `ecs`, `traits`, `physics`, `tilemap`, `camera`, `pathfinding`, `composition` (optional), `level`, `dynamics` (optional) | Objects and behaviors, collision, rigid bodies, tile maps, camera, path finding |
 | Online | `network`, `multiplayer` | Transport, sessions and messages; world replication and prediction |
 | Gameplay | `inventory`, `inventory-ui`, `ui` | Grid inventory: items of several cells, stacks, an item catalog file, colored descriptions, sort, pockets, equipment slots; inventory panels read from a layout file and drawn, items picked and placed with the pointer; menus of pages of widgets played with the keys or a gamepad |
-| Desktop | `platform-awt`, `render-awt`, `input-awt`, `platform-lwjgl`, `render-opengl`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio`, `launcher-awt`, `launcher-lwjgl` | AWT window and renderer; GLFW window drawn with OpenGL; SDL3 gamepads; Java Sound; the launch of a game in one call on each of the two |
+| Desktop | `platform-awt`, `render-awt`, `input-awt`, `platform-lwjgl`, `render-opengl`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio`, `launcher-awt`, `launcher-lwjgl`, `launcher-desktop` | AWT window and renderer; GLFW window drawn with OpenGL; SDL3 gamepads; Java Sound; the launch of a game in one call on each of the two, or on the best one of the machine |
 | Android (`android/`) | `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android`, `launcher-android` (with the shared `render-opengl`) | Activity, assets, the files folder of the application (saves), image decoding, touch and gamepads, `AudioTrack`; the activity that launches a game |
 | Development | `debug` | Debug overlay: frame times, draw calls, memory, collision boxes and the last log lines, drawn over the game |
 | Editor | `edit`, `edit-live`, `edit-session`, `editor` (desktop), `editor-swing` (desktop), `showcase-editor` (desktop) | Edit documents changed by groups of JSON Patch operations; the in-game editor and its session with the desktop one; the editor command line (`schema`, `validate`, `apply`, `import`, `render`, `playtest`) with the agent server (`serve`); the desktop editor window (`SwingLauncher`: file tree, inspectors built from the schemas, tabs of levels, themes, objects, sprite sheets and particles); the editor launchers of the showcase games, which open it |
-| Tests and samples | `test-support`, `examples`, `showcase` | Headless platform and recording renderer; one example per capability; seven small games |
+| Build | `bom` | The versions of all the modules, which a game imports once in each of its builds |
+| Tests and samples | `test-support`, `examples`, `showcase` | Headless platform and recording renderer; one example per capability; eight small games |
 
 Boundaries and allowed dependencies: [`docs/architecture/modules.md`](docs/architecture/modules.md), checked by `scripts/check-modules.py`.
 
@@ -239,7 +240,7 @@ Building the engine and games with it (people and agents):
 - [`docs/local-agent-entry.md`](docs/local-agent-entry.md) — compact entry file of a local worker.
 - [`local-agents/`](local-agents/README.md) — owner's guide, not for agents: how to set up the machines and run the benchmark of the local models.
 - [`docs/templates/LOCAL-TASK-TEMPLATE.md`](docs/templates/LOCAL-TASK-TEMPLATE.md) — task file given to a local worker.
-- [`docs/templates/GAME-AGENTS-TEMPLATE.md`](docs/templates/GAME-AGENTS-TEMPLATE.md) — `AGENTS.md` template for a game repository.
+- [`docs/templates/GAME-AGENTS-TEMPLATE.md`](docs/templates/GAME-AGENTS-TEMPLATE.md) — the rules of the `AGENTS.md` of a game repository, which starts as a copy of the sample project.
 
 Reference material:
 

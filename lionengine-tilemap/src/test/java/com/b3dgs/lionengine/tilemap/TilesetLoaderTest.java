@@ -299,13 +299,25 @@ final class TilesetLoaderTest
     }
 
     /**
-     * Too many tiles for a tileset are refused.
+     * A tileset file that asks for more than 2^20 tiles is refused at its rows, before the memory of its tiles.
+     *
+     * @param columns The columns.
+     * @param rows The rows.
      */
-    @Test
-    void testTooManyTiles()
+    @ParameterizedTest
+    @CsvSource(
     {
-        assertRefused(MINIMAL.replace("\"columns\": 4", "\"columns\": 65536").replace("\"rows\": 2", "\"rows\": 8192"),
-                      "More tiles than 268435456: 65536x8192");
+        "17, 61681", "65536, 8192"
+    })
+    void testTooManyTiles(int columns, int rows)
+    {
+        final String json = MINIMAL.replace("\"columns\": 4", "\"columns\": " + columns)
+                                   .replace("\"rows\": 2", "\"rows\": " + rows);
+
+        final DefinitionException exception = assertRefused(json,
+                                                            "More tiles than 1048576: " + columns + 'x' + rows);
+
+        assertEquals("$.rows", exception.getPath());
     }
 
     /**

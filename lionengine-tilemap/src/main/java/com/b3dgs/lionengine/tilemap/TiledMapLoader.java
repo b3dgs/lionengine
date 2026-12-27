@@ -48,8 +48,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * tilesets used by the layers, a tileset without an image (an image collection), the hexagonal rotation flag of a tile
  * (bit {@code 28}), its diagonal flip flag on a map whose tiles are not square, a flip flag on an empty cell,
  * {@code zstd} and any other compression or encoding, a global tile id outside the tileset whose range holds it or
- * below every range, more than {@link TileMap#MAX_CELLS} cells or {@link TileMap#MAX_TILES} tiles, a number of cells
- * other than {@code width * height}, checked before the cells are allocated, invalid base64 or compressed data.
+ * below every range, more than {@link TileMap#MAX_CELLS} cells or {@link TileMap#MAX_FILE_TILES} tiles, a number of
+ * cells other than {@code width * height}, checked before the cells are allocated, invalid base64 or compressed data.
  * Ignored: object, image and group layers, with the layers inside a group, the properties of the map, the properties of
  * the tileset but {@code autotile} and {@code autotile.wangset}, the properties of the tiles but {@code collision} and
  * the slope heights of a slope tile, the wang sets that are not read, and every field this list does not name, so that

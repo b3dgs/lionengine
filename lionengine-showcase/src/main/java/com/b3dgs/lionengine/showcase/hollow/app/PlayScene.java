@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.showcase.hollow.Tuning;
  * Each hunt takes place where the {@link Settings} say: in the hollow drawn for the game, or in a random one made for
  * that hunt. The weather runs beside the rules; what it tells to hear and the crackle of a fire are the ambience,
  * played one sound a frame beside the sound of the hunt (ADR-0188, ADR-0305). The rain is heard at the volume of the
- * drops drawn, and falls silent with them, even in the middle of its sound, and when the hunt is left.
+ * weather, and falls silent with it, even in the middle of its sound, and when the hunt is left.
  * </p>
  *
  * <p>
@@ -171,6 +171,7 @@ final class PlayScene implements Scene
         follow.start(realm.getSoldier());
         camera.getZoom().set(CameraZoom.DEFAULT_VALUE);
         camera.snap();
+        particles.getRain().reset(seed + hunts);
     }
 
     @Override
@@ -195,6 +196,7 @@ final class PlayScene implements Scene
             react();
         }
         camera.update(stepSeconds);
+        particles.getRain().update(weather, camera, paused ? 0.0 : stepSeconds);
         letPinch();
     }
 
@@ -322,7 +324,7 @@ final class PlayScene implements Scene
     public void render(double alpha, double unscaledDeltaSeconds)
     {
         view.render(stage, camera, paused ? 1.0 : alpha);
-        sky.render(weather, view.getBrush().getFrameX(), view.getBrush().getFrameY());
+        sky.render(weather, view.getBrush());
         hud.render(stage, paused);
         screen.render(game.getCommands());
         controls.getTouch()

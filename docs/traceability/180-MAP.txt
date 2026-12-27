@@ -74,3 +74,5 @@
 + REQ-MAP-015 | Tests | `MapLoaderFailureTest` (`testLdtkUndecodable`, `testLdtkSmallImage`, `testLdtkUnreadable`, `testLdtkLimit`: the image of a later tileset that fails leaves the group and the cache as they were, ADR-0499)
 + REQ-MAP-010 | ADR | ADR-0529
 + REQ-MAP-010 | Tests | `ObjectValuesTest.testNotFinite` (`NaN`, an infinity and a number too large refused; ADR-0529)
++ REQ-MAP-004 | ADR | ADR-0534
++ REQ-MAP-004 | Tests | `TiledMapLoaderTest.testTooManyTiles` and `testMostTiles`, `LdtkMapLoaderTest.testTooManyTiles`, `TilesetLoaderTest.testTooManyTiles` (the largest number of tiles of a tileset file, ADR-0534)

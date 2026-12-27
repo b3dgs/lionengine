@@ -16,11 +16,10 @@
  */
 package com.b3dgs.lionengine.showcase;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import java.util.function.BooleanSupplier;
 
 import org.junit.jupiter.api.Test;
 
@@ -29,36 +28,28 @@ import org.junit.jupiter.api.Test;
  */
 final class DesktopLauncherTest
 {
-    /** An LWJGL platform that can run. */
-    private static final BooleanSupplier AVAILABLE = () -> true;
-    /** An LWJGL platform that cannot run. */
-    private static final BooleanSupplier MISSING = () -> false;
-    /** An LWJGL platform that must not be asked. */
-    private static final BooleanSupplier UNASKED = () ->
-    {
-        throw new IllegalStateException("The launch arguments choose the platform");
-    };
-
     /**
-     * Without argument the LWJGL platform is chosen where it is available, the AWT one elsewhere.
+     * Without argument no platform is named: the machine chooses.
      */
     @Test
     void testDefault()
     {
-        assertTrue(DesktopLauncher.isLwjgl(AVAILABLE));
-        assertFalse(DesktopLauncher.isLwjgl(MISSING));
+        assertEquals("", DesktopLauncher.getPlatform());
     }
 
     /**
-     * An argument chooses its platform without asking whether LWJGL is available, the last one named.
+     * An argument chooses its platform, the last one named.
      */
     @Test
     void testArgument()
     {
-        assertFalse(DesktopLauncher.isLwjgl(UNASKED, DesktopLauncher.AWT_ARGUMENT));
-        assertTrue(DesktopLauncher.isLwjgl(UNASKED, DesktopLauncher.LWJGL_ARGUMENT));
-        assertTrue(DesktopLauncher.isLwjgl(UNASKED, DesktopLauncher.AWT_ARGUMENT, DesktopLauncher.LWJGL_ARGUMENT));
-        assertFalse(DesktopLauncher.isLwjgl(UNASKED, DesktopLauncher.LWJGL_ARGUMENT, DesktopLauncher.AWT_ARGUMENT));
+        final String awt = DesktopLauncher.AWT_ARGUMENT;
+        final String lwjgl = DesktopLauncher.LWJGL_ARGUMENT;
+
+        assertEquals(awt, DesktopLauncher.getPlatform(awt));
+        assertEquals(lwjgl, DesktopLauncher.getPlatform(lwjgl));
+        assertEquals(lwjgl, DesktopLauncher.getPlatform(awt, lwjgl));
+        assertEquals(awt, DesktopLauncher.getPlatform(lwjgl, awt));
     }
 
     /**
@@ -68,7 +59,7 @@ final class DesktopLauncherTest
     void testUnknownArgument()
     {
         final IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                                                            () -> DesktopLauncher.isLwjgl(UNASKED, "--sdl"));
+                                                            () -> DesktopLauncher.getPlatform("--sdl"));
 
         assertTrue(error.getMessage().endsWith("--sdl"), error.getMessage());
     }
@@ -91,8 +82,9 @@ final class DesktopLauncherTest
     @Test
     void testDebugKeepsPlatform()
     {
-        assertTrue(DesktopLauncher.isLwjgl(AVAILABLE, DesktopLauncher.DEBUG_ARGUMENT));
-        assertFalse(DesktopLauncher.isLwjgl(MISSING, DesktopLauncher.DEBUG_ARGUMENT));
-        assertFalse(DesktopLauncher.isLwjgl(UNASKED, DesktopLauncher.DEBUG_ARGUMENT, DesktopLauncher.AWT_ARGUMENT));
+        final String debug = DesktopLauncher.DEBUG_ARGUMENT;
+
+        assertEquals("", DesktopLauncher.getPlatform(debug));
+        assertEquals(DesktopLauncher.AWT_ARGUMENT, DesktopLauncher.getPlatform(debug, DesktopLauncher.AWT_ARGUMENT));
     }
 }

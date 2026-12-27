@@ -51,7 +51,7 @@ Everything I show is in the repository, on its default branch, main.
 The context. LionEngine exists for years; version 11 is a full rewrite, started on an empty branch.
 The first decision record is dated 21 November 2026. Three and a half weeks later the repository holds
 about 350 requirements, 380 decision records, about 50 modules, more than a thousand test classes
-and six small complete games.
+and eight small complete games.
 I did not type that code. My job moved: I decide, I review, and I maintain the process.
 The bet is that a well-specified repository lets agents produce code I can trust, at that pace.
 -->
@@ -346,7 +346,7 @@ And the report must list each command and its real result. No skip flag, ever.
 |---|---|---|
 | Documentation only | only Markdown changed | `docs-check` |
 | **Standard** | any other change | `linux`, `desktop (windows)`, planned Android checks |
-| **Full** | a path of `full-build-paths.txt`, or the label `full-build` | every suite, complete Android, macOS, JDK 25, four architectures |
+| **Full** | a path of `full-build-paths.txt`, or the label `full-build` | every suite, complete Android, macOS, JDK 25, one architecture (the four in the daily gate) |
 
 - One check tells the result: `required (standard)` or `required (full)`
 - `build-tier.py` tells the tier of a list of changed paths
@@ -601,7 +601,7 @@ And the compile loop after every change is the cheapest detector of invented met
 
 ---
 
-# The showcase: six games as proof
+# The showcase: eight games as proof
 
 <div class="shots">
 
@@ -610,14 +610,16 @@ And the compile loop after every change is the cheapest detector of invented met
 
 </div>
 
-Real-time strategy, hack and slash, platform, shooter, maze chase, ball game:
+Real-time strategy, hack and slash, platform, shooter, maze chase, ball game,
+road racer, duel:
 all on the **public API** only, on desktop and Android from the same code.
 
 <!--
 [23:30 - 45 s]
 Unit tests prove modules. They do not prove that the engine is usable.
-So the showcase holds six small complete games of six genres, written by agents on the public API only:
-Bog and Bone, Grim Hollow, Fox Hop, Star Moth, Pearl Puff, Neon Rally.
+So the showcase holds eight small complete games of eight genres, written by agents on the public API only:
+Bog and Bone, Grim Hollow, Fox Hop, Star Moth, Pearl Puff, Neon Rally,
+Copper Coast, Crimson Fell.
 They have menus, music, settings, six languages, touch and gamepad, and they run on Android from the same code.
 No engine module depends on them, but the full build compiles them: an engine change that breaks a game fails.
 When a game needs something missing, it becomes an engine change request. The games drive the engine.

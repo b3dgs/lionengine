@@ -39,4 +39,18 @@ public interface InboxEvent
      * </p>
      */
     void deliver();
+
+    /**
+     * Frees what the event holds beyond Java memory, when the inbox is closed before its delivery.
+     *
+     * <p>
+     * An accepted post ends by this method or by {@link #deliver()}, once, never by both. It is called on the thread
+     * that closes the inbox ({@link Inbox#close()}), after the last step of the loop: it changes no engine state. An
+     * exception thrown here is logged. The default implementation does nothing.
+     * </p>
+     */
+    default void discard()
+    {
+        // Java memory only: nothing to free.
+    }
 }

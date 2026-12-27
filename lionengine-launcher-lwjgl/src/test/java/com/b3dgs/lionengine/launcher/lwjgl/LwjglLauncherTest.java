@@ -18,11 +18,14 @@ package com.b3dgs.lionengine.launcher.lwjgl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -184,6 +187,40 @@ final class LwjglLauncherTest
     }
 
     /**
+     * Without the gamepads, the game runs from its options to its close and sees no gamepad slot, while no class of the
+     * SDL adapter can be loaded for the launcher.
+     *
+     * @throws ReflectiveOperationException If the launcher cannot be called or fails.
+     */
+    @Test
+    @Tag("platform")
+    @Tag("lwjgl")
+    void testWithoutGamepads() throws ReflectiveOperationException
+    {
+        final GameFactory factory = this::create;
+        final Class<?> launcher = new NoSdlLoader().loadClass(LwjglLauncher.class.getName());
+        launcher.getMethod("launch", LaunchOptions.class, GameFactory.class)
+                .invoke(null, options.withGamepads(false), factory);
+
+        assertNotSame(LwjglLauncher.class, launcher);
+        assertEquals(0, given.get().getGamepads().getGamepadCount());
+        assertEquals(List.of("enter", "0.02", "exit", "released"), events);
+    }
+
+    /**
+     * The options alone decide whether the gamepads are opened: without them nothing is asked, with them the platform
+     * they need is.
+     */
+    @Test
+    void testOpenGamepads()
+    {
+        final LaunchOptions without = options.withGamepads(false);
+
+        assertNull(LwjglLauncher.openGamepads(without, null, null));
+        assertThrows(IllegalArgumentException.class, () -> LwjglLauncher.openGamepads(options, null, null));
+    }
+
+    /**
      * A missing argument is refused before any window opens.
      */
     @Test
@@ -217,6 +254,45 @@ final class LwjglLauncherTest
         public ResourceKey getFragmentShader()
         {
             return SHADER;
+        }
+    }
+
+    /**
+     * Loads the launcher again, without the SDL adapter: any class of it the launcher needs is missing.
+     */
+    private static final class NoSdlLoader extends ClassLoader
+    {
+        /** Package of the SDL adapter. */
+        private static final String SDL = "com.b3dgs.lionengine.input.sdl.";
+
+        /**
+         * Creates the loader.
+         */
+        NoSdlLoader()
+        {
+            super(LwjglLauncherTest.class.getClassLoader());
+        }
+
+        @Override
+        protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException
+        {
+            if (name.startsWith(SDL))
+            {
+                throw new ClassNotFoundException(name);
+            }
+            if (!name.equals(LwjglLauncher.class.getName()))
+            {
+                return super.loadClass(name, resolve);
+            }
+            try (InputStream input = getResourceAsStream(name.replace('.', '/') + ".class"))
+            {
+                final byte[] content = input.readAllBytes();
+                return defineClass(name, content, 0, content.length);
+            }
+            catch (final IOException exception)
+            {
+                throw new ClassNotFoundException(name, exception);
+            }
         }
     }
 

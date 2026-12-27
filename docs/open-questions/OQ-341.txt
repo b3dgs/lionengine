@@ -1,1 +1,0 @@
-open: | `OQ-341` | The gamepad of the second player of Crimson Fell against a keyboard | Open | Before Crimson Fell is changed again |

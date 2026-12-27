@@ -1,1 +1,0 @@
-open: | `OQ-338` | The number of tiles a tileset file may ask for | Open | Before a game loads the maps of its players |

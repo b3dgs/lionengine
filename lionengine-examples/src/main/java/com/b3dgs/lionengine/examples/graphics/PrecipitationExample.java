@@ -39,7 +39,9 @@ import com.b3dgs.lionengine.scenery.Precipitation;
  * Rain: the camera moves to the right and back out, a gust blows, and the frame stays full of drops at the same
  * density: the precipitation is given, at each step, the rectangle of the world the camera shows. The drops are drawn
  * from a streak that points to the right, turned where each drop goes
- * ({@link ParticleDefinitionBuilder#aligned(boolean)}), so that they lean with the wind.
+ * ({@link ParticleDefinitionBuilder#aligned(boolean)}), so that they lean with the wind. The long drops fall faster
+ * than the short ones ({@link Precipitation#setFallSpread(double)}), and a long drop makes a larger splash
+ * ({@link ParticleEmitter#getLandingSize(int)}).
  * </p>
  *
  * <p>
@@ -62,7 +64,9 @@ public final class PrecipitationExample
     public static final double GUST = 6.0;
     /** Capacity of the emitters: the density over the largest view, with room for the margin. */
     public static final int CAPACITY = 2048;
-    /** Droplets of a splash. */
+    /** Share of the fall the longest drops have more, and the shortest less. */
+    public static final double FALL_SPREAD = 0.2;
+    /** Droplets of the splash of a long drop, one more than that of a short one. */
     public static final int DROPLETS = 2;
     /** Steps run, at 60 steps per second. */
     public static final int STEPS = 180;
@@ -82,8 +86,10 @@ public final class PrecipitationExample
     private static final double FLAKE_DRAG = 7.0;
     /** Life of a drop, a flake and a droplet, in seconds, longer than the time to cross the view or to fall back. */
     private static final double LIFE = 30.0;
-    /** Length of a drop, in meters. */
+    /** Mean length of a drop, in meters. */
     private static final double DROP_SIZE = 0.5;
+    /** Lengths of the drops, in meters. */
+    private static final ParticleRange DROP_SIZES = new ParticleRange(DROP_SIZE * 0.6, DROP_SIZE * 1.4);
     /** Size of a flake, in meters. */
     private static final double FLAKE_SIZE = 0.08;
     /** Color of the water. */
@@ -123,6 +129,16 @@ public final class PrecipitationExample
     }
 
     /**
+     * Returns the definition of the drops, of several lengths, turned where they go.
+     *
+     * @return The definition.
+     */
+    private static ParticleDefinition drop()
+    {
+        return falling(DROP_DRAG, DROP_SIZE).size(DROP_SIZES, DROP_SIZES).color(WATER, WATER).aligned(true).build();
+    }
+
+    /**
      * Lets the rain fall over a camera that moves.
      *
      * @param camera The camera, moved by the example.
@@ -139,11 +155,10 @@ public final class PrecipitationExample
         final CommandBuffer commands = new CommandBuffer(camera.getFrameWidth(), camera.getFrameHeight(), CAPACITY);
         final RandomSource random = new RandomSource(SEED);
         final CameraView view = new CameraView();
-        final ParticleDefinition drop = falling(DROP_DRAG, DROP_SIZE).color(WATER, WATER).aligned(true).build();
         final ParticleDefinition droplet = falling(0.0, FLAKE_SIZE).color(WATER, WATER).direction(UP, SPREAD).build();
         int landed = 0;
         // #region precipitation
-        try (ParticleEmitter rain = new ParticleEmitter(drop, CAPACITY, random, streak);
+        try (ParticleEmitter rain = new ParticleEmitter(drop(), CAPACITY, random, streak);
              ParticleEmitter splashes = new ParticleEmitter(droplet, CAPACITY, random, textures))
         {
             rain.setLayer(FALL_LAYER);
@@ -152,6 +167,7 @@ public final class PrecipitationExample
             splashes.setGround(GROUND);
             final Precipitation shower = new Precipitation(rain);
             shower.setDensity(RAIN_DENSITY);
+            shower.setFallSpread(FALL_SPREAD);
             camera.getZoom().animate(ZOOM, STEPS * STEP);
             for (int step = 0; step < STEPS; step++)
             {
@@ -165,7 +181,7 @@ public final class PrecipitationExample
                 for (int i = 0; i < rain.getLandingCount(); i++)
                 {
                     splashes.setPosition(rain.getLandingX(i), rain.getLandingY(i));
-                    splashes.burst(DROPLETS);
+                    splashes.burst(rain.getLandingSize(i) > DROP_SIZE ? DROPLETS : DROPLETS - 1);
                 }
                 landed += rain.getLandingCount();
                 commands.clear();

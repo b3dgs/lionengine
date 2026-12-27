@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.b3dgs.lionengine</groupId>
+        <artifactId>lionengine</artifactId>
+        <version>11.0.0-SNAPSHOT</version>
+    </parent>
+    <artifactId>lionengine-launcher-desktop</artifactId>
+    <packaging>jar</packaging>
+    <name>LionEngine Launcher Desktop</name>
+    <description>Launcher of a game on the desktop: OpenGL, or AWT where it is not available</description>
+    <properties>
+        <!-- Desktop-only module (ADR-0044), Java 21 class files (ADR-0393); excluded from Android builds, where
+             launcher-android launches a game (ADR-0487). -->
+        <desktop.only>true</desktop.only>
+        <radial.base-package>com.b3dgs.lionengine.launcher.desktop</radial.base-package>
+    </properties>
+    <dependencies>
+        <!-- ADR-0487: the options and the factory of the game. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-composition</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- The two launchers it chooses from. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-launcher-lwjgl</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-launcher-awt</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- ADR-0523: tells whether OpenGL is available. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-platform-lwjgl</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <!-- ADR-0045: PlatformRequirement of the core test JAR, for the tests in a window. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-core</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- ADR-0393: LWJGL needs no option on JDK 21 and some on a later one (profile lwjgl-later-jdk of
+                         the aggregator). -->
+                    <argLine>@{argLine} ${lwjgl.jvmArgs}</argLine>
+                </configuration>
+                <!-- ADR-0164: on macOS the tests tagged "lwjgl" open GLFW windows, which need -XstartOnFirstThread,
+                     while the AWT test keeps a JVM without it: there the default execution leaves them out and the
+                     execution lwjgl-first-thread runs them in a JVM of their own (profile macos-first-thread of the
+                     aggregator). Elsewhere that execution is skipped and the default one runs every test. -->
+                <executions>
+                    <execution>
+                        <id>default-test</id>
+                        <configuration>
+                            <excludedGroups>${excludedGroups}${lwjgl.firstThreadExcluded}</excludedGroups>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>lwjgl-first-thread</id>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <skip>${lwjgl.firstThreadSkip}</skip>
+                            <groups>lwjgl</groups>
+                            <argLine>@{argLine} ${lwjgl.jvmArgs} ${lwjgl.firstThread}</argLine>
+                            <reportsDirectory>${project.build.directory}/surefire-reports-lwjgl</reportsDirectory>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

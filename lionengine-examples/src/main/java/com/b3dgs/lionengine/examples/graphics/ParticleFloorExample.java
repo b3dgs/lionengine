@@ -190,11 +190,11 @@ public final class ParticleFloorExample
             }
             rain.render(commands, SCALE, OFFSET_X, OFFSET_Y, 1.0, (buffer, emitter, index, x, y) ->
             {
-                final long length = Math.round(emitter.getParticleSize(index) * SCALE);
+                final long length = Math.round(emitter.getParticles().getSize(index) * SCALE);
                 buffer.add(pixel, 0, 0, 1, 1)
                       .position((float) Math.rint(x), (float) (Math.rint(y) - length))
                       .scale(1.0F, (float) length)
-                      .alpha((float) Math.min(1.0, emitter.getParticleWay(index) / FADE));
+                      .alpha((float) Math.min(1.0, emitter.getParticles().getWay(index) / FADE));
             });
         }
         // #endregion particle-floor

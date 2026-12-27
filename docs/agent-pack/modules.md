@@ -2,7 +2,7 @@
 
 **Status: VALIDATED — generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate with `python3 -I scripts/generate-docs.py`.**
 
-Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on the smallest set: a module brings the engine modules it depends on, but not an optional one, which a game that uses the feature declares itself. Shared game code depends on no platform, renderer, input or audio backend (`*-awt`, `*-lwjgl`, `*-opengl`, `*-glfw`, `*-sdl`, `*-javasound`, the Android modules): only a launcher does. The editor modules are desktop tools: only the editor launcher of a game, a desktop module of its own, depends on them, never the game code or an Android build.
+Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Import `lionengine-bom` once in the dependency management of the build (type `pom`, scope `import`; `platform(...)` in a Gradle build) and declare each module without a version. Depend on the smallest set: a module brings the engine modules it depends on, but not an optional one, which a game that uses the feature declares itself. Shared game code depends on no platform, renderer, input or audio backend (`*-awt`, `*-lwjgl`, `*-opengl`, `*-glfw`, `*-sdl`, `*-javasound`, the Android modules): only a launcher does. The editor modules are desktop tools: only the editor launcher of a game, a desktop module of its own, depends on them, never the game code or an Android build.
 
 | Module | Content | Engine modules it depends on | Scope |
 |---|---|---|---|
@@ -13,6 +13,8 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
 | `lionengine-audio-codec-sc68` | SC68 and Sonic Arranger music decoder on sc68, desktop and Android | `lionengine-audio-api` | compile |
 | `lionengine-audio-javasound` | Desktop audio backend on Java Sound | `lionengine-audio-api`, `lionengine-audio-mixer` | compile |
 | `lionengine-audio-mixer` | Software mixer shared by the audio backends | `lionengine-audio-api` | compile |
+| `lionengine-bom` | Versions of the engine modules, imported once by a game instead of a version on each
+        module | none | import |
 | `lionengine-camera` | Camera | `lionengine-core` | compile |
 | `lionengine-composition` | Optional ready-made scene composition | `lionengine-runtime`, `lionengine-ecs`, `lionengine-traits`, `lionengine-physics`, `lionengine-camera`, `lionengine-graphics`, `lionengine-scenery`, `lionengine-tilemap`, `lionengine-resources`, `lionengine-level`, `lionengine-audio-api`, `lionengine-input-api`, `lionengine-platform-api`, `lionengine-render-api` | compile |
 | `lionengine-core` | Engine core | none | compile |
@@ -35,6 +37,7 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Depend on th
 | `lionengine-inventory` | Headless grid inventory: item catalog, items, stacks, placement and descriptions | `lionengine-core`, `lionengine-resources` | compile |
 | `lionengine-inventory-ui` | Inventory interface: panel layouts, panels drawn as commands, pick and place, tooltip | `lionengine-core`, `lionengine-resources`, `lionengine-render-api`, `lionengine-graphics`, `lionengine-inventory`, `lionengine-ui` | compile |
 | `lionengine-launcher-awt` | Launcher of a game on the AWT desktop | `lionengine-composition`, `lionengine-platform-awt`, `lionengine-render-awt`, `lionengine-input-awt`, `lionengine-input-sdl`, `lionengine-audio-javasound`, `lionengine-resources` | compile |
+| `lionengine-launcher-desktop` | Launcher of a game on the desktop: OpenGL, or AWT where it is not available | `lionengine-composition`, `lionengine-launcher-lwjgl`, `lionengine-launcher-awt`, `lionengine-platform-lwjgl` | compile |
 | `lionengine-launcher-lwjgl` | Launcher of a game on the LWJGL desktop, drawn with OpenGL | `lionengine-composition`, `lionengine-platform-lwjgl`, `lionengine-render-opengl`, `lionengine-input-glfw`, `lionengine-input-sdl`, `lionengine-audio-javasound`, `lionengine-resources` | compile |
 | `lionengine-level` | The engine-native level format: its model, reader and writer | `lionengine-core`, `lionengine-resources`, `lionengine-tilemap`, `lionengine-physics` | compile |
 | `lionengine-multiplayer` | Multiplayer: server-authoritative replication of an ECS world over the network sessions | `lionengine-network`, `lionengine-ecs`, `lionengine-traits`, `lionengine-dynamics` (optional), `lionengine-input-api`, `lionengine-core`, `lionengine-platform-api` | compile |

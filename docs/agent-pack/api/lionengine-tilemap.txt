@@ -140,6 +140,7 @@ final class TileMap implements TileShapes
   static final int DEFAULT_RENDER_MARGIN
   static final double DEFAULT_TILE_SIZE
   static final int MAX_TILES
+  static final int MAX_FILE_TILES
   static final int MAX_CELLS
   TileMap(SheetGroup group, ResourceKey tileset, int width, int height)
   int getWidth()

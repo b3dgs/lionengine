@@ -25,7 +25,8 @@ import java.util.List;
  *
  * <p>
  * Follows the {@link Inbox} contract (bounded, first-in first-out, events posted during a delivery wait for the next
- * one) and keeps every accepted event for assertions. Published in the {@code core} test JAR. Posting is thread-safe.
+ * one, those that wait at the close are discarded) and keeps every accepted event for assertions. Published in the
+ * {@code core} test JAR. Posting is thread-safe.
  * </p>
  *
  * @since 11.0.0
@@ -42,6 +43,8 @@ public final class InboxSpy implements Inbox
     private final List<InboxEvent> posted = new ArrayList<>();
     /** Number of rejected events. */
     private long dropped;
+    /** Whether the inbox is closed. */
+    private boolean closed;
 
     /**
      * Creates an inbox with the default capacity of the game loop, 1,024 events.
@@ -75,13 +78,13 @@ public final class InboxSpy implements Inbox
         }
         synchronized (lock)
         {
-            final boolean accepted = pending.size() < capacity;
+            final boolean accepted = !closed && pending.size() < capacity;
             if (accepted)
             {
                 pending.add(event);
                 posted.add(event);
             }
-            else
+            else if (!closed)
             {
                 dropped++;
             }
@@ -110,6 +113,31 @@ public final class InboxSpy implements Inbox
         synchronized (lock)
         {
             return dropped;
+        }
+    }
+
+    @Override
+    public void close()
+    {
+        final List<InboxEvent> events;
+        synchronized (lock)
+        {
+            closed = true;
+            events = new ArrayList<>(pending);
+            pending.clear();
+        }
+        for (int i = 0; i < events.size(); i++)
+        {
+            events.get(i).discard();
+        }
+    }
+
+    @Override
+    public boolean isClosed()
+    {
+        synchronized (lock)
+        {
+            return closed;
         }
     }
 

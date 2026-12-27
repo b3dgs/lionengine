@@ -799,16 +799,37 @@ final class TiledMapLoaderTest
     }
 
     /**
-     * A tileset of more than {@link TileMap#MAX_TILES} tiles is refused before any allocation.
+     * A tileset file that asks for more than 2^20 tiles is refused at its count, before the memory of its tiles.
+     *
+     * @param count The number of tiles.
      */
-    @Test
-    void testTooManyTiles()
+    @ParameterizedTest
+    @ValueSource(ints =
     {
-        final String json = TiledJson.mapWith("\"tilecount\": 6", "\"tilecount\": 268435457");
+        1_048_577, 268_435_457
+    })
+    void testTooManyTiles(int count)
+    {
+        final String json = TiledJson.mapWith("\"tilecount\": 6", "\"tilecount\": " + count);
 
-        final DefinitionException exception = assertRefused(json, "Too many tiles: 268435457");
+        final DefinitionException exception = assertRefused(json, "Too many tiles: " + count);
 
         assertEquals("$.tilesets[0].tilecount", exception.getPath());
+    }
+
+    /**
+     * A tileset file may ask for 2^20 tiles: the mistake found is the next one, the number of columns, read before
+     * the tiles are made.
+     */
+    @Test
+    void testMostTiles()
+    {
+        final String json = TiledJson.mapWith("\"columns\": 3, \"tilecount\": 6",
+                                              "\"columns\": 0, \"tilecount\": 1048576");
+
+        final DefinitionException exception = assertRefused(json, "Not positive: 0");
+
+        assertEquals("$.tilesets[0].columns", exception.getPath());
     }
 
     /**

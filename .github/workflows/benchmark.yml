@@ -4,9 +4,12 @@
 # marks this job only, never a merge; the report goes to the job summary and to the artifact benchmark-reports kept
 # per run, the trend.
 # A workflow of its own, which no pull request starts (ADR-0152, ADR-0269), so that the pull requests show no skipped
-# benchmark check. It runs on main after every change of more than documentation: on the push of a merge made
+# benchmark check. It starts on main after every change of more than documentation: on the push of a merge made
 # by hand, and, for a merge made with the workflow token (which starts no push workflow), when merge-agent-pr.yml
-# starts it by workflow_dispatch beside the build of the merged branch. A batch that touches a benchmarked path starts
+# starts it by workflow_dispatch beside the build of the merged branch, with the commit of the merge. The changes job
+# then lets the benchmarks run only when the merge changed what they measure: a module of the commands below, a module
+# one of them depends on (read from the POMs), the root POM, this workflow or its scripts (scripts/build-tier.py
+# --benchmark, ADR-0530). Started by hand, it always measures. A batch that touches a benchmarked path starts
 # it by hand on its branch to read its measures before the merge.
 # Java and Maven are set up by the local action .github/actions/setup-build.
 name: benchmark
@@ -27,6 +30,13 @@ on:
       - 'presentation/**'
       - '*.md'
   workflow_dispatch:
+    inputs:
+      merged:
+        description: >-
+          Set by merge-agent-pr.yml: the commit of the merge, whose changes decide whether the benchmarks run. Empty
+          when started by hand: they run
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -37,7 +47,40 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  changes:
+    # Whether the merge changed what the benchmarks measure. An unknown commit or range measures.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      measure: ${{ steps.measure.outputs.measure }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Changes of a benchmarked module or of one it depends on
+        id: measure
+        env:
+          MERGED: ${{ inputs.merged }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            measure=$(python3 -I scripts/build-tier.py --benchmark "$BEFORE" "$GITHUB_SHA")
+          elif [ -n "$MERGED" ]; then
+            base=$(git rev-parse --verify --quiet --end-of-options "$MERGED^") || base=unknown
+            measure=$(python3 -I scripts/build-tier.py --benchmark "$base" "$MERGED")
+          else
+            measure=true
+          fi
+          echo "measure=$measure" >> "$GITHUB_OUTPUT"
+          echo "Benchmarks needed: **$measure**" >> "$GITHUB_STEP_SUMMARY"
+
   benchmark:
+    needs: changes
+    if: needs.changes.outputs.measure == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     continue-on-error: true

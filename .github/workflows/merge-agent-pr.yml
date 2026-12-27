@@ -31,7 +31,8 @@
 #   workflow_dispatch, the one event the workflow token may trigger, with after_merge true: main is then
 #   built and analyzed by Sonar (linux job, the tier after-merge); the other jobs, which ran on the merge result of
 #   the pull request in its tier, are skipped. It starts benchmark.yml on the target branch the same way, the benchmark trend job, which no pull
-#   request runs (ADR-0269). After a merge that changes the tutorial website or the examples it includes, it starts
+#   request runs (ADR-0269), with the commit of the merge: that workflow measures only when the merge changed a
+#   module it benchmarks or one of its dependencies (ADR-0530). After a merge that changes the tutorial website or the examples it includes, it starts
 #   website.yml on the target branch the same way, which builds and deploys the site (ADR-0350).
 #   After a merge that changes presentation/, it starts presentation.yml the same way, which
 #   exports the decks to PDF and HTML.
@@ -177,12 +178,14 @@ jobs:
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/dispatches"
           -f ref="$BASE" -f "inputs[after_merge]=true"
 
-      # The benchmark trend of the merged branch (ADR-0269): a workflow of its own, so that no pull request shows it.
+      # The benchmark trend of the merged branch (ADR-0269): a workflow of its own, so that no pull request shows it. It
+      # reads the changes of the merge commit itself: this job holds no checkout. Without the commit, it measures.
       - name: Start the benchmarks of the merged branch
         if: steps.state.outputs.open == 'true' && inputs.build
-        run: >
-          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/benchmark.yml/dispatches"
-          -f ref="$BASE"
+        run: |
+          merged=$(gh pr view "$URL" --json mergeCommit --jq '.mergeCommit.oid // ""') || merged=
+          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/benchmark.yml/dispatches" \
+            -f ref="$BASE" -f "inputs[merged]=$merged"
 
       # The tutorial website (ADR-0350): website.yml builds and deploys it on a push to main that changes it or
       # the examples it includes, and a merge made with the workflow token starts no push workflow: it is started here
