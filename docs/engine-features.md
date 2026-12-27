@@ -73,6 +73,9 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - They speak English, French, Spanish, German, Portuguese and Italian, their texts in strings files, the language chosen in the options (ADR-0204).
 - The settings that change the play are on the main page of the menu, above `PLAY`; the options page holds the technical ones (ADR-0305).
 - Their menus offer the CRT and its levels, with every renderer (ADR-0143). Their options, keys, display and CRT levels are kept between two runs.
+- In the key menu of a game, `ESCAPE` or the back key of Android gives up the capture of a key.
+- At the end of a match of Crimson Fell, `ESCAPE`, the back key of Android and the back button of a gamepad go back to the menu at once; the button `B`, which blocks, only once a new match is offered.
+- The computer player of Crimson Fell keeps nothing from one round or match to the next: the same seed and the same inputs give the same match.
 - Fox Hop, Star Moth, Copper Coast and Crimson Fell rumble the gamepad, and the phone, with an option to turn it off (ADR-0202).
 - Moonlit Colonnade (ADR-0304) is a demo of the depth of 2D sprites, on the desktop, with no menu and no text.
 

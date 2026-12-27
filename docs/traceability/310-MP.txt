@@ -24,3 +24,5 @@
 + REQ-MP-010 | ADR | ADR-0474
 + REQ-MP-010 | Tests | `StepRateTest`, `StepRateExampleTest` (another step rate than the server, ADR-0474)
 + REQ-MP-004 | ADR | ADR-0498
++ REQ-MP-010 | ADR | ADR-0529
++ REQ-MP-010 | Tests | `ClientWorldTest.testSnapshotTickTooLarge`, `TickAlignmentTest.testSnapshotTickLimit` (a snapshot of a tick too large is invalid; ADR-0529)

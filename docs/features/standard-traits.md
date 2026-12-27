@@ -40,7 +40,7 @@ Units: meters (Y up), m/s, m/s², seconds, the step constant; every value is a `
 
 ### `Transformable` and the capture
 
-- Position of the center, full width and height, previous position; all `0` in the reset state.
+- Position of the center, full width and height, previous position; all `0` in the reset state. A size that is negative or not finite is refused, and nothing is changed.
 - `TransformCaptureSystem` copies the position of every `Transformable` into its previous position. `getX(alpha)` and `getY(alpha)` interpolate between the two for a frame.
 - `place(x, y)` sets the position and the previous one: the way to create or teleport an object. `setPosition` moves only the position. A position that is not finite is refused.
 

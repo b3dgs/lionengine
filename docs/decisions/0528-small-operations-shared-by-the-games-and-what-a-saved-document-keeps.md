@@ -62,7 +62,6 @@ It adds a file to the folder of every game, which the game would not know nor de
 
 - Positive consequences: one definition of each edge; a first start without a warning; a player who comes back to a newer version of a game can find the save it wrote.
 - Costs / constraints: `lerp` may miss its end by a rounding: a game compares the part with `1`. The document does not tell the game that a content was kept, but by its log. A file that cannot be read whole, or is over the read limit, has no content to keep.
-- `REQ-SAVE-006` asks for a warning for a missing file: its wording is a contract of the owner, and stays until he confirms decision 5.
 - Impact on modules and APIs: `core`: `Values`; `graphics`: `Argb.mix`; `input-api`: `InputCodes.getLabel`; `composition`: `WindowIcons`, and a constructor of `SavedDocument` with a `refusedKey`. No dependency between modules is added.
 - Impact on tests and documentation (including Android/DEX compatibility): `ValuesTest`, `ArgbTest`, `InputCodesTest`, `WindowIconsTest`, `SavedDocumentTest`, `ValuesExampleTest`, `WindowIconExampleTest`, `KeyCaptureExampleTest`, `SaveOnBackgroundExampleTest`; the pages [`core-foundation.md`](../features/core-foundation.md), [`sprite.md`](../features/sprite.md), [`input.md`](../features/input.md), [`composition.md`](../features/composition.md) and [`save-data.md`](../features/save-data.md).
 

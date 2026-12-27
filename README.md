@@ -254,7 +254,7 @@ Reference material:
 - [`docs/decisions/ADR-TEMPLATE.md`](docs/decisions/ADR-TEMPLATE.md) — template for an architecture decision.
 - [`presentation/`](presentation/README.md) — the talk on how the engine is specified, built and merged with coding agents: slides in English and French, exported to PDF and HTML.
 - [`docs/logo/`](docs/logo/README.md) — the logo as vector, and its two compact marks.
-- [`REVIEW_REPORT.md`](REVIEW_REPORT.md) and [`REVIEW_REPORT_2026-12-22.md`](REVIEW_REPORT_2026-12-22.md) — frozen review reports, not read unless asked.
+- [`REVIEW_REPORT.md`](REVIEW_REPORT.md), [`REVIEW_REPORT_2026-12-22.md`](REVIEW_REPORT_2026-12-22.md) and [`REVIEW_REPORT_2026-12-27.md`](REVIEW_REPORT_2026-12-27.md) — frozen review reports, not read unless asked.
 
 ### Statuses used in the documents
 

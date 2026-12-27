@@ -57,7 +57,7 @@ sequenceDiagram
 - Applying a snapshot flushes the pending changes of the game, creates and removes the objects, then writes every replicated trait. An object whose type changed is removed and made again. A `Replicated` trait tells the network id, the type and the owner. `findObject(networkId)` finds an object.
 - Every object that is not predicted carries `NetProxy`. The systems of a client exclude `getProxies()`: the standard systems take it as an excluded storage (`REQ-STD-011`), and those of the game do the same.
 - A game that adds or removes `Replicated` or `NetProxy`, removes a replicated object or one of its replicated traits on a client fails at the flush with an `IllegalStateException`. The traits and objects of the client alone are free.
-- An invalid snapshot is dropped before the world changes, and the client leaves with `PROTOCOL_ERROR`, its world kept. A value that its codec refuses, or does not read whole, makes the snapshot invalid too, with a warning in the log that names the trait: each trait is read once outside the world before it is written.
+- An invalid snapshot is dropped before the world changes, and the client leaves with `PROTOCOL_ERROR`, its world kept. A value that its codec refuses, or does not read whole, makes the snapshot invalid too, with a warning in the log that names the trait: each trait is read once outside the world before it is written. So does a tick above `Integer.MAX_VALUE - 2^20`, which leaves room for the client tick ahead of it.
 
 ### Interpolation
 

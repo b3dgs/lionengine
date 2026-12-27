@@ -96,7 +96,7 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 
 - `rumble(low, high, seconds)`: `low` for the heavy, low-frequency motor, `high` for the light, high-frequency one, each in `[0, 1]`; the duration in `(0, 10]` seconds (`InputDevice.MAX_RUMBLE_SECONDS`). A value outside is refused on every device, even one without a motor.
 - A new call replaces the rumble that runs; two intensities of `0` stop it. A device with one motor takes the larger intensity. A device that cannot rumble (`canRumble()`) ignores the call, and so does a device without the focus.
-- The rumble stops at a focus loss, a disconnection, a detachment and a close.
+- The rumble stops at a focus loss, a disconnection, a detachment and a close. Attaching a device to a state it did not have stops its rumble; attaching it to one of the states that share it does not.
 
 ### Recording
 

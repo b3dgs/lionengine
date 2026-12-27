@@ -77,7 +77,7 @@ Units: colors are `0xRRGGBB`, opaque; times are seconds. A frame line counts fro
 - A layer of the background with the line palette of the view (`ParallaxLayer.setRaster`) is lit through it. A layer with a tint is lit by the tint of `getTintColor` the game gives it at each frame; with both, it is lit twice: a layer with the raster takes no tint of the view. A layer with neither is not lit.
 - At the color depth `4`, the product is rounded again to 4 bits, in the sky and in the line palette, a source color the theme keeps included. A tint is never rounded.
 - The light belongs to its view: a fade and a cycle neither read nor change the light of their themes, and the game gives its light to the new view when the view changes. A theme drawn beside a cycle, for a lightning, takes the light and an `apply` of its own.
-- The colors are computed again when the light or the step changed since the last frame. In another frame, nothing is.
+- The colors of every line are computed again when the light or the step changed since the last frame. In another frame, only those of the lines whose row changed are: none when the lines did not scroll.
 
 ### The generator
 
@@ -139,7 +139,7 @@ The parallax groups of `lionengine.background` have an optional list `bands` of 
 - `ThemeLoaderTest`, `ThemeColorsTest`, `ThemeSchemaContractTest`: the members, their defaults, each refusal, the 4-bit rounding.
 - `ThemeTest`, `ThemeFadeTest`: the frames at the start, the half and the end of a fade, the rows of the gradation, by time and by position, no allocation.
 - `ThemeCycleTest`: in each hold, in each fade and at the wrap, what the matching theme or fade shows; any time, the speed, rings of one, two and four phases, one background or several, each refusal, no allocation. `ParallaxLayerTest`, `PerspectiveLayerTest`, `BackgroundTest`: the tint of a layer.
-- `ThemeLightTest`: a theme, a fade and a cycle in a hold and in a fade under a light, against colors computed by hand; in 4 bits; a light removed; one update of the texture store per change and none without; no allocation. `RasterBackgroundExampleTest`: the pixels of a layer under a light on the CPU renderer.
+- `ThemeLightTest`: a theme, a fade and a cycle in a hold and in a fade under a light, against colors computed by hand; in 4 bits; a light removed; lines that scroll; one update of the texture store per change and none without; no allocation. `RasterBackgroundExampleTest`: the pixels of a layer under a light on the CPU renderer.
 - `ThemeGeneratorTest`; `LevelThemePreviewTest` and `LevelThemeTabTest`: the preview, the slider, the dialog undone as one, the files followed.
 - `ThemeFadeExampleTest`, `ThemeChangeExampleTest`, `ThemeCycleExampleTest`, `ThemeGenerateExampleTest`; on an Android device or emulator, `ThemesTest` of `android/verification`.
 

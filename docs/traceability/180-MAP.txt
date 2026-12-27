@@ -72,3 +72,5 @@
 + REQ-MAP-011 | Tests | `MapLoaderFailureTest` (`testTiledUndecodable`, `testTiledSmallImage`, `testTiledUnreadable`, `testTiledLimit`, `testTiledLayerName`: the image of a later tileset, or the name of a layer, that fails leaves the group and the cache as they were, ADR-0499)
 + REQ-MAP-015 | ADR | ADR-0499
 + REQ-MAP-015 | Tests | `MapLoaderFailureTest` (`testLdtkUndecodable`, `testLdtkSmallImage`, `testLdtkUnreadable`, `testLdtkLimit`: the image of a later tileset that fails leaves the group and the cache as they were, ADR-0499)
++ REQ-MAP-010 | ADR | ADR-0529
++ REQ-MAP-010 | Tests | `ObjectValuesTest.testNotFinite` (`NaN`, an infinity and a number too large refused; ADR-0529)

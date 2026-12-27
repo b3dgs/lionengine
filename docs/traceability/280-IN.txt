@@ -43,3 +43,7 @@
 + REQ-IN-005 | Tests | `GamepadGameTest.testKeyboardAgainstGamepad`, `testIdleUnplugged` of the showcase package `fell.app` (a gamepad unplugged pauses the match of its player, ADR-0521)
 + REQ-IN-006 | ADR | ADR-0522
 + REQ-IN-006 | Tests | `GamepadGameTest.testButtons` of the showcase package `fell.app` (a button or a trigger of a gamepad chosen in the menu) and `ControlsTest.testButtonsChanged` of `fell.app.input` (played on either gamepad, ADR-0522)
++ REQ-IN-007 | ADR | ADR-0529
++ REQ-IN-007 | Tests | `InputDeviceContract.testRumbleAttachedAgain` on every adapter with motors (stopped by a new state, kept by one that shares the device; ADR-0529)
++ REQ-IN-006 | ADR | ADR-0529
++ REQ-IN-006 | Tests | `MenuInputTest.testCancel` of the showcase (`ESCAPE` and the back key of Android give up the capture of a key; ADR-0529)

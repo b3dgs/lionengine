@@ -68,7 +68,7 @@ Lengths in pixels, times in seconds, angles in degrees.
 
 - A figure has two players, `getBase()` and `getOverlay()`. The base moves the whole figure: a bone without track is at rest. Over it, the overlay takes the bones its animation has a track for, and leaves the others to the base.
 - `play(name)` starts an animation at `0`, also when it is the one played: call it when the state of the game changes, not at each step. `stop()` leaves it: the figure at rest for the base, the pose of the base for the overlay.
-- `play(name, seconds)` and `stop(seconds)` blend: the pose shown at the call is kept, then left linearly for the new animation, which plays meanwhile. A rotation goes by the shortest way. A call during a blend starts from the pose shown. The blend of the overlay moves the bones of the animation it leaves and of the one it takes only.
+- `play(name, seconds)` and `stop(seconds)` blend: the pose shown at the call is kept, then left linearly for the new animation, which plays meanwhile. A rotation starts by the shortest way and keeps its side, also when the new animation then turns past the opposite of the pose left. A call during a blend starts from the pose shown. The blend of the overlay moves the bones of the animation it leaves and of the one it takes only.
 - `Skeleton.update(step)` advances both players: the time by the step times `setSpeed(factor)`, `1` by default, zero or positive, kept from an animation to the next one; the blend by the step.
 - At a speed of `0`, `setTime(seconds)` gives the pose of a time since the start: an animation driven by the rules, such as the progress of a blow. Past the end it is the end, or the place in the pass for the two modes that go on.
 - `isFinished()` tells that a `ONCE` animation is at its end. `getAnimation()` is the name played, `null` for none; `getTime()` the place in the keys.
@@ -152,7 +152,7 @@ The format is registered by `EngineExtension` with the schema of `SkeletonLoader
 
 - `SkeletonBoneTest`, `SkeletonPictureTest`, `SkeletonSlotTest`, `SkeletonDefinitionTest`: the values, the copies and the refusals.
 - `SkeletonAnimationTest`: the values between the keys, the ways of a rotation, the end of each loop mode.
-- `SkeletonPlayerTest`: the same end at 30, 60, 120 and 144 steps per second, the speed, the time given, the blends at `0`, a half and `1`, interrupted and cut, the overlay.
+- `SkeletonPlayerTest`: the same end at 30, 60, 120 and 144 steps per second, the speed, the time given, the blends at `0`, a half and `1`, interrupted and cut, past the opposite angle, the overlay.
 - `SkeletonTest`: the places of three bones computed by hand, moved, scaled, mirrored and turned; the parts that never come apart; the commands; the attachments, the hidden bones, the variants, the sprite of a part.
 - `SkeletonAllocationTest`: 10,000 steps and frames without allocation.
 - `SkeletonLoaderTest`, `SkeletonSchemaContractTest`: the file, each mistake at its line, and the schema; `RoundTripTest.testSkeletonRoundTrip` (`editor`).

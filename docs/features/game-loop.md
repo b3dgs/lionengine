@@ -109,6 +109,7 @@ None: the loop has no data file. The in-game editor posts its changes to the inb
 
 - The Android platform does not apply the frame rate cap.
 - A render thread apart from the runtime thread (ADR-0018).
+- A result that arrives when the loop has ended is given to no one, not even to its `AsyncDiscard` (`OQ-337`).
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 40

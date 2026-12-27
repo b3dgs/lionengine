@@ -93,7 +93,7 @@ An item is enabled only when it can act, but `Play from cursor`, always enabled,
 ### Views of the engine
 
 - A view shows a `ViewScene`, updated in fixed steps and rendered into a `CommandBuffer`. The engine draws the frame with `render-awt`; the editor never draws a game object itself. An overlay is painted by Swing over the frame, outside the commands of the engine.
-- `ViewPlatform` gives the backend a canvas that is never shown, so a view needs no display. After each present, the logical frame is captured and painted by a Swing component. The output filters of a game are not shown.
+- `ViewPlatform` gives the backend a canvas that is never shown, so a view needs no display. After each present, the logical frame is captured and painted by a Swing component. The output filters of a game are not shown. A view has a fixed vertical synchronization, `OFF`.
 - Each view has its own platform, backend, loop and scene; several run at once.
 - The platform of a view keeps the size of its frame: another logical size is refused and the current one returned (ADR-0451). It has no input device: no game input reaches a view, and the mouse is for the tools of the editor.
 - The logical frame is that of the registry, `setLogicalFrame(width, height)`, each side positive, 640 by 360 pixels by default. It is painted at the largest whole factor that fits, at least 1, nearest neighbor, centered, over the background of the theme.
