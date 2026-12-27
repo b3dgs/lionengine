@@ -18,7 +18,7 @@ Beside that, eight classes of the showcase games each keep several emitters read
 ### The floor
 
 1. **`ParticleEmitter.setFloor(ParticleFloor)`** gives the emitter a floor of any shape, beside its ground. `ParticleFloor.cross(x, fromY, toY)` returns the highest floor between the two heights at a place, or `NO_GROUND`; a height outside that way is no floor. `null` removes it.
-2. **The floor is asked once by update for each particle in flight that goes down**, at the horizontal position it has at the end of the step. It is met from above only, and one floor by step at most.
+2. **The floor is asked for each particle in flight that goes down**, first at the horizontal position it has at the end of the step. When nothing is met there and the particle moved sideways, it is asked at the position the step started from, between the same heights; a floor met there counts only if the floor at the end of the step is above the height the particle left, by its sideways move at most. The particle lands at the position that was asked. The floor is met from above only, and one floor by step at most. A particle passes through a floor that rises by more than its sideways move in the step (a wall, a slope over 45 degrees), a slope that rises faster than the particle falls, and any floor it meets while it goes up. A floor overhead, lower than the sideways move, may be taken for the rise of the one under the particle.
 3. **The highest of the floor and the ground is met first**, the ground when they are at the same height.
 4. **Without a gap, the floor is met as the ground**: the contact of the definition applies, with its bounces, counted together for both.
 5. **`setFloorGap(ParticleRange)` makes the particle cross the floor instead**: the crossing is a landing of the update, the particle keeps its velocity, and it is hidden for a way in meters, along its path, drawn from the range. A range that goes under `0` is refused; `null`, the default, removes the gap.
@@ -40,7 +40,7 @@ Beside that, eight classes of the showcase games each keep several emitters read
 
 ### A floor asked for each particle (chosen)
 
-The level already answers where its floor is, whatever it is made of, and the emitter keeps no copy. It costs one call for each falling particle at each step.
+The level already answers where its floor is, whatever it is made of, and the emitter keeps no copy. It costs one call for each falling particle at each step, two for one that moves sideways and meets nothing where its step ends, and a third when a floor is met where its step starts.
 
 ### A height map given at each frame
 

@@ -149,7 +149,7 @@ Taken by the session on the request of the owner; none was confirmed by him one 
 
 | Record | What to check |
 |---|---|
-| [ADR-0527](docs/decisions/0527-a-floor-of-any-shape-a-painter-and-a-bank-for-the-particles.md) | The floor is asked once by step for each falling particle, and met from above only; a particle that crosses it with a gap is hidden, counted, and told as a landing once. The painter of a game receives no tint, layer nor blend mode. |
+| [ADR-0527](docs/decisions/0527-a-floor-of-any-shape-a-painter-and-a-bank-for-the-particles.md) | The floor is asked for each falling particle where its step ends, then where it starts if the floor rose over it, and met from above only; what a particle still passes through (a wall, a slope over 45 degrees or steeper than its own way); a particle that crosses it with a gap is hidden, counted, and told as a landing once. The painter of a game receives no tint, layer nor blend mode. |
 | [ADR-0528](docs/decisions/0528-small-operations-shared-by-the-games-and-what-a-saved-document-keeps.md) | `save()` of a saved document never throws. The first refused content kept stays; a later one is lost with a warning. `Argb.mix` ignores the alpha. |
 | [ADR-0529](docs/decisions/0529-rules-set-by-the-corrections-of-the-engine-review.md) | `Transformable.setSize` throws for a negative or not finite size, where it took it. `AdapterDevice.attach` to a new state stops the rumble. |
 | [ADR-0529](docs/decisions/0529-rules-set-by-the-corrections-of-the-engine-review.md) | The largest tick of a snapshot, `Integer.MAX_VALUE - 2^20`: a value chosen by the batch, so that the client tick has room ahead of it. |
