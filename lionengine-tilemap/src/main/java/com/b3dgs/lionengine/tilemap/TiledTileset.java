@@ -35,12 +35,12 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * Fields read: {@code name} (for the messages, empty when absent), {@code image} (the path of the image, relative to
  * the file of the tileset; a tileset without one, an
  * image collection, is refused), {@code tilewidth}, {@code tileheight}, {@code columns} and {@code tilecount}
- * (positive, at most {@link TileMap#MAX_TILES} tiles), {@code margin} and {@code spacing} (zero or positive, {@code 0}
- * by default). The grid of the sheet has {@code columns} columns and as many rows as {@code tilecount} needs. The
- * custom property {@code autotile} of the tileset, of type {@code string} or {@code file}, names its auto-tiling rules
- * file, relative to the file of the tileset like the image (ADR-0032, ADR-0089). Without it, the first wang set of the
- * array {@code wangsets}, or the one named by the property {@code autotile.wangset}, gives the terrain rules of the
- * tileset ({@link TiledWangSet}, REQ-MAP-019, ADR-0319); with it, the wang sets are not read and {@code
+ * (positive, at most {@link TileMap#MAX_FILE_TILES} tiles), {@code margin} and {@code spacing} (zero or positive,
+ * {@code 0} by default). The grid of the sheet has {@code columns} columns and as many rows as {@code tilecount} needs.
+ * The custom property {@code autotile} of the tileset, of type {@code string} or {@code file}, names its auto-tiling
+ * rules file, relative to the file of the tileset like the image (ADR-0032, ADR-0089). Without it, the first wang set
+ * of the array {@code wangsets}, or the one named by the property {@code autotile.wangset}, gives the terrain rules of
+ * the tileset ({@link TiledWangSet}, REQ-MAP-019, ADR-0319); with it, the wang sets are not read and {@code
  * autotile.wangset} is refused. The optional array {@code tiles} gives per-tile data: each entry an object with its
  * {@code id}, required, below {@code tilecount} and given once, and its custom properties; the
  * property {@code collision}, of type {@code string} (the default type), is {@code "empty"}, {@code "solid"},
@@ -154,7 +154,7 @@ final class TiledTileset
         name = configuration.getString(FIELD_NAME, "");
         image = readImage(id, configuration);
         final int tileCount = readPositive(configuration, TILE_COUNT);
-        if (tileCount > TileMap.MAX_TILES)
+        if (tileCount > TileMap.MAX_FILE_TILES)
         {
             throw configuration.createError(TILE_COUNT, "Too many tiles: " + tileCount);
         }

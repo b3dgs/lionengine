@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
@@ -85,6 +86,24 @@ final class RandomSourceTest
             state += RandomSource.GOLDEN_GAMMA;
             assertEquals(expected, RandomSource.mix64(state));
         }
+    }
+
+    /**
+     * The mixing function keeps its numbers, on which saved games rely.
+     *
+     * @param value The value.
+     * @param expected The mixed value.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "0, 0", "1, 6238072747940578789", "2, -2606959012126976886", "-1, -5417735806833148549",
+        "4294967296, -2873094350627079873", "9223372036854775807, 6514504133438201533",
+        "-9223372036854775808, 2720858781877447050"
+    })
+    void testMix64(long value, long expected)
+    {
+        assertEquals(expected, RandomSource.mix64(value));
     }
 
     /**

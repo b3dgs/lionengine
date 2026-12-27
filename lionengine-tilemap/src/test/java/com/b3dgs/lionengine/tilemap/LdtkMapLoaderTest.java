@@ -801,15 +801,32 @@ final class LdtkMapLoaderTest
                       TILESET + ".relPath");
         assertRefused(withTileset("\"__cWid\": 3", "\"__cWid\": 0"), "Not positive: 0", TILESET + ".__cWid");
         assertRefused(withTileset("\"__cHei\": 2", "\"__cHei\": -2"), "Not positive: -2", TILESET + ".__cHei");
-        assertRefused(withTileset("\"__cWid\": 3, \"__cHei\": 2", "\"__cWid\": 16384, \"__cHei\": 16385"),
-                      "Too many tiles: 16384x16385",
-                      TILESET + ".__cWid");
         assertRefused(withTileset("\"padding\": 0", "\"padding\": -1"), "Negative: -1", TILESET + ".padding");
         assertRefused(withTileset("\"spacing\": 0", "\"spacing\": -1"), "Negative: -1", TILESET + ".spacing");
 
         final LdtkLevel level = load(withTileset("\"padding\": 0, ", "").replace("\"spacing\": 0, ", ""));
         assertEquals(1, level.layers().getMaps().size());
         level.layers().close();
+    }
+
+    /**
+     * A tileset that asks for more than 2^20 tiles is refused at its columns, before the memory of its tiles; with
+     * 2^20 tiles, the mistake found is the next one, the size of a tile, read before the tiles are made.
+     */
+    @Test
+    void testTooManyTiles()
+    {
+        final String size = "\"__cWid\": 3, \"__cHei\": 2";
+        assertRefused(withTileset(size, "\"__cWid\": 17, \"__cHei\": 61681"),
+                      "Too many tiles: 17x61681",
+                      TILESET + ".__cWid");
+        assertRefused(withTileset(size, "\"__cWid\": 16384, \"__cHei\": 16385"),
+                      "Too many tiles: 16384x16385",
+                      TILESET + ".__cWid");
+        assertRefused(withTileset(size, "\"__cWid\": 1024, \"__cHei\": 1024").replace("\"tileGridSize\": 16",
+                                                                                     "\"tileGridSize\": 0"),
+                      "Not positive: 0",
+                      TILESET + ".tileGridSize");
     }
 
     /**
