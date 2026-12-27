@@ -127,7 +127,7 @@ public abstract class GameActivity extends Activity implements GameFactory
         final AndroidInput input = new AndroidInput(platform, inbox);
         launch.setDevice(input);
         launch.setGamepads(input);
-        launch.openStorage((name, sink) -> SaveStore.openOrOff(getFilesDir(), sink));
+        launch.openStorage((name, sink, readLimit) -> SaveStore.openOrOff(getFilesDir(), sink, readLimit));
         audio = AndroidAudioBackend.openOrSilent(this, inbox, log);
         launch.setAudioBackend(audio);
         launch.start(this);

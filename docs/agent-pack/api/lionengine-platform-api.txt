@@ -160,6 +160,11 @@ record PresentationGeometry(int x, int y, int width, int height, double scaleX, 
   boolean contains(double deviceX, double deviceY)
   double toLogicalX(double deviceX)
   double toLogicalY(double deviceY)
+interface SafeArea
+  int getLeft()
+  int getTop()
+  int getRight()
+  int getBottom()
 enum ScreenMode
   WINDOWED, FULL_WINDOW, FULL_SCREEN
 interface SystemCursor

@@ -198,6 +198,7 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
             ".audio.javasound",
             ".launcher.awt",
             ".launcher.lwjgl",
+            ".launcher.desktop",
             "org.lwjgl",
         ),
     )
