@@ -307,30 +307,6 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
     }
 
     /**
-     * Runs the completion; its exception fails the request.
-     */
-    private void complete()
-    {
-        try
-        {
-            final T completed = completion.complete(result);
-            if (completed == null)
-            {
-                fail(new IllegalStateException(ERROR_NULL_RESULT));
-            }
-            else
-            {
-                succeed(completed);
-            }
-        }
-        // CHECKSTYLE IGNORE LINE: IllegalCatch
-        catch (final RuntimeException exception)
-        {
-            fail(exception);
-        }
-    }
-
-    /**
      * Makes the request ready.
      *
      * @param completed The value.
@@ -397,6 +373,30 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
         public void discard()
         {
             discardResult();
+        }
+
+        /**
+         * Runs the completion; its exception fails the request.
+         */
+        private void complete()
+        {
+            try
+            {
+                final T completed = completion.complete(result);
+                if (completed == null)
+                {
+                    fail(new IllegalStateException(ERROR_NULL_RESULT));
+                }
+                else
+                {
+                    succeed(completed);
+                }
+            }
+            // CHECKSTYLE IGNORE LINE: IllegalCatch
+            catch (final RuntimeException exception)
+            {
+                fail(exception);
+            }
         }
     }
 }
