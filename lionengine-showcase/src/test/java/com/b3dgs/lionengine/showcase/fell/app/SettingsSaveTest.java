@@ -74,7 +74,7 @@ final class SettingsSaveTest
     {
         try (FellRig rig = start())
         {
-            assertEquals(1, saves.getWarnings());
+            assertEquals(0, saves.getWarnings());
             final Settings settings = rig.getGame().getSettings();
             rig.choose(Options.MODE);
             rig.tap(Key.RIGHT);
