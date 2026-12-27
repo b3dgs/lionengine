@@ -23,7 +23,7 @@ package com.b3dgs.lionengine.showcase.fell.app.save;
  */
 public enum Device
 {
-    /** The keys of the player and the gamepad of its rank. */
+    /** The keys of the player and the gamepad of its rank, any gamepad alone or against the keyboard alone. */
     AUTO,
     /** The keyboard alone. */
     KEYBOARD,

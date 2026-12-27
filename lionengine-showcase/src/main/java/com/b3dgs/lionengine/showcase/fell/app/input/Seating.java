@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.showcase.fell.Side;
  */
 final class Seating
 {
-    /** Choice of the keys and of a gamepad given by rank. */
+    /** Choice of the keys and of a gamepad given by rank, of any gamepad alone or against the keyboard alone. */
     static final int AUTO = -1;
     /** Choice of the keyboard alone. */
     static final int KEYBOARD = -2;

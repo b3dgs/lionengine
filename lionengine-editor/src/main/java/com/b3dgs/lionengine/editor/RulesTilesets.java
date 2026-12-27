@@ -180,7 +180,7 @@ final class RulesTilesets
      */
     private static Named name(File rules, long count)
     {
-        return count < 1L || count > TileMap.MAX_TILES ? NONE : new Named(normalize(rules), (int) count, null);
+        return count < 1L || count > TileMap.MAX_FILE_TILES ? NONE : new Named(normalize(rules), (int) count, null);
     }
 
     /**
