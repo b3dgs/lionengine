@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.showcase.hollow.app;
 
 import com.b3dgs.lionengine.graphics.Animation;
-import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.Draw;
@@ -27,9 +26,10 @@ import com.b3dgs.lionengine.showcase.Draw;
  * a lightning (ADR-0188).
  *
  * <p>
- * The drops and the leaves of the {@link Weather} live in a square that wraps around: the square is laid over the
- * frame and moved with the camera, so that they seem to fall on the ground the soldier walks on. The weather is drawn
- * over the frame at its own size, whatever the zoom of the camera, only its square moving with the ground (ADR-0352).
+ * The drops are those of the {@link Rain}. The leaves of the {@link Weather} live in a square that wraps around: the
+ * square is laid over the frame and moved with the camera, so that they seem to fall on the ground the soldier walks
+ * on. The weather is drawn over the frame at its own size, whatever the zoom of the camera, only moving with the ground
+ * (ADR-0352).
  * </p>
  */
 final class Sky
@@ -42,14 +42,6 @@ final class Sky
     private static final double GLOOM_ALPHA = 0.3;
     /** Half. */
     private static final double HALF = 0.5;
-    /** Color of a drop. */
-    private static final int DROP = 0xFFB4C8E0;
-    /** Opacity of a drop. */
-    private static final float DROP_ALPHA = 0.55F;
-    /** Length of a drop, in pixels. */
-    private static final double DROP_LENGTH = 9.0;
-    /** Lean of the rain under the full wind, in degrees. */
-    private static final double LEAN = 22.0;
     /** Color of a lightning. */
     private static final int LIGHT = 0xFFFFFFFF;
     /** Opacity of a lightning when it strikes. */
@@ -63,6 +55,8 @@ final class Sky
 
     /** The assets. */
     private final Assets assets;
+    /** The drops of the rain. */
+    private final Rain rain;
     /** The command buffer. */
     private final CommandBuffer commands;
 
@@ -74,6 +68,7 @@ final class Sky
     Sky(Game game)
     {
         assets = game.getAssets();
+        rain = game.getParticles().getRain();
         commands = game.getCommands();
     }
 
@@ -81,31 +76,18 @@ final class Sky
      * Draws the weather.
      *
      * @param weather The weather.
-     * @param pixelX The left edge of the frame, in pixels of the frame from the world origin, the zoom included.
-     * @param pixelY The bottom edge of the frame, in pixels of the frame from the world origin, Y up.
+     * @param brush The brush of the frame, which gives the place of the camera.
      */
-    void render(Weather weather, int pixelX, int pixelY)
+    void render(Weather weather, Brush brush)
     {
-        final double rain = weather.getRain();
-        if (rain > 0.0)
+        final int pixelX = brush.getFrameX();
+        final int pixelY = brush.getFrameY();
+        final double strength = weather.getRain();
+        if (strength > 0.0)
         {
-            cover(GLOOM, (float) (rain * GLOOM_ALPHA));
+            cover(GLOOM, (float) (strength * GLOOM_ALPHA));
         }
-        final Image white = assets.getWhite();
-        final float lean = (float) (weather.getWind() * LEAN);
-        for (int i = 0; i < weather.getDropCount(); i++)
-        {
-            Draw.bar(commands,
-                     white,
-                     wrap(weather.getDropX(i) * Game.WIDTH - pixelX, Game.WIDTH),
-                     wrap(weather.getDropY(i) * Game.HEIGHT + pixelY, Game.HEIGHT),
-                     1.0,
-                     DROP_LENGTH)
-                .rotation(lean)
-                .tint(DROP)
-                .alpha(DROP_ALPHA)
-                .layer(View.SKY_LAYER);
-        }
+        rain.render(commands, weather.getWind(), pixelX, pixelY, brush.getAlpha());
         final SpriteSheet sheet = assets.getEffects();
         final Animation leaf = sheet.getAnimation(LEAF);
         for (int i = 0; i < weather.getLeafCount(); i++)

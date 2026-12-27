@@ -37,7 +37,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * The particles of the hollow: the blood of a blow, the bone shards of a struck skeleton and the splinters of a broken
  * barrel, thrown where the rules tell a {@link Splashes splash}; the smoke and the glowing embers above the fires near
  * the soldier; the splashes of the rain on the ground the camera shows; and the dust under the feet of the soldier, in
- * proportion to the distance it walks (REQ-PART-001 to REQ-PART-004, ADR-0211).
+ * proportion to the distance it walks (REQ-PART-001 to REQ-PART-004, ADR-0211). It also keeps the drops of the
+ * {@link Rain}, which the scene updates once its camera has moved and the {@link Sky} draws.
  *
  * <p>
  * Each kind is an emitter of its own, built from its definition file of the folder {@code particles}: a fixed pool
@@ -101,6 +102,8 @@ final class Particles
 
     /** The emitter of each kind of particles, in the order they are drawn. */
     private final ParticleBank bank;
+    /** The drops of the rain, over the frame. */
+    private final Rain rain;
     /** Fraction of a puff of smoke carried by each prop. */
     private final double[] smokeCarry = new double[PROPS];
     /** Fraction of an ember carried by each prop. */
@@ -124,6 +127,7 @@ final class Particles
         {
             splashes, splashes, splashes, fires, fires, new RandomSource(RAIN_SEED), new RandomSource(DUST_SEED)
         };
+        rain = new Rain(speck);
         bank = new ParticleBank(resources);
         for (int i = 0; i < FILES.length; i++)
         {
@@ -133,7 +137,7 @@ final class Particles
     }
 
     /**
-     * Removes every particle, before a hunt.
+     * Removes every particle but the drops of the rain, before a hunt.
      */
     void reset()
     {
@@ -220,6 +224,16 @@ final class Particles
     }
 
     /**
+     * Returns the drops of the rain.
+     *
+     * @return The rain, reset with the seed of each hunt.
+     */
+    Rain getRain()
+    {
+        return rain;
+    }
+
+    /**
      * Returns the number of particles of a kind alive, for the tests.
      *
      * @param kind The kind: one of {@link Splashes}, {@link #SMOKE}, {@link #EMBERS}, {@link #RAIN} or {@link #DUST}.
@@ -235,6 +249,7 @@ final class Particles
      */
     void release()
     {
+        rain.release();
         bank.close();
     }
 }
