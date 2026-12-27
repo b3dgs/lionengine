@@ -21,6 +21,8 @@ import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Tests of {@link Transformable} and {@link Transformable#TYPE}.
@@ -42,6 +44,26 @@ final class TransformableTest
         assertState(transformable, 1.5, -2.5, 2.0, 3.0, 0.0, 0.0);
         transformable.setPreviousPosition(-1.0, 4.0);
         assertState(transformable, 1.5, -2.5, 2.0, 3.0, -1.0, 4.0);
+    }
+
+    /**
+     * A size that is negative or not finite is refused, on each side, and changes nothing.
+     *
+     * @param value The value refused.
+     */
+    @ParameterizedTest
+    @ValueSource(doubles =
+    {
+        -1.0, Double.NaN, Double.POSITIVE_INFINITY, Double.NEGATIVE_INFINITY
+    })
+    void testSizeRefused(double value)
+    {
+        final Transformable transformable = new Transformable();
+        transformable.setSize(2.0, 0.0);
+
+        assertThrows(IllegalArgumentException.class, () -> transformable.setSize(value, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> transformable.setSize(1.0, value));
+        assertState(transformable, 0.0, 0.0, 2.0, 0.0, 0.0, 0.0);
     }
 
     /**

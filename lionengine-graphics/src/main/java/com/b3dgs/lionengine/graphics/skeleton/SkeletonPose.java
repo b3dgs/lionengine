@@ -171,21 +171,35 @@ final class SkeletonPose
     }
 
     /**
-     * Brings an entry back toward the one of another pose: the rotation by the shortest way, the rest linearly.
+     * Follows the turn from the entry of another pose to the values held, by the way that is the nearest to the turn
+     * known: the turn goes on past half a turn while the values held move away.
      *
      * @param index The index of the entry, in both poses.
      * @param left The pose that is left.
+     * @param turn The turn known, in degrees, {@code 0} for the shortest way.
+     * @return The turn that ends in the direction of the values held, in degrees.
+     */
+    double follow(int index, SkeletonPose left, double turn)
+    {
+        return turn + getShortest(getRotation(index) - left.getRotation(index) - turn);
+    }
+
+    /**
+     * Brings an entry back toward the one of another pose, linearly, the rotation by the way of a turn.
+     *
+     * @param index The index of the entry, in both poses.
+     * @param left The pose that is left.
+     * @param turn The turn from the pose left to the values held as last followed, in degrees.
      * @param weight The part of the way done from the pose left to the values held, in {@code [0, 1[}.
      */
-    void mix(int index, SkeletonPose left, double weight)
+    void mix(int index, SkeletonPose left, double turn, double weight)
     {
         final int start = index * STRIDE;
         for (int i = start + X; i < start + STRIDE; i++)
         {
             values[i] = left.values[i] + (values[i] - left.values[i]) * weight;
         }
-        final double rotation = left.getRotation(index);
-        setRotation(index, rotation + getShortest(getRotation(index) - rotation) * weight);
+        setRotation(index, left.getRotation(index) + follow(index, left, turn) * weight);
     }
 
     /**

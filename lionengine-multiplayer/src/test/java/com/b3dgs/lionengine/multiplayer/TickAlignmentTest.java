@@ -386,6 +386,31 @@ final class TickAlignmentTest
     }
 
     /**
+     * The largest tick of a snapshot leaves room for the destination at the longest round trip; the tick after it is
+     * refused, its lead with it.
+     */
+    @Test
+    void testSnapshotTickLimit()
+    {
+        final TickPacer pacer = new TickPacer(new ClientWorldStats());
+        pacer.setTarget(TickPacer.MAX_TARGET);
+        final int longest = TickPacer.toTicks(ServerConfig.HIGHEST_TIMEOUT, ServerConfig.HIGHEST_STEP_RATE);
+        assertTrue(pacer.destination(TickPacer.MAX_SNAPSHOT_TICK, longest) > TickPacer.MAX_SNAPSHOT_TICK);
+
+        final SnapshotInbox inbox = new SnapshotInbox(ServerWorld.FIRST_EPOCH, new ClientWorldStats());
+        inbox.onMessage(1, snapshot(TickPacer.MAX_SNAPSHOT_TICK, 3));
+        assertFalse(inbox.isInvalid());
+        assertTrue(inbox.hasPending());
+        assertEquals(3, inbox.takeLead());
+
+        inbox.dropped();
+        inbox.onMessage(1, snapshot(TickPacer.MAX_SNAPSHOT_TICK + 1, 4));
+        assertTrue(inbox.isInvalid());
+        assertFalse(inbox.hasPending());
+        assertEquals(SnapshotMessage.NO_LEAD, inbox.takeLead());
+    }
+
+    /**
      * The target of a client world is set in {@code [0, 10]}; before any snapshot it reports no lead and no adjustment.
      */
     @Test

@@ -36,6 +36,7 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.TraitType;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.network.ClientConfig;
 import com.b3dgs.lionengine.network.ConnectionListener;
 import com.b3dgs.lionengine.network.ConnectionState;
@@ -544,6 +545,30 @@ final class ClientWorldTest
         assertEquals(0, ann.query.getCount());
         assertEquals(World.NO_OBJECT, ann.replica.findObject(1));
         assertEquals(World.NO_OBJECT, ann.replica.findObject(2));
+        assertLeft(ann, log);
+    }
+
+    /**
+     * A well-formed snapshot whose tick leaves no room for the client tick ahead of it is invalid: the client leaves
+     * the server, its update never throwing.
+     */
+    @Test
+    void testSnapshotTickTooLarge()
+    {
+        final ReplicationRig.ClientSide ann = rig.join("Ann");
+        final List<String> log = disconnections(ann);
+        ann.replica.setInputSource(new InputState(TestInputs.bindings()));
+        rig.run(PUMP);
+        assertTrue(ann.session.getStats().getRoundTrip() > 0.0);
+        final int tick = ann.replica.getSnapshotTick();
+        final NetWriter writer = new NetWriter(SnapshotMessage.CAPACITY);
+        writer.writeByte(SnapshotMessage.COMPLETE);
+        writer.writeVarInt(Integer.MAX_VALUE);
+        writer.writeVarInt(0);
+
+        sendAndPump(ann, SnapshotBytes.message(writer));
+
+        assertEquals(tick, ann.replica.getSnapshotTick());
         assertLeft(ann, log);
     }
 

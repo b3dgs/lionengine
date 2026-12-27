@@ -234,11 +234,14 @@ public final class Transformable
     /**
      * Sets the full size.
      *
-     * @param width The width, in meters, positive or zero.
-     * @param height The height, in meters, positive or zero.
+     * @param width The width, in meters, positive or zero, finite.
+     * @param height The height, in meters, positive or zero, finite.
+     * @throws IllegalArgumentException If a size is negative, infinite or not a number; the size is left unchanged.
      */
     public void setSize(double width, double height)
     {
+        Checks.notNegative(width, "Width");
+        Checks.notNegative(height, "Height");
         this.width = width;
         this.height = height;
     }

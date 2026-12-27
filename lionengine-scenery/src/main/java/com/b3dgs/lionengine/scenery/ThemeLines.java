@@ -29,10 +29,11 @@ import com.b3dgs.lionengine.render.TextureStore;
  * <p>
  * The line palette, the backend and this class share one table of colors, line by line, which the line palette
  * allocates. A resolution writes in it the rows of the raster palette, then calls {@link #update(int)}, which replaces
- * them by the colors of the view and tells the backend: the colors of the rows given at the creation, or, for a cycle,
- * those of the rows it computes at each step ({@link #getRows()}), multiplied by the light. A line without row takes
- * the source colors under the light. When the colors change and not the rows, {@link #show(int, int, boolean)} writes
- * the table by itself. Without light nor changing rows, a resolution goes straight to the backend.
+ * those of the lines whose row changed by the colors of the view and tells the backend: the colors of the rows given at
+ * the creation, or, for a cycle, those of the rows it computes at each step ({@link #getRows()}), multiplied by the
+ * light. A line without row takes the source colors under the light. When the colors change and not the rows,
+ * {@link #show(int, int, boolean)} writes the table by itself. Without light nor changing rows, a resolution goes
+ * straight to the backend.
  * </p>
  *
  * <p>
@@ -66,6 +67,8 @@ final class ThemeLines implements TextureStore
     private LinePalette palette;
     /** The table of the line palette, {@code 0xRRGGBB}, line by line, read by the backend. */
     private int[] table;
+    /** The row whose colors each line of the table had when it was written last. */
+    private int[] shownRows;
     /** The light in the table. */
     private int shownLight = CommandBuffer.NO_TINT;
     /** The color depth of the colors under a light. */
@@ -119,34 +122,49 @@ final class ThemeLines implements TextureStore
         {
             shownLight = light;
             shownDepth = depth;
-            write();
+            write(true);
             textures.update(palette.getHandle());
         }
     }
 
     /**
-     * Writes the colors of every line in the table.
+     * Writes the colors of lines in the table.
+     *
+     * @param whole {@code true} for every line, {@code false} for those whose row changed since they were written.
      */
-    private void write()
+    private void write(boolean whole)
     {
-        final int count = palette.getColorCount();
-        int last = -1;
-        for (int line = 0; line < palette.getLineCount(); line++)
+        for (int line = 0; line < shownRows.length; line++)
         {
             final int row = palette.getRow(line);
-            final int offset = line * count;
-            if (row == last)
+            if (whole || row != shownRows[line])
             {
-                System.arraycopy(table, offset - count, table, offset, count);
+                writeLine(line, row);
+                shownRows[line] = row;
             }
-            else
+        }
+    }
+
+    /**
+     * Writes the colors of a line in the table, copied from the line above when it has the same row.
+     *
+     * @param line The line, those above it written.
+     * @param row The row of the line.
+     */
+    private void writeLine(int line, int row)
+    {
+        final int count = palette.getColorCount();
+        final int offset = line * count;
+        if (line > 0 && row == shownRows[line - 1])
+        {
+            System.arraycopy(table, offset - count, table, offset, count);
+        }
+        else
+        {
+            for (int column = 0; column < count; column++)
             {
-                for (int column = 0; column < count; column++)
-                {
-                    table[offset + column] = ThemeColors.light(getColor(row, column), shownLight, shownDepth);
-                }
+                table[offset + column] = ThemeColors.light(getColor(row, column), shownLight, shownDepth);
             }
-            last = row;
         }
     }
 
@@ -175,6 +193,7 @@ final class ThemeLines implements TextureStore
     public int createLinePalette(int colors, int lines, int[] rgb)
     {
         table = rgb;
+        shownRows = new int[lines];
         return textures.createLinePalette(colors, lines, rgb);
     }
 
@@ -183,7 +202,7 @@ final class ThemeLines implements TextureStore
     {
         if (rows != null || shownLight != CommandBuffer.NO_TINT)
         {
-            write();
+            write(false);
         }
         textures.update(linePalette);
     }

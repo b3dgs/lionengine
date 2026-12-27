@@ -25,6 +25,8 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.function.Executable;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.DefinitionException;
 
@@ -102,5 +104,27 @@ final class ObjectValuesTest
                       "Property not a number: yes (object \"bat\" of type \"enemy\" at 1.0, 2.5, kind)");
         assertRefused(() -> DOOR.getBoolean("kind", false),
                       "Property not true or false: yes (entity Door d1 at 4.0, 0.0, kind)");
+    }
+
+    /**
+     * A number that is not finite is refused, from a Tiled object and from an LDtk entity.
+     *
+     * @param text The text of the file.
+     */
+    @ParameterizedTest
+    @ValueSource(strings =
+    {
+        "NaN", "Infinity", "1e999"
+    })
+    void testNotFinite(String text)
+    {
+        final Map<String, String> values = Map.of("speed", text);
+        final TiledObject bat = new TiledObject("bat", "enemy", 1.0, 2.5, 1.0, 1.0, values);
+        final LdtkEntity door = new LdtkEntity("Door", "d1", 4.0, 0.0, 1.0, 2.0, values, Map.of());
+
+        assertRefused(() -> bat.getDouble("speed", 0.0),
+                      "Property not a number: " + text + " (object \"bat\" of type \"enemy\" at 1.0, 2.5, speed)");
+        assertRefused(() -> door.getDouble("speed", 0.0),
+                      "Property not a number: " + text + " (entity Door d1 at 4.0, 0.0, speed)");
     }
 }

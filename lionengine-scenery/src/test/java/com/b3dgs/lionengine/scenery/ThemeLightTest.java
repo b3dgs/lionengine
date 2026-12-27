@@ -16,17 +16,21 @@
  */
 package com.b3dgs.lionengine.scenery;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.graphics.ColorTransform;
@@ -71,6 +75,8 @@ final class ThemeLightTest
     private static final int MIDDLE = 0x20140C;
     /** The third source color under the light. */
     private static final int BRIGHT = 0x382012;
+    /** A value no color has: the mark of a line that is not written. */
+    private static final int UNTOUCHED = -1;
     /** Opaque alpha. */
     private static final int OPAQUE = 0xFF000000;
     /** Allocation tolerated by the measure, in bytes. */
@@ -347,6 +353,58 @@ final class ThemeLightTest
         view.setLight(LIGHT);
         show(0);
         assertEquals(start + 2, updates());
+    }
+
+    /**
+     * A scroll under a light writes the lines whose row changed only, whether the rows are those of a theme or those of
+     * a cycle, and the frame then has the colors a whole table would have.
+     *
+     * @param cycling {@code true} for a cycle, {@code false} for a theme.
+     */
+    @ParameterizedTest
+    @ValueSource(booleans =
+    {
+        false, true
+    })
+    void testScroll(boolean cycling)
+    {
+        if (cycling)
+        {
+            view = new ThemeCycle(List.of(new ThemeCycle.Phase(second, 2.0, 4.0),
+                                          new ThemeCycle.Phase(first, 2.0, 4.0)));
+        }
+        view.setLight(LIGHT);
+        show(-8);
+        final int[] rows = new int[ThemeFixture.HEIGHT];
+        for (int line = 0; line < rows.length; line++)
+        {
+            rows[line] = program.getRow(line);
+        }
+        final int[] drawn = files.backend.getLineColors(view.getLinePalette().getHandle());
+        final int[] before = drawn.clone();
+        final int colors = drawn.length / rows.length;
+        Arrays.fill(drawn, UNTOUCHED);
+
+        show(-7);
+
+        int written = 0;
+        for (int line = 0; line < rows.length; line++)
+        {
+            final boolean changed = program.getRow(line) != rows[line];
+            assertEquals(changed, drawn[line * colors] != UNTOUCHED, "Line " + line);
+            written += changed ? 1 : 0;
+        }
+        assertTrue(written > 0 && written < rows.length / 2, "Lines written: " + written);
+
+        System.arraycopy(before, 0, drawn, 0, before.length);
+        show(-8);
+        show(-7);
+        final int[] scrolled = drawn.clone();
+        view.setLight(OPAQUE);
+        show(-7);
+        view.setLight(LIGHT);
+        show(-7);
+        assertArrayEquals(drawn, scrolled);
     }
 
     /**

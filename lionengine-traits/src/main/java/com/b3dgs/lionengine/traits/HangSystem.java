@@ -438,12 +438,13 @@ public final class HangSystem implements SlottedSystem
      * ({@link Hanger#getKinds()}), the line of the kind at the height of the bottom of the box, at its position or at
      * its previous one (so that a call from a system after {@link MovementSystem} in the step reads it where it stood),
      * within {@code 1e-6} m. Of several lines, the highest is taken, then the lowest index of kind. Its hands are to
-     * end on the line at the X of the middle of the bottom of its box, kept inside the span of the line: the mirror of
-     * a climb up, which ends with the middle of the bottom of the box at the X of the hands. The climb down is done
-     * when its box hanging there overlaps no solid shape ({@link #setTiles(ShapeQuery)}): the object is then
-     * climbing, {@link Hanger#isDescending()} {@code true}, its velocity set to {@code 0}, the kind and the line read
-     * through its {@link Hanger}, and {@link HangEvent#CLIMB} is reported in the call. Otherwise, in the air, without
-     * mark query, on no such line or when the box would overlap a solid shape, nothing changes.
+     * end on the line at the X of the middle of the bottom of its box, kept inside the span of the line widened by the
+     * end margin ({@link Hanger#getEndMargin()}, {@code 0} when it is infinite): the mirror of a climb up, which ends
+     * with the middle of the bottom of the box at the X of the hands. The climb down is done when its box hanging there
+     * overlaps no solid shape ({@link #setTiles(ShapeQuery)}): the object is then climbing,
+     * {@link Hanger#isDescending()} {@code true}, its velocity set to {@code 0}, the kind and the line read through its
+     * {@link Hanger}, and {@link HangEvent#CLIMB} is reported in the call. Otherwise, in the air, without mark query,
+     * on no such line or when the box would overlap a solid shape, nothing changes.
      * </p>
      *
      * <p>

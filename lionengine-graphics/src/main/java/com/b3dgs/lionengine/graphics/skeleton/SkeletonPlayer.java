@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.graphics.skeleton;
 
+import java.util.Arrays;
+
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.AnimationLoop;
 
@@ -40,8 +42,9 @@ import com.b3dgs.lionengine.graphics.AnimationLoop;
  * <p>
  * Blend: {@link #play(String, double)} and {@link #stop(double)} keep the pose shown at the call, then leave it
  * linearly for the new animation, which plays meanwhile, during the duration given. The blend advances with the step
- * whatever the speed, and a call during a blend starts from the pose shown: a figure never jumps. A rotation goes by
- * the shortest way. Without duration the figure takes the new pose at once.
+ * whatever the speed, and a call during a blend starts from the pose shown: a figure never jumps. A rotation starts
+ * by the shortest way and keeps its side, also when the new animation then turns past the opposite of the pose left.
+ * Without duration the figure takes the new pose at once.
  * </p>
  *
  * <p>
@@ -62,6 +65,8 @@ public final class SkeletonPlayer
     private final SkeletonPose left;
     /** The bones the blend moves. */
     private final boolean[] blended;
+    /** The turn of each bone from the pose left to the one it blends to, in degrees, followed at each step. */
+    private final double[] turns;
     /** The animation, {@code null} for none. */
     private SkeletonMotion motion;
     /** The time kept, in seconds, as {@link SkeletonAnimation#wrap(double)} gives it. */
@@ -94,6 +99,7 @@ public final class SkeletonPlayer
         pose = new SkeletonPose(definition.getBoneCount());
         left = new SkeletonPose(definition.getBoneCount());
         blended = new boolean[definition.getBoneCount()];
+        turns = new double[definition.getBoneCount()];
     }
 
     /**
@@ -188,6 +194,10 @@ public final class SkeletonPlayer
             throw new IllegalStateException("No animation played, cannot set its time");
         }
         moveTo(motion.getAnimation().wrap(seconds));
+        if (isBlending())
+        {
+            followTurns();
+        }
     }
 
     /**
@@ -240,8 +250,12 @@ public final class SkeletonPlayer
             if (SkeletonAnimation.isReached(blendTime, blendDuration))
             {
                 blendDuration = 0.0;
+                stale = true;
             }
-            stale = true;
+            else
+            {
+                followTurns();
+            }
         }
     }
 
@@ -312,6 +326,11 @@ public final class SkeletonPlayer
         motion = next;
         time = 0.0;
         stale = true;
+        if (isBlending())
+        {
+            Arrays.fill(turns, 0.0);
+            followTurns();
+        }
     }
 
     /**
@@ -327,6 +346,51 @@ public final class SkeletonPlayer
     }
 
     /**
+     * Follows the turn of each bone the blend moves to the pose it blends to at this time, which makes the pose stale:
+     * done when the time changes and not when the pose is read, so that a bone keeps its side whoever reads the pose.
+     */
+    private void followTurns()
+    {
+        if (below != null)
+        {
+            below.getPose();
+        }
+        final double place = getTime();
+        for (int i = 0; i < blended.length; i++)
+        {
+            if (blended[i])
+            {
+                read(i, place);
+                turns[i] = pose.follow(i, left, turns[i]);
+            }
+        }
+        stale = true;
+    }
+
+    /**
+     * Writes the values of a bone without the blend: those of the animation, or else those of the player under this
+     * one, whose pose is computed, or the rest.
+     *
+     * @param bone The index of the bone.
+     * @param place The place in the keys, in seconds.
+     */
+    private void read(int bone, double place)
+    {
+        if (moves(motion, bone))
+        {
+            motion.read(bone, place, pose);
+        }
+        else if (below == null)
+        {
+            pose.rest(bone);
+        }
+        else
+        {
+            pose.copy(bone, below.pose, bone);
+        }
+    }
+
+    /**
      * Computes the pose of the time and of the blend.
      */
     private void compute()
@@ -335,21 +399,10 @@ public final class SkeletonPlayer
         final double weight = isBlending() ? blendTime / blendDuration : 1.0;
         for (int i = 0; i < blended.length; i++)
         {
-            if (moves(motion, i))
-            {
-                motion.read(i, place, pose);
-            }
-            else if (below == null)
-            {
-                pose.rest(i);
-            }
-            else
-            {
-                pose.copy(i, below.pose, i);
-            }
+            read(i, place);
             if (weight < 1.0 && blended[i])
             {
-                pose.mix(i, left, weight);
+                pose.mix(i, left, turns[i], weight);
             }
         }
     }
