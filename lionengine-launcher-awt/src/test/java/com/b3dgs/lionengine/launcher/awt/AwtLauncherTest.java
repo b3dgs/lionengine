@@ -19,11 +19,15 @@ package com.b3dgs.lionengine.launcher.awt;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNotSame;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.GraphicsEnvironment;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -147,6 +151,40 @@ final class AwtLauncherTest
     }
 
     /**
+     * Without the gamepads, the game runs from its options to its close and sees no gamepad slot, while no class of the
+     * SDL adapter can be loaded for the launcher.
+     *
+     * @throws ReflectiveOperationException If the launcher cannot be called or fails.
+     */
+    @Test
+    @Tag("platform")
+    void testWithoutGamepads() throws ReflectiveOperationException
+    {
+        final GameFactory factory = this::create;
+        require();
+        final Class<?> launcher = new NoSdlLoader().loadClass(AwtLauncher.class.getName());
+        launcher.getMethod("launch", LaunchOptions.class, GameFactory.class)
+                .invoke(null, options.withGamepads(false), factory);
+
+        assertNotSame(AwtLauncher.class, launcher);
+        assertEquals(0, given.get().getGamepads().getGamepadCount());
+        assertEquals(List.of("enter", "0.02", "exit", "released"), events);
+    }
+
+    /**
+     * The options alone decide whether the gamepads are opened: without them nothing is asked, with them the platform
+     * they need is.
+     */
+    @Test
+    void testOpenGamepads()
+    {
+        final LaunchOptions without = options.withGamepads(false);
+
+        assertNull(AwtLauncher.openGamepads(without, null, null));
+        assertThrows(IllegalArgumentException.class, () -> AwtLauncher.openGamepads(options, null, null));
+    }
+
+    /**
      * A missing argument is refused before any window opens.
      */
     @Test
@@ -155,6 +193,45 @@ final class AwtLauncherTest
         assertThrows(IllegalArgumentException.class, () -> AwtLauncher.launch(null, this::create));
         assertThrows(IllegalArgumentException.class, () -> AwtLauncher.launch(options, null));
         assertTrue(events.isEmpty());
+    }
+
+    /**
+     * Loads the launcher again, without the SDL adapter: any class of it the launcher needs is missing.
+     */
+    private static final class NoSdlLoader extends ClassLoader
+    {
+        /** Package of the SDL adapter. */
+        private static final String SDL = "com.b3dgs.lionengine.input.sdl.";
+
+        /**
+         * Creates the loader.
+         */
+        NoSdlLoader()
+        {
+            super(AwtLauncherTest.class.getClassLoader());
+        }
+
+        @Override
+        protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException
+        {
+            if (name.startsWith(SDL))
+            {
+                throw new ClassNotFoundException(name);
+            }
+            if (!name.equals(AwtLauncher.class.getName()))
+            {
+                return super.loadClass(name, resolve);
+            }
+            try (InputStream input = getResourceAsStream(name.replace('.', '/') + ".class"))
+            {
+                final byte[] content = input.readAllBytes();
+                return defineClass(name, content, 0, content.length);
+            }
+            catch (final IOException exception)
+            {
+                throw new ClassNotFoundException(name, exception);
+            }
+        }
     }
 
     /**

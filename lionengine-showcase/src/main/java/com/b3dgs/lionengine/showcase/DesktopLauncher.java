@@ -16,15 +16,11 @@
  */
 package com.b3dgs.lionengine.showcase;
 
-import java.util.function.BooleanSupplier;
-
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.GameFactory;
 import com.b3dgs.lionengine.composition.LaunchOptions;
-import com.b3dgs.lionengine.launcher.awt.AwtLauncher;
 import com.b3dgs.lionengine.launcher.lwjgl.LwjglLauncher;
 import com.b3dgs.lionengine.platform.WindowIcon;
-import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 
 /**
  * Runs a game of the showcase on the desktop: a window, the keyboard and the mouse, and Java Sound, on the LWJGL
@@ -32,12 +28,12 @@ import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
  * ADR-0138, ADR-0523).
  *
  * <p>
- * {@link AwtLauncher} and {@link LwjglLauncher} own the launch: the window with the title and the icon of the game
- * ({@link GameIcon}, ADR-0187), its renderer, the devices, Java Sound, silent without a sound device, and the close
- * (ADR-0487). This class chooses between them, gives them the options every game shares (a
- * full window over the desktop, which the settings file of the game replaces when it holds a choice), and has
- * {@link ShowcaseSetup} give the game what the launcher opened. The game then runs until the window is closed or the
- * player quits.
+ * The {@linkplain com.b3dgs.lionengine.launcher.desktop.DesktopLauncher launcher of the engine} chooses the platform
+ * and owns the launch: the window with the title and the icon of the game ({@link GameIcon}, ADR-0187), its renderer,
+ * the devices, Java Sound, silent without a sound device, and the close (ADR-0487). This class gives it the options
+ * every game shares (a full window over the desktop, which the settings file of the game replaces when it holds a
+ * choice), and has {@link ShowcaseSetup} give the game what the launcher opened. The game then runs until the window is
+ * closed or the player quits.
  * </p>
  *
  * <p>
@@ -48,14 +44,13 @@ import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
  * </p>
  *
  * <p>
- * Without argument the game runs on the LWJGL platform, a GLFW window drawn with OpenGL, when
- * {@link LwjglPlatform#isAvailable(com.b3dgs.lionengine.LogSink)} says it can, else on the AWT platform, whose window
- * is drawn by Java 2D; the reason is logged. {@value #LWJGL_ARGUMENT} and {@value #AWT_ARGUMENT} choose one, without
- * fallback. Both read the gamepads of SDL ({@link Showcase#attachGamepads(java.util.List)},
- * hot-plug included), a machine without the SDL natives playing without gamepads, and both offer the standard CRT in
- * the settings of the games ({@link Showcase#enableCrt()}), on the GPU on LWJGL and on the CPU on AWT. The LWJGL
- * platform runs the loop on the thread that starts the game, the main thread: on macOS, launch with the JVM option
- * {@code -XstartOnFirstThread}, without which the game runs on AWT.
+ * Without argument the game runs on the LWJGL platform, a GLFW window drawn with OpenGL, where OpenGL is available,
+ * else on the AWT platform, whose window is drawn by Java 2D; the reason is logged. {@value #LWJGL_ARGUMENT} and
+ * {@value #AWT_ARGUMENT} choose one, without fallback. Both read the gamepads of SDL
+ * ({@link Showcase#attachGamepads(java.util.List)}, hot-plug included), a machine without the SDL natives playing
+ * without gamepads, and both offer the standard CRT in the settings of the games ({@link Showcase#enableCrt()}), on the
+ * GPU on LWJGL and on the CPU on AWT. The LWJGL platform runs the loop on the thread that starts the game, the main
+ * thread: on macOS, launch with the JVM option {@code -XstartOnFirstThread}, without which the game runs on AWT.
  * </p>
  *
  * @since 11.0.0
@@ -63,7 +58,7 @@ import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 public final class DesktopLauncher
 {
     /** Launch argument of the AWT platform. */
-    public static final String AWT_ARGUMENT = "--awt";
+    public static final String AWT_ARGUMENT = com.b3dgs.lionengine.launcher.desktop.DesktopLauncher.AWT_ARGUMENT;
     /** Launch argument of the LWJGL platform, the default where it is available. */
     public static final String LWJGL_ARGUMENT = "--lwjgl";
     /** Launch argument of the development builds: a game that has a debug overlay enables it (ADR-0215). */
@@ -110,28 +105,28 @@ public final class DesktopLauncher
     public static void launch(String[] arguments, LaunchOptions options, Factory factory)
     {
         final GameFactory game = context -> ShowcaseSetup.prepare(factory.create(context), context);
-        if (isLwjgl(() -> LwjglPlatform.isAvailable(options.log().getSink()), arguments))
+        final String platform = getPlatform(arguments);
+        if (LWJGL_ARGUMENT.equals(platform))
         {
             LwjglLauncher.launch(options, game);
         }
         else
         {
-            AwtLauncher.launch(options, game);
+            com.b3dgs.lionengine.launcher.desktop.DesktopLauncher.launch(options, game, platform);
         }
     }
 
     /**
-     * Tells which platform runs the game: the one the launch arguments choose, the last one named, else the LWJGL
-     * platform when it is available.
+     * Returns the argument that chooses the platform of the game, the last one named.
      *
-     * @param available Tells whether the LWJGL platform is available, asked only when no argument chooses.
      * @param arguments The launch arguments.
-     * @return {@code true} for the LWJGL platform, {@code false} for the AWT one.
+     * @return {@value #LWJGL_ARGUMENT} or {@value #AWT_ARGUMENT}; empty when no argument chooses, so that the machine
+     *         does.
      * @throws IllegalArgumentException If an argument is none of the three.
      */
-    static boolean isLwjgl(BooleanSupplier available, String... arguments)
+    static String getPlatform(String... arguments)
     {
-        String platform = null;
+        String platform = "";
         for (final String argument : arguments)
         {
             if (LWJGL_ARGUMENT.equals(argument) || AWT_ARGUMENT.equals(argument))
@@ -143,7 +138,7 @@ public final class DesktopLauncher
                 throw new IllegalArgumentException(ERROR_ARGUMENT + argument);
             }
         }
-        return platform == null ? available.getAsBoolean() : LWJGL_ARGUMENT.equals(platform);
+        return platform;
     }
 
     /**

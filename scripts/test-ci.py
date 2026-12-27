@@ -24,6 +24,7 @@ TIER = runpy.run_path(str(ROOT / "scripts/build-tier.py"))
 MAVEN = runpy.run_path(str(ROOT / "scripts/ci-maven.py"))
 TREND = runpy.run_path(str(ROOT / "scripts/ci-trend.py"))
 DOCS = runpy.run_path(str(ROOT / "scripts/generate-docs.py"))
+CHECK_MODULES = runpy.run_path(str(ROOT / "scripts/check-modules.py"))
 CHECK_DOCS = runpy.run_path(str(ROOT / "scripts/check-docs.py"))
 GAME = "lionengine-showcase/src/main/java/com/b3dgs/lionengine/showcase/"
 EXAMPLE = "lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/"
@@ -1059,6 +1060,59 @@ class ProvenanceCheckTest(unittest.TestCase):
     def test_no_asset_types(self):
         result = self.check("generate.py", "reference.txt", "data.bin", ".gitkeep", "__pycache__/a.pyc")
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+
+
+class ModuleBomTest(unittest.TestCase):
+    """The list of versions a game imports, against the modules of the aggregator (rule 10 of check-modules.py)."""
+
+    LISTED = ["bom", "core", "ui", "examples", "showcase", "showcase-editor"]
+
+    def check(self, *entries):
+        rows = "".join(f"<dependency><groupId>{group}</groupId><artifactId>lionengine-{name}</artifactId>"
+                       f"<version>{version}</version><type>{kind}</type></dependency>"
+                       for name, kind, group, version in entries)
+        with tempfile.TemporaryDirectory() as folder:
+            pom = Path(folder, "lionengine-bom/pom.xml")
+            pom.parent.mkdir()
+            pom.write_text('<project xmlns="http://maven.apache.org/POM/4.0.0"><dependencyManagement><dependencies>'
+                           + rows + "</dependencies></dependencyManagement></project>", encoding="utf-8")
+            return CHECK_MODULES["bom_errors"](folder, self.LISTED)
+
+    @staticmethod
+    def entry(name, kind="jar", group="${project.groupId}", version="${project.version}"):
+        return (name, kind, group, version)
+
+    def test_complete(self):
+        self.assertEqual([], self.check(self.entry("core"), self.entry("ui"), self.entry("core", "test-jar")))
+
+    def test_module_left_out(self):
+        for entries in ([self.entry("core")], [self.entry("core"), self.entry("ui", "test-jar")]):
+            with self.subTest(entries=entries):
+                self.assertEqual(["lionengine-bom does not list lionengine-ui"], self.check(*entries))
+
+    def test_other_module(self):
+        for name in ("showcase", "examples", "bom", "gone"):
+            with self.subTest(name=name):
+                errors = self.check(self.entry("core"), self.entry("ui"), self.entry(name))
+                self.assertEqual(1, len(errors), errors)
+                self.assertIn("not a library module", errors[0])
+
+    def test_twice_and_other_version(self):
+        errors = self.check(self.entry("core"), self.entry("core"), self.entry("ui", version="11.0.0"))
+        self.assertEqual(2, len(errors), errors)
+        self.assertIn("listed twice", errors[0])
+        self.assertIn("${project.version}", errors[1])
+
+    def test_no_list(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(1, len(CHECK_MODULES["bom_errors"](folder, self.LISTED)))
+
+    def test_repository(self):
+        """The list of the repository fails the check as soon as a module is taken out of it."""
+        _, listed = CHECK_MODULES["read_modules"](str(ROOT))
+        self.assertEqual([], CHECK_MODULES["bom_errors"](str(ROOT), listed))
+        self.assertEqual(["lionengine-bom does not list lionengine-new"],
+                         CHECK_MODULES["bom_errors"](str(ROOT), listed + ["new"]))
 
 
 if __name__ == "__main__":

@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.Scene;
 
@@ -187,9 +188,9 @@ public final class GameLaunch implements AutoCloseable
     }
 
     /**
-     * Opens the saves under the name of the options. Without a name the opener is not called, and the saves stay in
-     * memory. With one, a folder that cannot be used gives saves that are off ({@link SaveStore#isOff()}), which the
-     * opener logs: the launch goes on (ADR-0481).
+     * Opens the saves under the name of the options, with their read limit. Without a name the opener is not called,
+     * and the saves stay in memory. With one, a folder that cannot be used gives saves that are off
+     * ({@link SaveStore#isOff()}), which the opener logs: the launch goes on (ADR-0481).
      *
      * @param opener The opener of the saves on this front-end (never {@code null}).
      * @throws IllegalArgumentException If {@code opener} is {@code null}.
@@ -199,9 +200,13 @@ public final class GameLaunch implements AutoCloseable
         Checks.notNull(opener, "Opener");
         final LaunchOptions options = context.getOptions();
         final String name = options.storage();
-        if (name != null)
+        if (name == null)
         {
-            context.setSaves(opener.open(name, options.log()));
+            context.setSaves(new SaveStore(new MemoryProvider(), options.readLimit()));
+        }
+        else
+        {
+            context.setSaves(opener.open(name, options.log(), options.readLimit()));
         }
     }
 
@@ -266,9 +271,10 @@ public final class GameLaunch implements AutoCloseable
          *
          * @param name The name of the saves, valid ({@link LaunchOptions#storage()}).
          * @param log The log of the game, for the warning of saves that are off (never {@code null}).
-         * @return The saves (never {@code null}): off, and not an exception, when their folder cannot be used
-         *         ({@link SaveStore#openOrOff(String, Log)}).
+         * @param readLimit The largest size of a save, in bytes, valid ({@link LaunchOptions#readLimit()}).
+         * @return The saves, with this read limit (never {@code null}): off, and not an exception, when their folder
+         *         cannot be used ({@link SaveStore#openOrOff(String, Log, int)}).
          */
-        SaveStore open(String name, Log log);
+        SaveStore open(String name, Log log, int readLimit);
     }
 }

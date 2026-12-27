@@ -37,6 +37,9 @@ Rules:
      scope (editor-attachment.md, "Release builds", ADR-0408): an engine module, `edit-live` among them, never links
      the session of the desktop editor, so a game links it only where it creates it, in a development build. The rule
      restates for this module what the rows of modules.md allow, so that a row widened by mistake still fails.
+  10. the list of versions a game imports (lionengine-bom, packaging `pom`) holds the JAR of every library module of
+     the aggregator once, and no other: not the game code (`examples`, `showcase`, `showcase-editor`) nor itself. It
+     also holds the test JARs a game uses, of modules it lists. Each entry has the group and the version of the project.
 Cycles are rejected by Maven itself.
 """
 import os
@@ -53,6 +56,8 @@ ALSO = re.compile(r"`([\w-]+)` also `([\w-]+)`")
 TEST_SUPPORT = "test-support"
 EXAMPLES = "examples"
 GAME_CODE = (EXAMPLES, "showcase")
+BOM = "bom"
+NOT_IN_BOM = (BOM, EXAMPLES, "showcase", "showcase-editor")
 STRICT_CALL = re.compile(r"\bStrictMath\s*(?:\.|::)\s*(?:<[^<>;]*>\s*)?(sin|cos|tan|pow)\b")
 STRICT_WILDCARD = re.compile(r"\bStrictMath\s*\.\s*(\*)")
 STRICT_ANGLE = ("may allocate at each call on the JDK: reduce the angle to an eighth of a turn and call "
@@ -268,6 +273,30 @@ def strict_calls(root, modules):
     return messages, read
 
 
+def bom_errors(root, listed):
+    """Return the messages of rule 10: what the list of versions lacks or holds beside the library modules."""
+    pom = os.path.join(root, PREFIX + BOM, "pom.xml")
+    if not os.path.isfile(pom):
+        return [f"no {PREFIX}{BOM}/pom.xml, the list of versions a game imports"]
+    messages = []
+    wanted = {PREFIX + name for name in listed if name not in NOT_IN_BOM}
+    found = set()
+    for dep in ET.parse(pom).getroot().findall("m:dependencyManagement/m:dependencies/m:dependency", POM_NS):
+        artifact = text(dep, "m:artifactId") or ""
+        kind = text(dep, "m:type") or "jar"
+        label = f"{PREFIX}{BOM} -> {artifact} ({kind})"
+        if artifact not in wanted:
+            messages.append(f"{label}: not a library module of the aggregator pom.xml")
+        elif text(dep, "m:groupId") != "${project.groupId}" or text(dep, "m:version") != "${project.version}":
+            messages.append(f"{label}: must have ${{project.groupId}} and ${{project.version}}")
+        if (artifact, kind) in found:
+            messages.append(f"{label}: listed twice")
+        found.add((artifact, kind))
+    messages += [f"{PREFIX}{BOM} does not list {artifact}" for artifact in sorted(wanted)
+                 if (artifact, "jar") not in found]
+    return messages
+
+
 def main(root):
     root = os.path.abspath(root)
     errors = []
@@ -282,6 +311,7 @@ def main(root):
         errors.append(f"{PREFIX}{name} is not listed in the aggregator pom.xml")
     for name in sorted(set(listed) - set(modules)):
         errors.append(f"aggregator pom.xml lists {name}, which has no pom.xml")
+    errors.extend(bom_errors(root, listed))
     support = closure(TEST_SUPPORT, modules)
     for module, deps in sorted(modules.items()):
         row = row_for(module, rows)

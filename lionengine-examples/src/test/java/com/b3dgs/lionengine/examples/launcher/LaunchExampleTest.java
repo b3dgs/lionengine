@@ -100,7 +100,7 @@ final class LaunchExampleTest
     void testPlay()
     {
         launch.setDevice(keyboard);
-        launch.openStorage((name, log) -> new SaveStore(folder));
+        launch.openStorage((name, log, readLimit) -> new SaveStore(folder, readLimit));
         launch.start(LaunchExample::create);
         step();
         step();

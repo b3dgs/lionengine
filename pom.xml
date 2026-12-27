@@ -17,6 +17,7 @@
     <description>Java 2D Game Engine</description>
     <url>https://github.com/b3dgs/lionengine</url>
     <modules>
+        <module>lionengine-bom</module>
         <module>lionengine-core</module>
         <module>lionengine-runtime</module>
         <module>lionengine-resources</module>
@@ -53,6 +54,7 @@
         <module>lionengine-audio-javasound</module>
         <module>lionengine-launcher-awt</module>
         <module>lionengine-launcher-lwjgl</module>
+        <module>lionengine-launcher-desktop</module>
         <module>lionengine-audio-codec-ogg</module>
         <module>lionengine-audio-codec-sc68</module>
         <module>lionengine-audio-codec-adplug</module>
