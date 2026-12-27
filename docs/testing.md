@@ -89,7 +89,7 @@ The plan of a build ([ADR-0397](decisions/0397-ci-test-selection-and-build-timin
 
 | Change | Standard desktop tests | Android |
 |---|---|---|
-| Private test or `scripts/check-modules.py` | Owning suite, test JAR consumers and integration checks | Omit if unused by Android |
+| Private test, or a check, a generator, a tool, a workflow other than `build.yml` or an issue template ([ADR-0526](decisions/0526-the-full-tier-follows-what-a-build-job-runs-and-a-gate-is-green-by-its-required-check.md)) | Owning suite, test JAR consumers and integration checks | Omit if unused by Android |
 | JVM test inputs such as `test-support` | Affected modules and consumers | Compatibility |
 | One or more isolated games | Changed games, shared checks, all launcher smoke tests and editor round trips | Complete for shipped code and assets |
 | Common game data or uncertain isolation | Every game | Complete for shipped inputs |

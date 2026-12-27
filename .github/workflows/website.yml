@@ -30,7 +30,8 @@ permissions:
 
 concurrency:
   group: website-${{ github.ref }}
-  cancel-in-progress: true
+  # A new push to a pull request cancels its run still going; a run of main is never cancelled half way.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build:

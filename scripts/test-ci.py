@@ -190,11 +190,26 @@ class ScopeTest(unittest.TestCase):
     def test_fail_closed(self):
         for path in ["pom.xml", "lionengine-ui/pom.xml", ".github/actions/tool", ".mvn/maven.config",
                      "lionengine-core/src/test/java/Test.java", "lionengine-render-awt/test", "unknown", "a\nb",
-                     "android/verification/build.gradle.kts", "scripts/ci-maven.py"]:
+                     "android/verification/build.gradle.kts", "scripts/ci-maven.py", ".github/workflows/build.yml",
+                     ".github/full-build-paths.txt", ".github/dependabot.yml", ".github/workflows/sub/build.yml",
+                     "scripts/check-api-index.py", "scripts/android-test-failures.py", "scripts/package-editor.sh"]:
             with self.subTest(path=path):
                 self.assertEqual("full", planned(GAME + "bog/Menu.java", path)["tier"])
         self.assertEqual("full", planned()["tier"])
         self.assertEqual([], TIER["changed_files"]("bad", "bad"))
+
+    def test_checkers_keep_the_tier(self):
+        """A check, a generator, a tool, a workflow other than the build and an issue template run on Linux only."""
+        for path in ("scripts/check-modules.py", "scripts/check-docs.py", "scripts/generate-docs.py",
+                     "scripts/generate-agent-pack.py", "scripts/check-sonar.py", "scripts/dispatch-check.py",
+                     "scripts/update-branch.py", "scripts/local-task.sh", "scripts/screenshot-game.sh",
+                     ".github/workflows/website.yml", ".github/workflows/benchmark.yml",
+                     ".github/ISSUE_TEMPLATE/bug_report.md"):
+            with self.subTest(path=path):
+                self.assertEqual(("standard", "checker", "omit"),
+                                 tuple(planned(path)[key] for key in ("tier", "category", "android")))
+                self.assertTrue((ROOT / path).is_file(), "a path of the test that left the repository")
+        self.assertEqual("game", planned("scripts/check-docs.py", GAME + "bog/Menu.java")["category"])
 
     def test_git_rename_and_multi_commit_push(self):
         base, head = "1" * 40, "2" * 40
@@ -384,24 +399,29 @@ class WorkflowTest(unittest.TestCase):
         body = BUILD.split("      - name: Tier of the build", 1)[1]
         script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n  linux:", 1)[0])
         with tempfile.TemporaryDirectory() as tmp:
-            for event, after, pr, green, expected in [
-                ("workflow_dispatch", "false", "", "old", "full"),
-                ("workflow_dispatch", "true", "", "old", "after-merge"),
-                ("schedule", "", "", "old", "full"), ("schedule", "", "", "new", "none"),
-                ("pull_request", "", "12", "", "full"), ("workflow_dispatch", "false", "12", "", "full"),
-                ("push", "", "", "", "full")
+            # The gate runs of main, newest first, as "id, commit, conclusion", and whether the check "required (full)"
+            # of a run that did not succeed did: a gate with a job that found no runner is green (ADR-0399).
+            old, new, lost = "1\told\tsuccess", "1\tnew\tsuccess", "2\tnew\tfailure\n1\told\tsuccess"
+            for event, after, pr, runs, required, expected in [
+                ("workflow_dispatch", "false", "", old, "false", "full"),
+                ("workflow_dispatch", "true", "", old, "false", "after-merge"),
+                ("schedule", "", "", old, "false", "full"), ("schedule", "", "", new, "false", "none"),
+                ("schedule", "", "", lost, "true", "none"), ("schedule", "", "", lost, "false", "full"),
+                ("schedule", "", "", "", "false", "full"),
+                ("pull_request", "", "12", "", "false", "full"), ("workflow_dispatch", "false", "12", "", "false", "full"),
+                ("push", "", "", "", "false", "full")
             ]:
                 path = Path(tmp, "out")
                 path.write_text("", encoding="utf-8")
-                reply = json.dumps({"head": {"sha": "new"}, "labels": [{"name": "full-build"}]}) if pr else green
+                reply = json.dumps({"head": {"sha": "new"}, "labels": [{"name": "full-build"}]}) if pr else runs
                 env = dict(os.environ, GITHUB_EVENT_NAME=event, GITHUB_REF="refs/heads/main",
                            GITHUB_REPOSITORY="sample/test", GITHUB_SHA="new", PR_HEAD="new",
                            PULL_REQUEST=pr, AFTER_MERGE=after, BEFORE="", GITHUB_OUTPUT=str(path),
-                           GITHUB_STEP_SUMMARY=tmp + "/summary", REPLY=reply)
-                subprocess.run(["bash", "-ec", 'gh() { echo "$REPLY"; }\n' + script], cwd=ROOT, env=env,
-                               check=True, capture_output=True)
+                           GITHUB_STEP_SUMMARY=tmp + "/summary", REPLY=reply, REQUIRED=required)
+                stub = 'gh() { case "$*" in */jobs\\?*) echo "$REQUIRED" ;; *) echo "$REPLY" ;; esac; }\n'
+                subprocess.run(["bash", "-ec", stub + script], cwd=ROOT, env=env, check=True, capture_output=True)
                 output = dict(line.split("=", 1) for line in path.read_text().splitlines())
-                self.assertEqual(expected, output["tier"])
+                self.assertEqual(expected, output["tier"], (event, runs, required))
                 self.assertEqual(expected, json.loads(output["plan"])["tier"])
                 self.assertEqual("complete" if expected == "full" else "omit", output["android"])
 
