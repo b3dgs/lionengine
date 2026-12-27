@@ -571,8 +571,17 @@ public final class ParticleEmitter implements AutoCloseable
      * and those hidden under it go on until the end of their hidden way.
      *
      * <p>
-     * The floor is asked once by update for each particle in flight that goes down, at the horizontal position it has
-     * at the end of the step: it is met from above only, and one floor by step at most.
+     * The floor is asked for each particle in flight that goes down, where its step ends, then, if nothing is met there
+     * and it moved sideways, where its step starts: a floor met there counts only if the floor where the step ends is
+     * above the height the particle left, by its sideways move at most. The particle lands at the place that was asked,
+     * so on the floor. It is met from above only, and one floor by step at most.
+     * </p>
+     *
+     * <p>
+     * What a particle passes through: a floor that rises by more than its sideways move in the step, such as a wall or
+     * a slope over 45 degrees; a slope that rises faster than the particle falls; and any floor it meets while it goes
+     * up, so that a weak bounce on a steep slope may end under it. A floor overhead, lower than the sideways move, may
+     * be taken for the rise of the one under the particle.
      * </p>
      *
      * @param floor The floor, called by {@link #update(double)} and kept by the caller, so that no call allocates;

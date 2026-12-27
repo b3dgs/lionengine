@@ -21,9 +21,21 @@ package com.b3dgs.lionengine.graphics;
  * ({@link ParticleEmitter#setFloor(ParticleFloor)}).
  *
  * <p>
- * The floor is met from above only: the emitter asks it once by update for each particle that goes down. It is called
- * on the thread that updates the emitter, and allocates nothing if no update is to allocate. A height outside the way
- * asked is no floor.
+ * The floor is met from above only. In an update, the emitter asks it for each particle that goes down, in this order:
+ * </p>
+ *
+ * <ol>
+ * <li>where the step of the particle ends, between the height it leaves and the one it goes to: a floor there is
+ * met;</li>
+ * <li>if there is none and the particle moved sideways, where the step starts, between the same heights;</li>
+ * <li>if there is one, where the step ends again, from the height the particle leaves up to its sideways move above it:
+ * with a floor there, the floor rose over the particle, which meets the one of the second call.</li>
+ * </ol>
+ *
+ * <p>
+ * So a floor answers for any place and any two heights, without a memory of its last call. It is called on the thread
+ * that updates the emitter, and allocates nothing if no update is to allocate. A height outside those asked is no
+ * floor.
  * </p>
  *
  * <pre>
@@ -40,11 +52,13 @@ package com.b3dgs.lionengine.graphics;
 public interface ParticleFloor
 {
     /**
-     * Returns the height of the first floor a particle meets when it goes down.
+     * Returns the height of the first floor met from above between two heights of a place.
      *
-     * @param x The horizontal position of the particle at the end of the step, in meters.
-     * @param fromY The height it leaves, in meters, Y up.
-     * @param toY The height it goes to, in meters, under {@code fromY}.
+     * @param x The horizontal place, in meters: where the particle ends its step, or where it starts it.
+     * @param fromY The highest height, in meters, Y up: the one the particle leaves, or its sideways move above it in
+     *            the third call.
+     * @param toY The lowest height, in meters, under {@code fromY}: the one the particle goes to, or the one it leaves
+     *            in the third call.
      * @return The height of the highest floor in {@code [toY, fromY]}, in meters; {@link ParticleEmitter#NO_GROUND} for
      *         none.
      */

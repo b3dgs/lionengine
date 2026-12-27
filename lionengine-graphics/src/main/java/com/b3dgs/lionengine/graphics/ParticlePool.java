@@ -427,48 +427,97 @@ final class ParticlePool
         boolean alive = true;
         if (bounces[i] != LANDED)
         {
-            final double met = meetFloor(i, seconds);
-            if (met > ground && floorGap == null)
-            {
-                xs[i] += velocityXs[i] * seconds;
-                ys[i] = met;
-                rotations[i] += spins[i] * seconds;
-                alive = meetGround(i, definition, isShown(i));
-            }
-            else if (met > ground)
-            {
-                final double passed = seconds * ((met - ys[i]) / (velocityYs[i] * seconds));
-                cross(i, xs[i] + velocityXs[i] * seconds, met, passed);
-                alive = fly(i, seconds, passed, definition, ground);
-            }
-            else
-            {
-                alive = fly(i, seconds, 0.0, definition, ground);
-            }
+            alive = travel(i, seconds, definition, ground);
         }
         return alive;
     }
 
     /**
-     * Returns where a particle meets the floor in a step.
+     * Moves a particle in flight up to the first of the floor and the ground, or through the floor.
      *
      * @param i The index of the particle, in flight.
      * @param seconds The seconds of the step.
+     * @param definition The definition of the particles.
+     * @param ground The height of the ground of the particle, in meters.
+     * @return {@code true} if the particle lives on, {@code false} if it died on the ground or on the floor.
+     */
+    private boolean travel(int i, double seconds, ParticleDefinition definition, double ground)
+    {
+        final double move = velocityXs[i] * seconds;
+        final double rise = velocityYs[i] * seconds;
+        double x = xs[i] + move;
+        double met = meetFloor(i, x, rise);
+        if (met <= ParticleEmitter.NO_GROUND && Math.abs(move) > 0.0)
+        {
+            x = xs[i];
+            met = meetRisenFloor(i, move, rise);
+        }
+        final boolean alive;
+        if (met > ground && floorGap == null)
+        {
+            xs[i] = x;
+            ys[i] = met;
+            rotations[i] += spins[i] * seconds;
+            alive = meetGround(i, definition, isShown(i));
+        }
+        else if (met > ground)
+        {
+            final double passed = seconds * ((met - ys[i]) / rise);
+            cross(i, x, met, passed);
+            alive = fly(i, seconds, passed, definition, ground);
+        }
+        else
+        {
+            alive = fly(i, seconds, 0.0, definition, ground);
+        }
+        return alive;
+    }
+
+    /**
+     * Returns the floor a particle meets at a column when it goes down in a step.
+     *
+     * @param i The index of the particle, in flight.
+     * @param x The column, in meters.
+     * @param rise The vertical move of the step, in meters, Y up.
      * @return The height, in meters; {@link ParticleEmitter#NO_GROUND} if it meets none.
      */
-    private double meetFloor(int i, double seconds)
+    private double meetFloor(int i, double x, double rise)
     {
-        final double rise = velocityYs[i] * seconds;
         double met = ParticleEmitter.NO_GROUND;
         if (floor != null && rise < 0.0)
         {
             final double from = ys[i];
-            final double height = floor.cross(xs[i] + velocityXs[i] * seconds, from, from + rise);
+            final double height = floor.cross(x, from, from + rise);
             // One that ended a step on a floor it crosses does not cross it again; one that bounced there meets it.
             final boolean under = height < from || floorGap == null && Double.compare(height, from) == 0;
             if (under && height >= from + rise)
             {
                 met = height;
+            }
+        }
+        return met;
+    }
+
+    /**
+     * Returns the floor a particle meets at the column it leaves, when the floor rises over it in the step: without
+     * that, a slope that rises in its way passes over it. A floor that goes down, or ends, stays under the particle.
+     *
+     * @param i The index of the particle, in flight.
+     * @param move The horizontal move of the step, in meters.
+     * @param rise The vertical move of the step, in meters, Y up.
+     * @return The height at the column it leaves, in meters; {@link ParticleEmitter#NO_GROUND} if it meets none.
+     */
+    private double meetRisenFloor(int i, double move, double rise)
+    {
+        double met = meetFloor(i, xs[i], rise);
+        if (met > ParticleEmitter.NO_GROUND)
+        {
+            final double from = ys[i];
+            final double most = from + Math.abs(move);
+            final double height = floor.cross(xs[i] + move, most, from);
+            if (!(height >= from && height <= most))
+            {
+                met = ParticleEmitter.NO_GROUND;
             }
         }
         return met;

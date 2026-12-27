@@ -57,6 +57,16 @@ final class ParticleFloorTest
     }
 
     /**
+     * Returns a builder of particles that take the velocity of their emitter only and live {@code 100} s.
+     *
+     * @return The builder.
+     */
+    private static ParticleDefinitionBuilder still()
+    {
+        return falling().speed(ParticleRange.of(0.0));
+    }
+
+    /**
      * Returns a flat floor.
      *
      * @param height The height, in meters.
@@ -65,6 +75,22 @@ final class ParticleFloorTest
     private static ParticleFloor flat(double height)
     {
         return (x, fromY, toY) -> height <= fromY && height >= toY ? height : ParticleEmitter.NO_GROUND;
+    }
+
+    /**
+     * Throws a particle at rest for its definition, with a velocity of its emitter.
+     *
+     * @param emitter The emitter.
+     * @param x The horizontal place, in meters.
+     * @param y The height, in meters.
+     * @param velocityX The horizontal velocity, in meters per second.
+     * @param velocityY The vertical velocity, in meters per second, Y up.
+     */
+    private static void launch(ParticleEmitter emitter, double x, double y, double velocityX, double velocityY)
+    {
+        emitter.setPosition(x, y);
+        emitter.setVelocity(velocityX, velocityY);
+        emitter.burst(1);
     }
 
     /** The backend: texture store and recorder. */
@@ -206,6 +232,167 @@ final class ParticleFloorTest
                 }
             }
             assertEquals(CAPACITY, landings);
+        }
+    }
+
+    /**
+     * A particle blown into a slope that rises over it lands where its step started, on the slope.
+     */
+    @Test
+    void testRisingSlope()
+    {
+        try (ParticleEmitter emitter = create(still().build()))
+        {
+            emitter.setFloor((x, fromY, toY) -> x * 0.5);
+            launch(emitter, 1.0, 0.55, 10.0, -1.0);
+            emitter.update(0.1);
+            assertEquals(1, emitter.getLandingCount());
+            assertEquals(1.0, emitter.getLandingX(0));
+            assertEquals(0.5, emitter.getLandingY(0));
+            assertEquals(0, emitter.getCount());
+        }
+    }
+
+    /**
+     * Rain blown up a slope of 45 degrees, its fall faster than the wind: every drop lands on the slope and stays there.
+     */
+    @Test
+    void testRainUpSlope()
+    {
+        final ParticleDefinition stay = still().ground(ParticleContact.STAY, 0, 0.5, 0.5).build();
+        try (ParticleEmitter emitter = create(stay))
+        {
+            emitter.setFloor((x, fromY, toY) -> flat(x).cross(x, fromY, toY));
+            emitter.setPosition(0.0, 6.0);
+            emitter.setVelocity(9.0, -10.0);
+            emitter.burst(CAPACITY, 8.0, 2.0);
+            int landings = 0;
+            for (int step = 0; step < 120; step++)
+            {
+                emitter.update(1.0 / 60.0);
+                for (int i = 0; i < emitter.getLandingCount(); i++)
+                {
+                    assertEquals(emitter.getLandingX(i), emitter.getLandingY(i));
+                    landings++;
+                }
+            }
+            assertEquals(CAPACITY, landings);
+            emitter.render(commands, 1.0, 0.0, 0.0, 1.0);
+            final RenderCommand command = new RenderCommand();
+            for (int i = 0; i < CAPACITY; i++)
+            {
+                commands.readEntry(i, command);
+                assertEquals(command.getX(), -command.getY());
+            }
+        }
+    }
+
+    /**
+     * What stays over the floor, or passes under one that does not rise over it, does not land: a descending slope, an
+     * edge left sideways, a bridge overhead, and a wall higher than the sideways move.
+     *
+     * @param name The floor.
+     */
+    @ParameterizedTest
+    @ValueSource(strings =
+    {
+        "descending", "edge", "bridge", "wall"
+    })
+    void testSidewaysNotMet(String name)
+    {
+        final ParticleFloor floor = switch (name)
+        {
+            case "descending" -> (x, fromY, toY) -> -x * 0.5;
+            case "edge" -> (x, fromY, toY) -> x > 1.5 ? -5.0 : -0.5;
+            case "bridge" -> (x, fromY, toY) -> flat(2.0).cross(x, fromY, toY);
+            default -> (x, fromY, toY) -> x > 1.5 ? 3.0 : -0.5;
+        };
+        try (ParticleEmitter emitter = create(still().build()))
+        {
+            emitter.setFloor(floor);
+            launch(emitter, 1.0, -0.45, 10.0, -1.0);
+            emitter.update(0.1);
+            assertEquals(0, emitter.getLandingCount());
+            assertEquals(1, emitter.getCount());
+        }
+    }
+
+    /**
+     * The floor is asked at the end of the step, then at its start if the particle moved sideways, then above it at the
+     * end if the start met one; a vertical fall asks once.
+     */
+    @Test
+    void testCalls()
+    {
+        final StringBuilder calls = new StringBuilder();
+        try (ParticleEmitter emitter = create(still().build()))
+        {
+            emitter.setFloor((x, fromY, toY) ->
+            {
+                calls.append(x).append(' ').append(fromY).append(' ').append(toY).append(';');
+                return x > 1.0 ? 4.0 : 1.75;
+            });
+            launch(emitter, 1.0, 2.0, 2.0, -0.5);
+            emitter.update(1.0);
+            assertEquals("3.0 2.0 1.5;1.0 2.0 1.5;3.0 4.0 2.0;", calls.toString());
+            assertEquals(1, emitter.getLandingCount());
+
+            calls.setLength(0);
+            launch(emitter, 1.0, 3.0, 0.0, -0.5);
+            emitter.update(1.0);
+            assertEquals("1.0 3.0 2.5;", calls.toString());
+        }
+    }
+
+    /**
+     * With a gap, a particle blown into a slope is told on it once, and its hidden way starts there; hidden, it goes on
+     * under the slope untold.
+     */
+    @Test
+    void testCrossRisingSlope()
+    {
+        try (ParticleEmitter emitter = create(still().build()))
+        {
+            emitter.setFloor((x, fromY, toY) -> x);
+            emitter.setFloorGap(ParticleRange.of(20.0));
+            launch(emitter, 0.0, 2.0, 3.0, -4.0);
+            emitter.update(1.0);
+            assertEquals(1, emitter.getLandingCount());
+            assertEquals(0.0, emitter.getLandingX(0));
+            assertEquals(0.0, emitter.getLandingY(0));
+            assertEquals(-17.5, emitter.getParticleWay(0), 1.0E-9);
+            emitter.update(1.0);
+            assertEquals(0, emitter.getLandingCount());
+            assertEquals(-12.5, emitter.getParticleWay(0), 1.0E-9);
+        }
+    }
+
+    /**
+     * On a rising slope, a particle whose bounce goes up faster than the slope bounces from it and lands on it.
+     */
+    @Test
+    void testBounceOnRisingSlope()
+    {
+        final ParticleDefinition bouncing = still().gravity(0.0, -10.0)
+                                                   .ground(ParticleContact.STAY, 1, 0.5, 0.5)
+                                                   .build();
+        try (ParticleEmitter emitter = create(bouncing))
+        {
+            emitter.setFloor((x, fromY, toY) -> flat(x * 0.5).cross(x, fromY, toY));
+            launch(emitter, 0.0, 3.0, 1.0, 0.0);
+            int landings = 0;
+            for (int step = 0; step < 180; step++)
+            {
+                emitter.update(1.0 / 60.0);
+                for (int i = 0; i < emitter.getLandingCount(); i++)
+                {
+                    assertEquals(emitter.getLandingX(i) * 0.5, emitter.getLandingY(i), 1.0E-9);
+                    // Farther than the first contact, about 0.75 m: it went on after its bounce.
+                    assertTrue(emitter.getLandingX(i) > 0.9, "Landing " + emitter.getLandingX(i));
+                    landings++;
+                }
+            }
+            assertEquals(1, landings);
         }
     }
 
@@ -435,7 +622,9 @@ final class ParticleFloorTest
                                                                               .position((float) x, (float) y);
         try (ParticleEmitter emitter = create(definition))
         {
-            emitter.setFloor(flat(1.0));
+            // Blown up a slope: the three questions are asked.
+            emitter.setFloor((x, fromY, toY) -> x);
+            emitter.setVelocity(0.75, 0.0);
             emitter.setFloorGap(new ParticleRange(0.25, 0.75));
             emitter.start();
             final long allocated = AllocationMeasure.steadyState(() ->
