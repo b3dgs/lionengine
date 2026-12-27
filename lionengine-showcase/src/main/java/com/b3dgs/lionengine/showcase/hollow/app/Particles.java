@@ -19,8 +19,7 @@ package com.b3dgs.lionengine.showcase.hollow.app;
 import java.util.Arrays;
 
 import com.b3dgs.lionengine.RandomSource;
-import com.b3dgs.lionengine.graphics.ParticleEmitter;
-import com.b3dgs.lionengine.graphics.ParticleLoader;
+import com.b3dgs.lionengine.graphics.ParticleBank;
 import com.b3dgs.lionengine.graphics.SheetGrid;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -100,28 +99,8 @@ final class Particles
     /** Seed of the dust. */
     private static final long DUST_SEED = 0xD057L;
 
-    /**
-     * Emits the whole particles of a count owed.
-     *
-     * @param emitter The emitter.
-     * @param owed The particles owed, whole and fraction.
-     * @param x The horizontal place, in meters.
-     * @param y The vertical place, in meters.
-     * @return The fraction left, owed to the next step.
-     */
-    private static double emit(ParticleEmitter emitter, double owed, double x, double y)
-    {
-        final int whole = (int) owed;
-        if (whole > 0)
-        {
-            emitter.setPosition(x, y);
-            emitter.burst(whole);
-        }
-        return owed - whole;
-    }
-
     /** The emitter of each kind of particles, in the order they are drawn. */
-    private final ParticleEmitter[] emitters;
+    private final ParticleBank bank;
     /** Fraction of a puff of smoke carried by each prop. */
     private final double[] smokeCarry = new double[PROPS];
     /** Fraction of an ember carried by each prop. */
@@ -145,15 +124,12 @@ final class Particles
         {
             splashes, splashes, splashes, fires, fires, new RandomSource(RAIN_SEED), new RandomSource(DUST_SEED)
         };
-        final ParticleLoader loader = new ParticleLoader(resources);
-        emitters = new ParticleEmitter[FILES.length];
-        for (int i = 0; i < emitters.length; i++)
+        bank = new ParticleBank(resources);
+        for (int i = 0; i < FILES.length; i++)
         {
             final ResourceKey file = new ResourceKey("particles/" + FILES[i] + ".json");
-            emitters[i] = new ParticleEmitter(loader.load(file), CAPACITIES[i], sources[i], speck);
-            emitters[i].setLayer(View.EFFECT_LAYER);
+            bank.add(file, CAPACITIES[i], sources[i], i == DUST ? View.THING_LAYER : View.EFFECT_LAYER, speck);
         }
-        emitters[DUST].setLayer(View.THING_LAYER);
     }
 
     /**
@@ -161,10 +137,7 @@ final class Particles
      */
     void reset()
     {
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.clear();
-        }
+        bank.clear();
         Arrays.fill(smokeCarry, 0.0);
         Arrays.fill(emberCarry, 0.0);
         rainCarry = 0.0;
@@ -186,17 +159,14 @@ final class Particles
         final Realm realm = stage.getRealm();
         final Transformable soldier = realm.getPosition(realm.getSoldier());
         smoke(realm.getField(), soldier.getX(), soldier.getY(), seconds);
-        rainCarry = emit(emitters[RAIN], rainCarry + rain * RAIN_RATE * seconds, cameraX, cameraY);
+        rainCarry = bank.emit(RAIN, rainCarry + rain * RAIN_RATE * seconds, cameraX, cameraY);
         final double walked = Math.hypot(soldier.getX() - soldier.getPreviousX(),
                                          soldier.getY() - soldier.getPreviousY());
-        dustCarry = emit(emitters[DUST],
-                         dustCarry + walked * DUST_PER_METER,
-                         soldier.getX(),
-                         soldier.getY() - Tuning.BODY_HEIGHT / 2.0);
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.update(seconds);
-        }
+        dustCarry = bank.emit(DUST,
+                              dustCarry + walked * DUST_PER_METER,
+                              soldier.getX(),
+                              soldier.getY() - Tuning.BODY_HEIGHT / 2.0);
+        bank.update(seconds);
     }
 
     /**
@@ -209,8 +179,7 @@ final class Particles
         for (int i = 0; i < splashes.getCount(); i++)
         {
             final int kind = splashes.getType(i);
-            emitters[kind].setPosition(splashes.getX(i), splashes.getY(i));
-            emitters[kind].burst(PER_SPLASH[kind]);
+            bank.burst(kind, PER_SPLASH[kind], splashes.getX(i), splashes.getY(i));
         }
     }
 
@@ -230,8 +199,8 @@ final class Particles
             if (field.getKind(i) == PropKind.FIRE && Math.hypot(field.getX(i) - x, field.getY(i) - y) <= REACH)
             {
                 final double top = field.getY(i) - Field.FOOT + FLAMES;
-                smokeCarry[i] = emit(emitters[SMOKE], smokeCarry[i] + SMOKE_RATE * seconds, field.getX(i), top);
-                emberCarry[i] = emit(emitters[EMBERS], emberCarry[i] + EMBER_RATE * seconds, field.getX(i), top);
+                smokeCarry[i] = bank.emit(SMOKE, smokeCarry[i] + SMOKE_RATE * seconds, field.getX(i), top);
+                emberCarry[i] = bank.emit(EMBERS, emberCarry[i] + EMBER_RATE * seconds, field.getX(i), top);
             }
         }
     }
@@ -247,10 +216,7 @@ final class Particles
      */
     void render(CommandBuffer commands, double scale, double offsetX, double offsetY, double alpha)
     {
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.render(commands, scale, offsetX, offsetY, alpha);
-        }
+        bank.render(commands, scale, offsetX, offsetY, alpha);
     }
 
     /**
@@ -261,7 +227,7 @@ final class Particles
      */
     int getCount(int kind)
     {
-        return emitters[kind].getCount();
+        return bank.get(kind).getCount();
     }
 
     /**
@@ -269,9 +235,6 @@ final class Particles
      */
     void release()
     {
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.close();
-        }
+        bank.close();
     }
 }

@@ -17,9 +17,8 @@
 package com.b3dgs.lionengine.showcase.fell.app.figure;
 
 import com.b3dgs.lionengine.RandomSource;
-import com.b3dgs.lionengine.graphics.ParticleDefinition;
+import com.b3dgs.lionengine.graphics.ParticleBank;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
-import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
@@ -33,38 +32,8 @@ final class Sprays
     /** Kinds. */
     private static final SprayKind[] KINDS = SprayKind.values();
 
-    /**
-     * Creates the emitter of a kind.
-     *
-     * @param kind The kind.
-     * @param definition What its file says.
-     * @param art The files.
-     * @param textures The texture store of the render backend.
-     * @param random The numbers.
-     * @return The emitter.
-     */
-    private static ParticleEmitter create(SprayKind kind,
-                                          ParticleDefinition definition,
-                                          Art art,
-                                          TextureStore textures,
-                                          RandomSource random)
-    {
-        final int capacity = kind.getCapacity();
-        final ParticleEmitter emitter;
-        if (kind.getSheet() == null)
-        {
-            emitter = new ParticleEmitter(definition, capacity, random, textures);
-        }
-        else
-        {
-            emitter = new ParticleEmitter(definition, capacity, random, art.getSheet(kind.getSheet()));
-        }
-        emitter.setGround(kind.getNear(), kind.getFar());
-        return emitter;
-    }
-
     /** Emitters, by kind. */
-    private final ParticleEmitter[] emitters = new ParticleEmitter[KINDS.length];
+    private final ParticleBank bank;
 
     /**
      * Creates the emitters.
@@ -76,10 +45,19 @@ final class Sprays
      */
     Sprays(Resources resources, TextureStore textures, Art art, RandomSource random)
     {
-        final ParticleLoader loader = new ParticleLoader(resources);
+        bank = new ParticleBank(resources, textures);
         for (final SprayKind kind : KINDS)
         {
-            emitters[kind.ordinal()] = create(kind, loader.load(kind.getFile()), art, textures, random);
+            final ParticleEmitter emitter;
+            if (kind.getSheet() == null)
+            {
+                emitter = bank.add(kind.getFile(), kind.getCapacity(), random, 0);
+            }
+            else
+            {
+                emitter = bank.add(kind.getFile(), kind.getCapacity(), random, 0, art.getSheet(kind.getSheet()));
+            }
+            emitter.setGround(kind.getNear(), kind.getFar());
         }
     }
 
@@ -91,7 +69,7 @@ final class Sprays
      */
     ParticleEmitter get(SprayKind kind)
     {
-        return emitters[kind.ordinal()];
+        return bank.get(kind.ordinal());
     }
 
     /**
@@ -104,9 +82,7 @@ final class Sprays
      */
     void burst(SprayKind kind, int count, double x, double height)
     {
-        final ParticleEmitter emitter = get(kind);
-        emitter.setPosition(x, height);
-        emitter.burst(count);
+        bank.burst(kind.ordinal(), count, x, height);
     }
 
     /**
@@ -116,10 +92,7 @@ final class Sprays
      */
     void update(double step)
     {
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.update(step);
-        }
+        bank.update(step);
     }
 
     /**
@@ -157,10 +130,7 @@ final class Sprays
      */
     void clear()
     {
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.clear();
-        }
+        bank.clear();
     }
 
     /**
@@ -168,9 +138,6 @@ final class Sprays
      */
     void release()
     {
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.close();
-        }
+        bank.close();
     }
 }

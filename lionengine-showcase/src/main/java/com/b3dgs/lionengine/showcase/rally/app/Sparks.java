@@ -17,8 +17,7 @@
 package com.b3dgs.lionengine.showcase.rally.app;
 
 import com.b3dgs.lionengine.RandomSource;
-import com.b3dgs.lionengine.graphics.ParticleEmitter;
-import com.b3dgs.lionengine.graphics.ParticleLoader;
+import com.b3dgs.lionengine.graphics.ParticleBank;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -72,29 +71,25 @@ final class Sparks
      */
     static Sparks create(Resources resources, TextureStore textures)
     {
-        final ParticleEmitter[] emitters = new ParticleEmitter[FILES.length];
-        for (int i = 0; i < emitters.length; i++)
+        final ParticleBank bank = new ParticleBank(resources, textures);
+        for (int i = 0; i < FILES.length; i++)
         {
-            emitters[i] = new ParticleEmitter(new ParticleLoader(resources).load(FILES[i]),
-                                              CAPACITY,
-                                              new RandomSource(SEED + i),
-                                              textures);
-            emitters[i].setLayer(LAYER);
+            bank.add(FILES[i], CAPACITY, new RandomSource(SEED + i), LAYER);
         }
-        return new Sparks(emitters);
+        return new Sparks(bank);
     }
 
     /** The emitters, one by color. */
-    private final ParticleEmitter[] emitters;
+    private final ParticleBank bank;
 
     /**
      * Creates the sparks.
      *
-     * @param emitters The emitters of the player 1 return, the player 2 return and the walls.
+     * @param bank The emitters of the player 1 return, the player 2 return and the walls.
      */
-    private Sparks(ParticleEmitter[] emitters)
+    private Sparks(ParticleBank bank)
     {
-        this.emitters = emitters;
+        this.bank = bank;
     }
 
     /**
@@ -102,10 +97,7 @@ final class Sparks
      */
     void reset()
     {
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.clear();
-        }
+        bank.clear();
     }
 
     /**
@@ -121,16 +113,13 @@ final class Sparks
         if ((events & Match.EVENT_HIT) != 0)
         {
             final int owner = match.getBall().getVelocityX() > 0.0 ? FIRST : SECOND;
-            burst(emitters[owner], court, match.getHitX(), match.getHitY(), PER_HIT);
+            burst(owner, court, match.getHitX(), match.getHitY(), PER_HIT);
         }
         if ((events & Match.EVENT_WALL) != 0)
         {
-            burst(emitters[WALL], court, match.getWallX(), match.getWallY(), PER_WALL);
+            burst(WALL, court, match.getWallX(), match.getWallY(), PER_WALL);
         }
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.update(seconds);
-        }
+        bank.update(seconds);
     }
 
     /**
@@ -142,11 +131,10 @@ final class Sparks
      * @param y The position across the court.
      * @param count The sparks.
      */
-    private static void burst(ParticleEmitter emitter, Court court, double x, double y, int count)
+    private void burst(int emitter, Court court, double x, double y, int count)
     {
         // The vertical axis of the particles goes up, the one of the frame goes down.
-        emitter.setPosition(court.toFrameX(x, y), -court.toFrameY(x, y));
-        emitter.burst(count);
+        bank.burst(emitter, count, court.toFrameX(x, y), -court.toFrameY(x, y));
     }
 
     /**
@@ -157,10 +145,7 @@ final class Sparks
      */
     void render(CommandBuffer commands, double alpha)
     {
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.render(commands, 1.0, 0.0, 0.0, alpha);
-        }
+        bank.render(commands, 1.0, 0.0, 0.0, alpha);
     }
 
     /**
@@ -170,12 +155,7 @@ final class Sparks
      */
     int getCount()
     {
-        int total = 0;
-        for (final ParticleEmitter emitter : emitters)
-        {
-            total += emitter.getCount();
-        }
-        return total;
+        return bank.getCount();
     }
 
     /**
@@ -183,9 +163,6 @@ final class Sparks
      */
     void release()
     {
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.close();
-        }
+        bank.close();
     }
 }

@@ -18,8 +18,8 @@ package com.b3dgs.lionengine.showcase.nebula.app;
 
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.camera.CameraView;
+import com.b3dgs.lionengine.graphics.ParticleBank;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
-import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * it, and the shards thrown where an object bursts (REQ-PART-001 to REQ-PART-004, ADR-0211).
  *
  * <p>
- * The look of each kind is a definition file read once with {@link ParticleLoader}. Each emitter is a fixed pool drawn
+ * The look of each kind is a definition file read once with {@link ParticleBank}. Each emitter is a fixed pool drawn
  * from a random source of its own, so the particles never change the waves of the flight, and is advanced with the
  * update steps, so they slow down in the slow motion of a hit and stop in a pause. Runtime thread only.
  * </p>
@@ -53,6 +53,12 @@ final class Particles
     private static final int TRAIL_CAPACITY = 96;
     /** Shards alive at once at most. */
     private static final int DEBRIS_CAPACITY = 256;
+    /** Emitter of the sparks. */
+    private static final int SPARK = 0;
+    /** Emitter of the glow. */
+    private static final int GLOW = 1;
+    /** Emitter of the shards. */
+    private static final int SHARD = 2;
     /** Seed of the sparks. */
     private static final long SPARKS_SEED = 0x5AFEL;
     /** Seed of the glow. */
@@ -82,12 +88,8 @@ final class Particles
         return new Particles(resources, textures);
     }
 
-    /** The sparks of the hits. */
-    private final ParticleEmitter sparksEmitter;
-    /** The glow of the engine of the moth. */
-    private final ParticleEmitter trailEmitter;
-    /** The shards of the explosions. */
-    private final ParticleEmitter debrisEmitter;
+    /** The sparks of the hits, the glow of the engine of the moth and the shards of the explosions. */
+    private final ParticleBank bank;
     /** Fraction of a mote of the glow carried to the next step. */
     private double carry;
 
@@ -99,21 +101,10 @@ final class Particles
      */
     private Particles(Resources resources, TextureStore textures)
     {
-        sparksEmitter = new ParticleEmitter(new ParticleLoader(resources).load(SPARKS),
-                                            SPARKS_CAPACITY,
-                                            new RandomSource(SPARKS_SEED),
-                                            textures);
-        sparksEmitter.setLayer(Layers.HITS);
-        trailEmitter = new ParticleEmitter(new ParticleLoader(resources).load(TRAIL),
-                                           TRAIL_CAPACITY,
-                                           new RandomSource(TRAIL_SEED),
-                                           textures);
-        trailEmitter.setLayer(Layers.FOES);
-        debrisEmitter = new ParticleEmitter(new ParticleLoader(resources).load(DEBRIS),
-                                            DEBRIS_CAPACITY,
-                                            new RandomSource(DEBRIS_SEED),
-                                            textures);
-        debrisEmitter.setLayer(Layers.BURSTS);
+        bank = new ParticleBank(resources, textures);
+        bank.add(SPARKS, SPARKS_CAPACITY, new RandomSource(SPARKS_SEED), Layers.HITS);
+        bank.add(TRAIL, TRAIL_CAPACITY, new RandomSource(TRAIL_SEED), Layers.FOES);
+        bank.add(DEBRIS, DEBRIS_CAPACITY, new RandomSource(DEBRIS_SEED), Layers.BURSTS);
     }
 
     /**
@@ -121,9 +112,7 @@ final class Particles
      */
     void reset()
     {
-        sparksEmitter.clear();
-        trailEmitter.clear();
-        debrisEmitter.clear();
+        bank.clear();
         carry = 0.0;
     }
 
@@ -138,9 +127,7 @@ final class Particles
         throwSparks(stage.getHits());
         leaveTrail(stage, seconds);
         throwDebris(stage.getBursts());
-        sparksEmitter.update(seconds);
-        trailEmitter.update(seconds);
-        debrisEmitter.update(seconds);
+        bank.update(seconds);
     }
 
     /**
@@ -152,8 +139,7 @@ final class Particles
     {
         for (int i = 0; i < hits.getCount(); i++)
         {
-            sparksEmitter.setPosition(hits.getX(i), hits.getY(i));
-            sparksEmitter.burst(SPARKS_PER_HIT);
+            bank.burst(SPARK, SPARKS_PER_HIT, hits.getX(i), hits.getY(i));
         }
     }
 
@@ -172,15 +158,8 @@ final class Particles
         }
         else
         {
-            carry += TRAIL_PER_SECOND * seconds;
-            final int whole = (int) carry;
-            if (whole > 0)
-            {
-                final Transformable moth = stage.getSky().getMothPosition();
-                trailEmitter.setPosition(moth.getX() - TRAIL_BEHIND, moth.getY());
-                trailEmitter.burst(whole);
-                carry -= whole;
-            }
+            final Transformable moth = stage.getSky().getMothPosition();
+            carry = bank.emit(GLOW, carry + TRAIL_PER_SECOND * seconds, moth.getX() - TRAIL_BEHIND, moth.getY());
         }
     }
 
@@ -193,8 +172,8 @@ final class Particles
     {
         for (int i = 0; i < bursts.getCount(); i++)
         {
-            debrisEmitter.setPosition(bursts.getX(i), bursts.getY(i));
-            debrisEmitter.burst(Math.min(DEBRIS_PER_BURST, (int) (bursts.getSize(i) * DEBRIS_PER_METER)));
+            final int shards = Math.min(DEBRIS_PER_BURST, (int) (bursts.getSize(i) * DEBRIS_PER_METER));
+            bank.burst(SHARD, shards, bursts.getX(i), bursts.getY(i));
         }
     }
 
@@ -207,9 +186,9 @@ final class Particles
      */
     void render(CommandBuffer commands, CameraView view, double alpha)
     {
-        trailEmitter.render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
-        debrisEmitter.render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
-        sparksEmitter.render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
+        getTrail().render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
+        getDebris().render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
+        getSparks().render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
     }
 
     /**
@@ -219,7 +198,7 @@ final class Particles
      */
     ParticleEmitter getSparks()
     {
-        return sparksEmitter;
+        return bank.get(SPARK);
     }
 
     /**
@@ -229,7 +208,7 @@ final class Particles
      */
     ParticleEmitter getTrail()
     {
-        return trailEmitter;
+        return bank.get(GLOW);
     }
 
     /**
@@ -239,7 +218,7 @@ final class Particles
      */
     ParticleEmitter getDebris()
     {
-        return debrisEmitter;
+        return bank.get(SHARD);
     }
 
     /**
@@ -247,8 +226,6 @@ final class Particles
      */
     void release()
     {
-        sparksEmitter.close();
-        trailEmitter.close();
-        debrisEmitter.close();
+        bank.close();
     }
 }

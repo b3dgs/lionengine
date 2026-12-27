@@ -18,8 +18,8 @@ package com.b3dgs.lionengine.showcase.fell.app.stage;
 
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.camera.Projection;
+import com.b3dgs.lionengine.graphics.ParticleBank;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
-import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -41,7 +41,7 @@ final class Splashes
     private static final double MIDDLE = 0.066;
 
     /** The splashes of each rain, from the farthest to the nearest. */
-    private final ParticleEmitter[] emitters = new ParticleEmitter[CAPACITIES.length];
+    private final ParticleBank bank;
 
     /**
      * Loads the splashes.
@@ -53,10 +53,10 @@ final class Splashes
     {
         super();
 
-        final ParticleLoader loader = new ParticleLoader(resources);
-        for (int i = 0; i < emitters.length; i++)
+        bank = new ParticleBank(resources);
+        for (int i = 0; i < CAPACITIES.length; i++)
         {
-            emitters[i] = new ParticleEmitter(loader.load(FILE), CAPACITIES[i], new RandomSource(i), sheet);
+            bank.add(FILE, CAPACITIES[i], new RandomSource(i), 0, sheet);
         }
     }
 
@@ -65,10 +65,7 @@ final class Splashes
      */
     void clear()
     {
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.clear();
-        }
+        bank.clear();
     }
 
     /**
@@ -80,13 +77,11 @@ final class Splashes
      */
     void update(double step, int depth, ParticleEmitter rain)
     {
-        final ParticleEmitter emitter = emitters[depth];
-        emitter.update(step);
+        bank.get(depth).update(step);
         final int count = rain.getLandingCount();
         for (int i = 0; i < count; i++)
         {
-            emitter.setPosition(rain.getLandingX(i), rain.getLandingY(i) + MIDDLE);
-            emitter.burst(1);
+            bank.burst(depth, 1, rain.getLandingX(i), rain.getLandingY(i) + MIDDLE);
         }
     }
 
@@ -100,11 +95,12 @@ final class Splashes
      */
     void render(CommandBuffer commands, Projection projection, int layer, int tint)
     {
-        for (int i = 0; i < emitters.length; i++)
+        for (int i = 0; i < CAPACITIES.length; i++)
         {
-            emitters[i].setLayer(layer);
-            emitters[i].setTint(tint);
-            Fall.render(commands, projection, emitters[i], Falling.getRain(i).getZ(), 1.0);
+            final ParticleEmitter emitter = bank.get(i);
+            emitter.setLayer(layer);
+            emitter.setTint(tint);
+            Fall.render(commands, projection, emitter, Falling.getRain(i).getZ(), 1.0);
         }
     }
 
@@ -113,9 +109,6 @@ final class Splashes
      */
     void release()
     {
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.close();
-        }
+        bank.close();
     }
 }
