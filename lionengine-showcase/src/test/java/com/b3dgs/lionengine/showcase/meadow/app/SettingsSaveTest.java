@@ -191,7 +191,7 @@ final class SettingsSaveTest
     }
 
     /**
-     * Without a file the game starts on its defaults with a warning, and opening and leaving the options page without
+     * Without a file the game starts on its defaults without warning, and opening and leaving the options page without
      * a change writes nothing.
      */
     @Test
@@ -199,7 +199,7 @@ final class SettingsSaveTest
     {
         start();
 
-        assertEquals(1, saves.getWarnings());
+        assertEquals(0, saves.getWarnings());
         assertEquals(Tuning.DEFAULT_LIVES, game.getSettings().getLives());
         openOptions();
         tap(Key.ESCAPE);

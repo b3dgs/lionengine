@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.camera;
 
+import com.b3dgs.lionengine.Values;
+
 /**
  * Checks, interpolation and smoothing shared by the classes of the camera (REQ-CAM-005, REQ-CAM-008, REQ-CAM-011,
  * ADR-0029, ADR-0091, ADR-0502).
@@ -100,7 +102,7 @@ final class CameraMath
      */
     static double interpolate(double previous, double current, double alpha)
     {
-        return previous + (current - previous) * alpha;
+        return Values.lerp(previous, current, alpha);
     }
 
     /**

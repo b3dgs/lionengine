@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.scenery;
 import java.util.Arrays;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.Values;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.LineTable;
@@ -104,8 +105,7 @@ public final class PerspectiveLayer
      */
     static double wrap(double value, double period)
     {
-        final double wrapped = value - period * Math.floor(value / period);
-        return wrapped >= 0.0 && wrapped < period ? wrapped : 0.0;
+        return Values.wrap(value, period);
     }
 
     /** Image, kept loaded by the caller. */

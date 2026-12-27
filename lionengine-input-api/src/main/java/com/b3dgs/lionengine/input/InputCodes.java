@@ -69,6 +69,27 @@ public final class InputCodes
     private static final String[] NAMES = new String[LIMIT];
     /** Code of each name. */
     private static final Map<String, Integer> CODES = new HashMap<>();
+    /** Label of each code that is not shown by its name. */
+    private static final Map<Integer, String> LABELS = Map.of(Integer.valueOf(Key.EQUAL),
+                                                              "+",
+                                                              Integer.valueOf(Key.MINUS),
+                                                              "-",
+                                                              Integer.valueOf(Key.NUMPAD_ADD),
+                                                              "NUMPAD +",
+                                                              Integer.valueOf(Key.NUMPAD_SUBTRACT),
+                                                              "NUMPAD -",
+                                                              Integer.valueOf(GamepadButton.LEFT_SHOULDER),
+                                                              "LB",
+                                                              Integer.valueOf(GamepadButton.RIGHT_SHOULDER),
+                                                              "RB",
+                                                              Integer.valueOf(GamepadButton.LEFT_STICK),
+                                                              "LS",
+                                                              Integer.valueOf(GamepadButton.RIGHT_STICK),
+                                                              "RS",
+                                                              Integer.valueOf(GamepadAxis.LEFT_TRIGGER),
+                                                              "LT",
+                                                              Integer.valueOf(GamepadAxis.RIGHT_TRIGGER),
+                                                              "RT");
 
     static
     {
@@ -239,6 +260,35 @@ public final class InputCodes
             first = GamepadButton.FIRST;
         }
         return names[code - first];
+    }
+
+    /**
+     * Returns the label of a code in a menu of the keys. It is its short name ({@link #getShortName(int)}) with spaces,
+     * such as {@code SPACE}, {@code PAGE UP}, {@code WHEEL UP} or {@code LEFT X}, but for the codes known by a shorter
+     * one.
+     *
+     * <ul>
+     * <li>{@code +} for {@link Key#EQUAL}, the main-row key that carries it, {@code -} for {@link Key#MINUS},
+     * {@code NUMPAD +} and {@code NUMPAD -} for {@link Key#NUMPAD_ADD} and {@link Key#NUMPAD_SUBTRACT};</li>
+     * <li>the two letters most gamepads have written on them: {@code LB} and {@code RB} for the shoulders, {@code LT}
+     * and {@code RT} for the triggers, {@code LS} and {@code RS} for the sticks pressed.</li>
+     * </ul>
+     *
+     * <p>
+     * The labels are in English, in capitals, the same in every language of a game. Those of two devices may be the
+     * same, such as the key and the pointer button {@code LEFT}. What a key prints on the keyboard of the player is
+     * {@link InputDevice#getKeyCharacter(int)}. A label may be a new text at each call: ask it when a menu opens or a
+     * key changes, not at each frame.
+     * </p>
+     *
+     * @param code The code, such as {@link Key#SPACE}.
+     * @return The label, never empty.
+     * @throws IllegalArgumentException If the value is not a defined code.
+     */
+    public static String getLabel(int code)
+    {
+        final String label = LABELS.get(Integer.valueOf(code));
+        return label != null ? label : getShortName(code).replace('_', ' ');
     }
 
     /**

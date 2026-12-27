@@ -39,15 +39,6 @@ import com.b3dgs.lionengine.input.PointerButton;
  */
 public final class KeySlots
 {
-    /** Label of the main-row key that carries {@code +}, {@link Key#EQUAL}. */
-    private static final String PLUS = "+";
-    /** Label of the minus key. */
-    private static final String MINUS = "-";
-    /** Label of the add key of the numeric keypad. */
-    private static final String NUMPAD_PLUS = "NUMPAD +";
-    /** Label of the subtract key of the numeric keypad. */
-    private static final String NUMPAD_MINUS = "NUMPAD -";
-
     /**
      * Returns the menu label of a key or of a notch of the mouse wheel: its definition-file name without the
      * {@code KEY_} or {@code POINTER_} prefix, such as {@code SPACE} or {@code WHEEL UP}, except the keys of {@code +}
@@ -61,34 +52,7 @@ public final class KeySlots
      */
     public static String label(int code)
     {
-        return switch (code)
-        {
-            case Key.EQUAL -> PLUS;
-            case Key.MINUS -> MINUS;
-            case Key.NUMPAD_ADD -> NUMPAD_PLUS;
-            case Key.NUMPAD_SUBTRACT -> NUMPAD_MINUS;
-            default -> labelButton(code);
-        };
-    }
-
-    /**
-     * Returns the menu label of a code that is not a key named by its character.
-     *
-     * @param code The code.
-     * @return The two letters of a shoulder, a trigger or a stick, else the name of the code.
-     */
-    private static String labelButton(int code)
-    {
-        return switch (code)
-        {
-            case GamepadButton.LEFT_SHOULDER -> "LB";
-            case GamepadButton.RIGHT_SHOULDER -> "RB";
-            case GamepadButton.LEFT_STICK -> "LS";
-            case GamepadButton.RIGHT_STICK -> "RS";
-            case GamepadAxis.LEFT_TRIGGER -> "LT";
-            case GamepadAxis.RIGHT_TRIGGER -> "RT";
-            default -> InputCodes.getShortName(code).replace('_', ' ');
-        };
+        return InputCodes.getLabel(code);
     }
 
     /**

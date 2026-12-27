@@ -69,6 +69,68 @@ final class ArgbTest
     }
 
     /**
+     * Two colors are mixed component by component, each rounded to the nearest, a half up; their alpha is ignored and
+     * a weight out of the range is the closest bound.
+     */
+    @Test
+    void testMix()
+    {
+        assertEquals(0x102030, Argb.mix(0x102030, 0xF0E0D0, 0.0));
+        assertEquals(0xF0E0D0, Argb.mix(0x102030, 0xF0E0D0, 1.0));
+        assertEquals(0x808080, Argb.mix(0x102030, 0xF0E0D0, 0.5));
+        assertEquals(0x8080FF, Argb.mix(0xFF00FF, 0x00FFFF, 0.5));
+        assertEquals(0x404040, Argb.mix(0x000000, 0xFFFFFF, 0.25));
+        assertEquals(0x010203, Argb.mix(0xFF010203, 0x80010203, 0.3));
+        assertEquals(0x102030, Argb.mix(0x102030, 0xF0E0D0, -0.5));
+        assertEquals(0xF0E0D0, Argb.mix(0x102030, 0xF0E0D0, 1.5));
+        assertEquals(0, Argb.mix(0x102030, 0xF0E0D0, Double.NaN));
+    }
+
+    /**
+     * For every weight the mix is, to the bit, the one the games computed: each component
+     * {@code round(first + (second - first) * weight)}.
+     */
+    @Test
+    void testMixFormula()
+    {
+        final int[] colors =
+        {
+            0x000000, 0xFFFFFF, 0x102030, 0xF0E0D0, 0x7F8081, 0xFF0001, 0x01FE80
+        };
+        for (final int from : colors)
+        {
+            for (final int to : colors)
+            {
+                for (int i = 0; i <= 1000; i++)
+                {
+                    final double weight = i / 1000.0;
+                    assertEquals(mixAsGames(from, to, weight), Argb.mix(from, to, weight));
+                }
+            }
+        }
+    }
+
+    /**
+     * Mixes two colors as the games did.
+     *
+     * @param from The first color.
+     * @param to The second color.
+     * @param weight The part of the second one.
+     * @return The color.
+     */
+    private static int mixAsGames(int from, int to, double weight)
+    {
+        int mixed = 0;
+        for (int shift = 16; shift >= 0; shift -= 8)
+        {
+            final int first = from >> shift & 0xFF;
+            final int second = to >> shift & 0xFF;
+            mixed = mixed << 8 | (int) Math.round(first + (second - first) * weight);
+        }
+        return mixed;
+    }
+
+    /**
      * A color is written in upper case with all its digits, and read back; a color without alpha is read as opaque.
      */
     @Test

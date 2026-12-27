@@ -16,18 +16,13 @@
  */
 package com.b3dgs.lionengine.showcase;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-
-import com.b3dgs.lionengine.graphics.PixelBuffer;
-import com.b3dgs.lionengine.graphics.PngDecoder;
+import com.b3dgs.lionengine.composition.WindowIcons;
 import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * The window icon of a game of the showcase: the image {@code images/icon.png} packaged with the game, decoded by the
- * PNG decoder of {@code graphics} into the pixels of a {@link WindowIcon} (REQ-PLATFORM-003, ADR-0139, ADR-0187).
+ * The window icon of a game of the showcase: the image {@code images/icon.png} packaged with the game, read by
+ * {@link WindowIcons} (REQ-PLATFORM-003, ADR-0139, ADR-0187).
  *
  * <p>
  * Each game has its own icon, drawn by {@code lionengine-showcase/src/assets/generate-icons.py} from its hero; the
@@ -49,19 +44,11 @@ public final class GameIcon
      * @return The icon of the game.
      * @throws com.b3dgs.lionengine.resources.ResourceException If the game has no icon.
      * @throws com.b3dgs.lionengine.graphics.ImageDecodingException If the icon is not a valid PNG image.
-     * @throws UncheckedIOException If the icon cannot be read.
+     * @throws java.io.UncheckedIOException If the icon cannot be read.
      */
     public static WindowIcon load(Class<?> owner)
     {
-        try (InputStream input = PackagedResources.create(owner).open(KEY))
-        {
-            final PixelBuffer image = new PngDecoder().decode(input);
-            return new WindowIcon(image.getWidth(), image.getHeight(), image.copyPixels());
-        }
-        catch (final IOException exception)
-        {
-            throw new UncheckedIOException(exception);
-        }
+        return WindowIcons.load(PackagedResources.create(owner), KEY);
     }
 
     /**

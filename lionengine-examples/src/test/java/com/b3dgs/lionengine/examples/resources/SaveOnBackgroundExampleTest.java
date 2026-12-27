@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.examples.resources;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -118,7 +119,7 @@ final class SaveOnBackgroundExampleTest
     {
         final SaveOnBackgroundExample game = SaveOnBackgroundExample.attach(platform, store, log);
         assertEquals(Progress.DEFAULTS, game.getProgress());
-        assertEquals(1L, warnings());
+        assertEquals(0L, warnings());
 
         game.reach(3, 450);
         platform.iterate();
@@ -131,7 +132,7 @@ final class SaveOnBackgroundExampleTest
 
         final SaveOnBackgroundExample next = SaveOnBackgroundExample.attach(platform, store, log);
         assertEquals(new Progress(3, 450), next.getProgress());
-        assertEquals(1L, warnings());
+        assertEquals(0L, warnings());
     }
 
     /**
@@ -176,7 +177,8 @@ final class SaveOnBackgroundExampleTest
     }
 
     /**
-     * A corrupt file and a file of a newer version give the defaults with a warning, and the game goes on.
+     * A corrupt file and a file of a newer version give the defaults with a warning, and the game goes on;
+     * the refused content is kept aside by the first save that replaces it.
      */
     @Test
     void testUnreadableProgress()
@@ -198,6 +200,11 @@ final class SaveOnBackgroundExampleTest
         final SaveOnBackgroundExample later = SaveOnBackgroundExample.attach(platform, store, log);
         assertEquals(Progress.DEFAULTS, later.getProgress());
         assertEquals(2L, warnings());
+
+        assertFalse(memory.has(SaveOnBackgroundExample.REFUSED_KEY));
+        later.reach(2, 10);
+        assertTrue(later.save());
+        assertArrayEquals(newer, store.read(SaveOnBackgroundExample.REFUSED_KEY, (key, data) -> data));
     }
 
     /**

@@ -19,7 +19,8 @@
  * What wires a game: the loop wiring ({@link com.b3dgs.lionengine.composition.GameWiring}), what the launcher of each
  * front-end shares ({@link com.b3dgs.lionengine.composition.GameLaunch}, ADR-0487), the audio paused in the background
  * ({@link com.b3dgs.lionengine.composition.BackgroundAudioPause}), the saved document
- * ({@link com.b3dgs.lionengine.composition.SavedDocument}), and the adapters that join a world to a camera and to depth
+ * ({@link com.b3dgs.lionengine.composition.SavedDocument}), the icon of the window read from an image
+ * ({@link com.b3dgs.lionengine.composition.WindowIcons}), and the adapters that join a world to a camera and to depth
  * ({@link com.b3dgs.lionengine.composition.WorldFollowLookup},
  * {@link com.b3dgs.lionengine.composition.DepthObjects}).
  *

@@ -18,12 +18,14 @@ package com.b3dgs.lionengine.composition;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -63,6 +65,8 @@ final class SavedDocumentTest
     private static final ResourceKey KEY = new ResourceKey("options.txt");
     /** Key of its backup. */
     private static final ResourceKey BACKUP = new ResourceKey(KEY.path() + SaveStore.BACKUP_SUFFIX);
+    /** Key of the refused content. */
+    private static final ResourceKey REFUSED_KEY = new ResourceKey("options-refused.txt");
     /** Value of a first start. */
     private static final String DEFAULTS = "none";
 
@@ -72,11 +76,21 @@ final class SavedDocumentTest
     private final SaveStore store = new SaveStore(provider);
     /** The warnings logged. */
     private final List<String> warnings = new ArrayList<>();
+    /** The messages that are no warning, without exception. */
+    private final List<String> infos = new ArrayList<>();
     /** The log. */
     private final Log log = new Log((level, message, error) ->
     {
-        assertEquals(LogLevel.WARNING, level);
-        warnings.add(message.toString());
+        if (level == LogLevel.WARNING)
+        {
+            warnings.add(message.toString());
+        }
+        else
+        {
+            assertEquals(LogLevel.INFO, level);
+            assertNull(error);
+            infos.add(message.toString());
+        }
     });
     /** Game loop of the platform. */
     private final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, new Log(), step ->
@@ -101,6 +115,7 @@ final class SavedDocumentTest
      */
     SavedDocumentTest()
     {
+        log.setLevel(LogLevel.INFO);
         platform.start(loop, loop.getInbox());
     }
 
@@ -116,6 +131,38 @@ final class SavedDocumentTest
     }
 
     /**
+     * Opens the document of the tests, its refused content kept aside.
+     *
+     * @return The document.
+     */
+    private SavedDocument<String> openKept()
+    {
+        return new SavedDocument<>(store, KEY, new TextCodec(), DEFAULTS, log, REFUSED_KEY);
+    }
+
+    /**
+     * Writes a content as it is, in place of the file and of its backup.
+     *
+     * @param content The content.
+     */
+    private void damage(String content)
+    {
+        store.delete(KEY);
+        store.write(KEY, content.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /**
+     * Reads a file as it is.
+     *
+     * @param key The key.
+     * @return Its content.
+     */
+    private String readRaw(ResourceKey key)
+    {
+        return store.read(key, (copy, data) -> new String(data, StandardCharsets.UTF_8));
+    }
+
+    /**
      * Posts a lifecycle event and runs the frame that delivers it.
      *
      * @param kind The background or the foreground.
@@ -127,7 +174,8 @@ final class SavedDocumentTest
     }
 
     /**
-     * Without a file the defaults are given with one warning, and they are not written as long as nothing changes.
+     * Without a file, as at the first start of a game, the defaults are given without warning, and they are not written
+     * as long as nothing changes.
      */
     @Test
     void testMissing()
@@ -135,7 +183,8 @@ final class SavedDocumentTest
         final SavedDocument<String> document = open(store);
 
         assertEquals(DEFAULTS, document.get());
-        assertEquals(List.of(SavedDocument.NOT_READ + KEY.path()), warnings);
+        assertEquals(List.of(), warnings);
+        assertEquals(List.of(SavedDocument.NO_FILE + KEY.path()), infos);
         assertTrue(document.save());
         assertEquals(0, provider.writes);
     }
@@ -158,7 +207,8 @@ final class SavedDocumentTest
 
         assertEquals(1, provider.writes);
         assertEquals("loud", open(store).get());
-        assertEquals(1, warnings.size());
+        assertEquals(List.of(), warnings);
+        assertEquals(1, infos.size());
     }
 
     /**
@@ -178,6 +228,124 @@ final class SavedDocumentTest
         broken.write(KEY, new byte[0]);
         assertEquals(DEFAULTS, open(broken).get());
         assertEquals(SavedDocument.NOT_READ + KEY.path(), warnings.get(1));
+    }
+
+    /**
+     * A file whose codec misses another file is not a missing file: it is a warning.
+     */
+    @Test
+    void testRefusedForMissing()
+    {
+        store.write(KEY, new TextCodec().encode("a"));
+        final SaveCodec<String> codec = new SaveCodec<>()
+        {
+            @Override
+            public String decode(ResourceKey key, byte[] data)
+            {
+                throw new ResourceException(BACKUP, ResourceException.Reason.MISSING, null);
+            }
+
+            @Override
+            public byte[] encode(String value)
+            {
+                return new byte[0];
+            }
+        };
+
+        assertEquals(DEFAULTS, new SavedDocument<>(store, KEY, codec, DEFAULTS, log).get());
+
+        assertEquals(List.of(SavedDocument.NOT_READ + KEY.path()), warnings);
+        assertEquals(List.of(), infos);
+    }
+
+    /**
+     * A refused content is kept aside by the first save that replaces the file, not before, and only once.
+     */
+    @Test
+    void testKeepRefused()
+    {
+        damage("newer");
+        final SavedDocument<String> document = openKept();
+        assertEquals(DEFAULTS, document.get());
+        assertTrue(document.save());
+        assertFalse(provider.has(REFUSED_KEY));
+        assertEquals("newer", readRaw(KEY));
+
+        document.set("a");
+        assertTrue(document.save());
+        assertEquals("newer", readRaw(REFUSED_KEY));
+        assertEquals("a", open(store).get());
+
+        store.delete(REFUSED_KEY);
+        document.set("b");
+        assertTrue(document.save());
+        assertFalse(provider.has(REFUSED_KEY));
+        assertEquals(1, warnings.size());
+    }
+
+    /**
+     * The first content kept stays: the same one refused again changes nothing, another one is told and not kept.
+     */
+    @Test
+    void testKeepFirstRefused()
+    {
+        store.write(REFUSED_KEY, "newer".getBytes(StandardCharsets.UTF_8));
+        damage("newer");
+        SavedDocument<String> document = openKept();
+        document.set("a");
+        assertTrue(document.save());
+        assertEquals(List.of(SavedDocument.NOT_READ + KEY.path()), warnings);
+
+        damage("other");
+        document = openKept();
+        document.set("b");
+        assertTrue(document.save());
+
+        assertEquals("newer", readRaw(REFUSED_KEY));
+        assertEquals("b", open(store).get());
+        assertEquals(SavedDocument.NOT_KEPT + REFUSED_KEY.path(), warnings.get(2));
+        assertEquals(3, warnings.size());
+    }
+
+    /**
+     * A file read from its backup is replaced too, so its refused content is kept; without a refused one, missing or
+     * read, nothing is.
+     */
+    @Test
+    void testKeepWithBackup()
+    {
+        final SavedDocument<String> document = openKept();
+        document.set("a");
+        assertTrue(document.save());
+        assertFalse(provider.has(REFUSED_KEY));
+        store.write(KEY, "newer".getBytes(StandardCharsets.UTF_8));
+
+        final SavedDocument<String> next = openKept();
+        assertEquals("a", next.get());
+        next.set("b");
+        assertTrue(next.save());
+
+        assertEquals("newer", readRaw(REFUSED_KEY));
+        assertEquals("b", openKept().get());
+    }
+
+    /**
+     * While the refused content cannot be kept, the file is not replaced; the next save tries again.
+     */
+    @Test
+    void testKeepFailing()
+    {
+        damage("newer");
+        final SavedDocument<String> document = openKept();
+        document.set("a");
+        provider.failing = true;
+        assertFalse(document.save());
+        assertEquals("newer", readRaw(KEY));
+
+        provider.failing = false;
+        assertTrue(document.save());
+        assertEquals("newer", readRaw(REFUSED_KEY));
+        assertEquals("a", open(store).get());
     }
 
     /**
@@ -217,7 +385,6 @@ final class SavedDocumentTest
     void testFailingWrite()
     {
         final SavedDocument<String> document = open(store);
-        warnings.clear();
         provider.failing = true;
         document.set("a");
 
@@ -234,6 +401,35 @@ final class SavedDocumentTest
         assertEquals(2, warnings.size());
         document.set("a");
         assertTrue(document.save());
+    }
+
+    /**
+     * Whatever stops a write, the storage, a content longer than the read limit or the encoder of the game, the save
+     * tells it and does not stop the game.
+     */
+    @Test
+    void testFailingSave()
+    {
+        final SavedDocument<String> document = open(new SaveStore(provider, 8));
+        document.set("longer than the limit");
+        assertFalse(document.save());
+
+        document.set("a");
+        for (final RuntimeException failure : List.of(new UncheckedIOException(new IOException()),
+                                                      new IllegalStateException(),
+                                                      new IllegalArgumentException()))
+        {
+            provider.failure = failure;
+            assertFalse(document.save());
+        }
+        provider.failure = null;
+        assertTrue(document.save());
+
+        document.set(TextCodec.REFUSED);
+        assertFalse(document.save());
+        document.onForegroundChanged(false);
+        assertEquals(2, warnings.size());
+        assertEquals("a", open(store).get());
     }
 
     /**
@@ -275,6 +471,9 @@ final class SavedDocumentTest
         assertThrows(IllegalArgumentException.class, () -> new SavedDocument<>(store, KEY, codec, null, log));
         assertThrows(IllegalArgumentException.class, () -> new SavedDocument<>(store, KEY, codec, DEFAULTS, null));
         assertThrows(IllegalArgumentException.class, () -> new SavedDocument<>(store, BACKUP, codec, DEFAULTS, log));
+        assertThrows(IllegalArgumentException.class,
+                     () -> new SavedDocument<>(store, KEY, codec, DEFAULTS, log, BACKUP));
+        assertThrows(IllegalArgumentException.class, () -> new SavedDocument<>(store, KEY, codec, DEFAULTS, log, KEY));
         assertThrows(IllegalArgumentException.class, () -> document.set(null));
         assertThrows(IllegalArgumentException.class, () -> document.attach(null));
     }
@@ -284,6 +483,9 @@ final class SavedDocumentTest
      */
     private static final class TextCodec implements SaveCodec<String>
     {
+        /** A value that cannot be encoded. */
+        static final String REFUSED = "refused";
+
         /**
          * Creates the codec.
          */
@@ -310,6 +512,10 @@ final class SavedDocumentTest
         @Override
         public byte[] encode(String value)
         {
+            if (REFUSED.equals(value))
+            {
+                throw new IllegalStateException(value);
+            }
             return ('=' + value).getBytes(StandardCharsets.UTF_8);
         }
     }
@@ -325,6 +531,8 @@ final class SavedDocumentTest
         private int writes;
         /** Whether a write fails. */
         private boolean failing;
+        /** What a write throws, {@code null} for none. */
+        private RuntimeException failure;
 
         /**
          * Creates the provider.
@@ -347,6 +555,12 @@ final class SavedDocumentTest
         }
 
         @Override
+        public boolean delete(ResourceKey key)
+        {
+            return memory.delete(key);
+        }
+
+        @Override
         public boolean isWritable()
         {
             return true;
@@ -355,6 +569,10 @@ final class SavedDocumentTest
         @Override
         public OutputStream openWrite(ResourceKey key)
         {
+            if (failure != null)
+            {
+                throw failure;
+            }
             if (failing)
             {
                 throw new ResourceException(key, ResourceException.Reason.INACCESSIBLE, null);
