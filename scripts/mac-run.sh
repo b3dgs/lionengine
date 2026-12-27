@@ -56,12 +56,14 @@ say() {
     printf '\n=== %s\n' "$*"
 }
 
-# record STEP RESULT DETAIL: one row of the table of steps; FAIL and TIMEOUT make the script exit with 1.
+# record STEP RESULT DETAIL: one row of the table of steps; FAIL, TIMEOUT and a game that ended by itself with an error
+# (EXITED with a non-zero code) make the script exit with 1.
 record() {
     printf '| %s | %s | %s |\n' "$1" "$2" "$3" >> "$STEPS"
     printf '%s: %s %s\n' "$1" "$2" "$3"
     case "$2" in
-        FAIL*|TIMEOUT*) FAILED=1 ;;
+        "EXITED (exit 0)") ;;
+        FAIL*|TIMEOUT*|EXITED*) FAILED=1 ;;
     esac
 }
 

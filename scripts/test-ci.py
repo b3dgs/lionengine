@@ -499,6 +499,16 @@ class PackageCheckTest(unittest.TestCase):
         self.assertIn("other.jar", result.stderr)
         self.assertNotIn("lionengine-showcase.jar", result.stderr)
 
+    def test_unreadable_jar(self):
+        with tempfile.TemporaryDirectory() as image:
+            Path(image, "broken.jar").write_text("not a ZIP\n", encoding="utf-8")
+            result = subprocess.run(["bash", str(ROOT / "scripts/package-showcase.sh"), "--check-image", image],
+                                    capture_output=True, text=True)
+        self.assertEqual(1, result.returncode, result.stdout)
+        self.assertIn("Cannot list the entries", result.stderr)
+        self.assertIn("broken.jar", result.stderr)
+        self.assertNotIn("No class of the session", result.stdout)
+
     def test_empty_image(self):
         with tempfile.TemporaryDirectory() as image:
             result = subprocess.run(["bash", str(ROOT / "scripts/package-showcase.sh"), "--check-image", image],
@@ -725,6 +735,42 @@ class DispatchCheckTest(unittest.TestCase):
         self.assertIn("b.md and", result.stdout)
 
 
+    def test_renamed_out_of_the_declared_set(self):
+        with tempfile.TemporaryDirectory() as folder:
+            git = ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
+                   "-c", "diff.renames=true"]
+            subprocess.run([*git, "init", "-q"], cwd=folder, check=True)
+            self.write(folder, "prompt.md", self.PROMPT.format("in/**"))
+            self.write(folder, "docs/open-questions.md", "# Open questions\n")
+            self.write(folder, "out/a.txt", "a line that stays the same\n" * 5)
+            subprocess.run([*git, "add", "-A"], cwd=folder, check=True)
+            subprocess.run([*git, "commit", "-q", "-m", "base"], cwd=folder, check=True)
+            subprocess.run([*git, "tag", "base"], cwd=folder, check=True)
+            Path(folder, "in").mkdir()
+            subprocess.run([*git, "mv", "out/a.txt", "in/a.txt"], cwd=folder, check=True)
+            subprocess.run([*git, "commit", "-q", "-m", "batch"], cwd=folder, check=True)
+            result = self.run_check(folder, "--changed", "prompt.md", "--base", "base")
+        self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+        self.assertIn("out/a.txt changed, outside the declared set", result.stdout)
+
+    def test_folder_without_slash_overlaps(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.questions(folder)
+            self.write(folder, "docs/features/x.md", "# X\n")
+            for first, second, code in (("docs/features", "docs/*.md", 1), ("docs/f*/x.md", "docs/features", 1),
+                                        ("docs/features", "src/*.md", 0),
+                                        ("docs/features", "docs/features-old/y.md", 0)):
+                self.write(folder, "a.md", self.PROMPT.format(first))
+                self.write(folder, "b.md", self.PROMPT.format(second))
+                result = self.run_check(folder, "a.md", "b.md")
+                self.assertEqual(code, result.returncode, f"{first} {second}: {result.stdout}{result.stderr}")
+            self.write(folder, "a.md", self.PROMPT.format("made"))
+            self.write(folder, "b.md", self.PROMPT.format("*.txt"))
+            self.write(folder, "c.md", self.PROMPT.format("made/y.md"))
+            result = self.run_check(folder, "a.md", "b.md", "c.md")
+        self.assertIn("a.md and b.md: made overlaps *.txt", result.stdout)
+
+
 class SonarCheckTest(unittest.TestCase):
     """The check of scripts/check-sonar.py: SonarCloud keeps the issues of a short-lived branch on committed lines
     only, so the check refuses an uncommitted change, staged or not, before it builds or calls SonarCloud."""
@@ -771,6 +817,56 @@ class SonarCheckTest(unittest.TestCase):
         message = self.refused(prepare)
         self.assertIn("7 uncommitted file(s): New0.java, New1.java, New2.java, New3.java, New4.java and 2 more.",
                       message)
+
+
+class MacRunTest(unittest.TestCase):
+    """The function record of scripts/mac-run.sh: which results of a step make the script exit with 1."""
+
+    def failed(self, result):
+        script = (ROOT / "scripts/mac-run.sh").read_text(encoding="utf-8")
+        record = re.search(r"^record\(\) \{$.*?^\}$", script, re.M | re.S).group()
+        completed = subprocess.run(["bash", "-c", f'set -u\nSTEPS=/dev/null\nFAILED=0\n{record}\n'
+                                    'record step "$1" detail >/dev/null\necho "$FAILED"', "bash", result],
+                                   capture_output=True, text=True, check=True)
+        return completed.stdout.strip()
+
+    def test_failures(self):
+        for result in ("FAIL (exit 2)", "TIMEOUT after 5 s", "EXITED (exit 1)", "EXITED (exit 134)"):
+            self.assertEqual("1", self.failed(result), result)
+
+    def test_successes(self):
+        for result in ("PASS", "RUNNING", "EXITED (exit 0)", "RECORDED", "NOT RUN", "EXIT 1"):
+            self.assertEqual("0", self.failed(result), result)
+
+
+class ProvenanceCheckTest(unittest.TestCase):
+    """The check of scripts/check-provenance.py: a file of an unknown kind in an asset folder is reported."""
+
+    def check(self, *files):
+        with tempfile.TemporaryDirectory() as folder:
+            for name in files:
+                path = Path(folder, "lionengine-x/src/main/resources", name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                text = json.dumps({"format": "lionengine.provenance", "version": 1, "source": "hand-made",
+                                   "author": "a", "license": "MIT", "date": "2026-01-01"})
+                path.write_text(text, encoding="utf-8")
+            return subprocess.run([sys.executable, "-I", str(ROOT / "scripts/check-provenance.py"), folder],
+                                  capture_output=True, text=True, encoding="utf-8")
+
+    def test_unknown_type(self):
+        result = self.check("models/ship.obj", "models/LICENSE")
+        self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+        self.assertIn("2 problem(s) found", result.stdout)
+        self.assertIn("ship.obj: unknown asset type", result.stdout)
+        self.assertIn("LICENSE: unknown asset type", result.stdout)
+
+    def test_unknown_type_recorded(self):
+        result = self.check("a/ship.obj", "a/provenance.json", "b/ship.obj", "b/ship.obj.provenance.json")
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+
+    def test_no_asset_types(self):
+        result = self.check("generate.py", "reference.txt", "data.bin", ".gitkeep", "__pycache__/a.pyc")
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":

@@ -14,16 +14,17 @@
 #     down:KEY, up:KEY  hold or release a key
 #     click:X,Y         click the left button at a point of the screen (1280 x 800)
 #     shot:FILE.png     save a screenshot now
-# OUTPUT.png is saved after the last step. The game prints its log to OUTPUT.png.log.
+# OUTPUT.png is saved after the last step. The game prints its log to OUTPUT.png.log. The script fails when the game
+# ends before its window or before the first screenshot, and when a screenshot cannot be written.
 #
 # Needs Xvfb (xvfb-run), xdotool and ImageMagick (import); the environment setup script installs xdotool. The
 # classpath is the target/classes folders of the modules (never the engine JARs of ~/.m2, which may be older) and the
-# third-party JARs listed by Maven once into lionengine-showcase/target/classpath.txt. No window manager runs on the
+# third-party JARs listed by Maven into lionengine-showcase/target/classpath.txt, again once a pom.xml is newer. No window manager runs on the
 # virtual display: the script focuses the game window and clicks its bottom-right pixel, without which the keys do not reach it.
 set -euo pipefail
 
 if [ $# -lt 2 ]; then
-    sed -n '2,21p' "$0"
+    sed -n '2,23p' "$0"
     exit 2
 fi
 GAME=$1
@@ -56,8 +57,10 @@ if ! "$JAVA_HOME/bin/java" -version 2>&1 | grep -Eq 'version "(2[1-9]|[3-9][0-9]
     JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 fi
 LIST=lionengine-showcase/target/classpath.txt
-if [ ! -s "$LIST" ]; then
+if [ ! -s "$LIST" ] || [ -n "$(find . -name target -prune -o -name pom.xml -newer "$LIST" -print)" ]; then
     (cd lionengine-showcase && "${MVN:-mvn}" -B -q dependency:build-classpath -Dmdep.outputFile=target/classpath.txt)
+    # Maven leaves an unchanged list as it is, which would stay older than the pom.xml.
+    touch "$LIST"
 fi
 THIRD=$(tr ':' '\n' < "$LIST" | grep -v '/com/b3dgs/lionengine/' | paste -sd: -)
 OWN=$(ls -d lionengine-*/target/classes | paste -sd: -)
@@ -72,15 +75,32 @@ xvfb-run -a -s "-screen 0 1280x800x24" bash -c '
     set -u
     "$JAVA_HOME/bin/java" -cp "$CLASSPATH_ALL" "$MAIN" > "$OUTPUT.log" 2>&1 &
     GAME_PID=$!
+    trap "kill $GAME_PID 2>/dev/null" EXIT
+    ended() {
+        wait "$GAME_PID"
+        echo "The game ended by itself (exit $?) before $1; see $OUTPUT.log" >&2
+        exit 1
+    }
+    SHOTS=0
+    shoot() {
+        if [ "$SHOTS" -eq 0 ] && ! kill -0 "$GAME_PID" 2>/dev/null; then
+            ended "the first screenshot"
+        fi
+        SHOTS=$((SHOTS + 1))
+        if ! import -window root "$1" || [ ! -s "$1" ]; then
+            echo "Could not write the screenshot $1" >&2
+            exit 1
+        fi
+    }
     WINDOW=""
     for _ in $(seq 1 60); do
         WINDOW=$(xdotool search --onlyvisible --name "." 2>/dev/null | tail -1 || true)
         [ -n "$WINDOW" ] && break
+        kill -0 "$GAME_PID" 2>/dev/null || ended "its window"
         sleep 0.5
     done
     if [ -z "$WINDOW" ]; then
         echo "No game window after 30 s; see $OUTPUT.log" >&2
-        kill "$GAME_PID" 2>/dev/null
         exit 1
     fi
     sleep 3
@@ -97,11 +117,11 @@ xvfb-run -a -s "-screen 0 1280x800x24" bash -c '
             down:*) xdotool keydown "$value" ;;
             up:*) xdotool keyup "$value" ;;
             click:*) xdotool mousemove "${value%,*}" "${value#*,}" click 1 ;;
-            shot:*) import -window root "$value" ;;
+            shot:*) shoot "$value" ;;
             *) echo "Unknown step: $step" >&2 ;;
         esac
     done < "$STEPS"
-    import -window root "$OUTPUT"
+    shoot "$OUTPUT"
     kill "$GAME_PID" 2>/dev/null
     wait "$GAME_PID" 2>/dev/null
     exit 0
