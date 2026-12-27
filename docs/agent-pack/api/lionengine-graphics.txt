@@ -235,6 +235,20 @@ final class LineProgram
   int getRow(int line)
 enum ParticleArea
   POINT, RECTANGLE, CIRCLE
+final class ParticleBank implements AutoCloseable
+  ParticleBank(Resources resources)
+  ParticleBank(Resources resources, TextureStore textures)
+  ParticleEmitter add(ResourceKey file, int capacity, RandomSource random, int layer)
+  ParticleEmitter add(ResourceKey file, int capacity, RandomSource random, int layer, SpriteSheet sheet)
+  ParticleEmitter get(int index)
+  void burst(int index, int particles, double x, double y)
+  double emit(int index, double owed, double x, double y)
+  void update(double seconds)
+  void clear()
+  int getCount()
+  long getDropped()
+  void render(CommandBuffer commands, double scale, double offsetX, double offsetY, double factor)
+  void close()
 enum ParticleContact
   DIE, STAY
 final class ParticleDefinition
@@ -321,9 +335,16 @@ final class ParticleEmitter implements AutoCloseable
   void setGround(double lowY, double highY)
   double getGround()
   double getGroundHigh()
+  void setFloor(ParticleFloor floor)
+  void setFloorGap(ParticleRange meters)
   int getLandingCount()
   double getLandingX(int index)
   double getLandingY(int index)
+  double getParticleVelocityX(int index)
+  double getParticleVelocityY(int index)
+  double getParticleSize(int index)
+  double getParticleShare(int index)
+  double getParticleWay(int index)
   double getReach()
   void setRateScale(double scale)
   double getRateScale()
@@ -337,7 +358,10 @@ final class ParticleEmitter implements AutoCloseable
   void update(double seconds)
   void clear()
   void render(CommandBuffer commands, double scale, double offsetX, double offsetY, double factor)
+  void render(CommandBuffer commands, double scale, double offsetX, double offsetY, double factor, ParticlePainter painter)
   void close()
+interface ParticleFloor
+  double cross(double x, double fromY, double toY)
 enum ParticleFrames
   RANDOM, LIFE
 final class ParticleLoader
@@ -347,6 +371,8 @@ final class ParticleLoader
   ParticleLoader(Resources resources)
   ParticleLoader(Resources resources, JsonReader reader)
   ParticleDefinition load(ResourceKey key)
+interface ParticlePainter
+  void paint(CommandBuffer commands, ParticleEmitter emitter, int index, double screenX, double screenY)
 record ParticleRange(double min, double max)
   static ParticleRange of(double value)
   double draw(RandomSource random)

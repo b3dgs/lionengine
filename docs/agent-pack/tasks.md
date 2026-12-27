@@ -71,6 +71,9 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Lay out text in a box: wrapped at spaces and line breaks, aligned, paged for a dialogue box | `graphics` | `TextBox`, `VerticalAlign`, `TextAlign`, `BitmapFont` | `TextBoxExample`
 - Flash the screen on a hit, or fade to a color between scenes | `graphics`, `render-api` | `ScreenFlash`, `Easing`, `CommandBuffer`, `TextureStore` | `ScreenFlashExample`
 - Draw particles: sparks, smoke, dust, rain, fire | `graphics`, `core`, `render-api` | `ParticleEmitter`, `ParticleDefinitionBuilder`, `ParticleDefinition`, `ParticleRange`, `ParticleArea`, `ParticleFrames`, `ParticleContact`, `ParticleLoader` | `ParticleExample`, `ParticleLoaderExample`, `ParticleGroundExample`, `ParticleWindExample`
+- Make a rain, debris or drops land on the tiles and the slopes of a level, and hide behind a floor to show again under it | `graphics` | `ParticleFloor`, `ParticleEmitter`, `ParticleRange` | `ParticleFloorExample`
+- Draw particles by the game's own picture: streaks of whole pixels, a cell chosen by velocity or size | `graphics`, `render-api` | `ParticlePainter`, `ParticleEmitter`, `CommandBuffer` | `ParticleFloorExample`
+- Keep the emitters of the effects of a scene together: one by particle file, thrown by index, updated, drawn and closed at once | `graphics`, `resources`, `render-api` | `ParticleBank`, `ParticleEmitter` | `ParticleBankExample`
 - Share one image between many sprites and users, and draw a modified copy | `graphics` | `Sprite`, `Image`, `ImageCache`, `PixelBuffer` | `SpriteSharingExample`
 - Tint, fade, flash or gray a sprite with a color transform | `graphics`, `render-api` | `ColorTransform`, `ColorMatrix`, `ImageCache`, `Sprite` | `ColorTransformExample`
 - Draw color variants of one sprite, such as team colors, from the templates of its sheet | `graphics` | `ColorMapping`, `SpriteSheet`, `ColorTransform`, `ImageCache`, `Sprite` | `TeamColorExample`
