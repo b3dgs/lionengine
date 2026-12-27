@@ -12,7 +12,7 @@ The table and the list below are generated from the head and the `batch-status` 
 |---|---|---|---|
 | [`build-skeleton.md`](build-skeleton.md) | Available | all, `android/` | `REQ-TECH-001`, `REQ-TECH-002`, `REQ-TECH-006`, `REQ-TECH-007`, `REQ-CORE-003`, `REQ-CORE-005`, `REQ-DOC-001`, `REQ-DOC-004` to `REQ-DOC-007`, `REQ-SUPPORT-001` |
 | [`contract-skeleton.md`](contract-skeleton.md) | Available | `core`, `runtime`, `resources`, `render-api`, `platform-api` | `REQ-CORE-003`, `REQ-CORE-004`, `REQ-CORE-005`, `REQ-TECH-006`, `REQ-TECH-008` |
-| [`core-foundation.md`](core-foundation.md) | Available | `core` | `REQ-CORE-006`, `REQ-DEF-001` to `REQ-DEF-003`, `REQ-RT-007`, `REQ-DET-003` |
+| [`core-foundation.md`](core-foundation.md) | Available | `core` | `REQ-CORE-006`, `REQ-CORE-007`, `REQ-DEF-001` to `REQ-DEF-003`, `REQ-RT-007`, `REQ-DET-003` |
 | [`game-loop.md`](game-loop.md) | Available | `runtime`, `core` | `REQ-LOOP-001` to `REQ-LOOP-012`, `REQ-RT-001` to `REQ-RT-004`, `REQ-RT-009`, `REQ-RT-010`, `REQ-TEST-001` |
 | [`scenes.md`](scenes.md) | Available | `runtime`, `examples` | `REQ-SCENE-001` to `REQ-SCENE-008` |
 | [`resources.md`](resources.md) | Available | `resources`, `resources-android`, `examples` | `REQ-RES-001` to `REQ-RES-007`, `REQ-RT-003`, `REQ-RT-005` |
@@ -28,8 +28,8 @@ The table and the list below are generated from the head and the `batch-status` 
 | [`standard-traits.md`](standard-traits.md) | Available | `traits`, `physics` | `REQ-STD-001` to `REQ-STD-008`, `REQ-STD-010` to `REQ-STD-013`, `REQ-PHYS-001`, `REQ-TRAIT-001`, `REQ-TRAIT-002`, `REQ-RT-007`, `REQ-DEF-002` |
 | [`tile-map.md`](tile-map.md) | Available | `tilemap` | `REQ-MAP-001` to `REQ-MAP-011`, `REQ-MAP-020` |
 | [`camera.md`](camera.md) | Available | `camera` | `REQ-CAM-001` to `REQ-CAM-011` |
-| [`composition.md`](composition.md) | Available | `composition`, `launcher-awt`, `launcher-lwjgl`, `launcher-android` | `REQ-PLATFORM-002`, `REQ-PLATFORM-006`, `REQ-SCENE-001`, `REQ-CAM-004`, `REQ-CAM-009`, `REQ-MP-001`, `REQ-RT-001`, `REQ-RT-002`, `REQ-RT-006`, `REQ-AUDIO-011`, `REQ-MAP-005`, `REQ-MAP-008`, `REQ-EDIT-008` |
-| [`input.md`](input.md) | Available | `input-api`, `input-awt`, `input-glfw`, `input-sdl`, `input-android` | `REQ-IN-001` to `REQ-IN-016`, `REQ-MP-001`, `REQ-DET-001` |
+| [`composition.md`](composition.md) | Available | `composition`, `launcher-awt`, `launcher-lwjgl`, `launcher-android` | `REQ-PLATFORM-002`, `REQ-PLATFORM-003`, `REQ-PLATFORM-006`, `REQ-SCENE-001`, `REQ-CAM-004`, `REQ-CAM-009`, `REQ-MP-001`, `REQ-RT-001`, `REQ-RT-002`, `REQ-RT-006`, `REQ-AUDIO-011`, `REQ-MAP-005`, `REQ-MAP-008`, `REQ-EDIT-008` |
+| [`input.md`](input.md) | Available | `input-api`, `input-awt`, `input-glfw`, `input-sdl`, `input-android` | `REQ-IN-001` to `REQ-IN-017`, `REQ-MP-001`, `REQ-DET-001` |
 | [`platform-lwjgl.md`](platform-lwjgl.md) | Available | `platform-lwjgl`, `input-glfw`, with `render-opengl` and `launcher-lwjgl` | `REQ-FE-001`, `REQ-FE-002`, `REQ-PLATFORM-002` to `REQ-PLATFORM-004`, `REQ-RT-008`, `REQ-DISPLAY-001` to `REQ-DISPLAY-008`, `REQ-FILTER-001` to `REQ-FILTER-004`, `REQ-IN-002` to `REQ-IN-005` |
 | [`pathfinding.md`](pathfinding.md) | Available | `pathfinding` | `REQ-PATH-001` |
 | [`android-frontend.md`](android-frontend.md) | Available | `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android`, `launcher-android`, with the shared `render-opengl`, `audio-mixer` and `audio-codec-ogg`; the applications `android/examples`, `android/showcase`, `android/verification` | `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-002`, `REQ-PLATFORM-005`, `REQ-PLATFORM-006`, `REQ-RT-008`, `REQ-RT-010`, `REQ-SPRITE-004`, `REQ-SPRITE-009`, `REQ-SPRITE-010`, `REQ-FILTER-002`, `REQ-FILTER-003`, `REQ-DISPLAY-001` to `REQ-DISPLAY-008`, `REQ-RES-002`, `REQ-IN-002`, `REQ-IN-007`, `REQ-AUDIO-001` to `REQ-AUDIO-003`, `REQ-NET-013`, `REQ-SAVE-004`, `REQ-PERF-002` and `REQ-ECS-009` on Android |
@@ -37,7 +37,7 @@ The table and the list below are generated from the head and the `batch-status` 
 | [`multiplayer.md`](multiplayer.md) | Available | `multiplayer`, `traits` (the exclusion of the proxies) | `REQ-MP-002`, `REQ-MP-004` to `REQ-MP-015`, `REQ-STD-011`, `REQ-DET-001`, `REQ-DET-002` |
 | [`inventory.md`](inventory.md) | Available | `inventory` | `REQ-INV-001` to `REQ-INV-010`, `REQ-INV-016` |
 | [`inventory-ui.md`](inventory-ui.md) | Available | `inventory-ui` | `REQ-INV-011` to `REQ-INV-015` |
-| [`save-data.md`](save-data.md) | Available | `core` (JSON writer, parameters that write), `resources`, `resources-android`, `composition`, `showcase` | `REQ-SAVE-001` to `REQ-SAVE-007` |
+| [`save-data.md`](save-data.md) | Available | `core` (JSON writer, parameters that write), `resources`, `resources-android`, `composition`, `showcase` | `REQ-SAVE-001` to `REQ-SAVE-008` |
 | [`timing-and-tweens.md`](timing-and-tweens.md) | Available | `core` | `REQ-TWEEN-001` to `REQ-TWEEN-003` |
 | [`text.md`](text.md) | Available | `graphics` | `REQ-TEXT-001` to `REQ-TEXT-003`, `REQ-SPRITE-011` |
 | [`ui-widgets.md`](ui-widgets.md) | Available | `ui` | `REQ-UI-001` to `REQ-UI-008` |

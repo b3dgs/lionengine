@@ -4,8 +4,8 @@ The optional module that does the wiring a game would write: its launch, its loo
 
 - State: Available
 - Modules: `composition`, `launcher-awt`, `launcher-lwjgl`, `launcher-android`
-- Requirements: `REQ-PLATFORM-002`, `REQ-PLATFORM-006`, `REQ-SCENE-001`, `REQ-CAM-004`, `REQ-CAM-009`, `REQ-MP-001`, `REQ-RT-001`, `REQ-RT-002`, `REQ-RT-006`, `REQ-AUDIO-011`, `REQ-MAP-005`, `REQ-MAP-008`, `REQ-EDIT-008`
-- Decision records (the reasons, opened by number): ADR-0018, ADR-0031, ADR-0040, ADR-0048, ADR-0092, ADR-0117, ADR-0146, ADR-0147, ADR-0149, ADR-0150, ADR-0151, ADR-0153, ADR-0383, ADR-0451, ADR-0463, ADR-0467, ADR-0481, ADR-0484, ADR-0485, ADR-0487, ADR-0490, ADR-0492
+- Requirements: `REQ-PLATFORM-002`, `REQ-PLATFORM-003`, `REQ-PLATFORM-006`, `REQ-SCENE-001`, `REQ-CAM-004`, `REQ-CAM-009`, `REQ-MP-001`, `REQ-RT-001`, `REQ-RT-002`, `REQ-RT-006`, `REQ-AUDIO-011`, `REQ-MAP-005`, `REQ-MAP-008`, `REQ-EDIT-008`
+- Decision records (the reasons, opened by number): ADR-0018, ADR-0031, ADR-0040, ADR-0048, ADR-0092, ADR-0117, ADR-0146, ADR-0147, ADR-0149, ADR-0150, ADR-0151, ADR-0153, ADR-0383, ADR-0451, ADR-0463, ADR-0467, ADR-0481, ADR-0484, ADR-0485, ADR-0487, ADR-0490, ADR-0492, ADR-0528
 
 ## What it does
 
@@ -26,6 +26,7 @@ Elsewhere: the objects of a level, its progress and its change ([`level-format.m
 - `AwtLauncher.launch`, `LwjglLauncher.launch` and `GameActivity` of Android create the platform, the renderer, the devices, the sound, silent without a device, and the saves of their front-end, then share `GameLaunch`. A headless test uses `GameLaunch` itself. The renderer that runs shaders reads those of the options; AWT ignores them.
 - `GameContext`: `addInput` adds an input state to the loop and attaches the device and every gamepad to it; `getAudio()` makes the one `Audio` at its first call, with its background pause; `getSaves()`, in memory without a name; `onClose` adds a release task. `getDevice()` is `null` without a built-in device, as on a headless platform; what else a machine lacks is silent, without a slot or in memory, never `null`.
 - The launch gives the title and the icon to the window of the platform; without one, an information line is logged.
+- `WindowIcons.load(resources, key)` reads the icon of the options from a PNG image of the game, for example of 64 by 64 pixels, before the window opens: `options.withIcon(WindowIcons.load(resources, key))`. It keeps nothing open. A missing image is a `ResourceException`, a broken one an `ImageDecodingException`, a reading that fails on the way an `UncheckedIOException`. Android takes the icon of its manifest.
 - `GameLaunch.close()` leaves the scenes, stops the short sounds, then runs the release tasks, the last added first. A long sound is stopped by its scene, or by the launcher with the backend. A failure does not stop the next ones; the first is thrown, the others joined to it. The launcher closes the sound and the gamepads after it.
 
 ### Wiring
@@ -68,6 +69,7 @@ Signatures: [`lionengine-composition.txt`](../agent-pack/api/lionengine-composit
 | Type | Package | Example |
 |---|---|---|
 | `LaunchOptions`, `GameFactory`, `GameContext`, `GameLaunch` | `composition` | `LaunchExample` |
+| `WindowIcons` | `composition` | `WindowIconExample` |
 | `GameWiring`, `LoopHook`, `BackgroundAudioPause` | `composition` | `PlatformGameExample`, `SoundCheckDesktop` |
 | `WorldFollowLookup` | `composition` | `CameraFollowExample` |
 | `DepthObjects` | `composition` | `DepthCorridorExample`, `DepthFlightExample` |
@@ -94,6 +96,7 @@ None for the wiring, the views and the scene: no data file. The levels of `compo
 ## Tests
 
 - `GameLaunchTest`, `LaunchOptionsTest`, `GameWiringTest`, `BackgroundAudioPauseTest`: orders, refusals, releases, allocation, on the headless platform.
+- `WindowIconsTest`: the pixels of the icon, the refusals, a reading that fails.
 - `SplitLayoutTest`, `ViewTest`, `ViewsTest`, `WorldSceneTest`, `WorldSceneTilesTest`, `WorldSceneLevelTest`: rectangles, the order of a step and of a frame, collision and music, allocation.
 - `WorldFollowLookupTest`, `DepthObjectsTest`, `DepthObjectsAllocationTest`.
 - `PlatformContract`: the lifecycle listeners, on every platform. `AwtLauncherTest` and `LwjglLauncherTest` need a display (`-Pplatform-tests`); `AndroidPlatformTest` checks the order on Android.

@@ -383,6 +383,10 @@ final class Tween
   double getOverflow()
 enum Unit
   NONE, METERS, SECONDS, METERS_PER_SECOND, METERS_PER_SECOND_SQUARED, DEGREES, PIXELS, PIXELS_PER_SECOND, TILES
+final class Values
+  static double lerp(double from, double to, double part)
+  static double approach(double value, double target, double step)
+  static double wrap(double value, double period)
 interface WorkerPool
   void submit(WorkerTask task)
   int getWorkerCount()

@@ -136,6 +136,7 @@ final class InputCodes
   static int getCode(String name)
   static String getName(int code)
   static String getShortName(int code)
+  static String getLabel(int code)
 interface InputDevice
   double MAX_RUMBLE_SECONDS
   void attach(InputState state)

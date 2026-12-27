@@ -75,12 +75,15 @@ interface LoopHook
   default void afterRender()
 final class SavedDocument<T> implements LifecycleListener
   SavedDocument(SaveStore store, ResourceKey key, SaveCodec<T> codec, T defaults, Log log)
+  SavedDocument(SaveStore store, ResourceKey key, SaveCodec<T> codec, T defaults, Log log, ResourceKey refusedKey)
   T get()
   void set(T newValue)
   boolean save()
   void attach(Platform target)
   void detach()
   void onForegroundChanged(boolean foreground)
+final class WindowIcons
+  static WindowIcon load(Resources resources, ResourceKey key)
 final class WorldFollowLookup implements FollowLookup
   WorldFollowLookup(World world, TraitStorage<Transformable> transformables)
   boolean locate(long key, double[] position)

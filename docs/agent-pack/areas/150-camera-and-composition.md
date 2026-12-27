@@ -100,3 +100,12 @@ The game registers its object kinds in a `Registry<LevelObjectKind>` (`kinds.reg
 - Since: 11.0.0
 
 `new LevelChange(world, objects, collision, groundLayerName)` over the `LevelObjects` of the game and the collision system of the world; `change(preload, oldIds, oldMaps[, offset])`, on the runtime thread between two steps with a `READY` `LevelPreload`: places the new maps at the offset, builds the objects of the new level there (`LevelObjects.build(level, offsetX, offsetY)`, the position of each object plus the offset), so that an object created on its map finds it in place, sets the shape, platform, slope, side and mark queries of the collision to the ground map, removes the objects of the old level still alive and returns the new IDs; a refusal of the builder leaves the old level whole, the new maps back at the origin. Give the same offset to `LevelProgress` and to `LevelMarkersDrawing`. `LevelChange.seamless(exit, nextLevel[, currentOffset])` gives the offset that puts the entry the exit names on the bottom-left corner of the exit's area; move the camera and the character by it in the same step. `update()` closes one old map per call (`getReleasing()` counts the rest); the sheets stay in the sheet group. The game stops drawing the old maps at the change. Package `composition.level` (ADR-0485). See ADR-0443.
+
+## Give the window of a game its own icon, from a PNG image packaged with it
+
+- Module: `composition`, `platform-api`, `resources`
+- Types: `WindowIcons`, `WindowIcon`, `LaunchOptions`
+- Example: `WindowIconExample`
+- Since: 11.0.0
+
+`LaunchOptions.of(title, width, height).withIcon(WindowIcons.load(resources, new ResourceKey("images/icon.png")))` in the desktop launcher, before the window opens; an image of 64 by 64 pixels for example; a missing image is a `ResourceException`, a broken one an `ImageDecodingException`; Android takes the icon of its manifest; to change it while running: `WindowAppearance` (REQ-PLATFORM-003, ADR-0528)

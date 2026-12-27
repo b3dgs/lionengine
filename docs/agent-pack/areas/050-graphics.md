@@ -324,4 +324,4 @@ The two formats declare their parameters in schemas (ADR-0331, ADR-0338), publis
 - Example: *(no example: for the author of a tool; the editor uses it)*
 - Since: 11.0.0
 
-colors packed `0xAARRGGBB`; `Argb.toText(argb)` (`#RRGGBB` when opaque, else `#AARRGGBB`), `toRgbText(rgb)` (the alpha dropped), `toArgbText(argb)` (always eight digits), in upper case; `isColor(text)` then `parse(text)`, in either case, which refuses another text with an `IllegalArgumentException`; `multiply(first, second)` tints a color by another without allocation; a game reads the colors of its files through their schema (ADR-0483)
+colors packed `0xAARRGGBB`; `Argb.toText(argb)` (`#RRGGBB` when opaque, else `#AARRGGBB`), `toRgbText(rgb)` (the alpha dropped), `toArgbText(argb)` (always eight digits), in upper case; `isColor(text)` then `parse(text)`, in either case, which refuses another text with an `IllegalArgumentException`; `multiply(first, second)` tints a color by another without allocation; `mix(from, to, weight)`: row "Follow a value smoothly" of `core`; a game reads the colors of its files through their schema (ADR-0483)

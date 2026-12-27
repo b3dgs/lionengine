@@ -1,11 +1,11 @@
 # Core foundation
 
-The building blocks without dependency that every module uses: the log, the strict JSON reader, the typed reading of definition files, the registry of types, the random source, the angles and the argument checks.
+The building blocks without dependency that every module uses: the log, the strict JSON reader, the typed reading of definition files, the registry of types, the random source, the angles, the small operations on values and the argument checks.
 
 - State: Available
 - Modules: `core`
-- Requirements: `REQ-CORE-006`, `REQ-DEF-001` to `REQ-DEF-003`, `REQ-RT-007`, `REQ-DET-003`
-- Decision records (the reasons, opened by number): ADR-0020, ADR-0028, ADR-0031, ADR-0032, ADR-0037, ADR-0078, ADR-0292, ADR-0458, ADR-0471, ADR-0482, ADR-0485, ADR-0488
+- Requirements: `REQ-CORE-006`, `REQ-CORE-007`, `REQ-DEF-001` to `REQ-DEF-003`, `REQ-RT-007`, `REQ-DET-003`
+- Decision records (the reasons, opened by number): ADR-0020, ADR-0028, ADR-0031, ADR-0032, ADR-0037, ADR-0078, ADR-0292, ADR-0458, ADR-0471, ADR-0482, ADR-0485, ADR-0488, ADR-0528
 
 ## What it does
 
@@ -13,6 +13,7 @@ The building blocks without dependency that every module uses: the log, the stri
 - Reads a JSON file and says each mistake with its file, line, column and path.
 - Creates an object from an identifier and its parameters, without reflection.
 - Gives the same random numbers and the same sines on every platform.
+- Goes from a value to another, toward a target or around a period with the same bits everywhere.
 
 Elsewhere in `core`: the threads and the loop ([`game-loop.md`](game-loop.md)), the parameter schemas ([`parameter-schemas.md`](parameter-schemas.md)), timers, tweens and easing ([`timing-and-tweens.md`](timing-and-tweens.md)), state machines ([`game-ai.md`](game-ai.md)), texts ([`localization.md`](localization.md)).
 
@@ -53,6 +54,13 @@ Elsewhere in `core`: the threads and the loop ([`game-loop.md`](game-loop.md)), 
 - `nextInt(bound)` is in `[0, bound)` without bias (multiply and reject of Lemire); `nextInt(min, max)` includes both ends.
 - `nextDouble()` is in `[0, 1)`, from the high 53 bits; `nextDouble(min, max)` in the range. `nextBoolean()` is the highest bit.
 
+### Values
+
+- `Values.lerp(from, to, part)` is `from + (to - from) * part`: exactly `from` at `0`. At `1` it may miss `to` by the rounding of the difference: compare the part with `1`, not the result with `to`. A part outside `[0, 1]` goes on along the same line.
+- `Values.approach(value, target, step)` moves a value toward a target, on either side, by a step at most, and gives the target to the bit once the step reaches it.
+- `Values.wrap(value, period)` brings a value back into `[0, period)`: `-1` in a period of `10` is `9`. A value whose rest is rounded to the period gives `0`, as one that cannot be computed: a value or a period that is not finite, or a period of `0`.
+- They check no argument, because they run in loops: `lerp` and `approach` give `NaN` for a `NaN`. They allocate nothing, on any thread.
+
 ### Angles and checks
 
 - `Angles.sin`, `cos` and `normalize` take degrees and give the bits of `StrictMath`, without allocation; `EighthTurn` does it for radians.
@@ -60,7 +68,7 @@ Elsewhere in `core`: the threads and the loop ([`game-loop.md`](game-loop.md)), 
 
 ## API
 
-Module `core`; signatures: [`lionengine-core.txt`](../agent-pack/api/lionengine-core.txt). Examples: `DefinitionExample` (a definition read, an object created by a registry), `RandomExample`.
+Module `core`; signatures: [`lionengine-core.txt`](../agent-pack/api/lionengine-core.txt). Examples: `DefinitionExample` (a definition read, an object created by a registry), `RandomExample`, `ValuesExample` (a gauge that follows a life, a cloud around the sky).
 
 | Type | Role |
 |---|---|
@@ -68,7 +76,7 @@ Module `core`; signatures: [`lionengine-core.txt`](../agent-pack/api/lionengine-
 | `JsonReader`, `JsonValue`, `JsonObject`, `JsonArray`, `JsonWriter` | JSON |
 | `Configuration`, `FormatHeader`, `DefinitionException` | definition files |
 | `Registry`, `RegistryFactory`, `RegistryIds` | registry |
-| `RandomSource`, `Angles`, `EighthTurn`, `Checks` | numbers and checks |
+| `RandomSource`, `Angles`, `EighthTurn`, `Values`, `Checks` | numbers and checks |
 
 ## Lifecycle and threads
 
@@ -84,7 +92,7 @@ The schemas given to a registry and to a format are what the editor reads ([`par
 
 ## Tests
 
-In `core`: `LogTest`, `JsonReaderTest`, `JsonWriterTest`, `JsonValueTest`, `ConfigurationTest`, `FormatHeaderTest`, `RegistryTest`, `RegistryIdsTest`, `RandomSourceTest` (the published outputs of both algorithms), `AnglesTest` (the bits of `StrictMath`), `ChecksTest`.
+In `core`: `LogTest`, `JsonReaderTest`, `JsonWriterTest`, `JsonValueTest`, `ConfigurationTest`, `FormatHeaderTest`, `RegistryTest`, `RegistryIdsTest`, `RandomSourceTest` (the published outputs of both algorithms), `AnglesTest` (the bits of `StrictMath`), `ValuesTest` (the bits of the formula, the target reached, both edges of a period), `ChecksTest`. `ValuesExampleTest` in `examples`.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 30

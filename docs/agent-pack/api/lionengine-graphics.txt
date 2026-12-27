@@ -64,6 +64,7 @@ final class Argb
   static final int ALPHA_SHIFT
   static final int OPAQUE
   static int multiply(int first, int second)
+  static int mix(int from, int to, double weight)
   static String toText(int argb)
   static String toRgbText(int rgb)
   static String toArgbText(int argb)

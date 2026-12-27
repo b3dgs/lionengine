@@ -124,7 +124,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - A game adds its own filters, on the CPU or as shaders of one or several passes (example `ScanlinesExample`), and loads the GLSL shaders and presets of libretro (`render-libretro`, example `LibretroExample`). It asks first whether the graphics card accepts one.
 - Drawing is done by commands in layers; several views share the screen, and a view is drawn zoomed by any factor while the heads-up display keeps its size (example `ZoomedViewExample`).
 - An image covers what is under it, adds its light or darkens it (example `GlowExample`); lines, rectangles and circles, outlined or filled (`Shapes`, example `DebugShapesExample`). The pixels are the same on every renderer.
-- The window tells its resize, focus, background and close, which the game may refuse. The title and the icon are set at any time; macOS and Wayland ignore the icon, and without one the engine icon is shown (`WindowIcon.getEngineIcon()`).
+- The window tells its resize, focus, background and close, which the game may refuse. The title and the icon are set at any time; macOS and Wayland ignore the icon, and without one the engine icon is shown (`WindowIcon.getEngineIcon()`). A game reads its icon from a PNG image in one call (`WindowIcons`, example `WindowIconExample`).
 
 ## Images, sprites and animations
 <!-- area-state: Available | phase: 2 -->
@@ -224,7 +224,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - Keyboard, mouse and wheel on the desktop (examples `InputDesktop`, `InputLwjgl`); touch, keys and gamepads on Android (example `TouchTargetsAndroid`); gamepads through SDL3 on the desktop, 4 slots by default, plugged and unplugged at any time (examples `GamepadDesktop`, `GamepadLwjgl`).
 - A quick tap is seen by exactly one update; losing the focus releases everything held.
 - Analog values from -1 to 1 with a dead zone; a stick or a trigger plays as a button too (example `StickMenuExample`).
-- A menu captures the next key pressed, prints it as the keyboard of the player does, and writes the bindings to a file (example `KeyCaptureExample`).
+- A menu captures the next key pressed, prints it as the keyboard of the player does, or by a short label (`InputCodes.getLabel`: `SPACE`, `LB`, `RT`), and writes the bindings to a file (example `KeyCaptureExample`).
 - Several players, each with its devices and its bindings, and several gamepads for one player (example `PlayersExample`); two players may share one keyboard (example `SharedKeyboardExample`).
 - Buttons drawn on a touch screen hold actions (`TouchAreas`, example `ScreenPadExample`); a pinch of two fingers gives a factor (`PinchGesture`, example `PinchZoomExample`).
 - Gamepads rumble, and the phone vibrates.
@@ -287,7 +287,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - A game keeps its settings, slots and bindings between two runs, with the same code on the desktop, in the usual folder of the system or one it chooses (example `SaveStoreExample`), and on Android, in the files folder of the application (example `SaveStoreAndroid`).
 - Slots are listed, read, written and deleted by name; the files are JSON, with a format and a version.
 - A stop at any moment leaves the previous save; a damaged one is read from its backup copy.
-- Settings or a progress are one object, read at the start and written when they changed; one bad value gives its default and does not lose the others (`SavedDocument`, `SaveCodec`, example `SaveOnBackgroundExample`).
+- Settings or a progress are one object, read at the start and written when they changed; one bad value gives its default and does not lose the others (`SavedDocument`, `SaveCodec`, example `SaveOnBackgroundExample`). A save that fails never stops the game, and a file the game refuses, such as one of a newer version, can be kept aside before it is replaced.
 - A machine without a folder to save in still plays: its saves last until the game ends, and the game can tell the player (`SaveStore.openOrOff`, `isOff`).
 
 ## Tweens, timers and easing
@@ -296,6 +296,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 [`features/timing-and-tweens.md`](features/timing-and-tweens.md)
 
 - A value moves from one number to another over a duration, along one of 11 easing curves, and ends exactly on its target (`Tween`, `Easing`, example `TweenExample`).
+- A gauge follows a value by steps and stops exactly on it, a position goes around a period, a color is mixed from two others (`Values`, `Argb.mix`, example `ValuesExample`; [`features/core-foundation.md`](features/core-foundation.md)).
 - A delay, a repeating period or a cooldown counts the time of the simulation, so a pause stops it; a long step fires a repeating timer as many times as it elapsed (`Timer`, example `TimerExample`).
 
 ## Text
