@@ -14,12 +14,14 @@
 # own, benchmark.yml, which no pull request starts (ADR-0269).
 # The jdk25 job runs the tests on JDK 25, the other jobs on JDK 21, the minimum (ADR-0393).
 # The architectures job runs the default build of the desktop jobs on Windows x86 and Linux x86 (a 32-bit JDK on a
-# 64-bit runner), Windows ARM64 and Linux ARM64 (ADR-0394, ADR-0395).
+# 64-bit runner), Windows ARM64 and Linux ARM64 (ADR-0394, ADR-0395); in the build of a pull request, on Windows x86
+# only (OQ-340).
 #
 # Two tiers (ADR-0395, ADR-0397), chosen once by the changes job:
 # - standard: linux, desktop (windows-latest) and Android as planned. The build of a pull request that changes nothing platform
 #   sensitive.
-# - full: the standard jobs, desktop (macos-latest), jdk25 and the four architectures jobs. The build of a pull request
+# - full: the standard jobs, desktop (macos-latest), jdk25 and the architectures jobs: architectures (windows-x86)
+#   alone in the build of a pull request, the four elsewhere. The build of a pull request
 #   that matches a full-build rule (scripts/build-tier.py) or carries the label
 #   "full-build" (adding the label starts the build again), of a build started by hand, and of the gate.
 # The gate is the full tier on main: every day when main has a commit since the last green gate, and
@@ -146,6 +148,7 @@ jobs:
       group: ${{ steps.tier.outputs.group }}
       android: ${{ steps.tier.outputs.android }}
       desktop: ${{ steps.tier.outputs.desktop }}
+      architectures: ${{ steps.tier.outputs.architectures }}
       gate: ${{ steps.tier.outputs.gate }}
       last_green: ${{ steps.tier.outputs.last_green }}
     env:
@@ -260,6 +263,10 @@ jobs:
             standard|after-merge|none) desktop='["windows-latest"]' ;;
             *) echo "::error::Not a tier: $tier"; exit 1 ;;
           esac
+          # The systems of the architectures job in the full tier: one in the build of a pull request, on its event or
+          # dispatched with its number, every one in any other build (the gate, a build started by hand, a push).
+          architectures='["windows-x86", "windows-arm64", "linux-arm64", "linux-x86"]'
+          if [ -n "$PULL_REQUEST" ]; then architectures='["windows-x86"]'; fi
           if [ -z "$plan" ]; then
             android=omit
             if [ "$tier" = full ]; then android=complete; fi
@@ -272,6 +279,7 @@ jobs:
             echo "android=$(jq -er .android <<< "$plan")"
             echo "tier=$tier"
             echo "desktop=$desktop"
+            echo "architectures=$architectures"
             echo "gate=$gate"
             echo "last_green=$green"
           } >> "$GITHUB_OUTPUT"
@@ -554,7 +562,8 @@ jobs:
     #   platform only, and the tests that load the SDL natives of LWJGL are skipped there by an assumption on the
     #   natives of the system (LwjglNatives of their test sources), nowhere else.
     # Full tier (ADR-0395), blocking there: the four systems are claimed supported for the headless build
-    # (REQ-SUPPORT-001), the required job needs this job. When GitHub has no windows-11-arm runner, the required job
+    # (REQ-SUPPORT-001), the required job needs this job. The changes job gives the systems of the build: windows-x86
+    # alone in a pull request, the four in the gate and in a build started by hand; without its answer, the four. When GitHub has no windows-11-arm runner, the required job
     # treats it as optional, as the macOS desktop job (ADR-0399).
     name: architectures (${{ matrix.system }})
     needs: changes
@@ -564,24 +573,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - system: windows-x86
-            os: windows-latest
-            distribution: liberica
-            architecture: x86
-          - system: windows-arm64
-            os: windows-11-arm
-            distribution: temurin
-            architecture: ''
-          - system: linux-arm64
-            os: ubuntu-24.04-arm
-            distribution: liberica
-            architecture: ''
-          - system: linux-x86
-            os: ubuntu-latest
-            distribution: liberica
-            architecture: x86
-    runs-on: ${{ matrix.os }}
+        system: ${{ fromJSON(needs.changes.outputs.architectures || '["windows-x86", "windows-arm64", "linux-arm64", "linux-x86"]') }}
+    # The runner of each system; an unknown one has no value and stops the run.
+    runs-on: >-
+      ${{ fromJSON('{"windows-x86": "windows-latest", "windows-arm64": "windows-11-arm",
+      "linux-arm64": "ubuntu-24.04-arm", "linux-x86": "ubuntu-latest"}')[matrix.system] }}
     timeout-minutes: 90
     steps:
       - name: Checkout
@@ -613,8 +609,8 @@ jobs:
       - name: Java and Maven
         uses: ./.github/actions/setup-build
         with:
-          distribution: ${{ matrix.distribution }}
-          architecture: ${{ matrix.architecture }}
+          distribution: ${{ matrix.system == 'windows-arm64' && 'temurin' || 'liberica' }}
+          architecture: ${{ endsWith(matrix.system, '-x86') && 'x86' || '' }}
 
       # The log says which JVM ran the tests and the heap it gives them by default (256 MB for the client VM).
       - name: Java runtime of the build
@@ -801,7 +797,8 @@ jobs:
 
   required:
     # The one check that tells this build passed (ADR-0395): every job of the tier succeeded, and every other job was
-    # skipped. A job the tier needs that was skipped, or one that ran outside its tier, fails it. The merge job needs
+    # skipped. A job the tier needs that was skipped, or one that ran outside its tier, fails it. The systems of a
+    # matrix job are those the changes job chose for this build, all needed. The merge job needs
     # it, and auto-merge-agent-prs.yml waits for it. Runs after a failed job too, to say which one failed.
     name: required (${{ needs.changes.outputs.tier }})
     needs: [changes, linux, android, desktop, jdk25, architectures]

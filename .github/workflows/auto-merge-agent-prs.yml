@@ -16,8 +16,8 @@
 #   AGENTS.md and CLAUDE.md of lionengine-showcase: it
 #   starts no build.yml run, see its paths-ignore), after the documentation check; and the two events that start no
 #   build.yml run, a local/* pull request labeled "cloud-reviewed" (ADR-0053) and a draft made ready. For these two
-#   events, when the pull request changes more than documentation, the "verify" job builds the merge result of that
-#   moment (Maven build and tests, then the module, API index and provenance checks) and the "wait" job waits for
+#   events, when the pull request changes more than documentation, the "verify" job runs the module and provenance
+#   checks on the merge result of that moment, without a Maven build (OQ-340), and the "wait" job waits for
 #   the "required" check of build.yml on the head commit, the one check that tells its build passed in its tier
 #   (ADR-0395). A failed or late check leaves the pull
 #   request open; a new push, or a re-run of the failed job after the checks succeed, merges it.
@@ -94,7 +94,7 @@ jobs:
 
       # build: the pull request changes more than documentation (the paths-ignore of build.yml and benchmark.yml: keep the
       # three the same).
-      # late: such a pull request on an event that starts no build.yml run, built and merged by this workflow.
+      # late: such a pull request on an event that starts no build.yml run, merged by this workflow after the "wait" job.
       - name: Detect changes outside the documentation
         id: changes
         env:
@@ -132,43 +132,15 @@ jobs:
           npm ci --ignore-scripts
           npm run build
 
-      - name: Restore the cache
-        if: steps.changes.outputs.late == 'true'
-        id: cache
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: ~/.m2/repository
-          key: maven-${{ github.job }}-${{ hashFiles('**/pom.xml') }}
-          restore-keys: |
-            maven-${{ github.job }}-${{ hashFiles('**/pom.xml') }}-partial-
-            maven-${{ github.job }}-
-
-      - name: Java and Maven
-        if: steps.changes.outputs.late == 'true'
-        uses: ./.github/actions/setup-build
-
-      - name: Build, checkstyle, package rule, tests, Javadoc
-        if: steps.changes.outputs.late == 'true'
-        run: mvn -B -ntp verify
-
-      - name: Module dependencies, API index, asset provenance
+      # The API index check needs the compiled classes: the linux job of build.yml runs it.
+      - name: Module dependencies, asset provenance
         if: steps.changes.outputs.late == 'true'
         run: |
           python3 -I scripts/check-modules.py
-          python3 -I scripts/check-api-index.py
           python3 -I scripts/check-provenance.py
 
   # The last run of the "required" check on the head commit, polled every 30 s for at most 40 minutes. Only for the
   # events that start no build.yml run; on the others, the "merge" job of build.yml needs that job itself.
-
-      # Saved here and not by a post step, which a failed job skips (the scheme is described in build.yml).
-      - name: Save the cache, also after a failure or a cancellation
-        if: always() && steps.cache.outputs.cache-primary-key != '' && steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
-        with:
-          path: ~/.m2/repository
-          key: ${{ steps.cache.outputs.cache-primary-key }}${{ job.status != 'success' && format('-partial-{0}-{1}', github.run_id, github.run_attempt) || '' }}
-
   wait:
     needs: verify
     if: needs.verify.outputs.late == 'true'
