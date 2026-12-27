@@ -57,7 +57,8 @@ import com.b3dgs.lionengine.LogLevel;
  * </p>
  *
  * <p>
- * Read limit: each copy is read whole, at most {@link #DEFAULT_READ_LIMIT} bytes unless set otherwise at construction;
+ * Read limit: each copy is read whole, at most {@link #DEFAULT_READ_LIMIT} bytes unless set otherwise at construction
+ * or by {@link #openOrOff(File, Log, int)};
  * a longer copy is unreadable, and a longer content is refused by {@link #write(ResourceKey, byte[])}, so that every
  * content written can be read back.
  * </p>
@@ -100,7 +101,23 @@ public final class SaveStore
      */
     public static SaveStore openOrOff(String gameId, Log log)
     {
-        return openOrOff(FileStorageProvider.getUserDataFolder(gameId), log);
+        return openOrOff(gameId, log, DEFAULT_READ_LIMIT);
+    }
+
+    /**
+     * Opens the store of the per-user data folder of a game id on the desktop, as {@link #openOrOff(String, Log)}, for
+     * saves that may be longer than the default read limit.
+     *
+     * @param gameId The game id, such as {@code my-game}.
+     * @param log The log, receiving one warning with the cause when saving is off (never {@code null}).
+     * @param readLimit The largest size of a copy, in bytes, from 1 to {@link #MAX_READ_LIMIT}.
+     * @return The store, off or not, with this read limit.
+     * @throws IllegalArgumentException If {@code gameId} is {@code null} or not a valid game id, {@code log} is
+     *             {@code null}, or {@code readLimit} is out of range.
+     */
+    public static SaveStore openOrOff(String gameId, Log log, int readLimit)
+    {
+        return openOrOff(FileStorageProvider.getUserDataFolder(gameId), log, readLimit);
     }
 
     /**
@@ -121,18 +138,35 @@ public final class SaveStore
      */
     public static SaveStore openOrOff(File folder, Log log)
     {
+        return openOrOff(folder, log, DEFAULT_READ_LIMIT);
+    }
+
+    /**
+     * Opens the store of a folder, as {@link #openOrOff(File, Log)}, for saves that may be longer than the default read
+     * limit.
+     *
+     * @param folder The folder of the saves; {@code null} is a folder that cannot be used.
+     * @param log The log, receiving one warning with the cause when saving is off (never {@code null}).
+     * @param readLimit The largest size of a copy, in bytes, from 1 to {@link #MAX_READ_LIMIT}.
+     * @return The store, off or not, with this read limit.
+     * @throws IllegalArgumentException If {@code log} is {@code null} or {@code readLimit} is out of range; the folder
+     *             is then not created.
+     */
+    public static SaveStore openOrOff(File folder, Log log, int readLimit)
+    {
         Checks.notNull(log, "Log");
+        checkReadLimit(readLimit);
         SaveStore store;
         try
         {
             final FileStorageProvider provider = new FileStorageProvider(folder);
             provider.checkWritable();
-            store = new SaveStore(provider);
+            store = new SaveStore(provider, readLimit);
         }
         catch (final IllegalArgumentException | IOException exception)
         {
             log.log(LogLevel.WARNING, SAVE_OFF, exception);
-            store = new SaveStore(new MemoryProvider(), DEFAULT_READ_LIMIT, true);
+            store = new SaveStore(new MemoryProvider(), readLimit, true);
         }
         return store;
     }
@@ -149,6 +183,20 @@ public final class SaveStore
         if (key.path().endsWith(BACKUP_SUFFIX))
         {
             throw new IllegalArgumentException("Key of a backup: " + key.path());
+        }
+    }
+
+    /**
+     * Checks a read limit.
+     *
+     * @param readLimit The largest size of a copy, in bytes.
+     * @throws IllegalArgumentException If the limit is not from 1 to {@link #MAX_READ_LIMIT}.
+     */
+    private static void checkReadLimit(int readLimit)
+    {
+        if (readLimit < 1 || readLimit > MAX_READ_LIMIT)
+        {
+            throw new IllegalArgumentException("Read limit out of range: " + readLimit);
         }
     }
 
@@ -234,10 +282,7 @@ public final class SaveStore
         {
             throw new IllegalArgumentException("Provider must be writable: " + provider);
         }
-        if (readLimit < 1 || readLimit > MAX_READ_LIMIT)
-        {
-            throw new IllegalArgumentException("Read limit out of range: " + readLimit);
-        }
+        checkReadLimit(readLimit);
         this.provider = provider;
         resources = new Resources(provider);
         this.readLimit = readLimit;

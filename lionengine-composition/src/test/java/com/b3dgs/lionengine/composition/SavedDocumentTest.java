@@ -141,6 +141,22 @@ final class SavedDocumentTest
     }
 
     /**
+     * Opens the document of the tests, its latest refused content kept aside.
+     *
+     * @return The document.
+     */
+    private SavedDocument<String> openLatest()
+    {
+        return new SavedDocument<>(store,
+                                   KEY,
+                                   new TextCodec(),
+                                   DEFAULTS,
+                                   log,
+                                   REFUSED_KEY,
+                                   SavedDocument.Keep.LATEST);
+    }
+
+    /**
      * Writes a content as it is, in place of the file and of its backup.
      *
      * @param content The content.
@@ -185,6 +201,8 @@ final class SavedDocumentTest
         assertEquals(DEFAULTS, document.get());
         assertEquals(List.of(), warnings);
         assertEquals(List.of(SavedDocument.NO_FILE + KEY.path()), infos);
+        assertEquals(SavedDocument.Load.MISSING, document.getLoad());
+        assertFalse(document.isRefusedKept());
         assertTrue(document.save());
         assertEquals(0, provider.writes);
     }
@@ -221,12 +239,17 @@ final class SavedDocumentTest
         store.write(KEY, new TextCodec().encode("old"));
         store.write(KEY, "damaged".getBytes(StandardCharsets.UTF_8));
 
-        assertEquals("old", open(store).get());
+        final SavedDocument<String> document = open(store);
+        assertEquals("old", document.get());
+        assertEquals(SavedDocument.Load.READ, document.getLoad());
         assertEquals(List.of(SavedDocument.FROM_BACKUP + KEY.path()), warnings);
 
         final SaveStore broken = new SaveStore(new MemoryProvider());
         broken.write(KEY, new byte[0]);
-        assertEquals(DEFAULTS, open(broken).get());
+        final SavedDocument<String> defaults = open(broken);
+        assertEquals(DEFAULTS, defaults.get());
+        assertEquals(SavedDocument.Load.REFUSED, defaults.getLoad());
+        assertFalse(defaults.isRefusedKept());
         assertEquals(SavedDocument.NOT_READ + KEY.path(), warnings.get(1));
     }
 
@@ -252,23 +275,27 @@ final class SavedDocumentTest
             }
         };
 
-        assertEquals(DEFAULTS, new SavedDocument<>(store, KEY, codec, DEFAULTS, log).get());
+        final SavedDocument<String> document = new SavedDocument<>(store, KEY, codec, DEFAULTS, log);
+        assertEquals(DEFAULTS, document.get());
+        assertEquals(SavedDocument.Load.REFUSED, document.getLoad());
 
         assertEquals(List.of(SavedDocument.NOT_READ + KEY.path()), warnings);
         assertEquals(List.of(), infos);
     }
 
     /**
-     * A refused content is kept aside by the first save that replaces the file, not before, and only once.
+     * A refused content is kept aside at the read, before any save, and only once; the file stays until it is replaced.
      */
     @Test
     void testKeepRefused()
     {
         damage("newer");
         final SavedDocument<String> document = openKept();
+        assertEquals("newer", readRaw(REFUSED_KEY));
+        assertEquals(SavedDocument.Load.REFUSED, document.getLoad());
+        assertTrue(document.isRefusedKept());
         assertEquals(DEFAULTS, document.get());
         assertTrue(document.save());
-        assertFalse(provider.has(REFUSED_KEY));
         assertEquals("newer", readRaw(KEY));
 
         document.set("a");
@@ -292,12 +319,14 @@ final class SavedDocumentTest
         store.write(REFUSED_KEY, "newer".getBytes(StandardCharsets.UTF_8));
         damage("newer");
         SavedDocument<String> document = openKept();
+        assertTrue(document.isRefusedKept());
         document.set("a");
         assertTrue(document.save());
         assertEquals(List.of(SavedDocument.NOT_READ + KEY.path()), warnings);
 
         damage("other");
         document = openKept();
+        assertFalse(document.isRefusedKept());
         document.set("b");
         assertTrue(document.save());
 
@@ -305,6 +334,66 @@ final class SavedDocumentTest
         assertEquals("b", open(store).get());
         assertEquals(SavedDocument.NOT_KEPT + REFUSED_KEY.path(), warnings.get(2));
         assertEquals(3, warnings.size());
+    }
+
+    /**
+     * The latest content kept replaces an earlier one, without a warning of its own, and stays when it is refused
+     * again.
+     */
+    @Test
+    void testKeepLatestRefused()
+    {
+        damage("newer");
+        assertTrue(openLatest().isRefusedKept());
+        damage("other");
+
+        assertTrue(openLatest().isRefusedKept());
+        assertEquals("other", readRaw(REFUSED_KEY));
+        assertTrue(openLatest().isRefusedKept());
+        assertEquals("other", readRaw(REFUSED_KEY));
+        assertEquals(Collections.nCopies(3, SavedDocument.NOT_READ + KEY.path()), warnings);
+    }
+
+    /**
+     * A file that cannot be read, for its storage or its length, is not a refused one: it has no content to keep, and
+     * nothing says that it is safe, even when its backup is refused and kept.
+     */
+    @Test
+    void testUnreadable()
+    {
+        damage("newer");
+        store.write(KEY, new TextCodec().encode("whole"));
+        provider.unreadable = true;
+        final SavedDocument<String> document = openKept();
+
+        assertEquals(DEFAULTS, document.get());
+        assertEquals(SavedDocument.Load.UNREADABLE, document.getLoad());
+        assertFalse(document.isRefusedKept());
+        assertEquals("newer", readRaw(REFUSED_KEY));
+        assertEquals(List.of(SavedDocument.NOT_READ + KEY.path()), warnings);
+
+        provider.unreadable = false;
+        assertEquals(SavedDocument.Load.READ, openKept().getLoad());
+        store.delete(KEY);
+        store.write(KEY, new TextCodec().encode("longer than the limit"));
+        assertEquals(SavedDocument.Load.UNREADABLE, open(new SaveStore(provider, 8)).getLoad());
+    }
+
+    /**
+     * When only the backup is there and it is refused, the content is refused, not missing.
+     */
+    @Test
+    void testRefusedBackupAlone()
+    {
+        damage("newer");
+        store.write(KEY, new TextCodec().encode("a"));
+        provider.delete(KEY);
+
+        final SavedDocument<String> document = openKept();
+
+        assertEquals(SavedDocument.Load.REFUSED, document.getLoad());
+        assertTrue(document.isRefusedKept());
+        assertEquals("newer", readRaw(REFUSED_KEY));
     }
 
     /**
@@ -322,6 +411,8 @@ final class SavedDocumentTest
 
         final SavedDocument<String> next = openKept();
         assertEquals("a", next.get());
+        assertEquals(SavedDocument.Load.READ, next.getLoad());
+        assertTrue(next.isRefusedKept());
         next.set("b");
         assertTrue(next.save());
 
@@ -330,20 +421,28 @@ final class SavedDocumentTest
     }
 
     /**
-     * While the refused content cannot be kept, the file is not replaced; the next save tries again.
+     * A refused content that cannot be kept at the read is told and does not stop the game; while it cannot, the file
+     * is not replaced, and the next save tries again.
      */
     @Test
     void testKeepFailing()
     {
         damage("newer");
-        final SavedDocument<String> document = openKept();
-        document.set("a");
         provider.failing = true;
+        final SavedDocument<String> document = openKept();
+        assertEquals(DEFAULTS, document.get());
+        assertEquals(SavedDocument.Load.REFUSED, document.getLoad());
+        assertFalse(document.isRefusedKept());
+        assertEquals(SavedDocument.NOT_COPIED + REFUSED_KEY.path(), warnings.get(1));
+        document.set("a");
         assertFalse(document.save());
+        assertFalse(document.isRefusedKept());
         assertEquals("newer", readRaw(KEY));
 
         provider.failing = false;
         assertTrue(document.save());
+        assertTrue(document.isRefusedKept());
+        assertEquals(SavedDocument.Load.REFUSED, document.getLoad());
         assertEquals("newer", readRaw(REFUSED_KEY));
         assertEquals("a", open(store).get());
     }
@@ -449,6 +548,7 @@ final class SavedDocumentTest
         final SavedDocument<String> document = open(off);
 
         assertEquals(DEFAULTS, document.get());
+        assertEquals(SavedDocument.Load.MISSING, document.getLoad());
         assertEquals(1, warnings.size());
         document.set("a");
         assertTrue(document.save());
@@ -474,6 +574,8 @@ final class SavedDocumentTest
         assertThrows(IllegalArgumentException.class,
                      () -> new SavedDocument<>(store, KEY, codec, DEFAULTS, log, BACKUP));
         assertThrows(IllegalArgumentException.class, () -> new SavedDocument<>(store, KEY, codec, DEFAULTS, log, KEY));
+        assertThrows(IllegalArgumentException.class,
+                     () -> new SavedDocument<>(store, KEY, codec, DEFAULTS, log, REFUSED_KEY, null));
         assertThrows(IllegalArgumentException.class, () -> document.set(null));
         assertThrows(IllegalArgumentException.class, () -> document.attach(null));
     }
@@ -531,6 +633,8 @@ final class SavedDocumentTest
         private int writes;
         /** Whether a write fails. */
         private boolean failing;
+        /** Whether a read of the file fails, not one of its backup. */
+        private boolean unreadable;
         /** What a write throws, {@code null} for none. */
         private RuntimeException failure;
 
@@ -551,6 +655,10 @@ final class SavedDocumentTest
         @Override
         public InputStream open(ResourceKey key)
         {
+            if (unreadable && KEY.equals(key))
+            {
+                throw new ResourceException(key, ResourceException.Reason.INACCESSIBLE, null);
+            }
             return memory.open(key);
         }
 

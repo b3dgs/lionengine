@@ -132,6 +132,51 @@ final class SaveStoreFolderTest
     }
 
     /**
+     * A store opened with a read limit writes and reads back a content longer than the default one, and refuses a
+     * longer one than its own, off or not.
+     */
+    @Test
+    void testReadLimit()
+    {
+        final int limit = SaveStore.DEFAULT_READ_LIMIT + 1;
+        final byte[] tooLong = new byte[limit + 1];
+        final File root = folder.toFile();
+
+        for (final File place : new File[]
+        {
+            root, null
+        })
+        {
+            final SaveStore store = SaveStore.openOrOff(place, log, limit);
+            store.write(SLOT, new byte[limit]);
+            assertEquals(limit, store.read(SLOT, BYTES).length);
+            assertThrows(IllegalArgumentException.class, () -> store.write(SLOT, tooLong));
+        }
+        final SaveStore usual = SaveStore.openOrOff(root, log);
+        assertThrows(ResourceException.class, () -> usual.read(SLOT, BYTES));
+        assertEquals(1, causes.size());
+    }
+
+    /**
+     * A read limit out of range is refused before anything is created or logged, with a folder as with a game id.
+     */
+    @Test
+    void testReadLimitArguments()
+    {
+        final File root = folder.resolve("none").toFile();
+        final int above = SaveStore.MAX_READ_LIMIT + 1;
+
+        assertThrows(IllegalArgumentException.class, () -> SaveStore.openOrOff(root, log, 0));
+        assertThrows(IllegalArgumentException.class, () -> SaveStore.openOrOff(root, log, above));
+        assertThrows(IllegalArgumentException.class, () -> SaveStore.openOrOff((File) null, log, 0));
+        assertThrows(IllegalArgumentException.class, () -> SaveStore.openOrOff("read-limit-test", log, 0));
+        assertThrows(IllegalArgumentException.class, () -> SaveStore.openOrOff("Not An Id", log, 1));
+        assertThrows(IllegalArgumentException.class, () -> SaveStore.openOrOff(root, null, 1));
+        assertFalse(root.exists());
+        assertTrue(causes.isEmpty());
+    }
+
+    /**
      * A folder that accepts no file is found by the check of the provider: here it is no longer there.
      *
      * @throws IOException If the folder cannot be deleted.
