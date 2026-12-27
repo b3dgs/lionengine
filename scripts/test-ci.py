@@ -2,6 +2,8 @@
 """Exercise the change planner, the blocking checks and the advisory reports. No SDK or network needed (the check of
 a packaged game lists its JARs with the jar tool of the JDK)."""
 
+from contextlib import redirect_stderr, redirect_stdout
+import io
 import json
 import os
 from pathlib import Path
@@ -991,6 +993,22 @@ class SonarCheckTest(unittest.TestCase):
         message = self.refused(prepare)
         self.assertIn("7 uncommitted file(s): New0.java, New1.java, New2.java, New3.java, New4.java and 2 more.",
                       message)
+
+    def test_failed_build(self):
+        """A failed build is told on the last line, after the deletion of the analysis branch, without the command."""
+        script = runpy.run_path(str(ROOT / "scripts/check-sonar.py"))["main"].__globals__
+        output = io.StringIO()
+        with patch.dict(script, current_branch=lambda: "topic", uncommitted=lambda: [],
+                        delete_branch=lambda branch: print(f"deleted {branch}", file=output)), \
+                patch("subprocess.run", side_effect=subprocess.CalledProcessError(1, ["mvn", "verify"])), \
+                redirect_stdout(output), redirect_stderr(output):
+            self.assertEqual(1, script["main"]([]))
+        lines = output.getvalue().splitlines()
+        self.assertEqual("deleted precheck/topic", lines[-2])
+        self.assertTrue(lines[-1].startswith("check-sonar: Maven exited with 1; this was the build of the tree"),
+                        lines[-1])
+        self.assertIn("fix it first", lines[-1])
+        self.assertNotIn(script["BUILD_PASSED"], lines)
 
 
 class MacRunTest(unittest.TestCase):
