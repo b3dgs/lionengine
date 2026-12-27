@@ -182,7 +182,8 @@ final class ParticlePreviewExampleTest
     }
 
     /**
-     * Returns the commands of every frame recorded, as text: every field a particle command sets.
+     * Returns the commands of every frame recorded, as text: every field a particle command sets, its texture by its
+     * rank of first use, since the handles follow what else the editor creates in its store.
      *
      * @param backend The backend.
      * @return One text per command, frame by frame.
@@ -190,12 +191,18 @@ final class ParticlePreviewExampleTest
     private static List<String> describe(RecordingBackend backend)
     {
         final List<String> commands = new ArrayList<>();
+        final List<Integer> textures = new ArrayList<>();
         for (int frame = 0; frame < backend.getFrameCount(); frame++)
         {
             commands.add("frame " + frame);
             for (final RecordedCommand command : backend.getFrame(frame))
             {
-                commands.add(command.getTexture() + " " + command.getSourceX() + " " + command.getSourceY() + " "
+                final Integer texture = Integer.valueOf(command.getTexture());
+                if (!textures.contains(texture))
+                {
+                    textures.add(texture);
+                }
+                commands.add(textures.indexOf(texture) + " " + command.getSourceX() + " " + command.getSourceY() + " "
                              + command.getSourceWidth() + " " + command.getSourceHeight() + " " + command.getX() + " "
                              + command.getY() + " " + command.getScaleX() + " " + command.getScaleY() + " "
                              + command.getRotation() + " " + command.getPivotX() + " " + command.getPivotY() + " "

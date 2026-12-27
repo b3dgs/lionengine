@@ -615,6 +615,7 @@ final class ParticleEmitterTest
     void testClose()
     {
         final ParticleEmitter emitter = create(still().build(), 1);
+        emitter.render(commands, 1.0, 0.0, 0.0, 1.0);
         assertTrue(backend.isAlive(1));
         emitter.burst(1);
         emitter.close();

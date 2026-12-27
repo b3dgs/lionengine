@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.graphics;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -195,6 +196,37 @@ final class ParticlePainterTest
             assertThrows(IndexOutOfBoundsException.class, () -> emitter.getParticleShare(index));
             assertThrows(IndexOutOfBoundsException.class, () -> emitter.getParticleWay(index));
         }
+    }
+
+    /**
+     * An emitter that a painter always draws asks its store for no texture; the first render without a painter makes
+     * the one of the white pixel, once, and the close releases it.
+     */
+    @Test
+    void testTextureOnDemand()
+    {
+        try (ParticleEmitter emitter = create(thrown().build()))
+        {
+            emitter.burst(3);
+            emitter.update(0.1);
+            emitter.render(painted, 1.0, 0.0, 0.0, 1.0, (buffer, source, index, x, y) -> buffer.add(1, 0, 0, 1, 1));
+            assertFalse(backend.isAlive(1));
+        }
+        final int first = backend.create(1, 1, new int[1]);
+        assertEquals(1, first);
+
+        try (ParticleEmitter emitter = create(thrown().build()))
+        {
+            emitter.burst(3);
+            emitter.render(commands, 1.0, 0.0, 0.0, 1.0);
+            emitter.render(commands, 1.0, 0.0, 0.0, 1.0);
+            commands.readEntry(commands.size() - 1, command);
+            assertEquals(first + 1, command.getTexture());
+            assertTrue(backend.isAlive(first + 1));
+            assertFalse(backend.isAlive(first + 2));
+        }
+        assertTrue(backend.isAlive(first));
+        assertFalse(backend.isAlive(first + 1));
     }
 
     /**

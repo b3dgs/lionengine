@@ -63,6 +63,8 @@ final class PrecipitationTest
     private static final int CELLS = 4;
     /** Seed of the random sources. */
     private static final long SEED = 7L;
+    /** Factor of the hash of the values of the particles. */
+    private static final long HASH = 31L;
 
     /**
      * Returns the definition of a rain that falls at {@code 14} m/s and leans in a second and a half.
@@ -622,6 +624,31 @@ final class PrecipitationTest
                 assertEquals(command.getY(), second.getY());
             }
         }
+    }
+
+    /**
+     * Without a spread of the fall, the particles are the same, to the last bit, as those of a precipitation that has
+     * no such setting: the numbers of a seed do not depend on it.
+     */
+    @Test
+    void testWithoutSpread()
+    {
+        use(rain());
+        emitter.setGround(0.5, 1.5);
+        final long[] hash = new long[1];
+        for (int i = 0; i < 120; i++)
+        {
+            emitter.setWind(i % 9, 0.0);
+            fall.update(STEP, i * 0.1, 0.0, WIDTH, HEIGHT);
+        }
+        emitter.render(commands, 1.0, 0.0, 0.0, 1.0, (buffer, source, index, x, y) ->
+        {
+            hash[0] = hash[0] * HASH + Double.doubleToLongBits(x);
+            hash[0] = hash[0] * HASH + Double.doubleToLongBits(y);
+            hash[0] = hash[0] * HASH + Double.doubleToLongBits(source.getParticleVelocityY(index));
+        });
+        assertEquals(5500, emitter.getCount());
+        assertEquals(-1446359472304792086L, hash[0]);
     }
 
     /**
