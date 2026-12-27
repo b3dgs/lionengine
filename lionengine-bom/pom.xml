@@ -262,7 +262,8 @@
                 <artifactId>lionengine-editor-swing</artifactId>
                 <version>${project.version}</version>
             </dependency>
-            <!-- The test JARs a game uses: the fake audio backend and the virtual gamepads (ADR-0045, ADR-0121). -->
+            <!-- The test JARs a game uses: the fake audio backend, the virtual gamepads and the fake capabilities of
+                 the platform (ADR-0045, ADR-0121, ADR-0538). -->
             <dependency>
                 <groupId>${project.groupId}</groupId>
                 <artifactId>lionengine-audio-api</artifactId>
@@ -272,6 +273,12 @@
             <dependency>
                 <groupId>${project.groupId}</groupId>
                 <artifactId>lionengine-input-sdl</artifactId>
+                <version>${project.version}</version>
+                <type>test-jar</type>
+            </dependency>
+            <dependency>
+                <groupId>${project.groupId}</groupId>
+                <artifactId>lionengine-platform-api</artifactId>
                 <version>${project.version}</version>
                 <type>test-jar</type>
             </dependency>
