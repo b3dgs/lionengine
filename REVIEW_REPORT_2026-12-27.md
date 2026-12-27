@@ -200,7 +200,18 @@ Reported by the batches, each in its own worktree on Linux with JDK 21. Each com
 | Shared operations (H) | `mvn verify` of `core`, `graphics`, `input-api`, `composition`, `scenery`, `camera` and `examples`; `check-modules.py`; `showcase`: 2,097 tests, 1 failure, a count of warnings in Crimson Fell corrected by `test(showcase): a first start of Crimson Fell gives no warning` | Sonar, Android |
 | Documents | `generate-docs.py`, `check-docs.py`, `check-website.py`, `check-modules.py` | `check-api-index.py`, which needs the compiled classes |
 
-No report of the batch of the scripts (S) and of the workflows (C) was read for this section.
+The scripts (S) and the workflows (C) were checked with `python3 -I scripts/test-ci.py` (63 tests), `python3 -I scripts/build-tier.py --check` and a parse of every workflow.
+
+On the whole branch, once the batches were put together, on Linux with JDK 21:
+
+| Check | Result |
+|---|---|
+| `mvn -B verify` | 14,627 tests, no failure, 181 skipped (the tests tagged for a platform, a device or a benchmark), 19 minutes. |
+| `check-modules.py`, `check-api-index.py`, `check-provenance.py`, `check-docs.py`, `check-website.py`, `test-ci.py` | Pass: 56 modules, the 1,695 names of the API index against 2,777 classes, 829 assets, 63 tests of the scripts. |
+| `check-sonar.py` | First run: 6 issues that `main` does not have (the number of methods of `ParticleEmitter`, the number of fields and a long `case` of `ParticlePool`, an exception neither logged nor thrown in `SavedDocument`, two fields of Asphalt Coast named as constants). Corrected in a commit of their own; second run: no issue beyond those of `main`. |
+| A reading of the whole difference by a run that had written none of it | 4 findings, each corrected with a test that failed first: a floor that rises in the way of a particle let it through; a skeleton blend started from the pose of the frame before its first step; a listing of the gate runs that failed read as "no green gate"; that listing could miss the last gate among the other runs of `main`. |
+
+Not run in the session: the Android tasks (Maven Central answered 429 to this machine, so Gradle could not download what its cache lacked), the platform tests, JDK 25, Windows and macOS. The pull request changes `build.yml`, so it takes the full build, which runs them.
 
 ## 7. Games outside the repository
 
@@ -210,7 +221,7 @@ The pull request of each game carries the detail.
 - **Lionheart Remake and Swell Window** each have a batch of corrections of the defects found by their reviewers: see their pull requests.
 - **Swell Window** writes again the launch of a window, the activity of Android and the wiring that the engine has (dup-scaffolding A1): work of that game.
 - **The new engine types** (the rain and the snow on the engine particles, `Values`, `Argb.mix`, `InputCodes.getLabel`, `SavedDocument`, `WindowIcons`) are adopted by a game once its engine pin has moved.
-- **The template repository** `b3dgs/sample-project` was out of reach of the session: it needs the same CI, scripts and skills.
+- **The template repository** `b3dgs/sample-project` was added to the session by the owner: it takes the same CI, scripts and skills as the two games and the same rules of the Android manifest, in a pull request of its own, so that the next game starts with them.
 
 ## 8. Cost
 
@@ -222,5 +233,10 @@ The pull request of each game carries the detail.
 | Shared operations (H) | 0.29 million |
 | Crimson Fell and manifests (F) | 0.21 million |
 | Engine defects (E) | 0.27 million |
+| Documents, three runs | 0.73 million |
+| Reading of the whole difference | 0.27 million |
+| Corrections after that reading (P, E) | 0.05 million |
+| Lionheart Remake, two batches | 0.50 million |
+| Swell Window, one batch | 0.26 million |
 
-The four batches that build took 33 to 50 minutes each, most of it building, with five batches at once on four processors. The lead session is not counted.
+The four batches that build took 33 to 50 minutes each, most of it building, with five batches at once on four processors: half as many at once would have cost less time, since each waited for the processors of the others. The lead session is not counted.
