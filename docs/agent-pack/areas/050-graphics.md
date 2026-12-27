@@ -167,11 +167,11 @@ Build a definition in code: `new ParticleDefinitionBuilder().rate(20.0).area(Par
 ## Draw particles by the game's own picture: streaks of whole pixels, a cell chosen by velocity or size
 
 - Module: `graphics`, `render-api`
-- Types: `ParticlePainter`, `ParticleEmitter`, `CommandBuffer`
+- Types: `ParticlePainter`, `ParticleEmitter`, `ParticleValues`, `CommandBuffer`
 - Example: `ParticleFloorExample`
 - Since: 11.0.0
 
-`emitter.render(commands, scale, offsetX, offsetY, factor, (buffer, emitter, index, x, y) -> ...)` calls the painter for each particle not hidden, the oldest first, with its interpolated center in pixels of the frame; the painter adds its entries to `buffer` and sets their layer, tint, blend mode and opacity itself, those of the emitter are not applied; by index: `getParticleVelocityX`, `getParticleVelocityY` (m/s, Y up), `getParticleSize` (the start size drawn at birth, in meters), `getParticleShare` (age by life, in `[0, 1)`), `getParticleWay` (meters since it was shown again under a floor, infinite if never hidden: `Math.min(1.0, way / fade)` for an opacity). Create the painter once, no allocation in it (REQ-PART-013, ADR-0527)
+`emitter.render(commands, scale, offsetX, offsetY, factor, (buffer, emitter, index, x, y) -> ...)` calls the painter for each particle not hidden, the oldest first, with its interpolated center in pixels of the frame; the painter adds its entries to `buffer` and sets their layer, tint, blend mode and opacity itself, those of the emitter are not applied; `emitter.getParticles()`, a `ParticleValues`, always the same object, gives by index: `getVelocityX`, `getVelocityY` (m/s, Y up), `getSize` (the start size drawn at birth, in meters), `getShare` (age by life, in `[0, 1)`), `getWay` (meters since it was shown again under a floor, infinite if never hidden: `Math.min(1.0, way / fade)` for an opacity). Create the painter once, no allocation in it (REQ-PART-013, ADR-0527, ADR-0541)
 
 ## Keep the emitters of the effects of a scene together: one by particle file, thrown by index, updated, drawn and closed at once
 

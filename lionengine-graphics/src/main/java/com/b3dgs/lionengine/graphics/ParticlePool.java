@@ -28,51 +28,18 @@ import com.b3dgs.lionengine.RandomSource;
  * {@link #update(double, ParticleDefinition, double, double)} removes those at the end of their life, or that die on
  * the ground, {@link #keepInside(double, double, double, double)} those outside a rectangle,
  * {@link #keepOutside(int, double, double, double, double, double)} those inside one, {@link #keepAboveGround()} those
- * under their ground, and all four keep the order of the others. Read and written by {@link ParticleEmitter}
- * only; runtime thread only.
+ * under their ground, and all four keep the order of the others. Written by {@link ParticleEmitter}
+ * only, read by it and by {@link ParticleValues}; runtime thread only.
  * </p>
  */
 final class ParticlePool
 {
-    /** Values of a landing in {@link #landingPlaces}. */
-    static final int LANDING = 3;
     /** Bounces of a particle that landed. */
     private static final int LANDED = -1;
     /** Half, of a range. */
     private static final double HALF = 0.5;
     /** Degrees of a turn. */
     private static final double TURN = 360.0;
-
-    /**
-     * Checks an index.
-     *
-     * @param name The name of what it is the index of.
-     * @param index The index.
-     * @param size The number of indices.
-     * @throws IndexOutOfBoundsException If the index is outside {@code [0, size)}.
-     */
-    private static void checkIndex(String name, int index, int size)
-    {
-        if (index < 0 || index >= size)
-        {
-            throw new IndexOutOfBoundsException(name + " " + index + " of " + size);
-        }
-    }
-
-    /**
-     * Returns the part of the velocity by size of a particle.
-     *
-     * @param sizes The range of the start size.
-     * @param size The start size of the particle, in meters.
-     * @return The place in the range, from {@code -1} for the smallest to {@code 1} for the largest; {@code 0} for a
-     *         range of one size.
-     */
-    private static double partOf(ParticleRange sizes, double size)
-    {
-        final double middle = (sizes.min() + sizes.max()) * HALF;
-        final double reach = sizes.max() - middle;
-        return reach > 0.0 ? (size - middle) / reach : 0.0;
-    }
 
     /** Horizontal positions, in meters. */
     final double[] xs;
@@ -92,8 +59,6 @@ final class ParticlePool
     final double[] lives;
     /** Start sizes, in meters. */
     final double[] sizeStarts;
-    /** Parts of the velocity by size: {@code -1} for the smallest start size, {@code 1} for the largest. */
-    final double[] sizeParts;
     /** End sizes, in meters. */
     final double[] sizeEnds;
     /** Rotations, in degrees. */
@@ -113,11 +78,10 @@ final class ParticlePool
      * negative for a hidden one, the way left before it is shown.
      */
     final double[] ways;
-    /**
-     * Places where particles landed in the last update, in meters, for the first {@link #landings}: the horizontal
-     * position, the height then the size of each, {@link #LANDING} values.
-     */
-    final double[] landingPlaces;
+    /** Velocity the particles have by their start size. */
+    final ParticleSizeVelocity sizeVelocity;
+    /** Landings of the last update. */
+    final ParticleLandings landings;
     /** Lowest height of the ground, in meters; {@link ParticleEmitter#NO_GROUND} for none. */
     double groundLow = ParticleEmitter.NO_GROUND;
     /** Highest height of the ground, in meters, at least the lowest one; the same for one height and for no ground. */
@@ -126,14 +90,8 @@ final class ParticlePool
     ParticleFloor floor;
     /** Range of the hidden way under the floor, {@code null} for a floor met as the ground. */
     ParticleRange floorGap;
-    /** Horizontal velocity of the largest particles, the opposite of that of the smallest, in meters per second. */
-    double sizeVelocityX;
-    /** Vertical velocity of the largest particles, the opposite of that of the smallest, in meters per second. */
-    double sizeVelocityY;
     /** Particles alive. */
     int count;
-    /** Particles that landed in the last update. */
-    int landings;
     /** Random source of the new particles and of the hidden ways. */
     private final RandomSource random;
 
@@ -157,7 +115,6 @@ final class ParticlePool
         ages = new double[capacity];
         lives = new double[capacity];
         sizeStarts = new double[capacity];
-        sizeParts = new double[capacity];
         sizeEnds = new double[capacity];
         rotations = new double[capacity];
         previousRotations = new double[capacity];
@@ -166,7 +123,8 @@ final class ParticlePool
         bounces = new int[capacity];
         depths = new double[capacity];
         ways = new double[capacity];
-        landingPlaces = new double[capacity * LANDING];
+        sizeVelocity = new ParticleSizeVelocity(capacity);
+        landings = new ParticleLandings(capacity);
     }
 
     /**
@@ -210,18 +168,7 @@ final class ParticlePool
      */
     void checkParticle(int index)
     {
-        checkIndex("Particle", index, count);
-    }
-
-    /**
-     * Checks the index of a landing.
-     *
-     * @param index The index.
-     * @throws IndexOutOfBoundsException If no landing of the last update has it.
-     */
-    void checkLanding(int index)
-    {
-        checkIndex("Landing", index, landings);
+        ParticleLook.checkIndex("Particle", index, count);
     }
 
     /**
@@ -312,9 +259,9 @@ final class ParticlePool
         lives[i] = definition.getLife().draw(random);
         final ParticleRange sizes = definition.getSizeStart();
         sizeStarts[i] = sizes.draw(random);
-        sizeParts[i] = partOf(sizes, sizeStarts[i]);
-        velocityXs[i] = velocityX + Angles.cos(angle) * speed + sizeParts[i] * sizeVelocityX;
-        velocityYs[i] = velocityY + Angles.sin(angle) * speed + sizeParts[i] * sizeVelocityY;
+        sizeVelocity.give(i, sizes, sizeStarts[i]);
+        velocityXs[i] = velocityX + Angles.cos(angle) * speed + sizeVelocity.getX(i);
+        velocityYs[i] = velocityY + Angles.sin(angle) * speed + sizeVelocity.getY(i);
         sizeEnds[i] = definition.getSizeEnd().draw(random);
         rotations[i] = definition.getRotation().draw(random);
         previousRotations[i] = rotations[i];
@@ -347,9 +294,9 @@ final class ParticlePool
         final double slow = 1.0 / (1.0 + drag * seconds);
         final double gainX = (definition.getGravityX() + drag * windX) * seconds;
         final double gainY = (definition.getGravityY() + drag * windY) * seconds;
-        final double partX = drag * sizeVelocityX * seconds;
-        final double partY = drag * sizeVelocityY * seconds;
-        landings = 0;
+        final double partX = drag * sizeVelocity.x * seconds;
+        final double partY = drag * sizeVelocity.y * seconds;
+        landings.clear();
         int kept = 0;
         for (int i = 0; i < count; i++)
         {
@@ -361,7 +308,8 @@ final class ParticlePool
                     move(i, kept);
                 }
                 ages[kept] = age;
-                accelerate(kept, gainX + sizeParts[kept] * partX, gainY + sizeParts[kept] * partY, slow);
+                final double part = sizeVelocity.parts[kept];
+                accelerate(kept, gainX + part * partX, gainY + part * partY, slow);
                 if (advance(kept, seconds, definition, groundOf(kept)))
                 {
                     kept++;
@@ -412,8 +360,8 @@ final class ParticlePool
         int kept = Math.min(first, count);
         for (int i = kept; i < count; i++)
         {
-            final double x = xs[i] - sizeParts[i] * sizeVelocityX * seconds;
-            final double y = ys[i] - sizeParts[i] * sizeVelocityY * seconds;
+            final double x = xs[i] - sizeVelocity.getX(i) * seconds;
+            final double y = ys[i] - sizeVelocity.getY(i) * seconds;
             final boolean inWidth = x > left && x < right;
             if (!(inWidth && y > bottom && y < top))
             {
@@ -486,7 +434,6 @@ final class ParticlePool
         velocityYs[to] = velocityYs[from];
         lives[to] = lives[from];
         sizeStarts[to] = sizeStarts[from];
-        sizeParts[to] = sizeParts[from];
         sizeEnds[to] = sizeEnds[from];
         rotations[to] = rotations[from];
         spins[to] = spins[from];
@@ -494,6 +441,7 @@ final class ParticlePool
         bounces[to] = bounces[from];
         depths[to] = depths[from];
         ways[to] = ways[from];
+        sizeVelocity.move(from, to);
     }
 
     /**
@@ -742,10 +690,6 @@ final class ParticlePool
      */
     private void addLanding(int i, ParticleDefinition definition, double x, double y)
     {
-        final int place = landings * LANDING;
-        landingPlaces[place] = x;
-        landingPlaces[place + 1] = y;
-        landingPlaces[place + 2] = sizeOf(i, definition.getEasing().apply(ages[i] / lives[i]));
-        landings++;
+        landings.add(x, y, sizeOf(i, definition.getEasing().apply(ages[i] / lives[i])));
     }
 }

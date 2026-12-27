@@ -109,7 +109,8 @@ import com.b3dgs.lionengine.render.TextureStore;
  * of a definition that is aligned ({@link ParticleDefinitionBuilder#aligned(boolean)}) is turned to the velocity its
  * particle has after the last update, its rotation added. A game that draws its particles in another way, such as
  * streaks on whole pixels, gives a painter ({@link #render(CommandBuffer, double, double, double, double,
- * ParticlePainter)}), called with the place of each particle that is not hidden.
+ * ParticlePainter)}), called with the place of each particle that is not hidden, whose values it reads by index
+ * ({@link #getParticles()}).
  * </p>
  *
  * <p>
@@ -162,6 +163,8 @@ public final class ParticleEmitter implements AutoCloseable
     private final int frameCount;
     /** State of the particles. */
     private final ParticlePool pool;
+    /** Values of the particles, read by index. */
+    private final ParticleValues particles;
     /** Particles dropped for want of room. */
     private long dropped;
     /** Fraction of a particle carried to the next update. */
@@ -262,6 +265,7 @@ public final class ParticleEmitter implements AutoCloseable
         frameCount = definition.getLastFrame() - definition.getFirstFrame() + 1;
         frames = ParticleLook.frames(sheet, definition.getFirstFrame(), frameCount);
         pool = new ParticlePool(capacity, random);
+        particles = new ParticleValues(pool);
     }
 
     /**
@@ -435,8 +439,7 @@ public final class ParticleEmitter implements AutoCloseable
     {
         ParticleLook.checkOpen(closed);
         Checks.finite(metersPerSecondX, metersPerSecondY, "Size velocity");
-        pool.sizeVelocityX = metersPerSecondX;
-        pool.sizeVelocityY = metersPerSecondY;
+        pool.sizeVelocity.set(metersPerSecondX, metersPerSecondY);
     }
 
     /**
@@ -652,7 +655,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public int getLandingCount()
     {
-        return pool.landings;
+        return pool.landings.getCount();
     }
 
     /**
@@ -664,8 +667,7 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public double getLandingX(int index)
     {
-        pool.checkLanding(index);
-        return pool.landingPlaces[index * ParticlePool.LANDING];
+        return pool.landings.getX(index);
     }
 
     /**
@@ -679,14 +681,13 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public double getLandingY(int index)
     {
-        pool.checkLanding(index);
-        return pool.landingPlaces[index * ParticlePool.LANDING + 1];
+        return pool.landings.getY(index);
     }
 
     /**
      * Returns the size a particle had when it landed in the last update: its start size, taken to its end size along
      * the curve of the definition by the share of its life it had lived. It is its start size
-     * ({@link #getParticleSize(int)}) if its size does not change.
+     * ({@link ParticleValues#getSize(int)}) if its size does not change.
      *
      * @param index The index of the landing, the oldest particle first.
      * @return The size, in meters, at least {@code 0}.
@@ -694,75 +695,19 @@ public final class ParticleEmitter implements AutoCloseable
      */
     public double getLandingSize(int index)
     {
-        pool.checkLanding(index);
-        return pool.landingPlaces[index * ParticlePool.LANDING + 2];
+        return pool.landings.getSize(index);
     }
 
     /**
-     * Returns the horizontal velocity of a particle after the last update.
+     * Returns the values of the particles alive, read by index: their velocity, their size, the share of their life
+     * and their way.
      *
-     * @param index The index of the particle, the oldest first.
-     * @return The velocity, in meters per second.
-     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCount())}.
+     * @return The values, always the same object, which follows the emitter; once the emitter is closed, it has no
+     *         particle left and refuses every index.
      */
-    public double getParticleVelocityX(int index)
+    public ParticleValues getParticles()
     {
-        pool.checkParticle(index);
-        return pool.velocityXs[index];
-    }
-
-    /**
-     * Returns the vertical velocity of a particle after the last update.
-     *
-     * @param index The index of the particle, the oldest first.
-     * @return The velocity, in meters per second, Y up.
-     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCount())}.
-     */
-    public double getParticleVelocityY(int index)
-    {
-        pool.checkParticle(index);
-        return pool.velocityYs[index];
-    }
-
-    /**
-     * Returns the start size a particle drew at its birth, whatever its age.
-     *
-     * @param index The index of the particle, the oldest first.
-     * @return The size, in meters, at least {@code 0}.
-     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCount())}.
-     */
-    public double getParticleSize(int index)
-    {
-        pool.checkParticle(index);
-        return pool.sizeStarts[index];
-    }
-
-    /**
-     * Returns the share of its life a particle has lived: its age divided by its life.
-     *
-     * @param index The index of the particle, the oldest first.
-     * @return The share, in {@code [0, 1)}.
-     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCount())}.
-     */
-    public double getParticleShare(int index)
-    {
-        pool.checkParticle(index);
-        return pool.ages[index] / pool.lives[index];
-    }
-
-    /**
-     * Returns the way a particle has travelled since it was shown again under a floor
-     * ({@link #setFloorGap(ParticleRange)}), for an opacity that grows from there.
-     *
-     * @param index The index of the particle, the oldest first.
-     * @return The way, in meters along the path of the particle: {@link Double#POSITIVE_INFINITY} if it was never
-     *         hidden, and negative while it is hidden, the way left before it is shown.
-     * @throws IndexOutOfBoundsException If the index is outside {@code [0, getCount())}.
-     */
-    public double getParticleWay(int index)
-    {
-        pool.checkParticle(index);
-        return pool.ways[index];
+        return particles;
     }
 
     /**
@@ -984,7 +929,7 @@ public final class ParticleEmitter implements AutoCloseable
     {
         ParticleLook.checkOpen(closed);
         pool.count = 0;
-        pool.landings = 0;
+        pool.landings.clear();
         carry = 0.0;
     }
 
@@ -1106,7 +1051,7 @@ public final class ParticleEmitter implements AutoCloseable
         {
             closed = true;
             pool.count = 0;
-            pool.landings = 0;
+            pool.landings.clear();
             if (pixel != 0)
             {
                 textures.release(pixel);

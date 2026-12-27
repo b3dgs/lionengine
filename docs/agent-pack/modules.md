@@ -13,7 +13,8 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Import `lion
 | `lionengine-audio-codec-sc68` | SC68 and Sonic Arranger music decoder on sc68, desktop and Android | `lionengine-audio-api` | compile |
 | `lionengine-audio-javasound` | Desktop audio backend on Java Sound | `lionengine-audio-api`, `lionengine-audio-mixer` | compile |
 | `lionengine-audio-mixer` | Software mixer shared by the audio backends | `lionengine-audio-api` | compile |
-| `lionengine-bom` | Versions of the engine modules, imported once by a game instead of a version on each module | none | import |
+| `lionengine-bom` | Versions of the engine modules, imported once by a game instead of a version on each
+        module | none | import |
 | `lionengine-camera` | Camera | `lionengine-core` | compile |
 | `lionengine-composition` | Optional ready-made scene composition | `lionengine-runtime`, `lionengine-ecs`, `lionengine-traits`, `lionengine-physics`, `lionengine-camera`, `lionengine-graphics`, `lionengine-scenery`, `lionengine-tilemap`, `lionengine-resources`, `lionengine-level`, `lionengine-audio-api`, `lionengine-input-api`, `lionengine-platform-api`, `lionengine-render-api` | compile |
 | `lionengine-core` | Engine core | none | compile |

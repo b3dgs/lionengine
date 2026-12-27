@@ -163,23 +163,23 @@ final class ParticleFloorTest
             emitter.burst(1);
             assertEquals(0, run(emitter, 3));
             assertEquals(1, drawn(emitter));
-            assertEquals(Double.POSITIVE_INFINITY, emitter.getParticleWay(0));
+            assertEquals(Double.POSITIVE_INFINITY, emitter.getParticles().getWay(0));
 
             // It ends this step on the floor, and the next one starts there without crossing it again.
             assertEquals(1, run(emitter, 1));
             assertEquals(0.0, emitter.getLandingX(0), 1.0E-9);
             assertEquals(1.0, emitter.getLandingY(0));
-            assertEquals(-0.5, emitter.getParticleWay(0));
+            assertEquals(-0.5, emitter.getParticles().getWay(0));
             assertEquals(0, drawn(emitter));
             assertEquals(1, emitter.getCount());
             assertEquals(0, run(emitter, 1));
-            assertEquals(-0.25, emitter.getParticleWay(0), 1.0E-9);
+            assertEquals(-0.25, emitter.getParticles().getWay(0), 1.0E-9);
             assertEquals(0, drawn(emitter));
 
             assertEquals(0, run(emitter, 1));
-            assertEquals(0.0, emitter.getParticleWay(0), 1.0E-9);
+            assertEquals(0.0, emitter.getParticles().getWay(0), 1.0E-9);
             assertEquals(0, run(emitter, 1));
-            assertEquals(0.25, emitter.getParticleWay(0), 1.0E-9);
+            assertEquals(0.25, emitter.getParticles().getWay(0), 1.0E-9);
             assertEquals(1, drawn(emitter));
         }
     }
@@ -197,7 +197,7 @@ final class ParticleFloorTest
             emitter.setFloorGap(ParticleRange.of(2.0));
             emitter.burst(1);
             emitter.update(1.0);
-            assertEquals(-1.25, emitter.getParticleWay(0), 1.0E-9);
+            assertEquals(-1.25, emitter.getParticles().getWay(0), 1.0E-9);
 
             emitter.clear();
             emitter.setFloorGap(ParticleRange.of(0.0));
@@ -360,10 +360,10 @@ final class ParticleFloorTest
             assertEquals(1, emitter.getLandingCount());
             assertEquals(0.0, emitter.getLandingX(0));
             assertEquals(0.0, emitter.getLandingY(0));
-            assertEquals(-17.5, emitter.getParticleWay(0), 1.0E-9);
+            assertEquals(-17.5, emitter.getParticles().getWay(0), 1.0E-9);
             emitter.update(1.0);
             assertEquals(0, emitter.getLandingCount());
-            assertEquals(-12.5, emitter.getParticleWay(0), 1.0E-9);
+            assertEquals(-12.5, emitter.getParticles().getWay(0), 1.0E-9);
         }
     }
 
@@ -412,12 +412,12 @@ final class ParticleFloorTest
             emitter.burst(1);
             assertEquals(1, run(emitter, 5));
             assertEquals(1, drawn(emitter));
-            assertTrue(emitter.getParticleWay(0) < 0.0);
-            assertEquals(Double.POSITIVE_INFINITY, emitter.getParticleWay(1));
+            assertTrue(emitter.getParticles().getWay(0) < 0.0);
+            assertEquals(Double.POSITIVE_INFINITY, emitter.getParticles().getWay(1));
 
             // The first one removed, the way of the second follows it.
             emitter.keepInside(5.0, Double.NEGATIVE_INFINITY, 15.0, 5.0);
-            assertEquals(Double.POSITIVE_INFINITY, emitter.getParticleWay(0));
+            assertEquals(Double.POSITIVE_INFINITY, emitter.getParticles().getWay(0));
         }
     }
 
@@ -483,7 +483,7 @@ final class ParticleFloorTest
             stays.setFloor(flat(0.875));
             stays.burst(1);
             assertEquals(0, run(stays, 5));
-            assertEquals(0.5, stays.getParticleVelocityY(0));
+            assertEquals(0.5, stays.getParticles().getVelocityY(0));
             assertEquals(0, run(stays, 3));
             assertEquals(1, stays.getCount());
         }
@@ -526,11 +526,11 @@ final class ParticleFloorTest
             emitter.setFloor(flat(0.75));
             emitter.setFloorGap(ParticleRange.of(1.0));
             assertEquals(0, run(emitter, 1));
-            assertEquals(-2.75, emitter.getParticleWay(0), 1.0E-9);
+            assertEquals(-2.75, emitter.getParticles().getWay(0), 1.0E-9);
             emitter.setFloor(flat(0.5));
             emitter.setFloorGap(ParticleRange.of(4.0));
             assertEquals(0, run(emitter, 1));
-            assertEquals(-4.0, emitter.getParticleWay(0), 1.0E-9);
+            assertEquals(-4.0, emitter.getParticles().getWay(0), 1.0E-9);
 
             // Without floor any more, it goes on hidden until the end of its way.
             emitter.setFloor(null);
@@ -590,7 +590,7 @@ final class ParticleFloorTest
             same.update(0.5);
             emitter.update(0.5);
             final double way = 1.0 + expected.nextDouble();
-            assertEquals(-way, emitter.getParticleWay(0));
+            assertEquals(-way, emitter.getParticles().getWay(0));
             assertEquals(expected.nextLong(), random.nextLong());
         }
     }

@@ -645,7 +645,7 @@ final class PrecipitationTest
         {
             hash[0] = hash[0] * HASH + Double.doubleToLongBits(x);
             hash[0] = hash[0] * HASH + Double.doubleToLongBits(y);
-            hash[0] = hash[0] * HASH + Double.doubleToLongBits(source.getParticleVelocityY(index));
+            hash[0] = hash[0] * HASH + Double.doubleToLongBits(source.getParticles().getVelocityY(index));
         });
         assertEquals(5500, emitter.getCount());
         assertEquals(-1446359472304792086L, hash[0]);

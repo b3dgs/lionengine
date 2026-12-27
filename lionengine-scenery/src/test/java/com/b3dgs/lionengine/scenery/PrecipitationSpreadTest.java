@@ -139,7 +139,7 @@ final class PrecipitationSpreadTest
         emitter.render(commands, 1.0, 0.0, 0.0, 1.0, (buffer, source, index, x, y) ->
         {
             final int row = (int) Math.floor((-y - bottom) / HEIGHT * ROWS);
-            final int size = (int) ((source.getParticleSize(index) - SMALL) / (LARGE - SMALL) * SIZES);
+            final int size = (int) ((source.getParticles().getSize(index) - SMALL) / (LARGE - SMALL) * SIZES);
             if (row >= 0 && row < ROWS && x >= left && x < left + WIDTH)
             {
                 cells[row * SIZES + size]++;
@@ -174,8 +174,8 @@ final class PrecipitationSpreadTest
             fall.update(STEP, 0.0, 0.0, WIDTH, HEIGHT);
             for (int i = 0; i < emitter.getCount(); i += 50)
             {
-                final double part = (emitter.getParticleSize(i) - SMALL) / (LARGE - SMALL) * 2.0 - 1.0;
-                final double speed = wind - emitter.getParticleVelocityY(i);
+                final double part = (emitter.getParticles().getSize(i) - SMALL) / (LARGE - SMALL) * 2.0 - 1.0;
+                final double speed = wind - emitter.getParticles().getVelocityY(i);
                 assertEquals(FALL * (1.0 + part * SPREAD), speed, EPSILON);
                 slowest = Math.min(slowest, speed);
                 fastest = Math.max(fastest, speed);
@@ -233,7 +233,7 @@ final class PrecipitationSpreadTest
             emitter.render(commands, 1.0, 0.0, 0.0, 1.0, (buffer, source, index, x, y) ->
             {
                 final boolean inView = x >= 0.0 && x <= WIDTH && y <= 0.0 && y >= -HEIGHT;
-                if (!first && source.getParticleShare(index) <= 0.0)
+                if (!first && source.getParticles().getShare(index) <= 0.0)
                 {
                     born[inView ? 1 : 0]++;
                 }

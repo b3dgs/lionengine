@@ -273,9 +273,9 @@ final class RainTest
         double fastest = 0.0;
         for (int i = 0; i < drops.getCount(); i++)
         {
-            assertEquals(weather.getWind() * Rain.DRIFT, drops.getParticleVelocityX(i), 1.0);
-            slowest = Math.max(slowest, drops.getParticleVelocityY(i));
-            fastest = Math.min(fastest, drops.getParticleVelocityY(i));
+            assertEquals(weather.getWind() * Rain.DRIFT, drops.getParticles().getVelocityX(i), 1.0);
+            slowest = Math.max(slowest, drops.getParticles().getVelocityY(i));
+            fastest = Math.min(fastest, drops.getParticles().getVelocityY(i));
         }
         assertEquals(-Rain.FALL * 0.9, slowest, Rain.FALL * 0.02);
         assertEquals(-Rain.FALL * 1.1, fastest, Rain.FALL * 0.02);

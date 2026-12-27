@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
  * What a particle shows at a moment of its life, computed for {@link ParticleEmitter}: the cells of its frames, its
- * frame, its color and the angle its image is turned to; and the checks of the frame it is drawn in.
+ * frame, its color and the angle its image is turned to; and the checks of an index and of the frame it is drawn in.
  *
  * <p>
  * No state: every method computes from its arguments and allocates nothing but {@link #frames(SpriteSheet, int, int)},
@@ -74,6 +74,22 @@ final class ParticleLook
         if (closed)
         {
             throw new IllegalStateException(ERROR_CLOSED);
+        }
+    }
+
+    /**
+     * Checks an index.
+     *
+     * @param name The name of what it is the index of.
+     * @param index The index.
+     * @param size The number of indices.
+     * @throws IndexOutOfBoundsException If the index is outside {@code [0, size)}.
+     */
+    static void checkIndex(String name, int index, int size)
+    {
+        if (index < 0 || index >= size)
+        {
+            throw new IndexOutOfBoundsException(name + " " + index + " of " + size);
         }
     }
 

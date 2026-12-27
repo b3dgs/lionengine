@@ -80,9 +80,9 @@ final class ParticleSizeVelocityTest
         assertEquals(CAPACITY, emitter.getCount());
         for (int i = 0; i < CAPACITY; i++)
         {
-            final double part = (emitter.getParticleSize(i) - 1.0) / SMALL;
-            assertEquals(part * x, emitter.getParticleVelocityX(i), EPSILON);
-            assertEquals(fall + part * y, emitter.getParticleVelocityY(i), EPSILON);
+            final double part = (emitter.getParticles().getSize(i) - 1.0) / SMALL;
+            assertEquals(part * x, emitter.getParticles().getVelocityX(i), EPSILON);
+            assertEquals(fall + part * y, emitter.getParticles().getVelocityY(i), EPSILON);
         }
     }
 
@@ -164,7 +164,7 @@ final class ParticleSizeVelocityTest
             int larger = 0;
             for (int i = 4; i < CAPACITY; i++)
             {
-                larger += emitter.getParticleSize(i) >= 1.25 ? 1 : 0;
+                larger += emitter.getParticles().getSize(i) >= 1.25 ? 1 : 0;
             }
             // All at the height 0: the rectangle passes it, half a second later, for the largest quarter only.
             emitter.keepOutside(CAPACITY, -1.0, -9.0, 1.0, 9.0, 0.5);
@@ -177,9 +177,9 @@ final class ParticleSizeVelocityTest
             assertEquals(0L, emitter.getDropped());
             for (int i = 0; i < emitter.getCount(); i++)
             {
-                final double size = emitter.getParticleSize(i);
+                final double size = emitter.getParticles().getSize(i);
                 assertTrue(i < 4 || size < 1.25);
-                assertEquals((size - 1.0) * 4.0, emitter.getParticleVelocityY(i), EPSILON);
+                assertEquals((size - 1.0) * 4.0, emitter.getParticles().getVelocityY(i), EPSILON);
             }
         }
     }
@@ -212,8 +212,8 @@ final class ParticleSizeVelocityTest
                 emitter.setGround(-0.5);
             }
             emitter.burst(2);
-            final double first = emitter.getParticleSize(0);
-            final double second = emitter.getParticleSize(1);
+            final double first = emitter.getParticles().getSize(0);
+            final double second = emitter.getParticles().getSize(1);
             emitter.update(1.0);
 
             assertEquals(2, emitter.getLandingCount());

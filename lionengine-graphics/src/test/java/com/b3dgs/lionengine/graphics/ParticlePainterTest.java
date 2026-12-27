@@ -32,8 +32,8 @@ import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Tests of a {@link ParticlePainter} and of the values a {@link ParticleEmitter} gives it: called for the particles
- * that are not hidden, the oldest first, at the places of their images, and the refusals.
+ * Tests of a {@link ParticlePainter}: called for the particles that are not hidden, the oldest first, at the places of
+ * their images, and the refusals.
  */
 final class ParticlePainterTest
 {
@@ -110,7 +110,7 @@ final class ParticlePainterTest
             emitter.render(painted, 16.0, 160.0, 90.0, factor, (buffer, source, index, x, y) ->
             {
                 assertSame(emitter, source);
-                assertTrue(source.getParticleWay(index) >= 0.0);
+                assertTrue(source.getParticles().getWay(index) >= 0.0);
                 buffer.add(1, index, 0, 1, 1).position((float) x, (float) y);
             });
 
@@ -143,58 +143,6 @@ final class ParticlePainterTest
             emitter.burst(3);
             emitter.render(painted, 1.0, 0.0, 0.0, 1.0, (buffer, source, index, x, y) -> buffer.add(1, 0, 0, 1, 1));
             assertEquals(3, painted.size());
-        }
-    }
-
-    /**
-     * The values of a particle are those of its birth and of the last update, at its index.
-     */
-    @Test
-    void testValues()
-    {
-        final ParticleDefinition definition = new ParticleDefinitionBuilder().speed(ParticleRange.of(0.0))
-                                                                             .life(ParticleRange.of(4.0))
-                                                                             .gravity(1.0, -10.0)
-                                                                             .size(ParticleRange.of(0.25),
-                                                                                   ParticleRange.of(8.0))
-                                                                             .build();
-        try (ParticleEmitter emitter = create(definition))
-        {
-            emitter.burst(1);
-            emitter.update(1.0);
-            emitter.burst(1);
-            emitter.update(1.0);
-            assertEquals(2.0, emitter.getParticleVelocityX(0), 1.0E-9);
-            assertEquals(-20.0, emitter.getParticleVelocityY(0), 1.0E-9);
-            assertEquals(1.0, emitter.getParticleVelocityX(1), 1.0E-9);
-            assertEquals(-10.0, emitter.getParticleVelocityY(1), 1.0E-9);
-            assertEquals(0.25, emitter.getParticleSize(0));
-            assertEquals(0.5, emitter.getParticleShare(0));
-            assertEquals(0.25, emitter.getParticleShare(1));
-            assertEquals(Double.POSITIVE_INFINITY, emitter.getParticleWay(0));
-        }
-    }
-
-    /**
-     * An index of no particle is refused by every value.
-     *
-     * @param index The index.
-     */
-    @ParameterizedTest
-    @ValueSource(ints =
-    {
-        -1, 1
-    })
-    void testIndexRefused(int index)
-    {
-        try (ParticleEmitter emitter = create(thrown().build()))
-        {
-            emitter.burst(1);
-            assertThrows(IndexOutOfBoundsException.class, () -> emitter.getParticleVelocityX(index));
-            assertThrows(IndexOutOfBoundsException.class, () -> emitter.getParticleVelocityY(index));
-            assertThrows(IndexOutOfBoundsException.class, () -> emitter.getParticleSize(index));
-            assertThrows(IndexOutOfBoundsException.class, () -> emitter.getParticleShare(index));
-            assertThrows(IndexOutOfBoundsException.class, () -> emitter.getParticleWay(index));
         }
     }
 
