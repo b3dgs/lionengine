@@ -119,7 +119,7 @@ final class SettingsFileTest
     }
 
     /**
-     * Without a file the options stay at their defaults with a warning, and saving writes nothing; the document, once
+     * Without a file the options stay at their defaults without warning, and saving writes nothing; the document, once
      * an option changed, has the format, the version, the options, the language then the display.
      */
     @Test
@@ -127,7 +127,7 @@ final class SettingsFileTest
     {
         final SavedDocument<SettingsContent> file = keep(saves.getStore(), options);
 
-        assertEquals(1, saves.getWarnings());
+        assertEquals(0, saves.getWarnings());
         assertEquals(3, options.level);
         file.save();
         assertEquals(0, saves.getWrites(NAME));
@@ -162,7 +162,7 @@ final class SettingsFileTest
         final Options next = new Options();
         final SavedDocument<SettingsContent> again = keep(saves.getStore(), next);
         assertEquals(7, next.level);
-        assertEquals(1, saves.getWarnings());
+        assertEquals(0, saves.getWarnings());
         again.save();
         assertEquals(1, saves.getWrites(NAME));
 
@@ -208,21 +208,21 @@ final class SettingsFileTest
         options.level = 9;
         file.save();
         file.detach();
-        assertEquals(1, saves.getWarnings());
+        assertEquals(0, saves.getWarnings());
 
         saves.put(NAME, "{\"format\": \"showcase.test.settings\", \"vers");
         final Options fromBackup = new Options();
         keep(saves.getStore(), fromBackup).detach();
         assertEquals(2, fromBackup.level);
-        assertEquals(2, saves.getWarnings());
-        assertTrue(saves.getMessages().get(1).contains("backup"), saves.getMessages().toString());
+        assertEquals(1, saves.getWarnings());
+        assertTrue(saves.getMessages().get(0).contains("backup"), saves.getMessages().toString());
 
         saves.getStore().delete(new ResourceKey(NAME + "/settings.json"));
         saves.put(NAME, "{");
         final Options defaults = new Options();
         keep(saves.getStore(), defaults).detach();
         assertEquals(3, defaults.level);
-        assertEquals(3, saves.getWarnings());
+        assertEquals(2, saves.getWarnings());
     }
 
     /**
@@ -233,17 +233,17 @@ final class SettingsFileTest
     {
         final FailingProvider provider = new FailingProvider();
         final SavedDocument<SettingsContent> file = keep(new SaveStore(provider), options);
-        assertEquals(1, saves.getWarnings());
+        assertEquals(0, saves.getWarnings());
 
         options.level = 5;
         provider.failing = true;
         file.save();
-        assertEquals(2, saves.getWarnings());
+        assertEquals(1, saves.getWarnings());
         assertFalse(provider.memory.has(new ResourceKey(NAME + "/settings.json")));
 
         provider.failing = false;
         file.save();
-        assertEquals(2, saves.getWarnings());
+        assertEquals(1, saves.getWarnings());
         assertTrue(provider.memory.has(new ResourceKey(NAME + "/settings.json")));
     }
 

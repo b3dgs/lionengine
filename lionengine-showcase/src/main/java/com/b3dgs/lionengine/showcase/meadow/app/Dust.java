@@ -18,8 +18,8 @@ package com.b3dgs.lionengine.showcase.meadow.app;
 
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.camera.CameraView;
+import com.b3dgs.lionengine.graphics.ParticleBank;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
-import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -52,6 +52,10 @@ final class Dust
     /** Particles of landings alive at once at most. */
     static final int LANDING_CAPACITY = 24;
 
+    /** Emitter of the puffs of a run. */
+    private static final int RUN = 0;
+    /** Emitter of the puffs of a landing. */
+    private static final int LAND = 1;
     /** Seed of the puffs of a run. */
     private static final long RUN_SEED = 0xF0D5L;
     /** Seed of the puffs of a landing. */
@@ -66,23 +70,14 @@ final class Dust
      */
     static Dust create(Resources resources, TextureStore textures)
     {
-        final ParticleEmitter run = new ParticleEmitter(new ParticleLoader(resources).load(RUN_FILE),
-                                                        RUN_CAPACITY,
-                                                        new RandomSource(RUN_SEED),
-                                                        textures);
-        final ParticleEmitter landingEmitter = new ParticleEmitter(new ParticleLoader(resources).load(LANDING_FILE),
-                                                                   LANDING_CAPACITY,
-                                                                   new RandomSource(LANDING_SEED),
-                                                                   textures);
-        run.setLayer(View.MONSTER_LAYER);
-        landingEmitter.setLayer(View.MONSTER_LAYER);
-        return new Dust(run, landingEmitter);
+        final ParticleBank bank = new ParticleBank(resources, textures);
+        bank.add(RUN_FILE, RUN_CAPACITY, new RandomSource(RUN_SEED), View.MONSTER_LAYER);
+        bank.add(LANDING_FILE, LANDING_CAPACITY, new RandomSource(LANDING_SEED), View.MONSTER_LAYER);
+        return new Dust(bank);
     }
 
-    /** The puffs of a run. */
-    private final ParticleEmitter run;
-    /** The puffs of a landing. */
-    private final ParticleEmitter landingEmitter;
+    /** The puffs of a run and those of a landing. */
+    private final ParticleBank bank;
     /** Fraction of a puff carried to the next step. */
     private double carry;
     /** {@code true} if the fox stood on the ground at the previous step. */
@@ -91,13 +86,11 @@ final class Dust
     /**
      * Creates the dust.
      *
-     * @param run The puffs of a run.
-     * @param landingEmitter The puffs of a landing.
+     * @param bank The puffs of a run and those of a landing.
      */
-    private Dust(ParticleEmitter run, ParticleEmitter landingEmitter)
+    private Dust(ParticleBank bank)
     {
-        this.run = run;
-        this.landingEmitter = landingEmitter;
+        this.bank = bank;
     }
 
     /**
@@ -105,8 +98,7 @@ final class Dust
      */
     void reset()
     {
-        run.clear();
-        landingEmitter.clear();
+        bank.clear();
         carry = 0.0;
         wasGrounded = true;
     }
@@ -125,8 +117,7 @@ final class Dust
      */
     void update(Transformable fox, boolean grounded, boolean playing, double water, double seconds)
     {
-        run.update(seconds);
-        landingEmitter.update(seconds);
+        bank.update(seconds);
         final double feet = fox.getY() - fox.getHeight() / 2.0;
         final boolean dry = feet >= water;
         if (playing && grounded && dry)
@@ -151,19 +142,12 @@ final class Dust
     {
         if (wasGrounded)
         {
-            carry += Math.hypot(fox.getX() - fox.getPreviousX(), fox.getY() - fox.getPreviousY()) * PER_METER;
-            final int whole = (int) carry;
-            if (whole > 0)
-            {
-                run.setPosition(fox.getX(), feet);
-                run.burst(whole);
-                carry -= whole;
-            }
+            final double meters = Math.hypot(fox.getX() - fox.getPreviousX(), fox.getY() - fox.getPreviousY());
+            carry = bank.emit(RUN, carry + meters * PER_METER, fox.getX(), feet);
         }
         else
         {
-            landingEmitter.setPosition(fox.getX(), feet);
-            landingEmitter.burst(LANDING);
+            bank.burst(LAND, LANDING, fox.getX(), feet);
         }
     }
 
@@ -176,8 +160,7 @@ final class Dust
      */
     void render(CommandBuffer commands, CameraView view, double alpha)
     {
-        run.render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
-        landingEmitter.render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
+        bank.render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
     }
 
     /**
@@ -187,7 +170,7 @@ final class Dust
      */
     ParticleEmitter getRunEmitter()
     {
-        return run;
+        return bank.get(RUN);
     }
 
     /**
@@ -197,7 +180,7 @@ final class Dust
      */
     ParticleEmitter getLandingEmitter()
     {
-        return landingEmitter;
+        return bank.get(LAND);
     }
 
     /**
@@ -205,7 +188,6 @@ final class Dust
      */
     void release()
     {
-        run.close();
-        landingEmitter.close();
+        bank.close();
     }
 }

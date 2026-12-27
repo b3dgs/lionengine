@@ -18,8 +18,7 @@ package com.b3dgs.lionengine.showcase.bog.app;
 
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.ecs.Query;
-import com.b3dgs.lionengine.graphics.ParticleEmitter;
-import com.b3dgs.lionengine.graphics.ParticleLoader;
+import com.b3dgs.lionengine.graphics.ParticleBank;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -120,20 +119,16 @@ final class Effects
      */
     static Effects create(Resources resources, SpriteSheet speck)
     {
-        final ParticleEmitter[] emitters = new ParticleEmitter[FILES.length];
+        final ParticleBank bank = new ParticleBank(resources);
         for (int i = 0; i < FILES.length; i++)
         {
-            emitters[i] = new ParticleEmitter(new ParticleLoader(resources).load(new ResourceKey(FILES[i])),
-                                              CAPACITY,
-                                              new RandomSource(SEED + i),
-                                              speck);
-            emitters[i].setLayer(Paint.ACTOR_LAYER);
+            bank.add(new ResourceKey(FILES[i]), CAPACITY, new RandomSource(SEED + i), Paint.ACTOR_LAYER, speck);
         }
-        return new Effects(emitters, new RandomSource(SEED));
+        return new Effects(bank, new RandomSource(SEED));
     }
 
     /** The emitters. */
-    private final ParticleEmitter[] emitters;
+    private final ParticleBank bank;
     /** The random source of the counts. */
     private final RandomSource random;
     /** Time until the next flames, in seconds. */
@@ -142,12 +137,12 @@ final class Effects
     /**
      * Creates the effects.
      *
-     * @param emitters The emitters.
+     * @param bank The emitters.
      * @param random The random source of the counts.
      */
-    private Effects(ParticleEmitter[] emitters, RandomSource random)
+    private Effects(ParticleBank bank, RandomSource random)
     {
-        this.emitters = emitters;
+        this.bank = bank;
         this.random = random;
     }
 
@@ -208,8 +203,7 @@ final class Effects
      */
     private void burst(int emitter, double x, double y, int count)
     {
-        emitters[emitter].setPosition(x, y + ABOVE);
-        emitters[emitter].burst(count);
+        bank.burst(emitter, count, x, y + ABOVE);
     }
 
     /**
@@ -267,10 +261,7 @@ final class Effects
      */
     void update(double seconds)
     {
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.update(seconds);
-        }
+        bank.update(seconds);
     }
 
     /**
@@ -284,10 +275,7 @@ final class Effects
     {
         final double offsetX = -lens.getPixelX();
         final double offsetY = (double) Lens.HEIGHT + lens.getPixelY();
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.render(commands, Lens.SCALE, offsetX, offsetY, alpha);
-        }
+        bank.render(commands, Lens.SCALE, offsetX, offsetY, alpha);
     }
 
     /**
@@ -297,12 +285,7 @@ final class Effects
      */
     int getCount()
     {
-        int count = 0;
-        for (final ParticleEmitter emitter : emitters)
-        {
-            count += emitter.getCount();
-        }
-        return count;
+        return bank.getCount();
     }
 
     /**
@@ -310,10 +293,7 @@ final class Effects
      */
     void clear()
     {
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.clear();
-        }
+        bank.clear();
     }
 
     /**
@@ -321,9 +301,6 @@ final class Effects
      */
     void release()
     {
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.close();
-        }
+        bank.close();
     }
 }

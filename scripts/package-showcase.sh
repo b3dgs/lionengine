@@ -35,14 +35,18 @@ set -euo pipefail
 # The package of the session of the desktop editor, which no packaged game holds (ADR-0408).
 SESSION="com/b3dgs/lionengine/edit/session/"
 
-# Prints each JAR under the folder $1 holding an entry of $SESSION, and fails if there is one or if the folder holds no
-# JAR. The jar tool of the JDK lists the entries, the same on the three systems.
+# Prints each JAR under the folder $1 holding an entry of $SESSION, and fails if there is one, if a JAR cannot be listed
+# or if the folder holds no JAR. The jar tool of the JDK lists the entries, the same on the three systems.
 check_session() {
-    local jar_tool="jar" found=0 checked=0 jar
+    local jar_tool="jar" found=0 checked=0 jar entries
     [ -z "${JAVA_HOME:-}" ] || jar_tool="$JAVA_HOME/bin/jar"
     while IFS= read -r jar; do
         checked=$((checked + 1))
-        if "$jar_tool" --list --file "$jar" | tr -d '\r' | grep "^$SESSION" > /dev/null; then
+        # Listed first: in a pipeline, a failure of the jar tool would read as "no entry of the session".
+        if ! entries="$("$jar_tool" --list --file "$jar")"; then
+            echo "Cannot list the entries of the JAR $jar" >&2
+            found=1
+        elif printf '%s\n' "$entries" | tr -d '\r' | grep "^$SESSION" > /dev/null; then
             echo "A packaged game must hold no class of the session of the desktop editor ($SESSION): $jar" >&2
             found=1
         fi

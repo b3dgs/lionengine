@@ -12,7 +12,7 @@ The documents an agent reads say what is true now ([ADR-0497](decisions/0497-the
 | **Decision records**: the reasons | `decisions/NNNN-*.md` | written once with a new decision, never edited after, but for a typo or a broken link; opened by number, from a reference, when a reason is needed; [`decisions/README.md`](decisions/README.md) is the lookup |
 | **History** | git and the merged pull requests | never written into a document: no log of batches, no closed question, no list of what is done with its dates, no account of what a document said before |
 
-Three documents are frozen and nobody reads them unless asked: the review reports `REVIEW_REPORT.md` and `REVIEW_REPORT_2026-12-22.md` at the root, and `docs/batch-history.md`.
+Four documents are frozen and nobody reads them unless asked: the review reports `REVIEW_REPORT.md`, `REVIEW_REPORT_2026-12-22.md` and `REVIEW_REPORT_2026-12-27.md` at the root, and `docs/batch-history.md`.
 
 ## What goes where
 

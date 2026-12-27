@@ -1334,6 +1334,44 @@ public abstract class InputDeviceContract
     }
 
     /**
+     * A device attached to another state stops the rumble the states it leaves asked for; attached to a state it has,
+     * alone or shared, it goes on, as it does when the state is refused.
+     */
+    @Test
+    void testRumbleAttachedAgain()
+    {
+        Assumptions.assumeTrue(hasRumble(), "No motor");
+        final InboxSpy inbox = new InboxSpy();
+        final InputDevice device = createDevice(inbox);
+        final InputState first = state();
+        final InputState second = state();
+        device.attach(first);
+        step(inbox, first);
+
+        device.rumble(0.5, 0.5, 1.0);
+        device.attach(first);
+        assertThrows(IllegalArgumentException.class, () -> device.attach(null));
+        assertTrue(device.isAttachedTo(first));
+        assertMotors(device, 0.5, 0.5, 1.0);
+        device.attach(second);
+        assertMotors(device, 0.0, 0.0, 0.0);
+        assertTrue(device.isAttachedTo(second));
+        assertFalse(device.isAttachedTo(first));
+
+        device.share(first);
+        device.rumble(0.5, 0.5, 1.0);
+        device.attach(second);
+        assertMotors(device, 0.5, 0.5, 1.0);
+        assertFalse(device.isAttachedTo(first));
+
+        device.share(first);
+        device.attach(state());
+        assertMotors(device, 0.0, 0.0, 0.0);
+        assertFalse(device.isAttachedTo(first));
+        assertFalse(device.isAttachedTo(second));
+    }
+
+    /**
      * A disconnected slot cannot rumble and ignores the requests; a connected one rumbles until its disconnection.
      */
     @Test

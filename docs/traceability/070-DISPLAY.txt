@@ -21,3 +21,5 @@
 + REQ-DISPLAY-005 | Tests | `DisplayStateTest.testResizeChange` (each change of the surface or of the geometry announced, ADR-0459)
 + REQ-DISPLAY-008 | Tests | `PlatformContract.testTwoRequestsInOneFrame` (the last request read before its frame boundary, ADR-0459), `DisplayRequestTest`
 + REQ-DISPLAY-012 | Tests | `PlatformContract.testSurfaceOfFirstIteration` and `testLogicalSizeInFirstUpdate`; window test `AwtPlatformWindowTest.testLogicalSizeInFirstUpdateOfFullWindow` (the reproducer of issue 1408, ADR-0459)
++ REQ-DISPLAY-013 | ADR | ADR-0529
++ REQ-DISPLAY-013 | Tests | `ViewPlatformTest.testVerticalSync` (a view of the editor, always `OFF`; ADR-0529)

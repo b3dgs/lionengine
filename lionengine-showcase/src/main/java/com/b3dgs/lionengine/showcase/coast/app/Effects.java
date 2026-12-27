@@ -17,8 +17,7 @@
 package com.b3dgs.lionengine.showcase.coast.app;
 
 import com.b3dgs.lionengine.RandomSource;
-import com.b3dgs.lionengine.graphics.ParticleEmitter;
-import com.b3dgs.lionengine.graphics.ParticleLoader;
+import com.b3dgs.lionengine.graphics.ParticleBank;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -46,6 +45,12 @@ final class Effects
     /** Definition of the sparks. */
     static final ResourceKey SPARKS_FILE = new ResourceKey("particles/sparks.json");
 
+    /** Emitter of the dust. */
+    private static final int DUST = 0;
+    /** Emitter of the flames. */
+    private static final int FLAME = 1;
+    /** Emitter of the sparks. */
+    private static final int SPARKS = 2;
     /** Largest number of particles of an emitter. */
     private static final int CAPACITY = 96;
     /** Puffs of dust per second. */
@@ -79,49 +84,30 @@ final class Effects
     static Effects create(Resources resources, TextureStore textures)
     {
         final RandomSource random = new RandomSource(SEED);
-        return new Effects(load(resources, DUST_FILE, RoadView.CAR_LAYER, random, textures),
-                           load(resources, FLAME_FILE, RoadView.NEAR_LAYER, random, textures),
-                           load(resources, SPARKS_FILE, RoadView.NEAR_LAYER, random, textures));
-    }
-
-    /**
-     * Creates an emitter from its definition file.
-     *
-     * @param resources The resources of the definition files.
-     * @param file The definition file.
-     * @param layer The layer of its particles.
-     * @param random The numbers of the particles.
-     * @param textures The texture store of the render backend.
-     * @return The emitter.
-     */
-    private static ParticleEmitter load(Resources resources, ResourceKey file, int layer, RandomSource random,
-                                        TextureStore textures)
-    {
-        final ParticleEmitter emitter = new ParticleEmitter(new ParticleLoader(resources).load(file),
-                                                            CAPACITY,
-                                                            random,
-                                                            textures);
-        emitter.setLayer(layer);
-        return emitter;
+        final ParticleBank bank = new ParticleBank(resources, textures);
+        bank.add(DUST_FILE, CAPACITY, random, RoadView.CAR_LAYER);
+        bank.add(FLAME_FILE, CAPACITY, random, RoadView.NEAR_LAYER);
+        bank.add(SPARKS_FILE, CAPACITY, random, RoadView.NEAR_LAYER);
+        return new Effects(bank);
     }
 
     /** The emitters: the dust, the flames and the sparks. */
-    private final ParticleEmitter[] emitters;
+    private final ParticleBank bank;
     /** Part of a puff of dust not emitted yet. */
-    private double dust;
+    private double dustLeft;
     /** Part of a flame not emitted yet. */
-    private double flame;
+    private double flameLeft;
     /** Side of the exhaust of the next flames: {@code 1} the right one, {@code -1} the left one. */
     private double side = 1.0;
 
     /**
      * Creates the effects.
      *
-     * @param emitters The emitters: the dust, the flames and the sparks.
+     * @param bank The emitters: the dust, the flames and the sparks.
      */
-    private Effects(ParticleEmitter... emitters)
+    private Effects(ParticleBank bank)
     {
-        this.emitters = emitters;
+        this.bank = bank;
     }
 
     /**
@@ -129,12 +115,9 @@ final class Effects
      */
     void reset()
     {
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.clear();
-        }
-        dust = 0.0;
-        flame = 0.0;
+        bank.clear();
+        dustLeft = 0.0;
+        flameLeft = 0.0;
     }
 
     /**
@@ -145,40 +128,16 @@ final class Effects
      */
     void update(Race race, double stepSeconds)
     {
-        dust = race.isOffRoad() && race.getSpeed() > DUST_SPEED ? dust + DUST_RATE * stepSeconds : 0.0;
-        flame = race.isTurbo() ? flame + FLAME_RATE * stepSeconds : 0.0;
-        dust -= emit(emitters[0], dust, 0.0, DUST_Y);
-        flame -= emit(emitters[1], flame, side * FLAME_X, FLAME_Y);
+        dustLeft = race.isOffRoad() && race.getSpeed() > DUST_SPEED ? dustLeft + DUST_RATE * stepSeconds : 0.0;
+        flameLeft = race.isTurbo() ? flameLeft + FLAME_RATE * stepSeconds : 0.0;
+        dustLeft = bank.emit(DUST, dustLeft, 0.0, DUST_Y);
+        flameLeft = bank.emit(FLAME, flameLeft, side * FLAME_X, FLAME_Y);
         side = -side;
         if ((race.getEvents() & (Race.EVENT_BUMP | Race.EVENT_CRASH)) != 0)
         {
-            emitters[2].setPosition(0.0, SPARKS_Y);
-            emitters[2].burst(BURST);
+            bank.burst(SPARKS, BURST, 0.0, SPARKS_Y);
         }
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.update(stepSeconds);
-        }
-    }
-
-    /**
-     * Emits the whole particles of an amount.
-     *
-     * @param emitter The emitter.
-     * @param amount The particles to emit, with a fraction.
-     * @param across The place of the emitter to the right of the axis of the roadster, in meters.
-     * @param height The height of the emitter above the road, in meters.
-     * @return The number of particles emitted.
-     */
-    private static int emit(ParticleEmitter emitter, double amount, double across, double height)
-    {
-        final int whole = (int) amount;
-        if (whole > 0)
-        {
-            emitter.setPosition(across, height);
-            emitter.burst(whole);
-        }
-        return whole;
+        bank.update(stepSeconds);
     }
 
     /**
@@ -190,10 +149,7 @@ final class Effects
      */
     void render(CommandBuffer commands, double carRow, double alpha)
     {
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.render(commands, SCALE, Game.WIDTH / 2.0, carRow, alpha);
-        }
+        bank.render(commands, SCALE, Game.WIDTH / 2.0, carRow, alpha);
     }
 
     /**
@@ -203,12 +159,7 @@ final class Effects
      */
     int getCount()
     {
-        int count = 0;
-        for (final ParticleEmitter emitter : emitters)
-        {
-            count += emitter.getCount();
-        }
-        return count;
+        return bank.getCount();
     }
 
     /**
@@ -216,9 +167,6 @@ final class Effects
      */
     void release()
     {
-        for (final ParticleEmitter emitter : emitters)
-        {
-            emitter.close();
-        }
+        bank.close();
     }
 }

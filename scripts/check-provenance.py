@@ -9,7 +9,9 @@ Standard library only. Exit code 0 when every asset has a valid provenance entry
 Asset folders: src/main/resources and src/test/resources of every lionengine-* module, website/src/public (the
 images of the tutorial website, ADR-0350), and every folder named "assets" outside target and node_modules
 directories. Asset files: images, sounds, maps, tilesets, definition files and shader sources
-(see ASSET_EXTENSIONS; a batch adding another asset kind extends the list).
+(see ASSET_EXTENSIONS; a batch adding another asset kind extends the list). A file of an unknown kind in an asset
+folder is a problem, unless a provenance entry covers it or its kind is known to be no asset (NO_ASSET_EXTENSIONS);
+hidden files and Python caches are ignored.
 
 A "provenance.json" in a folder applies to every file of that folder (not of its sub-folders); a
 "<file name>.provenance.json" next to an asset overrides it. Each entry is strict JSON with exactly these
@@ -43,6 +45,8 @@ ASSET_EXTENSIONS = {
     # raw pixels, e.g. the engine icon of platform-api, read without an image decoder (ADR-0187)
     ".argb",
 }
+# The kinds of the asset folders that are no asset: the generator scripts of the assets and the data of the tests.
+NO_ASSET_EXTENSIONS = {".py", ".txt", ".bin"}
 FOLDER_FILE = "provenance.json"
 SUFFIX = ".provenance.json"
 SOURCES = ("hand-made", "generated", "third-party")
@@ -126,17 +130,22 @@ def main(root):
             if directory in seen:
                 continue
             seen.add(directory)
-            dirnames[:] = [d for d in dirnames if not d.startswith(".")]
+            dirnames[:] = [d for d in dirnames if not d.startswith(".") and d != "__pycache__"]
             folder_entry = os.path.join(directory, FOLDER_FILE)
             for file in sorted(files):
                 path = os.path.join(directory, file)
                 if file == FOLDER_FILE or file.endswith(SUFFIX):
                     errors.extend(validate(path))
                     continue
-                if os.path.splitext(file)[1].lower() not in ASSET_EXTENSIONS:
+                covered = os.path.isfile(path + SUFFIX) or os.path.isfile(folder_entry)
+                extension = os.path.splitext(file)[1].lower()
+                if extension not in ASSET_EXTENSIONS:
+                    if not covered and extension not in NO_ASSET_EXTENSIONS and not file.startswith("."):
+                        errors.append(f"{os.path.relpath(path, root)}: unknown asset type, add it to the list of "
+                                      "scripts/check-provenance.py or record it")
                     continue
                 checked_assets += 1
-                if not os.path.isfile(path + SUFFIX) and not os.path.isfile(folder_entry):
+                if not covered:
                     errors.append(f"{os.path.relpath(path, root)}: no provenance entry "
                                   f"({FOLDER_FILE} in its folder or {file}{SUFFIX})")
     if errors:

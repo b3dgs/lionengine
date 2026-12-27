@@ -24,12 +24,12 @@ import com.b3dgs.lionengine.network.MessageListener;
  *
  * <p>
  * A snapshot older than or as old as the one kept or the one applied last is ignored, so that a late or duplicated
- * snapshot never replaces a newer one. A snapshot whose header is malformed is remembered, so that the client world
- * leaves the server at its next update rather than inside the session (ADR-0466). The acknowledgement of the input
- * frames of every snapshot received is kept, the newest only (ADR-0118), and so is the input lead of the newest
- * snapshot that carries one, a late or duplicated snapshot never replacing it (ADR-0125). A snapshot of another world
- * epoch than the one of its client world is dropped whole, its acknowledgement and lead included, and counted
- * (ADR-0130). Receiving allocates nothing.
+ * snapshot never replaces a newer one. A snapshot whose header is malformed, or whose tick is above
+ * {@link TickPacer#MAX_SNAPSHOT_TICK}, is remembered, so that the client world leaves the server at its next update
+ * rather than inside the session (ADR-0466). The acknowledgement of the input frames of every snapshot received is
+ * kept, the newest only (ADR-0118), and so is the input lead of the newest snapshot that carries one, a late or
+ * duplicated snapshot never replacing it (ADR-0125). A snapshot of another world epoch than the one of its client world
+ * is dropped whole, its acknowledgement and lead included, and counted (ADR-0130). Receiving allocates nothing.
  * </p>
  */
 final class SnapshotInbox implements MessageListener<SnapshotMessage>
@@ -55,7 +55,7 @@ final class SnapshotInbox implements MessageListener<SnapshotMessage>
     private int lead = SnapshotMessage.NO_LEAD;
     /** {@code true} if the lead was not taken since it arrived. */
     private boolean freshLead;
-    /** {@code true} once a malformed snapshot arrived. */
+    /** {@code true} once a malformed snapshot, or one of a tick too large, arrived. */
     private boolean invalid;
 
     /**
@@ -93,7 +93,7 @@ final class SnapshotInbox implements MessageListener<SnapshotMessage>
     {
         final long tick = message.peekTick();
         frameAck = Math.max(frameAck, message.getFrameAck());
-        if (tick == SnapshotMessage.INVALID)
+        if (tick == SnapshotMessage.INVALID || tick > TickPacer.MAX_SNAPSHOT_TICK)
         {
             invalid = true;
         }
@@ -142,7 +142,7 @@ final class SnapshotInbox implements MessageListener<SnapshotMessage>
     }
 
     /**
-     * Tells whether a malformed snapshot arrived.
+     * Tells whether a malformed snapshot, or one of a tick too large, arrived.
      *
      * @return {@code true} if one did since the last {@link #dropped()}.
      */

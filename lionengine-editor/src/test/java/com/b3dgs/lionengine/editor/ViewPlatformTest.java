@@ -41,6 +41,7 @@ import com.b3dgs.lionengine.platform.LifecycleListener;
 import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.VerticalSync;
 import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.render.RenderBackend;
@@ -110,6 +111,18 @@ final class ViewPlatformTest
         assertEquals(WIDTH, platform.getSurfaceWidth());
         assertEquals(HEIGHT, platform.getSurfaceHeight());
         assertEquals(new PresentationGeometry(0, 0, WIDTH, HEIGHT, 1.0, 1.0), platform.getPresentationGeometry());
+        assertFalse(platform.getEffectiveResult().degraded());
+    }
+
+    /**
+     * The view waits for no screen: its vertical synchronization is off, and no other value is supported.
+     */
+    @Test
+    void testVerticalSync()
+    {
+        assertEquals(VerticalSync.OFF, platform.getEffectiveResult().effective().verticalSync());
+        assertTrue(platform.isVerticalSyncSupported(VerticalSync.OFF));
+        assertFalse(platform.isVerticalSyncSupported(VerticalSync.ON));
         assertFalse(platform.getEffectiveResult().degraded());
     }
 

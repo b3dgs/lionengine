@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.fell.app.hud;
 
+import com.b3dgs.lionengine.Easing;
+import com.b3dgs.lionengine.graphics.ScreenFlash;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
@@ -75,6 +77,15 @@ public final class Hud
     private static final int CAPACITY = 4;
     /** Layer of the board of the clock, from the first one. */
     private static final int PLAQUE_LAYER = 2;
+    /** Highest opacity of the veil of a flash: the soldiers stay seen through it. */
+    static final double FLASH_ALPHA = 0.5;
+    /** Time the veil of a flash takes to go away, in seconds: ten frames of a screen of 60 images a second. */
+    private static final double FLASH_TIME = 0.16;
+    /** Colors of the veil of a flash, by side: a pale tint of the color of the army that strikes. */
+    private static final int[] VEILS =
+    {
+        0xFFFFE6DC, 0xFFDEECFF
+    };
 
     /** The pictures. */
     private final HudArt art;
@@ -84,8 +95,8 @@ public final class Hud
     private final Panel right;
     /** The notice in the middle. */
     private final Notice notice = new Notice();
-    /** The flash of a special attack. */
-    private final Flash veil = new Flash();
+    /** The flash of a special attack (ADR-0516). */
+    private final ScreenFlash veil;
     /** The seconds of the clock. */
     private final StringBuilder digits = new StringBuilder(CAPACITY);
 
@@ -103,6 +114,17 @@ public final class Hud
     }
 
     /**
+     * Returns the color of the veil of the flash of an army.
+     *
+     * @param army The side.
+     * @return The color.
+     */
+    static int getFlashColor(Side army)
+    {
+        return VEILS[army.ordinal()];
+    }
+
+    /**
      * Creates the display and loads its files.
      *
      * @param resources The resources of the game, serving the files of the display under {@code hud/}.
@@ -113,6 +135,7 @@ public final class Hud
         art = new HudArt(resources, textures);
         left = new Panel(Side.LEFT, art);
         right = new Panel(Side.RIGHT, art);
+        veil = new ScreenFlash(textures);
     }
 
     /**
@@ -214,7 +237,12 @@ public final class Hud
      */
     public void flash(Side side, double strength)
     {
-        veil.start(side, strength);
+        final double peak = FLASH_ALPHA * Math.clamp(strength, 0.0, 1.0);
+        if (peak > veil.getOpacity())
+        {
+            // Falls fast, then slowly: the square of the time left
+            veil.start(getFlashColor(side), FLASH_TIME, peak, 0.0, Easing.QUAD_OUT);
+        }
     }
 
     /**
@@ -230,7 +258,8 @@ public final class Hud
     public void render(CommandBuffer commands, GameText text, Duel duel, double unscaledDeltaSeconds, int layer)
     {
         // First on the first layer: over the fight, under all the display
-        veil.render(commands, art, unscaledDeltaSeconds, layer);
+        veil.render(commands, WIDTH, HEIGHT, layer);
+        veil.update(unscaledDeltaSeconds);
         left.render(commands, text, duel, unscaledDeltaSeconds, layer);
         right.render(commands, text, duel, unscaledDeltaSeconds, layer);
         art.drawPlaque(commands, WIDTH / 2, layer + PLAQUE_LAYER);
@@ -239,11 +268,12 @@ public final class Hud
     }
 
     /**
-     * Releases the files of the display; calling it again does nothing.
+     * Releases the files of the display and the veil of the flash; calling it again does nothing.
      */
     public void release()
     {
         art.release();
+        veil.close();
     }
 
     /**

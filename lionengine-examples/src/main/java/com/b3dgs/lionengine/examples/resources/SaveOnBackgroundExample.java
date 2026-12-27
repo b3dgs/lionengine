@@ -35,8 +35,9 @@ import com.b3dgs.lionengine.resources.SaveStore;
  * {@link SavedDocument} (REQ-SAVE-006, REQ-SAVE-007, ADR-0147, ADR-0193, ADR-0481).
  *
  * <p>
- * The document reads the progress once at the start, through a {@link SaveStore}: a missing, unreadable or newer file
- * gives the defaults with a warning, and the game never stops on it. The game changes the progress in memory during
+ * The document reads the progress once at the start, through a {@link SaveStore}: a missing file gives
+ * the defaults, an unreadable or newer one too with a warning, and the game never stops on it; the content of a refused
+ * file is kept aside before the first save replaces it. The game changes the progress in memory during
  * play; the document writes it when the platform tells that the application went to the background, or when the game
  * asks at a checkpoint, only if it changed. Each member of the file is declared once, as a {@link Parameter}, which
  * reads it ({@link Parameter#readOr}: a bad member gives its default with a warning and does not lose the others) and
@@ -55,6 +56,8 @@ public final class SaveOnBackgroundExample
 {
     /** Key of the progress. */
     public static final ResourceKey PROGRESS_KEY = new ResourceKey("progress.json");
+    /** Key of the content of a refused progress, that a player or a newer version of the game may still read. */
+    public static final ResourceKey REFUSED_KEY = new ResourceKey("progress-refused.json");
     /** Kind of the progress document. */
     public static final String FORMAT = "example.progress";
     /** Newest version of the document. */
@@ -89,7 +92,12 @@ public final class SaveOnBackgroundExample
     private SaveOnBackgroundExample(SaveStore store, Log log)
     {
         this.store = store;
-        progress = new SavedDocument<>(store, PROGRESS_KEY, new ProgressCodec(log), Progress.DEFAULTS, log);
+        progress = new SavedDocument<>(store,
+                                       PROGRESS_KEY,
+                                       new ProgressCodec(log),
+                                       Progress.DEFAULTS,
+                                       log,
+                                       REFUSED_KEY);
     }
 
     /**

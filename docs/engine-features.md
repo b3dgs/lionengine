@@ -73,6 +73,9 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - They speak English, French, Spanish, German, Portuguese and Italian, their texts in strings files, the language chosen in the options (ADR-0204).
 - The settings that change the play are on the main page of the menu, above `PLAY`; the options page holds the technical ones (ADR-0305).
 - Their menus offer the CRT and its levels, with every renderer (ADR-0143). Their options, keys, display and CRT levels are kept between two runs.
+- In the key menu of a game, `ESCAPE` or the back key of Android gives up the capture of a key.
+- At the end of a match of Crimson Fell, `ESCAPE`, the back key of Android and the back button of a gamepad go back to the menu at once; the button `B`, which blocks, only once a new match is offered.
+- The computer player of Crimson Fell keeps nothing from one round or match to the next: the same seed and the same inputs give the same match.
 - Fox Hop, Star Moth, Copper Coast and Crimson Fell rumble the gamepad, and the phone, with an option to turn it off (ADR-0202).
 - Moonlit Colonnade (ADR-0304) is a demo of the depth of 2D sprites, on the desktop, with no menu and no text.
 
@@ -124,7 +127,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - A game adds its own filters, on the CPU or as shaders of one or several passes (example `ScanlinesExample`), and loads the GLSL shaders and presets of libretro (`render-libretro`, example `LibretroExample`). It asks first whether the graphics card accepts one.
 - Drawing is done by commands in layers; several views share the screen, and a view is drawn zoomed by any factor while the heads-up display keeps its size (example `ZoomedViewExample`).
 - An image covers what is under it, adds its light or darkens it (example `GlowExample`); lines, rectangles and circles, outlined or filled (`Shapes`, example `DebugShapesExample`). The pixels are the same on every renderer.
-- The window tells its resize, focus, background and close, which the game may refuse. The title and the icon are set at any time; macOS and Wayland ignore the icon, and without one the engine icon is shown (`WindowIcon.getEngineIcon()`).
+- The window tells its resize, focus, background and close, which the game may refuse. The title and the icon are set at any time; macOS and Wayland ignore the icon, and without one the engine icon is shown (`WindowIcon.getEngineIcon()`). A game reads its icon from a PNG image in one call (`WindowIcons`, example `WindowIconExample`).
 
 ## Images, sprites and animations
 <!-- area-state: Available | phase: 2 -->
@@ -224,7 +227,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - Keyboard, mouse and wheel on the desktop (examples `InputDesktop`, `InputLwjgl`); touch, keys and gamepads on Android (example `TouchTargetsAndroid`); gamepads through SDL3 on the desktop, 4 slots by default, plugged and unplugged at any time (examples `GamepadDesktop`, `GamepadLwjgl`).
 - A quick tap is seen by exactly one update; losing the focus releases everything held.
 - Analog values from -1 to 1 with a dead zone; a stick or a trigger plays as a button too (example `StickMenuExample`).
-- A menu captures the next key pressed, prints it as the keyboard of the player does, and writes the bindings to a file (example `KeyCaptureExample`).
+- A menu captures the next key pressed, prints it as the keyboard of the player does, or by a short label (`InputCodes.getLabel`: `SPACE`, `LB`, `RT`), and writes the bindings to a file (example `KeyCaptureExample`).
 - Several players, each with its devices and its bindings, and several gamepads for one player (example `PlayersExample`); two players may share one keyboard (example `SharedKeyboardExample`).
 - Buttons drawn on a touch screen hold actions (`TouchAreas`, example `ScreenPadExample`); a pinch of two fingers gives a factor (`PinchGesture`, example `PinchZoomExample`).
 - Gamepads rumble, and the phone vibrates.
@@ -287,7 +290,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - A game keeps its settings, slots and bindings between two runs, with the same code on the desktop, in the usual folder of the system or one it chooses (example `SaveStoreExample`), and on Android, in the files folder of the application (example `SaveStoreAndroid`).
 - Slots are listed, read, written and deleted by name; the files are JSON, with a format and a version.
 - A stop at any moment leaves the previous save; a damaged one is read from its backup copy.
-- Settings or a progress are one object, read at the start and written when they changed; one bad value gives its default and does not lose the others (`SavedDocument`, `SaveCodec`, example `SaveOnBackgroundExample`).
+- Settings or a progress are one object, read at the start and written when they changed; one bad value gives its default and does not lose the others (`SavedDocument`, `SaveCodec`, example `SaveOnBackgroundExample`). A save that fails never stops the game, and a file the game refuses, such as one of a newer version, can be kept aside before it is replaced.
 - A machine without a folder to save in still plays: its saves last until the game ends, and the game can tell the player (`SaveStore.openOrOff`, `isOff`).
 
 ## Tweens, timers and easing
@@ -296,6 +299,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 [`features/timing-and-tweens.md`](features/timing-and-tweens.md)
 
 - A value moves from one number to another over a duration, along one of 11 easing curves, and ends exactly on its target (`Tween`, `Easing`, example `TweenExample`).
+- A gauge follows a value by steps and stops exactly on it, a position goes around a period, a color is mixed from two others (`Values`, `Argb.mix`, example `ValuesExample`; [`features/core-foundation.md`](features/core-foundation.md)).
 - A delay, a repeating period or a cooldown counts the time of the simulation, so a pause stops it; a long step fires a repeating timer as many times as it elapsed (`Timer`, example `TimerExample`).
 
 ## Text
@@ -327,10 +331,11 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - Sparks, smoke, dust, rain or fire: many small images that appear by bursts or at a rate from a point, a rectangle or a circle, move, turn, grow, change color, fade and die (`ParticleEmitter`, example `ParticleExample`).
 - They live in the world, in meters, and move with the simulation; they are squares of a color or the frames of a sheet, glowing if wanted.
 - They take the light of the scene, a tint that may change at every frame, and may meet a ground, where they die, stay or bounce, on one line or across the depth of a floor seen from the side; the game reads where they landed, to leave a mark (example `ParticleGroundExample`).
+- They may land on a floor of any shape, the tiles and the slopes of a level, or splash on it, go on hidden and show again under it, as a rain over a bridge; and a game may draw them its own way, as streaks (`ParticleFloor`, `ParticlePainter`, example `ParticleFloorExample`).
 - A wind carries them, light flakes at once and heavy drops little by little, and the rate of an emitter goes up and down while the game runs (example `ParticleWindExample`). A streak points where it goes.
 - A rain or a snow fills what the camera shows, at the same density wherever it moves and however it zooms, leaning with the gusts (`Precipitation`, example `PrecipitationExample`); a game makes a weather of it with the tints, the flashes and the sounds.
 - An emitter holds a fixed number of them: the extra ones are dropped and counted. The same seed gives the same particles.
-- They are described in a file (`ParticleLoader`, example `ParticleLoaderExample`), and an emitter takes a new definition while the game runs.
+- They are described in a file (`ParticleLoader`, example `ParticleLoaderExample`), and an emitter takes a new definition while the game runs. A bank keeps the emitters of a scene together (`ParticleBank`, example `ParticleBankExample`).
 
 ## Texture atlas
 <!-- area-state: Available | phase: 5–6 -->

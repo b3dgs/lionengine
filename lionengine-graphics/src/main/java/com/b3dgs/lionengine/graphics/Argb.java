@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.graphics;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.Values;
 
 /**
  * Colors packed in an integer, {@code 0xAARRGGBB}: their channels, their product and their hexadecimal text.
@@ -89,6 +90,27 @@ public final class Argb
             result |= (product + CHANNEL_HALF) / CHANNEL_MAX << shift;
         }
         return result;
+    }
+
+    /**
+     * Mixes two colors by a weight, component by component, each rounded to the nearest, a half up. The alpha is not
+     * mixed: the result has none, {@code OPAQUE | Argb.mix(from, to, weight)} is the opaque color. Allocates nothing.
+     *
+     * @param from The color at {@code 0}, {@code 0xRRGGBB}; the bits above, such as an alpha, are ignored.
+     * @param to The color at {@code 1}, {@code 0xRRGGBB}; the bits above are ignored.
+     * @param weight The part of the second color, brought back into {@code [0, 1]}; one that is not a number gives
+     *            black.
+     * @return The color between both, {@code 0xRRGGBB}.
+     */
+    public static int mix(int from, int to, double weight)
+    {
+        final double part = Math.clamp(weight, 0.0, 1.0);
+        int mixed = 0;
+        for (int shift = 0; shift < ALPHA_SHIFT; shift += GREEN_SHIFT)
+        {
+            mixed |= (int) Math.round(Values.lerp(channel(from, shift), channel(to, shift), part)) << shift;
+        }
+        return mixed;
     }
 
     /**

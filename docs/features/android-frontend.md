@@ -23,7 +23,8 @@ The front-end that runs a game on Android from API 26: the platform over an acti
 - A game extends `GameActivity`, gives its `LaunchOptions` in `createOptions()` and its first scene in `create(context)`. `onCreate` creates the platform, `GlRenderBackend` over the shader files of the options, `AndroidInput`, the audio backend and the save store of the files folder of the application, then starts the game. The volume keys change the music volume.
 - The title and the icon of the options are not used: Android takes both from the manifest. `platform-android` gives the icon of the engine to an application that names none (ADR-0187).
 - `onDestroy` leaves the scenes, stops the short sounds, runs the release tasks of the game, then closes the audio backend, whether the activity finishes or is created again. An activity created again starts a new game.
-- The manifest of the game declares the configuration changes the platform handles, at least `orientation|screenSize|screenLayout|keyboardHidden`, so that a rotation resizes the surface.
+- The manifest of the game declares on its activity every configuration change the game must survive, since an activity created again starts a new game: `orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection`. A rotation then resizes the surface.
+- The application of the showcase has `android:appCategory="game"`: from Android 16, an application that targets API 36 or later keeps the orientation its activities ask for on a large screen only when it is categorized as a game.
 - A game may instead keep an activity of its own and wire the parts itself, as `DisplayModesAndroid` does. It then releases what it holds in `onDestroy`, after `super.onDestroy()`.
 
 ### Platform object (`platform-android`)

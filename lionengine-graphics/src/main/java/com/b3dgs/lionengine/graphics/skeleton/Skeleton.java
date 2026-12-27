@@ -169,6 +169,8 @@ public final class Skeleton
     public void update(double step)
     {
         Checks.notNegative(step, "Step");
+        base.startBlend();
+        overlay.startBlend();
         base.update(step);
         overlay.update(step);
     }

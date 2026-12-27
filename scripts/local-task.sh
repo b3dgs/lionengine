@@ -313,7 +313,7 @@ while [ "$gate_runs" -lt "$MAX_GATE_RUNS" ]; do
 done
 
 # Files changed outside the scope of the task file, committed or not.
-mapfile -t changed < <( { git diff --name-only "$base_commit" HEAD; git status --porcelain | cut -c4-; } | sort -u)
+mapfile -t changed < <( { git diff --name-only --no-renames "$base_commit" HEAD; git status --porcelain --no-renames | cut -c4-; } | sort -u)
 out_of_scope=()
 for path in "${changed[@]}"; do
   [ -n "$path" ] || continue

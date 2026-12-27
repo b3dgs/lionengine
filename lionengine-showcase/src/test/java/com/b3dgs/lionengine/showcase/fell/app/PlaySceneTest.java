@@ -21,12 +21,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.showcase.fell.ArmorGrade;
 import com.b3dgs.lionengine.showcase.fell.Difficulty;
@@ -48,6 +50,9 @@ import com.b3dgs.lionengine.showcase.fell.app.stage.Stage;
  */
 final class PlaySceneTest
 {
+    /** Frames that hold a step of the rules in the slowest motion. */
+    private static final int SLOW_FRAMES = 20;
+
     /** The game. */
     private FellRig rig;
     /** The settings. */
@@ -137,6 +142,57 @@ final class PlaySceneTest
         }
         rig.getGame().getInput().release(Key.F);
         rig.getGame().getInput().release(Key.D);
+    }
+
+    /**
+     * The button {@code B} of a gamepad blocks: tapped just after the last blow, it does not leave the end of the
+     * match; once a new match is offered, it does.
+     */
+    @Test
+    void testBlockButtonKeepsEnd()
+    {
+        rig.getPad(0).connect();
+        final PlayScene scene = fight();
+        strikeUntil(scene, EventKind.DEATH);
+
+        rig.tap(0, GamepadButton.B);
+        rig.frames(SLOW_FRAMES);
+        assertSame(scene, rig.getGame().getScenes().getActive());
+
+        rig.until(scene::isAgainOffered);
+        rig.tap(0, GamepadButton.B);
+        assertInstanceOf(MenuScene.class, rig.getGame().getScenes().getActive());
+    }
+
+    /**
+     * The back button of a gamepad, which plays nothing, leaves the end of a match at once.
+     */
+    @Test
+    void testBackButtonLeavesEnd()
+    {
+        rig.getPad(0).connect();
+        final PlayScene scene = fight();
+        strikeUntil(scene, EventKind.DEATH);
+
+        rig.tap(0, GamepadButton.BACK);
+        rig.frames(SLOW_FRAMES);
+
+        assertInstanceOf(MenuScene.class, rig.getGame().getScenes().getActive());
+    }
+
+    /**
+     * The back key of Android leaves the end of a match at once.
+     */
+    @Test
+    void testBackKeyLeavesEnd()
+    {
+        final PlayScene scene = fight();
+        strikeUntil(scene, EventKind.DEATH);
+
+        rig.tap(Key.BACK);
+        rig.frames(SLOW_FRAMES);
+
+        assertInstanceOf(MenuScene.class, rig.getGame().getScenes().getActive());
     }
 
     /**

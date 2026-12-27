@@ -4,8 +4,8 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 
 - State: Available
 - Modules: `input-api`, `input-awt`, `input-glfw`, `input-sdl`, `input-android`
-- Requirements: `REQ-IN-001` to `REQ-IN-016`, `REQ-MP-001`, `REQ-DET-001`
-- Decision records (the reasons, opened by number): ADR-0018, ADR-0024, ADR-0035, ADR-0037, ADR-0038, ADR-0040, ADR-0046, ADR-0096, ADR-0097, ADR-0098, ADR-0099, ADR-0111, ADR-0121, ADR-0122, ADR-0129, ADR-0159, ADR-0161, ADR-0163, ADR-0202, ADR-0205, ADR-0351, ADR-0353, ADR-0393, ADR-0465, ADR-0472, ADR-0487, ADR-0519
+- Requirements: `REQ-IN-001` to `REQ-IN-017`, `REQ-MP-001`, `REQ-DET-001`
+- Decision records (the reasons, opened by number): ADR-0018, ADR-0024, ADR-0035, ADR-0037, ADR-0038, ADR-0040, ADR-0046, ADR-0096, ADR-0097, ADR-0098, ADR-0099, ADR-0111, ADR-0121, ADR-0122, ADR-0129, ADR-0159, ADR-0161, ADR-0163, ADR-0202, ADR-0205, ADR-0351, ADR-0353, ADR-0393, ADR-0465, ADR-0472, ADR-0487, ADR-0519, ADR-0528
 
 ## What it does
 
@@ -21,9 +21,10 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 
 - A code is an `int` constant of the engine; no platform key code leaves an adapter. Ranges: `Key` from `0x0100` to `0x0172` (115 keys), `PointerButton` from `0x0200` (`LEFT`, also a touch, `RIGHT`, `MIDDLE`, `WHEEL_UP`, `WHEEL_DOWN`), `GamepadButton` from `0x0300` (`A`, `B`, `X`, `Y` by position, the shoulders, the clicks of the sticks, the D-pad, `START`, `BACK`), `GamepadAxis` from `0x0400` (`LEFT_X`, `LEFT_Y`, `RIGHT_X`, `RIGHT_Y` in `[-1, 1]`, Y down; `LEFT_TRIGGER`, `RIGHT_TRIGGER` in `[0, 1]`). A new code is appended, so that the others keep their values.
 - The name of a code in a file is its prefix (`KEY_`, `POINTER_`, `GAMEPAD_`, `GAMEPAD_AXIS_`) and its constant, case-sensitive: `KEY_SPACE`, `GAMEPAD_AXIS_LEFT_X`. `InputCodes.getShortName` gives the constant alone.
+- `InputCodes.getLabel(code)` is the text of a code in a menu of the keys: its short name with spaces (`PAGE UP`, `LEFT X`), but `+` for `EQUAL`, `-` for `MINUS`, `NUMPAD +` and `NUMPAD -` for the add and subtract keys of the keypad, `LB` and `RB` for the shoulders, `LT` and `RT` for the triggers, `LS` and `RS` for the clicks of the sticks (`REQ-IN-017`). It is in English and in capitals in every language of a game; two devices may give the same one, such as the key and the pointer button `LEFT`. It may be a new text at each call: a menu asks it when it opens or when a key changes.
 - What a key code names is the position of the key on a US keyboard on GLFW, the letter typed on AWT, the key code of the system on Android. The keypad has the same codes whatever the num lock.
 - On the desktop, AWT and GLFW give a code to the letters, digits, arrows, editing keys and modifiers, the numeric keypad, the punctuation, caps lock, print screen, pause, menu, the two super keys and `F1` to `F24` (`REQ-IN-013`). Num lock, scroll lock and, on GLFW, the equal key of the keypad, the two extra keys of a non-US keyboard and `F25` have none.
-- `InputDevice.getKeyCharacter(code)` gives what a key prints under the layout of the player, a letter in upper case. GLFW answers for every key that prints a character, but those of the keypad; AWT for the letters only; every other device and key gives `null`, and a menu then prints the name of the code (`REQ-IN-015`).
+- `InputDevice.getKeyCharacter(code)` gives what a key prints under the layout of the player, a letter in upper case. GLFW answers for every key that prints a character, but those of the keypad; AWT for the letters only; every other device and key gives `null`, and a menu then prints the label of the code (`REQ-IN-015`).
 
 ### Actions and bindings
 
@@ -95,7 +96,7 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 
 - `rumble(low, high, seconds)`: `low` for the heavy, low-frequency motor, `high` for the light, high-frequency one, each in `[0, 1]`; the duration in `(0, 10]` seconds (`InputDevice.MAX_RUMBLE_SECONDS`). A value outside is refused on every device, even one without a motor.
 - A new call replaces the rumble that runs; two intensities of `0` stop it. A device with one motor takes the larger intensity. A device that cannot rumble (`canRumble()`) ignores the call, and so does a device without the focus.
-- The rumble stops at a focus loss, a disconnection, a detachment and a close.
+- The rumble stops at a focus loss, a disconnection, a detachment and a close. Attaching a device to a state it did not have stops its rumble; attaching it to one of the states that share it does not.
 
 ### Recording
 
@@ -134,7 +135,7 @@ Signatures: [`input-api`](../agent-pack/api/lionengine-input-api.txt), [`input-a
 | Type | Role | Example |
 |---|---|---|
 | `Action`, `ActionSet`, `Bindings`, `BindingsBuilder`, `BindingsLoader` | what the game reads and its bindings | `InputExample`, `StickMenuExample` |
-| `Key`, `PointerButton`, `GamepadButton`, `GamepadAxis`, `InputCodes` | the codes and their names | `KeyCaptureExample` |
+| `Key`, `PointerButton`, `GamepadButton`, `GamepadAxis`, `InputCodes` | the codes, their names and their labels | `KeyCaptureExample` |
 | `InputState`, `ActionFrame` | the state of a step, recording and replay | `InputExample`, `PlayersExample` |
 | `Player`, `Gamepads`, `InputDevice` | devices of a player, rumble | `PlayersExample`, `SharedKeyboardExample`, `GamepadDesktop`, `GamepadLwjgl` |
 | `TypedText` | the characters typed | `NameEntryExample` |

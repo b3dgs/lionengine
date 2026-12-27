@@ -16,6 +16,9 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Angles;
+import com.b3dgs.lionengine.RandomSource;
+
 /**
  * The state of the particles of an emitter, in parallel arrays of primitives allocated once (REQ-PART-001,
  * REQ-PART-006, REQ-PART-007, REQ-PART-010, REQ-PART-011, ADR-0211, ADR-0508, ADR-0509, ADR-0512).
@@ -32,6 +35,26 @@ final class ParticlePool
 {
     /** Bounces of a particle that landed. */
     private static final int LANDED = -1;
+    /** Half, of a range. */
+    private static final double HALF = 0.5;
+    /** Degrees of a turn. */
+    private static final double TURN = 360.0;
+
+    /**
+     * Checks an index.
+     *
+     * @param name The name of what it is the index of.
+     * @param index The index.
+     * @param size The number of indices.
+     * @throws IndexOutOfBoundsException If the index is outside {@code [0, size)}.
+     */
+    private static void checkIndex(String name, int index, int size)
+    {
+        if (index < 0 || index >= size)
+        {
+            throw new IndexOutOfBoundsException(name + " " + index + " of " + size);
+        }
+    }
 
     /** Horizontal positions, in meters. */
     final double[] xs;
@@ -65,28 +88,42 @@ final class ParticlePool
     final int[] bounces;
     /** Places of the grounds of the particles between the two heights, {@code 0} at the lowest, below {@code 1}. */
     final double[] depths;
-    /** Horizontal positions where particles landed in the last update, in meters: the first {@link #landings}. */
-    final double[] landingXs;
-    /** Heights where they landed, in meters. */
-    final double[] landingYs;
+    /**
+     * Ways travelled since the particles were shown again under a floor, in meters: infinite for one never hidden,
+     * negative for a hidden one, the way left before it is shown.
+     */
+    final double[] ways;
+    /**
+     * Places where particles landed in the last update, in meters, for the first {@link #landings}: the horizontal
+     * position then the height of each.
+     */
+    final double[] landingPlaces;
     /** Lowest height of the ground, in meters; {@link ParticleEmitter#NO_GROUND} for none. */
     double groundLow = ParticleEmitter.NO_GROUND;
     /** Highest height of the ground, in meters, at least the lowest one; the same for one height and for no ground. */
     double groundHigh = ParticleEmitter.NO_GROUND;
+    /** Floor, {@code null} for none. */
+    ParticleFloor floor;
+    /** Range of the hidden way under the floor, {@code null} for a floor met as the ground. */
+    ParticleRange floorGap;
     /** Particles alive. */
     int count;
     /** Particles that landed in the last update. */
     int landings;
+    /** Random source of the new particles and of the hidden ways. */
+    private final RandomSource random;
 
     /**
      * Creates an empty pool.
      *
      * @param capacity The most particles alive, positive.
+     * @param random The random source of the emitter.
      */
-    ParticlePool(int capacity)
+    ParticlePool(int capacity, RandomSource random)
     {
         super();
 
+        this.random = random;
         xs = new double[capacity];
         ys = new double[capacity];
         previousXs = new double[capacity];
@@ -103,8 +140,8 @@ final class ParticlePool
         frames = new int[capacity];
         bounces = new int[capacity];
         depths = new double[capacity];
-        landingXs = new double[capacity];
-        landingYs = new double[capacity];
+        ways = new double[capacity];
+        landingPlaces = new double[capacity * 2];
     }
 
     /**
@@ -118,8 +155,147 @@ final class ParticlePool
     }
 
     /**
+     * Tells whether a particle is drawn.
+     *
+     * @param i The index of the particle.
+     * @return {@code false} while it is hidden under a floor it crossed.
+     */
+    boolean isShown(int i)
+    {
+        return ways[i] >= 0.0;
+    }
+
+    /**
+     * Checks the index of a particle.
+     *
+     * @param index The index.
+     * @throws IndexOutOfBoundsException If no particle alive has it.
+     */
+    void checkParticle(int index)
+    {
+        checkIndex("Particle", index, count);
+    }
+
+    /**
+     * Checks the index of a landing.
+     *
+     * @param index The index.
+     * @throws IndexOutOfBoundsException If no landing of the last update has it.
+     */
+    void checkLanding(int index)
+    {
+        checkIndex("Landing", index, landings);
+    }
+
+    /**
+     * Places the next particle in an area, its previous position the same; the pool has room for it.
+     *
+     * @param area The shape of the area.
+     * @param x The horizontal center of the area, in meters.
+     * @param y The vertical center of the area, in meters.
+     * @param width The width of the area, in meters.
+     * @param height The height of the area, in meters.
+     */
+    void place(ParticleArea area, double x, double y, double width, double height)
+    {
+        final int i = count;
+        switch (area)
+        {
+            case RECTANGLE ->
+            {
+                xs[i] = x + (random.nextDouble() - HALF) * width;
+                ys[i] = y + (random.nextDouble() - HALF) * height;
+            }
+            case CIRCLE -> placeInEllipse(i, x, y, width, height);
+            default ->
+            {
+                xs[i] = x;
+                ys[i] = y;
+            }
+        }
+        previousXs[i] = xs[i];
+        previousYs[i] = ys[i];
+    }
+
+    /**
+     * Places a particle in an ellipse, each place of its surface as likely.
+     *
+     * @param i The index of the particle.
+     * @param x The horizontal center of the ellipse, in meters.
+     * @param y The vertical center of the ellipse, in meters.
+     * @param width The width of the ellipse, in meters.
+     * @param height The height of the ellipse, in meters.
+     */
+    private void placeInEllipse(int i, double x, double y, double width, double height)
+    {
+        final double radius = Math.sqrt(random.nextDouble()) * HALF;
+        final double angle = random.nextDouble() * TURN;
+        xs[i] = x + Angles.cos(angle) * radius * width;
+        ys[i] = y + Angles.sin(angle) * radius * height;
+    }
+
+    /**
+     * Adds particles at the place of an emitter, as many as the pool has room for.
+     *
+     * @param emitter The emitter: its definition, its position and its velocity.
+     * @param frameCount The number of frames of the definition.
+     * @param wanted The particles asked for, a whole number at least {@code 0}.
+     * @param area The shape of the area they appear in.
+     * @param width The width of the area, in meters.
+     * @param height The height of the area, in meters.
+     * @return The particles that found no room.
+     */
+    long emit(ParticleEmitter emitter, int frameCount, double wanted, ParticleArea area, double width, double height)
+    {
+        final int made = (int) Math.min(wanted, getFree());
+        for (int i = 0; i < made; i++)
+        {
+            place(area, emitter.getX(), emitter.getY(), width, height);
+            spawn(emitter.getDefinition(), frameCount, emitter.getVelocityX(), emitter.getVelocityY());
+        }
+        return (long) (wanted - made);
+    }
+
+    /**
+     * Adds the next particle, which was given its place.
+     *
+     * @param definition The definition of the particles.
+     * @param frameCount The number of frames of the definition.
+     * @param velocityX The horizontal velocity added to the one drawn, in meters per second.
+     * @param velocityY The vertical velocity added to the one drawn, in meters per second.
+     */
+    void spawn(ParticleDefinition definition, int frameCount, double velocityX, double velocityY)
+    {
+        final int i = count;
+        final double angle = definition.getDirection() + definition.getSpread() * (random.nextDouble() - HALF);
+        final double speed = definition.getSpeed().draw(random);
+        velocityXs[i] = velocityX + Angles.cos(angle) * speed;
+        velocityYs[i] = velocityY + Angles.sin(angle) * speed;
+        ages[i] = 0.0;
+        bounces[i] = 0;
+        ways[i] = Double.POSITIVE_INFINITY;
+        lives[i] = definition.getLife().draw(random);
+        sizeStarts[i] = definition.getSizeStart().draw(random);
+        sizeEnds[i] = definition.getSizeEnd().draw(random);
+        rotations[i] = definition.getRotation().draw(random);
+        previousRotations[i] = rotations[i];
+        spins[i] = definition.getSpin().draw(random);
+        if (definition.getFrames() == ParticleFrames.RANDOM && frameCount > 1)
+        {
+            frames[i] = random.nextInt(frameCount);
+        }
+        else
+        {
+            frames[i] = 0;
+        }
+        // Drawn last, and for two heights only: a ground of one height leaves the numbers of the others as they are.
+        depths[i] = hasDepth() ? random.nextDouble() : 0.0;
+        count++;
+    }
+
+    /**
      * Advances every particle by a step: removes those whose age reaches their life, moves the others, and makes those
-     * that reach the ground bounce or land.
+     * that reach the ground or the floor bounce, land or cross it.
      *
      * @param seconds The seconds of the step.
      * @param definition The definition of the particles.
@@ -245,6 +421,7 @@ final class ParticlePool
         frames[to] = frames[from];
         bounces[to] = bounces[from];
         depths[to] = depths[from];
+        ways[to] = ways[from];
     }
 
     /**
@@ -265,14 +442,14 @@ final class ParticlePool
     }
 
     /**
-     * Moves a particle by its velocity and turns it by its spin, up to the ground if it reaches it, keeping where it
-     * was. A particle that landed stays.
+     * Moves a particle by its velocity and turns it by its spin, up to the ground or the floor that stops it, keeping
+     * where it was. A particle that landed stays.
      *
      * @param i The index of the particle.
      * @param seconds The seconds of the step.
      * @param definition The definition of the particles.
      * @param ground The height of the ground of the particle, in meters.
-     * @return {@code true} if the particle lives on, {@code false} if it died on the ground.
+     * @return {@code true} if the particle lives on, {@code false} if it died on the ground or on the floor.
      */
     private boolean advance(int i, double seconds, ParticleDefinition definition, double ground)
     {
@@ -282,23 +459,173 @@ final class ParticlePool
         boolean alive = true;
         if (bounces[i] != LANDED)
         {
-            final double rise = velocityYs[i] * seconds;
-            if (rise < 0.0 && ys[i] + rise <= ground)
+            alive = travel(i, seconds, definition, ground);
+        }
+        return alive;
+    }
+
+    /**
+     * Moves a particle in flight up to the first of the floor and the ground, or through the floor.
+     *
+     * @param i The index of the particle, in flight.
+     * @param seconds The seconds of the step.
+     * @param definition The definition of the particles.
+     * @param ground The height of the ground of the particle, in meters.
+     * @return {@code true} if the particle lives on, {@code false} if it died on the ground or on the floor.
+     */
+    private boolean travel(int i, double seconds, ParticleDefinition definition, double ground)
+    {
+        final double move = velocityXs[i] * seconds;
+        final double rise = velocityYs[i] * seconds;
+        double x = xs[i] + move;
+        double met = meetFloor(i, x, rise);
+        if (met <= ParticleEmitter.NO_GROUND && Math.abs(move) > 0.0)
+        {
+            x = xs[i];
+            met = meetRisenFloor(i, move, rise);
+        }
+        final boolean alive;
+        if (met > ground && floorGap == null)
+        {
+            xs[i] = x;
+            ys[i] = met;
+            rotations[i] += spins[i] * seconds;
+            alive = meetGround(i, definition, isShown(i));
+        }
+        else if (met > ground)
+        {
+            final double passed = seconds * ((met - ys[i]) / rise);
+            cross(i, x, met, passed);
+            alive = fly(i, seconds, passed, definition, ground);
+        }
+        else
+        {
+            alive = fly(i, seconds, 0.0, definition, ground);
+        }
+        return alive;
+    }
+
+    /**
+     * Returns the floor a particle meets at a column when it goes down in a step.
+     *
+     * @param i The index of the particle, in flight.
+     * @param x The column, in meters.
+     * @param rise The vertical move of the step, in meters, Y up.
+     * @return The height, in meters; {@link ParticleEmitter#NO_GROUND} if it meets none.
+     */
+    private double meetFloor(int i, double x, double rise)
+    {
+        double met = ParticleEmitter.NO_GROUND;
+        if (floor != null && rise < 0.0)
+        {
+            final double from = ys[i];
+            final double height = floor.cross(x, from, from + rise);
+            // One that ended a step on a floor it crosses does not cross it again; one that bounced there meets it.
+            final boolean under = height < from || floorGap == null && Double.compare(height, from) == 0;
+            if (under && height >= from + rise)
             {
-                // A particle already under the ground is put on it at once.
-                final double before = seconds * Math.clamp((ground - ys[i]) / rise, 0.0, 1.0);
-                xs[i] += velocityXs[i] * before;
-                ys[i] = ground;
-                rotations[i] += spins[i] * before;
-                alive = meetGround(i, definition);
-            }
-            else
-            {
-                xs[i] += velocityXs[i] * seconds;
-                ys[i] += rise;
-                rotations[i] += spins[i] * seconds;
+                met = height;
             }
         }
+        return met;
+    }
+
+    /**
+     * Returns the floor a particle meets at the column it leaves, when the floor rises over it in the step: without
+     * that, a slope that rises in its way passes over it. A floor that goes down, or ends, stays under the particle.
+     *
+     * @param i The index of the particle, in flight.
+     * @param move The horizontal move of the step, in meters.
+     * @param rise The vertical move of the step, in meters, Y up.
+     * @return The height at the column it leaves, in meters; {@link ParticleEmitter#NO_GROUND} if it meets none.
+     */
+    private double meetRisenFloor(int i, double move, double rise)
+    {
+        double met = meetFloor(i, xs[i], rise);
+        if (met > ParticleEmitter.NO_GROUND)
+        {
+            final double from = ys[i];
+            final double most = from + Math.abs(move);
+            final double height = floor.cross(xs[i] + move, most, from);
+            if (!(height >= from && height <= most))
+            {
+                met = ParticleEmitter.NO_GROUND;
+            }
+        }
+        return met;
+    }
+
+    /**
+     * Hides a particle that crosses the floor, and tells its landing if it was shown.
+     *
+     * @param i The index of the particle.
+     * @param x The horizontal position where it crosses the floor, in meters.
+     * @param y The height of the floor there, in meters.
+     * @param passed The seconds of the step before it crosses the floor.
+     */
+    private void cross(int i, double x, double y, double passed)
+    {
+        if (isShown(i))
+        {
+            addLanding(x, y);
+        }
+        ways[i] = Math.min(ways[i] + speedOf(i) * passed, -floorGap.draw(random));
+    }
+
+    /**
+     * Returns the speed of a particle along its path, needed for its way alone.
+     *
+     * @param i The index of the particle.
+     * @return The speed, in meters per second; {@code 0} for a particle never hidden, whose way stays infinite.
+     */
+    private double speedOf(int i)
+    {
+        final double speed;
+        if (ways[i] < Double.POSITIVE_INFINITY)
+        {
+            speed = Math.sqrt(velocityXs[i] * velocityXs[i] + velocityYs[i] * velocityYs[i]);
+        }
+        else
+        {
+            speed = 0.0;
+        }
+        return speed;
+    }
+
+    /**
+     * Moves a particle up to the ground if it reaches it, and counts its way if it was ever hidden.
+     *
+     * @param i The index of the particle, in flight.
+     * @param seconds The seconds of the step.
+     * @param passed The seconds of the step before the particle crossed the floor, {@code 0} if it did not.
+     * @param definition The definition of the particles.
+     * @param ground The height of the ground of the particle, in meters.
+     * @return {@code true} if the particle lives on, {@code false} if it died on the ground.
+     */
+    private boolean fly(int i, double seconds, double passed, ParticleDefinition definition, double ground)
+    {
+        // Read before a bounce changes it.
+        final double speed = speedOf(i);
+        final double rise = velocityYs[i] * seconds;
+        double moved = seconds;
+        boolean alive = true;
+        if (rise < 0.0 && ys[i] + rise <= ground)
+        {
+            // A particle already under the ground is put on it at once.
+            moved = seconds * Math.clamp((ground - ys[i]) / rise, 0.0, 1.0);
+            xs[i] += velocityXs[i] * moved;
+            ys[i] = ground;
+            rotations[i] += spins[i] * moved;
+            // One that crossed the floor in this step was told there.
+            alive = meetGround(i, definition, passed <= 0.0 && isShown(i));
+        }
+        else
+        {
+            xs[i] += velocityXs[i] * seconds;
+            ys[i] += rise;
+            rotations[i] += spins[i] * seconds;
+        }
+        ways[i] += speed * Math.max(0.0, moved - passed);
         return alive;
     }
 
@@ -307,9 +634,10 @@ final class ParticlePool
      *
      * @param i The index of the particle.
      * @param definition The definition of the particles.
+     * @param told {@code true} to tell its landing, {@code false} for a particle that was hidden.
      * @return {@code true} if the particle lives on, {@code false} if it dies.
      */
-    private boolean meetGround(int i, ParticleDefinition definition)
+    private boolean meetGround(int i, ParticleDefinition definition, boolean told)
     {
         final boolean bounced = bounces[i] < definition.getBounces();
         if (bounced)
@@ -323,10 +651,24 @@ final class ParticlePool
         else
         {
             bounces[i] = LANDED;
-            landingXs[landings] = xs[i];
-            landingYs[landings] = ys[i];
-            landings++;
+            if (told)
+            {
+                addLanding(xs[i], ys[i]);
+            }
         }
         return bounced || definition.getContact() == ParticleContact.STAY;
+    }
+
+    /**
+     * Adds a landing of the update; a particle has one at most, so that there is room for all.
+     *
+     * @param x The horizontal position, in meters.
+     * @param y The height, in meters.
+     */
+    private void addLanding(double x, double y)
+    {
+        landingPlaces[landings * 2] = x;
+        landingPlaces[landings * 2 + 1] = y;
+        landings++;
     }
 }

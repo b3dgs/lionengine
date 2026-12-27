@@ -134,6 +134,20 @@ def split(path):
     return path, section
 
 
+def as_folders(root, paths):
+    """Return the declared paths, each one naming a folder written as a folder: an existing one, or one that another
+    declared path extends with "/". A folder written without its trailing slash covers all that is under it."""
+    names = [split(path)[0] for path in paths]
+    result = []
+    for path in paths:
+        name, section = split(path)
+        if not GLOB.search(name) and (os.path.isdir(os.path.join(root, name))
+                                      or any(other.startswith(name + "/") for other in names)):
+            path = name + "/**" + (f"#{section}" if section else "")
+        result.append(path)
+    return result
+
+
 def fixed_part(path):
     match = GLOB.search(path)
     return path if not match else path[:match.start()]
@@ -190,15 +204,17 @@ def dispatch(root, prompts):
         batches.append((where, paths, reserved_ids(text, where)))
     merged = merged_numbers(root)
     high = dict(merged)
+    folders = iter(as_folders(root, [path for _, paths, _ in batches for path in paths]))
+    covered = [[next(folders) for _ in paths] for _, paths, _ in batches]
     for index, (where, paths, ranges) in enumerate(batches):
         for kind, low, top in ranges:
             if low <= merged[kind]:
                 errors.append(f"{where}: {label(kind, low)} is not above the last merged {label(kind, merged[kind])}")
             high[kind] = max(high[kind], top)
-        for other, other_paths, other_ranges in batches[index + 1:]:
-            for path in paths:
-                for other_path in other_paths:
-                    if overlap(path, other_path):
+        for offset, (other, other_paths, other_ranges) in enumerate(batches[index + 1:], index + 1):
+            for path, folder in zip(paths, covered[index]):
+                for other_path, other_folder in zip(other_paths, covered[offset]):
+                    if overlap(folder, other_folder):
                         errors.append(f"{where} and {other}: {path} overlaps {other_path}")
             for kind, low, top in ranges:
                 for other_kind, other_low, other_top in other_ranges:
@@ -252,7 +268,7 @@ def changed(root, prompt, base):
     paths = declared_paths(text, prompt)
     ranges = reserved_ids(text, prompt)
     errors = []
-    files = git(root, "diff", "--name-only", f"{base}...HEAD").split()
+    files = git(root, "diff", "--name-only", "--no-renames", f"{base}...HEAD").split()
     merge_base = git(root, "merge-base", base, "HEAD").strip()
     for path in files:
         if generated_pack_file(path) or (path in GENERATED and only_regions_changed(root, merge_base, path)):
@@ -260,7 +276,8 @@ def changed(root, prompt, base):
         if not declared(path, paths):
             errors.append(f"{path} changed, outside the declared set of {prompt}")
     allowed = lambda kind, number: any(k == kind and low <= number <= top for k, low, top in ranges)
-    added = git(root, "diff", "--name-only", "--diff-filter=A", f"{base}...HEAD").split()
+    added = git(root, "diff", "--name-only", "--no-renames", "--diff-filter=A",
+                f"{base}...HEAD").split()
     for path in added:
         match = ADR_FILE.match(path)
         if match and not allowed("ADR", int(match.group(1))):

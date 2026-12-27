@@ -77,7 +77,7 @@ final class KeyCaptureExampleTest
     }
 
     /**
-     * A trigger, then the upper half of a stick, are captured and jump, and are shown by their name; a key is shown by
+     * A trigger, then the upper half of a stick, are captured and jump, and are shown by their label; a key is shown by
      * what it prints when the keyboard tells it.
      */
     @Test
@@ -89,10 +89,10 @@ final class KeyCaptureExampleTest
         assertEquals("SPACE", menu.getJumpLabel(keyboard));
 
         capture(menu, () -> input.setAxis(GamepadAxis.RIGHT_TRIGGER, 1.0));
-        assertEquals("RIGHT_TRIGGER", menu.getJumpLabel(keyboard));
+        assertEquals("RT", menu.getJumpLabel(keyboard));
 
         capture(menu, () -> input.setAxis(GamepadAxis.LEFT_Y, -1.0));
-        assertEquals("LEFT_Y -", menu.getJumpLabel(keyboard));
+        assertEquals("LEFT Y -", menu.getJumpLabel(keyboard));
         input.setAxis(GamepadAxis.LEFT_Y, 1.0);
         step(menu);
         assertFalse(input.isDown(KeyCaptureExample.JUMP));

@@ -31,6 +31,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /**
@@ -116,6 +117,56 @@ final class InputCodesTest
         assertEquals("LEFT_SHOULDER", InputCodes.getShortName(GamepadButton.LEFT_SHOULDER));
         assertEquals("LEFT_X", InputCodes.getShortName(GamepadAxis.LEFT_X));
         assertThrows(IllegalArgumentException.class, () -> InputCodes.getShortName(InputState.NO_CODE));
+    }
+
+    /**
+     * Every code has a label for a menu, without underscore, unique among the codes of its device; it is the short name
+     * with spaces for all but ten codes.
+     */
+    @Test
+    void testLabels()
+    {
+        final Set<String> labels = new HashSet<>();
+        int codes = 0;
+        int named = 0;
+        for (int code = 0; code < InputCodes.LIMIT; code++)
+        {
+            if (InputCodes.isCode(code))
+            {
+                final String label = InputCodes.getLabel(code);
+                assertFalse(label.isBlank(), InputCodes.getName(code));
+                assertEquals(-1, label.indexOf('_'), label);
+                assertTrue(labels.add((InputCodes.isAxis(code) ? 0x0300 : code & 0x0F00) + label), label);
+                codes++;
+                if (label.equals(InputCodes.getShortName(code).replace('_', ' ')))
+                {
+                    named++;
+                }
+            }
+        }
+        assertEquals(140, codes);
+        assertEquals(130, named);
+        assertThrows(IllegalArgumentException.class, () -> InputCodes.getLabel(InputState.NO_CODE));
+    }
+
+    /**
+     * The label of a code.
+     *
+     * @param name The definition-file name of the code.
+     * @param label The expected label.
+     */
+    @ParameterizedTest
+    @CsvSource(
+    {
+        "KEY_SPACE, SPACE", "KEY_PAGE_UP, PAGE UP", "KEY_CONTROL_LEFT, CONTROL LEFT", "KEY_NUMPAD_4, NUMPAD 4",
+        "KEY_EQUAL, +", "KEY_MINUS, -", "KEY_NUMPAD_ADD, NUMPAD +", "KEY_NUMPAD_SUBTRACT, NUMPAD -",
+        "POINTER_WHEEL_UP, WHEEL UP", "GAMEPAD_A, A", "GAMEPAD_DPAD_LEFT, DPAD LEFT", "GAMEPAD_LEFT_SHOULDER, LB",
+        "GAMEPAD_RIGHT_SHOULDER, RB", "GAMEPAD_LEFT_STICK, LS", "GAMEPAD_RIGHT_STICK, RS",
+        "GAMEPAD_AXIS_LEFT_TRIGGER, LT", "GAMEPAD_AXIS_RIGHT_TRIGGER, RT", "GAMEPAD_AXIS_LEFT_X, LEFT X"
+    })
+    void testLabel(String name, String label)
+    {
+        assertEquals(label, InputCodes.getLabel(InputCodes.getCode(name)));
     }
 
     /**

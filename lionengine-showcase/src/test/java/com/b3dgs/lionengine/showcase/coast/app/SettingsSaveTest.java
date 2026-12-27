@@ -210,7 +210,7 @@ final class SettingsSaveTest
     }
 
     /**
-     * Without a file the game starts on its defaults with a warning, and moving in the menu without a change writes
+     * Without a file the game starts on its defaults without warning, and moving in the menu without a change writes
      * nothing.
      */
     @Test
@@ -218,7 +218,7 @@ final class SettingsSaveTest
     {
         start();
 
-        assertEquals(1, saves.getWarnings());
+        assertEquals(0, saves.getWarnings());
         assertEquals(Difficulty.NORMAL, game.getSettings().getDifficulty());
         tap(Key.DOWN);
         deliver(PlatformEvent.Kind.BACKGROUND);

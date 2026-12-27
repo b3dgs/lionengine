@@ -148,8 +148,8 @@ public final class GameContext
     }
 
     /**
-     * Stops every sound of the audio system of {@link #getAudio()}, which ends the thread that decodes the streamed
-     * ones; nothing if the game never asked for it.
+     * Stops every short sound of the audio system of {@link #getAudio()}; nothing if the game never asked for it. A
+     * long sound or a playlist kept across the scenes is stopped by the game, in a task of {@link #onClose(Runnable)}.
      */
     void stopSounds()
     {
@@ -180,8 +180,8 @@ public final class GameContext
 
     /**
      * Adds a task run once at the end of the game, for what its scenes share: images, sounds, a map. The tasks run once
-     * every scene is left and the sounds of {@link #getAudio()} are stopped, the last one added first, on the thread
-     * that closes the launch, also when the creation of the game or its loop failed.
+     * every scene is left and the short sounds of {@link #getAudio()} are stopped, the last one added first, on the
+     * thread that closes the launch, also when the creation of the game or its loop failed.
      *
      * @param release The task (never {@code null}).
      * @throws IllegalArgumentException If {@code release} is {@code null}.
@@ -216,8 +216,8 @@ public final class GameContext
 
     /**
      * Returns the audio system of the game, created at the first call over {@link #getAudioBackend()} with its default
-     * settings: paused while the application is in the background, its sounds stopped at the end of the game. A game
-     * that wants other settings creates its own {@link Audio} instead, gives it to
+     * settings: paused while the application is in the background, its short sounds stopped at the end of the game. A
+     * game that wants other settings creates its own {@link Audio} instead, gives it to
      * {@link GameWiring#attachAudio(Audio)}, and stops or releases its sounds in a task of {@link #onClose(Runnable)}.
      *
      * @return The audio system, the same at every call (never {@code null}).

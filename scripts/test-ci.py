@@ -190,11 +190,26 @@ class ScopeTest(unittest.TestCase):
     def test_fail_closed(self):
         for path in ["pom.xml", "lionengine-ui/pom.xml", ".github/actions/tool", ".mvn/maven.config",
                      "lionengine-core/src/test/java/Test.java", "lionengine-render-awt/test", "unknown", "a\nb",
-                     "android/verification/build.gradle.kts", "scripts/ci-maven.py"]:
+                     "android/verification/build.gradle.kts", "scripts/ci-maven.py", ".github/workflows/build.yml",
+                     ".github/full-build-paths.txt", ".github/dependabot.yml", ".github/workflows/sub/build.yml",
+                     "scripts/check-api-index.py", "scripts/android-test-failures.py", "scripts/package-editor.sh"]:
             with self.subTest(path=path):
                 self.assertEqual("full", planned(GAME + "bog/Menu.java", path)["tier"])
         self.assertEqual("full", planned()["tier"])
         self.assertEqual([], TIER["changed_files"]("bad", "bad"))
+
+    def test_checkers_keep_the_tier(self):
+        """A check, a generator, a tool, a workflow other than the build and an issue template run on Linux only."""
+        for path in ("scripts/check-modules.py", "scripts/check-docs.py", "scripts/generate-docs.py",
+                     "scripts/generate-agent-pack.py", "scripts/check-sonar.py", "scripts/dispatch-check.py",
+                     "scripts/update-branch.py", "scripts/local-task.sh", "scripts/screenshot-game.sh",
+                     ".github/workflows/website.yml", ".github/workflows/benchmark.yml",
+                     ".github/ISSUE_TEMPLATE/bug_report.md"):
+            with self.subTest(path=path):
+                self.assertEqual(("standard", "checker", "omit"),
+                                 tuple(planned(path)[key] for key in ("tier", "category", "android")))
+                self.assertTrue((ROOT / path).is_file(), "a path of the test that left the repository")
+        self.assertEqual("game", planned("scripts/check-docs.py", GAME + "bog/Menu.java")["category"])
 
     def test_git_rename_and_multi_commit_push(self):
         base, head = "1" * 40, "2" * 40
@@ -384,24 +399,40 @@ class WorkflowTest(unittest.TestCase):
         body = BUILD.split("      - name: Tier of the build", 1)[1]
         script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n  linux:", 1)[0])
         with tempfile.TemporaryDirectory() as tmp:
-            for event, after, pr, green, expected in [
-                ("workflow_dispatch", "false", "", "old", "full"),
-                ("workflow_dispatch", "true", "", "old", "after-merge"),
-                ("schedule", "", "", "old", "full"), ("schedule", "", "", "new", "none"),
-                ("pull_request", "", "12", "", "full"), ("workflow_dispatch", "false", "12", "", "full"),
-                ("push", "", "", "", "full")
+            # The gate runs of main as "date, id, commit, conclusion", those of the schedule then those started by
+            # hand, and whether the check "required (full)" of a run that did not succeed did: a gate with a job that
+            # found no runner is green (ADR-0399). The newest green one counts, whatever its event.
+            old, new = "2026-12-01\t1\told\tsuccess", "2026-12-02\t2\tnew\tsuccess"
+            lost = "2026-12-02\t2\tnew\tfailure\n" + old
+            for event, after, pr, runs, manual, required, expected in [
+                ("workflow_dispatch", "false", "", old, "", "false", "full"),
+                ("workflow_dispatch", "true", "", old, "", "false", "after-merge"),
+                ("schedule", "", "", old, "", "false", "full"), ("schedule", "", "", new, "", "false", "none"),
+                ("schedule", "", "", old, new, "false", "none"), ("schedule", "", "", new, old, "false", "none"),
+                ("schedule", "", "", lost, "", "true", "none"), ("schedule", "", "", lost, "", "false", "full"),
+                ("schedule", "", "", "", "", "false", "full"), ("schedule", "", "", old, "", "false", "fails"),
+                ("pull_request", "", "12", "", "", "false", "full"),
+                ("workflow_dispatch", "false", "12", "", "", "false", "full"),
+                ("push", "", "", "", "", "false", "full")
             ]:
                 path = Path(tmp, "out")
                 path.write_text("", encoding="utf-8")
-                reply = json.dumps({"head": {"sha": "new"}, "labels": [{"name": "full-build"}]}) if pr else green
+                reply = json.dumps({"head": {"sha": "new"}, "labels": [{"name": "full-build"}]}) if pr else runs
                 env = dict(os.environ, GITHUB_EVENT_NAME=event, GITHUB_REF="refs/heads/main",
                            GITHUB_REPOSITORY="sample/test", GITHUB_SHA="new", PR_HEAD="new",
                            PULL_REQUEST=pr, AFTER_MERGE=after, BEFORE="", GITHUB_OUTPUT=str(path),
-                           GITHUB_STEP_SUMMARY=tmp + "/summary", REPLY=reply)
-                subprocess.run(["bash", "-ec", 'gh() { echo "$REPLY"; }\n' + script], cwd=ROOT, env=env,
-                               check=True, capture_output=True)
+                           GITHUB_STEP_SUMMARY=tmp + "/summary", REPLY=reply, MANUAL=manual, REQUIRED=required,
+                           LISTING="1" if expected == "fails" else "0")
+                stub = ('gh() { case "$*" in */jobs\\?*) echo "$REQUIRED" ;; *event=workflow_dispatch*) echo "$MANUAL" ;;'
+                        ' *event=schedule*) echo "$REPLY"; return "$LISTING" ;; *) echo "$REPLY" ;; esac; }\n')
+                result = subprocess.run(["bash", "-ec", stub + script], cwd=ROOT, env=env, capture_output=True)
+                if expected == "fails":
+                    # A listing of the runs that fails stops the step: no gate is skipped or built on a guess.
+                    self.assertNotEqual(0, result.returncode)
+                    continue
+                self.assertEqual(0, result.returncode, result.stderr)
                 output = dict(line.split("=", 1) for line in path.read_text().splitlines())
-                self.assertEqual(expected, output["tier"])
+                self.assertEqual(expected, output["tier"], (event, runs, manual, required))
                 self.assertEqual(expected, json.loads(output["plan"])["tier"])
                 self.assertEqual("complete" if expected == "full" else "omit", output["android"])
 
@@ -498,6 +529,16 @@ class PackageCheckTest(unittest.TestCase):
         self.assertEqual(1, result.returncode, result.stdout)
         self.assertIn("other.jar", result.stderr)
         self.assertNotIn("lionengine-showcase.jar", result.stderr)
+
+    def test_unreadable_jar(self):
+        with tempfile.TemporaryDirectory() as image:
+            Path(image, "broken.jar").write_text("not a ZIP\n", encoding="utf-8")
+            result = subprocess.run(["bash", str(ROOT / "scripts/package-showcase.sh"), "--check-image", image],
+                                    capture_output=True, text=True)
+        self.assertEqual(1, result.returncode, result.stdout)
+        self.assertIn("Cannot list the entries", result.stderr)
+        self.assertIn("broken.jar", result.stderr)
+        self.assertNotIn("No class of the session", result.stdout)
 
     def test_empty_image(self):
         with tempfile.TemporaryDirectory() as image:
@@ -725,6 +766,42 @@ class DispatchCheckTest(unittest.TestCase):
         self.assertIn("b.md and", result.stdout)
 
 
+    def test_renamed_out_of_the_declared_set(self):
+        with tempfile.TemporaryDirectory() as folder:
+            git = ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false",
+                   "-c", "diff.renames=true"]
+            subprocess.run([*git, "init", "-q"], cwd=folder, check=True)
+            self.write(folder, "prompt.md", self.PROMPT.format("in/**"))
+            self.write(folder, "docs/open-questions.md", "# Open questions\n")
+            self.write(folder, "out/a.txt", "a line that stays the same\n" * 5)
+            subprocess.run([*git, "add", "-A"], cwd=folder, check=True)
+            subprocess.run([*git, "commit", "-q", "-m", "base"], cwd=folder, check=True)
+            subprocess.run([*git, "tag", "base"], cwd=folder, check=True)
+            Path(folder, "in").mkdir()
+            subprocess.run([*git, "mv", "out/a.txt", "in/a.txt"], cwd=folder, check=True)
+            subprocess.run([*git, "commit", "-q", "-m", "batch"], cwd=folder, check=True)
+            result = self.run_check(folder, "--changed", "prompt.md", "--base", "base")
+        self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+        self.assertIn("out/a.txt changed, outside the declared set", result.stdout)
+
+    def test_folder_without_slash_overlaps(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.questions(folder)
+            self.write(folder, "docs/features/x.md", "# X\n")
+            for first, second, code in (("docs/features", "docs/*.md", 1), ("docs/f*/x.md", "docs/features", 1),
+                                        ("docs/features", "src/*.md", 0),
+                                        ("docs/features", "docs/features-old/y.md", 0)):
+                self.write(folder, "a.md", self.PROMPT.format(first))
+                self.write(folder, "b.md", self.PROMPT.format(second))
+                result = self.run_check(folder, "a.md", "b.md")
+                self.assertEqual(code, result.returncode, f"{first} {second}: {result.stdout}{result.stderr}")
+            self.write(folder, "a.md", self.PROMPT.format("made"))
+            self.write(folder, "b.md", self.PROMPT.format("*.txt"))
+            self.write(folder, "c.md", self.PROMPT.format("made/y.md"))
+            result = self.run_check(folder, "a.md", "b.md", "c.md")
+        self.assertIn("a.md and b.md: made overlaps *.txt", result.stdout)
+
+
 class SonarCheckTest(unittest.TestCase):
     """The check of scripts/check-sonar.py: SonarCloud keeps the issues of a short-lived branch on committed lines
     only, so the check refuses an uncommitted change, staged or not, before it builds or calls SonarCloud."""
@@ -771,6 +848,56 @@ class SonarCheckTest(unittest.TestCase):
         message = self.refused(prepare)
         self.assertIn("7 uncommitted file(s): New0.java, New1.java, New2.java, New3.java, New4.java and 2 more.",
                       message)
+
+
+class MacRunTest(unittest.TestCase):
+    """The function record of scripts/mac-run.sh: which results of a step make the script exit with 1."""
+
+    def failed(self, result):
+        script = (ROOT / "scripts/mac-run.sh").read_text(encoding="utf-8")
+        record = re.search(r"^record\(\) \{$.*?^\}$", script, re.M | re.S).group()
+        completed = subprocess.run(["bash", "-c", f'set -u\nSTEPS=/dev/null\nFAILED=0\n{record}\n'
+                                    'record step "$1" detail >/dev/null\necho "$FAILED"', "bash", result],
+                                   capture_output=True, text=True, check=True)
+        return completed.stdout.strip()
+
+    def test_failures(self):
+        for result in ("FAIL (exit 2)", "TIMEOUT after 5 s", "EXITED (exit 1)", "EXITED (exit 134)"):
+            self.assertEqual("1", self.failed(result), result)
+
+    def test_successes(self):
+        for result in ("PASS", "RUNNING", "EXITED (exit 0)", "RECORDED", "NOT RUN", "EXIT 1"):
+            self.assertEqual("0", self.failed(result), result)
+
+
+class ProvenanceCheckTest(unittest.TestCase):
+    """The check of scripts/check-provenance.py: a file of an unknown kind in an asset folder is reported."""
+
+    def check(self, *files):
+        with tempfile.TemporaryDirectory() as folder:
+            for name in files:
+                path = Path(folder, "lionengine-x/src/main/resources", name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                text = json.dumps({"format": "lionengine.provenance", "version": 1, "source": "hand-made",
+                                   "author": "a", "license": "MIT", "date": "2026-01-01"})
+                path.write_text(text, encoding="utf-8")
+            return subprocess.run([sys.executable, "-I", str(ROOT / "scripts/check-provenance.py"), folder],
+                                  capture_output=True, text=True, encoding="utf-8")
+
+    def test_unknown_type(self):
+        result = self.check("models/ship.obj", "models/LICENSE")
+        self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+        self.assertIn("2 problem(s) found", result.stdout)
+        self.assertIn("ship.obj: unknown asset type", result.stdout)
+        self.assertIn("LICENSE: unknown asset type", result.stdout)
+
+    def test_unknown_type_recorded(self):
+        result = self.check("a/ship.obj", "a/provenance.json", "b/ship.obj", "b/ship.obj.provenance.json")
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+
+    def test_no_asset_types(self):
+        result = self.check("generate.py", "reference.txt", "data.bin", ".gitkeep", "__pycache__/a.pyc")
+        self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
 
 if __name__ == "__main__":

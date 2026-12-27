@@ -168,12 +168,31 @@ jobs:
       - name: Tier of the build
         id: tier
         run: |
-          # The commit of the last green gate: the gate runs, and the skipped ones, are the successful runs named
-          # "full build gate" (run-name), and a skipped one has the commit of the green gate before it.
+          # The commit of the last green gate: the gate runs, and the skipped ones, are the runs named "full build
+          # gate" (run-name), and a skipped one has the commit of the green gate before it. A gate is green when its
+          # run succeeded, or when its check "required (full)" did: a full build job that found no runner fails the
+          # run, not the gate (ADR-0399), and such a gate must not be built again every day. The runs are asked by
+          # event, the daily ones and those started by hand, so that the builds of the merges, many more, do not
+          # push the last gate out of the page; a listing that fails stops the step.
           last_green() {
-            gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs" \
-              -f branch=main -f status=success -F per_page=100 \
-              --jq '[.workflow_runs[] | select(.display_title == "full build gate")][0].head_sha // empty'
+            local runs event created id sha conclusion
+            runs=
+            for event in schedule workflow_dispatch; do
+              runs+=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs" \
+                -f branch=main -f status=completed -f event="$event" -F per_page=100 \
+                --jq '.workflow_runs[] | select(.display_title == "full build gate")
+                  | [.created_at, .id, .head_sha, .conclusion] | @tsv') || return 1
+              runs+=$'\n'
+            done
+            while IFS=$'\t' read -r created id sha conclusion; do
+              [ -n "$id" ] || continue
+              if [ "$conclusion" = success ] ||
+                  [ "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/jobs?per_page=100" \
+                    --jq 'any(.jobs[]; .name == "required (full)" and .conclusion == "success")')" = true ]; then
+                echo "$sha"
+                return 0
+              fi
+            done < <(sort -r <<< "$runs")
           }
           plan_range() {
             plan=$(python3 -I scripts/build-tier.py --plan "$@")
@@ -266,9 +285,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.tier != 'none'
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     env:
       CI_PLAN: ${{ needs.changes.outputs.plan }}
-      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       PULL_REQUEST: ${{ inputs.pull_request }}
     steps:
       - name: Checkout
@@ -276,6 +295,7 @@ jobs:
         with:
           # The whole history, for the new-code detection of Sonar.
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Restore the cache
         id: cache
@@ -298,12 +318,14 @@ jobs:
       - name: Build, checkstyle, package rule, tests including the platform tests (Xvfb display), Javadoc, Sonar
         env:
           CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+          # Given to this step only: no other step of the job, nor an action it uses, reads the token.
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
         run: |
           profiles=platform-tests,ci-editor
           sonar=()
           if [ -n "$SONAR_TOKEN" ]; then
             profiles=platform-tests,ci-editor,sonar
-            # The scanner reads the token from SONAR_TOKEN of the job environment, never from the command line.
+            # The scanner reads the token from SONAR_TOKEN of the environment of this step, never from the command line.
             sonar=(-Dsonar.host.url=https://sonarcloud.io -Dsonar.organization=b3dgs
                    -Dsonar.projectKey=b3dgs_lionengine -Dsonar.qualitygate.wait=true)
             # A dispatched build of an agent pull request is analysed as that pull request, as on its pull_request
@@ -407,6 +429,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Restore the cache
         id: cache
@@ -466,11 +489,13 @@ jobs:
       matrix:
         os: ${{ fromJSON(needs.changes.outputs.desktop || '["windows-latest"]') }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Restore the cache
         id: cache
@@ -563,6 +588,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Restore the cache
         id: cache
@@ -637,6 +663,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       - name: Restore the cache
         id: cache

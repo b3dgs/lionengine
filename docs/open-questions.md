@@ -21,6 +21,11 @@ Rules:
 | `OQ-189` | Physical gamepads on macOS beside AWT | Postponed by the owner: macOS unverified | Before a macOS release of a game played with gamepads |
 | `OQ-190` | `LwjglPlatform` and `input-glfw` on macOS | Postponed by the owner: macOS unverified | Before a macOS release of a game on the LWJGL platform |
 | `OQ-278` | Linux ARM32: how it is verified and what is claimed for it; Linux x86 (32-bit): its package | Open, answered by the owner before the batch that adds the Linux ARM32 job or one of the two packages | Before a game is distributed for Linux ARM32, or packaged for Linux x86 |
+| `OQ-337` | What a closing game does with the work still running | Open | Before a game on Android that prepares its sounds on a worker is released |
+| `OQ-338` | The number of tiles a tileset file may ask for | Open | Before a game loads the maps of its players |
+| `OQ-339` | One desktop launcher with its fallback, and a list of versions for the games | Open | Before the release of version 11 |
+| `OQ-340` | What a pull request and a merge pay in continuous integration | Open | When the time of the builds is felt again |
+| `OQ-341` | The gamepad of the second player of Crimson Fell against a keyboard | Open | Before Crimson Fell is changed again |
 
 <!-- generated:end open-now -->
 
@@ -85,6 +90,87 @@ Linux ARM32 is wanted by the owner, Linux x86 "only if possible" (ADR-0393).
 - (C) GLFW, SDL and the LWJGL natives built for Linux x86 in a repository of the project, as the codecs are.
 
 Assumption until the answer: neither system has a package, Linux ARM32 is not claimed, and nothing in the build depends on them.
+
+## OQ-337: What a closing game does with the work still running
+
+**1. An asynchronous load whose result arrives when the loop has ended.** The platform closes its worker pool: the queued tasks are dropped and the running ones interrupted. A work that ends all the same posts its result to an inbox that nobody delivers any more, and so do the results that already waited there. Neither the `AsyncCompletion` nor the `AsyncDiscard` is called: what the result opened outside the Java memory, such as the player of a native codec, is never closed. On Android the process outlives the activity, so each game created again may lose some more.
+
+- (A, recommended) the inbox is closed at the end of the loop: it refuses the events posted after, and gives each result that still waits to the `AsyncDiscard` of its request; a worker whose result is refused discards it, as it does today when it is interrupted. The contracts of `Inbox` and `WorkerPool` change;
+- (B) the platform waits for its workers, for a bounded time, then delivers the inbox a last time: the completions of a game that has left its scenes would run;
+- (C) nothing changes, and the documents tell a game to wait for its loads before it closes.
+
+**2. `AwtPlatform.start` interrupted.** The thread that started the platform waits for the runtime thread. When it is interrupted, it asks the loop to stop and returns at once, so `AwtLauncher` closes the launch while the runtime thread may still run a step.
+
+- (A, recommended) it waits for the end of the runtime thread after the request, then restores the interruption and throws the failure of the loop, if any;
+- (B) nothing changes: a game does not interrupt the thread that launches it.
+
+Assumption until the answer: both stay as they are. A game that prepares sounds on a worker waits for them before it lets its loop end.
+
+What waits on it: no code.
+
+## OQ-338: The number of tiles a tileset file may ask for
+
+The readers of the Tiled, LDtk and engine tilesets (`TiledTileset`, `LdtkTileset`, `TilesetReader`) check the number of tiles of the file against `TileMap.MAX_TILES` (2^28), then make the properties of the tiles, about 32 bytes each, before the image is read and its grid compared with that number. A corrupt file of a few lines can ask for 8 GiB and end the game with an `OutOfMemoryError`, where `REQ-MAP-004` asks for a refusal at the place of the mistake.
+
+- (A, recommended) a limit of its own for the tiles of a tileset, 2^20 (1,048,576 tiles, an image of 8,192 by 8,192 pixels in tiles of 8; about 32 MiB of properties), checked at the same place;
+- (B) the properties made after the image is decoded and its grid checked: no new limit, but the reading of a tileset is split in two, and an image of tiles of one pixel still asks for much;
+- (C) nothing changes: the maps of a game come with the game.
+
+Assumption until the answer: the limit stays `TileMap.MAX_TILES`; a game loads only the maps it ships.
+
+What waits on it: no code.
+
+## OQ-339: One desktop launcher with its fallback, and a list of versions for the games
+
+**1. "OpenGL, else AWT".** The showcase (`DesktopLauncher`) and Lionheart Remake each write the choice between `LwjglLauncher` and `AwtLauncher`: the LWJGL platform when `LwjglPlatform.isAvailable` says yes, the AWT one otherwise or with the argument `--awt`.
+
+- (A, recommended) a leaf module `lionengine-launcher-desktop`, over `launcher-lwjgl` and `launcher-awt`, with one call that takes the options, the factory and the launch arguments;
+- (B) each game keeps its lines, and the game development guide shows them.
+
+**2. The versions of the engine modules.** A game declares each engine module it uses with its version, in its Maven build and again in its Gradle build.
+
+- (A, recommended) a `lionengine-bom` artifact, which lists every module of the engine and which a game imports once in each build;
+- (B) nothing changes: a game keeps one property for the version, repeated on each module.
+
+Assumption until the answer: neither module exists; a game writes the choice itself, as the showcase does.
+
+What waits on it: the removal of these lines from the games.
+
+## OQ-340: What a pull request and a merge pay in continuous integration
+
+Measured on the runs of five days: a pull request takes 16.5 minutes in the *standard* tier (35.9 minutes of jobs) and 23.9 in the *full* one (126.2). A merged pull request costs about 153 minutes of jobs in 2.6 runs, and 12 more for the benchmarks. The three points below are rules of the owner or of an accepted record.
+
+**1. The four `architectures` jobs of a full build of a pull request** (ADR-0394, ADR-0395): about 62 of its 126 minutes of jobs, `windows-x86` being the slowest job of all, 20.3 minutes. The daily gate runs them too.
+
+- (A, recommended) only `windows-x86` in a pull request, the one whose virtual machine and natives differ most; the three others in the gate, which a release needs green;
+- (B) nothing changes: a defect of one architecture is found before the merge;
+- (C) none in a pull request.
+
+**2. The benchmarks after every merge that changes more than documentation** (ADR-0269 decision 2): 8 to 14 minutes each time, blocking nothing.
+
+- (A, recommended) after a merge that changes a module the benchmarks measure, or a module it depends on, and by hand;
+- (B) nothing changes: one point of the trend for each merge;
+- (C) once a day, with the gate.
+
+**3. The whole Maven build in the `verify` job of `auto-merge-agent-prs.yml`**, for a pull request of a local agent that is approved or a draft made ready: it runs before the job that waits for the `required` check, which has built the same change.
+
+- (A, recommended) the Maven steps leave that job: the `required` check is the proof;
+- (B) nothing changes: the merge result of that moment is built, with what `main` received since.
+
+Assumption until the answer: the three stay as they are.
+
+What waits on it: `build.yml`, `benchmark.yml`, `merge-agent-pr.yml` and `auto-merge-agent-prs.yml`, with a record that supersedes the decisions named.
+
+## OQ-341: The gamepad of the second player of Crimson Fell against a keyboard
+
+With "Plays with" on `AUTO`, a player has its keys and the gamepad of its rank ([ADR-0521](decisions/0521-what-each-player-of-crimson-fell-plays-with.md) decision 1). When the crimson player chose `KEYBOARD` and one gamepad is plugged in, the first one, it plays for nobody: the azure player on `AUTO` waits for the second.
+
+- (A, recommended) a player on `AUTO` takes any gamepad when its opponent chose `KEYBOARD`;
+- (B) nothing changes: the azure player chooses `PAD_1` in the menu.
+
+Assumption until the answer: the rule of ADR-0521 stays.
+
+What waits on it: `Seating` of the showcase package `fell.app.input`, with a record that supersedes that decision in part.
 
 ## Numbers used and closed without a record
 

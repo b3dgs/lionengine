@@ -34,6 +34,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Write a JSON document, such as a save file, or change one member of a document read | `core` | `JsonWriter`, `JsonValue`, `JsonObject` | `JsonWriterExample`
 - Log messages | `core` | `Log`, `LogLevel`, `LogSink` | `DefinitionExample`
 - Move a value over time along an easing curve (a slide, a fade, a pulse) | `core` | `Tween`, `Easing` | `TweenExample`
+- Follow a value smoothly, go around a period, draw between two steps, mix two colors: the small operations of a game | `core`, `graphics` | `Values`, `Argb` | `ValuesExample`
 - Compute a sine or a cosine that is the same on every platform and never allocates | `core` | `Angles`, `EighthTurn` | `RopeBridgeExample` (a point of a turned plank), `RasterEffectsExample` (the functions by eighth of a turn: the swings of its camera, tide and hero)
 - Wait, repeat or gate an ability in simulated time (a delay, a spawner, a cooldown) | `core` | `Timer` | `TimerExample`
 - Drive the behavior of an object by states (a guard that patrols, chases, attacks and gives up; a character's idle, run and jump) | `core` | `StateMachine`, `StateMachineBuilder`, `StateHandler`, `StateTrack` | `StateMachineExample`
@@ -71,6 +72,9 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Lay out text in a box: wrapped at spaces and line breaks, aligned, paged for a dialogue box | `graphics` | `TextBox`, `VerticalAlign`, `TextAlign`, `BitmapFont` | `TextBoxExample`
 - Flash the screen on a hit, or fade to a color between scenes | `graphics`, `render-api` | `ScreenFlash`, `Easing`, `CommandBuffer`, `TextureStore` | `ScreenFlashExample`
 - Draw particles: sparks, smoke, dust, rain, fire | `graphics`, `core`, `render-api` | `ParticleEmitter`, `ParticleDefinitionBuilder`, `ParticleDefinition`, `ParticleRange`, `ParticleArea`, `ParticleFrames`, `ParticleContact`, `ParticleLoader` | `ParticleExample`, `ParticleLoaderExample`, `ParticleGroundExample`, `ParticleWindExample`
+- Make a rain, debris or drops land on the tiles and the slopes of a level, and hide behind a floor to show again under it | `graphics` | `ParticleFloor`, `ParticleEmitter`, `ParticleRange` | `ParticleFloorExample`
+- Draw particles by the game's own picture: streaks of whole pixels, a cell chosen by velocity or size | `graphics`, `render-api` | `ParticlePainter`, `ParticleEmitter`, `CommandBuffer` | `ParticleFloorExample`
+- Keep the emitters of the effects of a scene together: one by particle file, thrown by index, updated, drawn and closed at once | `graphics`, `resources`, `render-api` | `ParticleBank`, `ParticleEmitter` | `ParticleBankExample`
 - Share one image between many sprites and users, and draw a modified copy | `graphics` | `Sprite`, `Image`, `ImageCache`, `PixelBuffer` | `SpriteSharingExample`
 - Tint, fade, flash or gray a sprite with a color transform | `graphics`, `render-api` | `ColorTransform`, `ColorMatrix`, `ImageCache`, `Sprite` | `ColorTransformExample`
 - Draw color variants of one sprite, such as team colors, from the templates of its sheet | `graphics` | `ColorMapping`, `SpriteSheet`, `ColorTransform`, `ImageCache`, `Sprite` | `TeamColorExample`
@@ -247,6 +251,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Build the objects of a level in a world, as the game builds them: the object files it names with the values of each object over its file, the object kinds of the game by registry id, each placed at its position; and check their values when the level is read, a wrong value refused where the level file writes it | `composition`, `level`, `ecs`, `traits` | `LevelObjects`, `LevelObjectKind`, `Registry`, `ValuesCheck` | `LevelSceneExample`
 - Track the progress of a character through the checkpoints and the exits of a level: the farthest checkpoint kept, the restart point, the exit entered | `composition`, `level`, `physics` | `LevelProgress`, `LevelOffset`, `LevelCheckpoint`, `LevelExit`, `LevelEntry`, `Box` | `CheckpointExample`
 - Change to the level preloaded in one step, at an offset (seamless where the exit and the entry meet), the old level's objects removed and its maps closed one per step | `composition`, `level` | `LevelChange`, `LevelOffset`, `LevelObjects`, `LevelPreload`, `LevelExit`, `LevelMaps` | `LevelStreamingExample`
+- Give the window of a game its own icon, from a PNG image packaged with it | `composition`, `platform-api`, `resources` | `WindowIcons`, `WindowIcon`, `LaunchOptions` | `WindowIconExample`
 
 ## Depth ([`areas/155-depth.md`](areas/155-depth.md))
 

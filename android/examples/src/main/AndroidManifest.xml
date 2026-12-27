@@ -7,10 +7,11 @@
         android:label="LionEngine examples"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
 
-        <!-- The platform handles rotation and resizing itself: the activity is not recreated (AndroidPlatform). -->
+        <!-- The platform handles rotation and resizing itself: the activity is not recreated (AndroidPlatform). Nor is
+             it for a keyboard, a gamepad, a dark mode, a font size or a language that changes. -->
         <activity
             android:name=".MovingRectangleAndroid"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -21,7 +22,7 @@
         <!-- The desert of the desktop example DesertRunDesktop: its images read from the assets (ADR-0116). -->
         <activity
             android:name=".DesertRunAndroid"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -32,7 +33,7 @@
         <!-- The targets of the desktop example TouchTargetsDesktop, played by touch (ADR-0122). -->
         <activity
             android:name=".TouchTargetsAndroid"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -43,7 +44,7 @@
         <!-- The sound check of the desktop example SoundCheckDesktop: its sounds read from the assets (ADR-0126). -->
         <activity
             android:name=".SoundCheckAndroid"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -54,7 +55,7 @@
         <!-- MovingRectangle in full screen at the fastest refresh rate, through HQ2X and the CRT (ADR-0144). -->
         <activity
             android:name=".DisplayModesAndroid"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -65,6 +66,7 @@
         <!-- The settings and slots of the desktop example SaveStoreExample, kept in the files folder (ADR-0192). -->
         <activity
             android:name=".SaveStoreAndroid"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

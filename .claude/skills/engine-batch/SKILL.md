@@ -86,6 +86,9 @@ The times are orders of magnitude in a 4-processor cloud container with nothing 
   (implementation-guide section 2). Drop `-o` when a plugin artifact is missing.
 - A module that depends on a changed sibling needs it installed first: `mvn -B -q install -DskipTests -pl
   lionengine-<sibling>`.
+- In a worktree of a parallel run, call Maven only through the wrapper your prompt names: it passes a local
+  repository of its own, so that an `install` does not replace the snapshots of the other worktrees and of the games
+  pinned on the machine (`docs/agent-workflow.md`, "Single-session orchestration", pitfalls).
 - Read failures from files, not from the console: checkstyle in `target/checkstyle-result.xml`
   (`grep "<error" lionengine-<module>/target/checkstyle-result.xml`), tests in
   `target/surefire-reports/TEST-*.xml`. With `-q`, a successful run prints nothing.

@@ -26,6 +26,8 @@ import com.b3dgs.lionengine.DefinitionException;
  */
 final class ObjectValues
 {
+    /** What a number is called in an error. */
+    private static final String NUMBER = "a number";
     /** The text of {@code true}. */
     private static final String TRUE = "true";
     /** The text of {@code false}. */
@@ -74,7 +76,7 @@ final class ObjectValues
      * @param key The name of the value.
      * @param defaultValue The value without it.
      * @return The number, or the default value.
-     * @throws DefinitionException If the value is not a number.
+     * @throws DefinitionException If the value is not a number, or is not finite.
      */
     static double getDouble(Map<String, String> values, String object, String key, double defaultValue)
     {
@@ -83,14 +85,20 @@ final class ObjectValues
         {
             return defaultValue;
         }
+        final double value;
         try
         {
-            return Double.parseDouble(text);
+            value = Double.parseDouble(text);
         }
         catch (final NumberFormatException exception)
         {
-            throw error("a number", text, object, key, exception);
+            throw error(NUMBER, text, object, key, exception);
         }
+        if (!Double.isFinite(value))
+        {
+            throw error(NUMBER, text, object, key, null);
+        }
+        return value;
     }
 
     /**

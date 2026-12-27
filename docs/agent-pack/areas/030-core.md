@@ -47,6 +47,15 @@ An instance, never static; level `WARNING` and `System.err` by default; constant
 
 A plain object owned by the game, runtime thread only: `new Tween(from, to, seconds, Easing.QUAD_OUT)`, then `update(stepSeconds)` in each update step and `getValue()`; exactly `to` once `isFinished()`, the time beyond the end in `getOverflow()`, never carried; a zero duration finishes at the first update; `restart(...)` reuses the object without allocation; a negative or not finite argument, a `null` curve throw `IllegalArgumentException`; no callback, no clock. `Easing.apply(t)` for `t` in [0, 1]: 11 curves, `0` to `0` and `1` to `1`, `BACK_OUT` overshoots above `1`, `BOUNCE_OUT` bounces below `1` (ADR-0194)
 
+## Follow a value smoothly, go around a period, draw between two steps, mix two colors: the small operations of a game
+
+- Module: `core`, `graphics`
+- Types: `Values`, `Argb`
+- Example: `ValuesExample`
+- Since: 11.0.0
+
+`shown = Values.approach(shown, target, speed * seconds)` at each step: never past the target, which it reaches to the bit, so `shown == target` tells the end; `Values.wrap(x, period)` in `[0, period)`, a negative `x` included (`-1` in `10` is `9`), `0` when it cannot be computed; `Values.lerp(previous, shown, alpha)` in the frame, `from + (to - from) * part`, which may miss `to` by a rounding at `1`: compare the part with `1`; `Argb.OPAQUE | Argb.mix(from, to, weight)` for a color between two, the weight brought back into `[0, 1]`, the alphas ignored; no argument checked in `Values`, no allocation; for a move with a duration and a curve use `Tween` (REQ-CORE-007, ADR-0528)
+
 ## Compute a sine or a cosine that is the same on every platform and never allocates
 
 - Module: `core`

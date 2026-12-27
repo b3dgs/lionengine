@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.platform.DisplayState;
 import com.b3dgs.lionengine.platform.LogicalSize;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.ThreadWorkerPool;
+import com.b3dgs.lionengine.platform.VerticalSync;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 
 /**
@@ -45,9 +46,10 @@ import com.b3dgs.lionengine.platform.awt.AwtSurface;
  * frame at a time with {@link #iterate()} on the runtime thread of the view: the Swing event thread in the window, the
  * main thread of the command. It needs no display: the canvas is never shown, so it runs with
  * {@code java.awt.headless=true}. Display: one screen mode, {@link ScreenMode#WINDOWED}, one display mode and a surface
- * of the logical frame size, which never changes; a request is applied at the next frame boundary, its differences
- * reported in its effective result and told to the display listeners; no event of focus, lifecycle or close reaches the
- * loop. The worker pool has 2 workers, as the desktop default, closed with {@link #close()}. Not thread-safe.
+ * of the logical frame size, which never changes, without vertical synchronization; a request is applied at the next
+ * frame boundary, its differences reported in its effective result and told to the display listeners; no event of
+ * focus, lifecycle or close reaches the loop. The worker pool has 2 workers, as the desktop default, closed with
+ * {@link #close()}. Not thread-safe.
  * </p>
  *
  * @since 11.0.0
@@ -72,6 +74,7 @@ public final class ViewPlatform extends AbstractPlatform
         state.setSupported(EnumSet.of(ScreenMode.WINDOWED));
         state.setDisplayModes(List.of(mode));
         state.setFixedWindowSize(width, height);
+        state.setFixedVerticalSync(VerticalSync.OFF);
         state.apply(DisplayRequest.of(ScreenMode.WINDOWED));
         return state;
     }

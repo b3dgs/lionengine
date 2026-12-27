@@ -5,7 +5,7 @@ One frame of an image placed, scaled, turned and colored on the screen, with wha
 - State: Available
 - Modules: `graphics`, `scenery` (`ParallaxLayer`), `render-api`, `examples`
 - Requirements: `REQ-SPRITE-001` to `REQ-SPRITE-013`, `REQ-SPR-001`
-- Decision records (the reasons, opened by number): ADR-0003, ADR-0014, ADR-0016, ADR-0026, ADR-0033, ADR-0056, ADR-0057, ADR-0111, ADR-0136, ADR-0142, ADR-0194, ADR-0196, ADR-0252, ADR-0461, ADR-0479, ADR-0483, ADR-0505
+- Decision records (the reasons, opened by number): ADR-0003, ADR-0014, ADR-0016, ADR-0026, ADR-0033, ADR-0056, ADR-0057, ADR-0111, ADR-0136, ADR-0142, ADR-0194, ADR-0196, ADR-0252, ADR-0461, ADR-0479, ADR-0483, ADR-0505, ADR-0528
 
 ## What it does
 
@@ -39,6 +39,12 @@ Pixels of the logical frame, Y down; angles in degrees.
 - `ImageCache.bake(image, transform)` computes the whole transform into a variant of the image, cached and shared by its text, released by each handle. An identity transform gives the image itself, and a reload of the image leaves its variants unchanged. A sprite never bakes.
 - `getBakedPart()` is the mapping, the grading and the mask; `getFramePart()` the tint and the alpha, for `Sprite.setTint` and `setAlpha`. The mapping, the grading and the mask are rounded to 8 bits before the tint and the alpha, so that both ways give the same pixels.
 - Team colors: `cache.bake(sheet.getImage(), ColorTransform.NONE.withMapping(sheet.getTemplate("red")))`, then `new Sprite(sheet, variant)`. The templates are in the file of the sheet ([`sprite-sheet.md`](sprite-sheet.md)).
+
+### Colors in code
+
+- `Argb.mix(from, to, weight)` is the color between two others: the red, the green and the blue each go from one to the other by the weight and are rounded to the nearest, a half up. The weight is brought back into `[0, 1]`; `NaN` gives black.
+- It ignores the alpha of both and gives `0xRRGGBB`: `Argb.OPAQUE | Argb.mix(from, to, weight)` is the opaque color.
+- `Argb.multiply(first, second)` tints a color by another. Neither allocates.
 
 ### Bitmap font
 
@@ -74,6 +80,7 @@ Signatures: [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.tx
 | `Sprite` | `graphics` | an instance of a frame | `SpriteExample`, `SpriteSharingExample` |
 | `ColorTransform`, `ColorMatrix` | `graphics` | color transforms and their bake | `ColorTransformExample` |
 | `ColorMapping` | `graphics` | team colors | `TeamColorExample` |
+| `Argb` | `graphics` | two colors multiplied or mixed, the text of a color | `ValuesExample` |
 | `BitmapFont`, `TextStyle` | `graphics` | a line of text | `BitmapFontExample` |
 | `ScreenFlash` | `graphics` | flash and fade | `ScreenFlashExample` |
 | `ParallaxLayer` | `scenery` | a background that scrolls slower | `ParallaxExample` |
@@ -96,6 +103,7 @@ None of its own: a sprite is code. The sheets and their templates are files with
 ## Tests
 
 - `SpriteTest`, `SpriteCacheTest`, `ImageDrawTest` (`graphics`): the commands, the placement about the pivot, the shared images, a reload, no allocation.
+- `ArgbTest`: the product, the mix and its roundings, the texts.
 - `ColorMappingTest`, `ColorMatrixTest`, `ColorTransformTest`, `ColorBakeTest`, `TemplateVariantTest`: the parts and their order, both ways giving the same pixels.
 - `BitmapFontTest`, `TextStyleTest`, `ScreenFlashTest` (`graphics`), `ParallaxLayerTest` (`scenery`).
 - `RenderBackendContract`: the tint and the alpha on every backend.

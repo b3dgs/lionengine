@@ -53,6 +53,8 @@ jobs:
       systems: ${{ steps.systems.outputs.systems }}
     steps:
       # Each system: its runner, and the distribution and architecture of its JDK (empty: the one of the runner).
+      # Temurin where the runner holds a JDK 21; BellSoft Liberica where the job downloads one (macOS, Linux ARM64, the
+      # 32-bit JDK of Windows x86), as in build.yml: not through the Adoptium API, whose outage stops a job (ADR-0513).
       - name: Runner and JDK of the chosen systems
         id: systems
         env:
@@ -60,10 +62,10 @@ jobs:
         run: |
           linux='{"name":"linux","runner":"ubuntu-latest","distribution":"temurin","architecture":""}'
           windows='{"name":"windows","runner":"windows-latest","distribution":"temurin","architecture":""}'
-          macos='{"name":"macos","runner":"macos-latest","distribution":"temurin","architecture":""}'
+          macos='{"name":"macos","runner":"macos-latest","distribution":"liberica","architecture":""}'
           windows_x86='{"name":"windows-x86","runner":"windows-latest","distribution":"liberica","architecture":"x86"}'
           windows_arm64='{"name":"windows-arm64","runner":"windows-11-arm","distribution":"temurin","architecture":""}'
-          linux_arm64='{"name":"linux-arm64","runner":"ubuntu-24.04-arm","distribution":"temurin","architecture":""}'
+          linux_arm64='{"name":"linux-arm64","runner":"ubuntu-24.04-arm","distribution":"liberica","architecture":""}'
           case "$SYSTEM" in
             linux) systems="[$linux]" ;;
             windows) systems="[$windows]" ;;
@@ -89,6 +91,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           fetch-depth: 1
+          persist-credentials: false
 
       # The key names the runner, not the JDK: the Maven repository holds the same files for every architecture (the
       # natives of every system are dependencies), so windows and windows-x86 share one cache.

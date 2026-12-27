@@ -43,8 +43,8 @@ import com.b3dgs.lionengine.input.Key;
  *
  * <p>
  * A trigger or a stick is captured like a button, a stick with the half the player pushes. The menu shows what the key
- * prints on the keyboard of the player ({@link InputDevice#getKeyCharacter(int)}), the name of the code where the
- * keyboard does not tell it ({@link #getJumpLabel(InputDevice)}).
+ * prints on the keyboard of the player ({@link InputDevice#getKeyCharacter(int)}), the label of the code
+ * ({@link InputCodes#getLabel(int)}) where the keyboard does not tell it ({@link #getJumpLabel(InputDevice)}).
  * </p>
  *
  * <p>
@@ -158,7 +158,8 @@ public final class KeyCaptureExample
      * Returns the text of the jump key in the menu. Asked when the menu opens or the key changes, not at each frame.
      *
      * @param keyboard The keyboard of the player.
-     * @return What the key prints, such as {@code Z}, its name otherwise, such as {@code SPACE} or {@code LEFT_Y -}.
+     * @return What the key prints, such as {@code Z}, its label otherwise, such as {@code SPACE}, {@code RT} or
+     *         {@code LEFT Y -}.
      */
     public String getJumpLabel(InputDevice keyboard)
     {
@@ -166,7 +167,7 @@ public final class KeyCaptureExample
         String label = keyboard.getKeyCharacter(code);
         if (label == null)
         {
-            final String name = InputCodes.getShortName(code);
+            final String name = InputCodes.getLabel(code);
             label = input.getBindings().getSign(JUMP, code) < 0 ? name + NEGATIVE : name;
         }
         return label;

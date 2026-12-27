@@ -53,6 +53,12 @@ SHOWCASE = "com/b3dgs/lionengine/showcase/"
 # also appeared on a game-only change. Preserve those tests even when the graph has no changed producer.
 ALWAYS = {"edit", "edit-live", "edit-session", "editor", "editor-swing", "showcase-editor", "examples", "showcase", "render-awt"}
 INSTRUMENTATION = re.compile(r"android/(?:verification|showcase)/src/androidTest/.+")
+# What no job of the build runs on another system or JDK than the Linux one (ADR-0526): the structural checks and the
+# document generators, which read the repository files only, the tools of a person or an agent, the workflows other
+# than build.yml and the issue templates. check-api-index.py is not one of them: the Android job runs it too.
+CHECKERS = re.compile(r"scripts/(?:check-(?:modules|docs|provenance|website|sonar)|generate-docs|generate-agent-pack"
+                      r"|merge-docs|dispatch-check|update-branch)\.py|scripts/(?:local-task|screenshot-game)\.sh"
+                      r"|\.github/workflows/(?!build\.yml$)[^/]+\.yml|\.github/ISSUE_TEMPLATE/[^/]+")
 ANDROID = ("omit", "compatibility", "complete")
 
 
@@ -217,7 +223,7 @@ def impact(paths, listed, instrumentation=False):
                 device_tests = True
                 continue
             return full(f"matched {pattern}")
-        if path == "scripts/check-modules.py":
+        if CHECKERS.fullmatch(path):
             continue
         match = re.fullmatch(r"lionengine-([a-z0-9-]+)/src/((?:main|test)/(?:java|resources)/.+|assets/.+)", path)
         if not match or match[1] not in consumers:

@@ -311,6 +311,69 @@ final class CpuTest
     }
 
     /**
+     * Plays a match between two computer players to its end and writes down what they asked at each step.
+     *
+     * @param left The left computer player.
+     * @param right The right computer player.
+     * @param seed The seed of the match.
+     * @return The intents, step after step.
+     */
+    private static String trace(Cpu left, Cpu right, long seed)
+    {
+        final Loadout loadout = complete(Weapon.AXE, ArmorGrade.LEATHER);
+        final Duel duel = new Duel();
+        final Intent one = new Intent();
+        final Intent two = new Intent();
+        final StringBuilder trace = new StringBuilder();
+        left.start(Difficulty.HARD, seed);
+        right.start(Difficulty.HARD, seed);
+        duel.start(new MatchSettings(loadout, loadout, Difficulty.HARD, Difficulty.HARD, 2, seed));
+        while (duel.getPhase() != Phase.MATCH_END)
+        {
+            left.update(duel, one, Fights.STEP);
+            right.update(duel, two, Fights.STEP);
+            write(trace, one);
+            write(trace, two);
+            duel.update(one, two, Fights.STEP);
+        }
+        return trace.toString();
+    }
+
+    /**
+     * Writes down an intent.
+     *
+     * @param trace The text to add to.
+     * @param intent The intent.
+     */
+    private static void write(StringBuilder trace, Intent intent)
+    {
+        trace.append(intent.getWalk())
+             .append(intent.getAim())
+             .append(intent.isAttack())
+             .append(intent.isBlock())
+             .append(intent.isJump())
+             .append(';');
+    }
+
+    /**
+     * Test that a computer player which played a match before plays the next one as a new one would: the same seed
+     * gives the same intents.
+     */
+    @Test
+    void testForgetsMatchBefore()
+    {
+        final Cpu left = new Cpu(Side.LEFT);
+        final Cpu right = new Cpu(Side.RIGHT);
+        for (int seed = 0; seed < MATCHES; seed++)
+        {
+            trace(left, right, seed - 1L);
+            final boolean same = trace(left, right, seed).equals(trace(new Cpu(Side.LEFT), new Cpu(Side.RIGHT), seed));
+
+            assertTrue(same, "seed " + seed);
+        }
+    }
+
+    /**
      * Test that a computer player asks for nothing out of the fight.
      */
     @Test

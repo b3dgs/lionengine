@@ -126,7 +126,8 @@ public final class MenuInput
     }
 
     /**
-     * Binds the key pressed at this step, while capturing, to a slot: {@code ESCAPE} cancels; either ends the capture.
+     * Binds the key pressed at this step, while capturing, to a slot: {@code ESCAPE} and the back key of Android
+     * cancel; either ends the capture.
      *
      * @param keys The keys of the game.
      * @param slot The slot of the key captured.
@@ -137,7 +138,7 @@ public final class MenuInput
         final int code = pollCapture();
         if (code != NONE)
         {
-            if (code != Key.ESCAPE)
+            if (code != Key.ESCAPE && code != Key.BACK)
             {
                 keys.set(slot, code);
             }

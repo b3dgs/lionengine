@@ -89,7 +89,7 @@ The plan of a build ([ADR-0397](decisions/0397-ci-test-selection-and-build-timin
 
 | Change | Standard desktop tests | Android |
 |---|---|---|
-| Private test or `scripts/check-modules.py` | Owning suite, test JAR consumers and integration checks | Omit if unused by Android |
+| Private test, or a check, a generator, a tool, a workflow other than `build.yml` or an issue template ([ADR-0526](decisions/0526-the-full-tier-follows-what-a-build-job-runs-and-a-gate-is-green-by-its-required-check.md)) | Owning suite, test JAR consumers and integration checks | Omit if unused by Android |
 | JVM test inputs such as `test-support` | Affected modules and consumers | Compatibility |
 | One or more isolated games | Changed games, shared checks, all launcher smoke tests and editor round trips | Complete for shipped code and assets |
 | Common game data or uncertain isolation | Every game | Complete for shipped inputs |
@@ -243,7 +243,7 @@ scripts/screenshot-game.sh meadow "$shots/play.png" shot:"$shots/menu.png" key:R
 
 Open both images and check `$shots/play.png.log`. In Fox Hop the first image should show the menu and the second the game with the fox, terrain and HUD. Report what you saw. For another game, use its alias or fully qualified main class and its controls. The [script](../scripts/screenshot-game.sh) accepts `wait:`, `key:`, `down:`, `up:`, `click:X,Y` and `shot:FILE.png`. It focuses the window on a 1280 by 800 display and clicks its bottom-right pixel so it receives keys without a window manager.
 
-The script uses the current modules' `target/classes` and the external dependencies in `lionengine-showcase/target/classpath.txt`. On a fresh checkout, install the reactor with `mvn -B install` first so Maven can resolve sibling modules. Refresh the list after dependency changes with `(cd lionengine-showcase && mvn -B dependency:build-classpath -Dmdep.outputFile=target/classpath.txt)`. Set `JAVA_HOME` to the desktop JDK if the system Java is headless.
+The script uses the current modules' `target/classes` and the external dependencies in `lionengine-showcase/target/classpath.txt`. It writes this list with Maven when it is missing, and again when a `pom.xml` of the repository is newer than it; the variable `MVN` names another Maven command. On a fresh checkout, install the reactor with `mvn -B install` first so Maven can resolve sibling modules. The script fails when the game ends before its window or before the first screenshot, and when a screenshot cannot be written. Set `JAVA_HOME` to the desktop JDK if the system Java is headless.
 
 This sequence exercises OpenGL, or AWT where the game log says OpenGL is not available. For AWT use the [desktop launch instructions](../README.md) with `-Dexec.args=--awt` on a display. For automated comparisons after installing the reactor, run the window and example suites on Linux:
 

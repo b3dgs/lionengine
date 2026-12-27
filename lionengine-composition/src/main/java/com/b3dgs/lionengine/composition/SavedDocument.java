@@ -33,10 +33,12 @@ import com.b3dgs.lionengine.resources.SaveStore;
  * written when it changed (ADR-0481, REQ-SAVE-005, REQ-SAVE-006).
  *
  * <p>
- * Read: the constructor reads the key of the {@link SaveStore}. A file that is missing, unreadable, or refused by the
- * codec (corrupt, of a newer version) in both its copies gives the defaults with one warning, and a file read from its
- * backup is logged: the game never stops on it. A codec that reads each member with
- * {@code Parameter.readOr} loses only the bad member.
+ * Read: the constructor reads the key of the {@link SaveStore}. A missing file, the first start of a game, gives the
+ * defaults, logged as an information. A file that is unreadable, or refused by the codec (corrupt, of a newer version)
+ * in both its copies gives the defaults with one warning, and a file read from its backup is logged: the game never
+ * stops on it. A codec that reads each member with {@code Parameter.readOr} loses only the bad member. The next save
+ * replaces a refused file; a document given a key for it keeps its content there first
+ * ({@link #SavedDocument(SaveStore, ResourceKey, SaveCodec, Object, Log, ResourceKey)}).
  * </p>
  *
  * <p>
@@ -72,6 +74,12 @@ import com.b3dgs.lionengine.resources.SaveStore;
  */
 public final class SavedDocument<T> implements LifecycleListener
 {
+    /** Information start: there is no file, as at the first start of a game. */
+    static final String NO_FILE = "No file, defaults used: ";
+    /** Warning start: a refused content is lost, another one being kept. */
+    static final String NOT_KEPT = "Refused file not kept, an earlier one is there: ";
+    /** Information start: the content kept aside by an earlier run cannot be read, it is taken as another one. */
+    static final String KEPT_NOT_READ = "Kept file not read: ";
     /** Warning start: neither copy could be read. */
     static final String NOT_READ = "File not read, defaults used: ";
     /** Warning start: the file was read from its backup. */
@@ -82,68 +90,17 @@ public final class SavedDocument<T> implements LifecycleListener
     private static final String VALUE_NAME = "Value";
 
     /**
-     * Reads a file, or gives the defaults with a warning.
+     * Checks the key of a file.
      *
-     * @param <T> The type of the value.
-     * @param store The store.
-     * @param key The key of the file.
-     * @param codec The codec of the file.
-     * @param defaults The value of a file that cannot be read.
-     * @param log The log.
-     * @return The value.
+     * @param key The key (never {@code null}).
+     * @throws IllegalArgumentException If the key is the one of a backup.
      */
-    private static <T> T load(SaveStore store, ResourceKey key, SaveCodec<T> codec, T defaults, Log log)
+    private static void checkKey(ResourceKey key)
     {
-        T value = defaults;
-        try
+        if (key.path().endsWith(SaveStore.BACKUP_SUFFIX))
         {
-            value = store.read(key, (copy, data) -> decode(codec, copy, data));
-            if (store.isLastReadFromBackup())
-            {
-                log.log(LogLevel.WARNING, FROM_BACKUP + key.path());
-            }
+            throw new IllegalArgumentException("Key of a backup: " + key.path());
         }
-        // CHECKSTYLE IGNORE LINE: IllegalCatch
-        catch (final RuntimeException exception)
-        {
-            if (!store.isOff() || !isMissing(exception))
-            {
-                log.log(LogLevel.WARNING, NOT_READ + key.path(), exception);
-            }
-        }
-        return value;
-    }
-
-    /**
-     * Decodes a copy of a file.
-     *
-     * @param <T> The type of the value.
-     * @param codec The codec of the file.
-     * @param copy The key of the copy.
-     * @param data The content of the copy.
-     * @return The value (never {@code null}).
-     * @throws IllegalStateException If the codec gave no value: the copy is then refused.
-     */
-    private static <T> T decode(SaveCodec<T> codec, ResourceKey copy, byte[] data)
-    {
-        final T value = codec.decode(copy, data);
-        if (value == null)
-        {
-            throw new IllegalStateException("No value decoded: " + copy.path());
-        }
-        return value;
-    }
-
-    /**
-     * Tells whether a read failed because there is no file.
-     *
-     * @param exception The failure of the read.
-     * @return {@code true} if the file is missing.
-     */
-    private static boolean isMissing(RuntimeException exception)
-    {
-        return exception instanceof final ResourceException error
-               && error.getReason() == ResourceException.Reason.MISSING;
     }
 
     /** The store of the file. */
@@ -154,6 +111,10 @@ public final class SavedDocument<T> implements LifecycleListener
     private final SaveCodec<T> codec;
     /** The log of the game. */
     private final Log log;
+    /** The key that receives a refused content, {@code null} for none. */
+    private final ResourceKey refusedKey;
+    /** The content refused at the start and not kept aside yet, {@code null} if none. */
+    private byte[] refused;
     /** The value. */
     private T value;
     /** The content as last read or written, to tell whether the value changed. */
@@ -164,7 +125,7 @@ public final class SavedDocument<T> implements LifecycleListener
     private Platform platform;
 
     /**
-     * Reads the file of a store, or takes the defaults when it is missing or refused, with a warning.
+     * Reads the file of a store, or takes the defaults when it is missing, or refused, with a warning.
      *
      * @param store The store of the game (never {@code null}).
      * @param key The key of the file, that nothing else writes, for example {@code settings.json} (never
@@ -178,21 +139,183 @@ public final class SavedDocument<T> implements LifecycleListener
      */
     public SavedDocument(SaveStore store, ResourceKey key, SaveCodec<T> codec, T defaults, Log log)
     {
+        this(store, key, codec, defaults, log, null);
+    }
+
+    /**
+     * Reads the file of a store, as {@link #SavedDocument(SaveStore, ResourceKey, SaveCodec, Object, Log)}, and keeps
+     * aside a content that the codec refuses, such as the one of a newer version of the game or one a player can
+     * repair, so that the next save does not lose it.
+     *
+     * <p>
+     * The refused content is written to its own key by the first save that replaces the file, before it does; nothing
+     * is written while the value does not change. The first content kept stays: when the key already holds another one,
+     * by an earlier run, a warning tells it and the file is replaced. While the content cannot be written, the save
+     * fails and the file is not replaced. When the file and its backup are both refused, the content of the file is the
+     * one kept. A file that cannot be read whole, or is longer than the read limit of the store, has no content to
+     * keep.
+     * </p>
+     *
+     * @param store The store of the game (never {@code null}).
+     * @param key The key of the file, that nothing else writes (never {@code null}).
+     * @param codec The codec of the file (never {@code null}).
+     * @param defaults The value of a first start (never {@code null}).
+     * @param log The log, receiving the warnings (never {@code null}).
+     * @param refusedKey The key that receives a refused content, that nothing else writes, for example
+     *            {@code settings-refused.json}; {@code null} to keep none.
+     * @throws IllegalArgumentException If an argument other than {@code refusedKey} is {@code null}, a key is the one
+     *             of a backup ({@link SaveStore#BACKUP_SUFFIX}), or both keys are the same.
+     */
+    public SavedDocument(SaveStore store,
+                         ResourceKey key,
+                         SaveCodec<T> codec,
+                         T defaults,
+                         Log log,
+                         ResourceKey refusedKey)
+    {
         Checks.notNull(store, "Store");
         Checks.notNull(key, "Key");
         Checks.notNull(codec, "Codec");
         Checks.notNull(log, "Log");
-        if (key.path().endsWith(SaveStore.BACKUP_SUFFIX))
-        {
-            throw new IllegalArgumentException("Key of a backup: " + key.path());
-        }
+        checkKey(key);
         Checks.notNull(defaults, VALUE_NAME);
+        if (refusedKey != null)
+        {
+            checkKey(refusedKey);
+            if (refusedKey.equals(key))
+            {
+                throw new IllegalArgumentException("Refused content kept in the file itself: " + key.path());
+            }
+        }
         this.store = store;
         this.key = key;
         this.codec = codec;
         this.log = log;
-        value = load(store, key, codec, defaults, log);
+        this.refusedKey = refusedKey;
+        value = load(defaults);
         saved = codec.encode(value);
+    }
+
+    /**
+     * Reads the file, or gives the defaults.
+     *
+     * @param defaults The value of a file that is missing or cannot be read.
+     * @return The value.
+     */
+    private T load(T defaults)
+    {
+        T read = defaults;
+        try
+        {
+            read = store.read(key, this::decode);
+            if (store.isLastReadFromBackup())
+            {
+                log.log(LogLevel.WARNING, FROM_BACKUP + key.path());
+            }
+        }
+        // CHECKSTYLE IGNORE LINE: IllegalCatch
+        catch (final RuntimeException exception)
+        {
+            if (!isMissing(exception))
+            {
+                log.log(LogLevel.WARNING, NOT_READ + key.path(), exception);
+            }
+            else if (!store.isOff())
+            {
+                log.log(LogLevel.INFO, NO_FILE + key.path());
+            }
+        }
+        return read;
+    }
+
+    /**
+     * Tells whether a read failed because there is no file.
+     *
+     * @param exception The failure of the read.
+     * @return {@code true} if the file is missing; {@code false} if it is there and its codec misses another one.
+     */
+    private boolean isMissing(RuntimeException exception)
+    {
+        return exception instanceof final ResourceException error
+               && error.getReason() == ResourceException.Reason.MISSING
+               && error.getKey().equals(key);
+    }
+
+    /**
+     * Decodes a copy of the file, and remembers the content of the first one refused when it has to be kept.
+     *
+     * @param copy The key of the copy.
+     * @param data The content of the copy, that the codec may change.
+     * @return The value (never {@code null}).
+     * @throws IllegalStateException If the codec gave no value: the copy is then refused.
+     */
+    private T decode(ResourceKey copy, byte[] data)
+    {
+        final boolean first = refusedKey != null && refused == null;
+        if (first)
+        {
+            refused = data.clone();
+        }
+        final T decoded = codec.decode(copy, data);
+        if (decoded == null)
+        {
+            throw new IllegalStateException("No value decoded: " + copy.path());
+        }
+        if (first)
+        {
+            refused = null;
+        }
+        return decoded;
+    }
+
+    /**
+     * Keeps aside the content refused at the start, if any, before the file is replaced. An earlier content kept there
+     * stays.
+     *
+     * @throws ResourceException If it cannot be written: it is still to keep.
+     */
+    private void keepRefused()
+    {
+        if (refused != null)
+        {
+            final byte[] kept = readKept();
+            if (kept == null)
+            {
+                store.write(refusedKey, refused);
+            }
+            else if (!Arrays.equals(kept, refused))
+            {
+                log.log(LogLevel.WARNING, NOT_KEPT + refusedKey.path());
+            }
+            refused = null;
+        }
+    }
+
+    /**
+     * Reads the content kept aside by an earlier run.
+     *
+     * @return The content, empty if it is there but cannot be read, {@code null} if there is none.
+     */
+    private byte[] readKept()
+    {
+        byte[] content;
+        try
+        {
+            content = store.read(refusedKey, (copy, data) -> data);
+        }
+        catch (final ResourceException exception)
+        {
+            if (exception.getReason() == ResourceException.Reason.MISSING)
+            {
+                content = null;
+            }
+            else
+            {
+                log.log(LogLevel.INFO, KEPT_NOT_READ + refusedKey.path(), exception);
+                content = new byte[0];
+            }
+        }
+        return content;
     }
 
     /**
@@ -219,35 +342,34 @@ public final class SavedDocument<T> implements LifecycleListener
 
     /**
      * Writes the file if the bytes of the value differ from those last read or written; nothing otherwise. A write
-     * that fails is logged, once until a write succeeds, and the next call tries again.
+     * that fails is logged, once until a write succeeds, and the next call tries again. A save never stops the game,
+     * whatever fails: the storage, a content longer than the read limit of the store, or the codec, which is code of
+     * the game.
      *
      * @return {@code true} if the store holds the value, written now or before; {@code false} if the write failed, for
      *         a game that tells its player. With a store that is off the value is held until the game ends.
-     * @throws IllegalArgumentException If the content is longer than the read limit of the store.
      */
     public boolean save()
     {
-        final byte[] content = codec.encode(value);
-        if (!Arrays.equals(content, saved))
+        try
         {
-            try
+            final byte[] content = codec.encode(value);
+            if (!Arrays.equals(content, saved))
             {
+                keepRefused();
                 store.write(key, content);
                 saved = content;
-                failed = false;
             }
-            catch (final ResourceException exception)
-            {
-                if (!failed)
-                {
-                    log.log(LogLevel.WARNING, NOT_SAVED + key.path(), exception);
-                }
-                failed = true;
-            }
-        }
-        else
-        {
             failed = false;
+        }
+        // CHECKSTYLE IGNORE LINE: IllegalCatch
+        catch (final RuntimeException exception)
+        {
+            if (!failed)
+            {
+                log.log(LogLevel.WARNING, NOT_SAVED + key.path(), exception);
+            }
+            failed = true;
         }
         return !failed;
     }

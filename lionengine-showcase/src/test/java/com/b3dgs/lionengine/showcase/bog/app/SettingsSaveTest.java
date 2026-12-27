@@ -209,13 +209,13 @@ final class SettingsSaveTest
     }
 
     /**
-     * Without a file the game starts on its defaults with a warning, and leaving the options unchanged writes nothing.
+     * Without a file the game starts on its defaults without warning, and leaving the options unchanged writes nothing.
      */
     @Test
     void testFirstStart()
     {
         start();
-        assertEquals(1, saves.getWarnings());
+        assertEquals(0, saves.getWarnings());
         assertEquals(Faction.GOBLINS, game.getSettings().getFaction());
         openOptions();
         tap(Key.ESCAPE);

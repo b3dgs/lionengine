@@ -48,6 +48,11 @@ final class TickPacer
     static final int LOW_LEAD = 1;
     /** Ticks above the target beyond which an update runs no tick. */
     static final int HIGH_MARGIN = 3;
+    /**
+     * The largest tick of a snapshot: it leaves {@code 2^20} ticks for the client tick ahead of it, above the longest
+     * round trip of a session at its highest step rate plus the largest target.
+     */
+    static final int MAX_SNAPSHOT_TICK = Integer.MAX_VALUE - (1 << 20);
 
     /** The target input lead, in ticks. */
     private int target = DEFAULT_TARGET;
@@ -108,7 +113,7 @@ final class TickPacer
     /**
      * Returns the destination tick of the client at a snapshot just applied.
      *
-     * @param snapshotTick The tick of the snapshot.
+     * @param snapshotTick The tick of the snapshot, at most {@link #MAX_SNAPSHOT_TICK}.
      * @param roundTripTicks The round trip, in ticks rounded up.
      * @return The tick of the snapshot plus one, plus the round trip, plus the target.
      */

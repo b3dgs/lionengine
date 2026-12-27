@@ -14,7 +14,10 @@
          lock of a host comes with platform-android. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- appCategory: from Android 16, an application that targets SDK 36 or more has its orientation restriction
+         ignored on displays of 600dp and wider unless it is categorized as a game. -->
     <application
+        android:appCategory="game"
         android:label="${showcaseLabel}"
         android:theme="@android:style/Theme.NoTitleBar.Fullscreen">
 
@@ -24,13 +27,14 @@
             android:value="${showcaseDevelop}" />
 
         <!-- The platform handles rotation and resizing itself: the activity is not recreated (AndroidPlatform); a frame
-             wider than the screen is scaled into it. -->
+             wider than the screen is scaled into it. Nor is it for a keyboard, a gamepad, a dark mode, a font size or a
+             language that changes, which would lose the game in progress. -->
         <activity
             android:name=".NeonRallyAndroid"
             android:enabled="${rallyEnabled}"
             android:icon="@mipmap/showcase_rally"
             android:label="Neon Rally"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -43,7 +47,7 @@
             android:enabled="${reefEnabled}"
             android:icon="@mipmap/showcase_reef"
             android:label="Pearl Puff"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -56,7 +60,7 @@
             android:enabled="${meadowEnabled}"
             android:icon="@mipmap/showcase_meadow"
             android:label="Fox Hop"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -69,7 +73,7 @@
             android:enabled="${nebulaEnabled}"
             android:icon="@mipmap/showcase_nebula"
             android:label="Star Moth"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -82,7 +86,7 @@
             android:enabled="${hollowEnabled}"
             android:icon="@mipmap/showcase_hollow"
             android:label="Grim Hollow"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -95,7 +99,7 @@
             android:enabled="${bogEnabled}"
             android:icon="@mipmap/showcase_bog"
             android:label="Bog and Bone"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -108,7 +112,7 @@
             android:enabled="${coastEnabled}"
             android:icon="@mipmap/showcase_coast"
             android:label="Copper Coast"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -121,7 +125,7 @@
             android:enabled="${fellEnabled}"
             android:icon="@mipmap/showcase_fell"
             android:label="Crimson Fell"
-            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

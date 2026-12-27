@@ -145,6 +145,11 @@ Pitfalls:
 - The proxy port changes when the worker restarts: `~/.mavenrc` follows it at each `mvn` start ([`setup.md`](../.claude/skills/engine-batch/setup.md) step 2).
 - After a pull request merges, the remote branch is deleted: `git fetch --prune`, then recreate the branch from `origin/main`.
 - When a batch moves a menu row, update the fixed tap coordinates of `android/showcase/src/androidTest/java/com/b3dgs/lionengine/showcase/android/ShowcaseActivityTest.java`; only the CI Android job runs it.
+- Worktrees share the local Maven repository: a batch that runs `mvn install` replaces the snapshots the other worktrees resolve, and those of a game repository of the same machine, which pins another revision. In parallel mode give each worktree its own repository, a copy of `~/.m2/repository` passed with `-Dmaven.repo.local=<folder>` by a wrapper script the prompt names; a batch never calls `mvn` without it.
+- Batches that build share the processors: at most half as many building batches at once as the machine has processors. More of them slow every build by more than the parallelism saves, and a test that measures a time then fails for no defect; such a test is run again alone before it is read as one.
+- A review run reads first and changes after: read-only reviewers, one area each, each ending with one line per finding (identifier, severity, kind, `file:line`, the fix) that the orchestrator keeps in one file per reviewer in the scratchpad. The batches are written from those files, which also outlive a summary of the orchestrator's context. A defect batch writes the failing test first and reports a finding it cannot make fail as not a defect.
+- A code batch of a run edits no document. Its report gives the exact new signatures, each rule as a present-tense sentence and the sentences of documents it made false; a documentation batch writes the documents from it, with the reserved numbers, after the code is merged into its worktree.
+- A subagent may sign its commit with other attribution lines than the session's: the orchestrator takes each commit with `git cherry-pick`, reads its diff, and gives it the attribution lines of the session before the next one.
 
 ## Running the editor commands
 

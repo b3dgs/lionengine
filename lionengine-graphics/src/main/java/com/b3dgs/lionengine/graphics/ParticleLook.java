@@ -16,9 +16,12 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.render.CommandBuffer;
+
 /**
  * What a particle shows at a moment of its life, computed for {@link ParticleEmitter}: the cells of its frames, its
- * frame, its color and the angle its image is turned to.
+ * frame, its color and the angle its image is turned to; and the checks of the frame it is drawn in.
  *
  * <p>
  * No state: every method computes from its arguments and allocates nothing but {@link #frames(SpriteSheet, int, int)},
@@ -27,6 +30,8 @@ package com.b3dgs.lionengine.graphics;
  */
 final class ParticleLook
 {
+    /** Message of a use after the close. */
+    private static final String ERROR_CLOSED = "Particle emitter is closed";
     /** Shift of the red channel. */
     private static final int RED = 16;
     /** Shift of the green channel. */
@@ -56,6 +61,39 @@ final class ParticleLook
             frames = sheet.copyCells(first, count);
         }
         return frames;
+    }
+
+    /**
+     * Checks that an emitter is not closed.
+     *
+     * @param closed If the emitter is closed.
+     * @throws IllegalStateException If it is closed.
+     */
+    static void checkOpen(boolean closed)
+    {
+        if (closed)
+        {
+            throw new IllegalStateException(ERROR_CLOSED);
+        }
+    }
+
+    /**
+     * Checks what a frame gives to draw the particles.
+     *
+     * @param commands The command buffer.
+     * @param scale The pixels per meter.
+     * @param offsetX The horizontal screen position of the world origin.
+     * @param offsetY The vertical screen position of the world origin.
+     * @param factor The interpolation between the last two updates.
+     * @throws IllegalArgumentException If the buffer is {@code null}, the scale is not positive and finite, an offset
+     *             is not finite or the factor is not in {@code [0, 1]}.
+     */
+    static void checkFrame(CommandBuffer commands, double scale, double offsetX, double offsetY, double factor)
+    {
+        Checks.notNull(commands, "Commands");
+        Checks.positive(scale, "Scale");
+        Checks.finite(offsetX, offsetY, "Offset");
+        Checks.unit(factor, "Presentation factor");
     }
 
     /**

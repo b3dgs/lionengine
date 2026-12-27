@@ -4,8 +4,8 @@ Many short-lived images that move by themselves, such as sparks, smoke, dust or 
 
 - State: Available
 - Modules: `graphics`, `scenery`
-- Requirements: `REQ-PART-001` to `REQ-PART-011`
-- Decision records (the reasons, opened by number): ADR-0013, ADR-0026, ADR-0032, ADR-0194, ADR-0196, ADR-0211, ADR-0214, ADR-0292, ADR-0331, ADR-0461, ADR-0483, ADR-0484, ADR-0508, ADR-0509, ADR-0510, ADR-0512
+- Requirements: `REQ-PART-001` to `REQ-PART-014`
+- Decision records (the reasons, opened by number): ADR-0013, ADR-0026, ADR-0032, ADR-0194, ADR-0196, ADR-0211, ADR-0214, ADR-0292, ADR-0331, ADR-0461, ADR-0483, ADR-0484, ADR-0508, ADR-0509, ADR-0510, ADR-0512, ADR-0527
 
 ## What it does
 
@@ -14,6 +14,9 @@ Many short-lived images that move by themselves, such as sparks, smoke, dust or 
 - `ParticleLoader` reads a definition from a `lionengine.particles` file.
 - An emitter takes a tint, the light of the scene, at any frame.
 - An emitter may have a ground: its particles die on it, stay where they landed, or bounce first, and the game reads where they landed. The ground may have a depth, as a floor seen from the side: what lands then lies across a band, not on a line.
+- An emitter may have a floor of any shape, such as the tiles and the slopes of a level. Its particles land on it as on the ground, or splash on it, go on hidden and show again lower, as a rain over a bridge and under it.
+- A game may draw the particles its own way, as streaks of whole pixels, with a painter.
+- `ParticleBank` keeps the emitters of a scene together, each read from its file: one call throws, updates, draws or closes.
 - An emitter has a wind, for a smoke that leans or a gust, and a scale of its rate, for a shower that thickens and thins, both changed at any step. An image may point where its particle goes, as a streak of rain.
 - `Precipitation` keeps a view full of the particles of an emitter, at the same density wherever the camera goes, whatever its zoom and the wind: a rain, a snow, a mist that drifts.
 - The definition of a living emitter can be changed, which the editor uses.
@@ -36,7 +39,7 @@ Units: meters, seconds, degrees counter-clockwise, Y up.
 - `setVelocity(x, y)`, `(0, 0)` by default, is added to the velocity the definition draws, for the next particles: that of the thing that throws them. It does not move the emitter.
 - `burst(count, width, height)` throws in a rectangle of this size around the position instead of the area of the definition, with the same draws as a `RECTANGLE`.
 - `keepInside(left, bottom, right, top)` removes at once the particles whose place is outside the rectangle, its edges inside, an infinite edge for no limit. They are not counted as dropped, and the landings of the last update stay.
-- Each particle draws its values from the `RandomSource` of the game, in this order: the place (`x` then `y` in a rectangle; the radius, as the square root of a fraction, then the angle in an ellipse; nothing for a point), the direction, the speed, the life, the start size, the end size, the rotation, the spin, the frame for `RANDOM` with several frames, then its place on a ground with a depth. The same seed, calls and steps give the same particles on every platform.
+- Each particle draws its values from the `RandomSource` of the game, in this order: the place (`x` then `y` in a rectangle; the radius, as the square root of a fraction, then the angle in an ellipse; nothing for a point), the direction, the speed, the life, the start size, the end size, the rotation, the spin, the frame for `RANDOM` with several frames, then its place on a ground with a depth. It draws one more each time it crosses a floor with a gap. The same seed, calls and steps give the same particles on every platform.
 - The direction is uniform in the spread centered on the angle.
 
 ### Motion
@@ -57,14 +60,27 @@ Units: meters, seconds, degrees counter-clockwise, Y up.
 - Else it lands. `DIE`: that update removes it, and it is not drawn on the ground. `STAY`: it neither moves nor turns any more, whatever the gravity, and keeps the angle it had; its age goes on, so that its size, its color, its opacity and its frame go on to their end, and its life ends as if it flew.
 - A particle under the ground, born there or passed by a ground that was raised, goes up freely; the first update in which it goes down puts it on the ground where it is, a contact as another.
 - A particle that landed stays where it is when the ground moves or is removed.
-- `getLandingCount()`, `getLandingX(index)` and `getLandingY(index)` give the particles that landed in the last update, dead or at rest, the oldest first, for a mark or a sound; a bounce is not a landing. The next update, `clear()` and `close()` forget them; an index outside them is an `IndexOutOfBoundsException`. Their height is the one of the ground at that update, the one of the particle on a ground with a depth.
+- `getLandingCount()`, `getLandingX(index)` and `getLandingY(index)` give the particles that landed in the last update, dead or at rest, and those that crossed a [floor](#floor) with a gap, the oldest first, for a mark or a sound; a bounce is not a landing, and a particle lands once by update at most. The next update, `clear()` and `close()` forget them; an index outside them is an `IndexOutOfBoundsException`. Their height is the one of the ground at that update, the one of the particle on a ground with a depth, or that of the floor.
 - `keepAboveGround()` removes at once the particles in flight under their ground, for a burst over an area that crosses it. They are neither dropped nor landed; those that landed stay.
 - A ground of one height draws no number: with the same seed, an emitter that has one throws the same particles as an emitter that has none, as long as its pool has room for the same number of them. A ground with a depth draws one by particle, after all its others.
+
+### Floor
+
+- `setFloor(floor)` gives the emitter a floor of any shape beside its ground, from the next update; `null`, the default, removes it. `ParticleFloor.cross(x, fromY, toY)` returns the highest floor in `[toY, fromY]` at a place, `NO_GROUND` for none. A height outside that way is no floor.
+- The floor is asked for each particle in flight that goes down, first at the horizontal position it has at the end of the step. When nothing is met there and the particle moved sideways, it is asked at the position the step started from, between the same heights; a floor met there counts only if the floor at the end of the step is above the height the particle left, by its sideways move at most. The particle lands at the position that was asked. The floor is met from above only, and one floor by step at most. A particle passes through a floor that rises by more than its sideways move in the step (a wall, a slope over 45 degrees), a slope that rises faster than the particle falls, and any floor it meets while it goes up. A floor overhead, lower than the sideways move, may be taken for the rise of the one under the particle. A particle whose age reaches its life in that update is removed before.
+- The highest of the floor and the ground is met first, the ground when they are at the same height.
+- Without a gap, a particle meets the floor as the ground: it bounces, dies or stays by the contact of the definition, the bounces on both counted together. It ends that update at the height of the floor, moved along it and turned for the whole step.
+- `setFloorGap(range)` makes the particles cross the floor, from the next update; `null`, the default, removes the gap, and a range that goes under `0` is an `IllegalArgumentException`. A particle that crosses is one landing of the update, at the place asked and the height of the floor. It keeps its velocity and is hidden for a way drawn from the range, in meters along its path from the floor, then shown again. A gap of `0` hides nothing.
+- A hidden particle lives, moves and counts in `getCount()`; it is not drawn. One that was hidden when the update began is not told as a landing: it crosses another floor in silence, hidden for the longest of its two ways, and meets the ground as the others. One that comes to rest there while hidden stays hidden.
+- The gap draws one number by crossing, from the random source of the emitter. A floor without gap draws none, nor does a gap without floor.
+- The particles that landed stay when the floor changes; those hidden when the floor or the gap changes keep the way they drew.
+- The emitter calls the floor on the thread of its update: a game creates it once, and it allocates nothing.
 
 ### Drawing
 
 - `render(commands, scale, offsetX, offsetY, factor)` takes `getScale()`, `getOffsetX()` and `getOffsetY()` of the `CameraView` of the frame and the presentation factor of the loop, in `[0, 1]`. A particle is at `x * scale + offsetX`, `offsetY - y * scale`; its position and its rotation are interpolated.
 - The size, the color and the opacity go from their start to their end along the easing over `age / life`. The size is the width of the image in meters, never below `0`; the opacity is clamped to `[0, 1]`. A particle of size or opacity `0` adds no entry.
+- A particle hidden under a floor adds no entry.
 - A scale that is not finite and positive, an offset that is not finite or a factor outside `[0, 1]` is an `IllegalArgumentException`.
 - The image is a white pixel of the emitter, tinted by the color, or the cells of a `SpriteSheet` from the first to the last frame of the definition: one drawn at random and kept (`ParticleFrames.RANDOM`), or in order over the life (`LIFE`). The particle turns around the center of its cell.
 - An `aligned` definition turns the image to the velocity of the particle after the last update, its rotation added: an image drawn pointing to the right points where the particle goes. A particle that landed keeps the direction it had.
@@ -72,6 +88,8 @@ Units: meters, seconds, degrees counter-clockwise, Y up.
 - `setTint(argb)`, `CommandBuffer.NO_TINT` by default, multiplies the color of every living particle at the next drawing, channel by channel, each rounded to the nearest (`Argb.multiply`); its alpha is the one of the tint of the entry, multiplied with the opacity by the backend, as for a [sprite](sprite.md). A tint of alpha `0` adds no entry.
 - Every blend mode takes the tint, `ADDITIVE` included: the tint says how much the scene lets through, and a glow it darkens adds less. A game leaves the emitter of what gives its own light without tint.
 - The entries take the blend mode of the definition and the layer of the emitter (`setLayer`, `0` by default).
+- `render(commands, scale, offsetX, offsetY, factor, painter)` gives each particle that is not hidden to a `ParticlePainter`, the oldest first, instead of drawing its image: the emitter, the index of the particle and the interpolated place of its center in the frame, in pixels. The painter adds the entries it wants. Neither the layer, the tint, the blend mode nor the curves are applied for it, and it receives the particles of size or opacity `0` too.
+- By the index of a particle, in `[0, getCount())`, an `IndexOutOfBoundsException` outside it: `getParticleVelocityX` and `getParticleVelocityY`, its velocity after the last update; `getParticleSize`, the start size it drew at its birth, whatever its age; `getParticleShare`, its age divided by its life, in `[0, 1)`; `getParticleWay`, the meters it made along its path since it was shown again under a floor, for an opacity that grows from there: infinite if it was never hidden, negative while it is hidden, the way left.
 
 ### Definition
 
@@ -98,9 +116,18 @@ Every value has a default; `ParticleRange` is a minimum and a maximum, drawn by 
 
 ### Changing the definition
 
-- `setDefinition(definition)` keeps the carried fraction, the capacity, the position, the layer, the tint, the ground, the wind, the velocity, the scale of the rate, the random source, the image and the emission. The next particles are those of the new definition.
-- A living particle keeps the values drawn when it appeared. What is read from the definition at each update or drawing (gravity, drag, what happens on the ground, colors, opacities, easing, blend mode, alignment, choice of frames) follows the new one; a particle that landed stays.
+- `setDefinition(definition)` keeps the carried fraction, the capacity, the position, the layer, the tint, the ground, the floor and its gap, the wind, the velocity, the scale of the rate, the random source, the image and the emission. The next particles are those of the new definition.
+- A living particle keeps the values drawn when it appeared. What is read from the definition at each update or drawing (gravity, drag, what happens on the ground and on the floor, colors, opacities, easing, blend mode, alignment, choice of frames) follows the new one; a particle that landed stays.
 - A definition whose first or last frame differs from the emitter's is an `IllegalArgumentException`, and the emitter is left as it is.
+
+### Bank
+
+- `new ParticleBank(resources, textures)` keeps the emitters of a scene, one by definition file. `new ParticleBank(resources)` is a bank whose particles are all drawn from sheets.
+- `add(file, capacity, random, layer)` creates an emitter of squares, an `IllegalStateException` in a bank without texture store; `add(file, capacity, random, layer, sheet)` one drawn from a sheet. The index of an emitter is its rank of addition, from `0`: the order of the updates and of the drawing.
+- `add` and `get(index)` return the emitter, for its ground, its floor, its wind, its tint or its rate. The game neither updates nor closes it.
+- `burst(index, particles, x, y)` moves the emitter there, then bursts.
+- `emit(index, owed, x, y)` throws there the whole part of the particles owed and returns the fraction, which the game adds to those of the next step: one count by thing that emits, so that several fires share one emitter. Without a whole particle, the emitter does not move.
+- `update(seconds)`, `clear()` and `render(commands, scale, offsetX, offsetY, factor)` go to every emitter; `getCount()` and `getDropped()` are the sums of theirs. `clear()` leaves the fractions owed to the game.
 
 ### Precipitation
 
@@ -124,6 +151,9 @@ Signatures: [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.tx
 | `ParticleEmitter` | the pool, the emission, the motion and the drawing | `ParticleExample` |
 | `ParticleDefinition`, `ParticleDefinitionBuilder`, `ParticleRange`, `ParticleArea`, `ParticleFrames` | the definition in code | `ParticleExample` |
 | `ParticleContact`, `ParticleEmitter.setGround`, `getLandingCount`, `getLandingX`, `getLandingY`, `setTint` | the ground, its depth, where particles land, the tint | `ParticleGroundExample` |
+| `ParticleFloor`, `ParticleEmitter.setFloor`, `setFloorGap` | the floor of any shape, crossed or not | `ParticleFloorExample` |
+| `ParticlePainter`, `ParticleEmitter.render` with a painter, `getParticleVelocityX`, `getParticleVelocityY`, `getParticleSize`, `getParticleShare`, `getParticleWay` | the particles drawn by the game | `ParticleFloorExample` |
+| `ParticleBank` | the emitters of a scene together | `ParticleBankExample` |
 | `ParticleEmitter.setWind`, `setRateScale` | the wind, the strength of the emission | `ParticleWindExample` |
 | `ParticleDefinitionBuilder.aligned` | the image turned where the particle goes | `PrecipitationExample` |
 | `ParticleEmitter.setVelocity`, `burst` in a rectangle, `keepInside`, `keepAboveGround`, `getReach` | particles placed from outside | `Precipitation` itself |
@@ -141,10 +171,11 @@ In the showcase, the blood, the splinters and the dust of Crimson Fell take the 
 ## Lifecycle and threads
 
 - The game owns the emitter: it creates it, updates it in its update step, draws it in its render phase and closes it with its scene. `close()` releases the white pixel; a sheet stays to the one who acquired it, and an emitter whose sheet is released refuses to draw. Every change after `close()` is an `IllegalStateException`.
+- A bank owns the emitters it creates, neither the random sources nor the sheets. Its `close()` closes them all, and may be called again; then `get`, `getCount` and `getDropped` still answer, and every other call is an `IllegalStateException`.
 - Runtime thread only; a definition is immutable and shared by any thread.
 - Emitters may share a random source: the order of their calls is then part of the sequence.
 - A precipitation owns nothing: it is dropped with its emitter, and refuses to update once this one is closed.
-- Nothing allocates after the constructors.
+- Nothing allocates after the constructors, nor in a bank once its emitters are added.
 
 ## Platforms
 
@@ -153,25 +184,28 @@ The same bits on the desktop and on Android: the sines and cosines are those of 
 ## Editor impact
 
 - `ParticleLoader.getSchema()` gives the schema. `rate`, `speed`, `life`, `gravity` and `drag` are `basic`, the numbers a thumb tunes in the [in-game editor](in-game-editor.md).
-- The members of `ground` have a row in the inspector. The view of the particle tab gives its emitter no ground, so that they change nothing in it. It has no wind either; `rotation.aligned` shows in it.
+- The members of `ground` have a row in the inspector. The view of the particle tab gives its emitter neither ground nor floor, so that they change nothing in it. A floor and its gap are given in code: no file holds them. It has no wind either; `rotation.aligned` shows in it.
 - The particle tab of [`desktop-editor.md`](desktop-editor.md) edits a file with a view of its emitter; `ParticleReloader` of `edit-live` applies a change to a running game.
 
 ## Tests
 
 - `ParticleRangeTest`, `ParticleDefinitionBuilderTest`, `ParticleEmitterTest`: the defaults, each refusal, the pool, the motion, the curves, the same particles for the same seed, the change of the definition, no allocation.
 - `ParticleGroundTest`: the particles that die, stay and bounce, their places, those born under the ground, the landings, the ground and the definition that change, the same landings for the same seed, no allocation. `ParticleGroundDepthTest`: the heights spread over the depth of a ground, kept through the bounces and a ground that moves, the landing heights, the numbers drawn, the particles removed under their ground. `ParticleTintTest`: the color and the alpha, on every blend mode.
+- `ParticleFloorTest`: the floor crossed, the hidden way, the slope, the hole, the ground under and over the floor, the contact without gap, the rest after a bounce, a second floor crossed while hidden, the heights outside the way, the numbers drawn, the refusals, no allocation. `ParticlePainterTest`: the places given, the tint and the opacity left to the painter, the values of a particle, the refusals.
+- `ParticleBankTest`: the order, the layers, the update, the counts, the fraction owed, the sheets, the close, the refusals, no allocation.
 - `ParticleWindTest`: the velocity reached with and without drag, the gusts, the particles at rest, the scale of the rate, the aligned image. `ParticlePlacementTest`: the velocity given, the burst in a rectangle, the particles kept inside one, the reach.
 - `PrecipitationTest`: the density by cell of the view at two zooms, under gusts, for drops and flakes, while the view moves and grows; no birth in a view already filled; the ground, with a depth or not, and the landings, the shower that starts and ends, the same particles for the same calls, no allocation.
 - `ParticleLoaderTest`, `ParticleSchemaTest` and `ParticleSchemaContractTest`: the file, each mistake at its line, and the schema.
-- `ParticleExampleTest`, `ParticleLoaderExampleTest`, `ParticleGroundExampleTest`, `ParticleWindExampleTest` and `PrecipitationExampleTest`; the showcase games throw particles read from their files, checked by their `GameTest`.
+- `ParticleExampleTest`, `ParticleLoaderExampleTest`, `ParticleGroundExampleTest`, `ParticleWindExampleTest`, `ParticleFloorExampleTest`, `ParticleBankExampleTest` and `PrecipitationExampleTest`; the showcase games throw particles read from their files, checked by their `GameTest`.
 
 ## Not done
 
-- Particles meet nothing but one horizontal ground by emitter: no height by place, no wall, no ceiling, no contact between particles or with the shapes of a level. The view of the editor has no ground.
+- Particles meet only the ground and the floor of their emitter, from above: no wall, no ceiling, no contact between particles. The engine makes no floor from the tiles or the shapes of a level: the game writes the `ParticleFloor` that reads them. The view of the editor has neither ground nor floor.
 - The depth of a ground changes only where a particle lands: the particles are drawn from the oldest to the newest, not from the farthest to the nearest, and a far one is not smaller. A game that needs either makes one emitter by depth.
-- A particle that lands takes no other frame, size or life, a bounce is not reported, and a landing says neither the speed nor the frame of its particle.
+- A particle that lands takes no other frame, size or life, a bounce is not reported, and a landing says neither the speed, the size, the frame nor the index of its particle: a splash cannot follow the size of its drop.
+- A particle that crosses a floor goes on: a rain is not thinned from one floor to the next.
 - Particles do not emit others, leave trails, nor follow a curve of more than two keys; the only forces are one constant acceleration and a drag toward one wind by emitter: no wind by place, no turbulence, no flutter of a flake.
-- A precipitation stops at no roof: it falls over the whole view, down to its ground. It has no file: the game gives its density and its wind.
+- A precipitation does not know the floor of its emitter: its drops meet it as they fall, but the area it fills, at the start or where the camera goes, is filled under the floors too. It has no file: the game gives its density and its wind.
 - Particles are neither objects of the ECS nor replicated: an effect belongs to the client that draws it.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

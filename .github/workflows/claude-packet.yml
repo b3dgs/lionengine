@@ -111,7 +111,6 @@ jobs:
           ssh_signing_key: ${{ secrets.SSH_SIGNING_KEY }}
           bot_id: "5088071"
           bot_name: "DjThunder"
-          show_full_output: true
           prompt: |
             Read AGENTS.md and docs/change-process.md. The decision packet is the body of issue #${{ github.event.issue.number }}:
 

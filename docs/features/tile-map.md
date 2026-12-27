@@ -91,7 +91,7 @@ Module `tilemap`; signatures: [`lionengine-tilemap.txt`](../agent-pack/api/lione
 - Ignored: the image and group layers, the visibility, opacity, tint, offset, parallax and properties of a layer; other unknown fields.
 - The paths are relative to the file that names them; `..` is allowed inside the root of the resources, an absolute path is not.
 - The property `collision` of a tile, a string: `empty`, `solid`, `one-way` or `slope`. The property `autotile` of a tileset, a string or a file: the key of its rules; without it, its wang set.
-- An object is a `TiledObject`: its name, its type (or the `class` of Tiled 1.9), its rectangle in cells of the map, Y up, and its properties as text, read with `getProperty`, `getInt`, `getDouble` and `getBoolean`. A point has no size, a tile object is anchored at its bottom, an ellipse gives its bounds. A polygon, a polyline, a text, a rotation and a negative size are refused.
+- An object is a `TiledObject`: its name, its type (or the `class` of Tiled 1.9), its rectangle in cells of the map, Y up, and its properties as text, read with `getProperty`, `getInt`, `getDouble` and `getBoolean`. A number that is not finite is a `DefinitionException`. A point has no size, a tile object is anchored at its bottom, an ellipse gives its bounds. A polygon, a polyline, a text, a rotation and a negative size are refused.
 
 A file that is missing or cannot be read is the `ResourceException` of its key, an image that cannot be decoded an `ImageDecodingException`, an image above the limit of the cache an `IllegalStateException`. Anything else is a `DefinitionException` with the file, the line, the column and the path. A sheet enters the group under the key of the tileset file, or of the map for an embedded tileset; one already there is shared when its cells fit, refused otherwise.
 
@@ -137,6 +137,7 @@ The tileset file and the rules file have schemas and round trip through the edit
 
 - Several layers in one grid: a level has one map per layer.
 - Storage by chunks for a very large map.
+- A limit for the tiles of a tileset file under `TileMap.MAX_TILES` (`OQ-338`).
 - Other orientations than the orthogonal one.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
