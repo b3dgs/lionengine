@@ -5,7 +5,7 @@ The simulation runs at a fixed step whatever the speed of the machine, each fram
 - State: Available
 - Modules: `runtime`, `core`
 - Requirements: `REQ-LOOP-001` to `REQ-LOOP-012`, `REQ-RT-001` to `REQ-RT-004`, `REQ-RT-009`, `REQ-RT-010`, `REQ-TEST-001`
-- Decision records (the reasons, opened by number): ADR-0017, ADR-0018, ADR-0019, ADR-0031, ADR-0037, ADR-0040, ADR-0055, ADR-0448, ADR-0458, ADR-0473, ADR-0485
+- Decision records (the reasons, opened by number): ADR-0017, ADR-0018, ADR-0019, ADR-0031, ADR-0037, ADR-0040, ADR-0055, ADR-0448, ADR-0458, ADR-0473, ADR-0485, ADR-0533
 
 ## What it does
 
@@ -57,9 +57,11 @@ In this order:
 
 ### Inbox
 
-- An `InboxEvent` has one method, `deliver()`, run on the runtime thread; the inbox knows nothing of its type.
+- An `InboxEvent` has `deliver()`, run on the runtime thread, and `discard()`, optional, which frees what it holds beyond Java memory when it is not delivered; the inbox knows nothing of its type.
 - `post`, from any thread, waits for a short lock at most. When the inbox is full the event is refused, `post` answers `false`, and the next delivery logs one warning: `Inbox full, events dropped:` with the count.
-- A delivery takes the events posted before it: one posted during it waits for the next. An event that throws fails the loop and the rest of that delivery is lost. A delivery inside a delivery is refused.
+- A delivery takes the events posted before it: one posted during it waits for the next. An event that throws fails the loop and the rest of that delivery is discarded. A delivery inside a delivery is refused.
+- The iteration that stops or fails the loop ends by closing its inbox. `GameWiring.close()` closes it, before the scenes are left, when the loop had no last iteration, as on Android. A closed inbox refuses every event without counting it as dropped, is never opened again, and `isClosed()` tells it to any thread; a second close does nothing (ADR-0533).
+- The close calls `discard()` once on each event that waits, in the order of arrival, on the thread that closes. An accepted event ends by `deliver()` or by `discard()`, never both: a delivery during which the inbox is closed discards the events it has left. A discard that throws is logged (`Inbox closed, the discard of an event failed`) and the next ones run.
 - The control requests are not events.
 
 ### Asynchronous loads
@@ -69,7 +71,8 @@ In this order:
 - An exception of the work or of the completion is the failure of the handle, and never reaches the worker nor the loop; an `Error` or a `null` result is wrapped in an `IllegalStateException`.
 - `cancel()` works on a pending handle only: the result that comes later is given to no completion. A work that opens something is submitted with an `AsyncDiscard`, which receives the result no completion will get.
 - The progress of one request is `0`, then `1` once ready or failed.
-- With a full inbox, a worker tries again every millisecond, so a result is not lost; only the interruption of the worker, by the closing of its pool, ends that, and the handle then stays pending. Without a worker, the handle fails at once.
+- With a full inbox, a worker tries again every millisecond, so a result is not lost; the interruption of the worker, by the closing of its pool, or the close of the inbox ends that: the worker gives the result to the `AsyncDiscard`, and the handle stays pending. Without a worker, the handle fails at once and the result is discarded.
+- At the end of the loop, the platform closes its pool without a wait: the tasks not started are dropped and the running ones interrupted. No completion starts after the close of the inbox. A result that waits there goes to the `AsyncDiscard` of its request, on the thread that closes; one that a worker ends later goes there on that worker. The handle keeps its state, `PENDING` or `CANCELLED` (ADR-0533).
 - `LoadGroup`: progress is the mean of its members, `1` when empty; its state is `FAILED` if one failed, else `CANCELLED` if one was cancelled, else `PENDING` if one is, else `READY`; `getFailure()` is that of the first member added that failed; `cancel()` cancels the pending members and returns their count. A handle added twice is refused. The group owns no value: each one belongs to the code that asked for it.
 - A platform gives its `WorkerPool`: 2 workers on the desktop, 1 on Android. A pool of 0 worker runs the work at once on the calling thread.
 - `ImageCache.loadAsync` of `graphics` inserts the pixels at the delivery, under the memory limit of the cache, or shares the image cached meanwhile.
@@ -101,15 +104,14 @@ None: the loop has no data file. The in-game editor posts its changes to the inb
 ## Tests
 
 - `GameLoopTest`, `LoopConfigTest`: exact update counts from a clock the test moves, the lag, the snapping, the pause, the time scale, no drift over a long run, the failures.
-- `GameLoopInboxTest`: order, overflow, an event posted during a delivery.
-- `AsyncLoadingTest`, `LoadGroupTest` of `core`; `LoadingScreenExampleTest`.
+- `GameLoopInboxTest`: order, overflow, an event posted during a delivery, the close at a stop, at a failure and during a delivery, a discard that fails. `GameWiringTest.testCloseInbox` of `composition`: the close without a last iteration.
+- `AsyncLoadingTest` (the result that waits at the close and the one that arrives after, discarded once), `LoadGroupTest` of `core`; `LoadingScreenExampleTest`.
 - `LoopDriverContract`, in the test JAR of `core`, bound by `GameLoop` and by `ManualLoopDriver`. `ControllableClock` is in the test JAR of `runtime`; `ManualLoopDriver`, `InboxSpy` and `FakeWorkerPool` in that of `core`.
 
 ## Not done
 
 - The Android platform does not apply the frame rate cap.
 - A render thread apart from the runtime thread (ADR-0018).
-- A result that arrives when the loop has ended is given to no one, not even to its `AsyncDiscard` (`OQ-337`).
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 40

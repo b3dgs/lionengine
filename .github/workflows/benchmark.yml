@@ -9,7 +9,7 @@
 # starts it by workflow_dispatch beside the build of the merged branch, with the commit of the merge. The changes job
 # then lets the benchmarks run only when the merge changed what they measure: a module of the commands below, a module
 # one of them depends on (read from the POMs), the root POM, this workflow or its scripts (scripts/build-tier.py
-# --benchmark, OQ-340). Started by hand, it always measures. A batch that touches a benchmarked path starts
+# --benchmark, ADR-0530). Started by hand, it always measures. A batch that touches a benchmarked path starts
 # it by hand on its branch to read its measures before the merge.
 # Java and Maven are set up by the local action .github/actions/setup-build.
 name: benchmark

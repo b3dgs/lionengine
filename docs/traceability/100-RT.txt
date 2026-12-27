@@ -14,3 +14,7 @@
 + REQ-RT-001 | Tests | `LongSoundThreadTest` and `StreamFeederTest.testThreadLife` (the decoder thread ends with the last streamed sound, ADR-0473)
 + REQ-RT-004 | ADR | ADR-0473
 + REQ-RT-004 | Tests | `AsyncLoadingTest.testDiscard` and `testDiscardNotDelivered` (ADR-0473)
++ REQ-RT-004 | ADR | ADR-0533
++ REQ-RT-004 | Tests | `AsyncLoadingTest.testDiscardWaitingAtClose`, `testDiscardAfterClose` and `testSynchronousInboxClosed`, `GameWiringTest.testCloseInbox` (a result not delivered at the end of the loop discarded once, no completion after it; ADR-0533)
++ REQ-RT-009 | ADR | ADR-0533
++ REQ-RT-009 | Tests | `GameLoopInboxTest` (`testCloseAtStop`, `testCloseAtFailure`, `testCloseDuringDelivery`, `testCloseDiscardFailure`; ADR-0533)

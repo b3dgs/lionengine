@@ -15,7 +15,7 @@
 # The jdk25 job runs the tests on JDK 25, the other jobs on JDK 21, the minimum (ADR-0393).
 # The architectures job runs the default build of the desktop jobs on Windows x86 and Linux x86 (a 32-bit JDK on a
 # 64-bit runner), Windows ARM64 and Linux ARM64 (ADR-0394, ADR-0395); in the build of a pull request, on Windows x86
-# only (OQ-340).
+# only (ADR-0530).
 #
 # Two tiers (ADR-0395, ADR-0397), chosen once by the changes job:
 # - standard: linux, desktop (windows-latest) and Android as planned. The build of a pull request that changes nothing platform

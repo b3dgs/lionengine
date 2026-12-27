@@ -23,3 +23,9 @@
 + REQ-PART-009 | Tests | `EffectsTest.testStreaks` of the showcase package `fell.app.figure` (a drop of blood of Crimson Fell turned along its way as it falls, ADR-0504)
 + REQ-PART-010 | Tests | `WeatherTest.testShowers` of the showcase package `fell.app.stage` (the rain and the snow of Crimson Fell filling its view at three depths, in the wind and while the camera moves back, ADR-0504)
 + REQ-PART-011 | Tests | `EffectsTest.testBlood`, `testSplinters` of the showcase package `fell.app.figure` (the spots of the blood and the splinters of Crimson Fell spread in the depth of their ground), `WeatherTest.testLanding` of `fell.app.stage` (its rains landing across a band of the moor, each drop splashing where it landed), ADR-0504
++ REQ-PART-001 | ADR | ADR-0531
++ REQ-PART-001 | Tests | `ParticlePainterTest.testTextureOnDemand` (the white pixel made by the first render without a painter, ADR-0531)
++ REQ-PART-006 | ADR | ADR-0531
++ REQ-PART-006 | Tests | `ParticleSizeVelocityTest.testLandingSize` (the size of a landing on the ground and on a floor, ADR-0531)
++ REQ-PART-010 | ADR | ADR-0531
++ REQ-PART-010 | Tests | `PrecipitationSpreadTest`, `PrecipitationTest.testWithoutSpread` and `ParticleSizeVelocityTest` (the fall and the density by size, the same particles without a spread, ADR-0531)

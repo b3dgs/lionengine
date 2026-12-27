@@ -17,7 +17,7 @@
 #   starts no build.yml run, see its paths-ignore), after the documentation check; and the two events that start no
 #   build.yml run, a local/* pull request labeled "cloud-reviewed" (ADR-0053) and a draft made ready. For these two
 #   events, when the pull request changes more than documentation, the "verify" job runs the module and provenance
-#   checks on the merge result of that moment, without a Maven build (OQ-340), and the "wait" job waits for
+#   checks on the merge result of that moment, without a Maven build (ADR-0530), and the "wait" job waits for
 #   the "required" check of build.yml on the head commit, the one check that tells its build passed in its tier
 #   (ADR-0395). A failed or late check leaves the pull
 #   request open; a new push, or a re-run of the failed job after the checks succeed, merges it.

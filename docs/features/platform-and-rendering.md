@@ -84,7 +84,7 @@ With `d` a channel of the frame, `s` the texel times the tint and `a` the opacit
 
 ### AWT
 
-- `AwtPlatform` opens a resizable window centered on the default monitor, runs the loop on the thread `lionengine-runtime`, and returns from `start` when the loop stops, after it closed the window and its workers. A failure of the loop is thrown by `start`; an interrupted `start` stops the loop. A start on the AWT event thread is refused.
+- `AwtPlatform` opens a resizable window centered on the default monitor, runs the loop on the thread `lionengine-runtime`, and returns from `start` when the loop stops, after it closed the window and its workers. A failure of the loop is thrown by `start`; an interrupted `start` asks the loop to stop, waits for the end of that thread, then returns or throws the failure of the loop, with the interrupt flag set (ADR-0533): a step that never ends keeps it waiting. A start on the AWT event thread is refused.
 - Iconifying and restoring the window are background and foreground, closing it a close request. AWT has no context event.
 - Sizes are in device pixels: the AWT size multiplied by the scale of the screen, rounded.
 - The loop is paced at the refresh rate of the display mode, 60 Hz when it is unknown, or at the maximum frame rate of the loop when it is lower, and at 10 Hz at most while the window is iconified. A frame late by more than a period starts a new schedule.

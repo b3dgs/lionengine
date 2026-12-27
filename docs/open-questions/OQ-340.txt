@@ -1,1 +1,0 @@
-open: | `OQ-340` | What a pull request and a merge pay in continuous integration | Open | When the time of the builds is felt again |

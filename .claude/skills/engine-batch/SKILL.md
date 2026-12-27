@@ -155,7 +155,9 @@ several documents. To find the stale mentions, grep before editing, for example
 - [ ] Tier (`AGENTS.md` section 6, ADR-0395, ADR-0397): check it before the push with
   `git diff --no-renames --name-only origin/main... | python3 -I scripts/build-tier.py`, and add the label `full-build` when
   the scope is platform related (timing, memory, file paths, natives, a JVM option, a fix of the gate) and the tier
-  comes out standard. The benchmarks do not run on a pull request: a batch that touches a benchmarked path starts the
+  comes out standard. A pull request builds one architecture, Windows x86: a fix for Windows ARM64, Linux ARM64 or
+  Linux x86 is proved by `build.yml` started by hand on its branch (ADR-0530).
+  The benchmarks do not run on a pull request: a batch that touches a benchmarked path starts the
   workflow `benchmark.yml` by hand on its branch to read them (ADR-0269).
 - [ ] Merge: the `merge` job of `build.yml` merges a `claude/*`, `codex/*`, `packet/*` or `ccr-*` branch once the check
   `required` of the same run passes. A pull request of documentation only (`docs/`, `.claude/`, `.agents/`,
@@ -165,7 +167,8 @@ several documents. To find the stale mentions, grep before editing, for example
   runner case of `AGENTS.md` section 6; close only if the pull request must not be merged.
 - [ ] After the merge: the head branch is gone, and the `build` run of `main` for the merge commit is green with no
   cancelled job (it runs `linux` only; the other jobs of the tier ran on the pull request), and the `benchmark` run of
-  that commit (`benchmark.yml`) has its report. A Maven Central
+  that commit (`benchmark.yml`) has its report when the merge changed a benchmarked module or one of its dependencies
+  (its job is skipped otherwise, ADR-0530). A Maven Central
   429 in a setup step is not a code failure: re-run the failed jobs once. A branch ruleset can refuse the deletion (HTTP
   422 "Cannot delete this branch" in the merge job log, a warning only): report it, do not work around it.
 - [ ] End with the AGENTS.md section 7 report and the next prompt from

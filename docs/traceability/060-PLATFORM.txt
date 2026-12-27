@@ -15,3 +15,4 @@
 + REQ-PLATFORM-006 | Tests | `LwjglProbeTest` (available, no display, no context), platform test `LwjglPlatformWindowTest.testAvailable`, `DesktopLauncherTest` of the showcase (OpenGL by default, AWT as fallback, the arguments) (ADR-0523)
 + REQ-PLATFORM-003 | ADR | ADR-0528
 + REQ-PLATFORM-003 | Tests | `WindowIconsTest`, `WindowIconExampleTest` (the icon read from a PNG image; ADR-0528)
++ REQ-PLATFORM-002 | Tests | `AwtPlatformTest.testInterruptedWaitsForRuntimeThread` and `testInterruptedFailure` (an interrupted start waits for the end of the runtime thread and throws the failure of the loop; ADR-0533)

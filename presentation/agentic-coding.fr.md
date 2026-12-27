@@ -52,7 +52,7 @@ Tout ce que je montre est dans le dépôt, sur sa branche par défaut, main.
 Le contexte. LionEngine existe depuis des années ; la version 11 est une réécriture complète,
 commencée sur une branche vide. La première décision est datée du 21 novembre 2026.
 Trois semaines et demie plus tard, le dépôt contient environ 350 exigences, 380 décisions,
-une cinquantaine de modules, plus de mille classes de test et six petits jeux complets.
+une cinquantaine de modules, plus de mille classes de test et huit petits jeux complets.
 Je n'ai pas tapé ce code. Mon métier a changé : je décide, je relis, et j'entretiens le processus.
 Le pari : un dépôt bien spécifié permet aux agents de produire, à ce rythme, du code auquel je peux faire confiance.
 -->
@@ -354,7 +354,7 @@ Et le rapport doit lister chaque commande et son vrai résultat. Jamais d'option
 |---|---|---|
 | Documentation seule | seul du Markdown change | `docs-check` |
 | **Standard** | tout autre changement | `linux`, `desktop (windows)`, vérifications Android planifiées |
-| **Complet** | un chemin de `full-build-paths.txt`, ou l'étiquette `full-build` | toutes les suites, Android complet, macOS, JDK 25, quatre architectures |
+| **Complet** | un chemin de `full-build-paths.txt`, ou l'étiquette `full-build` | toutes les suites, Android complet, macOS, JDK 25, une architecture (les quatre dans la barrière quotidienne) |
 
 - Une vérification donne le résultat : `required (standard)` ou `required (full)`
 - `build-tier.py` donne le niveau d'une liste de chemins modifiés
@@ -615,7 +615,7 @@ Et la boucle de compilation après chaque changement est le détecteur de métho
 
 ---
 
-# La vitrine : six jeux comme preuve
+# La vitrine : huit jeux comme preuve
 
 <div class="shots">
 
@@ -624,14 +624,16 @@ Et la boucle de compilation après chaque changement est le détecteur de métho
 
 </div>
 
-Stratégie en temps réel, hack and slash, plateforme, tir, labyrinthe, jeu de balle :
+Stratégie en temps réel, hack and slash, plateforme, tir, labyrinthe, jeu de balle,
+course sur route, duel :
 tous sur la seule **API publique**, sur bureau et Android avec le même code.
 
 <!--
 [23:30 - 45 s]
 Les tests unitaires prouvent des modules. Ils ne prouvent pas que le moteur est utilisable.
-La vitrine, le showcase, contient donc six petits jeux complets de six genres, écrits par des agents
-sur la seule API publique : Bog and Bone, Grim Hollow, Fox Hop, Star Moth, Pearl Puff, Neon Rally.
+La vitrine, le showcase, contient donc huit petits jeux complets de huit genres, écrits par des agents
+sur la seule API publique : Bog and Bone, Grim Hollow, Fox Hop, Star Moth, Pearl Puff, Neon Rally,
+Copper Coast, Crimson Fell.
 Ils ont des menus, de la musique, des réglages, six langues, le tactile et la manette,
 et ils tournent sur Android avec le même code.
 Aucun module du moteur n'en dépend, mais le build complet les compile : un changement du moteur

@@ -23,7 +23,7 @@ Positions and sizes are in meters, Y up, from the bottom-left corner of the cell
 - `width` and `height` in tiles, at least `1`, required; `tileSize`, the side of a tile in meters, positive, `1.0` by default (`TileMap.DEFAULT_TILE_SIZE`). The level covers `[0, width * tileSize]` by `[0, height * tileSize]`.
 - `layers` is one list in drawing order, from the bottom. Each layer has a unique name and is a tile layer or an object layer.
 - Every tile layer has the size of the level, and the tilesets of a level have one cell size in pixels, that of the first one read; another is refused at the `tileset` of its layer.
-- The format has no limit of its own. Those of the engine apply and are named by the error: a document of 16 MiB, a text of 1 MiB and a depth of 64 (`JsonReader`), `TileMap.MAX_CELLS` cells in a layer, `TileMap.MAX_TILES` tiles in a tileset.
+- The format has no limit of its own. Those of the engine apply and are named by the error: a document of 16 MiB, a text of 1 MiB and a depth of 64 (`JsonReader`), `TileMap.MAX_CELLS` cells in a layer, `TileMap.MAX_TILES` for a tile index, `TileMap.MAX_FILE_TILES` tiles in a tileset file.
 
 ### Rows of a tile layer
 
@@ -65,7 +65,7 @@ Positions and sizes are in meters, Y up, from the bottom-left corner of the cell
 
 - `lionengine.tileset` gives the image and the grid of a tileset, the properties of its tiles and the key of its auto-tiling rules. A tile that is not listed is empty and still.
 - `TilesetLoader.read(key)` reads the definition and its rules file without the image; `load(group, key)` also puts the sheet into the group, under the key of the file, so that several maps and levels share it. `TilesetDefinition.apply(tileset)` gives the properties to the `Tileset` of a map; `of(tileset)` takes them back, and `TilesetWriter` writes them.
-- Refused at their place: a tile outside the grid or given twice, a frame outside the tileset, a duration that is not positive, a slope without its two heights in `[-1, 2]`, a height on another tile, a side that the collision does not allow, more than `TileMap.MAX_TILES` tiles. A missing rules file or image is the `ResourceException` of its key, before the sheet enters the group; a sheet of the group under the same key must have the same grid.
+- Refused at their place: a tile outside the grid or given twice, a frame outside the tileset, a duration that is not positive, a slope without its two heights in `[-1, 2]`, a height on another tile, a side that the collision does not allow, more than `TileMap.MAX_FILE_TILES` (2^20) tiles. A missing rules file or image is the `ResourceException` of its key, before the sheet enters the group; a sheet of the group under the same key must have the same grid.
 
 ### Objects in a world
 

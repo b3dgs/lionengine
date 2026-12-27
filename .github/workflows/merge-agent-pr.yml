@@ -32,7 +32,7 @@
 #   built and analyzed by Sonar (linux job, the tier after-merge); the other jobs, which ran on the merge result of
 #   the pull request in its tier, are skipped. It starts benchmark.yml on the target branch the same way, the benchmark trend job, which no pull
 #   request runs (ADR-0269), with the commit of the merge: that workflow measures only when the merge changed a
-#   module it benchmarks or one of its dependencies (OQ-340). After a merge that changes the tutorial website or the examples it includes, it starts
+#   module it benchmarks or one of its dependencies (ADR-0530). After a merge that changes the tutorial website or the examples it includes, it starts
 #   website.yml on the target branch the same way, which builds and deploys the site (ADR-0350).
 #   After a merge that changes presentation/, it starts presentation.yml the same way, which
 #   exports the decks to PDF and HTML.

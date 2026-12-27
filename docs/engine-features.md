@@ -75,6 +75,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - Their menus offer the CRT and its levels, with every renderer (ADR-0143). Their options, keys, display and CRT levels are kept between two runs.
 - In the key menu of a game, `ESCAPE` or the back key of Android gives up the capture of a key.
 - At the end of a match of Crimson Fell, `ESCAPE`, the back key of Android and the back button of a gamepad go back to the menu at once; the button `B`, which blocks, only once a new match is offered.
+- In Crimson Fell, a player who chose nothing has its keys and the gamepad of its rank, or any gamepad when its opponent chose the keyboard (ADR-0521, ADR-0535).
 - The computer player of Crimson Fell keeps nothing from one round or match to the next: the same seed and the same inputs give the same match.
 - Fox Hop, Star Moth, Copper Coast and Crimson Fell rumble the gamepad, and the phone, with an option to turn it off (ADR-0202).
 - Moonlit Colonnade (ADR-0304) is a demo of the depth of 2D sprites, on the desktop, with no menu and no text.
@@ -89,7 +90,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - Under a heavy load the game slows down briefly instead of freezing, and the lost time is reported. A load longer than a frame is left out of the time of the game.
 - The frame rate is capped, for example at the update rate, so that each update is shown once on any monitor (`LoopConfig.maxFrameRate`).
 - Menus and presentation-only effects go on during a pause and a slow motion.
-- Long loads run on worker threads, with a progress for a loading screen (`LoadGroup`, example `LoadingScreenExample`); other threads send their events through an `Inbox`.
+- Long loads run on worker threads, with a progress for a loading screen (`LoadGroup`, example `LoadingScreenExample`); other threads send their events through an `Inbox`. When the game ends, what a load opened and nobody will take is given back (`AsyncDiscard`).
 - Every behavior is tested without a window, with a clock the test controls.
 
 ## Scenes and navigation
@@ -290,7 +291,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - A game keeps its settings, slots and bindings between two runs, with the same code on the desktop, in the usual folder of the system or one it chooses (example `SaveStoreExample`), and on Android, in the files folder of the application (example `SaveStoreAndroid`).
 - Slots are listed, read, written and deleted by name; the files are JSON, with a format and a version.
 - A stop at any moment leaves the previous save; a damaged one is read from its backup copy.
-- Settings or a progress are one object, read at the start and written when they changed; one bad value gives its default and does not lose the others (`SavedDocument`, `SaveCodec`, example `SaveOnBackgroundExample`). A save that fails never stops the game, and a file the game refuses, such as one of a newer version, can be kept aside before it is replaced.
+- Settings or a progress are one object, read at the start and written when they changed; one bad value gives its default and does not lose the others (`SavedDocument`, `SaveCodec`, example `SaveOnBackgroundExample`). A save that fails never stops the game, and a file the game refuses, such as one of a newer version, can be kept aside as soon as it is read. The game knows whether the file was read, missing, refused or unreadable and whether a copy is kept, to ask its player before it replaces the only one (`SavedDocument.getLoad`, `isRefusedKept`).
 - A machine without a folder to save in still plays: its saves last until the game ends, and the game can tell the player (`SaveStore.openOrOff`, `isOff`).
 
 ## Tweens, timers and easing
@@ -330,10 +331,10 @@ Several players on one machine are covered by [Input](#input) and the views of [
 
 - Sparks, smoke, dust, rain or fire: many small images that appear by bursts or at a rate from a point, a rectangle or a circle, move, turn, grow, change color, fade and die (`ParticleEmitter`, example `ParticleExample`).
 - They live in the world, in meters, and move with the simulation; they are squares of a color or the frames of a sheet, glowing if wanted.
-- They take the light of the scene, a tint that may change at every frame, and may meet a ground, where they die, stay or bounce, on one line or across the depth of a floor seen from the side; the game reads where they landed, to leave a mark (example `ParticleGroundExample`).
+- They take the light of the scene, a tint that may change at every frame, and may meet a ground, where they die, stay or bounce, on one line or across the depth of a floor seen from the side; the game reads where they landed and their size there, to leave a mark or a splash of that size (example `ParticleGroundExample`).
 - They may land on a floor of any shape, the tiles and the slopes of a level, or splash on it, go on hidden and show again under it, as a rain over a bridge; and a game may draw them its own way, as streaks (`ParticleFloor`, `ParticlePainter`, example `ParticleFloorExample`).
 - A wind carries them, light flakes at once and heavy drops little by little, and the rate of an emitter goes up and down while the game runs (example `ParticleWindExample`). A streak points where it goes.
-- A rain or a snow fills what the camera shows, at the same density wherever it moves and however it zooms, leaning with the gusts (`Precipitation`, example `PrecipitationExample`); a game makes a weather of it with the tints, the flashes and the sounds.
+- A rain or a snow fills what the camera shows, at the same density wherever it moves and however it zooms, leaning with the gusts, the large drops faster than the small ones if wanted (`Precipitation`, example `PrecipitationExample`); a game makes a weather of it with the tints, the flashes and the sounds.
 - An emitter holds a fixed number of them: the extra ones are dropped and counted. The same seed gives the same particles.
 - They are described in a file (`ParticleLoader`, example `ParticleLoaderExample`), and an emitter takes a new definition while the game runs. A bank keeps the emitters of a scene together (`ParticleBank`, example `ParticleBankExample`).
 
