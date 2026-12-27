@@ -78,7 +78,7 @@ final class Rain
     /** Draws a drop. */
     private final ParticlePainter painter = this::paint;
     /** Lean of the drops in the frame drawn, in degrees. */
-    private float lean;
+    private float angle;
 
     /**
      * Creates a rain without drop.
@@ -148,7 +148,7 @@ final class Rain
      */
     void render(CommandBuffer commands, double wind, int pixelX, int pixelY, double alpha)
     {
-        lean = (float) (wind * LEAN);
+        angle = (float) (wind * LEAN);
         emitter.render(commands, 1.0, -pixelX, (double) pixelY + Game.HEIGHT, alpha, painter);
     }
 
@@ -166,7 +166,7 @@ final class Rain
         speck.draw(commands, 0)
              .position((float) x, (float) y)
              .scale(1.0F, (float) LENGTH)
-             .rotation(lean)
+             .rotation(angle)
              .tint(COLOR)
              .alpha(ALPHA)
              .layer(View.SKY_LAYER);

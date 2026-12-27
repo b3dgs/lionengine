@@ -107,20 +107,7 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
     /** {@code true} when the work runs on the submitting thread. */
     private final boolean synchronous;
     /** The event delivering the result, created once. */
-    private final InboxEvent delivery = new InboxEvent()
-    {
-        @Override
-        public void deliver()
-        {
-            deliverResult();
-        }
-
-        @Override
-        public void discard()
-        {
-            discardResult();
-        }
-    };
+    private final InboxEvent delivery = new Delivery();
     /** The result of the work, written by the worker before {@link #worked}. */
     private R result;
     /** The failure of the work, written by the worker before {@link #worked}. */
@@ -320,30 +307,6 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
     }
 
     /**
-     * Delivers the result on the runtime thread: completes a pending request, discards the result of a cancelled one.
-     */
-    private void deliverResult()
-    {
-        if (worked && state == AsyncState.PENDING)
-        {
-            if (workFailure == null)
-            {
-                complete();
-            }
-            else
-            {
-                fail(workFailure);
-            }
-            result = null;
-        }
-        else if (worked)
-        {
-            discardResult();
-        }
-        workFailure = null;
-    }
-
-    /**
      * Runs the completion; its exception fails the request.
      */
     private void complete()
@@ -389,5 +352,51 @@ final class AsyncRequest<R, T> implements AsyncHandle<T>, WorkerTask
         failure = exception;
         state = AsyncState.FAILED;
         progress = 1.0;
+    }
+
+    /**
+     * The event delivering the result of the request.
+     */
+    private final class Delivery implements InboxEvent
+    {
+        /**
+         * Creates the event.
+         */
+        Delivery()
+        {
+            super();
+        }
+
+        /**
+         * Delivers the result on the runtime thread: completes a pending request, discards the result of a cancelled
+         * one.
+         */
+        @Override
+        public void deliver()
+        {
+            if (worked && state == AsyncState.PENDING)
+            {
+                if (workFailure == null)
+                {
+                    complete();
+                }
+                else
+                {
+                    fail(workFailure);
+                }
+                result = null;
+            }
+            else if (worked)
+            {
+                discardResult();
+            }
+            workFailure = null;
+        }
+
+        @Override
+        public void discard()
+        {
+            discardResult();
+        }
     }
 }

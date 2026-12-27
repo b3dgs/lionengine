@@ -11,7 +11,8 @@
     <artifactId>lionengine-bom</artifactId>
     <packaging>pom</packaging>
     <name>LionEngine BOM</name>
-    <description>Versions of the engine modules, imported once by a game instead of a version on each module</description>
+    <description>Versions of the engine modules, imported once by a game instead of a version on each
+        module</description>
     <properties>
         <!-- No code: left out of the Android build, whose modules are those without this property. A game imports it
              there too. -->

@@ -103,7 +103,7 @@ final class Particles
     /** The emitter of each kind of particles, in the order they are drawn. */
     private final ParticleBank bank;
     /** The drops of the rain, over the frame. */
-    private final Rain rain;
+    private final Rain drops;
     /** Fraction of a puff of smoke carried by each prop. */
     private final double[] smokeCarry = new double[PROPS];
     /** Fraction of an ember carried by each prop. */
@@ -127,7 +127,7 @@ final class Particles
         {
             splashes, splashes, splashes, fires, fires, new RandomSource(RAIN_SEED), new RandomSource(DUST_SEED)
         };
-        rain = new Rain(speck);
+        drops = new Rain(speck);
         bank = new ParticleBank(resources);
         for (int i = 0; i < FILES.length; i++)
         {
@@ -230,7 +230,7 @@ final class Particles
      */
     Rain getRain()
     {
-        return rain;
+        return drops;
     }
 
     /**
@@ -249,7 +249,7 @@ final class Particles
      */
     void release()
     {
-        rain.release();
+        drops.release();
         bank.close();
     }
 }
