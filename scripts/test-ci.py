@@ -1061,6 +1061,15 @@ class ProvenanceCheckTest(unittest.TestCase):
         result = self.check("generate.py", "reference.txt", "data.bin", ".gitkeep", "__pycache__/a.pyc")
         self.assertEqual(0, result.returncode, result.stdout + result.stderr)
 
+    def test_build_outputs(self):
+        """The copies a Gradle or a Maven build makes of the assets are not assets: only the source folder is read."""
+        result = self.check("../../../../android/game/build/intermediates/assets/debug/ship.obj",
+                            "../../../../lionengine-x/target/classes/assets/ship.obj",
+                            "../../../../android/game/src/main/assets/ship.obj")
+        self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+        self.assertIn("1 problem(s) found", result.stdout)
+        self.assertIn("android/game/src/main/assets/ship.obj: unknown asset type", result.stdout.replace(os.sep, "/"))
+
 
 class ModuleBomTest(unittest.TestCase):
     """The list of versions a game imports, against the modules of the aggregator (rule 10 of check-modules.py)."""
