@@ -35,6 +35,11 @@ static id initWithoutAccelerated(id self, SEL command, const NSOpenGLPixelFormat
 
 __attribute__((visibility("default"))) int Agent_OnLoad(void *vm, char *options, void *reserved)
 {
+    // Loaded twice in a JVM that gets the agent from its command line and from JAVA_TOOL_OPTIONS.
+    if (original != NULL)
+    {
+        return 0;
+    }
     Method method = class_getInstanceMethod([NSOpenGLPixelFormat class], @selector(initWithAttributes:));
     if (method == NULL)
     {
