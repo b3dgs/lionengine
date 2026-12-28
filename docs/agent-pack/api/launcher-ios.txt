@@ -1,0 +1,15 @@
+# launcher-ios: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.launcher.ios
+
+abstract class GameApplication extends UIApplicationDelegateAdapter implements GameFactory
+  static <T extends GameApplication> void launch(String[] arguments, Class<T> game)
+  UISceneConfiguration getConfigurationForConnectingSceneSession(UIApplication application, UISceneSession session, UISceneConnectionOptions options)
+  void willTerminate(UIApplication application)
+final class GameScene extends UIWindowSceneDelegateAdapter
+  GameScene()
+  void willConnect(UIScene scene, UISceneSession session, UISceneConnectionOptions options)
+  void sceneDidDisconnect(UIScene scene)
+  UIWindow getWindow()
+  void setWindow(UIWindow shown)
