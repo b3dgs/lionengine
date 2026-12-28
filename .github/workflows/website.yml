@@ -65,7 +65,7 @@ jobs:
 
       # The tests run in build.yml: this build only gives the modules to Gradle.
       - name: Install the engine modules in the local Maven repository
-        run: python3 -I scripts/ci-maven.py -B -ntp -T 1C install -DskipTests -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true
+        run: mvn -B -ntp -T 1C install -DskipTests -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true
 
       - name: Compile the games for the browser
         working-directory: web
