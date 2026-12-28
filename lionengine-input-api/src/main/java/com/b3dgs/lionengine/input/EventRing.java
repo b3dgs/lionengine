@@ -48,9 +48,11 @@ final class EventRing
     static final int MOVE = 2;
     /** Event kind: typed character. */
     static final int TYPED = 3;
+    /** Kind of event: characters erased, their number as the code. */
+    static final int ERASED = 4;
 
     /** Event kind: the changes owed alone. */
-    private static final int CHANGES = 4;
+    private static final int CHANGES = 5;
 
     /** Inbox posted to. */
     private final Inbox inbox;
@@ -190,6 +192,22 @@ final class EventRing
     }
 
     /**
+     * Posts an event of its own after what is missing, or drops and counts it.
+     *
+     * @param event The event.
+     * @return {@code true} if posted.
+     */
+    boolean send(ComposeEvent event)
+    {
+        final boolean sent = retry() && inbox.post(event);
+        if (!sent)
+        {
+            dropped.incrementAndGet();
+        }
+        return sent;
+    }
+
+    /**
      * Returns the number of dropped events. Any thread.
      *
      * @return The number of dropped events since the creation.
@@ -285,6 +303,7 @@ final class EventRing
                                              conversion.toLogicalY(y),
                                              conversion.contains(x, y));
                 case TYPED -> route.applyTyped(code);
+                case ERASED -> route.applyErased(code);
                 default ->
                 {
                     // The changes alone.

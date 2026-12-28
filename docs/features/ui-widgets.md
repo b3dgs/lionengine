@@ -5,7 +5,7 @@ Menus, option pages, lists, dialogs and command panels, played with the keys, a 
 - State: Available
 - Modules: `ui`
 - Requirements: `REQ-UI-001` to `REQ-UI-008`
-- Decision records (the reasons, opened by number): ADR-0171, ADR-0197, ADR-0198, ADR-0201, ADR-0203, ADR-0207, ADR-0216, ADR-0222, ADR-0225, ADR-0272, ADR-0276, ADR-0281, ADR-0347, ADR-0454, ADR-0467, ADR-0477
+- Decision records (the reasons, opened by number): ADR-0171, ADR-0197, ADR-0198, ADR-0201, ADR-0203, ADR-0207, ADR-0216, ADR-0222, ADR-0225, ADR-0272, ADR-0276, ADR-0281, ADR-0347, ADR-0454, ADR-0467, ADR-0477, ADR-0551
 
 ## What it does
 
@@ -14,6 +14,7 @@ Menus, option pages, lists, dialogs and command panels, played with the keys, a 
 - The pointer: press and release, hover, drag of a slider or a list, wheel, tooltip.
 - A look given by a theme: font, colors by state, images cut in nine parts.
 - Tells the game what the player did.
+- Draws the buttons and the sticks of a touch screen over the game.
 
 ## Rules
 
@@ -114,9 +115,15 @@ Module `ui`; signatures: [`lionengine-ui.txt`](../agent-pack/api/lionengine-ui.t
 | overlay, frame, `ButtonAction` | `ConfirmDialogExample` |
 | `CustomWidget`, `WidgetCanvas` | `CustomWidgetExample` |
 | `TooltipBox`, `TooltipLines` | `TooltipBoxExample` |
+| `TouchControls` | `TouchControlsExample` |
 | `UiActions`, `NineSlice` | `MenuDesktop`, a demonstrator in a window ([a frame](../images/example-menu-desktop.png)) |
 
 The recipe "menus" is in [`../game-development-guide.md`](../game-development-guide.md). The menus of the showcase games share one scene over this module, `ShowcaseMenu`; the inventory screens are built on it ([`inventory-ui.md`](inventory-ui.md)).
+
+### Controls of a touch screen
+
+- `TouchControls` draws the areas and the sticks of an input state that are on ([`input.md`](input.md), "Touch areas, sticks and gestures"): an area as a rectangle with its label in the font, the scale and the normal text color of the theme, or its image at that scale; a stick as a disc and its knob, a floating one only while held. It belongs to no page and plays nothing.
+- `setColors` replaces the two colors, `0x33FFFFFF` and, held, `0x73FFFFFF`. The shapes go to the layer given, the labels and the images to the one above.
 
 ## Lifecycle and threads
 
@@ -138,11 +145,12 @@ None: a menu is made by code and has no data file. The in-game editor is itself 
 - `UiScreenTest`, `PageTest`, `GridTest`, `ShortcutTest`, `WidgetTooltipTest`: the focus, the repeat, the stack, each rule of the pointer with a mouse and a finger, and the hidden focus brought back by a direction, `confirm` and a hover.
 - `ValueWidgetsTest`, `ListBoxTest`, `StepperTest`, `GaugeTest`, `ButtonActionTest`, `CustomWidgetTest`, `UiInputTest`, `UiActionsTest`, `WidgetTest`, `UiThemeTest`: each widget, its bounds and its refusals.
 - `UiScreenRenderTest`, `ValueWidgetsRenderTest`, `ListBoxRenderTest`, `StepperRenderTest`, `ImageButtonRenderTest`, `NineSliceRenderTest`, `PageFrameTest`, `TooltipBoxTest`: the commands recorded in each state, and no allocation.
+- `TouchControlsTest`: the commands of each control, and no allocation.
 - One test per example; `MenuDesktopTest` also opens its window (tag `platform`, with a display).
 
 ## Not done
 
-- A field to type a text in.
+- A field to type a text in: the game draws its line, `NameEntryExample`.
 - A layout that follows the size of the texts, pages described by a file, scrolling by pixels, drag and drop between widgets, right-to-left layouts, screen readers.
 - Animations and sounds: the game makes them, from what the listener tells.
 

@@ -32,6 +32,7 @@ import org.robovm.apple.uikit.UIApplication;
 import org.robovm.apple.uikit.UIEdgeInsets;
 import org.robovm.apple.uikit.UIScreen;
 import org.robovm.apple.uikit.UIViewController;
+import org.robovm.apple.uikit.UIWindow;
 
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Inbox;
@@ -49,6 +50,7 @@ import com.b3dgs.lionengine.platform.PlatformListeners;
 import com.b3dgs.lionengine.platform.PostedPlatformEvent;
 import com.b3dgs.lionengine.platform.SafeArea;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.TextEntry;
 import com.b3dgs.lionengine.platform.ThreadWorkerPool;
 import com.b3dgs.lionengine.platform.VerticalSync;
 import com.b3dgs.lionengine.render.opengl.GlContext;
@@ -78,7 +80,8 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * <p>
  * Display: the surface covers the whole screen, so {@link ScreenMode#FULL_WINDOW} is the only screen mode, with one
  * display mode, and the vertical synchronization is always on. Capabilities: {@link GlContext}, {@link SafeArea} (the
- * rounded corners, the camera housing, the home indicator) and {@link HardwareKeyboard}. The worker pool has one
+ * rounded corners, the camera housing, the home indicator), {@link HardwareKeyboard} and
+ * {@link TextEntry} (the on-screen keyboard). The worker pool has one
  * worker. Threads: every method on the main thread.
  * </p>
  *
@@ -139,6 +142,8 @@ public final class IosPlatform extends AbstractPlatform
     private final UIViewController controller;
     /** Context and framebuffer of the view. */
     private final IosSurface surface;
+    /** Text entry. */
+    private final IosTextEntry textEntry;
     /** Input listeners, in the order they were added; replaced, never modified. */
     private IosInputListener[] inputListeners = NO_INPUT_LISTENER;
     /** Observers of the application, none until the start. */
@@ -176,6 +181,7 @@ public final class IosPlatform extends AbstractPlatform
         super(createDisplay(logicalWidth, logicalHeight, request, logSink), logSink);
         final UIScreen screen = UIScreen.getMainScreen();
         view = new IosView(screen.getBounds(), screen.getNativeScale());
+        textEntry = new IosTextEntry(view, this);
         controller = new IosController(view);
         surface = new IosSurface((CAEAGLLayer) view.getLayer(), logSink);
     }
@@ -292,6 +298,60 @@ public final class IosPlatform extends AbstractPlatform
     }
 
     /**
+     * Gives a key of a hardware keyboard to the text entry, then to the input listeners, without its characters while
+     * the text entry types them.
+     *
+     * @param usage The usage of the key in the USB HID tables.
+     * @param down {@code true} if pressed.
+     * @param characters The characters it gives.
+     */
+    void hardwareKey(int usage, boolean down, String characters)
+    {
+        textEntry.key(usage, down);
+        key(usage, down, textEntry.isStarted() ? "" : characters);
+    }
+
+    /**
+     * Gives a text typed to the input listeners.
+     *
+     * @param text The text.
+     */
+    void text(String text)
+    {
+        for (final IosInputListener listener : inputListeners)
+        {
+            listener.onText(text);
+        }
+    }
+
+    /**
+     * Gives characters erased to the input listeners.
+     *
+     * @param characters The number of characters.
+     */
+    void erase(int characters)
+    {
+        for (final IosInputListener listener : inputListeners)
+        {
+            listener.onErase(characters);
+        }
+    }
+
+    /**
+     * Gives the text composed to the input listeners.
+     *
+     * @param text The text.
+     * @param caret The caret in the text.
+     */
+    void composition(String text, int caret)
+    {
+        for (final IosInputListener listener : inputListeners)
+        {
+            listener.onComposition(text, caret);
+        }
+    }
+
+    /**
      * Runs one iteration of the loop, after the pending display request and layout, and shows its frame.
      */
     private void frame()
@@ -324,6 +384,7 @@ public final class IosPlatform extends AbstractPlatform
         {
             listener.onFrame();
         }
+        textEntry.apply(getPresentationGeometry());
         getDriver().iterate();
         retryEvents();
         surface.present();
@@ -421,6 +482,7 @@ public final class IosPlatform extends AbstractPlatform
         if (!closed)
         {
             closed = true;
+            textEntry.stop();
             ended = true;
             view.setUserInteractionEnabled(false);
             view.setPlatform(null);
@@ -453,6 +515,10 @@ public final class IosPlatform extends AbstractPlatform
         {
             capability = keyboard;
         }
+        else if (TextEntry.class.equals(type))
+        {
+            capability = textEntry;
+        }
         return capability == null ? null : type.cast(capability);
     }
 
@@ -476,7 +542,8 @@ public final class IosPlatform extends AbstractPlatform
             UIApplication.Notifications.observeDidEnterBackground(this::background),
             UIApplication.Notifications.observeWillEnterForeground(this::foreground),
             UIApplication.Notifications.observeDidBecomeActive(() -> focus(true)),
-            UIApplication.Notifications.observeWillResignActive(() -> focus(false))
+            UIApplication.Notifications.observeWillResignActive(() -> focus(false)),
+            UIWindow.Notifications.observeKeyboardWillChangeFrame(key -> textEntry.keyboardMoved(key.getEndFrame()))
         };
         link = new CADisplayLink(unused -> frame());
         // Not the common modes: the system knows them by the address of their name, which RoboVM copies, and the link

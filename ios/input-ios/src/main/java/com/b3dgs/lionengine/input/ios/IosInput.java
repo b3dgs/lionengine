@@ -39,7 +39,8 @@ import com.b3dgs.lionengine.platform.ios.IosPlatform;
  * Created on the main thread before the start of the loop. The first finger is pointer {@code 0} and the left button,
  * the next ones the next pointers. A gamepad is one with the extended profile of iOS (two sticks, shoulders and
  * triggers): it takes the lowest free slot when it connects, and is read before each iteration. The loss of the focus
- * releases everything. No device rumbles, a held key types its character once, and the on-screen keyboard is not used.
+ * releases everything. No device rumbles, and a held key types its character once. The on-screen keyboard and
+ * the input method type and compose while the text entry of the platform is started (ADR-0550).
  * </p>
  *
  * @since 11.0.0

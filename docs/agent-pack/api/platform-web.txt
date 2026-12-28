@@ -8,6 +8,9 @@ final class EngineResources implements ResourcesPolicy
   String[] supplyResources(Collection<? extends String> classes)
 interface WebInputListener
   void onKey(String code, boolean down, String text)
+  void onText(String text)
+  void onErase(int characters)
+  void onComposition(String text, int caret)
   void onMouse(double x, double y, int buttons)
   void onMouseLeave()
   void onWheel(double notches)

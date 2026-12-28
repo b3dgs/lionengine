@@ -40,6 +40,38 @@ final class DomPage implements Page
             return null;
         }
         var wantedFull = false, askedFull = false, wantedLock = false, end = new AbortController();
+        // Kept before the caret of the field, so that a keyboard always has something to erase.
+        var kept = String.fromCharCode(160, 160), field = document.createElement('input');
+        var wantedText = false, moving = false, erasing = false, listenTexts = null, listenKeys = null;
+        function moveFocus(target) {
+            moving = true;
+            if (document.activeElement === target) {
+                target.blur();
+            }
+            target.focus({preventScroll: true});
+            moving = false;
+        }
+        function resetField() {
+            field.value = kept;
+            field.setSelectionRange(kept.length, kept.length);
+        }
+        function readField() {
+            var value = field.value, same = 0;
+            while (same < kept.length && value[same] === kept[same]) {
+                same++;
+            }
+            if (same < kept.length) {
+                listenTexts(1, '', kept.length - same);
+                if (!erasing) {
+                    listenKeys('Backspace', true, '');
+                    listenKeys('Backspace', false, '');
+                }
+            }
+            if (value.length > same) {
+                listenTexts(0, value.substring(same), 0);
+            }
+            resetField();
+        }
         function isFull() {
             return document.fullscreenElement === canvas;
         }
@@ -76,7 +108,22 @@ final class DomPage implements Page
             target.addEventListener(type, listener, {passive: false, signal: end.signal});
         }
         return {
-            open: function(keys, signals) {
+            open: function(keys, signals, texts) {
+                listenKeys = keys;
+                listenTexts = texts;
+                field.type = 'text';
+                ['autocomplete', 'autocorrect', 'autocapitalize'].forEach(function(name) {
+                    field.setAttribute(name, 'off');
+                });
+                field.setAttribute('enterkeyhint', 'done');
+                field.setAttribute('aria-hidden', 'true');
+                field.spellcheck = false;
+                field.tabIndex = -1;
+                // The size of the characters keeps a phone from zooming on the field.
+                field.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;padding:0;border:0;opacity:0;'
+                                      + 'font-size:16px;pointer-events:none';
+                canvas.insertAdjacentElement('afterend', field);
+                resetField();
                 canvas.tabIndex = 0;
                 canvas.style.touchAction = 'none';
                 canvas.style.outline = 'none';
@@ -93,9 +140,54 @@ final class DomPage implements Page
                         keys(event.code || '', down, down && typed && single ? event.key : '');
                     }
                     if (down) {
+                        if (event.code === 'Backspace') {
+                            texts(1, '', 1);
+                        }
                         askFull();
                     }
                 }
+                function fieldKey(event, down) {
+                    var code = event.code || (['Enter', 'Backspace'].indexOf(event.key) < 0 ? '' : event.key);
+                    var command = event.ctrlKey || event.metaKey || event.altKey;
+                    var text = event.isComposing || event.keyCode === 229 || event.key.length === 1;
+                    if (code === 'Backspace') {
+                        erasing = down;
+                    } else if (command ? code === 'KeyA' && !event.altKey : !text && event.key !== 'Dead') {
+                        event.preventDefault();
+                    }
+                    if (!event.isComposing && code) {
+                        keys(code, down, '');
+                    }
+                }
+                function focused(event) {
+                    if (!moving) {
+                        signals(7, 0, 0, 0, event.type === 'focus' ? 1 : 0);
+                    }
+                }
+                listen(field, 'keydown', function(event) { fieldKey(event, true); });
+                listen(field, 'keyup', function(event) { fieldKey(event, false); });
+                listen(field, 'input', function(event) {
+                    if (!event.isComposing) {
+                        readField();
+                    }
+                });
+                listen(field, 'compositionupdate', function(event) {
+                    texts(2, event.data || '', (event.data || '').length);
+                });
+                listen(field, 'compositionend', function() {
+                    if (wantedText) {
+                        readField();
+                    }
+                    texts(2, '', 0);
+                });
+                listen(field, 'focus', focused);
+                listen(field, 'blur', focused);
+                listen(canvas, 'mousedown', function(event) {
+                    if (wantedText) {
+                        // Keeps the focus on the field.
+                        event.preventDefault();
+                    }
+                });
                 function point(event, kind) {
                     var box = canvas.getBoundingClientRect();
                     signals(kind, event.pointerId | 0, (event.clientX - box.left) * ratioX(),
@@ -115,7 +207,9 @@ final class DomPage implements Page
                 listen(canvas, 'keyup', function(event) { key(event, false); });
                 listen(canvas, 'pointerdown', function(event) {
                     event.preventDefault();
-                    canvas.focus({preventScroll: true});
+                    if (!wantedText) {
+                        canvas.focus({preventScroll: true});
+                    }
                     try {
                         canvas.setPointerCapture(event.pointerId);
                     } catch (error) {
@@ -129,6 +223,9 @@ final class DomPage implements Page
                 listen(canvas, 'pointermove', function(event) { pointer(event, 3); });
                 listen(canvas, 'pointerup', function(event) {
                     pointer(event, 4);
+                    if (wantedText && document.activeElement !== field) {
+                        moveFocus(field);
+                    }
                     askFull();
                 });
                 listen(canvas, 'pointercancel', function(event) { pointer(event, 4); });
@@ -142,8 +239,8 @@ final class DomPage implements Page
                     event.preventDefault();
                     signals(6, 0, event.deltaY / [100, 3, 1][event.deltaMode], 0, 0);
                 });
-                listen(canvas, 'focus', function() { signals(7, 0, 0, 0, 1); });
-                listen(canvas, 'blur', function() { signals(7, 0, 0, 0, 0); });
+                listen(canvas, 'focus', focused);
+                listen(canvas, 'blur', focused);
                 listen(canvas, 'webglcontextlost', function(event) {
                     event.preventDefault();
                     signals(8, 0, 0, 0, 0);
@@ -214,8 +311,35 @@ final class DomPage implements Page
             setCursorVisible: function(visible) {
                 canvas.style.cursor = visible ? '' : 'none';
             },
+            setTextEntry: function(started) {
+                var last = wantedText;
+                wantedText = started;
+                if (started) {
+                    moveFocus(field);
+                } else if (last) {
+                    if (document.activeElement === field) {
+                        moveFocus(canvas);
+                    }
+                    resetField();
+                }
+            },
+            setCaret: function(x, y, height) {
+                var box = canvas.getBoundingClientRect();
+                field.style.left = box.left + x / ratioX() + 'px';
+                field.style.top = box.top + y / ratioY() + 'px';
+                field.style.height = Math.max(1, height / ratioY()) + 'px';
+            },
+            getCoveredHeight: function() {
+                var shown = window.visualViewport;
+                if (!shown || Math.abs(shown.scale - 1) > 0.01) {
+                    return 0;
+                }
+                var bottom = Math.min(window.innerHeight, canvas.getBoundingClientRect().bottom);
+                return Math.max(0, Math.round((bottom - shown.offsetTop - shown.height) * ratioY()));
+            },
             close: function() {
                 end.abort();
+                field.remove();
                 this.setFullScreen(false);
                 this.setCaptured(false);
                 this.setCursorVisible(true);
@@ -331,6 +455,24 @@ final class DomPage implements Page
         }
     }
 
+    /**
+     * Gives a change of the text field to who listens.
+     *
+     * @param listener The listener.
+     * @param kind What happened.
+     * @param text The text typed or composed.
+     * @param value The number of characters erased, or the caret in the text composed.
+     */
+    private static void change(WebInputListener listener, int kind, String text, int value)
+    {
+        switch (kind)
+        {
+            case PageCanvas.TYPED -> listener.onText(text);
+            case PageCanvas.ERASED -> listener.onErase(value);
+            default -> listener.onComposition(text, value);
+        }
+    }
+
     @Override
     public GlContext getContext()
     {
@@ -346,7 +488,9 @@ final class DomPage implements Page
     @Override
     public void open(WebInputListener listener, WebPointerCapture capture)
     {
-        canvas.open(listener::onKey, (kind, id, x, y, buttons) -> signal(listener, capture, kind, id, x, y, buttons));
+        canvas.open(listener::onKey,
+                    (kind, id, x, y, buttons) -> signal(listener, capture, kind, id, x, y, buttons),
+                    (kind, text, value) -> change(listener, kind, text, value));
     }
 
     @Override
@@ -407,6 +551,24 @@ final class DomPage implements Page
     public void setCursorVisible(boolean visible)
     {
         canvas.setCursorVisible(visible);
+    }
+
+    @Override
+    public void setTextEntry(boolean started)
+    {
+        canvas.setTextEntry(started);
+    }
+
+    @Override
+    public void setCaret(int x, int y, int height)
+    {
+        canvas.setCaret(x, y, height);
+    }
+
+    @Override
+    public int getCoveredHeight()
+    {
+        return canvas.getCoveredHeight();
     }
 
     @Override

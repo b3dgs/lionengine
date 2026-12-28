@@ -58,7 +58,8 @@ import com.b3dgs.lionengine.platform.VerticalSync;
  * The {@code WindowAppearance} capability gives the title and the icon of the window (ADR-0139), the
  * {@code SystemCursor} capability hides the system cursor over its content
  * (ADR-0277), and the {@code PointerCapture} capability captures it with {@code GLFW_CURSOR_DISABLED} (ADR-0306), all
- * applied when the window opens and at the frame boundary.
+ * applied when the window opens and at the frame boundary. The {@code TextEntry} capability types with the input method
+ * of the system (ADR-0550).
  * </p>
  *
  * <p>
@@ -270,6 +271,7 @@ public final class LwjglPlatform extends AbstractPlatform
         }
         applyPending();
         window.applyAppearance();
+        window.applyText(getPresentationGeometry());
         applySync();
         getDriver().iterate();
         retryEvents();

@@ -28,7 +28,8 @@ import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
  * Test {@link PinchGesture} with scripted pointer sequences: the start with two fingers, the scale and the midpoint,
- * the dead zone, the end, a third finger, the filter, the reset and the arguments (REQ-IN-011, ADR-0353).
+ * the dead zone, the end, a third finger, the filter, the rotation and the move, the reset and the arguments
+ * (REQ-IN-011, REQ-IN-019, ADR-0353, ADR-0551).
  */
 final class PinchGestureTest
 {
@@ -337,6 +338,43 @@ final class PinchGestureTest
         assertThrows(IllegalArgumentException.class, () -> new PinchGesture(Double.POSITIVE_INFINITY));
         assertThrows(IllegalArgumentException.class, () -> pinch.update(null, ANY));
         assertThrows(IllegalArgumentException.class, () -> pinch.update(state, null));
+    }
+
+    /**
+     * The turn of the fingers is given counter-clockwise, across the half turn too, once it passes the dead zone; the
+     * midpoint gives its move.
+     */
+    @Test
+    void testRotationAndMove()
+    {
+        down(0, 100.0, 50.0);
+        down(1, 140.0, 50.0);
+        step();
+        assertEquals(0.0, pinch.getRotation());
+        assertEquals(0.0, pinch.getMoveX());
+
+        down(1, 140.0, 49.0);
+        step();
+        assertEquals(0.0, pinch.getRotation());
+        assertEquals(-0.5, pinch.getMoveY());
+
+        down(1, 100.0, 10.0);
+        step();
+        assertEquals(90.0, pinch.getRotation(), EPSILON);
+        assertEquals(-20.0, pinch.getMoveX());
+        assertEquals(-19.5, pinch.getMoveY());
+
+        down(1, 60.0, 49.0);
+        step();
+        down(1, 60.0, 54.0);
+        step();
+        assertTrue(pinch.getRotation() > 0.0);
+        assertTrue(pinch.getRotation() < 10.0);
+
+        up(1);
+        step();
+        assertEquals(0.0, pinch.getRotation());
+        assertEquals(0.0, pinch.getMoveX());
     }
 
     /**

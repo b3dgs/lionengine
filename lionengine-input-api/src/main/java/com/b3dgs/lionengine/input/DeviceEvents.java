@@ -24,7 +24,8 @@ import com.b3dgs.lionengine.Inbox;
 /**
  * The raw events of one input device on their way to an {@link InputState}: what an adapter calls from its platform
  * thread, and the {@link InputDevice} it gives the game (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-008,
- * REQ-IN-009, ADR-0035, ADR-0040, ADR-0046, ADR-0097, ADR-0098, ADR-0099, ADR-0161, ADR-0205, ADR-0351, ADR-0465).
+ * REQ-IN-009, REQ-IN-018, ADR-0035, ADR-0040, ADR-0046, ADR-0097, ADR-0098, ADR-0099, ADR-0161, ADR-0205, ADR-0351,
+ * ADR-0465, ADR-0550).
  *
  * <p>
  * {@link #press(int)}, {@link #release(int)}, {@link #wheel(double)}, {@link #type(int)}, {@link #axis(int, double)},
@@ -298,6 +299,36 @@ public final class DeviceEvents implements InputDevice
             accepted = ring.retry();
         }
         return accepted;
+    }
+
+    /**
+     * Posts the erasing of characters by the player, a key repeat included, which the attached state gives to the step
+     * as {@link TypedText#getErasedCount()} (REQ-IN-018, ADR-0550). Platform thread.
+     *
+     * @param characters The number of characters erased, from the last typed (one or more).
+     * @return {@code true} if posted or if the device is disconnected, {@code false} if dropped (counted).
+     * @throws IllegalArgumentException If the number is not positive.
+     */
+    public boolean erase(int characters)
+    {
+        Checks.positive(characters, "Erased characters");
+        return postedConnected ? check(ring.send(EventRing.ERASED, characters, false, 0.0, 0.0)) : ring.retry();
+    }
+
+    /**
+     * Posts the text an input method composes and has not typed yet, which the attached state gives to the step as
+     * {@link InputState#getComposition()} (REQ-IN-018, ADR-0550): at each change, and empty when the text is typed or
+     * cancelled. Allocates one event. Platform thread.
+     *
+     * @param text The text composed, empty if none (never {@code null}).
+     * @param caret The index of the {@code char} the caret stands before, clamped to the text.
+     * @return {@code true} if posted or if the device is disconnected, {@code false} if dropped (counted).
+     * @throws IllegalArgumentException If {@code text} is {@code null}.
+     */
+    public boolean compose(String text, int caret)
+    {
+        Checks.notNull(text, "Composed text");
+        return postedConnected ? check(ring.send(new ComposeEvent(route, text, caret))) : ring.retry();
     }
 
     /**
