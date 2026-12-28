@@ -13,7 +13,7 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 - Gives per step the state and the edges of each action, the analog values, the pointers in pixels of the logical frame, the characters typed and erased, the text an input method composes, the first button pressed or axis pushed (for a key menu) and the devices plugged and unplugged.
 - Serves several players, each with its devices and its bindings, and several devices on one player.
 - Holds actions from areas and sticks of a touch screen, reads the gestures of one finger and of two, and rumbles the gamepads and the phone.
-- Records the actions of a step as plain values and replays them (ADR-0024, ADR-0038).
+- Records the actions of a step as plain values and replays them (ADR-0024, ADR-0038); a whole run is in [`replay.md`](replay.md).
 
 ## Rules
 
@@ -196,7 +196,7 @@ The bindings file publishes its schema (`Bindings.getSchema()`), `threshold` and
 
 ## Not done
 
-- Physical gamepads on macOS beside AWT (`OQ-189`), and the LWJGL platform with its input on macOS (`OQ-190`), are not verified.
+- Physical gamepads on macOS beside AWT (`OQ-189`), and the keys and the cursor of a GLFW window on macOS (`OQ-190`), are not verified.
 - A physical wheel, touchpad, keypad, keyboard, gamepad and phone vibrator are not checked by the CI.
 - No text field, no caret in the middle of the text, no selection and no clipboard: the text is the game's, edited from its end. The input method is told of no text around the caret.
 - No input method of a desktop system was used by hand. The distances and durations of the gestures were not tuned on a phone.

@@ -93,6 +93,16 @@ final class ServerSnapshots
     }
 
     /**
+     * Returns the captures kept.
+     *
+     * @return The captures.
+     */
+    SnapshotHistory getHistory()
+    {
+        return history;
+    }
+
+    /**
      * Sets the relevance filter.
      *
      * @param relevance The filter, {@code null} for every object.

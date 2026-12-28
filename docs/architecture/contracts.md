@@ -175,7 +175,7 @@ Details: [`features/ecs.md`](../features/ecs.md), [`features/standard-traits.md`
 - **Path of an event:** the adapter posts it from the thread of its platform through `DeviceEvents`, a ring of reused inbox events; the delivery changes the `InputState` the device is attached to; the update callback calls `advance()` once per step, before the scenes. An edge is seen by exactly one step, and a tap within one step is never lost.
 - Pointer positions are posted in device pixels and converted at the delivery with the presentation geometry of the platform (ADR-0046); the camera gives the world position.
 - The platform tells the focus changes, by the listener of its adapter or by `FocusListener` (ADR-0121); on a loss the adapter releases everything its devices hold, and stops their rumble.
-- A device is attached to one state at a time; a `Player` owns a state and the devices assigned to it. The states of a step can be recorded into an `ActionFrame` and replayed: `multiplayer` drives the remote players this way.
+- A device is attached to one state at a time; a `Player` owns a state and the devices assigned to it. The states of a step can be recorded into an `ActionFrame` and replayed: `multiplayer` drives the remote players this way, and a whole run goes to a file ([`features/replay.md`](../features/replay.md)).
 
 Details, with the codes, the bindings, the axes, the typed text, the touch controls, the gestures, the rumble and each adapter: [`features/input.md`](../features/input.md).
 
@@ -204,7 +204,10 @@ Details: [`features/edit-documents.md`](../features/edit-documents.md), [`featur
 
 - **Local:** several local players and split-screen are several views in one scene and per-player device sets; no module needed.
 - **Layers:** `network`, on `core` only, carries sessions, players, chat and typed messages; `multiplayer` replicates the objects of a `World` over it. A game may use `network` alone.
-- **Model:** client-server; the server is the only authority on replicated objects (creation, removal, outcomes). Clients send input frames every tick and commands (reliable game messages); they never send object state. A host runs the server and an ordinary loopback client in one process; a dedicated server runs on the headless platform. No lockstep, no peer-to-peer, no host migration.
+- **Model:** client-server; the server is the only authority on replicated objects (creation, removal, outcomes). Clients send input frames every tick and commands (reliable game messages); they never send object state. A host runs the server and an ordinary loopback client in one process; a dedicated server runs on the headless platform. No peer-to-peer, no host migration.
+- **Lockstep:** an optional mode for a deterministic world: the server gathers the inputs of a step and sends them to all, every machine runs the world, and their hashes are compared (ADR-0562, [`features/lockstep.md`](../features/lockstep.md)).
+- **Lag compensation:** a system of the server reads a replicated trait as a player saw it, from the captures of the snapshots; the world never goes back (ADR-0563).
+- **Web servers:** `network` also sends HTTP requests on a worker and keeps WebSocket connections polled by the game (ADR-0561, [`features/web-requests.md`](../features/web-requests.md)).
 - **Objects of a client:** the replicated objects are created and removed by the snapshots only. They are proxies, marked by `NetProxy` and excluded from the simulation systems, but those of predicted types owned by the local player, which the systems simulate and a correction replays. The traits and the objects of the client alone are free in its world.
 - **Inputs:** the systems read an `InputState` per player with the same code in local and network play: on the server `ServerWorld.inputOf(playerId)`, on the client `ClientWorld.getInput()`, driven by the decoded frames of the device state the game gives as its source (ADR-0118).
 - **Schema:** object types, replicated traits and codecs, predicted types, input layout and game message types are registered in the same order on both sides; a content hash is checked at join.

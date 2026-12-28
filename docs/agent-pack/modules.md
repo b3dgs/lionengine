@@ -95,5 +95,6 @@ Source modules of the Gradle build `web/<module>` of the engine repository, not 
 | `graphics-web` | `lionengine-graphics` |
 | `input-web` | `lionengine-input-api` |
 | `launcher-web` | `lionengine-composition` |
+| `network-web` | `lionengine-network` |
 | `platform-web` | `lionengine-platform-api`, `lionengine-render-opengl` |
 | `resources-web` | `lionengine-resources` |

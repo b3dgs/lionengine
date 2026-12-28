@@ -1,6 +1,6 @@
 # Network: sessions, players, chat and messages
 
-A game hosts a session or runs a dedicated server; players join it by address with a name, are listed, chat, and exchange the messages of the game over UDP. The replication of objects is in [`multiplayer.md`](multiplayer.md); a card game or a turn-based one needs this module only.
+A game hosts a session or runs a dedicated server; players join it by address with a name, are listed, chat, and exchange the messages of the game over UDP. The replication of objects is in [`multiplayer.md`](multiplayer.md), the requests to web servers in [`web-requests.md`](web-requests.md); a card game or a turn-based one needs this module only.
 
 - State: Available
 - Modules: `network`, `platform-api` and `platform-android` (the multicast lock)

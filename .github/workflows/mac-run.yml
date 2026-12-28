@@ -1,7 +1,7 @@
 # Mac run checklist on a GitHub-hosted macOS runner (docs/roadmap.md, "Mac run checklist", ADR-0166): the automated
 # steps of scripts/mac-run.sh, its results uploaded as the artifact mac-run. Never blocking: started by hand (Actions,
 # mac-run, Run workflow), and on a push of another branch than main that changes the script or this workflow,
-# so that a change of the script is tried on macOS before its pull request.
+# so that a change of the script is tried on macOS before its pull request (its OpenGL steps, on both architectures).
 # The runner is a virtual Mac: no physical gamepad (OQ-189 is not run) and a display whose scale the run records
 # (OQ-174 needs a scale above 1). What it can and cannot answer is in the roadmap section.
 name: mac-run
@@ -13,11 +13,16 @@ on:
         description: Runner label (macos-latest is Apple silicon; an Intel label tries the x64 natives)
         required: true
         default: macos-latest
+      opengl:
+        description: Only the OpenGL steps (shorter, scripts/mac-run.sh --opengl)
+        type: boolean
+        default: false
   push:
     branches-ignore:
       - main
     paths:
       - scripts/mac-run.sh
+      - scripts/mac-software-gl/*
       - .github/workflows/mac-run.yml
 
 permissions:
@@ -25,7 +30,13 @@ permissions:
 
 jobs:
   mac-run:
-    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    # On a push, both architectures: Apple silicon and Intel.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(inputs.runner && format('["{0}"]', inputs.runner) || '["macos-26", "macos-15-intel"]') }}
+    name: mac-run (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     steps:
       - name: Checkout
@@ -50,9 +61,11 @@ jobs:
       # The findings are the result of the run: a failed or hung step is reported as a warning (the summary lists
       # them), and only a failure of the script itself (exit code above 1) fails the job.
       - name: Mac run checklist, automated steps
+        env:
+          OPENGL: ${{ (github.event_name == 'push' || inputs.opengl) && '--opengl' || '' }}
         run: |
           set +e
-          scripts/mac-run.sh --output "$RUNNER_TEMP/mac-run"
+          scripts/mac-run.sh --output "$RUNNER_TEMP/mac-run" ${OPENGL:+"$OPENGL"}
           rc=$?
           if [ "$rc" -eq 1 ]; then
             echo "::warning title=Mac run::Steps failed or hung on this runner; see the summary of the run"
@@ -70,7 +83,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: mac-run
+          name: mac-run-${{ matrix.runner }}
           path: ${{ runner.temp }}/mac-run
           retention-days: 30
 

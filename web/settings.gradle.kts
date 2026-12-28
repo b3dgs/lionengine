@@ -62,6 +62,6 @@ gradle.extra["lionengine.junitVersion"] =
 
 rootProject.name = "lionengine-web"
 include(
-    ":classlib-web", ":platform-web", ":input-web", ":audio-web", ":graphics-web", ":resources-web", ":launcher-web",
-    ":verification", ":examples", ":showcase",
+    ":classlib-web", ":platform-web", ":input-web", ":audio-web", ":graphics-web", ":resources-web", ":network-web",
+    ":launcher-web", ":verification", ":examples", ":showcase",
 )
