@@ -1,0 +1,26 @@
+# platform-ios: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.platform.ios
+
+interface IosInputListener
+  void onTouchDown(long id, double x, double y)
+  void onTouchMove(long id, double x, double y)
+  void onTouchUp(long id, double x, double y)
+  void onKey(int usage, boolean down, String characters)
+  void onFocusChanged(boolean focused)
+  void onFrame()
+final class IosLogSink implements LogSink
+  static final String TAG
+  IosLogSink()
+  void write(LogLevel level, CharSequence message, Throwable error)
+final class IosPlatform extends AbstractPlatform
+  IosPlatform(int logicalWidth, int logicalHeight, DisplayRequest request, LogSink logSink)
+  UIViewController getController()
+  void setEndListener(Runnable listener)
+  void addInputListener(IosInputListener listener)
+  void removeInputListener(IosInputListener listener)
+  void close()
+  <T> T getCapability(Class<T> type)
+  void start(LoopDriver driver, Inbox inbox)
+  WorkerPool getWorkerPool()

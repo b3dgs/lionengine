@@ -2,7 +2,7 @@
 """API index check (REQ-DOC-002, REQ-DOC-005, ADR-0023, ADR-0032).
 
 Usage (from the repository root, after the Maven build has compiled the sources):
-    python3 -I scripts/check-api-index.py [--android] [--web] [repository-root]
+    python3 -I scripts/check-api-index.py [--android] [--ios] [--web] [repository-root]
 
 Standard library only. Exit code 0 when every name holds, 1 otherwise.
 
@@ -11,13 +11,14 @@ Reads the "Index by task" table of docs/api-index.md. Placeholder cells written 
   1. every type in backticks of the "Entry-point types" column is a public type of the compiled main
      classes of an engine module (lionengine-*/target/classes) or of an Android module of the Gradle build
      (android/<module>/build/intermediates/javac/debug/compileDebugJavaWithJavac/classes, ADR-0114)
-     or a web module (web/<module>/build/classes/java/main, ADR-0545);
+     or an iOS or web module (ios/ or web/<module>/build/classes/java/main, ADR-0543, ADR-0545);
      generic parameters are ignored and `Outer.Inner` names a nested type;
   2. every class in backticks of the "Example to copy" column is a compiled class of lionengine-examples,
      main or test (a headless test of a game is an example too, since test-support is test scope only), or
-     of the examples applications (android/examples, ADR-0114, and web/examples, ADR-0545).
-A row whose "Module" column names an Android or web module is checked only when its Gradle build compiled the
-modules (the android job); otherwise it is skipped and counted. With --android or --web, missing classes of
+     of the examples applications (android/examples, ADR-0114, ios/examples, ADR-0543, and web/examples,
+     ADR-0545).
+A row whose "Module" column names an Android, iOS or web module is checked only when its Gradle build compiled the
+modules (the android job); otherwise it is skipped and counted. With --android, --ios or --web, missing classes of
 that build are an error instead.
 """
 import os
@@ -26,10 +27,11 @@ import struct
 import sys
 
 TOKEN = re.compile(r"`([^`]+)`")
-# The two Gradle builds, whose modules are their projects `<name>-<build>` (ADR-0037, ADR-0545) and which have an
+# The three Gradle builds, whose modules are their projects `<name>-<build>` (ADR-0037, ADR-0543, ADR-0545) and which have an
 # examples application, and where Gradle compiles the classes of each (ADR-0114).
 GRADLE_CLASSES = {
     "android": ("build", "intermediates", "javac", "debug", "compileDebugJavaWithJavac", "classes"),
+    "ios": ("build", "classes", "java", "main"),
     "web": ("build", "classes", "java", "main"),
 }
 GRADLE_INCLUDE = re.compile(r"^include\((.*?)\)", re.DOTALL | re.MULTILINE)
@@ -163,12 +165,12 @@ def main(root, required=()):
         for message in errors:
             print(f"  - {message}")
         return 1
-    suffix = f"; {skipped} Android or web row(s) skipped, their build did not run" if skipped else ""
+    suffix = f"; {skipped} Android, iOS or web row(s) skipped, their build did not run" if skipped else ""
     print(f"OK: {checked} name(s) checked against {len(engine)} compiled class(es){suffix}.")
     return 0
 
 
 if __name__ == "__main__":
-    options = [argument[2:] for argument in sys.argv[1:] if argument in ("--android", "--web")]
+    options = [argument[2:] for argument in sys.argv[1:] if argument in ("--android", "--ios", "--web")]
     arguments = [argument for argument in sys.argv[1:] if not argument.startswith("--")]
     sys.exit(main(arguments[0] if arguments else ".", options))

@@ -2,14 +2,14 @@
 
 # <img src="docs/logo/lionengine-vector.svg" height="240" alt="LionEngine"/>
 
-**A Java 2D game engine: one game code base for desktop, Android and web browsers, testable without a window.**
+**A Java 2D game engine: one game code base for desktop, Android, iOS and web browsers, testable without a window.**
 
 Born from the [Lionheart Remake](https://lionheart.b3dgs.com) project.
 
 [![Build](https://img.shields.io/github/actions/workflow/status/b3dgs/lionengine/build.yml?branch=main&label=build&logo=github)](https://github.com/b3dgs/lionengine/actions/workflows/build.yml?query=branch%3Amain)
 [![Version](https://img.shields.io/badge/dynamic/xml?url=https%3A%2F%2Fraw.githubusercontent.com%2Fb3dgs%2Flionengine%2Fmain%2Fpom.xml&query=%2F*%5Blocal-name%28%29%3D%27project%27%5D%2F*%5Blocal-name%28%29%3D%27version%27%5D&label=version&color=yellow)](https://github.com/b3dgs/lionengine/milestone/35)
 [![Java](https://img.shields.io/badge/Java-21%2B-orange?logo=openjdk&logoColor=white)](docs/decisions/0393-java-21-for-the-whole-engine-and-its-desktop-systems.md)
-[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android%20%7C%20Web-blue)](docs/engine-features.md)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20Android%20%7C%20iOS%20%7C%20Web-blue)](docs/engine-features.md)
 [![License](https://img.shields.io/github/license/b3dgs/lionengine)](LICENSE)
 
 [![Quality gate](https://img.shields.io/sonar/quality_gate/b3dgs_lionengine?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/summary/overall?id=b3dgs_lionengine)
@@ -22,7 +22,7 @@ Born from the [Lionheart Remake](https://lionheart.b3dgs.com) project.
 
 ---
 
-LionEngine is a library (an optional editor edits its data files): you write a game in Java against small engine contracts, and the engine runs it in a desktop window (Java AWT, or OpenGL through LWJGL), on Android (OpenGL ES 2.0, from API 26), in a web page (WebGL, WebAssembly or JavaScript) or headless in a test.
+LionEngine is a library (an optional editor edits its data files): you write a game in Java against small engine contracts, and the engine runs it in a desktop window (Java AWT, or OpenGL through LWJGL), on Android (OpenGL ES 2.0, from API 26), on iOS (OpenGL ES 2.0, from iOS 15), in a web page (WebGL, WebAssembly or JavaScript) or headless in a test.
 
 <p align="center">
   <a href="https://b3dgs.github.io/lionengine/play/?arg=crimson-fell"><img src="docs/images/showcase-crimson-fell.png" width="11%" alt="Crimson Fell, the medieval duel of the showcase"/></a>
@@ -72,7 +72,7 @@ The pictures were not filmed from a screen: the game ran without a window, frame
 | Game loop and scenes | Fixed-step loop, pause, slow motion, background loading with progress; scenes, overlays (pause menu) and a declared scene flow |
 | Rendering | A logical resolution scaled to any window (fit, whole multiples, stretch), layers and views, windowed, borderless and exclusive full screen, output filters (smooth, pixel-art scaler, CRT, custom and libretro shaders) |
 | Images and sprites | PNG and GIF everywhere (JPEG, BMP, WebP per platform), sprite sheets from JSON, tint, fade, flash, team colors, animations, bitmap text, parallax backgrounds, screen flash and fade |
-| Audio | Short sounds on voices with priorities, random variants, streamed music and playlists, volume groups with fades; WAV and OGG Vorbis on desktop, Android and web |
+| Audio | Short sounds on voices with priorities, random variants, streamed music and playlists, volume groups with fades; WAV and OGG Vorbis on desktop, Android, iOS and web |
 | Objects | Objects with composable traits and ordered systems, queries, objects described in JSON; ready-made movement, gravity, jump (coyote time, jump buffer), collision with layers and triggers, lifetime |
 | Tile maps and camera | Tiled maps (JSON) with object layers, auto-tiling, destroyable and one-way tiles, tile collision; a camera that follows, zooms, shakes and stays inside the level |
 | Input | Actions bound to keys, mouse, touch and gamepads, rebinding, several local players, recording and replay |
@@ -149,7 +149,7 @@ public static Scene createScene(GameContext context)
 }
 ```
 
-`DesktopLauncher.launch` runs the same options and scene with OpenGL where the machine gives it, else with AWT, `GameActivity` on Android and `WebLauncher` in a web page; [`LaunchExample`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/launcher/LaunchExample.java) adds input, sounds, saves and a scene flow. `ExampleWindow` is a helper of the examples.
+`DesktopLauncher.launch` runs the same options and scene with OpenGL where the machine gives it, else with AWT, `GameActivity` on Android, `GameApplication` on iOS and `WebLauncher` in a web page; [`LaunchExample`](lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/launcher/LaunchExample.java) adds input, sounds, saves and a scene flow. `ExampleWindow` is a helper of the examples.
 
 Where to go next:
 
@@ -161,7 +161,7 @@ Where to go next:
 
 ## 📦 Modules
 
-Maven modules (`lionengine-<name>`), plus the Android library modules built by Gradle in [`android/`](android) and the web ones in [`web/`](web). A game depends only on what it uses.
+Maven modules (`lionengine-<name>`), plus the Android library modules built by Gradle in [`android/`](android), the iOS ones in [`ios/`](ios) and the web ones in [`web/`](web). A game depends only on what it uses.
 
 | Group | Modules | Role |
 |---|---|---|
@@ -173,6 +173,7 @@ Maven modules (`lionengine-<name>`), plus the Android library modules built by G
 | Gameplay | `inventory`, `inventory-ui`, `ui` | Grid inventory: items of several cells, stacks, an item catalog file, colored descriptions, sort, pockets, equipment slots; inventory panels read from a layout file and drawn, items picked and placed with the pointer; menus of pages of widgets played with the keys or a gamepad |
 | Desktop | `platform-awt`, `render-awt`, `input-awt`, `platform-lwjgl`, `render-opengl`, `input-glfw`, `input-sdl`, `audio-javasound`, `graphics-imageio`, `launcher-awt`, `launcher-lwjgl`, `launcher-desktop` | AWT window and renderer; GLFW window drawn with OpenGL; SDL3 gamepads; Java Sound; the launch of a game in one call on each of the two, or on the best one of the machine |
 | Android (`android/`) | `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android`, `launcher-android` (with the shared `render-opengl`) | Activity, assets, the files folder of the application (saves), image decoding, touch and gamepads, `AudioTrack`; the activity that launches a game |
+| iOS (`ios/`) | `platform-ios`, `input-ios`, `audio-ios`, `graphics-ios`, `launcher-ios` (with the shared `render-opengl`), built with RoboVM | View, image decoding, touch, keys and gamepads, audio queue; the application that launches a game |
 | Web (`web/`) | `platform-web`, `resources-web`, `graphics-web`, `input-web`, `audio-web`, `launcher-web`, `classlib-web` (with the shared `render-opengl`), built with TeaVM | Canvas, files beside the page, saves of the browser, image decoding, keyboard, mouse, touch and gamepads, Web Audio; the launch of a game in a page |
 | Development | `debug` | Debug overlay: frame times, draw calls, memory, collision boxes and the last log lines, drawn over the game |
 | Editor | `edit`, `edit-live`, `edit-session`, `editor` (desktop), `editor-swing` (desktop), `showcase-editor` (desktop) | Edit documents changed by groups of JSON Patch operations; the in-game editor and its session with the desktop one; the editor command line (`schema`, `validate`, `apply`, `import`, `render`, `playtest`) with the agent server (`serve`); the desktop editor window (`SwingLauncher`: file tree, inspectors built from the schemas, tabs of levels, themes, objects, sprite sheets and particles); the editor launchers of the showcase games, which open it |
@@ -190,6 +191,7 @@ Boundaries and allowed dependencies: [`docs/architecture/modules.md`](docs/archi
 | With the tests that open windows | `mvn -B verify -Pplatform-tests` (Linux without a display: `xvfb-run -a mvn -B verify -Pplatform-tests`) |
 | Benchmarks with their time budgets | `mvn -B -pl lionengine-traits,lionengine-tilemap,lionengine-dynamics,lionengine-multiplayer,lionengine-scenery -am verify -Pbenchmark` |
 | Structural checks | `python3 -I scripts/check-modules.py`, `python3 -I scripts/check-api-index.py` (after the build), `python3 -I scripts/check-provenance.py`, `python3 -I scripts/check-docs.py`, `python3 -I scripts/check-website.py` |
+| iOS build, tests and simulator | [`docs/features/ios-frontend.md`](docs/features/ios-frontend.md), section "Tests" |
 | Web build, tests and browser check | [`docs/features/web-frontend.md`](docs/features/web-frontend.md), section "Tests" |
 | Android/DEX verification | [`docs/android-compatibility.md`](docs/android-compatibility.md), section "Android verification job" |
 
@@ -201,6 +203,7 @@ Version 11 is a rewrite of the engine, in development (`11.0.0-SNAPSHOT`); nothi
 
 - ✅ **Available on the desktop**: the game loop, scenes, images and sprites, audio, objects and behaviors, tile maps, the camera, input and network play.
 - 🤖 **Android** runs the same code with rendering, assets, input and sound, the showcase games included (`android/showcase`); its frame-time measure on a reference phone is still to be run.
+- 🍏 **iOS** runs the same code in the simulator, checked by a self-checking application; no physical device yet ([`docs/features/ios-frontend.md`](docs/features/ios-frontend.md)).
 - 🌐 **Web browsers** run the same code, compiled to WebAssembly and to JavaScript, checked by a page that tests itself in the continuous integration ([`docs/features/web-frontend.md`](docs/features/web-frontend.md)).
 - 🔁 **Continuous integration**: every engine pull request builds on Linux x64 and Windows x64, and [the test plan](docs/testing.md#test-selection-and-ci-timings) selects suites and Android checks by impact. Shared runtime changes run on an Android API 26 emulator. Platform-sensitive changes and the daily full gate also run Linux ARM64 and a 32-bit Java runtime on Linux, Windows ARM64 and a 32-bit Java runtime on Windows, macOS and JDK 25.
 - 🗓️ **What is done and what remains**, feature by feature: [`docs/features/README.md`](docs/features/README.md) and [`docs/roadmap.md`](docs/roadmap.md). Open points: [`docs/open-questions.md`](docs/open-questions.md).

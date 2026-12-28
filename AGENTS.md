@@ -127,6 +127,7 @@ Never claim a test was run if it was not. Report each command run and its result
 | Look at a showcase game after a visual change: run it on a virtual display, play keys, save screenshots, then read the images (needs `xvfb-run`, `xdotool`, ImageMagick; a check, not a test, [`docs/testing.md`](docs/testing.md), "Looking at a game") | `scripts/screenshot-game.sh <game> <out.png> [key:Return wait:4 down:Right ...]` |
 | Sonar check before the first push of a pull request (needs a token, [`docs/implementation-guide.md`](docs/implementation-guide.md) section 5); it runs the whole `mvn -B verify`, do not run both | `python3 -I scripts/check-sonar.py` |
 | Android/DEX verification (ADR-0044, ADR-0114, Android SDK needed) | `mvn -B install`, then the Gradle tasks, the API index check `--android` and the emulator run of [`docs/android-compatibility.md`](docs/android-compatibility.md), "Android verification job", line "Commands": the one place that lists them |
+| iOS verification (ADR-0543; the simulator needs macOS with Xcode) | `mvn -B install`, then the commands of [`docs/features/ios-frontend.md`](docs/features/ios-frontend.md), "Tests" |
 | Web verification in a browser (ADR-0545) | `mvn -B install`, then the commands of [`docs/features/web-frontend.md`](docs/features/web-frontend.md), "Tests" |
 
 ## 8. Building a game with the engine
