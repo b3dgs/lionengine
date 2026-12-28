@@ -276,4 +276,4 @@ A `VALIDATED` document prevails over a proposal. If two validated documents cont
 
 ## ⚖️ License
 
-LionEngine is free software under the GNU General Public License, version 3 or later: see [`LICENSE`](LICENSE).
+LionEngine is free software under the GNU General Public License, version 3 or later: see [`LICENSE`](LICENSE). An additional permission lets a game that publishes its source go on an application store such as the App Store: see [`LICENSE-EXCEPTION.md`](LICENSE-EXCEPTION.md).
