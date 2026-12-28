@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.render;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Assumptions;
@@ -307,7 +308,7 @@ public abstract class RotationBackendContract
         final int[] placed = presentLight(backend, 0.0, 49.5F, 80.5F);
 
         assertLit(placed, turned);
-        assertTrue((turned[180 * WIDTH + 149] & RGB) != 0, "The light is not where the view turns it");
+        assertNotEquals(0, turned[180 * WIDTH + 149] & RGB, "The light is not where the view turns it");
         assertEquals(0, turned[150 * WIDTH + 180] & RGB, "The light is still where it was");
     }
 
@@ -323,7 +324,7 @@ public abstract class RotationBackendContract
         final int[] entry = presentNormals(backend, 0.0, -90.0F);
 
         assertLit(entry, turned);
-        assertTrue((turned[130 * WIDTH + 150] & RGB) != (turned[170 * WIDTH + 150] & RGB), "Normals without effect");
+        assertNotEquals(turned[130 * WIDTH + 150] & RGB, turned[170 * WIDTH + 150] & RGB, "Normals without effect");
     }
 
     /**

@@ -79,7 +79,7 @@ public final class TurnedViewExample
     public static final int SPRITE = 16;
 
     /** Width of the car, in pixels. */
-    private static final float CAR_WIDTH = SPRITE / 2.0F;
+    private static final float CAR_WIDTH = 8.0F;
     /** Pivot of the car, its center, in texels. */
     private static final float PIVOT = 0.5F;
     /** Part of the scroll the background follows. */
@@ -104,7 +104,7 @@ public final class TurnedViewExample
     /** Texture of the car. */
     private final int car;
     /** Texture of the marker. */
-    private final int marker;
+    private final int beacon;
     /** The camera turned with the car. */
     private final Camera turning = new Camera(FRAME_WIDTH, FRAME_HEIGHT, VIEW_WIDTH);
     /** The camera that stays upright. */
@@ -143,7 +143,7 @@ public final class TurnedViewExample
         {
             CAR_COLOR
         });
-        marker = textures.create(1, 1, new int[]
+        beacon = textures.create(1, 1, new int[]
         {
             MARKER_COLOR
         });
@@ -183,7 +183,7 @@ public final class TurnedViewExample
         commands.clear();
         views.render(commands, alpha, this::draw);
         reader.sample(turning, alpha);
-        commands.add(marker, 0, 0, 1, 1)
+        commands.add(beacon, 0, 0, 1, 1)
                 .position((float) reader.toScreenX(BEACON_X, BEACON_Y), (float) reader.toScreenY(BEACON_X, BEACON_Y))
                 .scale(MARKER, MARKER)
                 .layer(SPRITE_LAYER + 1);

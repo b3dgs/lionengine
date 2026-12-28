@@ -85,19 +85,20 @@ final class ParticleEffectFile
      */
     private static ParticleEffectTiming readTiming(Configuration part)
     {
-        final int burst = ParticleEffectSchema.BURST.readInt(part);
-        final double delay = ParticleEffectSchema.DELAY.readDouble(part);
         final double duration = ParticleEffectSchema.DURATION.readDouble(part);
         final boolean endless = ParticleEffectSchema.ENDLESS.readBoolean(part);
         if (endless && duration > 0.0)
         {
             throw part.createError(ParticleEffectSchema.ENDLESS.getName(), "Endless part with a duration");
         }
+        final int burst = ParticleEffectSchema.BURST.readInt(part);
         if (burst == 0 && duration <= 0.0 && !endless)
         {
             throw part.createError(ParticleEffectSchema.BURST.getName(), "Part without burst nor duration");
         }
-        return new ParticleEffectTiming(burst, delay, endless ? ParticleEffectTiming.ENDLESS : duration);
+        return new ParticleEffectTiming(burst,
+                                        ParticleEffectSchema.DELAY.readDouble(part),
+                                        endless ? ParticleEffectTiming.ENDLESS : duration);
     }
 
     /**
