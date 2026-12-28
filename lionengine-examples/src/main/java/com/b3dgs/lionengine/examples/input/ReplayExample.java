@@ -86,11 +86,7 @@ public final class ReplayExample
     public static Result run(SaveStore saves, Log log)
     {
         final double end = play(saves).x;
-        final Replay replay = saves.read(FILE, (key, data) -> Replay.decode(data));
-        if (!VERSION.equals(replay.getInfo().version()))
-        {
-            throw new IllegalStateException("Replay of another version: " + replay.getInfo().version());
-        }
+        final Replay replay = load(saves);
         final ReplayPlayback playback = new ReplayPlayback(replay);
         final Walk played = play(playback);
         log.log(LogLevel.INFO,
@@ -98,6 +94,23 @@ public final class ReplayExample
                 replay.getSteps(),
                 playback.getDivergence());
         return new Result(end, played.x, replay.getSteps(), playback.getDivergence());
+    }
+
+    /**
+     * Reads the saved replay.
+     *
+     * @param saves The save store.
+     * @return The replay.
+     * @throws IllegalStateException If it was recorded by another version of the game.
+     */
+    private static Replay load(SaveStore saves)
+    {
+        final Replay replay = saves.read(FILE, (key, data) -> Replay.decode(data));
+        if (!VERSION.equals(replay.getInfo().version()))
+        {
+            throw new IllegalStateException("Replay of another version: " + replay.getInfo().version());
+        }
+        return replay;
     }
 
     /**
