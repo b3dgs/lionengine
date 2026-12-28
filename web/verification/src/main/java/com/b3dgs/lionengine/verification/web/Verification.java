@@ -43,8 +43,9 @@ import com.b3dgs.lionengine.runtime.Scene;
 
 /**
  * Page that checks the web front-end and sends the result to its server: it draws a known frame and reads it back,
- * reads files, images and saves, takes a key, a press and a text given by the page itself, waits for the sound
- * to advance, then stops its loop and runs the game a second time on the same canvas (REQ-PLATFORM-009, ADR-0545).
+ * reads files, images and saves, talks to its server, takes a key, a press and a text given by the page itself, waits
+ * for the sound to advance, then stops its loop and runs the game a second time on the same canvas (REQ-PLATFORM-009,
+ * ADR-0545).
  */
 public final class Verification
 {
@@ -130,6 +131,7 @@ public final class Verification
         });
         list.check("files loaded", last[0] == last[1] && last[0] > 0, last[0] + " of " + last[1]);
         BrowserChecks.run(list, files);
+        NetworkChecks.run(list);
         final Verification verification = new Verification(list);
         for (int run = 1; run <= 2; run++)
         {

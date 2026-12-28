@@ -91,3 +91,21 @@ Add the constants you replicate on both sides, in the same order, among your own
 - Since: 11.0.0
 
 A dedicated server is a `ServerWorld` on its own `NetworkServer`, updated by a `Scene` of the game loop on a platform without rendering (the headless one in a test: `DedicatedServerTest`). Replicate only what the players see (the position with `StandardCodecs.TRANSFORMABLE`; velocities and targets stay server state); orders are game messages of `Delivery.RELIABLE`, applied in the tick received after checking the sender owns the units. 1,000 positions make a complete snapshot of 53,881 bytes (46 fragments of 1,173 bytes, within the default limit of 64); deltas then carry only the units that moved. Runtime thread (REQ-MP-004, REQ-MP-009, REQ-MP-014, ADR-0130)
+
+## Judge a shot by what the shooter saw (lag compensation)
+
+- Module: `multiplayer`
+- Types: `PlayerViewReader`, `ServerWorld`
+- Example: `ShootingExample`
+- Since: 11.0.0
+
+In a system of the server: `PlayerViewReader<Transformable> reader = serverWorld.createViewReader(trait)` once, with a `Transformable` of the game to read into; when `serverWorld.inputOf(playerId).wasPressed(fire)`, for each candidate target `reader.read(playerId, targetId, seen)`: `true`, test the shot against `seen`; `false`, against the present trait (an object the player predicts, no view yet). Apply the damage to the present object. Search the candidates in a grid of the present with a margin. `getViewTick(playerId)` is the tick seen, `NO_VIEW` if none; `setMaxRewind(seconds)`, `[0, 1]`, 0.5 by default, `0` for no compensation. Nothing to do on the client (REQ-MP-018, REQ-MP-019, ADR-0563)
+
+## Play a match in lockstep, every machine running the same world from the inputs of all (many units, a fighting game)
+
+- Module: `multiplayer`, `network`
+- Types: `LockstepConfig`, `LockstepServer`, `LockstepClient`, `LockstepMatch`
+- Example: `LockstepExample`
+- Since: 11.0.0
+
+Only for a deterministic world, on machines that give the same bits; otherwise `ServerWorld` and `ClientWorld`. One `new LockstepConfig(actions)` on both sides (`withInputDelay(steps)`, 4 by default), its `configure(config, gameTypes...)` given to the session. Server: `new LockstepServer(server, config)`, `server.update()` then `lockstep.update()` per step, `start(seed, setup)` for a match with the players there. Client: `client.update()`, build the world when `getMatch()` changes, then `if (lockstep.advance(devices))` read `getInput(slot)` for each `isPresent(slot)` and the commands, update the world, `endStep(hash)`; `false` means wait (`isWaitingFor(slot)`). `addCommand(bytes, offset, length)` for an order, checked by the game on arrival. `getDivergence()` is the first step where two worlds differ. `capture(recorder)` at each step, then `recorder.endStep()`, keeps the match (REQ-MP-016, REQ-MP-017, ADR-0562)

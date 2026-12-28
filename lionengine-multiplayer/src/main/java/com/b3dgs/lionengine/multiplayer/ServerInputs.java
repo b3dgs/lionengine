@@ -132,6 +132,28 @@ final class ServerInputs implements MessageListener<InputMessage>
     }
 
     /**
+     * Returns the tick about to run, or run last.
+     *
+     * @return The tick.
+     */
+    int getTick()
+    {
+        return tick;
+    }
+
+    /**
+     * Returns the tick a player saw when it made its input of the current tick.
+     *
+     * @param playerId The player.
+     * @return The tick, as its client told it, or {@link ServerWorld#NO_VIEW} if unknown.
+     * @throws IllegalArgumentException If the player has no input.
+     */
+    double viewOf(int playerId)
+    {
+        return checked(playerId).getView();
+    }
+
+    /**
      * Returns the frame applied to a player at the current tick.
      *
      * @param playerId The player id.

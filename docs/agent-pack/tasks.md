@@ -125,6 +125,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Find the members of a bindings definition file | `input-api`, `core` | `Bindings`, `Schema` | `InputExample`
 - Bind the mouse wheel and the `+` and `-` keys (zoom, weapon change, scroll) | `input-api`, `input-awt`, `input-glfw`, `platform-lwjgl` (hook) | `PointerButton`, `Key`, `DeviceEvents`, `BindingsBuilder`, `InputState`, `LwjglInputListener` | `ZoomedViewExample`
 - Read a pinch of two fingers on a touch screen (zoom, rotate, move a map, scale a selection) | `input-api` | `PinchGesture`, `PointerFilter`, `InputState` | `PinchZoomExample`
+- Record a run into a file and play it again: a ghost, an attract mode, a match to watch, a bug to reproduce, a test | `input-api`, `core` | `ReplayInfo`, `ReplayRecorder`, `Replay`, `ReplayPlayback`, `StateHash` | `ReplayExample`
 
 ## Ecs and traits ([`areas/070-ecs-and-traits.md`](areas/070-ecs-and-traits.md))
 
@@ -314,6 +315,8 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - List the players of a session, give them properties (team, ready), rename, kick | `network` | `PlayerList`, `PlayerInfo`, `PlayerListener`, `PropertyValidator`, `NetworkServer`, `NetworkClient` | `LobbyExample`
 - Chat, send game messages | `network` | `MessageType`, `MessageCodec`, `MessageListener`, `Delivery`, `ChatMessage`, `ChatListener`, `ChatFilter`, `ServerConfig`, `ClientConfig`, `NetworkServer`, `NetworkClient` | `ChatExample`
 - Find servers on the local network, read the information of a known server before joining | `network`, `platform-api` (capability) | `Discovery`, `ServerInfo`, `UdpTransport`, `NetworkServer`, `MulticastLock` | `DiscoveryExample`
+- Ask a web server over HTTP: a table of scores, a message of the day, a level | `network` | `HttpClient`, `HttpRequest`, `HttpResponse`, `HttpMethod` | `LeaderboardExample`
+- Keep a WebSocket connection with a server: a chat, a lobby, live scores | `network`, `network-web` (in a page) | `WebSockets`, `WebSocket`, `WebSocketConfig`, `WebSocketListener`, `WebSocketState`, `SocketWebSockets`, `BrowserWebSockets` | `WebSocketChatExample`
 
 ## Platform and render extensions ([`areas/190-platform-and-render-extensions.md`](areas/190-platform-and-render-extensions.md))
 
@@ -341,6 +344,8 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Replicate the standard traits without writing codecs; check a codec of your own | `multiplayer` | `StandardCodecs`, `DynamicsCodecs`, `ReplicatedTrait`, `TraitCodec`, `ReplicationSchemaBuilder`, `RigidBody` | `PlatformerExample`
 - Host a game: the server and the hosting player's own client in one program, levels numbered by world epoch | `multiplayer`, `network`, `platform-api` | `Host`, `ServerWorld`, `ClientWorld`, `MulticastLock`, `Platform` | `PlatformerExample`
 - Run a dedicated server and move many units with orders | `multiplayer`, `network`, `runtime` | `ServerWorld`, `StandardCodecs`, `MessageType`, `Delivery`, `Scene` | `OrdersExample`
+- Judge a shot by what the shooter saw (lag compensation) | `multiplayer` | `PlayerViewReader`, `ServerWorld` | `ShootingExample`
+- Play a match in lockstep, every machine running the same world from the inputs of all (many units, a fighting game) | `multiplayer`, `network` | `LockstepConfig`, `LockstepServer`, `LockstepClient`, `LockstepMatch` | `LockstepExample`
 
 ## Edit ([`areas/205-edit.md`](areas/205-edit.md))
 

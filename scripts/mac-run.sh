@@ -7,6 +7,7 @@
 #   scripts/mac-run.sh                  automated steps only (what the macOS job of mac-run.yml runs)
 #   scripts/mac-run.sh --interactive    also the steps that need a person: it launches each game, then asks yes/no
 #   scripts/mac-run.sh --gamepad        also the physical gamepad tests (OQ-189); plug a gamepad in first
+#   scripts/mac-run.sh --opengl         only the steps of OpenGL (OQ-190): builds without the tests of step 1, no step 2
 #   scripts/mac-run.sh --output DIR     results folder (default target/mac-run/<date>)
 #
 # Written for the bash 3.2 of macOS. On Linux it runs too, under xvfb-run, without -XstartOnFirstThread and without
@@ -16,19 +17,21 @@ set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 INTERACTIVE=0
 GAMEPAD=0
+OPENGL=0
 OUT=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --interactive) INTERACTIVE=1 ;;
         --gamepad) GAMEPAD=1 ;;
+        --opengl) OPENGL=1 ;;
         --output) shift; OUT="$1" ;;
-        -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
         *) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
     esac
     shift
 done
 [ -n "$OUT" ] || OUT="$ROOT/target/mac-run/$(date -u +%Y%m%d-%H%M%S)"
-mkdir -p "$OUT/logs" "$OUT/probes" "$OUT/screens" "$OUT/reports"
+mkdir -p "$OUT/logs" "$OUT/probes" "$OUT/screens" "$OUT/reports" "$OUT/crashes"
 OUT="$(cd "$OUT" && pwd)"
 cd "$ROOT" || exit 2
 
@@ -425,24 +428,47 @@ say "Step 0: machine (results in $OUT)"
 record "0 machine" "RECORDED" "machine.txt"
 ask "0 permissions" "Did macOS ask for a permission (Accessibility, Input Monitoring, Screen Recording)? Which, and was it granted?"
 
-say "Step 1: install the reactor with its tests (the baseline of the macOS CI job)"
-maven "1 install" 3600 install
+if [ "$OPENGL" -eq 1 ]; then
+    say "Step 1: install the reactor without its tests"
+    maven "1 install" 3600 install -DskipTests
+else
+    say "Step 1: install the reactor with its tests (the baseline of the macOS CI job)"
+    maven "1 install" 3600 install
+fi
 
 write_probes
-say "Step 2: OQ-174 on AWT"
-probe "2 awt-probe" "" AwtProbe.java -Djava.awt.headless=false
-if [ "$INTERACTIVE" -eq 1 ]; then
-    printf 'Change System Settings, Displays, to another scaled setting (Larger Text or More Space), then press Enter. '
-    read -r _
-    probe "2 awt-probe-scaled" "" AwtProbe.java -Djava.awt.headless=false
+if [ "$OPENGL" -eq 0 ]; then
+    say "Step 2: OQ-174 on AWT"
+    probe "2 awt-probe" "" AwtProbe.java -Djava.awt.headless=false
+    if [ "$INTERACTIVE" -eq 1 ]; then
+        printf 'Change System Settings, Displays, to another scaled setting (Larger Text or More Space), then press Enter. '
+        read -r _
+        probe "2 awt-probe-scaled" "" AwtProbe.java -Djava.awt.headless=false
+    fi
+    maven "2 platform-awt" 1200 -pl lionengine-platform-awt verify -Pplatform-tests
 fi
-maven "2 platform-awt" 1200 -pl lionengine-platform-awt verify -Pplatform-tests
 
 say "Step 3: OQ-190, LwjglPlatform and input-glfw"
-maven "3a platform-lwjgl" 1200 -pl lionengine-platform-lwjgl verify -Pplatform-tests
+TEST_AGENT="-Dlwjgl.firstThread=$FIRST_THREAD"
 LWJGL_CP="$(classpath lionengine-platform-lwjgl "$OUT/logs/cp-lwjgl.txt")"
 probe "3b glfw-probe" "$LWJGL_CP" GlfwProbe.java $JOPTS $FIRST_THREAD
-maven "3c input-glfw" 1200 -pl lionengine-input-glfw verify -Pplatform-tests
+if [ "$MAC" -eq 1 ] && grep -q "no OpenGL context at all" "$OUT/logs/3b glfw-probe.log"; then
+    # A virtual Mac has the software renderer of macOS only, which GLFW never asks for: the agent makes it accept it,
+    # in every JVM started from here (scripts/mac-software-gl/software-gl.m).
+    AGENT="$OUT/software-gl.dylib"
+    if clang -dynamiclib -arch arm64 -arch x86_64 -framework AppKit -framework OpenGL -o "$AGENT" \
+            "$ROOT/scripts/mac-software-gl/software-gl.m" > "$OUT/logs/3b software-gl.log" 2>&1; then
+        export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -agentpath:$AGENT"
+        # Surefire does not give that variable to the JVMs of the tests: the agent goes with their first thread option.
+        TEST_AGENT="-Dlwjgl.firstThread=$FIRST_THREAD -agentpath:$AGENT"
+        record "3b software-gl" "RECORDED" "no OpenGL graphics card: the steps from here use the software renderer of macOS"
+        probe "3b glfw-probe-software" "$LWJGL_CP" GlfwProbe.java $JOPTS $FIRST_THREAD
+    else
+        record "3b software-gl" "FAIL" "logs/3b software-gl.log"
+    fi
+fi
+maven "3a platform-lwjgl" 1200 -pl lionengine-platform-lwjgl verify -Pplatform-tests "$TEST_AGENT"
+maven "3c input-glfw" 1200 -pl lionengine-input-glfw verify -Pplatform-tests "$TEST_AGENT"
 
 EXAMPLES_CP="$(classpath lionengine-examples "$OUT/logs/cp-examples.txt")"
 SHOWCASE_CP="$(classpath lionengine-showcase "$OUT/logs/cp-showcase.txt")"
@@ -482,7 +508,13 @@ fi
 say "Step 5: the LWJGL test settings on macOS (ADR-0164)"
 # Reports of an earlier run would be counted as this one's: the execution lwjgl-first-thread runs on macOS only.
 rm -rf lionengine-examples/target/surefire-reports-lwjgl lionengine-showcase/target/surefire-reports-lwjgl
-maven "5 examples showcase" 900 -pl lionengine-examples,lionengine-showcase verify -Pplatform-tests
+rm -rf lionengine-launcher-desktop/target/surefire-reports-lwjgl
+# The tests of the first-thread JVM alone when only OpenGL is asked.
+GROUPS_OPTION="-Dgroups="
+[ "$OPENGL" -eq 0 ] || GROUPS_OPTION="-Dgroups=lwjgl"
+maven "5 launchers" 900 -pl lionengine-launcher-lwjgl,lionengine-launcher-desktop verify -Pplatform-tests "$TEST_AGENT"
+maven "5 examples showcase" 2700 -pl lionengine-examples,lionengine-showcase verify -Pplatform-tests "$TEST_AGENT" \
+    "$GROUPS_OPTION"
 for module in lionengine-examples lionengine-showcase; do
     count="$(ls "$module/target/surefire-reports-lwjgl"/TEST-*.xml 2>/dev/null | wc -l | tr -d ' ')"
     record "5 $module lwjgl JVM" "${count} class(es)" "reports in $module/target/surefire-reports-lwjgl (copied to reports/)"
@@ -491,14 +523,22 @@ done
 
 say "Collecting the results"
 for module in lionengine-platform-awt lionengine-platform-lwjgl lionengine-input-glfw lionengine-input-sdl \
-              lionengine-examples lionengine-showcase; do
+              lionengine-launcher-lwjgl lionengine-launcher-desktop lionengine-examples lionengine-showcase; do
     for dir in surefire-reports surefire-reports-lwjgl; do
         if [ -d "$module/target/$dir" ]; then
             mkdir -p "$OUT/reports/$module/$dir"
             cp "$module/target/$dir"/TEST-*.xml "$OUT/reports/$module/$dir/" 2>/dev/null
         fi
     done
+    # The JVM crashes: what the JVM and macOS wrote of them.
+    for crash in "$module"/hs_err_pid*.log "$module"/target/surefire-reports*/*.dumpstream; do
+        [ -f "$crash" ] && cp "$crash" "$OUT/crashes/$module-$(basename "$crash")"
+    done
 done
+if [ "$MAC" -eq 1 ]; then
+    find "$HOME/Library/Logs/DiagnosticReports" -name 'java*.ips' -newer "$OUT/machine.txt" \
+        -exec cp {} "$OUT/crashes/" \; 2>/dev/null
+fi
 {
     echo "# Mac run of $(date -u +%Y-%m-%d)"
     echo
@@ -543,6 +583,29 @@ done
             grep -v -E '^(Picked up|WARNING:)' "$log" | tail -n 60 | cut -c1-300
             echo '```'
         fi
+    done
+    for crash in "$OUT"/crashes/*; do
+        [ -f "$crash" ] || continue
+        echo
+        echo "## Crash: $(basename "$crash")"
+        echo '```text'
+        case "$crash" in
+            # The report of macOS is JSON: the reason of the abort and the frames of the thread that crashed.
+            *.ips) python3 - "$crash" <<'PYTHON'
+import json
+import sys
+
+report = json.loads(open(sys.argv[1], encoding="utf-8").read().split("\n", 1)[1])
+print("exception:", report.get("exception"), "termination:", report.get("termination"))
+print("application information:", report.get("asi"))
+images = report.get("usedImages", [])
+for frame in report.get("lastExceptionBacktrace", []) + report["threads"][report.get("faultingThread", 0)]["frames"]:
+    print(" ", images[frame["imageIndex"]].get("name"), frame.get("symbol"), frame.get("symbolLocation"))
+PYTHON
+                ;;
+            *) head -n 120 "$crash" | cut -c1-300 ;;
+        esac
+        echo '```'
     done
     for dump in "$OUT"/logs/*.threads.txt; do
         [ -f "$dump" ] || continue

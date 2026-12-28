@@ -394,6 +394,7 @@ public final class ClientWorld implements AutoCloseable
             world.flush();
             aligned = apply(complete, stepSeconds);
         }
+        input.setView(interpolator.getTick());
         final int lead = snapshots.takeLead();
         int ticks = 1;
         if (input.isStarted() && !aligned)

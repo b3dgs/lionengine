@@ -11,7 +11,9 @@ Exit code: 0 if every check passed, 1 if one failed or if the page sent nothing,
 """
 
 import argparse
+import base64
 import functools
+import hashlib
 import http.server
 import pathlib
 import queue
@@ -35,15 +37,43 @@ user_pref("datareporting.policy.dataSubmissionEnabled", false);
 
 
 class Handler(http.server.SimpleHTTPRequestHandler):
-    """Gives the files of the page, and takes its result."""
+    """Gives the files of the page, takes its result, and sends back what its network checks send."""
 
     extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, ".wasm": "application/wasm"}
 
+    def do_GET(self):
+        if self.headers.get("Upgrade", "").lower() == "websocket":
+            self.close_connection = True
+            self.echo_messages()
+        else:
+            super().do_GET()
+
     def do_POST(self):
-        length = int(self.headers.get("Content-Length", 0))
-        self.server.results.put(self.rfile.read(length).decode("utf-8"))
-        self.send_response(204)
-        self.end_headers()
+        content = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+        if self.path == "/result":
+            self.server.results.put(content.decode("utf-8"))
+            self.send_response(204)
+            self.end_headers()
+        else:
+            self.send_response(201)
+            self.send_header("X-Kind", self.headers.get("X-Kind", ""))
+            self.send_header("Content-Length", str(len(content)))
+            self.end_headers()
+            self.wfile.write(content)
+
+    def echo_messages(self):
+        """Accepts a WebSocket (RFC 6455) and sends its short messages back until the goodbye of the page."""
+        key = self.headers["Sec-WebSocket-Key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
+        self.wfile.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
+                          "Sec-WebSocket-Protocol: echo\r\nSec-WebSocket-Accept: %s\r\n\r\n"
+                          % base64.b64encode(hashlib.sha1(key.encode()).digest()).decode()).encode())
+        kind = 0
+        while kind != 8:
+            first, length = self.rfile.read(2)
+            kind = first & 15
+            mask = self.rfile.read(4)
+            content = bytes(byte ^ mask[index % 4] for index, byte in enumerate(self.rfile.read(length & 127)))
+            self.wfile.write(bytes((first, len(content))) + content)
 
     def log_message(self, *arguments):
         pass
