@@ -1,1 +1,1 @@
-open: | `OQ-190` | `LwjglPlatform` and `input-glfw` on macOS | Postponed by the owner: macOS unverified | Before a macOS release of a game on the LWJGL platform |
+open: | `OQ-190` | `LwjglPlatform` and `input-glfw` on macOS | Postponed by the owner: run with the software renderer only, no Mac with a graphics card at hand | Before a macOS release of a game on the LWJGL platform |

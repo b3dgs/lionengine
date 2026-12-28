@@ -28,6 +28,8 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.PlatformRequirement;
@@ -157,6 +159,9 @@ final class RasterEffectsLwjglTest
      * that moves, the lines shifted under it, the heads-up display above.
      */
     @Test
+    @DisabledOnOs(value = OS.MAC,
+                  disabledReason = "AWT and GLFW cannot share a JVM on macOS: "
+                                   + "AWT deadlocks under -XstartOnFirstThread, GLFW hangs once AWT started (ADR-0167)")
     void testSamePixelsAsAwt()
     {
         PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
