@@ -25,6 +25,8 @@ final class Participant
     private final int playerId;
     /** Its steps. */
     private final StepRing steps;
+    /** Its steps, as the only slot of the messages of its client. */
+    private final StepRing[] slot;
     /** The next step the server lacks. */
     private int received;
     /** The next step the client lacks. */
@@ -44,6 +46,10 @@ final class Participant
     {
         this.playerId = playerId;
         steps = new StepRing(rowSize);
+        slot = new StepRing[]
+        {
+            steps
+        };
         for (int i = 0; i < delay; i++)
         {
             steps.setIdle(i, frameSize);
@@ -66,7 +72,7 @@ final class Participant
         if (asked >= wanted && asked <= closed && block.getEnd() <= asked + delay)
         {
             wanted = asked;
-            received = block.copyTo(received, steps);
+            received = block.copyTo(received, slot);
         }
     }
 

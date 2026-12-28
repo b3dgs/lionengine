@@ -32,6 +32,8 @@ final class Outbox
 {
     /** The steps not received by everyone yet. */
     private final StepRing steps;
+    /** The same, as the only slot of a message. */
+    private final StepRing[] slot;
     /** Writes a step. */
     private final NetWriter writer;
     /** The commands not in a step yet. */
@@ -58,6 +60,10 @@ final class Outbox
         previous = new InputFrame(actions);
         final int size = frame.getSize() + LockstepConfig.STEP_COMMAND_BYTES;
         steps = new StepRing(size);
+        slot = new StepRing[]
+        {
+            steps
+        };
         writer = new NetWriter(size);
     }
 
@@ -116,12 +122,12 @@ final class Outbox
     }
 
     /**
-     * Returns the steps.
+     * Returns the steps, as the slots of a message of the player.
      *
-     * @return The steps.
+     * @return The only slot, always the same array.
      */
-    StepRing getSteps()
+    StepRing[] getSlots()
     {
-        return steps;
+        return slot;
     }
 }

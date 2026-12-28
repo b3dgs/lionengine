@@ -84,7 +84,7 @@ final class StepBlock
      * @param rings The steps of each player.
      * @return {@code false} without room.
      */
-    boolean add(StepRing... rings)
+    boolean add(StepRing[] rings)
     {
         slots = rings.length;
         final int step = first + count;
@@ -118,7 +118,7 @@ final class StepBlock
      * @param rings The steps of each player, as many as the slots of this block.
      * @return The step after the last one kept, {@code from} if none.
      */
-    int copyTo(int from, StepRing... rings)
+    int copyTo(int from, StepRing[] rings)
     {
         int offset = 0;
         int next = from;

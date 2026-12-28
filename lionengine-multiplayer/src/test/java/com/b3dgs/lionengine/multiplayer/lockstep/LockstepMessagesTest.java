@@ -85,6 +85,10 @@ final class LockstepMessagesTest
     void testClient()
     {
         final StepRing ring = new StepRing(FRAME + LockstepConfig.STEP_COMMAND_BYTES);
+        final StepRing[] slot =
+        {
+            ring
+        };
         ring.setIdle(4, FRAME);
         ring.set(5, new byte[]
         {
@@ -93,8 +97,8 @@ final class LockstepMessagesTest
         final ClientMessage message = new ClientMessage(LockstepRig.ACTIONS);
         message.set(3, 4, 2, -5L);
         message.getSteps().clear(4);
-        assertTrue(message.getSteps().add(ring));
-        assertTrue(message.getSteps().add(ring));
+        assertTrue(message.getSteps().add(slot));
+        assertTrue(message.getSteps().add(slot));
         final ClientCodec codec = new ClientCodec(LockstepRig.ACTIONS);
         final NetWriter writer = new NetWriter(100);
         codec.write(writer, message);
@@ -108,10 +112,14 @@ final class LockstepMessagesTest
         assertEquals(-5L, read.getHash());
         assertEquals(6, read.getSteps().getEnd());
         final StepRing target = new StepRing(FRAME + LockstepConfig.STEP_COMMAND_BYTES);
-        assertEquals(6, read.getSteps().copyTo(5, target));
+        final StepRing[] slots =
+        {
+            target
+        };
+        assertEquals(6, read.getSteps().copyTo(5, slots));
         assertEquals(StepRing.GONE, target.getSize(4));
         assertEquals(6, target.getSize(5));
-        assertEquals(3, read.getSteps().copyTo(3, target));
+        assertEquals(3, read.getSteps().copyTo(3, slots));
     }
 
     /**

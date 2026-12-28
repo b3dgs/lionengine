@@ -347,7 +347,7 @@ public final class LockstepClient implements AutoCloseable
         final int end = next + config.getInputDelay();
         while (block.getEnd() < end)
         {
-            block.add(outbox.getSteps());
+            block.add(outbox.getSlots());
         }
         client.send(config.getClientType(), message);
     }
