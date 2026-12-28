@@ -58,6 +58,13 @@ import com.b3dgs.lionengine.resources.SaveStore;
  * </p>
  *
  * <p>
+ * Only the gamepads need LWJGL, which comes with its natives for every system. A game that leaves the gamepads out of
+ * its options may leave LWJGL out of its package too: it excludes the group {@code org.lwjgl} from its dependency on
+ * this module (ADR-0542). Without LWJGL, a game that still asks for the gamepads is told once that there are none, as
+ * on a machine without the natives.
+ * </p>
+ *
+ * <p>
  * A game that needs something else of its launch, such as the platform it creates itself, writes it with
  * {@link GameLaunch}, as this class does.
  * </p>

@@ -90,7 +90,7 @@ Gains are in `[0, 1]`, durations in seconds, rates in Hz, lengths in frames (one
 - `JavaSoundBackend(inbox[, maxVoices])`: the default line of Java Sound, 44,100 Hz, buffers of 512 frames, 3 buffers in the line, 32 voices, one mixing thread. A play reaches the device after at most 4 buffers, 46.4 ms, plus the latency of the device; the target is 50 ms (`REQ-AUDIO-003`). A line that loses its device keeps the pace of the mixing.
 - `AndroidAudioBackend`: [`android-frontend.md`](android-frontend.md).
 - A backend that mixes in software extends `MixedBackend`. Its `prepareVoice()`, which does nothing by default, is called on the runtime thread by each play accepted, before the voice reaches the mixer, also when every voice is then busy; not by a play refused for its arguments or after the close. Android asks for the audio focus there.
-- `openOrSilent` of both gives a `SilentAudioBackend` with a warning in the log when no device opens: it plays nothing, returns `NO_VOICE`, and refuses the arguments another backend refuses. A game keeps one `Audio`, never `null`.
+- `openOrSilent` of both gives a `SilentAudioBackend` when no device opens: it plays nothing, returns `NO_VOICE`, and refuses the arguments another backend refuses. A game keeps one `Audio`, never `null`. The log gets one warning line, `No sound device: the game runs without sound` on the desktop, followed by the reason between parentheses, without an exception: a machine without a sound device is usual, and nothing failed.
 
 ## API
 

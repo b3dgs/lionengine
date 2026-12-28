@@ -62,7 +62,8 @@ final class LaunchOptionsTest
     }
 
     /**
-     * The usual options: a window of the logical size, the default loop, the gamepads, no saves, no shader file.
+     * The usual options: a window of the logical size, the default loop and command capacity, the gamepads, no saves,
+     * no shader file.
      */
     @Test
     void testUsual()
@@ -72,6 +73,7 @@ final class LaunchOptionsTest
         assertEquals(new LogicalSize(WIDTH, HEIGHT), options.size());
         assertEquals(DisplayRequest.of(ScreenMode.WINDOWED), options.display());
         assertSame(LoopConfig.DEFAULT, options.loop());
+        assertEquals(LaunchOptions.DEFAULT_COMMAND_CAPACITY, options.commandCapacity());
         assertTrue(options.gamepads());
         assertNull(options.storage());
         assertEquals(SaveStore.DEFAULT_READ_LIMIT, options.readLimit());
@@ -94,6 +96,7 @@ final class LaunchOptionsTest
                                              .withDisplay(display)
                                              .withLoop(loop)
                                              .withUpdateRate(50)
+                                             .withCommandCapacity(4096)
                                              .withGamepads(false)
                                              .withStorage("my-game", 2)
                                              .withShaders(shaders)
@@ -104,6 +107,7 @@ final class LaunchOptionsTest
                                        new LogicalSize(WIDTH, HEIGHT),
                                        display,
                                        loop.withUpdateRate(50),
+                                       4096,
                                        false,
                                        "my-game",
                                        2,
@@ -113,6 +117,7 @@ final class LaunchOptionsTest
         assertEquals(options, changed.withIcon(null)
                                      .withDisplay(options.display())
                                      .withLoop(LoopConfig.DEFAULT)
+                                     .withCommandCapacity(LaunchOptions.DEFAULT_COMMAND_CAPACITY)
                                      .withGamepads(true)
                                      .withStorage(null)
                                      .withShaders(options.shaders())
@@ -132,14 +137,35 @@ final class LaunchOptionsTest
         assertThrows(IllegalArgumentException.class, () -> LaunchOptions.of(null, WIDTH, HEIGHT));
         assertThrows(IllegalArgumentException.class, () -> LaunchOptions.of(TITLE, 0, HEIGHT));
         assertThrows(IllegalArgumentException.class,
-                     () -> new LaunchOptions(TITLE, null, null, display, LoopConfig.DEFAULT, true, null, 1, shaders, log));
+                     () -> new LaunchOptions(TITLE,
+                                             null,
+                                             null,
+                                             display,
+                                             LoopConfig.DEFAULT,
+                                             1,
+                                             true,
+                                             null,
+                                             1,
+                                             shaders,
+                                             log));
         assertThrows(IllegalArgumentException.class,
-                     () -> new LaunchOptions(TITLE, null, size, display, null, true, null, 1, shaders, log));
+                     () -> new LaunchOptions(TITLE, null, size, display, null, 1, true, null, 1, shaders, log));
         assertThrows(IllegalArgumentException.class, () -> options.withDisplay(null));
         assertThrows(IllegalArgumentException.class, () -> options.withLoop(null));
         assertThrows(IllegalArgumentException.class, () -> options.withUpdateRate(0));
         assertThrows(IllegalArgumentException.class, () -> options.withShaders(null));
         assertThrows(IllegalArgumentException.class, () -> options.withLog(null));
+    }
+
+    /**
+     * The capacity of the command buffer is a positive number of entries, one at least.
+     */
+    @Test
+    void testCommandCapacity()
+    {
+        assertEquals(1, options.withCommandCapacity(1).commandCapacity());
+        assertThrows(IllegalArgumentException.class, () -> options.withCommandCapacity(0));
+        assertThrows(IllegalArgumentException.class, () -> options.withCommandCapacity(-1));
     }
 
     /**

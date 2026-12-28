@@ -50,3 +50,5 @@
 + REQ-AUDIO-006 | Tests | `StreamFeederTest`, `LongSoundThreadTest`, `StreamBufferTest.testLateRing`, `StreamBufferLoopTest.testNextPassOpenedAhead`, `SoftwareMixerSlowDecoderTest`, `DecoderSettingsTest` (ADR-0473)
 + REQ-AUDIO-001 | ADR | ADR-0537
 + REQ-AUDIO-001 | Tests | `MixedBackendTest` (`testPrepareVoice`, `testPrepareVoiceRefused`) and, on the JVM, `AndroidAudioBackendTest` (`testSilentNoFocus`, `testFocusGranted`, `testFocusStream`, `testFirstVoiceWhilePaused`, `testResumeAfterLastVoice`, `testFocusRefused`): the audio focus asked at the first voice (ADR-0537)
++ REQ-AUDIO-017 | ADR | ADR-0542
++ REQ-AUDIO-017 | Tests | `JavaSoundBackendTest.testSilentToldInOneLine` and, on the JVM, `AndroidAudioBackendTest.testSilentToldInOneLine` (one warning line that ends with the reason, without the exception; ADR-0542)

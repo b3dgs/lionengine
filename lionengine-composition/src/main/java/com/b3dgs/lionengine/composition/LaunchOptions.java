@@ -30,7 +30,8 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 
 /**
  * The options a game gives the launcher of its front-end, written once for all of them: its window, its logical frame,
- * its display, its loop, its gamepads, its saves, the files of its shaders and its log (ADR-0487, ADR-0490).
+ * its display, its loop, the capacity of its command buffer, its gamepads, its saves, the files of its shaders and its
+ * log (ADR-0487, ADR-0490, ADR-0542).
  *
  * <p>
  * A game starts from {@link #of(String, int, int)} and changes what it needs with the {@code with} methods, which
@@ -57,6 +58,7 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  * @param size The size of the logical frame, in logical pixels.
  * @param display The first display request.
  * @param loop The loop configuration, which holds the update rate.
+ * @param commandCapacity The number of entries the command buffer of the frame holds before it grows.
  * @param gamepads {@code true} to open the gamepads, {@code false} to run a desktop game without them.
  * @param storage The name of the saves of the game, {@code null} to keep them in memory for the session.
  * @param readLimit The largest size of a save, in bytes.
@@ -70,16 +72,21 @@ public record LaunchOptions(String title,
                             LogicalSize size,
                             DisplayRequest display,
                             LoopConfig loop,
+                            int commandCapacity,
                             boolean gamepads,
                             String storage,
                             int readLimit,
                             Resources shaders,
                             Log log)
 {
+    /** Default capacity of the command buffer of the frame, in entries: 1,024. */
+    public static final int DEFAULT_COMMAND_CAPACITY = 1024;
+
     /**
      * Creates the usual options: the engine icon, a window of the size of the logical frame
-     * ({@link DisplayRequest#of(ScreenMode)} with {@link ScreenMode#WINDOWED}), {@link LoopConfig#DEFAULT}, the
-     * gamepads, no saves, no shader file and a new {@link Log}.
+     * ({@link DisplayRequest#of(ScreenMode)} with {@link ScreenMode#WINDOWED}), {@link LoopConfig#DEFAULT}, a command
+     * buffer of {@link #DEFAULT_COMMAND_CAPACITY} entries, the gamepads, no saves, no shader file and a new
+     * {@link Log}.
      *
      * @param title The title of the window, possibly empty (never {@code null}).
      * @param width The width of the logical frame, in logical pixels (positive).
@@ -94,6 +101,7 @@ public record LaunchOptions(String title,
                                  new LogicalSize(width, height),
                                  DisplayRequest.of(ScreenMode.WINDOWED),
                                  LoopConfig.DEFAULT,
+                                 DEFAULT_COMMAND_CAPACITY,
                                  true,
                                  null,
                                  SaveStore.DEFAULT_READ_LIMIT,
@@ -140,6 +148,7 @@ public record LaunchOptions(String title,
      * @param size The size of the logical frame, in logical pixels (never {@code null}).
      * @param display The first display request (never {@code null}).
      * @param loop The loop configuration (never {@code null}).
+     * @param commandCapacity The number of entries the command buffer of the frame holds before it grows (positive).
      * @param gamepads {@code true} to open the gamepads, {@code false} to run a desktop game without them.
      * @param storage The name of the saves of the game, {@code null} for none: a lower case letter, then lower case
      *            letters, digits, {@code _} and {@code -}, at most {@link FileStorageProvider#MAX_GAME_ID_LENGTH}
@@ -147,8 +156,8 @@ public record LaunchOptions(String title,
      * @param readLimit The largest size of a save, in bytes, from 1 to {@link SaveStore#MAX_READ_LIMIT}.
      * @param shaders The resources holding the shader files (never {@code null}, possibly without any file).
      * @param log The log (never {@code null}).
-     * @throws IllegalArgumentException If a non-nullable argument is {@code null}, the name of the saves is not valid
-     *             or the read limit is out of range.
+     * @throws IllegalArgumentException If a non-nullable argument is {@code null}, the command capacity is not
+     *             positive, the name of the saves is not valid or the read limit is out of range.
      */
     public LaunchOptions
     {
@@ -158,6 +167,7 @@ public record LaunchOptions(String title,
         Checks.notNull(loop, "Loop configuration");
         Checks.notNull(shaders, "Shader resources");
         Checks.notNull(log, "Log");
+        Checks.positive(commandCapacity, "Command capacity");
         checkStorage(storage);
         checkReadLimit(readLimit);
     }
@@ -170,7 +180,17 @@ public record LaunchOptions(String title,
      */
     public LaunchOptions withIcon(WindowIcon image)
     {
-        return new LaunchOptions(title, image, size, display, loop, gamepads, storage, readLimit, shaders, log);
+        return new LaunchOptions(title,
+                                 image,
+                                 size,
+                                 display,
+                                 loop,
+                                 commandCapacity,
+                                 gamepads,
+                                 storage,
+                                 readLimit,
+                                 shaders,
+                                 log);
     }
 
     /**
@@ -182,7 +202,17 @@ public record LaunchOptions(String title,
      */
     public LaunchOptions withDisplay(DisplayRequest request)
     {
-        return new LaunchOptions(title, icon, size, request, loop, gamepads, storage, readLimit, shaders, log);
+        return new LaunchOptions(title,
+                                 icon,
+                                 size,
+                                 request,
+                                 loop,
+                                 commandCapacity,
+                                 gamepads,
+                                 storage,
+                                 readLimit,
+                                 shaders,
+                                 log);
     }
 
     /**
@@ -194,7 +224,17 @@ public record LaunchOptions(String title,
      */
     public LaunchOptions withLoop(LoopConfig config)
     {
-        return new LaunchOptions(title, icon, size, display, config, gamepads, storage, readLimit, shaders, log);
+        return new LaunchOptions(title,
+                                 icon,
+                                 size,
+                                 display,
+                                 config,
+                                 commandCapacity,
+                                 gamepads,
+                                 storage,
+                                 readLimit,
+                                 shaders,
+                                 log);
     }
 
     /**
@@ -211,16 +251,51 @@ public record LaunchOptions(String title,
     }
 
     /**
+     * Returns these options with another capacity of the command buffer of the frame
+     * ({@link GameWiring#getCommands()}). The buffer doubles its capacity when a frame holds more entries, then keeps
+     * it: a game whose busiest frame is known gives its count here, so that no frame allocates (ADR-0542).
+     *
+     * @param capacity The number of entries the buffer holds before it grows (positive).
+     * @return The changed copy.
+     * @throws IllegalArgumentException If {@code capacity} is not positive.
+     */
+    public LaunchOptions withCommandCapacity(int capacity)
+    {
+        return new LaunchOptions(title,
+                                 icon,
+                                 size,
+                                 display,
+                                 loop,
+                                 capacity,
+                                 gamepads,
+                                 storage,
+                                 readLimit,
+                                 shaders,
+                                 log);
+    }
+
+    /**
      * Returns these options with or without the gamepads. Without them, a launcher of the desktop opens no gamepad and
      * loads no gamepad library, whose natives make a Java 25 runtime print warnings: the game sees no gamepad slot, as
-     * on a machine without that library. On Android the option is ignored: the gamepads are those of the system.
+     * on a machine without that library, and a game in the AWT window may leave that library out of its package
+     * (ADR-0542). On Android the option is ignored: the gamepads are those of the system.
      *
      * @param enabled {@code true} to open the gamepads, the default, {@code false} to run without them.
      * @return The changed copy.
      */
     public LaunchOptions withGamepads(boolean enabled)
     {
-        return new LaunchOptions(title, icon, size, display, loop, enabled, storage, readLimit, shaders, log);
+        return new LaunchOptions(title,
+                                 icon,
+                                 size,
+                                 display,
+                                 loop,
+                                 commandCapacity,
+                                 enabled,
+                                 storage,
+                                 readLimit,
+                                 shaders,
+                                 log);
     }
 
     /**
@@ -247,7 +322,17 @@ public record LaunchOptions(String title,
      */
     public LaunchOptions withStorage(String name, int limit)
     {
-        return new LaunchOptions(title, icon, size, display, loop, gamepads, name, limit, shaders, log);
+        return new LaunchOptions(title,
+                                 icon,
+                                 size,
+                                 display,
+                                 loop,
+                                 commandCapacity,
+                                 gamepads,
+                                 name,
+                                 limit,
+                                 shaders,
+                                 log);
     }
 
     /**
@@ -263,7 +348,17 @@ public record LaunchOptions(String title,
      */
     public LaunchOptions withShaders(Resources resources)
     {
-        return new LaunchOptions(title, icon, size, display, loop, gamepads, storage, readLimit, resources, log);
+        return new LaunchOptions(title,
+                                 icon,
+                                 size,
+                                 display,
+                                 loop,
+                                 commandCapacity,
+                                 gamepads,
+                                 storage,
+                                 readLimit,
+                                 resources,
+                                 log);
     }
 
     /**
@@ -275,6 +370,16 @@ public record LaunchOptions(String title,
      */
     public LaunchOptions withLog(Log target)
     {
-        return new LaunchOptions(title, icon, size, display, loop, gamepads, storage, readLimit, shaders, target);
+        return new LaunchOptions(title,
+                                 icon,
+                                 size,
+                                 display,
+                                 loop,
+                                 commandCapacity,
+                                 gamepads,
+                                 storage,
+                                 readLimit,
+                                 shaders,
+                                 target);
     }
 }

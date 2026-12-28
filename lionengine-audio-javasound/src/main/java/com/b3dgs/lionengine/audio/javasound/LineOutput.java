@@ -72,7 +72,8 @@ final class LineOutput implements MixOutput
      * @param format The PCM format of the line.
      * @param frames The size of the line buffer, in frames.
      * @return The output, started.
-     * @throws IllegalStateException If no line is available for the format.
+     * @throws IllegalStateException If no line is available for the format: its message ends with the reason Java
+     *             Sound gives.
      */
     static LineOutput open(PcmFormat format, int frames)
     {
@@ -86,7 +87,8 @@ final class LineOutput implements MixOutput
         }
         catch (final LineUnavailableException | IllegalArgumentException | SecurityException exception)
         {
-            throw new IllegalStateException("No Java Sound output line for " + format, exception);
+            throw new IllegalStateException("No Java Sound output line for " + format + ": " + exception.getMessage(),
+                                            exception);
         }
     }
 

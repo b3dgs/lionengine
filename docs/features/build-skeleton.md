@@ -38,7 +38,7 @@ The commands are in [`AGENTS.md`](../../AGENTS.md), section 7; those of Android 
 
 ### The checks
 
-- `scripts/check-modules.py`: the rows of `modules.md`, the direction of the test dependencies, shared against desktop only, and no `StrictMath.sin`, `cos`, `tan` or `pow` in an engine module.
+- `scripts/check-modules.py`: the rows of `modules.md`, the direction of the test dependencies, shared against desktop only, the list of versions of `bom`, LWJGL brought to `launcher-awt` by `input-sdl` alone, and no `StrictMath.sin`, `cos`, `tan` or `pow` in an engine module.
 - `scripts/check-api-index.py`, `scripts/check-provenance.py`, `scripts/check-docs.py`, `scripts/check-website.py`.
 - The jobs of the CI and what blocks a merge: [`AGENTS.md`](../../AGENTS.md), section 6.
 

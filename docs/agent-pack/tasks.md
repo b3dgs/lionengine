@@ -252,6 +252,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Track the progress of a character through the checkpoints and the exits of a level: the farthest checkpoint kept, the restart point, the exit entered | `composition`, `level`, `physics` | `LevelProgress`, `LevelOffset`, `LevelCheckpoint`, `LevelExit`, `LevelEntry`, `Box` | `CheckpointExample`
 - Change to the level preloaded in one step, at an offset (seamless where the exit and the entry meet), the old level's objects removed and its maps closed one per step | `composition`, `level` | `LevelChange`, `LevelOffset`, `LevelObjects`, `LevelPreload`, `LevelExit`, `LevelMaps` | `LevelStreamingExample`
 - Give the window of a game its own icon, from a PNG image packaged with it | `composition`, `platform-api`, `resources` | `WindowIcons`, `WindowIcon`, `LaunchOptions` | `WindowIconExample`
+- Draw over every scene of a game from one place: a debug view, a fade, a frame shown in place of the scenes | `composition`, `render-api` | `LoopHook`, `GameWiring`, `GameContext`, `CommandBuffer` | `FrameBarExample`
 
 ## Depth ([`areas/155-depth.md`](areas/155-depth.md))
 

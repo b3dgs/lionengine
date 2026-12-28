@@ -109,3 +109,12 @@ The game registers its object kinds in a `Registry<LevelObjectKind>` (`kinds.reg
 - Since: 11.0.0
 
 `LaunchOptions.of(title, width, height).withIcon(WindowIcons.load(resources, new ResourceKey("images/icon.png")))` in the desktop launcher, before the window opens; an image of 64 by 64 pixels for example; a missing image is a `ResourceException`, a broken one an `ImageDecodingException`; Android takes the icon of its manifest; to change it while running: `WindowAppearance` (REQ-PLATFORM-003, ADR-0528)
+
+## Draw over every scene of a game from one place: a debug view, a fade, a frame shown in place of the scenes
+
+- Module: `composition`, `render-api`
+- Types: `LoopHook`, `GameWiring`, `GameContext`, `CommandBuffer`
+- Example: `FrameBarExample`
+- Since: 11.0.0
+
+In the factory: `context.getWiring().setLoopHook(hook)` (one hook, which replaces the one set before). `beforePresent(alpha, unscaledDeltaSeconds)` is called in each render once the scenes rendered into `getWiring().getCommands()` and before the backend presents it, with the values the scenes got: add commands on a layer above those of the scenes, or `clear()` the buffer first to show another frame. Runtime thread, every frame: allocate nothing. The other calls: `beforeStep` and `afterStep` around the input states and the scenes of a step, `beforeRender` before the buffer is cleared, `afterRender` after the present, where a screenshot reads the frame shown. `LaunchOptions.withCommandCapacity(entries)` sizes the buffer for the busiest frame, what the hook adds included. (REQ-SCENE-001, REQ-RT-006, ADR-0153, ADR-0467, ADR-0542)

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.audio.javasound;
 
+import java.util.function.Supplier;
+
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
@@ -80,17 +82,35 @@ public final class JavaSoundBackend extends MixedBackend
 
     /** Name of the mixing thread. */
     private static final String THREAD_NAME = "lionengine-audio-javasound";
+    /** Line logged when the backend is silent, before the reason. */
+    private static final String NO_DEVICE = "No sound device: the game runs without sound";
 
     /**
      * Opens the default line with {@link #DEFAULT_MAX_VOICES} voices, or gives a {@link SilentAudioBackend} when no
-     * line is available, so that a game runs the same code on a machine without sound device (ADR-0464).
+     * line is available, so that a game runs the same code on a machine without sound device (ADR-0464). Such a
+     * machine is usual, a build server or a remote session: the log gets one line with the reason, and no stack trace
+     * (ADR-0542).
      *
      * @param inbox The inbox of the loop, receiving the ends of the voices (never {@code null}).
-     * @param log The log, receiving a warning with the cause when the backend is silent (never {@code null}).
+     * @param log The log, receiving a warning of one line with the reason when the backend is silent (never
+     *            {@code null}).
      * @return The backend, open, to close as any other.
      * @throws IllegalArgumentException If an argument is {@code null}.
      */
     public static AudioBackend openOrSilent(Inbox inbox, Log log)
+    {
+        return openOrSilent(log, () -> new JavaSoundBackend(inbox));
+    }
+
+    /**
+     * Opens a backend, or gives a silent one when its line cannot be open, told to the log in one line.
+     *
+     * @param log The log (never {@code null}).
+     * @param opener Opens the backend; an {@link IllegalStateException} tells that no line is available.
+     * @return The backend, open.
+     * @throws IllegalArgumentException If the log is {@code null}, or the opener refuses its arguments.
+     */
+    static AudioBackend openOrSilent(Log log, Supplier<AudioBackend> opener)
     {
         if (log == null)
         {
@@ -99,11 +119,11 @@ public final class JavaSoundBackend extends MixedBackend
         AudioBackend backend;
         try
         {
-            backend = new JavaSoundBackend(inbox);
+            backend = opener.get();
         }
         catch (final IllegalStateException exception)
         {
-            log.log(LogLevel.WARNING, "No sound device: the game runs without sound", exception);
+            log.log(LogLevel.WARNING, NO_DEVICE + " (" + exception.getMessage() + ")");
             backend = new SilentAudioBackend();
         }
         return backend;

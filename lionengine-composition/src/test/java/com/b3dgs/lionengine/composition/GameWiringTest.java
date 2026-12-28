@@ -270,7 +270,8 @@ final class GameWiringTest
 
     /**
      * The loop hook is called before the input states advance, once the scenes updated and around each render, the
-     * frame presented before its last call; a replaced hook is no longer called (ADR-0153, ADR-0467).
+     * frame presented before its last call; what it draws once the scenes rendered is presented over them; a replaced
+     * hook is no longer called (ADR-0153, ADR-0467, ADR-0542).
      */
     @Test
     void testLoopHook()
@@ -278,13 +279,14 @@ final class GameWiringTest
         final InputState input = new InputState(new BindingsBuilder().bind(JUMP, Key.SPACE).build());
         wiring.addInput(input);
         final RecordingScene scene = new RecordingScene(wiring, input);
-        wiring.setLoopHook(new RecordingHook(scene.getEvents(), input, backend));
+        wiring.setLoopHook(new RecordingHook(scene.getEvents(), input, backend, wiring.getCommands()));
         wiring.start(scene);
         // The first iteration starts the clock: no step yet.
         frame();
         input.press(Key.SPACE);
 
         frame();
+        final int drawnOver = backend.getLastFrame().size();
         wiring.setLoopHook(new LoopHook()
         {
             // Every call does nothing.
@@ -294,16 +296,20 @@ final class GameWiringTest
         assertEquals(List.of("before render 0",
                              "enter",
                              "render",
+                             "before present 1 0.0",
                              "after render 1",
                              "before step released",
                              "update pressed",
                              "after step down",
                              "before render 1",
                              "render",
+                             "before present 1 " + LoopConfig.DEFAULT.stepSeconds(),
                              "after render 2",
                              "update held",
                              "render"),
                      scene.getEvents());
+        assertEquals(2, drawnOver);
+        assertEquals(1, backend.getLastFrame().size());
     }
 
     /**
@@ -497,6 +503,8 @@ final class GameWiringTest
         private final InputState input;
         /** The render backend. */
         private final RecordingBackend backend;
+        /** The command buffer of the frame. */
+        private final CommandBuffer commands;
 
         /**
          * Creates the hook.
@@ -504,12 +512,14 @@ final class GameWiringTest
          * @param events The events, shared with the scene.
          * @param input The input state of the wiring.
          * @param backend The render backend.
+         * @param commands The command buffer of the frame.
          */
-        RecordingHook(List<String> events, InputState input, RecordingBackend backend)
+        RecordingHook(List<String> events, InputState input, RecordingBackend backend, CommandBuffer commands)
         {
             this.events = events;
             this.input = input;
             this.backend = backend;
+            this.commands = commands;
         }
 
         @Override
@@ -528,6 +538,13 @@ final class GameWiringTest
         public void beforeRender()
         {
             events.add("before render " + backend.getFrameCount());
+        }
+
+        @Override
+        public void beforePresent(double alpha, double unscaledDeltaSeconds)
+        {
+            events.add("before present " + commands.size() + " " + unscaledDeltaSeconds);
+            commands.add(1, 0, 0, 1, 1);
         }
 
         @Override

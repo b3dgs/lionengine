@@ -1124,5 +1124,61 @@ class ModuleBomTest(unittest.TestCase):
                          CHECK_MODULES["bom_errors"](str(ROOT), listed + ["new"]))
 
 
+class ModuleLwjglTest(unittest.TestCase):
+    """What a game in the AWT window needs beside the gamepads, which never brings LWJGL (rule 11 of
+    check-modules.py)."""
+
+    def check(self, poms):
+        """Write a POM per module from {module: (engine dependencies, other groups)} and return the messages."""
+        modules = {}
+        with tempfile.TemporaryDirectory() as folder:
+            for name, (engine, others) in poms.items():
+                rows = "".join(f"<dependency><groupId>${{project.groupId}}</groupId>"
+                               f"<artifactId>lionengine-{dep}</artifactId></dependency>" for dep in engine)
+                rows += "".join(f"<dependency><groupId>{group}</groupId><artifactId>{artifact}</artifactId>"
+                                f"<scope>{scope}</scope></dependency>" for group, artifact, scope in others)
+                pom = Path(folder, f"lionengine-{name}/pom.xml")
+                pom.parent.mkdir()
+                pom.write_text('<project xmlns="http://maven.apache.org/POM/4.0.0"><dependencies>' + rows
+                               + "</dependencies></project>", encoding="utf-8")
+                modules[name] = [(dep, "jar", "compile") for dep in engine]
+            return CHECK_MODULES["lwjgl_errors"](folder, modules)
+
+    def test_only_the_gamepads(self):
+        self.assertEqual([], self.check({
+            "launcher-awt": (["platform-awt", "input-sdl"], []),
+            "platform-awt": ([], [("org.junit", "junit", "test")]),
+            "input-sdl": (["input-api"], [("org.lwjgl", "lwjgl-sdl", "compile")]),
+            "input-api": ([], [("org.lwjgl", "lwjgl", "compile")]),
+        }))
+
+    def test_another_module_brings_it(self):
+        for scope in ("compile", "runtime"):
+            with self.subTest(scope=scope):
+                errors = self.check({
+                    "launcher-awt": (["platform-awt", "input-sdl"], []),
+                    "platform-awt": (["core"], []),
+                    "core": ([], [("org.lwjgl", "lwjgl", scope)]),
+                    "input-sdl": ([], [("org.lwjgl", "lwjgl-sdl", "compile")]),
+                })
+                self.assertEqual(1, len(errors), errors)
+                self.assertIn("core -> org.lwjgl:lwjgl", errors[0])
+                self.assertIn("ADR-0542", errors[0])
+
+    def test_the_launcher_itself_and_tests(self):
+        errors = self.check({
+            "launcher-awt": (["input-sdl"], [("org.lwjgl", "lwjgl", "compile"), ("org.lwjgl", "lwjgl-glfw", "test")]),
+            "input-sdl": ([], []),
+        })
+        self.assertEqual(1, len(errors), errors)
+        self.assertIn("launcher-awt -> org.lwjgl:lwjgl ", errors[0])
+
+    def test_repository(self):
+        """The modules of the repository pass, and the rule reads the launcher: without it, it fails."""
+        modules, _ = CHECK_MODULES["read_modules"](str(ROOT))
+        self.assertEqual([], CHECK_MODULES["lwjgl_errors"](str(ROOT), modules))
+        self.assertEqual(1, len(CHECK_MODULES["lwjgl_errors"](str(ROOT), {})))
+
+
 if __name__ == "__main__":
     unittest.main()

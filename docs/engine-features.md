@@ -211,7 +211,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 
 [`features/composition.md`](features/composition.md), [`features/level-format.md`](features/level-format.md), [`features/projectiles-checkpoints-and-exits.md`](features/projectiles-checkpoints-and-exits.md), [`features/level-streaming.md`](features/level-streaming.md)
 
-- The loop, the scenes, the inputs, the renderer and the sound are wired for the game, with its own code around each update and each frame (`GameWiring`, `LoopHook`).
+- The loop, the scenes, the inputs, the renderer and the sound are wired for the game, with its own code around each update and each frame, and what it draws over every scene (`GameWiring`, `LoopHook`, example `FrameBarExample`).
 - Several views of a world, each with its camera: side by side, stacked, in quarters, or a picture in the picture (`Views`, example `SplitScreenExample`).
 - A ready-made scene: a world, its views, a tile map or every layer of a level, its collision, a scrolling background and a music (`WorldScene`, example `PlatformGameExample`). It changes to another level while it runs (`WorldScene.setLevel`, example `LevelSceneExample`).
 - The objects of a level file are built in the world, each at its place, a wrong value refused at its line (`LevelObjects`).

@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -48,6 +49,8 @@ final class JavaSoundBackendTest
     private static final int ROUNDS = 200;
     /** Buffers mixed before each stop of the race tests. */
     private static final int BUFFERS = 3;
+    /** Line logged on a machine without a sound device, before the reason. */
+    private static final String NO_DEVICE = "No sound device: the game runs without sound";
 
     /**
      * Creates a backend on a manual output.
@@ -236,22 +239,22 @@ final class JavaSoundBackendTest
     }
 
     /**
-     * A backend is given with or without a line: silent with a warning and its cause without one, silently on the line
-     * with one; the log and the inbox are required.
+     * A backend is given with or without a line: silent with one line in the log without one, nothing logged on the
+     * line with one; the log and the inbox are required.
      */
     @Test
     void testOpenOrSilent()
     {
         final InboxSpy inbox = new InboxSpy();
-        final List<Throwable> warnings = new ArrayList<>();
-        final Log log = new Log((level, message, error) -> warnings.add(error));
+        final List<String> warnings = new ArrayList<>();
+        final Log log = new Log((level, message, error) -> warnings.add(message.toString()));
 
         final AudioBackend backend = JavaSoundBackend.openOrSilent(inbox, log);
 
         if (backend instanceof SilentAudioBackend)
         {
             assertEquals(1, warnings.size());
-            assertInstanceOf(IllegalStateException.class, warnings.get(0));
+            assertTrue(warnings.get(0).startsWith(NO_DEVICE + " (No Java Sound output line for "), warnings.get(0));
         }
         else
         {
@@ -262,5 +265,28 @@ final class JavaSoundBackendTest
         backend.close();
         assertThrows(IllegalArgumentException.class, () -> JavaSoundBackend.openOrSilent(inbox, null));
         assertThrows(IllegalArgumentException.class, () -> JavaSoundBackend.openOrSilent(null, log));
+    }
+
+    /**
+     * A machine without a sound device is told once, as a warning of one line that ends with the reason, without the
+     * exception: nothing failed, and the log prints no stack trace (ADR-0542). A backend that opens logs nothing.
+     */
+    @Test
+    void testSilentToldInOneLine()
+    {
+        final List<String> lines = new ArrayList<>();
+        final Log log = new Log((level, message, error) -> lines.add(level + " " + message + " " + error));
+        final AudioBackend open = new SilentAudioBackend();
+
+        final AudioBackend silent = JavaSoundBackend.openOrSilent(log, () ->
+        {
+            throw new IllegalStateException("no line");
+        });
+
+        assertInstanceOf(SilentAudioBackend.class, silent);
+        assertEquals(List.of("WARNING " + NO_DEVICE + " (no line) null"), lines);
+        assertSame(open, JavaSoundBackend.openOrSilent(log, () -> open));
+        assertEquals(1, lines.size());
+        assertThrows(IllegalArgumentException.class, () -> JavaSoundBackend.openOrSilent(null, () -> open));
     }
 }

@@ -217,7 +217,7 @@ final class GameLaunchTest
 
     /**
      * The game gets what the launcher was created with, and defaults for the rest: silent, without a device nor a
-     * gamepad, its saves in memory.
+     * gamepad, its saves in memory, a command buffer of the default capacity.
      */
     @Test
     void testDefaults()
@@ -238,6 +238,18 @@ final class GameLaunchTest
         assertInstanceOf(SilentAudioBackend.class, context.getAudioBackend());
         context.getSaves().write(SAVE, new byte[1]);
         assertEquals(1, context.getSaves().list("").size());
+        assertEquals(LaunchOptions.DEFAULT_COMMAND_CAPACITY, context.getWiring().getCommands().getCapacity());
+    }
+
+    /**
+     * The command buffer of the frame has the capacity of the options from the start.
+     */
+    @Test
+    void testCommandCapacity()
+    {
+        options = options.withCommandCapacity(4096);
+
+        assertEquals(4096, launch().getContext().getWiring().getCommands().getCapacity());
     }
 
     /**
