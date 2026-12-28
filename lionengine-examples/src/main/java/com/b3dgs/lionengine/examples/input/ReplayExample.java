@@ -85,7 +85,7 @@ public final class ReplayExample
      */
     public static Result run(SaveStore saves, Log log)
     {
-        final Walk live = record(saves);
+        final double end = play(saves).x;
         final Replay replay = saves.read(FILE, (key, data) -> Replay.decode(data));
         if (!VERSION.equals(replay.getInfo().version()))
         {
@@ -97,7 +97,7 @@ public final class ReplayExample
                 "Steps replayed and first step that differs:",
                 replay.getSteps(),
                 playback.getDivergence());
-        return new Result(live.x, played.x, replay.getSteps(), playback.getDivergence());
+        return new Result(end, played.x, replay.getSteps(), playback.getDivergence());
     }
 
     /**
@@ -106,7 +106,7 @@ public final class ReplayExample
      * @param saves The save store.
      * @return The end of the run.
      */
-    private static Walk record(SaveStore saves)
+    private static Walk play(SaveStore saves)
     {
         final Walk walk = new Walk(SEED);
         final ReplayRecorder recorder = new ReplayRecorder(new ReplayInfo("example:walk",

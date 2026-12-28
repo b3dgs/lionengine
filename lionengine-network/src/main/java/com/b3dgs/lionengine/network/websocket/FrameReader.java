@@ -25,7 +25,7 @@ import java.util.Arrays;
 final class FrameReader
 {
     /** Mask of the kind of a frame. */
-    private static final int OPCODE = 0x0F;
+    private static final int KIND_BITS = 0x0F;
     /** Mask of the flags of the extensions, never used. */
     private static final int RESERVED = 0x70;
     /** Mask of the length. */
@@ -152,7 +152,7 @@ final class FrameReader
     private void start() throws WebSocketFault
     {
         final int first = header.get(0);
-        opcode = first & OPCODE;
+        opcode = first & KIND_BITS;
         last = (first & FrameWriter.LAST) != 0;
         require((first & RESERVED) == 0, "extension");
         require((header.get(1) & FrameWriter.MASKED) == 0, "mask");

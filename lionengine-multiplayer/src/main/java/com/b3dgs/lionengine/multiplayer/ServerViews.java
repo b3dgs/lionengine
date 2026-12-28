@@ -110,8 +110,8 @@ final class ServerViews
         double tick = ServerWorld.NO_VIEW;
         if (seen >= 0.0 && newest != Capture.NO_TICK && maxRewind > 0.0)
         {
-            final double oldest = Math.max(inputs.getTick() - maxRewind * stepRate, history.getOldest());
-            tick = Math.min(newest, Math.max(oldest, seen));
+            final double bound = Math.max(inputs.getTick() - maxRewind * stepRate, history.getOldest());
+            tick = Math.clamp(seen, Math.min(newest, bound), newest);
         }
         return tick;
     }

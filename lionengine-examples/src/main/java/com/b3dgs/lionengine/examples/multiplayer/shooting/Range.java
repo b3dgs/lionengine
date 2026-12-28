@@ -45,7 +45,7 @@ final class Range
     static final double HALF_WIDTH = 0.25;
 
     /** The object type of the target. */
-    private static final String TARGET = "demo:target";
+    private static final String TARGET_TYPE = "demo:target";
     /** The speed of the target, in meters per second. */
     private static final double SPEED = 6.0;
     /** The largest distance from the sight, in meters. */
@@ -98,7 +98,7 @@ final class Range
         replica = new ServerWorld(world, server, schema);
         positions = replica.register(BallTraits.POSITION);
         seenPositions = replica.createViewReader(BallTraits.POSITION);
-        target = replica.create(TARGET, 0);
+        target = replica.create(TARGET_TYPE, 0);
         positions.add(target);
         world.flush();
         world.addSystem(this::move, MOVE_SLOT);
@@ -113,7 +113,7 @@ final class Range
     static ReplicationSchema schema()
     {
         return new ReplicationSchemaBuilder().addTrait(BallTraits.POSITION)
-                                             .addObjectType(TARGET, (objectId, ownerId) ->
+                                             .addObjectType(TARGET_TYPE, (objectId, ownerId) ->
                                              {
                                                  // The server gives the target its position, the snapshots bring it.
                                              })

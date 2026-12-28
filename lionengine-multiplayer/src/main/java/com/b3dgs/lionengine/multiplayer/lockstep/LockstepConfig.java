@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.multiplayer.lockstep;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.zip.CRC32;
 
@@ -227,10 +228,7 @@ public final class LockstepConfig
         types.add(matchType);
         types.add(clientType);
         types.add(serverType);
-        for (final MessageType<?> type : gameTypes)
-        {
-            types.add(type);
-        }
+        Collections.addAll(types, gameTypes);
         return types.toArray(new MessageType<?>[0]);
     }
 }

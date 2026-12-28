@@ -161,7 +161,7 @@ final class LockstepClient implements AutoCloseable
   boolean advance(InputState source)
   void addCommand(byte[] data, int offset, int length)
   void endStep(long worldHash)
-  void record(ReplayRecorder recorder)
+  void capture(ReplayRecorder recorder)
   LockstepMatch getMatch()
   int getSlot()
   int getStep()

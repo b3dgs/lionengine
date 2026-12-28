@@ -23,9 +23,9 @@ import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * The HTTP request that asks a server for a WebSocket, and its answer (RFC 6455, section 4).
@@ -36,6 +36,8 @@ final class Handshake
     static final int MAX_ANSWER = 16_384;
     /** End of a line. */
     private static final String LINE = "\r\n";
+    /** The lines of an answer. */
+    private static final Pattern LINES = Pattern.compile(LINE);
     /** End of the headers. */
     private static final String END = LINE + LINE;
     /** Text the server adds to the key, given by the protocol. */
@@ -123,7 +125,7 @@ final class Handshake
      */
     String check() throws WebSocketFault
     {
-        final String[] lines = answer.toString().split(LINE);
+        final String[] lines = LINES.split(answer);
         if (!lines[0].startsWith(ACCEPTED))
         {
             throw new WebSocketFault(WebSocket.LOST, "Refused by the server: " + lines[0]);
@@ -137,8 +139,7 @@ final class Handshake
                         lines[i].substring(separator + 1).trim());
         }
         require("websocket".equalsIgnoreCase(headers.get(UPGRADE)), UPGRADE);
-        final String connection = String.valueOf(headers.get(CONNECTION)).toLowerCase(Locale.ROOT);
-        require(List.of(connection.split("\\s*,\\s*")).contains(UPGRADE), CONNECTION);
+        require(hasUpgrade(headers.get(CONNECTION)), CONNECTION);
         require(accept(key).equals(headers.get("sec-websocket-accept")), "key");
         require(!headers.containsKey("sec-websocket-extensions"), "extension");
         final String protocol = headers.get("sec-websocket-protocol");
@@ -147,11 +148,28 @@ final class Handshake
     }
 
     /**
+     * Tells whether the header of the connection announces the change of protocol.
+     *
+     * @param connection The values of the header, separated by commas, {@code null} without it.
+     * @return {@code true} if announced.
+     */
+    private static boolean hasUpgrade(String connection)
+    {
+        boolean found = false;
+        for (final String value : String.valueOf(connection).split(","))
+        {
+            found = found || UPGRADE.equalsIgnoreCase(value.trim());
+        }
+        return found;
+    }
+
+    /**
      * Returns what a server answers to a key.
      *
      * @param key The key.
      * @return The answer.
      */
+    @SuppressWarnings("java:S4790")
     static String accept(String key)
     {
         try

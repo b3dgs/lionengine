@@ -50,11 +50,11 @@ final class HashCheck
      */
     void add(int step, long hash)
     {
-        final int index = step & MASK;
         if (step == LockstepClient.NO_STEP)
         {
             return;
         }
+        final int index = step & MASK;
         if (step > steps[index])
         {
             steps[index] = step;

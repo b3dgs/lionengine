@@ -200,7 +200,7 @@ public final class LockstepClient implements AutoCloseable
      * @param recorder The recorder (never {@code null}), made at the start of the match.
      * @throws IllegalArgumentException If the recorder has other players or actions than the match.
      */
-    public void record(ReplayRecorder recorder)
+    public void capture(ReplayRecorder recorder)
     {
         for (int i = 0; i < seats.length; i++)
         {
@@ -337,45 +337,6 @@ public final class LockstepClient implements AutoCloseable
     }
 
     /**
-     * Starts a match.
-     *
-     * @param started The match.
-     */
-    private void start(LockstepMatch started)
-    {
-        match = started;
-        seats = new Seat[started.players().size()];
-        rings = new StepRing[seats.length];
-        for (int i = 0; i < seats.length; i++)
-        {
-            seats[i] = new Seat(config.getActions(), config.getInputDelay());
-            rings[i] = seats[i].getSteps();
-        }
-        outbox = new Outbox(config.getActions());
-        commands.clear();
-        received = config.getInputDelay();
-        next = 0;
-        hashStep = NO_STEP;
-        waited = 0L;
-        divergence = NO_STEP;
-    }
-
-    /**
-     * Keeps the steps received.
-     *
-     * @param steps The message.
-     */
-    private void take(ServerMessage steps)
-    {
-        if (match != null && steps.getMatch() == match.number() && steps.getSteps().getSlots() == rings.length)
-        {
-            received = steps.getSteps().copyTo(received, rings);
-            waited = steps.getWaited();
-            divergence = steps.getDivergence();
-        }
-    }
-
-    /**
      * Sends the steps of this player that some machine may lack.
      */
     private void send()
@@ -407,6 +368,30 @@ public final class LockstepClient implements AutoCloseable
         {
             start(started);
         }
+
+        /**
+         * Starts a match.
+         *
+         * @param started The match.
+         */
+        private void start(LockstepMatch started)
+        {
+            match = started;
+            seats = new Seat[started.players().size()];
+            rings = new StepRing[seats.length];
+            for (int i = 0; i < seats.length; i++)
+            {
+                seats[i] = new Seat(config.getActions(), config.getInputDelay());
+                rings[i] = seats[i].getSteps();
+            }
+            outbox = new Outbox(config.getActions());
+            commands.clear();
+            received = config.getInputDelay();
+            next = 0;
+            hashStep = NO_STEP;
+            waited = 0L;
+            divergence = NO_STEP;
+        }
     }
 
     /** Hears the steps. */
@@ -424,6 +409,21 @@ public final class LockstepClient implements AutoCloseable
         public void onMessage(int senderId, ServerMessage steps)
         {
             take(steps);
+        }
+
+        /**
+         * Keeps the steps received.
+         *
+         * @param steps The message.
+         */
+        private void take(ServerMessage steps)
+        {
+            if (match != null && steps.getMatch() == match.number() && steps.getSteps().getSlots() == rings.length)
+            {
+                received = steps.getSteps().copyTo(received, rings);
+                waited = steps.getWaited();
+                divergence = steps.getDivergence();
+            }
         }
     }
 }

@@ -154,19 +154,31 @@ final class HttpCall implements AsyncWork<HttpResponse>
         {
             if (input != null)
             {
-                final byte[] buffer = new byte[BUFFER];
-                int read = input.read(buffer);
-                while (read >= 0)
-                {
-                    if (read > request.getMaxBytes() - content.size())
-                    {
-                        throw new IOException("Answer larger than " + request.getMaxBytes() + " bytes");
-                    }
-                    content.write(buffer, 0, read);
-                    read = input.read(buffer);
-                }
+                copy(input, content);
             }
         }
         return content.toByteArray();
+    }
+
+    /**
+     * Copies an answer to its end.
+     *
+     * @param input The answer.
+     * @param content The content.
+     * @throws IOException If the server stops answering or its answer is too large.
+     */
+    private void copy(InputStream input, ByteArrayOutputStream content) throws IOException
+    {
+        final byte[] buffer = new byte[BUFFER];
+        int read = input.read(buffer);
+        while (read >= 0)
+        {
+            if (read > request.getMaxBytes() - content.size())
+            {
+                throw new IOException("Answer larger than " + request.getMaxBytes() + " bytes");
+            }
+            content.write(buffer, 0, read);
+            read = input.read(buffer);
+        }
     }
 }

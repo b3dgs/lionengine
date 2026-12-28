@@ -182,38 +182,6 @@ public final class LockstepServer implements AutoCloseable
     }
 
     /**
-     * Takes the inputs of a player.
-     *
-     * @param senderId The id of the player.
-     * @param received The message.
-     */
-    private void take(int senderId, ClientMessage received)
-    {
-        final int slot = match == null || received.getMatch() != match.number() ? -1 : match.slotOf(senderId);
-        if (slot >= 0)
-        {
-            participants[slot].take(received, closed, config.getInputDelay());
-            hashes.add(received.getHashStep(), received.getHash());
-            closeSteps();
-        }
-    }
-
-    /**
-     * Goes on without a player.
-     *
-     * @param playerId The id of the player.
-     */
-    private void leave(int playerId)
-    {
-        final int slot = match == null ? -1 : match.slotOf(playerId);
-        if (slot >= 0)
-        {
-            participants[slot].leave();
-            closeSteps();
-        }
-    }
-
-    /**
      * Closes the steps that have every input, and sends them at once.
      */
     private void closeSteps()
@@ -302,6 +270,38 @@ public final class LockstepServer implements AutoCloseable
         public void onPlayerLeft(PlayerInfo player, DisconnectReason reason, String text)
         {
             leave(player.getId());
+        }
+
+        /**
+         * Goes on without a player.
+         *
+         * @param playerId The id of the player.
+         */
+        private void leave(int playerId)
+        {
+            final int slot = match == null ? -1 : match.slotOf(playerId);
+            if (slot >= 0)
+            {
+                participants[slot].leave();
+                closeSteps();
+            }
+        }
+
+        /**
+         * Takes the inputs of a player.
+         *
+         * @param senderId The id of the player.
+         * @param received The message.
+         */
+        private void take(int senderId, ClientMessage received)
+        {
+            final int slot = match == null || received.getMatch() != match.number() ? -1 : match.slotOf(senderId);
+            if (slot >= 0)
+            {
+                participants[slot].take(received, closed, config.getInputDelay());
+                hashes.add(received.getHashStep(), received.getHash());
+                closeSteps();
+            }
         }
     }
 }

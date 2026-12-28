@@ -226,7 +226,7 @@ final class LockstepRig implements AutoCloseable
             lockstep.endStep(hash);
             if (recorded)
             {
-                lockstep.record(recorder);
+                lockstep.capture(recorder);
                 recorder.endStep(hash);
             }
         }

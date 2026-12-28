@@ -106,6 +106,23 @@ final class SnapshotHistory
     }
 
     /**
+     * Returns a capture kept, of a tick from {@link #getOldest()} to {@link #getNewest()}.
+     *
+     * @param tick The tick, a multiple of the interval.
+     * @return The capture.
+     * @throws IllegalStateException If it is not kept.
+     */
+    Capture get(int tick)
+    {
+        final Capture capture = find(tick);
+        if (capture == null)
+        {
+            throw new IllegalStateException("No capture of tick " + tick);
+        }
+        return capture;
+    }
+
+    /**
      * Returns the snapshot interval.
      *
      * @return The ticks between two captures.

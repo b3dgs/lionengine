@@ -36,6 +36,8 @@ import com.b3dgs.lionengine.Checks;
  */
 public final class HttpRequest
 {
+    /** Characters of the name of a header. */
+    private static final String NAME_CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-";
     /** Content type of a JSON document. */
     public static final String JSON = "application/json; charset=utf-8";
     /** Default timeout, in seconds. */
@@ -137,7 +139,7 @@ public final class HttpRequest
     {
         Checks.notNull(name, "Header name");
         Checks.notNull(value, "Header value");
-        if (!name.matches("[A-Za-z0-9-]+") || value.indexOf('\n') >= 0 || value.indexOf('\r') >= 0)
+        if (!isName(name) || value.indexOf('\n') >= 0 || value.indexOf('\r') >= 0)
         {
             throw new IllegalArgumentException("Invalid header: " + name);
         }
@@ -291,5 +293,21 @@ public final class HttpRequest
     public String toString()
     {
         return method + " " + uri.getScheme() + "://" + uri.getHost() + uri.getRawPath();
+    }
+
+    /**
+     * Tells whether a text is a name.
+     *
+     * @param name The text.
+     * @return {@code true} if it has a character, and only those of a name.
+     */
+    private static boolean isName(String name)
+    {
+        boolean valid = !name.isEmpty();
+        for (int i = 0; valid && i < name.length(); i++)
+        {
+            valid = NAME_CHARACTERS.indexOf(name.charAt(i)) >= 0;
+        }
+        return valid;
     }
 }

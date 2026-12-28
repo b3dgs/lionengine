@@ -43,6 +43,8 @@ final class FrameWriter
     private static final int MASK = 4;
     /** Bits of a byte. */
     private static final int BITS = 8;
+    /** Mask of a byte. */
+    private static final int BYTE = 0xFF;
     /** Size of the buffer at the creation. */
     private static final int CAPACITY = 8192;
 
@@ -112,7 +114,7 @@ final class FrameWriter
         output.putInt(mask);
         for (int i = 0; i < length; i++)
         {
-            output.put((byte) (data[offset + i] ^ mask >>> (MASK - 1 - i % MASK) * BITS));
+            output.put((byte) (data[offset + i] & BYTE ^ mask >>> (MASK - 1 - i % MASK) * BITS & BYTE));
         }
     }
 

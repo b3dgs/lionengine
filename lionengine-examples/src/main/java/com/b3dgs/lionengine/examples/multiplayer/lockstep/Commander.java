@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.examples.multiplayer.lockstep;
 
+import java.util.Objects;
+
 import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.input.replay.ReplayRecorder;
 import com.b3dgs.lionengine.multiplayer.lockstep.LockstepClient;
@@ -72,7 +74,7 @@ final class Commander implements AutoCloseable
     void update()
     {
         session.update();
-        if (lockstep.getMatch() != match)
+        if (!Objects.equals(lockstep.getMatch(), match))
         {
             match = lockstep.getMatch();
             world = new Skirmish(match.seed(), match.players().size());
@@ -88,7 +90,7 @@ final class Commander implements AutoCloseable
             world.update(LockstepExample.STEP);
             final long hash = world.hash();
             lockstep.endStep(hash);
-            lockstep.record(recorder);
+            lockstep.capture(recorder);
             recorder.endStep(hash);
         }
     }

@@ -119,7 +119,7 @@ public final class PlayerViewReader<T>
         final SnapshotHistory history = views.getHistory();
         final int interval = history.getInterval();
         final int before = (int) tick / interval * interval;
-        final Capture older = history.find(before);
+        final Capture older = history.get(before);
         final int entry = older.findEntry(networkId, rank);
         final boolean found;
         if (entry == Capture.NO_ENTRY)
@@ -150,7 +150,7 @@ public final class PlayerViewReader<T>
     private void interpolate(Capture older, int entry, double ratio, int networkId, T out)
     {
         final SnapshotHistory history = views.getHistory();
-        final Capture newer = history.find(older.getTick() + history.getInterval());
+        final Capture newer = history.get(older.getTick() + history.getInterval());
         final int next = newer.findEntry(networkId, rank);
         if (next != Capture.NO_ENTRY)
         {
@@ -174,7 +174,7 @@ public final class PlayerViewReader<T>
         boolean found = false;
         for (int tick = first; !found && tick <= history.getNewest(); tick += history.getInterval())
         {
-            final Capture later = history.find(tick);
+            final Capture later = history.get(tick);
             final int entry = later.findEntry(networkId, rank);
             if (entry != Capture.NO_ENTRY)
             {

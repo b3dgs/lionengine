@@ -212,7 +212,7 @@ final class ReplayFormat
         final long value;
         if (action.kind() == ActionKind.DIGITAL)
         {
-            value = Boolean.compare(frame.isDown(action), false) * DOWN
+            value = (long) Boolean.compare(frame.isDown(action), false) * DOWN
                     + Boolean.compare(frame.wasPressed(action), false) * PRESSED
                     + Boolean.compare(frame.wasReleased(action), false) * RELEASED;
         }

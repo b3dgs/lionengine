@@ -41,7 +41,7 @@ final class SocketWebSocket implements WebSocket
     /** Silence of the server after which it is asked whether it is there, then given up, in seconds. */
     static final double SILENCE = 30.0;
     /** Size of the input buffer, in bytes. */
-    private static final int INPUT = 65_536;
+    private static final int INPUT_SIZE = 65_536;
     /** Most reads of an update: the rest waits for the next one. */
     private static final int MAX_READS = 32;
     /** Nothing. */
@@ -60,7 +60,7 @@ final class SocketWebSocket implements WebSocket
     /** The messages received. */
     private final FrameReader reader;
     /** The bytes received, in write mode. */
-    private final ByteBuffer input = ByteBuffer.allocate(INPUT);
+    private final ByteBuffer input = ByteBuffer.allocate(INPUT_SIZE);
     /** The state. */
     private WebSocketState state = WebSocketState.CONNECTING;
     /** The bytes both ways, {@code null} until the server accepted. */
@@ -69,7 +69,7 @@ final class SocketWebSocket implements WebSocket
     private long since;
     /** {@code true} once the server was asked whether it is there. */
     private boolean asked;
-    /** Last failure of a goodbye, kept for diagnosis, {@code null} if none. */
+    /** Last failure of the connection, kept for diagnosis, {@code null} if none. */
     private IOException failure;
     /** The code the game gave before the opening, {@code 0} if none. */
     private int leaving;
@@ -129,6 +129,7 @@ final class SocketWebSocket implements WebSocket
         }
         catch (final IOException exception)
         {
+            failure = exception;
             end(LOST, String.valueOf(exception.getMessage()));
         }
     }

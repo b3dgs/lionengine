@@ -180,10 +180,23 @@ final class TlsLink implements Link
             {
                 case NEED_TASK -> compute();
                 case NEED_WRAP -> wrapStep();
-                default -> flush() & unwrap();
+                default -> receive();
             };
         }
         return progress;
+    }
+
+    /**
+     * Sends what waits, then reads what arrived.
+     *
+     * @return {@code true} if something was sent or read.
+     * @throws IOException If the connection is lost.
+     */
+    private boolean receive() throws IOException
+    {
+        final boolean sent = flush();
+        final boolean read = unwrap();
+        return sent && read;
     }
 
     /**
