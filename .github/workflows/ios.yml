@@ -1,6 +1,6 @@
 # iOS verification (ADR-0543, docs/features/ios-frontend.md): the libraries of ios/ and their tests, the check of the API
 # of the desugared classes, then the verification application and the examples built with RoboVM and run in the
-# simulator of a GitHub-hosted Mac. The results (log and screenshots) are uploaded as an artifact of each runner.
+# simulator of a GitHub-hosted Mac. The results (log and screenshots) are uploaded as an artifact.
 # Started by hand, and on a push of another branch than main that changes the iOS build, its script or this workflow.
 name: ios
 
@@ -23,12 +23,9 @@ concurrency:
 
 jobs:
   simulator:
-    # Two pools of GitHub, Apple silicon and Intel: one of them may give no runner for a long time (ADR-0399).
-    strategy:
-      fail-fast: false
-      matrix:
-        runner: [macos-latest, macos-15-intel]
-    runs-on: ${{ matrix.runner }}
+    # An image named by its version: macos-latest often gives no runner (ADR-0399). Apple silicon, since the simulator of
+    # an Intel Mac of GitHub never refreshes its screen.
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - name: Checkout
@@ -74,7 +71,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: ios-simulator-${{ matrix.runner }}
+          name: ios-simulator
           path: ${{ runner.temp }}/simulator
           retention-days: 14
 
