@@ -35,6 +35,10 @@ final class SnapshotHistory
     private final Capture[] captures = new Capture[SIZE];
     /** The snapshot interval, in ticks. */
     private final int interval;
+    /** The tick of the newest capture, {@link Capture#NO_TICK} before the first. */
+    private int newest = Capture.NO_TICK;
+    /** The tick from which every capture up to the newest is kept, {@link Capture#NO_TICK} before the first. */
+    private int oldest = Capture.NO_TICK;
 
     /**
      * Creates an empty history.
@@ -72,6 +76,12 @@ final class SnapshotHistory
         }
         final Capture capture = captures[slot];
         capture.start(tick);
+        if (newest == Capture.NO_TICK || tick != newest + interval)
+        {
+            oldest = tick;
+        }
+        newest = tick;
+        oldest = Math.max(oldest, tick - (SIZE - 1) * interval);
         return capture;
     }
 
@@ -93,5 +103,36 @@ final class SnapshotHistory
             }
         }
         return found;
+    }
+
+    /**
+     * Returns the snapshot interval.
+     *
+     * @return The ticks between two captures.
+     */
+    int getInterval()
+    {
+        return interval;
+    }
+
+    /**
+     * Returns the tick of the newest capture.
+     *
+     * @return The tick, or {@link Capture#NO_TICK} before the first.
+     */
+    int getNewest()
+    {
+        return newest;
+    }
+
+    /**
+     * Returns the tick of the oldest capture followed by every other up to the newest: a tick without capture, while
+     * the server had no player, starts a new run.
+     *
+     * @return The tick, or {@link Capture#NO_TICK} before the first capture.
+     */
+    int getOldest()
+    {
+        return oldest;
     }
 }

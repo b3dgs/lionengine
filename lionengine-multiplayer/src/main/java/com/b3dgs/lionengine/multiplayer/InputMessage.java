@@ -18,14 +18,15 @@ package com.b3dgs.lionengine.multiplayer;
 
 /**
  * What a client sends at each update: the acknowledgement of the newest snapshot it applied and its unacknowledged
- * input frames; the value of the message type {@value ReplicationSchema#INPUT_TYPE_ID} (REQ-MP-006, REQ-MP-009,
- * ADR-0115, ADR-0118).
+ * input frames with their views; the value of the message type {@value ReplicationSchema#INPUT_TYPE_ID} (REQ-MP-006,
+ * REQ-MP-009, REQ-MP-018, ADR-0115, ADR-0118, ADR-0563).
  *
  * <p>
  * Wire layout: the snapshot acknowledgement (varint, {@code 0} for a reset, otherwise the tick plus one), the tick of
  * the newest frame plus one (varint, {@code 0} without frame, and nothing follows), the number of frames (one byte, in
  * {@code [1, }{@value #MAX_FRAMES}{@code ]}), then the frames of consecutive ticks, oldest first, each
- * {@link InputLayout#getSize()} bytes. Reused by the client to send and by the codec to receive.
+ * {@link InputLayout#getSize()} bytes, then the {@link ViewDelay} of each frame (2 bytes each). Reused by the client to
+ * send and by the codec to receive.
  * </p>
  */
 final class InputMessage
@@ -39,6 +40,8 @@ final class InputMessage
     private final int frameSize;
     /** The bytes of the frames. */
     private final byte[] frames;
+    /** The view delay of each frame. */
+    private final int[] views = new int[MAX_FRAMES];
     /** The tick of the snapshot acknowledged, {@link #NONE} for a reset. */
     private int ack = NONE;
     /** The tick of the newest frame, {@link #NONE} without frame. */
@@ -121,5 +124,15 @@ final class InputMessage
     byte[] getFrames()
     {
         return frames;
+    }
+
+    /**
+     * Returns the view delays of the frames, the one of frame {@code i} at {@code i}.
+     *
+     * @return The {@link ViewDelay} of each frame, shared.
+     */
+    int[] getViews()
+    {
+        return views;
     }
 }
