@@ -1,0 +1,39 @@
+# Temporary: which hosted Apple silicon runner is obtainable, and which OpenGL renderers it has.
+name: mac-gl-probe
+on:
+  push:
+    branches: [claude/project-thread-j46i9e]
+    paths: [.github/workflows/mac-gl-probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15, macos-14]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Renderers
+        run: |
+          sw_vers; uname -m
+          cat > r.c <<'C'
+          #include <OpenGL/OpenGL.h>
+          #include <stdio.h>
+          int main(void){CGLRendererInfoObj i;GLint n=0;CGLError e=CGLQueryRendererInfo(0xffffffff,&i,&n);printf("query %d renderers %d\n",e,n);
+          for(int k=0;k<n;k++){GLint id=0,a=0,v=0;CGLDescribeRenderer(i,k,kCGLRPRendererID,&id);CGLDescribeRenderer(i,k,kCGLRPAccelerated,&a);CGLDescribeRenderer(i,k,kCGLRPMajorGLVersion,&v);printf("renderer %x accelerated %d major %d\n",id,a,v);}return 0;}
+          C
+          clang -Wno-deprecated-declarations r.c -framework OpenGL -o r && ./r
+      - name: GLFW through the agent
+        run: |
+          export JAVA_HOME="$JAVA_HOME_21_arm64"; J="$JAVA_HOME/bin/java"
+          mkdir jars; V=3.4.3
+          for a in lwjgl lwjgl-glfw lwjgl-opengl; do for c in "" -natives-macos-arm64; do
+            curl -fsSL --retry 5 --retry-all-errors -o "jars/$a$c.jar" "https://repo1.maven.org/maven2/org/lwjgl/$a/$V/$a-$V$c.jar"; done; done
+          sed -n "/GlfwProbe.java\" <<'JAVA'/,/^JAVA$/p" scripts/mac-run.sh | sed '1d;$d' > GlfwProbe.java
+          clang -dynamiclib -framework AppKit -framework OpenGL -o software-gl.dylib scripts/mac-software-gl/software-gl.m
+          "$J" -agentpath:"$PWD/software-gl.dylib" -XstartOnFirstThread -cp "jars/*" GlfwProbe.java
