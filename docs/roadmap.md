@@ -44,7 +44,7 @@ What must be settled before a release. Each question is answered, or its assumpt
 | Any release of the engine or of a game | the full build of its commit (ADR-0395) | a green gate of `build.yml` on that commit of `main` (its run named `full build gate`), the issue `Full build gate failed on main` closed |
 | The first release of the engine | `b3dgs-parent`, `sc68`, `adplug` and `adlmidi` are snapshots ([`dependencies.md`](dependencies.md)) | a released version of each |
 | A macOS game using display modes | `OQ-174`: the unit of the display modes on a Retina screen is not verified | a run on a Retina Mac |
-| A macOS game on the LWJGL platform | `OQ-190`: verified with the software OpenGL renderer of macOS only (ADR-0552) | a run on a Mac with a graphics card of `platform-lwjgl` and `input-glfw`, and a person for the input |
+| A macOS game on the LWJGL platform | `OQ-190`: verified with the software OpenGL renderer of macOS only, its window tests on Intel only (ADR-0552) | the window tests on Apple silicon (`mac-run`), a run on a Mac with a graphics card of `platform-lwjgl` and `input-glfw`, and a person for the input |
 | A macOS game played with gamepads | `OQ-189`: physical gamepads are not verified on macOS | a run on a Mac with a gamepad |
 
 ## Mac run checklist

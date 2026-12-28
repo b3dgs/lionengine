@@ -53,9 +53,10 @@ Do physical gamepads work on macOS when SDL pumps its events on the thread `lion
 
 ## OQ-190: `LwjglPlatform` and `input-glfw` on macOS
 
-Does a game on the LWJGL platform work on a Mac with a graphics card? On the hosted Macs, Apple silicon and Intel, it does with the software OpenGL renderer of macOS (ADR-0552): the window on the first thread, the OpenGL 2.1 context, the framebuffer objects and the shaders, read back by the platform tests. The points that such a Mac cannot show:
+Does a game on the LWJGL platform work on a Mac with a graphics card? On the hosted Macs it does with the software OpenGL renderer of macOS (ADR-0552). On Intel the platform tests pass: the window on the first thread, the OpenGL 2.1 context, the framebuffer objects and the shaders, read back pixel by pixel. On Apple silicon the games open their window and run. The points left:
 
-- the same with the driver of a graphics card, and its speed;
+- the same platform tests on Apple silicon: the workflow `mac-run` with `runner` at `macos-26` and `opengl`, when GitHub gives a runner;
+- both with the driver of a graphics card, and its speed;
 - the sizes on a Retina screen, and the list of the video modes (`OQ-174`);
 - the exclusive full screen at another mode than the one of the desktop, with the desktop mode back when the window leaves it or closes;
 - `input-glfw` with a person at the keyboard: the key tokens by position on a non-US layout, the cursor in points times the Retina scale, the keys released when the focus leaves;
@@ -64,7 +65,7 @@ Does a game on the LWJGL platform work on a Mac with a graphics card? On the hos
 The answer:
 
 - To check on a Mac with a graphics card: `scripts/mac-run.sh --interactive`, step 3 of the checklist.
-- Postponed by the owner: no such Mac is available.
+- Postponed by the owner: no such Mac is available. The platform tests on Apple silicon need no person.
 - Assumption until then: it works as on Linux. A failure is fixed inside `platform-lwjgl` or `input-glfw`, without a change of their contracts.
 
 ## OQ-278: Linux ARM32, and the package of Linux x86
