@@ -60,6 +60,29 @@ final class FilterRegistryTest
     }
 
     /**
+     * A standard filter is ready, {@code HQ2X} and {@code HQ3X} once their rules are added, a custom filter never
+     * (ADR-0567).
+     */
+    @Test
+    void testHqx()
+    {
+        assertTrue(registry.isStandardReady(OutputFilter.BILINEAR));
+        assertTrue(registry.isStandardReady(OutputFilter.CRT));
+        assertFalse(registry.isStandardReady(OutputFilter.HQ2X));
+        assertFalse(registry.isStandardReady(OutputFilter.HQ3X));
+        assertThrows(IllegalArgumentException.class, () -> registry.addHqx(null));
+        assertThrows(IllegalArgumentException.class, () -> registry.isStandardReady(null));
+
+        final HqxRules rules = new TestHqxRules();
+        registry.addHqx(rules);
+
+        assertTrue(registry.isStandardReady(OutputFilter.HQ2X));
+        assertTrue(registry.isStandardReady(OutputFilter.HQ3X));
+        assertFalse(registry.isStandardReady(GLOW));
+        assertThrows(IllegalArgumentException.class, () -> registry.addHqx(rules));
+    }
+
+    /**
      * A check registers nothing; an added filter is registered under its identifier and kind, its values those of the
      * check, and its identifier is refused from then on, whatever the kind.
      */

@@ -16,10 +16,12 @@
  */
 package com.b3dgs.lionengine.render;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * The {@code HQ2X} and {@code HQ3X} pixel-art scalers of hqx (Maxim Stepin), on the CPU: each source pixel becomes a
  * block of {@code scale} by {@code scale} target pixels, blended from the pixel and its eight neighbours (ADR-0025,
- * ADR-0168, ADR-0169, REQ-FILTER-001, REQ-FILTER-004).
+ * ADR-0168, ADR-0169, ADR-0567, REQ-FILTER-001, REQ-FILTER-004).
  *
  * <p>
  * The neighbours {@code w1} to {@code w9} are read row by row from the top-left, {@code w5} being the pixel; beyond an
@@ -31,8 +33,8 @@ package com.b3dgs.lionengine.render;
  * a game does not change. The pattern has the bit {@code i} (from {@code 0}) set when the {@code i}-th neighbour other
  * than {@code w5} differs from it and is distant from it. The edge state has the bit {@code 0} set when {@code w2} and
  * {@code w6} are distant, {@code 1} for {@code w6} and {@code w8}, {@code 2} for {@code w8} and {@code w4}, {@code 3}
- * for {@code w4} and {@code w2}. The pattern, the edge state and the target pixel select a rule, ported from hqx
- * ({@code HqxRules}): up to three neighbours and their weights, in sixteenths, whose sum is {@code 16}. Each channel of
+ * for {@code w4} and {@code w2}. The pattern, the edge state and the target pixel select a rule, given by
+ * {@link HqxRules}: up to three neighbours and their weights, in sixteenths, whose sum is {@code 16}. Each channel of
  * the target pixel, alpha included, is the weighted sum of the channels of the neighbours divided by {@code 16} and
  * rounded down, as the reference does.
  * </p>
@@ -202,7 +204,7 @@ public final class Hqx implements CpuFilter
      * @param filter The filter.
      * @return {@code true} for {@link OutputFilter#HQ2X} and {@link OutputFilter#HQ3X}.
      */
-    private static boolean isHqx(OutputFilter filter)
+    public static boolean isHqx(OutputFilter filter)
     {
         return OutputFilter.HQ2X.equals(filter) || OutputFilter.HQ3X.equals(filter);
     }
@@ -222,16 +224,24 @@ public final class Hqx implements CpuFilter
      * Creates a scaler.
      *
      * @param scale The scale: {@value #MIN_SCALE} for {@code HQ2X}, {@value #MAX_SCALE} for {@code HQ3X}.
-     * @throws IllegalArgumentException If the scale is neither.
+     * @param rules The rules, read here once (never {@code null}).
+     * @throws IllegalArgumentException If the scale is neither, or {@code rules} is {@code null}.
      */
-    public Hqx(int scale)
+    public Hqx(int scale, HqxRules rules)
     {
         if (scale < MIN_SCALE || scale > MAX_SCALE)
         {
             throw new IllegalArgumentException("Invalid hqx scale: " + scale);
         }
+        Checks.notNull(rules, "Hqx rules");
         this.scale = scale;
-        rules = HqxRules.get(scale);
+        final int pixels = scale * scale;
+        this.rules = new int[PATTERNS * EDGE_STATES * pixels];
+        for (int i = 0; i < this.rules.length; i++)
+        {
+            final int block = i / pixels;
+            this.rules[i] = rules.getRule(scale, block / EDGE_STATES, block % EDGE_STATES, i % pixels);
+        }
     }
 
     /**

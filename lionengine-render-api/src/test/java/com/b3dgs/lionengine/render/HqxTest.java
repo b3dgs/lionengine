@@ -19,18 +19,8 @@ package com.b3dgs.lionengine.render;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
-import java.io.BufferedReader;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
-import java.util.BitSet;
-import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,52 +29,17 @@ import org.junit.jupiter.params.provider.ValueSource;
 import com.b3dgs.lionengine.AllocationMeasure;
 
 /**
- * Test {@link Hqx} and its rules ported from hqx (REQ-FILTER-001, REQ-FILTER-004, ADR-0168, ADR-0169).
+ * Test {@link Hqx} with the rules of the tests (REQ-FILTER-001, REQ-FILTER-004, ADR-0168, ADR-0169, ADR-0567); those of
+ * hqx are tested in the module {@code render-hqx}.
  */
 final class HqxTest
 {
     /** Bytes tolerated for the allocation measurement itself. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
-    /** Opaque alpha. */
-    private static final int OPAQUE = 0xFF000000;
     /** Number of neighbours of a pixel, itself included. */
     private static final int NEIGHBOURS = 9;
-
-    /**
-     * Reads the reference of a scale: the lines of {@code hq<scale>x-reference.txt}, without the comments.
-     *
-     * @param scale The scale.
-     * @return The lines, split into their columns.
-     * @throws IOException If the resource cannot be read.
-     */
-    private static List<String[]> reference(int scale) throws IOException
-    {
-        final List<String[]> lines = new ArrayList<>();
-        try (InputStream input = HqxTest.class.getResourceAsStream("hq" + scale + "x-reference.txt"))
-        {
-            assertNotNull(input);
-            final BufferedReader reader = new BufferedReader(new InputStreamReader(input, StandardCharsets.UTF_8));
-            for (String line = reader.readLine(); line != null; line = reader.readLine())
-            {
-                if (!line.startsWith("#"))
-                {
-                    lines.add(line.split(" "));
-                }
-            }
-        }
-        return lines;
-    }
-
-    /**
-     * Parses an opaque color.
-     *
-     * @param rgb The color, six hexadecimal digits.
-     * @return The color with an opaque alpha.
-     */
-    private static int color(String rgb)
-    {
-        return OPAQUE | Integer.parseInt(rgb, 16);
-    }
+    /** Rules of the test. */
+    private static final HqxRules RULES = new TestHqxRules();
 
     /**
      * Returns the neighbours of a pixel: a center and eight other colors, each given by its YUV offset.
@@ -148,7 +103,7 @@ final class HqxTest
     @Test
     void testPattern()
     {
-        final Hqx hqx = new Hqx(2);
+        final Hqx hqx = new Hqx(2, RULES);
         hqx.setNeighbours(neighbours(-1));
         assertEquals(0, hqx.getPattern());
         int bit = 1;
@@ -170,7 +125,7 @@ final class HqxTest
     @Test
     void testEdges()
     {
-        final Hqx hqx = new Hqx(Hqx.MAX_SCALE);
+        final Hqx hqx = new Hqx(Hqx.MAX_SCALE, RULES);
         hqx.setNeighbours(neighbours(-1));
         assertEquals(0, hqx.getEdges());
         hqx.setNeighbours(neighbours(1));
@@ -186,57 +141,8 @@ final class HqxTest
     }
 
     /**
-     * On each line of the reference, a 3 by 3 source scaled by {@link Hqx} gives, for its center pixel, the pattern,
-     * the edge state and the block the reference C code gives; the lines cover every pattern and, for each, every
-     * state of the edges its case tests. Each target pixel of a line differs from what any other rule of that pixel
-     * gives, so a changed rule fails here.
-     *
-     * @param scale The scale.
-     * @throws IOException If the reference cannot be read.
-     */
-    @ParameterizedTest
-    @ValueSource(ints =
-    {
-        2, 3
-    })
-    void testReference(int scale) throws IOException
-    {
-        final Hqx hqx = new Hqx(scale);
-        final int[] source = new int[NEIGHBOURS];
-        final int side = 3 * scale;
-        final int[] target = new int[side * side];
-        final int[] block = new int[scale * scale];
-        final BitSet patterns = new BitSet(Hqx.PATTERNS);
-        final List<String[]> lines = reference(scale);
-        assertEquals(600, lines.size());
-        for (final String[] line : lines)
-        {
-            final int pattern = Integer.parseInt(line[0]);
-            patterns.set(pattern);
-            for (int i = 0; i < NEIGHBOURS; i++)
-            {
-                source[i] = color(line[2 + i]);
-            }
-            hqx.setNeighbours(source);
-            assertEquals(pattern, hqx.getPattern());
-            assertEquals(Integer.parseInt(line[1]), hqx.getEdges());
-
-            hqx.apply(source, 3, 3, target, side, side);
-            final int[] expected = new int[block.length];
-            for (int i = 0; i < block.length; i++)
-            {
-                expected[i] = color(line[2 + NEIGHBOURS + i]);
-                block[i] = target[(scale + i / scale) * side + scale + i % scale];
-            }
-            assertArrayEquals(expected, block, () -> String.join(" ", line));
-        }
-        assertEquals(Hqx.PATTERNS, patterns.cardinality());
-    }
-
-    /**
-     * Every rule has three slots of a neighbour from 0 to 8 and a weight, the weights summing to 16; the first rule of
-     * {@code HQ2X} is {@code PIXEL00_20} of {@code src/hq2x.c}, {@code Interp2(w5, w4, w2)}, and the last of
-     * {@code HQ3X} {@code PIXEL22_C}, a copy of {@code w5}.
+     * The rules given are read once for each scale, pattern, edge state and pixel, and applied: a frame of one bright
+     * pixel takes, on each target pixel, the weights of the rule of its pattern.
      *
      * @param scale The scale.
      */
@@ -247,7 +153,7 @@ final class HqxTest
     })
     void testRules(int scale)
     {
-        final Hqx hqx = new Hqx(scale);
+        final Hqx hqx = new Hqx(scale, RULES);
         assertEquals(scale, hqx.getScale());
         for (int pattern = 0; pattern < Hqx.PATTERNS; pattern++)
         {
@@ -255,26 +161,19 @@ final class HqxTest
             {
                 for (int pixel = 0; pixel < scale * scale; pixel++)
                 {
-                    final int rule = hqx.getRule(pattern, edges, pixel);
-                    int sum = 0;
-                    for (int slot = 0; slot < 3; slot++)
-                    {
-                        final int value = rule >> slot * 8 & 0xFF;
-                        assertTrue(value / Hqx.SLOT_BASE < NEIGHBOURS);
-                        sum += value % Hqx.SLOT_BASE;
-                    }
-                    assertEquals(0, rule >>> 24);
-                    assertEquals(16, sum);
+                    assertEquals(RULES.getRule(scale, pattern, edges, pixel), hqx.getRule(pattern, edges, pixel));
                 }
             }
         }
-        if (scale == 2)
+        final Hqx copy = new Hqx(scale, (s, pattern, edges, pixel) -> 5 * Hqx.SLOT_BASE + 16);
+        final int[] target = new int[2 * scale * scale];
+        copy.apply(new int[]
         {
-            assertEquals(4 * 17 + 8 | (3 * 17 + 4) << 8 | (17 + 4) << 16, hqx.getRule(0, 0, 0));
-        }
-        else
+            0xFF102030, 0xFFA0B0C0
+        }, 2, 1, target, 2 * scale, scale);
+        for (final int color : target)
         {
-            assertEquals(4 * 17 + 16 | 4 * 17 << 8 | 4 * 17 << 16, hqx.getRule(255, 15, 8));
+            assertEquals(0xFFA0B0C0, color);
         }
     }
 
@@ -284,7 +183,7 @@ final class HqxTest
     @Test
     void testUniform()
     {
-        final Hqx hqx = new Hqx(Hqx.MAX_SCALE);
+        final Hqx hqx = new Hqx(Hqx.MAX_SCALE, RULES);
         final int[] target = new int[9 * 4];
         hqx.apply(new int[]
         {
@@ -295,7 +194,7 @@ final class HqxTest
             assertEquals(0x80123456, pixel);
         }
         final int[] single = new int[4];
-        new Hqx(2).apply(new int[]
+        new Hqx(2, RULES).apply(new int[]
         {
             0x00ABCDEF
         }, 1, 1, single, 2, 2);
@@ -330,9 +229,10 @@ final class HqxTest
     @Test
     void testArguments()
     {
-        assertThrows(IllegalArgumentException.class, () -> new Hqx(1));
-        assertThrows(IllegalArgumentException.class, () -> new Hqx(4));
-        final Hqx hqx = new Hqx(2);
+        assertThrows(IllegalArgumentException.class, () -> new Hqx(1, RULES));
+        assertThrows(IllegalArgumentException.class, () -> new Hqx(4, RULES));
+        assertThrows(IllegalArgumentException.class, () -> new Hqx(2, null));
+        final Hqx hqx = new Hqx(2, RULES);
         assertThrows(IllegalArgumentException.class, () -> hqx.getRule(-1, 0, 0));
         assertThrows(IllegalArgumentException.class, () -> hqx.getRule(Hqx.PATTERNS, 0, 0));
         assertThrows(IllegalArgumentException.class, () -> hqx.getRule(0, -1, 0));
@@ -362,7 +262,7 @@ final class HqxTest
     })
     void testAllocatesNothing(int scale)
     {
-        final Hqx hqx = new Hqx(scale);
+        final Hqx hqx = new Hqx(scale, RULES);
         final int width = 64;
         final int height = 48;
         final int[] source = new int[width * height];

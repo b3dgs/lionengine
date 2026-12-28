@@ -24,10 +24,12 @@ import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.EffectiveResult;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.OutputFilter;
+import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.render.hqx.HqxTable;
 
 /**
  * Requests output filters for the presented frame and reads which ones the render backend applies (REQ-FILTER-001,
- * REQ-FILTER-002, REQ-DISPLAY-008, ADR-0006, ADR-0062, ADR-0169).
+ * REQ-FILTER-002, REQ-DISPLAY-008, ADR-0006, ADR-0062, ADR-0169, ADR-0567).
  *
  * <p>
  * A chain holds at most one scaling filter ({@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR},
@@ -48,6 +50,17 @@ public final class OutputFilterExample
     private OutputFilterExample()
     {
         throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Gives the renderer the rules of {@code HQ2X} and {@code HQ3X}, from the optional module {@code render-hqx}: at
+     * the start of the game, on the runtime thread. A game that does not call it draws both as bilinear.
+     *
+     * @param backend The render backend, as {@code context.getRenderer()} gives it.
+     */
+    public static void enableHqx(RenderBackend backend)
+    {
+        backend.registerHqx(new HqxTable());
     }
 
     /**

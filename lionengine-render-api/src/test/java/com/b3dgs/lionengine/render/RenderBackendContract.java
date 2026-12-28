@@ -785,6 +785,33 @@ public abstract class RenderBackendContract
     }
 
     /**
+     * {@code HQ2X} and {@code HQ3X} are not supported before their rules are registered, once and never {@code null},
+     * then they are, and their preparation succeeds (ADR-0567, REQ-FILTER-001, REQ-FILTER-004).
+     */
+    @Test
+    void testRegisterHqx()
+    {
+        final RenderBackend backend = createBackend();
+        for (final OutputFilter filter : List.of(OutputFilter.HQ2X, OutputFilter.HQ3X))
+        {
+            assertFalse(backend.isSupported(filter), filter.id());
+            assertFalse(backend.prepare(filter), filter.id());
+        }
+        assertThrows(IllegalArgumentException.class, () -> backend.registerHqx(null));
+        assertFalse(backend.isSupported(OutputFilter.HQ2X));
+
+        final HqxRules rules = new TestHqxRules();
+        backend.registerHqx(rules);
+
+        for (final OutputFilter filter : List.of(OutputFilter.HQ2X, OutputFilter.HQ3X))
+        {
+            assertTrue(backend.isSupported(filter), filter.id());
+            assertTrue(backend.prepare(filter), filter.id());
+        }
+        assertThrows(IllegalArgumentException.class, () -> backend.registerHqx(rules));
+    }
+
+    /**
      * Every backend applies the tint and the opacity of an entry, alone and together: a tint multiplies the colors
      * and the opacity of the texture, the opacity multiplies the latter (ADR-0479, REQ-SPRITE-004).
      */

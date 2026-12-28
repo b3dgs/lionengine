@@ -29,6 +29,8 @@ import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.FilterRegistry;
 import com.b3dgs.lionengine.render.FilterValues;
+import com.b3dgs.lionengine.render.Hqx;
+import com.b3dgs.lionengine.render.HqxRules;
 import com.b3dgs.lionengine.render.OutputFilter;
 
 /**
@@ -38,7 +40,7 @@ import com.b3dgs.lionengine.render.OutputFilter;
  *
  * <p>
  * Implemented: {@link OutputFilter#NONE}, {@link OutputFilter#BILINEAR}, {@link OutputFilter#HQ2X} and
- * {@link OutputFilter#HQ3X} (drawn by {@link com.b3dgs.lionengine.render.Hqx}, ADR-0169),
+ * {@link OutputFilter#HQ3X} (drawn by {@link Hqx} with the rules registered, ADR-0169, ADR-0567),
  * the post filter {@link OutputFilter#CRT} ({@link AwtCrt}), and every registered custom filter that has a CPU
  * implementation, read once at its registration, whatever its shaders and its passes (ADR-0135: a filter of passes
  * without a CPU implementation is skipped and reported). A chain of standard scaling filters is drawn by
@@ -72,6 +74,8 @@ final class AwtFilters
     private final FilterRegistry registry = new FilterRegistry();
     /** CPU implementations of the CRT and of the registered custom filters by registry id. */
     private final Map<String, CpuFilter> cpuFilters = new HashMap<>();
+    /** Scalers of {@code HQ2X} then {@code HQ3X}, {@code null} before their rules are registered. */
+    private final Hqx[] scalers = new Hqx[2];
     /** CPU implementation of the standard CRT. */
     private final AwtCrt crt;
     /** Presenter of the standard scaling filters, of the current logical frame size. */
@@ -87,7 +91,7 @@ final class AwtFilters
      */
     AwtFilters(int width, int height)
     {
-        presenter = new AwtPresenter(width, height);
+        presenter = new AwtPresenter(width, height, scalers);
         cpu = new AwtCpuChain(presenter, width, height);
         crt = new AwtCrt(height);
         cpuFilters.put(OutputFilter.CRT.id(), crt);
@@ -102,9 +106,22 @@ final class AwtFilters
      */
     void resize(int width, int height)
     {
-        presenter = new AwtPresenter(width, height);
+        presenter = new AwtPresenter(width, height, scalers);
         cpu = new AwtCpuChain(presenter, width, height);
         crt.setFrameHeight(height);
+    }
+
+    /**
+     * Registers the rules of {@code HQ2X} and {@code HQ3X} (ADR-0567).
+     *
+     * @param rules The rules.
+     * @throws IllegalArgumentException If {@code rules} is {@code null}, or rules are already registered.
+     */
+    void registerHqx(HqxRules rules)
+    {
+        registry.addHqx(rules);
+        scalers[0] = new Hqx(Hqx.MIN_SCALE, rules);
+        scalers[1] = new Hqx(Hqx.MAX_SCALE, rules);
     }
 
     /**
@@ -181,14 +198,14 @@ final class AwtFilters
      * Tells whether a filter is implemented.
      *
      * @param filter The filter.
-     * @return {@code true} for every standard filter, and for the registered custom filters, of the same kind, with a
-     *         CPU implementation.
+     * @return {@code true} for every standard filter, {@code HQ2X} and {@code HQ3X} with their rules only, and for the
+     *         registered custom filters, of the same kind, with a CPU implementation.
      * @throws IllegalArgumentException If {@code filter} is {@code null}.
      */
     boolean isSupported(OutputFilter filter)
     {
         final boolean registered = registry.isRegistered(filter);
-        return filter.isStandard() || registered && cpuFilters.containsKey(filter.id());
+        return registry.isStandardReady(filter) || registered && cpuFilters.containsKey(filter.id());
     }
 
     /**

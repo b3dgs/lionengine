@@ -46,6 +46,7 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
+import com.b3dgs.lionengine.render.HqxRules;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.ScalingPolicy;
@@ -455,6 +456,12 @@ final class GameWiringTest
         public void register(CustomFilter filter)
         {
             backend.register(filter);
+        }
+
+        @Override
+        public void registerHqx(HqxRules rules)
+        {
+            backend.registerHqx(rules);
         }
 
         @Override

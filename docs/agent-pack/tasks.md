@@ -21,7 +21,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Create the platform of a desktop window without a launcher | `platform-awt`, `render-awt` | `AwtPlatform`, `AwtRenderBackend`, `AwtSurface` | `DesertRunDesktop`
 - Create the platform of a desktop window drawn with OpenGL without a launcher | `platform-lwjgl`, `render-opengl` | `LwjglPlatform`, `GlRenderBackend`, `GlContext` | `InputLwjgl`, `DepthLwjgl`
 - Run the game on Android in an activity of its own, drawn with OpenGL ES 2.0 | `platform-android`, `render-opengl` | `AndroidPlatform`, `AndroidLogSink`, `GlRenderBackend`, `GlContext`, `Gl` | `DisplayModesAndroid`
-- Choose the screen mode, the refresh rate and the filters on Android | `platform-android`, `render-opengl`, `platform-api` | `AndroidPlatform`, `DisplayRequest`, `DisplayMode`, `DisplayListener`, `GlRenderBackend`, `OutputFilter` | `DisplayModesAndroid`
+- Choose the screen mode, the refresh rate and the filters on Android | `platform-android`, `render-opengl`, `platform-api`, `render-hqx` (optional) | `AndroidPlatform`, `DisplayRequest`, `DisplayMode`, `DisplayListener`, `GlRenderBackend`, `OutputFilter` | `DisplayModesAndroid`
 
 ## Runtime ([`areas/020-runtime.md`](areas/020-runtime.md))
 
@@ -277,7 +277,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Turn the vertical synchronization on or off from a settings menu | `platform-api` (desktop: `platform-lwjgl`; tests: `test-support`) | `Platform`, `VerticalSync`, `DisplayRequest`, `EffectiveResult` | `VerticalSyncExample`
 - Open the window at a chosen size and resize it | `platform-api` (desktop: `platform-awt`, `platform-lwjgl`; tests: `test-support`) | `DisplayRequest`, `WindowSize`, `EffectiveResult`, `DisplayListener`, `DisplayState` | `WindowSizeExample`
 - Switch the logical frame size between two scenes (a high resolution menu, a low resolution play) | `platform-api` (desktop: `platform-awt`, `platform-lwjgl`; `platform-android`; tests: `test-support`), `render-api` | `LogicalSize`, `Platform`, `CommandBuffer`, `DisplayState` | `LogicalSizeExample`
-- Request output filters and learn which ones were applied | `platform-api`, `render-api` (desktop: `platform-awt`; tests: `test-support`) | `DisplayRequest`, `OutputFilter`, `FilterKind`, `RenderBackend`, `EffectiveResult`, `DisplayListener`, `Hqx` | `OutputFilterExample`
+- Request output filters and learn which ones were applied | `platform-api`, `render-api`, `render-hqx` (optional, `HQ2X` and `HQ3X`) (desktop: `platform-awt`; tests: `test-support`) | `DisplayRequest`, `OutputFilter`, `FilterKind`, `RenderBackend`, `EffectiveResult`, `DisplayListener`, `Hqx`, `HqxRules`, `HqxTable` | `OutputFilterExample`
 - Add a custom output filter | `render-api` (desktop: `render-awt`; tests: `test-support`) | `CustomFilter`, `CpuFilter`, `OutputFilter`, `FilterKind`, `RenderBackend` | `ScanlinesExample`
 - Light a scene with an ambient color and point lights after a layer | `render-api` (desktop: `render-awt`, `render-opengl`; Android: `render-opengl`; tests: `test-support`) | `CommandBuffer`, `RenderBackend` | `LightsExample`
 - Give a drawn entry relief under the lights with a normal map, and a light its height | `render-api` (desktop: `render-awt`, `render-opengl`; Android: `render-opengl`; tests: `test-support`) | `CommandBuffer`, `TextureStore` | `LightsExample`

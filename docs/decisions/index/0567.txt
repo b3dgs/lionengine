@@ -1,0 +1,1 @@
+index: - [`ADR-0567`](0567-the-hqx-rules-in-an-optional-module.md) — The rules of hqx in an optional module: `render-hqx` holds the ported rules of `HQ2X` and `HQ3X`, a game registers them on its renderer (`RenderBackend.registerHqx`), and without them both filters are drawn as bilinear (ACCEPTED, 2026-12-28).

@@ -145,5 +145,7 @@ dependencies {
     implementation(project(":launcher-android"))
     implementation("com.b3dgs.lionengine:lionengine-runtime:$engineVersion")
     implementation("com.b3dgs.lionengine:lionengine-composition:$engineVersion")
+    // ADR-0567: the rules of HQ2X, drawn by DisplayModesAndroid.
+    implementation("com.b3dgs.lionengine:lionengine-render-hqx:$engineVersion")
     implementation("com.b3dgs.lionengine:lionengine-audio-codec-ogg:$engineVersion")
 }

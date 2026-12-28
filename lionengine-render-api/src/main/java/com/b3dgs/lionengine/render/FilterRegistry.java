@@ -48,6 +48,8 @@ public final class FilterRegistry
     private final Set<String> identifiers = new HashSet<>();
     /** Values of the parameters of the CRT and of the registered filters, by identifier and kind. */
     private final Map<OutputFilter, FilterValues> values = new HashMap<>();
+    /** Rules of {@code HQ2X} and {@code HQ3X}, {@code null} before their registration. */
+    private HqxRules hqx;
 
     /**
      * Creates a registry without custom filter, the parameters of the standard CRT at their defaults.
@@ -100,6 +102,35 @@ public final class FilterRegistry
             throw new IllegalArgumentException("Custom filter registered twice or without parameters: " + id);
         }
         values.put(id, parameters);
+    }
+
+    /**
+     * Registers the rules of {@code HQ2X} and {@code HQ3X} (ADR-0567).
+     *
+     * @param rules The rules (never {@code null}).
+     * @throws IllegalArgumentException If {@code rules} is {@code null}, or rules are already registered.
+     */
+    public void addHqx(HqxRules rules)
+    {
+        if (rules == null || hqx != null)
+        {
+            throw new IllegalArgumentException("Hqx rules registered twice or null");
+        }
+        hqx = rules;
+    }
+
+    /**
+     * Tells whether a filter is a standard one that can be drawn: {@code HQ2X} and {@code HQ3X} need their rules.
+     *
+     * @param filter The filter (never {@code null}).
+     * @return {@code true} for a standard filter, but {@link OutputFilter#HQ2X} and {@link OutputFilter#HQ3X} before
+     *         {@link #addHqx(HqxRules)}.
+     * @throws IllegalArgumentException If {@code filter} is {@code null}.
+     */
+    public boolean isStandardReady(OutputFilter filter)
+    {
+        Checks.notNull(filter, FILTER_NAME);
+        return filter.isStandard() && (hqx != null || !Hqx.isHqx(filter));
     }
 
     /**

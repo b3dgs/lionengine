@@ -1,0 +1,8 @@
+# lionengine-render-hqx: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.render.hqx
+
+final class HqxTable implements HqxRules
+  HqxTable()
+  int getRule(int scale, int pattern, int edges, int pixel)

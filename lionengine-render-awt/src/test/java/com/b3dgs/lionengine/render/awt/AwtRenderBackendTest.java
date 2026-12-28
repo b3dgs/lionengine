@@ -41,6 +41,7 @@ import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
+import com.b3dgs.lionengine.render.TestHqxRules;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
@@ -186,8 +187,9 @@ final class AwtRenderBackendTest
     }
 
     /**
-     * The platform must have an AWT surface; the scaling filters {@code NONE}, bilinear, {@code HQ2X} and {@code HQ3X}
-     * are supported, no post or custom filter (ADR-0063); the buffer must not be {@code null}.
+     * The platform must have an AWT surface; the scaling filters {@code NONE} and bilinear are supported,
+     * {@code HQ2X} and {@code HQ3X} once their rules are registered (ADR-0567), no post or custom filter (ADR-0063);
+     * the buffer must not be {@code null}.
      */
     @Test
     void testArguments()
@@ -201,6 +203,9 @@ final class AwtRenderBackendTest
         assertThrows(IllegalArgumentException.class, () -> new AwtRenderBackend(platform));
         assertTrue(backend.isSupported(OutputFilter.NONE));
         assertTrue(backend.isSupported(OutputFilter.BILINEAR));
+        assertFalse(backend.isSupported(OutputFilter.HQ2X));
+        assertFalse(backend.isSupported(OutputFilter.HQ3X));
+        backend.registerHqx(new TestHqxRules());
         assertTrue(backend.isSupported(OutputFilter.HQ2X));
         assertTrue(backend.isSupported(OutputFilter.HQ3X));
         assertTrue(backend.isSupported(OutputFilter.CRT));
@@ -217,7 +222,9 @@ final class AwtRenderBackendTest
     void testFiltersOnPlatform()
     {
         final HeadlessPlatform platform = AwtRenderFixtures.platform(WIDTH, HEIGHT);
-        platform.attach(new AwtRenderBackend(platform));
+        final AwtRenderBackend filtering = new AwtRenderBackend(platform);
+        filtering.registerHqx(new TestHqxRules());
+        platform.attach(filtering);
         final InboxSpy inbox = new InboxSpy();
         platform.start(new ManualLoopDriver(), inbox);
 

@@ -48,6 +48,7 @@ import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
+import com.b3dgs.lionengine.render.TestHqxRules;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 
 /**
@@ -117,6 +118,7 @@ final class AwtCaptureTest
         final HeadlessPlatform platform = new HeadlessPlatform(width, height, request, AwtRenderFixtures.SINK);
         platform.setCapability(AwtSurface.class, () -> canvas);
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
+        backend.registerHqx(new TestHqxRules());
         platform.attach(backend);
         platform.start(new ManualLoopDriver(), new InboxSpy());
         platform.apply(request);
@@ -238,7 +240,7 @@ final class AwtCaptureTest
     }
 
     /**
-     * {@code HQ2X} at a scale of 2 is the image of {@code hq2x_32} of hqx, inside black bars.
+     * {@code HQ2X} at a scale of 2 is the image {@code Hqx} gives, inside black bars.
      */
     @Test
     void testHq2x()
@@ -247,7 +249,7 @@ final class AwtCaptureTest
     }
 
     /**
-     * {@code HQ3X} at a scale of 3 is the image of {@code hq3x_32} of hqx, inside black bars.
+     * {@code HQ3X} at a scale of 3 is the image {@code Hqx} gives, inside black bars.
      */
     @Test
     void testHq3x()
@@ -277,7 +279,7 @@ final class AwtCaptureTest
                      AwtPresenterTest.HQ_WIDTH);
         final BufferedImage drawn = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
         final Graphics2D graphics = drawn.createGraphics();
-        new AwtPresenter(AwtPresenterTest.HQ_WIDTH, AwtPresenterTest.HQ_HEIGHT).draw(graphics,
+        new AwtPresenter(AwtPresenterTest.HQ_WIDTH, AwtPresenterTest.HQ_HEIGHT, AwtPresenterTest.SCALERS).draw(graphics,
                                                                                     frame,
                                                                                     new PresentationGeometry(0,
                                                                                                              0,

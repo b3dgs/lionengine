@@ -100,7 +100,7 @@ final class AwtPresenterScreenTest
         }
 
         final BufferedImage frame = new BufferedImage(WIDTH, HEIGHT, BufferedImage.TYPE_INT_RGB);
-        final AwtPresenter presenter = new AwtPresenter(WIDTH, HEIGHT);
+        final AwtPresenter presenter = new AwtPresenter(WIDTH, HEIGHT, AwtPresenterTest.SCALERS);
         final PresentationGeometry geometry = new PresentationGeometry(4, 6, 2 * WIDTH, 2 * HEIGHT, 2.0, 2.0);
         for (int i = 0; i < FRAMES; i++)
         {

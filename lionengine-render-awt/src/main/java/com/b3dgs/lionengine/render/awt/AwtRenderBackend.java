@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.FrameSource;
+import com.b3dgs.lionengine.render.HqxRules;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -186,6 +187,12 @@ public final class AwtRenderBackend implements RenderBackend
     public void register(CustomFilter filter)
     {
         filters.register(filter);
+    }
+
+    @Override
+    public void registerHqx(HqxRules rules)
+    {
+        filters.registerHqx(rules);
     }
 
     /**
