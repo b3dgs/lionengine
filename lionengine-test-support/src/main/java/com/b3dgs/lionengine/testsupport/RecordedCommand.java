@@ -75,6 +75,8 @@ public final class RecordedCommand
     private final int linePalette;
     /** Viewport. */
     private final Viewport viewport;
+    /** Rotation of the viewport, in degrees. */
+    private final double viewportRotation;
     /** Copy of the line table, {@code null} for an entry drawn as a quad. */
     private final RecordedLineTable lineTable;
     /** Width drawn through the line table. */
@@ -114,6 +116,7 @@ public final class RecordedCommand
                                 read.getViewportWidth(),
                                 read.getViewportHeight(),
                                 read.getViewportZoom());
+        viewportRotation = read.getViewportRotation();
         lineTable = read.getLineTable() == null ? null : RecordedLineTable.of(read.getLineTable());
         lineWidth = read.getLineWidth();
         lineWrap = read.getLineWrap();
@@ -347,5 +350,16 @@ public final class RecordedCommand
     public Viewport getViewport()
     {
         return viewport;
+    }
+
+    /**
+     * Returns the rotation of the viewport (ADR-0557). The position and the rotation of the entry are the ones it was
+     * given, before this rotation.
+     *
+     * @return The rotation, in degrees counter-clockwise, 0 by default.
+     */
+    public double getViewportRotation()
+    {
+        return viewportRotation;
     }
 }

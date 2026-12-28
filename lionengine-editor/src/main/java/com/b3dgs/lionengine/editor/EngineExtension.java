@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.edit.Journal;
 import com.b3dgs.lionengine.graphics.AtlasLoader;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
+import com.b3dgs.lionengine.graphics.effect.ParticleEffectLoader;
 import com.b3dgs.lionengine.graphics.skeleton.SkeletonLoader;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.inventory.ItemCatalog;
@@ -52,7 +53,9 @@ import com.b3dgs.lionengine.traits.StandardTraits;
  * {@code lionengine:depth}, {@code lionengine:track-rider}, {@code lionengine:hanger} (ADR-0426) and
  * {@code lionengine:projectile} (ADR-0428), then {@code lionengine:rigid-body};</li>
  * <li>the engine formats, each checked by its engine reader: {@value ObjectDefinition#FORMAT} (over the trait
- * factories of the registry, a game adding its own), {@value ParticleLoader#FORMAT}, {@value ItemCatalog#FORMAT},
+ * factories of the registry, a game adding its own), {@value ParticleLoader#FORMAT},
+ * {@value ParticleEffectLoader#FORMAT} (its particle files read from the resource root of the file, a missing one an
+ * error at the member that names it, its sheets not loaded), {@value ItemCatalog#FORMAT},
  * {@value PanelLayout#FORMAT}, {@value StringTable#FORMAT}, {@value SheetLoader#FORMAT} (its image loaded from the
  * resource root of the file, {@link EditorRegistry#addRoot(String)}), {@value SkeletonLoader#FORMAT} (its sheets not
  * loaded, ADR-0501), {@value BackgroundLoader#FORMAT} (its images not loaded), {@value WaterLoader#FORMAT},
@@ -110,6 +113,9 @@ public final class EngineExtension implements EditorExtension
         registry.addFormat(ParticleLoader.FORMAT,
                            ParticleLoader.getSchema(),
                            SceneryReaders::readParticles);
+        registry.addFormat(ParticleEffectLoader.FORMAT,
+                           ParticleEffectLoader.getSchema(),
+                           SceneryReaders::readParticleEffect);
         registry.addFormat(ItemCatalog.FORMAT, ItemCatalog.getSchema(), file -> ItemCatalog.read(file.root()));
         registry.addFormat(PanelLayout.FORMAT, PanelLayout.getSchema(), file -> PanelLayout.read(file.root()));
         registry.addFormat(StringTable.FORMAT, file -> StringTable.read(file.root()));

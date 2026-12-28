@@ -228,6 +228,7 @@ final class EditorRegistryTest
                      registry.getTraits().getIds());
         assertEquals(List.of(ObjectDefinition.FORMAT,
                              "lionengine.particles",
+                             "lionengine.particle-effect",
                              "lionengine.items",
                              "lionengine.panel",
                              "lionengine.strings",

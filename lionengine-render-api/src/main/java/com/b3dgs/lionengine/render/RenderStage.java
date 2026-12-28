@@ -18,8 +18,8 @@ package com.b3dgs.lionengine.render;
 
 /**
  * One stage read from a {@link CommandBuffer}, for a render backend: a step run between the entries of two layers,
- * copied by {@link CommandBuffer#readStage(int, RenderStage)} (ADR-0209, ADR-0351, REQ-FILTER-009, REQ-SPRITE-016,
- * REQ-SPRITE-017, REQ-SPRITE-018).
+ * copied by {@link CommandBuffer#readStage(int, RenderStage)} (ADR-0209, ADR-0351, ADR-0557, REQ-FILTER-009,
+ * REQ-SPRITE-016, REQ-SPRITE-017, REQ-SPRITE-018, REQ-SPRITE-019).
  *
  * <p>
  * A backend keeps one instance and reads each stage of the frame into it, in the order the stages run: by ascending
@@ -325,5 +325,43 @@ public final class RenderStage
             throw new IndexOutOfBoundsException("Light " + light + " outside [0, " + lightCount + ')');
         }
         return firstLight + light;
+    }
+
+    /**
+     * Returns the rotation of the view shown in the viewport of the stage
+     * ({@link CommandBuffer#setViewport(Viewport, double)}, ADR-0557, REQ-SPRITE-019). The lights of a lighting are
+     * drawn at {@link #getPlacedLightX(int)} and {@link #getPlacedLightY(int)}, which include it. An effect and a line
+     * scroll change the frame drawn so far inside the rectangle of the viewport, whatever the rotation.
+     *
+     * @return The rotation in degrees, counter-clockwise, in {@code [0, 360)}, {@code 0} for a view not rotated.
+     */
+    public double getViewportRotation()
+    {
+        return viewport.rotation;
+    }
+
+    /**
+     * Returns the horizontal position a light is drawn at: {@code getViewportX() + getLightX(light) * zoom}, then
+     * turned about the center of the viewport by the opposite of the rotation of the view (ADR-0351, ADR-0557).
+     *
+     * @param light The light, in {@code [0, getLightCount())}.
+     * @return The position in pixels of the drawing target.
+     * @throws IndexOutOfBoundsException If {@code light} is outside {@code [0, getLightCount())}.
+     */
+    public double getPlacedLightX(int light)
+    {
+        return viewport.placeX(getLightX(light), getLightY(light));
+    }
+
+    /**
+     * Returns the vertical position a light is drawn at, as {@link #getPlacedLightX(int)}.
+     *
+     * @param light The light, in {@code [0, getLightCount())}.
+     * @return The position in pixels of the drawing target, Y down.
+     * @throws IndexOutOfBoundsException If {@code light} is outside {@code [0, getLightCount())}.
+     */
+    public double getPlacedLightY(int light)
+    {
+        return viewport.placeY(getLightX(light), getLightY(light));
     }
 }

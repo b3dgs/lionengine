@@ -80,6 +80,8 @@ public final class Background implements AutoCloseable
     private static final double HALF = 0.5;
     /** Name of a definition, for an error. */
     private static final String NAME_DEFINITION = "Definition";
+    /** Name of a margin, for an error. */
+    private static final String NAME_MARGIN = "Render margin";
 
     /** The images: those of the parallax layers, then those of the planes. */
     private final List<Image> images;
@@ -171,15 +173,44 @@ public final class Background implements AutoCloseable
      */
     public void render(CommandBuffer commands, double scrollX, double scrollY, int width, int height)
     {
+        render(commands, scrollX, scrollY, width, height, 0, 0);
+    }
+
+    /**
+     * Draws the layers over the frame and a margin around it, for a view that is turned, as
+     * {@link ParallaxLayer#render(CommandBuffer, double, double, int, int, int, int)} (ADR-0557, REQ-CAM-012). The
+     * planes, drawn line by line of the frame, are not turned with the view and take no margin.
+     *
+     * @param commands The render commands of the frame (never {@code null}).
+     * @param scrollX The left edge of the view, in pixels, X to the right, finite.
+     * @param scrollY The bottom edge of the view, in pixels, Y up, finite.
+     * @param width The width of the frame, in pixels, positive.
+     * @param height The height of the frame, in pixels, positive.
+     * @param marginX The pixels also covered on the left and on the right of the frame, zero or positive.
+     * @param marginY The pixels also covered over and under the frame, zero or positive.
+     * @throws IllegalArgumentException If the commands are {@code null}, a scroll is not finite, a size not positive or
+     *             a margin negative; nothing is added.
+     * @throws IllegalStateException If the background is closed.
+     */
+    public void render(CommandBuffer commands,
+                       double scrollX,
+                       double scrollY,
+                       int width,
+                       int height,
+                       int marginX,
+                       int marginY)
+    {
         checkOpen();
         Checks.notNull(commands, "Commands");
         Checks.finite(scrollX, scrollY, "Scroll");
         Checks.positive(width, height, "Frame size");
+        Checks.notNegative(marginX, NAME_MARGIN);
+        Checks.notNegative(marginY, NAME_MARGIN);
         lastScrollX = scrollX;
         final int parallaxCount = parallax.size();
         for (int i = 0; i < parallaxCount; i++)
         {
-            parallax.get(i).render(commands, scrollX, scrollY, width, height);
+            parallax.get(i).render(commands, scrollX, scrollY, width, height, marginX, marginY);
         }
         final int planeCount = planes.size();
         for (int i = 0; i < planeCount; i++)

@@ -201,7 +201,9 @@ final class SceneMaps
                        frame.getPixelX() - toPixels(map.getOriginX(), tileSize, map.getTileWidth()),
                        frame.getPixelY() - toPixels(map.getOriginY(), tileSize, map.getTileHeight()),
                        frame.getWidth(),
-                       frame.getHeight());
+                       frame.getHeight(),
+                       frame.getCameraView().getMarginX(),
+                       frame.getCameraView().getMarginY());
         }
     }
 }

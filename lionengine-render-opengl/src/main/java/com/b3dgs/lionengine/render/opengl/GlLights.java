@@ -241,7 +241,8 @@ final class GlLights
 
     /**
      * Writes the quad of a light, its bounding square clipped to the viewport, after the quads of the batch: its
-     * position, radius and height multiplied by the zoom of the viewport, from its top-left corner (ADR-0351).
+     * position, radius and height multiplied by the zoom of the viewport, from its top-left corner (ADR-0351),
+     * the position turned with the view (ADR-0557).
      *
      * @param stage The stage.
      * @param light The light.
@@ -251,8 +252,8 @@ final class GlLights
     private boolean write(RenderStage stage, int light, int quad)
     {
         final double zoom = stage.getViewportZoom();
-        final double x = stage.getViewportX() + stage.getLightX(light) * zoom;
-        final double y = stage.getViewportY() + stage.getLightY(light) * zoom;
+        final double x = stage.getPlacedLightX(light);
+        final double y = stage.getPlacedLightY(light);
         final double radius = stage.getLightRadius(light) * zoom;
         final double startX = Math.max(x - radius, stage.getClipLeft(map.getWidth()));
         final double endX = Math.min(x + radius, stage.getClipRight(map.getWidth()));

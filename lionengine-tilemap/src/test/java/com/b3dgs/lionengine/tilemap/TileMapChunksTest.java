@@ -208,6 +208,46 @@ final class TileMapChunksTest
     }
 
     /**
+     * With a margin, both renderings add the tiles around the rectangle at the places the rectangle gives them, so that
+     * the picture of the rectangle is the same and what is beside it is drawn too (ADR-0557).
+     */
+    @Test
+    void testMargin()
+    {
+        final RenderCommand command = new RenderCommand();
+        final TileMapChunks chunks = TileMapChunks.create(map, textures, CHUNK, CHUNKS);
+        map.setRenderMargin(0);
+        commands.clear();
+        map.render(commands, TILE * 2, TILE * 2, TILE, TILE);
+        assertEquals(1, commands.size());
+
+        commands.clear();
+        map.render(commands, TILE * 2, TILE * 2, TILE, TILE, 1, TILE);
+        assertEquals(9, commands.size());
+        commands.readEntry(0, command);
+        assertEquals(-TILE, command.getX());
+        assertEquals(-TILE, command.getY());
+        commands.readEntry(8, command);
+        assertEquals(TILE, command.getX());
+        assertEquals(TILE, command.getY());
+
+        commands.clear();
+        map.render(commands, 3, 5, VIEW_WIDTH, VIEW_HEIGHT);
+        final int[] picture = draw();
+        commands.clear();
+        chunks.render(commands, 3, 5, VIEW_WIDTH, VIEW_HEIGHT, 40, 30);
+        assertArrayEquals(picture, draw());
+        commands.clear();
+        map.render(commands, 3, 5, VIEW_WIDTH, VIEW_HEIGHT, 40, 30);
+        assertArrayEquals(picture, draw());
+
+        assertThrows(IllegalArgumentException.class, () -> map.render(commands, 0, 0, 1, 1, -1, 0));
+        assertThrows(IllegalArgumentException.class, () -> map.render(commands, 0, 0, 1, 1, 0, -1));
+        assertThrows(IllegalArgumentException.class, () -> chunks.render(commands, 0, 0, 1, 1, -1, 0));
+        chunks.close();
+    }
+
+    /**
      * A view adds one command per chunk it shows that holds a tile, at the layer of the map, each a texture of the
      * chunk size; a chunk is baked once and a chunk without tile takes no texture.
      */
