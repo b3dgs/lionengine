@@ -374,6 +374,10 @@ public final class InputState
             {
                 pendingPressedCode = code;
             }
+            if (code == PointerButton.LEFT)
+            {
+                positions.setButton(true);
+            }
             final int[] ids = bindings.getActionIds(code);
             for (int i = 0; i < ids.length; i++)
             {
@@ -407,6 +411,10 @@ public final class InputState
         heldBy[code] = sources & ~(1 << source);
         if (sources != 0 && heldBy[code] == 0)
         {
+            if (code == PointerButton.LEFT)
+            {
+                positions.setButton(false);
+            }
             final int[] ids = bindings.getActionIds(code);
             for (int i = 0; i < ids.length; i++)
             {
@@ -802,6 +810,16 @@ public final class InputState
     public boolean isPointerInside(int pointer)
     {
         return positions.isInside(pointer);
+    }
+
+    /**
+     * Returns the pointers, for the gestures of this package.
+     *
+     * @return The positions.
+     */
+    PointerPositions getPositions()
+    {
+        return positions;
     }
 
     /**
