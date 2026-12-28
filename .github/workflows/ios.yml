@@ -63,6 +63,13 @@ jobs:
       - name: Run in the simulator
         run: scripts/run-ios-simulator.sh "$RUNNER_TEMP/simulator"
 
+      - name: Screens (temporary)
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/simulator"
+          for f in *.png; do sips -Z 480 -s format jpeg -s formatOptions 50 "$f" --out "$f.jpg" > /dev/null; echo "IMG $f"; base64 -i "$f.jpg" | fold -w 2000; echo "END $f"; done
+          for f in Lion*.ips; do [ -f "$f" ] && head -c 6000 "$f"; done; true
+
       - name: Results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

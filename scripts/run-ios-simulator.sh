@@ -23,11 +23,17 @@ xcrun simctl list devices | grep "$device"
 xcrun simctl boot "$device" 2>/dev/null || true
 xcrun simctl bootstatus "$device" -b > "$output/boot.log"
 
+# The application built for the simulator, which must exist: simctl crashes without a path.
 app() {
-  find "$root/ios/$1/build/ios/" -path '*-simulator/*' -maxdepth 3 -name '*.app' | head -1
+  local found
+  found="$(ls -d "$root/ios/$1/build/ios/"*-simulator/*.app | head -1)"
+  [ -f "$found/Info.plist" ] || { echo "No application in ios/$1/build/ios: build it first" >&2; return 1; }
+  echo "$found"
 }
+verification="$(app verification)"
+examples="$(app examples)"
 
-xcrun simctl install "$device" "$(app verification)"
+xcrun simctl install "$device" "$verification"
 xcrun simctl launch --console-pty --terminate-running-process "$device" "$bundle.verification" \
   > "$output/verification.log" 2>&1 &
 launch=$!
@@ -42,7 +48,7 @@ xcrun simctl terminate "$device" "$bundle.verification" > /dev/null 2>&1 || true
 kill "$launch" 2>/dev/null || true
 cat "$output/verification.log"
 
-xcrun simctl install "$device" "$(app examples)"
+xcrun simctl install "$device" "$examples"
 for example in rectangle targets desert sound
 do
   xcrun simctl launch --terminate-running-process "$device" "$bundle.examples" "$example"
@@ -53,6 +59,9 @@ done
 xcrun simctl spawn "$device" log show --last 5m --style compact \
   --predicate 'process BEGINSWITH "Lion"' > "$output/system.log" 2>&1 || true
 cp ~/Library/Logs/DiagnosticReports/Lion* "$output/" 2>/dev/null || true
+if ! grep -q '^VERIFICATION PASSED' "$output/verification.log"; then
+  tail -100 "$output/system.log"
+fi
 xcrun simctl shutdown "$device" || true
 
 grep -q '^VERIFICATION PASSED' "$output/verification.log"

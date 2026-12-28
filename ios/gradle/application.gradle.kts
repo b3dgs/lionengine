@@ -64,7 +64,8 @@ val iosResources = tasks.register<Jar>("iosResources") {
 }
 
 fun registerApp(task: String, arch: String, options: List<String>) = tasks.register<JavaExec>(task) {
-    val output = layout.buildDirectory.dir("ios/$arch")
+    // The compiler writes the content of the application in the folder it is given.
+    val output = layout.buildDirectory.dir("ios/$arch/${project.extra["iosName"]}.app")
     description = "Compiles and links the application for $arch, on macOS."
     dependsOn(iosDesugar, iosCheck, iosResources)
     inputs.files(desugared, iosResources)
