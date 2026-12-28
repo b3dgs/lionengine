@@ -28,7 +28,8 @@ import com.b3dgs.lionengine.network.NetworkServer;
  * The server side of a replicated world: wraps a {@link World} and a {@link NetworkServer}, marks the replicated
  * objects and sends snapshots of them to every client, each a delta against the last snapshot that client acknowledged,
  * and drives the input of each player from the input frames its client sends (REQ-MP-004, REQ-MP-005, REQ-MP-006,
- * REQ-MP-009, REQ-MP-012, REQ-MP-015, ADR-0038, ADR-0113, ADR-0115, ADR-0118, ADR-0130, ADR-0466).
+ * REQ-MP-009, REQ-MP-012, REQ-MP-015, REQ-MP-018, REQ-MP-019, ADR-0038, ADR-0113, ADR-0115, ADR-0118, ADR-0130,
+ * ADR-0466, ADR-0563).
  *
  * <p>
  * <b>Setup.</b> The session is created with the configuration returned by the {@code configure} method of the
@@ -84,6 +85,14 @@ import com.b3dgs.lionengine.network.NetworkServer;
  * </p>
  *
  * <p>
+ * <b>Lag compensation.</b> Each input frame tells the tick its player saw ({@link #getViewTick(int)}), older than the
+ * tick that applies it by the interpolation of the client and the network. A system that decides whether a player hit
+ * something reads the targets as that player saw them, with a {@link PlayerViewReader} of
+ * {@link #createViewReader(ReplicatedTrait)}, up to the longest rewind ({@link #setMaxRewind(double)}). Nothing in the
+ * world moves; a game that uses no reader is not changed.
+ * </p>
+ *
+ * <p>
  * <b>Relevance and size.</b> A {@link RelevanceFilter} decides which objects each player receives (every object by
  * default). A snapshot is cut into fragments of the player's connection; one larger than the snapshot limit
  * ({@value #DEFAULT_SNAPSHOT_FRAGMENTS} fragments by default, and 65,536 bytes at most) is not sent to that player,
@@ -120,6 +129,12 @@ public final class ServerWorld implements AutoCloseable
     public static final int FRAME_BUFFER = PlayerInput.BUFFER;
     /** The world epoch of a server world created without one: the first world of a session. */
     public static final int FIRST_EPOCH = 0;
+    /** The view tick of a player whose view is unknown, or when the lag compensation is off. */
+    public static final double NO_VIEW = -1.0;
+    /** The default longest rewind of the lag compensation, in seconds. */
+    public static final double DEFAULT_MAX_REWIND = 0.5;
+    /** The largest longest rewind, in seconds. */
+    public static final double MAX_REWIND = 1.0;
 
     /**
      * Largest difference between the step and the one of the step rate, as a fraction: far above the rounding of a loop
@@ -141,6 +156,8 @@ public final class ServerWorld implements AutoCloseable
     private final ServerSnapshots snapshots;
     /** The inputs of the players. */
     private final ServerInputs inputs;
+    /** The views of the players. */
+    private final ServerViews views;
     /** The snapshot interval, in ticks. */
     private final int snapshotInterval;
     /** The world epoch. */
@@ -208,6 +225,12 @@ public final class ServerWorld implements AutoCloseable
         snapshotInterval = server.getConfig().getSnapshotInterval();
         tick = server.getTick();
         inputs = new ServerInputs(server.getPlayers(), schema.getLayout(), snapshots);
+        views = new ServerViews(world,
+                                schema,
+                                replicated,
+                                snapshots.getHistory(),
+                                inputs,
+                                server.getConfig().getStepRate());
         server.addMessageListener(schema.getInputType(), inputs);
     }
 
@@ -372,6 +395,74 @@ public final class ServerWorld implements AutoCloseable
     public TraitStorage<Replicated> getReplicated()
     {
         return replicated;
+    }
+
+    /**
+     * Returns the tick a player saw when it made the input of the current tick: the presentation tick of its client
+     * ({@link ClientWorld#getPresentationTick()}) at the input frame applied, at a missing frame the one of the
+     * previous frame moved with the tick, and at a tick receiving the edges of late frames the one of the newest of
+     * them.
+     *
+     * <p>
+     * The client tells this tick: it is kept within the longest rewind ({@link #getMaxRewind()}) and the snapshots
+     * kept, so that a client that lies gains no more than a slow connection gives.
+     * </p>
+     *
+     * @param playerId The id of a connected player, or of a player that left during the last update.
+     * @return The server tick, fractional, at most the one of the newest snapshot, or {@link #NO_VIEW}: no input frame
+     *         or no snapshot yet, a client that showed nothing yet, or a longest rewind of {@code 0}.
+     * @throws IllegalArgumentException If the player is not connected and did not leave during the last update.
+     */
+    public double getViewTick(int playerId)
+    {
+        return views.getTick(playerId);
+    }
+
+    /**
+     * Creates a reader of a replicated trait as the players saw it, for the lag compensation of the systems of the
+     * game.
+     *
+     * @param <T> The trait class.
+     * @param trait The replicated trait, of the schema (never {@code null}).
+     * @return A new reader, to create once with the system that uses it.
+     * @throws IllegalArgumentException If the trait is {@code null} or not in the schema.
+     */
+    public <T> PlayerViewReader<T> createViewReader(ReplicatedTrait<T> trait)
+    {
+        final int rank = schema.rankOf(trait);
+        if (rank < 0)
+        {
+            throw new IllegalArgumentException("Replicated trait not in the schema: " + trait);
+        }
+        return new PlayerViewReader<>(trait, rank, views);
+    }
+
+    /**
+     * Sets the longest rewind of the lag compensation: a player who saw an older tick is compensated by this much only,
+     * and misses by the rest. A longer one favors the players of slow connections, and lets a player be hit longer
+     * after it took cover.
+     *
+     * @param seconds The seconds, in {@code [0, }{@value #MAX_REWIND}{@code ]}, {@code 0} to turn the compensation off;
+     *            {@value #DEFAULT_MAX_REWIND} by default. The 64 captures kept may hold less.
+     * @throws IllegalArgumentException If out of range.
+     */
+    public void setMaxRewind(double seconds)
+    {
+        if (!(seconds >= 0.0 && seconds <= MAX_REWIND))
+        {
+            throw new IllegalArgumentException("Longest rewind out of [0, " + MAX_REWIND + "] s: " + seconds);
+        }
+        views.setMaxRewind(seconds);
+    }
+
+    /**
+     * Returns the longest rewind of the lag compensation.
+     *
+     * @return The seconds, in {@code [0, }{@value #MAX_REWIND}{@code ]}.
+     */
+    public double getMaxRewind()
+    {
+        return views.getMaxRewind();
     }
 
     /**

@@ -1,0 +1,1 @@
+index: - [`ADR-0560`](0560-a-run-recorded-into-a-file-and-played-again.md) — A run recorded into a file and played again: `ReplayInfo`, `ReplayRecorder`, `Replay` and `ReplayPlayback` in `input.replay`, the inputs and the commands of each step, `StateHash` in `core` to find the first step that differs; `REQ-DET-004`; example `ReplayExample` (ACCEPTED, 2026-12-28).

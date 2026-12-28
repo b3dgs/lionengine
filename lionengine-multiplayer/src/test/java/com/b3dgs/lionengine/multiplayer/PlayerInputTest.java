@@ -42,6 +42,8 @@ final class PlayerInputTest
     private final InputMessage message = new InputMessage(LAYOUT);
     /** The frames of the client, by tick. */
     private final InputFrame[] client = new InputFrame[400];
+    /** The view delay of the frames of the client, by tick. */
+    private final int[] views = new int[client.length];
     /** The source of a frame of the client. */
     private final ActionFrame source = new ActionFrame(TestInputs.ACTIONS);
 
@@ -54,6 +56,7 @@ final class PlayerInputTest
         {
             client[i] = new InputFrame(LAYOUT);
             client[i].reset(i);
+            views[i] = ViewDelay.NONE;
         }
     }
 
@@ -87,6 +90,7 @@ final class PlayerInputTest
         for (int i = 0; i < count; i++)
         {
             client[from + i].writeTo(message.getFrames(), i * LAYOUT.getSize());
+            message.getViews()[i] = views[from + i];
         }
         message.set(InputMessage.NONE, to, count);
         player.take(message, tick);
@@ -295,5 +299,37 @@ final class PlayerInputTest
         assertFalse(state().wasReleased(TestInputs.FIRE));
         assertEquals(0.0, state().getValue(TestInputs.STEER));
         assertEquals(3, player.getPlayerId());
+    }
+
+    /**
+     * The view of a tick is the one of its frame; a missing frame keeps the delay of the previous one; a tick receiving
+     * late frames has the view of the newest of them, and the next missing frame keeps its delay; a frame without view
+     * gives none.
+     */
+    @Test
+    void testView()
+    {
+        assertEquals(ServerWorld.NO_VIEW, player.getView());
+        views[10] = ViewDelay.encode(10, 4.5);
+        views[12] = ViewDelay.encode(12, 5.0);
+        views[14] = ViewDelay.encode(14, 1.0);
+        receive(10, 10, 9);
+        player.apply(10);
+        assertEquals(4.5, player.getView());
+        player.apply(11);
+        assertEquals(5.5, player.getView());
+        player.apply(12);
+        assertEquals(6.5, player.getView());
+        receive(11, 14, 13);
+        player.apply(13);
+        assertEquals(5.0, player.getView());
+        player.apply(14);
+        assertEquals(1.0, player.getView());
+        views[15] = ViewDelay.MAX;
+        receive(15, 16, 15);
+        player.apply(15);
+        assertEquals(0.0, player.getView());
+        player.apply(16);
+        assertEquals(ServerWorld.NO_VIEW, player.getView());
     }
 }

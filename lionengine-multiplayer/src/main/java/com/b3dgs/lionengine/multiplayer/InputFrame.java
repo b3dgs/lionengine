@@ -24,6 +24,8 @@ import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionFrame;
 import com.b3dgs.lionengine.input.ActionKind;
+import com.b3dgs.lionengine.network.NetReader;
+import com.b3dgs.lionengine.network.NetWriter;
 
 /**
  * The input of one player for one tick, quantized as it travels from a client to the server: for each digital action
@@ -236,10 +238,7 @@ public final class InputFrame
      */
     public void copy(InputFrame other)
     {
-        if (other == null || !layout.equals(other.layout))
-        {
-            throw new IllegalArgumentException("Frame of other actions: " + other);
-        }
+        checkSame(other);
         System.arraycopy(other.bytes, 0, bytes, 0, bytes.length);
         tick = other.tick;
     }
@@ -381,12 +380,15 @@ public final class InputFrame
     }
 
     /**
-     * Adds the {@code pressed} and {@code released} edges of another frame to this frame.
+     * Adds the {@code pressed} and {@code released} edges of another frame to this frame, so that a press of a frame
+     * that is not applied is not lost.
      *
-     * @param edges The frame.
+     * @param edges A frame of the same actions (never {@code null}).
+     * @throws IllegalArgumentException If {@code edges} is {@code null} or declares other actions.
      */
-    void mergeEdges(InputFrame edges)
+    public void mergeEdges(InputFrame edges)
     {
+        checkSame(edges);
         mergeEdges(edges.bytes, 0);
     }
 
@@ -394,11 +396,19 @@ public final class InputFrame
      * Sets this frame to the release of another: every action down there is released here, every value is
      * {@code 0}.
      *
-     * @param previous The frame applied before.
-     * @param frameTick The tick of this frame.
+     * @param previous The frame applied before, of the same actions, another object than this one.
+     * @param frameTick The tick of this frame, {@link #NO_TICK} or from {@code 0}.
+     * @throws IllegalArgumentException If {@code previous} is {@code null}, this frame, or declares other actions, or
+     *             if the tick is invalid.
      */
-    void release(InputFrame previous, int frameTick)
+    public void release(InputFrame previous, int frameTick)
     {
+        checkTick(frameTick);
+        checkSame(previous);
+        if (previous == this)
+        {
+            throw new IllegalArgumentException("Release of the frame itself");
+        }
         Arrays.fill(bytes, (byte) 0);
         for (int i = 0; i < layout.getDigitalCount(); i++)
         {
@@ -408,6 +418,55 @@ public final class InputFrame
             }
         }
         tick = frameTick;
+    }
+
+    /**
+     * Writes the states and the values in a message: {@link #getSize()} bytes, without the tick.
+     *
+     * @param writer The writer of the message (never {@code null}).
+     */
+    public void write(NetWriter writer)
+    {
+        writer.writeBytes(bytes, 0, bytes.length);
+    }
+
+    /**
+     * Reads the states and the values {@link #write(NetWriter)} wrote. When they are missing or invalid, this frame is
+     * unchanged and the reader fails ({@link NetReader#hasFailed()}).
+     *
+     * @param frameTick The tick of the frame, {@link #NO_TICK} or from {@code 0}.
+     * @param reader The reader of the message (never {@code null}).
+     * @throws IllegalArgumentException If the tick is invalid.
+     */
+    public void read(int frameTick, NetReader reader)
+    {
+        checkTick(frameTick);
+        reader.readBytes(scratch, 0, scratch.length);
+        if (!reader.hasFailed())
+        {
+            if (layout.isValid(scratch, 0))
+            {
+                load(frameTick, scratch, 0);
+            }
+            else
+            {
+                reader.fail();
+            }
+        }
+    }
+
+    /**
+     * Checks that a frame has the actions of this one.
+     *
+     * @param other The frame.
+     * @throws IllegalArgumentException If {@code null} or of other actions.
+     */
+    private void checkSame(InputFrame other)
+    {
+        if (other == null || !layout.equals(other.layout))
+        {
+            throw new IllegalArgumentException("Frame of other actions: " + other);
+        }
     }
 
     /**

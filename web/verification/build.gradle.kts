@@ -16,6 +16,7 @@ dependencies {
     "implementation"(project(":platform-web"))
     "implementation"(project(":graphics-web"))
     "implementation"(project(":audio-web"))
+    "implementation"(project(":network-web"))
 }
 
 tasks.named<Sync>("webAssets") {

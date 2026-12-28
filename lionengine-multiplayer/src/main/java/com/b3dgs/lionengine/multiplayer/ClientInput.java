@@ -24,7 +24,7 @@ import com.b3dgs.lionengine.input.InputState;
 /**
  * The input of the local player of a client world: the frame of each client tick, quantized from the input source,
  * the {@link InputState} its decoded frames drive, and the unacknowledged frames sent to the server (REQ-MP-009,
- * ADR-0038 section 6, ADR-0118).
+ * REQ-MP-018, ADR-0038 section 6, ADR-0118, ADR-0563).
  *
  * <p>
  * The client tick is set by the tick alignment ({@link TickPacer}): it starts at the first update that applies a
@@ -56,6 +56,8 @@ final class ClientInput
     private final InputFrame skipped;
     /** The frames of the last ticks, by tick modulo {@value InputMessage#MAX_FRAMES}. */
     private final InputFrame[] sent = new InputFrame[InputMessage.MAX_FRAMES];
+    /** The view delay of each of these frames. */
+    private final int[] sentViews = new int[InputMessage.MAX_FRAMES];
     /** The decoded frame, driving the state. */
     private final ActionFrame decoded;
     /** The state driven by the frames. */
@@ -70,6 +72,8 @@ final class ClientInput
     private ActionFrame captured;
     /** The current tick, {@link InputFrame#NO_TICK} before the first snapshot. */
     private int tick = InputFrame.NO_TICK;
+    /** The presentation tick the player sees, negative for none. */
+    private double view = ClientWorld.NO_SNAPSHOT;
     /** The first tick sent: the tick of the start or of the last jump. */
     private int firstTick;
     /** The tick of the newest frame sampled since the start or the last jump, {@link InputFrame#NO_TICK} if none. */
@@ -169,6 +173,16 @@ final class ClientInput
     }
 
     /**
+     * Sets the presentation tick the player sees while it makes the next input, sent with the next frames.
+     *
+     * @param seen The tick at which the proxies are shown, negative before the first snapshot.
+     */
+    void setView(double seen)
+    {
+        view = seen;
+    }
+
+    /**
      * Samples the frame of the current tick from the source, with the edges of the updates that ran no tick, and drives
      * the state with its decoded form.
      *
@@ -260,7 +274,9 @@ final class ClientInput
         final byte[] frames = message.getFrames();
         for (int i = 0; i < count; i++)
         {
-            sent[(sampled - count + 1 + i) & SENT_MASK].writeTo(frames, i * size);
+            final int slot = (sampled - count + 1 + i) & SENT_MASK;
+            sent[slot].writeTo(frames, i * size);
+            message.getViews()[i] = sentViews[slot];
         }
         int newest = InputMessage.NONE;
         if (count > 0)
@@ -308,6 +324,7 @@ final class ClientInput
         if (tick != InputFrame.NO_TICK)
         {
             sent[tick & SENT_MASK].copy(frame);
+            sentViews[tick & SENT_MASK] = ViewDelay.encode(tick, view);
             sampled = tick;
         }
     }
