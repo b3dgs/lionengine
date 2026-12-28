@@ -31,7 +31,7 @@ while [ $# -gt 0 ]; do
     shift
 done
 [ -n "$OUT" ] || OUT="$ROOT/target/mac-run/$(date -u +%Y%m%d-%H%M%S)"
-mkdir -p "$OUT/logs" "$OUT/probes" "$OUT/screens" "$OUT/reports"
+mkdir -p "$OUT/logs" "$OUT/probes" "$OUT/screens" "$OUT/reports" "$OUT/crashes"
 OUT="$(cd "$OUT" && pwd)"
 cd "$ROOT" || exit 2
 
@@ -530,7 +530,15 @@ for module in lionengine-platform-awt lionengine-platform-lwjgl lionengine-input
             cp "$module/target/$dir"/TEST-*.xml "$OUT/reports/$module/$dir/" 2>/dev/null
         fi
     done
+    # The JVM crashes: what the JVM and macOS wrote of them.
+    for crash in "$module"/hs_err_pid*.log "$module"/target/surefire-reports*/*.dumpstream; do
+        [ -f "$crash" ] && cp "$crash" "$OUT/crashes/$module-$(basename "$crash")"
+    done
 done
+if [ "$MAC" -eq 1 ]; then
+    find "$HOME/Library/Logs/DiagnosticReports" -name 'java*.ips' -newer "$OUT/machine.txt" \
+        -exec cp {} "$OUT/crashes/" \; 2>/dev/null
+fi
 {
     echo "# Mac run of $(date -u +%Y-%m-%d)"
     echo
@@ -575,6 +583,29 @@ done
             grep -v -E '^(Picked up|WARNING:)' "$log" | tail -n 60 | cut -c1-300
             echo '```'
         fi
+    done
+    for crash in "$OUT"/crashes/*; do
+        [ -f "$crash" ] || continue
+        echo
+        echo "## Crash: $(basename "$crash")"
+        echo '```text'
+        case "$crash" in
+            # The report of macOS is JSON: the reason of the abort and the frames of the thread that crashed.
+            *.ips) python3 - "$crash" <<'PYTHON'
+import json
+import sys
+
+report = json.loads(open(sys.argv[1], encoding="utf-8").read().split("\n", 1)[1])
+print("exception:", report.get("exception"), "termination:", report.get("termination"))
+print("application information:", report.get("asi"))
+images = report.get("usedImages", [])
+for frame in report.get("lastExceptionBacktrace", []) + report["threads"][report.get("faultingThread", 0)]["frames"]:
+    print(" ", images[frame["imageIndex"]].get("name"), frame.get("symbol"), frame.get("symbolLocation"))
+PYTHON
+                ;;
+            *) head -n 120 "$crash" | cut -c1-300 ;;
+        esac
+        echo '```'
     done
     for dump in "$OUT"/logs/*.threads.txt; do
         [ -f "$dump" ] || continue
