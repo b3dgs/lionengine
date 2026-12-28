@@ -252,7 +252,7 @@ final class AwtRaster
     private static boolean isUnit(RenderCommand command)
     {
         final double zoom = command.getViewportZoom();
-        return Float.compare(Math.abs(command.getRotation()), 0.0F) == 0
+        return Double.compare(Math.abs(command.getPlacedRotation()), 0.0) == 0
                && Double.compare(Math.abs(command.getScaleX() * zoom), 1.0) == 0
                && Double.compare(Math.abs(command.getScaleY() * zoom), 1.0) == 0;
     }

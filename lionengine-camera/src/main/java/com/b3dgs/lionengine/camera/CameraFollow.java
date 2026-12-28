@@ -47,7 +47,8 @@ import com.b3dgs.lionengine.Checks;
  * <b>Dead zone.</b> A rectangle centered on the view, sized as a fraction of the view per axis, in [0, 1], {@code 0}
  * by default ({@link #setDeadZone(double, double)}): while the point stays inside it, the camera does not move; when it
  * leaves it, the camera moves just enough to bring the point back to the edge of the zone. The size follows the view,
- * so it keeps its place on the screen when zooming (ADR-0034). At {@code 0} the camera centers on the point.
+ * so it keeps its place on the screen when zooming (ADR-0034) and when the camera turns (ADR-0557). At {@code 0} the
+ * camera centers on the point.
  * </p>
  *
  * <p>
@@ -478,8 +479,27 @@ public final class CameraFollow
      */
     private void smooth(double x, double y, double viewWidth, double viewHeight, double stepSeconds)
     {
-        final double desiredX = desire(x, pointX, viewWidth * deadZoneWidth * HALF);
-        final double desiredY = desire(y, pointY, viewHeight * deadZoneHeight * HALF);
+        final double halfWidth = viewWidth * deadZoneWidth * HALF;
+        final double halfHeight = viewHeight * deadZoneHeight * HALF;
+        final double cos = camera.getRotation().getCos();
+        final double sin = camera.getRotation().getSin();
+        final double desiredX;
+        final double desiredY;
+        if (Double.compare(cos, 1.0) == 0)
+        {
+            desiredX = desire(x, pointX, halfWidth);
+            desiredY = desire(y, pointY, halfHeight);
+        }
+        else
+        {
+            // The zone turns with the view: the point is taken along the sides of the frame, from the center.
+            final double dx = pointX - x;
+            final double dy = pointY - y;
+            final double along = desire(0.0, dx * cos + dy * sin, halfWidth);
+            final double up = desire(0.0, dy * cos - dx * sin, halfHeight);
+            desiredX = x + (along * cos - up * sin);
+            desiredY = y + (along * sin + up * cos);
+        }
         nextX = CameraMath.approach(x, desiredX, timeConstant, stepSeconds);
         nextY = CameraMath.approach(y, desiredY, timeConstant, stepSeconds);
     }
