@@ -33,8 +33,9 @@ import com.b3dgs.lionengine.LogSink;
  *
  * <p>
  * Implementations: {@code platform-android} ({@code AndroidPlatform}, OpenGL ES 2.0), {@code platform-lwjgl}
- * ({@code LwjglPlatform}, desktop OpenGL 2.1), {@code platform-ios} ({@code IosPlatform}, OpenGL ES 2.0); a
- * fake binding for the JVM tests in the test JAR of {@code render-opengl}.
+ * ({@code LwjglPlatform}, desktop OpenGL 2.1), {@code platform-ios} ({@code IosPlatform}, OpenGL ES 2.0),
+ * {@code platform-web} ({@code WebPlatform}, WebGL 1); a fake binding for the JVM tests in the test JAR of
+ * {@code render-opengl}.
  * </p>
  *
  * @since 11.0.0

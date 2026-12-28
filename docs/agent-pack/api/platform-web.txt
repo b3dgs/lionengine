@@ -1,0 +1,29 @@
+# platform-web: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.platform.web
+
+final class EngineResources implements ResourcesPolicy
+  EngineResources()
+  String[] supplyResources(Collection<? extends String> classes)
+interface WebInputListener
+  void onKey(String code, boolean down, String text)
+  void onMouse(double x, double y, int buttons)
+  void onMouseLeave()
+  void onWheel(double notches)
+  void onTouchDown(int id, double x, double y)
+  void onTouchMove(int id, double x, double y)
+  void onTouchUp(int id, double x, double y)
+  void onFocusChanged(boolean focused)
+  void onFrame()
+final class WebLogSink implements LogSink
+  static final String TAG
+  WebLogSink()
+  void write(LogLevel level, CharSequence message, Throwable error)
+final class WebPlatform extends AbstractPlatform
+  WebPlatform(String canvasId, int logicalWidth, int logicalHeight, DisplayRequest request, LogSink logSink)
+  void addInputListener(WebInputListener listener)
+  void removeInputListener(WebInputListener listener)
+  <T> T getCapability(Class<T> type)
+  void start(LoopDriver driver, Inbox inbox)
+  WorkerPool getWorkerPool()

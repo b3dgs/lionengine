@@ -101,6 +101,15 @@ Extend `GameActivity`: `createOptions()` gives the options (`withDisplay(Display
 
 Extend `GameApplication`: `createOptions()` gives the options (`withDisplay(DisplayRequest.of(ScreenMode.FULL_WINDOW))`, `withLog(new Log(new IosLogSink()))`), `create(context)` the first scene, and `main` calls `launch(arguments, MyGame.class)`. Files come from `ClassPathProvider`; a JPEG needs `cache.setDecoder("jpg", new CoreGraphicsDecoder())`. The application is built by the Gradle build `ios/` with RoboVM, on macOS; `iosCheck` tells on any system what the class library of iOS lacks. A game that stops its loop starts again (REQ-PLATFORM-008, ADR-0543)
 
+## Launch a game in a web page from its options and its first scene, with its devices, its sounds, its files and its saves
+
+- Module: `launcher-web`, `platform-web`, `resources-web`, `graphics-web`, `input-web`, `audio-web`, `composition`
+- Types: `WebLauncher`, `WebPlatform`, `WebLogSink`, `WebFiles`, `WebSaves`, `WebInput`, `WebAudioBackend`, `BrowserImageDecoder`, `LaunchOptions`, `GameFactory`
+- Example: `WebExamples`
+- Since: 11.0.0
+
+`WebLauncher.launch(options, factory)` in `main` runs the game in the canvas `game` of the page and returns once it stopped (`withLog(new Log(new WebLogSink()))` for the console). Files: `WebFiles.open("assets")` reads the index of a folder beside the page, `preload(WebLauncher::showProgress)` loads all of it, then `new Resources(files)`; a JPEG needs `cache.setDecoder("jpg", new BrowserImageDecoder())`. The saves of `withStorage` go to the storage of the browser. The application is built by the Gradle build `web/` with TeaVM, whose task `webPage` writes the page; a class or method its Java library lacks fails this build (REQ-PLATFORM-009, ADR-0545)
+
 ## Create the platform of a desktop window without a launcher
 
 - Module: `platform-awt`, `render-awt`

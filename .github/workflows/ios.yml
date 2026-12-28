@@ -23,8 +23,12 @@ concurrency:
 
 jobs:
   simulator:
-    # An image named by its version: macos-latest often gives no runner (ADR-0399). Apple silicon, faster than Intel.
-    runs-on: macos-26
+    # Two pools of GitHub, Apple silicon and Intel: one of them may give no runner for a long time (ADR-0399).
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     steps:
       - name: Checkout
@@ -63,7 +67,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: ios-simulator
+          name: ios-simulator-${{ matrix.runner }}
           path: ${{ runner.temp }}/simulator
           retention-days: 14
 

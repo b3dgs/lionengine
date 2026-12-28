@@ -2,7 +2,7 @@
 
 **Status: VALIDATED — plain-language summary of the architecture. The rules are in the feature pages and the contracts; when this page disagrees with them, correct it ([`documentation.md`](documentation.md), "When documents disagree").**
 
-LionEngine is a Java library for 2D games. A game uses it to run a loop, show images, play sounds, move objects and read the player's input, on desktop, on Android and on iOS, with the same game code.
+LionEngine is a Java library for 2D games. A game uses it to run a loop, show images, play sounds, move objects and read the player's input, on desktop, on Android, on iOS and in a web page, with the same game code.
 
 ## 1. The big picture
 
@@ -21,6 +21,7 @@ flowchart TB
     desktop["Desktop: window, renderer, keyboard, mouse, gamepads, Java Sound"]
     android["Android: surface, touch, gamepad, AudioTrack"]
     ios["iOS: view, touch, gamepad, audio queue"]
+    web["Web: canvas, keyboard, mouse, touch, gamepad, Web Audio"]
     headless["Headless: for tests, no window"]
   end
   game --> engine
