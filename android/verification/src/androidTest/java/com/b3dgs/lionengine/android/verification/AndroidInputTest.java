@@ -39,6 +39,8 @@ import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
 
 import androidx.test.core.app.ActivityScenario;
 import androidx.test.ext.junit.runners.AndroidJUnit4;
@@ -62,6 +64,7 @@ import com.b3dgs.lionengine.input.android.AndroidInput;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.TextEntry;
 import com.b3dgs.lionengine.platform.android.AndroidLogSink;
 import com.b3dgs.lionengine.platform.android.AndroidPlatform;
 import com.b3dgs.lionengine.render.ScalingPolicy;
@@ -100,6 +103,8 @@ public final class AndroidInputTest
     };
     /** Waiting limit in milliseconds. */
     private static final long TIMEOUT = 20_000L;
+    /** Time given to the on-screen keyboard to show, in milliseconds. */
+    private static final long KEYBOARD = 15_000L;
     /** Polling period in milliseconds. */
     private static final long POLL = 20L;
     /** Tolerance of the axis values, read from the float values of an event. */
@@ -881,6 +886,80 @@ public final class AndroidInputTest
         focusLost();
         input.rumble(0.5, 0.5, 0.05);
         assertEquals(vibrator != null && vibrator.hasVibrator(), input.canRumble());
+    }
+
+    /**
+     * The view accepts a text only while the entry is started; what the input method types, composes and erases reaches
+     * the state, and its action is the enter key; nothing is left composed after a stop, whatever it still gives. The
+     * keyboard covers a part of the surface once shown, nothing once the entry stops.
+     */
+    @Test
+    public void testTextEntry()
+    {
+        final InputState state = new InputState(new BindingsBuilder().bind(JUMP, Key.ENTER)
+                                                                     .bind(FIRE, Key.BACKSPACE)
+                                                                     .build());
+        input.attach(state);
+        final TextEntry entry = platform.getCapability(TextEntry.class);
+        assertFalse(entry.isStarted());
+        assertFalse(view.onCheckIsTextEditor());
+        assertNull(view.onCreateInputConnection(new EditorInfo()));
+
+        entry.start();
+        final long end = SystemClock.uptimeMillis() + KEYBOARD;
+        while (entry.getCoveredHeight() == 0 && SystemClock.uptimeMillis() < end)
+        {
+            SystemClock.sleep(POLL);
+        }
+        // A device set to use a physical keyboard may show none: the height is logged, not required.
+        android.util.Log.i("lionengine", "keyboard covers " + entry.getCoveredHeight() + " of " + platform.getSurfaceHeight());
+        assertTrue(entry.getCoveredHeight() < platform.getSurfaceHeight());
+
+        final AtomicReference<InputConnection> link = new AtomicReference<>();
+        onMain(() -> link.set(view.onCreateInputConnection(new EditorInfo())));
+        assertTrue(view.onCheckIsTextEditor());
+        final InputConnection connection = link.get();
+        onMain(() ->
+        {
+            connection.commitText("ab\u00e9", 1);
+            connection.setComposingText("kana", 0);
+        });
+        step(state);
+        assertEquals("ab\u00e9", state.getTypedText().applyTo(new StringBuilder()).toString());
+        assertEquals("kana", state.getComposition().getText());
+        assertEquals(0, state.getComposition().getCaret());
+
+        onMain(() ->
+        {
+            connection.finishComposingText();
+            connection.deleteSurroundingText(6, 0);
+            connection.performEditorAction(EditorInfo.IME_ACTION_DONE);
+        });
+        step(state);
+        assertFalse(state.getComposition().isActive());
+        assertEquals(2, state.getTypedText().getErasedCount());
+        assertEquals(0, state.getTypedText().getCount());
+        assertTrue(state.wasPressed(JUMP));
+        assertTrue(state.wasPressed(FIRE));
+
+        onMain(() -> connection.setComposingText("x", 1));
+        entry.stop();
+        onMain(connection::finishComposingText);
+        step(state);
+        assertFalse(state.getComposition().isActive());
+        assertEquals(0, state.getTypedText().getCount());
+        assertEquals(0, entry.getCoveredHeight());
+        assertFalse(view.onCheckIsTextEditor());
+    }
+
+    /**
+     * Runs an action on the main thread, after those already asked, and waits for it.
+     *
+     * @param action The action.
+     */
+    private static void onMain(Runnable action)
+    {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync(action);
     }
 
     /**

@@ -36,7 +36,16 @@ A launcher sets both from the title and the icon of its `LaunchOptions` (ADR-048
 - Example: `NameEntryExample`
 - Since: 11.0.0
 
-`platform.getCapability(HardwareKeyboard.class)` is `null` where a keyboard is always there or the platform cannot tell (AWT, LWJGL, libretro, the headless platform): take it as a keyboard being there; on Android `isAttached()` is `true` while a typing keyboard (`KEYBOARD_QWERTY`) is attached and not hidden, and follows a keyboard plugged in or out at once (configuration changes heard by the platform, nothing posted to the inbox, nothing for the activity to forward); ask it on the runtime thread when a page opens or at each step, it allocates nothing; on Android the typed text comes from a hardware keyboard only (ADR-0205), so offer a typed line (a name, an address, a chat) only while it is `true`; no on-screen keyboard; tests: `HardwareKeyboardContract` and `FakeHardwareKeyboard` (`setAttached`) of the `platform-api` test JAR, set with `HeadlessPlatform.setCapability` (REQ-PLATFORM-005, ADR-0291, ADR-0293)
+`platform.getCapability(HardwareKeyboard.class)` is `null` where a keyboard is always there or the platform cannot tell (AWT, LWJGL, libretro, the headless platform): take it as a keyboard being there; on Android `isAttached()` is `true` while a typing keyboard (`KEYBOARD_QWERTY`) is attached and not hidden, and follows a keyboard plugged in or out at once (configuration changes heard by the platform, nothing posted to the inbox, nothing for the activity to forward); ask it on the runtime thread when a page opens or at each step, it allocates nothing; without one, `TextEntry` shows the on-screen keyboard; tests: `HardwareKeyboardContract` and `FakeHardwareKeyboard` (`setAttached`) of the `platform-api` test JAR, set with `HeadlessPlatform.setCapability` (REQ-PLATFORM-005, ADR-0291, ADR-0293)
+
+## Let the player type a text with the input method of the system and the on-screen keyboard
+
+- Module: `platform-api` (capability), `platform-awt`, `platform-lwjgl`
+- Types: `TextEntry`, `Platform`
+- Example: `NameEntryExample`
+- Since: 11.0.0
+
+`platform.getCapability(TextEntry.class)`, `null` on the headless platform: `start()` when the player opens a field, `stop()` when it closes; meanwhile the on-screen keyboard of a phone shows and the input method composes Japanese, Chinese, Korean or accented letters. Read the text from the input state as ever (`TypedText.applyTo`, `getComposition()`). `setCaret(x, y, height)` in pixels of the logical frame when the caret moves, so that the choices of the input method stand beside it. `getCoveredHeight()` is what the keyboard covers from the bottom, in device pixels: read it at each step and draw the field above, converted by `PresentationGeometry.toLogicalY`. Call `start()` again to show a keyboard the player closed. Android, iOS and the web have it too. Runtime thread. Tests: `TextEntryContract` and `FakeTextEntry` of the `platform-api` test JAR (REQ-PLATFORM-010, ADR-0550)
 
 ## Keep a touch control clear of the system gestures (Android)
 

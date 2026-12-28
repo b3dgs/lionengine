@@ -25,7 +25,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.awt.Canvas;
 import java.awt.event.FocusEvent;
 import java.awt.event.FocusListener;
+import java.awt.event.InputMethodEvent;
+import java.awt.event.InputMethodListener;
 import java.awt.event.KeyEvent;
+import java.awt.font.TextHitInfo;
+import java.text.AttributedString;
 import java.awt.event.KeyListener;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
@@ -238,6 +242,69 @@ final class AwtInputTest
         assertTrue(state.wasPressed(JUMP));
         assertEquals("  A\u00e9" + new String(emoji) + "zy", text.toString());
         assertEquals(0L, input.getDroppedCount());
+    }
+
+    /**
+     * The input method types what it accepts and composes the rest, the caret counted in it; its events are consumed. A
+     * press of backspace erases, each repeat too.
+     */
+    @Test
+    void testInputMethod()
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final AwtInput input = new AwtInput(AwtInputFixtures.platform(canvas), inbox);
+        final InputState state = new InputState(BINDINGS);
+        input.attach(state);
+
+        final InputMethodEvent composing = compose("abcd", 1, TextHitInfo.leading(2));
+        final KeyEvent backspace = AwtInputFixtures.key(canvas,
+                                                        KeyEvent.KEY_PRESSED,
+                                                        KeyEvent.VK_BACK_SPACE,
+                                                        KeyEvent.KEY_LOCATION_STANDARD);
+        AwtInputFixtures.send(backspace);
+        AwtInputFixtures.send(backspace);
+        inbox.deliverAll();
+        state.advance();
+
+        assertTrue(composing.isConsumed());
+        assertEquals(0, state.getTypedText().getCount());
+        assertEquals(1, state.getTypedText().getErasedCount());
+        assertEquals("bcd", state.getComposition().getText());
+        assertEquals(2, state.getComposition().getCaret());
+
+        compose("xy", 0, null);
+        inbox.deliverAll();
+        state.advance();
+        assertEquals(2, state.getComposition().getCaret());
+
+        compose(null, 0, null);
+        inbox.deliverAll();
+        state.advance();
+        assertFalse(state.getComposition().isActive());
+    }
+
+    /**
+     * Sends an event of the input method to the canvas.
+     *
+     * @param text The text, {@code null} if none.
+     * @param accepted The number of characters accepted.
+     * @param caret The caret, {@code null} if none.
+     * @return The event.
+     */
+    private InputMethodEvent compose(String text, int accepted, TextHitInfo caret)
+    {
+        final InputMethodEvent event = new InputMethodEvent(canvas,
+                                                            InputMethodEvent.INPUT_METHOD_TEXT_CHANGED,
+                                                            text == null ? null
+                                                                         : new AttributedString(text).getIterator(),
+                                                            accepted,
+                                                            caret,
+                                                            null);
+        for (final InputMethodListener listener : canvas.getInputMethodListeners())
+        {
+            listener.inputMethodTextChanged(event);
+        }
+        return event;
     }
 
     /**

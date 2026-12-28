@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.platform.awt;
 
-import java.awt.Canvas;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.EventQueue;
@@ -138,7 +137,7 @@ final class AwtWindow
     }
 
     /** Canvas of the surface. */
-    private final Canvas canvas = new Canvas();
+    private final AwtCanvas canvas = new AwtCanvas();
     /** Horizontal scale from AWT units to device pixels. */
     private final double scaleX;
     /** Vertical scale from AWT units to device pixels. */
@@ -519,7 +518,7 @@ final class AwtWindow
      *
      * @return The canvas.
      */
-    Canvas getCanvas()
+    AwtCanvas getCanvas()
     {
         return canvas;
     }

@@ -36,6 +36,7 @@
  * it; a {@link com.b3dgs.lionengine.ui.Gauge} shows a fraction as a bar, and a page placed in a grid moves its focus in
  * two dimensions (ADR-0281). The {@link com.b3dgs.lionengine.ui.TooltipBox} of the tooltips serves the inventory
  * interface and a game that shows its own (ADR-0477). A game adds its own kind of widget by extending {@link
- * com.b3dgs.lionengine.ui.CustomWidget}, drawn on a {@link com.b3dgs.lionengine.ui.WidgetCanvas} (ADR-0467).
+ * com.b3dgs.lionengine.ui.CustomWidget}, drawn on a {@link com.b3dgs.lionengine.ui.WidgetCanvas} (ADR-0467). {@link
+ * com.b3dgs.lionengine.ui.TouchControls} draws the buttons and the sticks of a touch screen (ADR-0551).
  */
 package com.b3dgs.lionengine.ui;

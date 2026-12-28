@@ -93,7 +93,8 @@ import com.b3dgs.lionengine.Checks;
  *
  * <p>
  * Typed text (REQ-IN-008, ADR-0205): {@link #type(int)} adds a character the player typed, and the step reads the
- * characters of the step with {@link #getTypedText()}, each seen by exactly one step like a press.
+ * characters of the step with {@link #getTypedText()}, each seen by exactly one step like a press. The text an input
+ * method composes before it types it is {@link #getComposition()} (REQ-IN-018, ADR-0550).
  * </p>
  *
  * <p>
@@ -187,6 +188,8 @@ public final class InputState
     private int pressedCode = NO_CODE;
     /** Characters typed, pending and of the current step. */
     private final TypedText typedText = new TypedText();
+    /** Text an input method composes, pending and of the current step. */
+    private final Composition composition = new Composition();
     /** Device indices connected in the current step, one bit per index. */
     private int connected;
     /** Device indices disconnected in the current step, one bit per index. */
@@ -371,6 +374,10 @@ public final class InputState
             {
                 pendingPressedCode = code;
             }
+            if (code == PointerButton.LEFT)
+            {
+                positions.setButton(true);
+            }
             final int[] ids = bindings.getActionIds(code);
             for (int i = 0; i < ids.length; i++)
             {
@@ -404,6 +411,10 @@ public final class InputState
         heldBy[code] = sources & ~(1 << source);
         if (sources != 0 && heldBy[code] == 0)
         {
+            if (code == PointerButton.LEFT)
+            {
+                positions.setButton(false);
+            }
             final int[] ids = bindings.getActionIds(code);
             for (int i = 0; i < ids.length; i++)
             {
@@ -453,6 +464,30 @@ public final class InputState
             throw new IllegalArgumentException("Not a typable code point: " + codePoint);
         }
         typedText.add(codePoint);
+    }
+
+    /**
+     * Applies the erasing of characters to the pending text ({@link TypedText#getErasedCount()}). Runtime thread, from
+     * an inbox event.
+     *
+     * @param characters The number of characters erased, from the last typed (one or more).
+     * @throws IllegalArgumentException If the number is not positive.
+     */
+    public void erase(int characters)
+    {
+        typedText.erase(Checks.positive(characters, "Erased characters"));
+    }
+
+    /**
+     * Applies the text an input method composes to the pending state. Runtime thread, from an inbox event.
+     *
+     * @param text The text composed, empty if none (never {@code null}).
+     * @param caret The index of the {@code char} the caret stands before, clamped to the text.
+     * @throws IllegalArgumentException If {@code text} is {@code null}.
+     */
+    public void compose(String text, int caret)
+    {
+        composition.set(Checks.notNull(text, "Composed text"), caret);
     }
 
     /**
@@ -616,6 +651,16 @@ public final class InputState
     }
 
     /**
+     * Returns the text an input method composes in the current step and has not typed yet (REQ-IN-018).
+     *
+     * @return The composition, constant until the next {@link #advance()}, valid for the life of the state.
+     */
+    public Composition getComposition()
+    {
+        return composition;
+    }
+
+    /**
      * Tells whether the device of an index was connected in the current step.
      *
      * @param index The device index, in {@code [0, }{@link #DEVICES}{@code )}.
@@ -768,11 +813,22 @@ public final class InputState
     }
 
     /**
+     * Returns the pointers, for the gestures of this package.
+     *
+     * @return The positions.
+     */
+    PointerPositions getPositions()
+    {
+        return positions;
+    }
+
+    /**
      * Takes the pointer positions, the device edges and the typed characters of the pending state.
      */
     private void advanceDevices()
     {
         typedText.advance();
+        composition.advance();
         positions.advance();
         connected = pendingConnected;
         disconnected = pendingDisconnected;

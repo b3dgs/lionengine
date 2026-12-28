@@ -29,15 +29,16 @@ import com.b3dgs.lionengine.platform.android.AndroidInputListener;
  *
  * <p>
  * Keys: a key down or up, with its source (gamepad class or not), device id and repeat count; other key actions are
- * passed on. A key down of a source that is not a gamepad also gives its character, if it has one, as typed text (the
- * hardware keyboard; the on-screen keyboard is not read). Touches: a pointer going down starts a touch at its position,
- * a move posts the position of every pointer, a pointer going up ends its touch, a cancel ends them all; positions are
- * those of the event, in pixels of the surface. Joystick: a move event of a source with the joystick class sets the
- * axes of its gamepad, the left stick from {@link MotionEvent#AXIS_X} and {@link MotionEvent#AXIS_Y}, the right stick
- * from {@link MotionEvent#AXIS_Z} and {@link MotionEvent#AXIS_RZ} (the standard layout of Android), each trigger from
- * the larger of its trigger axis and its brake or gas axis (some gamepads report one, some the other), and the D-pad
- * from the hat; other generic motions (a hovering mouse) are passed on. Focus loss releases everything held. Every
- * event first posts again what the gamepad slots could not post ({@link AndroidGamepads#recover()}). Main thread.
+ * passed on. A key down of a source that is not a gamepad also gives its character, if it has one, as typed text; the
+ * input method gives its own while the text entry is started. Touches: a pointer going down starts a touch at its
+ * position, a move posts the position of every pointer, a pointer going up ends its touch, a cancel ends them all;
+ * positions are those of the event, in pixels of the surface. Joystick: a move event of a source with the joystick
+ * class sets the axes of its gamepad, the left stick from {@link MotionEvent#AXIS_X} and {@link MotionEvent#AXIS_Y},
+ * the right stick from {@link MotionEvent#AXIS_Z} and {@link MotionEvent#AXIS_RZ} (the standard layout of Android),
+ * each trigger from the larger of its trigger axis and its brake or gas axis (some gamepads report one, some the
+ * other), and the D-pad from the hat; other generic motions (a hovering mouse) are passed on. Focus loss releases
+ * everything held. Every event first posts again what the gamepad slots could not post ({@link
+ * AndroidGamepads#recover()}). Main thread.
  * </p>
  */
 final class AndroidListener implements AndroidInputListener
@@ -104,6 +105,11 @@ final class AndroidListener implements AndroidInputListener
         {
             // A dead key sets the combining bit: its negative value is no character.
             router.type(event.getUnicodeChar());
+        }
+        if (action == KeyEvent.ACTION_DOWN && event.getKeyCode() == KeyEvent.KEYCODE_DEL)
+        {
+            // Repeats included, unlike the press.
+            router.getKeys().erase(1);
         }
         if (action == KeyEvent.ACTION_DOWN || action == KeyEvent.ACTION_UP)
         {
@@ -172,6 +178,24 @@ final class AndroidListener implements AndroidInputListener
             gamepads.hat(id, event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y));
         }
         return joystick;
+    }
+
+    @Override
+    public void onText(String text)
+    {
+        router.text(text);
+    }
+
+    @Override
+    public void onErase(int characters)
+    {
+        router.erase(characters);
+    }
+
+    @Override
+    public void onComposition(String text, int caret)
+    {
+        router.getKeys().compose(text, caret);
     }
 
     @Override

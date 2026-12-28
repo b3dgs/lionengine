@@ -30,15 +30,17 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.FakeHardwareKeyboard;
+import com.b3dgs.lionengine.platform.FakeTextEntry;
 import com.b3dgs.lionengine.platform.HardwareKeyboard;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.TextEntry;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 
 /**
  * Runs {@link NameEntryExample} step by step, applying the typed characters and the key presses as the inbox delivery
  * would, on a headless platform without the hardware keyboard capability, as a desktop, and with a fake one plugged in
- * and out (REQ-DOC-001, REQ-IN-008, REQ-PLATFORM-005).
+ * and out (REQ-DOC-001, REQ-IN-008, REQ-IN-018, REQ-PLATFORM-005).
  */
 final class NameEntryExampleTest
 {
@@ -112,8 +114,8 @@ final class NameEntryExampleTest
     }
 
     /**
-     * {@code BACKSPACE} erases the last character, a character of the supplementary planes at once, and does nothing
-     * on an empty field; {@code ESCAPE} clears the field.
+     * Erasing takes the last character, a character of the supplementary planes at once, and does nothing on an
+     * empty field; {@code ESCAPE} clears the field.
      */
     @Test
     void testEraseAndClear()
@@ -121,9 +123,7 @@ final class NameEntryExampleTest
         final NameEntryExample field = create();
         final InputState input = field.getInput();
 
-        input.press(Key.BACKSPACE);
-        step(field);
-        input.release(Key.BACKSPACE);
+        input.erase(1);
         step(field);
         assertEquals(0, field.getLength());
 
@@ -131,11 +131,10 @@ final class NameEntryExampleTest
         input.type(EMOJI);
         step(field);
         assertEquals(2, field.getLength());
-        input.press(Key.BACKSPACE);
+        input.erase(1);
         step(field);
         assertEquals("a", field.getName());
         assertEquals(1, field.getLength());
-        input.release(Key.BACKSPACE);
 
         input.type('b');
         input.press(Key.ESCAPE);
@@ -234,6 +233,37 @@ final class NameEntryExampleTest
         step(field);
         assertTrue(field.isConfirmed());
         assertEquals("b", field.getName());
+    }
+
+    /**
+     * With a text entry the field is offered without a keyboard, follows what is composed, and ends the entry with the
+     * confirmation.
+     */
+    @Test
+    void testTextEntry()
+    {
+        final HeadlessPlatform platform = platform(new FakeHardwareKeyboard(false));
+        final FakeTextEntry entry = new FakeTextEntry();
+        platform.setCapability(TextEntry.class, entry);
+        final NameEntryExample field = new NameEntryExample(platform);
+        final InputState input = field.getInput();
+        assertTrue(field.isOffered());
+        step(field);
+        assertTrue(entry.isStarted());
+
+        input.compose("ka", 2);
+        step(field);
+        assertEquals("ka", field.getComposition().getText());
+        assertEquals("", field.getName());
+
+        input.compose("", 0);
+        input.type('\u304b');
+        input.press(Key.ENTER);
+        step(field);
+        assertFalse(field.getComposition().isActive());
+        assertEquals("\u304b", field.getName());
+        assertTrue(field.isConfirmed());
+        assertFalse(entry.isStarted());
     }
 
     /**

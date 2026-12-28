@@ -130,6 +130,33 @@ final class DeviceRoute
     }
 
     /**
+     * Applies a delivered erasing to the attached states.
+     *
+     * @param characters The number of characters.
+     */
+    void applyErased(int characters)
+    {
+        for (int i = 0; i < targets.size(); i++)
+        {
+            targets.get(i).getState().erase(characters);
+        }
+    }
+
+    /**
+     * Applies a delivered change of the composed text to the attached states.
+     *
+     * @param text The text composed, empty if none.
+     * @param caret The caret in the text.
+     */
+    void applyComposed(String text, int caret)
+    {
+        for (int i = 0; i < targets.size(); i++)
+        {
+            targets.get(i).applyComposed(text, caret);
+        }
+    }
+
+    /**
      * Applies a delivered typed character to the attached states.
      *
      * @param codePoint The Unicode code point.

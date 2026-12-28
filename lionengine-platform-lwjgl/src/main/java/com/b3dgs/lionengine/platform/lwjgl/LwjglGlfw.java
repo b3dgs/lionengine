@@ -24,6 +24,7 @@ import org.lwjgl.glfw.Callbacks;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.glfw.GLFWImage;
+import org.lwjgl.glfw.GLFWPreeditCallback;
 import org.lwjgl.glfw.GLFWVidMode;
 import org.lwjgl.opengl.GL;
 import org.lwjgl.opengl.GL11C;
@@ -75,6 +76,8 @@ final class LwjglGlfw implements Glfw
     private final int[] third = new int[1];
     /** Fourth scratch value. */
     private final int[] fourth = new int[1];
+    /** Receiver of the window, {@code null} until it is created. */
+    private Receiver receiver;
     /** Error callback, {@code null} while GLFW is not initialized by this instance. */
     private GLFWErrorCallback errors;
     /** Description of the last error reported by GLFW, empty if none. */
@@ -233,6 +236,7 @@ final class LwjglGlfw implements Glfw
             throw new IllegalStateException("OpenGL 2.1 with framebuffer objects needed, the context is " + version);
         }
         GLFW.glfwSwapInterval(1);
+        this.receiver = receiver;
         GLFW.glfwSetFramebufferSizeCallback(window, (handle, w, h) -> receiver.onResize(w, h));
         GLFW.glfwSetWindowFocusCallback(window, (handle, focused) -> receiver.onFocus(focused));
         GLFW.glfwSetWindowIconifyCallback(window, (handle, iconified) -> receiver.onIconify(iconified));
@@ -302,6 +306,61 @@ final class LwjglGlfw implements Glfw
         {
             MemoryUtil.memFree(rgba);
         }
+    }
+
+    /**
+     * Decodes the text of the input method.
+     *
+     * @param codePoints The address of its code points, one per 32-bit unit.
+     * @param count The number of code points.
+     * @param caret The code point the caret stands before.
+     * @param receiver The receiver of the window.
+     */
+    private static void preedit(long codePoints, int count, int caret, Receiver receiver)
+    {
+        final StringBuilder text = new StringBuilder(count);
+        int position = 0;
+        for (int i = 0; i < count; i++)
+        {
+            if (i == caret)
+            {
+                position = text.length();
+            }
+            text.appendCodePoint(MemoryUtil.memGetInt(codePoints + (long) i * Integer.BYTES));
+        }
+        receiver.onPreedit(text.toString(), caret < count ? position : text.length());
+    }
+
+    @Override
+    public void setPreeditFollowed(long window, boolean followed)
+    {
+        final Receiver target = receiver;
+        final GLFWPreeditCallback next = followed ? GLFWPreeditCallback.create((handle,
+                                                                                count,
+                                                                                text,
+                                                                                blocks,
+                                                                                sizes,
+                                                                                focused,
+                                                                                caret) -> preedit(text,
+                                                                                                  count,
+                                                                                                  caret,
+                                                                                                  target))
+                                                  : null;
+        if (!followed)
+        {
+            GLFW.glfwResetPreeditText(window);
+        }
+        final GLFWPreeditCallback last = GLFW.glfwSetPreeditCallback(window, next);
+        if (last != null)
+        {
+            last.free();
+        }
+    }
+
+    @Override
+    public void setPreeditCaret(long window, int x, int y, int height)
+    {
+        GLFW.glfwSetPreeditCursorRectangle(window, x, y, 1, height);
     }
 
     @Override
