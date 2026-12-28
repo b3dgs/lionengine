@@ -25,7 +25,7 @@ website/
   src/public/shots/          screenshots (PNG, logical size of the frame)
 ```
 
-Chapters: `01-engine`, `02-basics`, `03-tic-tac-toe`, `04-platform-game`. A new page is a new numbered file (and its translation); a new chapter is a new numbered folder with an `index.md`.
+Chapters: `01-engine`, `02-basics`, `03-tic-tac-toe`, `04-platform-game`, `05-play`. A new page is a new numbered file (and its translation); a new chapter is a new numbered folder with an `index.md`.
 
 ## A page
 
@@ -77,6 +77,16 @@ Name the types the reader uses (in code spans, checked against the sources) and 
 
 - Every change of an English page updates its translations in the same change. Keep code, file names and front-matter keys in English.
 - Add a language: a folder `src/<lang>/`, its labels `.vitepress/locales/<lang>.json`, its code in `TRANSLATIONS` of `config.mts`.
+
+## The games
+
+The page `05-play` links the showcase games, compiled for the browser by `web/showcase` and given by the site under `play/` ([ADR-0554](../docs/decisions/0554-showcase-games-played-from-the-website.md)). `website.yml` builds them; a local build of the site has none. To try them locally, after `npm run build`, from the root of the repository:
+
+```bash
+mvn -B -q install -DskipTests && (cd web && ./gradlew :showcase:webPage) && cp -r web/showcase/build/web website/.vitepress/dist/play
+```
+
+A link of a game is `withBase('/play/?arg=<game>')` with `target="_self"`: the router of the site does not know this page. The smoke test then starts every game linked.
 
 ## Before committing
 
