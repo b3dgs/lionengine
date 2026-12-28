@@ -43,6 +43,7 @@ public final class ClasslibPolicy implements SubstitutionPolicy
                                                       "java.nio.channels.UnsupportedAddressTypeException",
                                                       "java.security.Key",
                                                       "java.security.MessageDigest",
+                                                      "java.util.ArrayDeque",
                                                       "java.util.StringJoiner",
                                                       "java.util.concurrent.Future",
                                                       "java.util.concurrent.FutureTask",
