@@ -126,8 +126,8 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - The logical resolution is switched between two scenes, for example a fine menu and a coarse play (`Platform.setLogicalSize`, example `LogicalSizeExample`).
 - Output filters on the final image: sharp, smooth, `HQ2X`, `HQ3X`, and a CRT whose settings change at any time (examples `OutputFilterExample`, `CrtExample`). `HQ2X` and `HQ3X` come with an optional module (`render-hqx`). A filter the renderer lacks is replaced or skipped, with the reason.
 - A game adds its own filters, on the CPU or as shaders of one or several passes (example `ScanlinesExample`), and loads the GLSL shaders and presets of libretro (`render-libretro`, example `LibretroExample`). It asks first whether the graphics card accepts one.
-- Drawing is done by commands in layers; several views share the screen, and a view is drawn zoomed by any factor while the heads-up display keeps its size (example `ZoomedViewExample`).
-- An image covers what is under it, adds its light or darkens it (example `GlowExample`); lines, rectangles and circles, outlined or filled (`Shapes`, example `DebugShapesExample`). The pixels are the same on every renderer.
+- Drawing is done by commands in layers; several views share the screen, and a view is drawn zoomed by any factor or turned by any angle while the heads-up display keeps its size (examples `ZoomedViewExample`, `TurnedViewExample`).
+- An image covers what is under it, adds its light or darkens it (example `GlowExample`); lines, rectangles, circles and polygons, outlined or filled (`Shapes`, example `DebugShapesExample`). The pixels are the same on every renderer.
 - The window tells its resize, focus, background and close, which the game may refuse. The title and the icon are set at any time; macOS and Wayland ignore the icon, and without one the engine icon is shown (`WindowIcon.getEngineIcon()`). A game reads its icon from a PNG image in one call (`WindowIcons`, example `WindowIconExample`).
 
 ## Images, sprites and animations
@@ -204,6 +204,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - It follows an object, or a point the game gives, rigidly or smoothed (example `CameraFollowExample`), with a dead zone and an offset, and stays inside the bounds of the level (example `CameraBoundsExample`).
 - It frames several points, centered on them, zooming out when they go apart and back in when they come close, smoothly and inside the bounds, for a versus game or several players on one screen (example `CameraFramingExample`).
 - It zooms at once or along an easing curve, on the center or on a point of the world (example `CameraZoomExample`).
+- It turns, at once, with the heading of a vehicle or along an easing curve: sprites, tiles, parallax backgrounds and lights turn with it, in one view of a split screen or in all, and a tap is converted back (`CameraRotation`, example `TurnedViewExample`).
 - It shakes for an explosion or a hit, the same shake on every platform for the same seed (example `CameraShakeExample`).
 
 ## Scene composition
@@ -231,9 +232,10 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - Analog values from -1 to 1 with a dead zone; a stick or a trigger plays as a button too (example `StickMenuExample`).
 - A menu captures the next key pressed, prints it as the keyboard of the player does, or by a short label (`InputCodes.getLabel`: `SPACE`, `LB`, `RT`), and writes the bindings to a file (example `KeyCaptureExample`).
 - Several players, each with its devices and its bindings, and several gamepads for one player (example `PlayersExample`); two players may share one keyboard (example `SharedKeyboardExample`).
-- Buttons drawn on a touch screen hold actions (`TouchAreas`, example `ScreenPadExample`); a pinch of two fingers gives a factor (`PinchGesture`, example `PinchZoomExample`).
+- Buttons and sticks of a touch screen play the actions (`TouchAreas`, `TouchStick`, example `ScreenPadExample`), drawn by the engine (`TouchControls` of `ui`, example `TouchControlsExample`) or by the game.
+- One finger gives taps, double taps, long presses, drags and swipes (`TouchGesture`, example `TouchControlsExample`); two give a scale, a rotation and a move (`PinchGesture`, example `PinchZoomExample`).
 - Gamepads rumble, and the phone vibrates.
-- The characters a player types, for a name or a chat line, from a physical keyboard (example `NameEntryExample`); the on-screen keyboard of Android is not read.
+- The characters a player types, for a name or a chat line, from a keyboard, the input method of the system or the on-screen keyboard of a phone (`TextEntry`, example `NameEntryExample`), with the text being composed.
 - The actions of each update are recorded and replayed.
 
 Physical gamepads on macOS are not verified (`OQ-189`).
@@ -245,7 +247,7 @@ Physical gamepads on macOS are not verified (`OQ-189`).
 
 - A game gives its options and its first scene once; the launcher of each front-end opens the window or the activity, gives it its input, sound and saves, and releases everything (`AwtLauncher`, `LwjglLauncher`, `GameActivity`, example `LaunchExample`). A desktop game runs with OpenGL where the machine gives it and in an AWT window elsewhere, in one call (`DesktopLauncher`). A game that reads no gamepad says so and loads nothing for them, and one with large saves gives their largest size (`LaunchOptions`).
 - Desktop through Java AWT, the reference platform (example `MovingRectangleDesktop`).
-- Desktop through LWJGL: a GLFW window drawn with OpenGL, with the shader filters and exclusive full screen (example `MovingRectangleLwjgl`). macOS needs the JVM option `-XstartOnFirstThread` and is not verified (`OQ-190`).
+- Desktop through LWJGL: a GLFW window drawn with OpenGL, with the shader filters and exclusive full screen (example `MovingRectangleLwjgl`). macOS needs the JVM option `-XstartOnFirstThread`; it is verified there with the software OpenGL renderer, not on a graphics card (`OQ-190`).
 - The Steam Deck runs the Linux package of a game: what to do for its screen and its controls is in [`features/platform-lwjgl.md`](features/platform-lwjgl.md#steam-deck). It is not verified on the device.
 - Android from API 26: the game runs in its activity, drawn with OpenGL ES 2.0, full screen or with the system bars, and survives the loss of its graphics context (examples `MovingRectangleAndroid`, `DesertRunAndroid`, `DisplayModesAndroid`).
 - iOS from iOS 15, on an iPhone, an iPad and the simulator: the game runs full screen, drawn with OpenGL ES 2.0, by touch, with a hardware keyboard or a gamepad, with its sound and its saves (`GameApplication`, example `IosExamples`). It is checked in the simulator, not on a device yet.
@@ -341,6 +343,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - They may land on a floor of any shape, the tiles and the slopes of a level, or splash on it, go on hidden and show again under it, as a rain over a bridge; and a game may draw them its own way, as streaks (`ParticleFloor`, `ParticlePainter`, example `ParticleFloorExample`).
 - A wind carries them, light flakes at once and heavy drops little by little, and the rate of an emitter goes up and down while the game runs (example `ParticleWindExample`). A streak points where it goes.
 - A rain or a snow fills what the camera shows, at the same density wherever it moves and however it zooms, leaning with the gusts, the large drops faster than the small ones if wanted (`Precipitation`, example `PrecipitationExample`); a game makes a weather of it with the tints, the flashes and the sounds.
+- An effect starts several emitters together, each with its delay and its duration, from a file: the flash, the sparks and the smoke of an explosion, at several places at once (`ParticleEffect`, example `ParticleEffectExample`).
 - An emitter holds a fixed number of them: the extra ones are dropped and counted. The same seed gives the same particles.
 - They are described in a file (`ParticleLoader`, example `ParticleLoaderExample`), and an emitter takes a new definition while the game runs. A bank keeps the emitters of a scene together (`ParticleBank`, example `ParticleBankExample`).
 

@@ -132,6 +132,25 @@ interface Glfw
     void setCursorCaptured(long window);
 
     /**
+     * Follows the text the input method composes, or leaves it to the system, which then shows it itself; what is
+     * composed is dropped when it is no longer followed.
+     *
+     * @param window The window.
+     * @param followed {@code true} to give it to {@link Receiver#onPreedit(String, int)}.
+     */
+    void setPreeditFollowed(long window, boolean followed);
+
+    /**
+     * Tells where the caret is, for the choices of the input method.
+     *
+     * @param window The window.
+     * @param x The left edge in screen coordinates from the content of the window.
+     * @param y The top edge in screen coordinates from the content of the window.
+     * @param height The height in screen coordinates.
+     */
+    void setPreeditCaret(long window, int x, int y, int height);
+
+    /**
      * Shows a window and gives it the focus.
      *
      * @param window The window.
@@ -283,6 +302,14 @@ interface Glfw
          * @param codePoint The Unicode code point.
          */
         void onCharacter(int codePoint);
+
+        /**
+         * Called when the text the input method composes changes.
+         *
+         * @param text The text, empty once it is typed or cancelled.
+         * @param caret The index of the {@code char} the caret stands before.
+         */
+        void onPreedit(String text, int caret);
 
         /**
          * Called when a mouse button was pressed or released.

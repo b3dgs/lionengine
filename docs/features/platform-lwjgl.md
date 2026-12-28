@@ -36,13 +36,14 @@ A desktop platform beside the AWT one: a GLFW window with an OpenGL context, thr
 ### Renderer
 
 - The platform gives the `GlContext` capability: the OpenGL functions, the shading language version `120`, a generation of `1` on the thread of the loop while the window exists and `0` otherwise, and the log of the platform.
+- `TextEntry` follows the composition of the input method (the preedit of GLFW) and places its choices at the caret, while the entry is started. On X11, an input method that draws the composition itself gives the text accepted only (ADR-0550).
 - A game that wires its platform itself attaches `new GlRenderBackend(platform)`, or `new GlRenderBackend(platform, resources)` when it has shaders of its own.
 - `GlRenderBackend` accepts the versions `100` (OpenGL ES 2.0) and `120` only, and compiles each shader with the header of its version ([`output-filtering.md`](output-filtering.md)).
 - It draws the pixels of `render-awt` within 2 units per channel (`DesktopRendererParityTest`). A pixel center within rounding of an edge or of a texel boundary of a rotated entry may take either side: that test keeps its rotated entries off these boundaries, so no test checks them.
 
 ### Keyboard and mouse
 
-- `LwjglPlatform.addInputListener` and `removeInputListener`: the hook of an input adapter, called on the thread of the loop while the events are read, in the order of addition. A `LwjglInputListener` receives plain numbers: the GLFW token of a key without its repeats, the character typed, the button, the cursor in device pixels and its exit, the focus, the wheel.
+- `LwjglPlatform.addInputListener` and `removeInputListener`: the hook of an input adapter, called on the thread of the loop while the events are read, in the order of addition. A `LwjglInputListener` receives plain numbers: the GLFW token of a key without its repeats, the character typed, the backspace key with its repeats, the text the input method composes, the button, the cursor in device pixels and its exit, the focus, the wheel.
 - `GlfwInput(platform, inbox)` is the `InputDevice`. The keys are read by position, as on `input-awt`: letters, digits, `F1` to `F24`, the arrows, the edition and navigation keys, the left and right modifiers, the numeric keypad, the punctuation, caps lock, print screen, pause, menu and the super keys; another key is dropped. The buttons are `LEFT`, `RIGHT` and `MIDDLE`, the wheel `WHEEL_UP` and `WHEEL_DOWN`.
 - The mouse is the pointer `0`, converted with the presentation geometry when it is delivered. A loss of the focus releases everything held and keeps the position.
 - The input of a frame reaches the steps of that frame. `getKeyCharacter(code)` gives the character of a key on the keyboard of the player, or `null`.
@@ -81,7 +82,7 @@ A game needs no code of its own for the Steam Deck: its Linux x64 package is the
 - Package: make it with Eclipse Temurin, as the workflow `showcase-desktop.yml` does (system `linux`). The scripts link the runtime of `JAVA_HOME`. The natives then need glibc 2.28 at most, whereas the JDK of a recent distribution may need the glibc and the image libraries of that distribution.
 - Start: add the launcher of the package to Steam as a non-Steam game. Steam then gives the controls as an ordinary gamepad, which `input-sdl` reads as slot `0`.
 - Screen: 1280 x 800, a ratio of 16:10. `FULL_WINDOW` is the mode to ask for. A frame of 640 x 360 is drawn at a scale of 2, with a bar of 40 pixels above and below; a frame of 640 x 400, or `STRETCH`, fills the screen.
-- Controls: a game must be playable from its first menu to its exit with the gamepad alone, and write the names of the gamepad buttons in its help lines when one is connected. The engine opens no on-screen keyboard: the player opens the one of Steam (`STEAM` + `X`), whose keys arrive as those of a keyboard, or the game offers a text entry of its own.
+- Controls: a game must be playable from its first menu to its exit with the gamepad alone, and write the names of the gamepad buttons in its help lines when one is connected. `TextEntry` shows no keyboard on a desktop system: the player opens the one of Steam (`STEAM` + `X`), whose keys arrive as those of a keyboard, or the game offers a text entry of its own.
 - What Valve reviews on the device: [Steam Deck compatibility](https://partner.steamgames.com/doc/steamhardware/compat).
 
 ## Editor impact
@@ -97,7 +98,7 @@ None: no data file and no parameter.
 ## Not done
 
 - No Steam Deck runs a test. A packaged showcase game is started by hand on an output of 1280 x 800, through Xwayland and through Wayland, and on the libraries of the Steam Linux Runtime 3.0 (sniper, glibc 2.31), with software OpenGL; gamescope, the container of Steam itself, the controls, the sound, the suspension and the performance of the device are not checked.
-- A window on macOS (`OQ-190`), and on Windows, is not run by the CI.
+- The CI of a pull request opens no window on macOS nor on Windows. On macOS the window tests pass on Intel through `scripts/mac-run.sh`, with the software OpenGL renderer of macOS (ADR-0552); on Apple silicon the games run and the window tests are not run, and no graphics card is checked (`OQ-190`).
 - The sizes of the video modes on a scaled macOS screen are in points and not checked (`OQ-174`); a physical gamepad on macOS is not checked either (`OQ-189`).
 - The choice of a monitor: the primary one is used.
 

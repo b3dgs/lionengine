@@ -65,6 +65,29 @@ public interface AndroidInputListener
     boolean onGenericMotion(MotionEvent event);
 
     /**
+     * Called when the input method, such as the on-screen keyboard, types a text, while the text entry of the platform
+     * is started. An input method may also send keys, which come through {@link #onKey(KeyEvent)}.
+     *
+     * @param text The text, which may hold line breaks.
+     */
+    void onText(String text);
+
+    /**
+     * Called when the input method erases characters already typed.
+     *
+     * @param characters The number of characters before the caret (one or more).
+     */
+    void onErase(int characters);
+
+    /**
+     * Called when the text the input method composes changes.
+     *
+     * @param text The text, empty once it is typed or cancelled.
+     * @param caret The index of the {@code char} the caret stands before.
+     */
+    void onComposition(String text, int caret);
+
+    /**
      * Receives a change of the focus of the window of the surface. Every listener receives it.
      *
      * @param focused {@code true} if the window gained the focus, {@code false} if it lost it.

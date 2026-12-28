@@ -47,6 +47,15 @@ Wiring: a launcher creates it, `context.getWiring()` (ADR-0487); without one, cr
 
 In the update phase: `camera.getZoom().animate(target, seconds)` (curve `CameraZoom.DEFAULT_CURVE`, `Easing.SMOOTHSTEP`), `animate(target, seconds, Easing.LINEAR / SMOOTHSTEP / QUAD_IN / QUAD_OUT)` (any curve with `isMonotone()`; `BACK_OUT` and `BOUNCE_OUT` throw `IllegalArgumentException`), or `animate(target, seconds, curve, anchorX, anchorY)` to zoom towards a world point that keeps its pixel (ignored while the camera follows, which pivots on the center); each step: `camera.capture()`, then `camera.update(step)` advances the follow and then the zoom, which reaches the target exactly on the step where the duration elapses, at any step rate; the frames show the zoom interpolated with `alpha`; the target is clamped to `getZoom().setRange` at the request; a new request replaces the running one from the current zoom, `getZoom().set` and a duration of `0` apply at once (shown whole from the next frame); `getZoom().isRunning()`, `getTarget()`, `getValue()`; nothing allocated (REQ-CAM-002, ADR-0093, ADR-0194, ADR-0484)
 
+## Turn the view of a camera: a car seen from above that always points up, a tilt, a spin
+
+- Module: `camera`, `composition`, `render-api`
+- Types: `Camera`, `CameraRotation`, `CameraView`, `Views`, `CommandBuffer`, `TileMap`, `ParallaxLayer`
+- Example: `TurnedViewExample`
+- Since: 11.0.0
+
+In the update phase: `camera.getRotation().set(degrees)` at once, `turn(degrees)` or `turnTo(heading)` (the shorter way) in a step, interpolated by the frames, or `animate(target, seconds[, easing])` (`getNearest(degrees)` for the shorter way), advanced by `camera.update(step)`; degrees counter-clockwise, the camera turns, so the world turns the other way on the screen. A `View` or `Views` give the angle to the viewport of each camera; without them, `commands.setViewport(viewport, view.getRotation())`. Draw as without rotation, with `toScreenX(x)` and `toScreenY(y)`, and give the corners to what fills the frame: `map.render(commands, x, y, width, height, view.getMarginX(), view.getMarginY())`, the same for `TileMapChunks`, `ParallaxLayer` and `Background`. What is drawn over the view, after the viewport is reset, and a pointer take the conversions of two coordinates: `view.toScreenX(x, y)`, `toScreenY(x, y)`, `toPickingX(px, py)`, `toPickingY(px, py)`, from the corner of the viewport. The bounds, the dead zone and the framing follow the turned view. Planes in perspective, line tables and effects by line do not turn. Nothing allocated (REQ-CAM-012, REQ-SPRITE-019, ADR-0557)
+
 ## Keep several points in view with a camera, zooming out when they go apart and back in when they come close (two fighters, several players on one screen, a boss)
 
 - Module: `camera`

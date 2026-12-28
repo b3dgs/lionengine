@@ -272,8 +272,8 @@ final class LevelMode
         if (key != null && shown == null)
         {
             pointed = true;
-            pointX = view.toWorldX(x);
-            pointY = view.toWorldY(y);
+            pointX = view.toWorldX(x, y);
+            pointY = view.toWorldY(x, y);
             shown = key;
         }
         else if (isLevel(shown) && operations.contains(LevelOperation.MOVE))
@@ -307,8 +307,8 @@ final class LevelMode
             dragging = dragging
                        || Math.abs(x - pressX) > ListBox.DRAG_DISTANCE
                        || Math.abs(y - pressY) > ListBox.DRAG_DISTANCE;
-            final double dx = view.toWorldX(x) - view.toWorldX(pressX);
-            final double dy = view.toWorldY(y) - view.toWorldY(pressY);
+            final double dx = view.toWorldX(x, y) - view.toWorldX(pressX, pressY);
+            final double dy = view.toWorldY(x, y) - view.toWorldY(pressX, pressY);
             if (dragging)
             {
                 picker.setOffset(dx, dy);

@@ -112,6 +112,8 @@ public final class ParallaxLayer
     private double[] bandFactors = new double[0];
     /** Tint of the commands, {@code 0xAARRGGBB}. */
     private int tint = CommandBuffer.NO_TINT;
+    /** Area the repeated image covers in the rendering that runs. */
+    private final CoveredArea area = new CoveredArea();
     /** Opacity of the commands, in {@code [0, 1]}. */
     private float alpha = 1.0F;
 
@@ -384,19 +386,49 @@ public final class ParallaxLayer
      */
     public void render(CommandBuffer commands, double scrollX, double scrollY, int width, int height)
     {
+        render(commands, scrollX, scrollY, width, height, 0, 0);
+    }
+
+    /**
+     * Draws the layer over the frame and a margin around it, for a view that is turned: its corners show places outside
+     * the frame (ADR-0557, REQ-CAM-012). The image is where
+     * {@link #render(CommandBuffer, double, double, int, int)} puts it, repeated further on the axes that repeat; the
+     * margins are those of the view of the camera ({@code CameraView.getMarginX()} and {@code getMarginY()}),
+     * {@code 0} when it is not turned.
+     *
+     * @param commands The render commands of the frame.
+     * @param scrollX The left edge of the view, in pixels, finite.
+     * @param scrollY The bottom edge of the view, in pixels, Y up, finite.
+     * @param width The width of the frame, in pixels, positive.
+     * @param height The height of the frame, in pixels, positive.
+     * @param marginX The pixels also covered on the left and on the right of the frame, zero or positive.
+     * @param marginY The pixels also covered over and under the frame, zero or positive.
+     * @throws IllegalArgumentException If the commands are {@code null}, a scroll is not finite, a size not positive or
+     *             a margin negative.
+     * @throws IllegalStateException If the image or the raster is released; nothing is drawn.
+     */
+    public void render(CommandBuffer commands,
+                       double scrollX,
+                       double scrollY,
+                       int width,
+                       int height,
+                       int marginX,
+                       int marginY)
+    {
         checkFrame(commands, scrollX, scrollY, width, height);
+        area.set(width, height, marginX, marginY);
         final int top = (int) Math.floor(offsetY + scrollY * factorY - movedY);
         final int imageHeight = image.getHeight();
         int row = 0;
         for (int i = 0; i < bandLines.length && row < imageHeight; i++)
         {
             final int end = Math.min(imageHeight, row + bandLines[i]);
-            draw(commands, getLeft(scrollX, bandFactors[i]), top, row, end, width, height);
+            draw(commands, getLeft(scrollX, bandFactors[i]), top, row, end);
             row = end;
         }
         if (row < imageHeight)
         {
-            draw(commands, getLeft(scrollX, factorX), top, row, imageHeight, width, height);
+            draw(commands, getLeft(scrollX, factorX), top, row, imageHeight);
         }
     }
 
@@ -426,7 +458,8 @@ public final class ParallaxLayer
         final double centerY = projection.getVanishingY() - height * HALF;
         final int left = (int) Math.floor(offsetX + centerX - projection.getCameraX() * follow * pixels + movedX);
         final int top = (int) Math.floor(offsetY + centerY + projection.getCameraY() * follow * pixels - movedY);
-        draw(commands, left, top, 0, image.getHeight(), width, height);
+        area.set(width, height, 0, 0);
+        draw(commands, left, top, 0, image.getHeight());
     }
 
     /**
@@ -523,10 +556,8 @@ public final class ParallaxLayer
      * @param top The vertical position of the top edge of the image, in pixels, Y down.
      * @param fromRow The first row of the image drawn.
      * @param toRow The row after the last one drawn, after {@code fromRow}.
-     * @param width The width of the frame, in pixels.
-     * @param height The height of the frame, in pixels.
      */
-    private void draw(CommandBuffer commands, int left, int top, int fromRow, int toRow, int width, int height)
+    private void draw(CommandBuffer commands, int left, int top, int fromRow, int toRow)
     {
         final int imageWidth = image.getWidth();
         final int imageHeight = image.getHeight();
@@ -534,10 +565,10 @@ public final class ParallaxLayer
         final int slots = indexMap == null ? CommandBuffer.NO_RASTER : indexMap.getHandle();
         final int colors = indexMap == null ? CommandBuffer.NO_RASTER : raster.getLinePalette().getHandle();
         final int rows = toRow - fromRow;
-        final int firstX = first(repeatX, left, imageWidth);
-        final int lastX = repeatX ? width : left + 1;
-        final int firstY = first(repeatY, top, imageHeight);
-        final int lastY = repeatY ? height : top + 1;
+        final int firstX = first(repeatX, left, imageWidth, area.left);
+        final int lastX = repeatX ? area.right : left + 1;
+        final int firstY = first(repeatY, top, imageHeight, area.top);
+        final int lastY = repeatY ? area.bottom : top + 1;
         for (int y = firstY; y < lastY; y += imageHeight)
         {
             final int rowY = y + fromRow;
@@ -595,22 +626,23 @@ public final class ParallaxLayer
     }
 
     /**
-     * Returns the first position of the image on an axis: for a repeated image, the copy covering the frame from
-     * {@code 0}.
+     * Returns the first position of the image on an axis: for a repeated image, the copy covering the area from
+     * its edge.
      *
      * @param repeat {@code true} if the image repeats on the axis.
      * @param position A position of the image, in pixels.
      * @param size The size of the image, in pixels.
-     * @return The position, at or before {@code 0} and after {@code -size} when repeated.
+     * @param edge The left or the top edge of the area covered, in pixels.
+     * @return The position, at or before the edge and less than one image from it when repeated.
      */
-    private static int first(boolean repeat, int position, int size)
+    private static int first(boolean repeat, int position, int size, int edge)
     {
         if (!repeat)
         {
             return position;
         }
-        final int rest = Math.floorMod(position, size);
-        return rest > 0 ? rest - size : 0;
+        final int rest = Math.floorMod(position - edge, size);
+        return rest > 0 ? edge + rest - size : edge;
     }
 
     /**

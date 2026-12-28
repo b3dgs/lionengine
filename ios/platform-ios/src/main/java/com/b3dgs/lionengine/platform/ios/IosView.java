@@ -140,29 +140,42 @@ final class IosView extends UIView
         touchesEnded(touches, event);
     }
 
-    @Override
-    public void pressesBegan(NSSet<UIPress> presses, UIPressesEvent event)
+    /**
+     * Gives the keys to the platform.
+     *
+     * @param presses The keys pressed or released.
+     * @param down {@code true} if pressed.
+     */
+    private void keys(NSSet<UIPress> presses, boolean down)
     {
         for (final UIPress press : presses)
         {
             final UIKey key = press.getKey();
-            if (key != null)
+            if (key != null && platform != null)
             {
-                platform.key((int) key.getKeyCodeRaw(), true, key.getCharacters());
+                platform.hardwareKey((int) key.getKeyCodeRaw(), down, down ? key.getCharacters() : "");
             }
+        }
+    }
+
+    @Override
+    public void pressesBegan(NSSet<UIPress> presses, UIPressesEvent event)
+    {
+        keys(presses, true);
+        if (!isFirstResponder())
+        {
+            // The text field types: the system gives it the text of a key that every view let go.
+            super.pressesBegan(presses, event);
         }
     }
 
     @Override
     public void pressesEnded(NSSet<UIPress> presses, UIPressesEvent event)
     {
-        for (final UIPress press : presses)
+        keys(presses, false);
+        if (!isFirstResponder())
         {
-            final UIKey key = press.getKey();
-            if (key != null)
-            {
-                platform.key((int) key.getKeyCodeRaw(), false, "");
-            }
+            super.pressesEnded(presses, event);
         }
     }
 

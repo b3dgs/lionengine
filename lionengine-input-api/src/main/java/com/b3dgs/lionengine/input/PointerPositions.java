@@ -16,14 +16,17 @@
  */
 package com.b3dgs.lionengine.input;
 
+import java.util.Arrays;
+
 import com.b3dgs.lionengine.Checks;
 
 /**
  * Pointer positions of an {@link InputState}: those set since the last step, and those of the current step (REQ-IN-003,
- * REQ-IN-004, ADR-0098).
+ * REQ-IN-004, ADR-0098), and the pointers that touch (ADR-0551).
  *
  * <p>
- * Positions are in logical-frame pixels, Y down; a pointer starts at {@code (0, 0)}, outside the presented frame.
+ * Positions are in logical-frame pixels, Y down; a pointer starts at {@code (0, 0)}, outside the presented frame. A
+ * pointer touches while it is inside, and pointer {@code 0}, which a mouse moves too, only with the left button held.
  * Runtime thread only; allocates nothing after the creation.
  * </p>
  */
@@ -41,6 +44,20 @@ final class PointerPositions
     private final double[] stepY = new double[InputState.POINTERS];
     /** Whether each pointer is inside the presented frame in the current step. */
     private final boolean[] stepInside = new boolean[InputState.POINTERS];
+    /** Whether each pointer touches (pending). */
+    private final boolean[] pendingTouch = new boolean[InputState.POINTERS];
+    /** Whether each pointer started to touch since the last step (pending). */
+    private final boolean[] pendingLanded = new boolean[InputState.POINTERS];
+    /** Whether each pointer touches in the current step. */
+    private final boolean[] stepTouch = new boolean[InputState.POINTERS];
+    /** Whether each pointer started to touch in the current step. */
+    private final boolean[] stepLanded = new boolean[InputState.POINTERS];
+    /** Horizontal position where each pointer last started to touch. */
+    private final double[] landingX = new double[InputState.POINTERS];
+    /** Vertical position where each pointer last started to touch. */
+    private final double[] landingY = new double[InputState.POINTERS];
+    /** Whether the left button is held (pending). */
+    private boolean button;
 
     /**
      * Creates the positions.
@@ -66,25 +83,56 @@ final class PointerPositions
         pendingX[pointer] = x;
         pendingY[pointer] = y;
         pendingInside[pointer] = inside;
+        follow(pointer);
+    }
+
+    /**
+     * Sets whether the left button is held (pending state).
+     *
+     * @param held {@code true} if held.
+     */
+    void setButton(boolean held)
+    {
+        button = held;
+        follow(0);
+    }
+
+    /**
+     * Follows the touch of a pointer.
+     *
+     * @param pointer The pointer index.
+     */
+    private void follow(int pointer)
+    {
+        final boolean touch = pendingInside[pointer] && (pointer != 0 || button);
+        if (touch && !pendingTouch[pointer])
+        {
+            pendingLanded[pointer] = true;
+            landingX[pointer] = pendingX[pointer];
+            landingY[pointer] = pendingY[pointer];
+        }
+        pendingTouch[pointer] = touch;
     }
 
     /**
      * Tells whether a pointer inside the presented frame is in a rectangle (pending state).
      *
+     * @param ignored The pointers that do not count, one bit each.
      * @param left The left edge, included.
      * @param top The top edge, included.
      * @param right The right edge, excluded.
      * @param bottom The bottom edge, excluded.
      * @return {@code true} if a pointer is in it.
      */
-    boolean isTouched(double left, double top, double right, double bottom)
+    boolean isTouched(int ignored, double left, double top, double right, double bottom)
     {
         boolean touched = false;
         for (int pointer = 0; pointer < InputState.POINTERS && !touched; pointer++)
         {
             final boolean column = pendingX[pointer] >= left && pendingX[pointer] < right;
             final boolean row = pendingY[pointer] >= top && pendingY[pointer] < bottom;
-            touched = pendingInside[pointer] && column && row;
+            final boolean counted = pendingInside[pointer] && (ignored & 1 << pointer) == 0;
+            touched = counted && column && row;
         }
         return touched;
     }
@@ -97,6 +145,97 @@ final class PointerPositions
         System.arraycopy(pendingX, 0, stepX, 0, InputState.POINTERS);
         System.arraycopy(pendingY, 0, stepY, 0, InputState.POINTERS);
         System.arraycopy(pendingInside, 0, stepInside, 0, InputState.POINTERS);
+        System.arraycopy(pendingTouch, 0, stepTouch, 0, InputState.POINTERS);
+        System.arraycopy(pendingLanded, 0, stepLanded, 0, InputState.POINTERS);
+        Arrays.fill(pendingLanded, false);
+    }
+
+    /**
+     * Tells whether a pointer touches (pending state).
+     *
+     * @param pointer The pointer index, in range.
+     * @return {@code true} if it does.
+     */
+    boolean isPendingTouch(int pointer)
+    {
+        return pendingTouch[pointer];
+    }
+
+    /**
+     * Tells whether a pointer started to touch since the last step (pending state).
+     *
+     * @param pointer The pointer index, in range.
+     * @return {@code true} if it did, whether or not it still touches.
+     */
+    boolean isPendingLanded(int pointer)
+    {
+        return pendingLanded[pointer];
+    }
+
+    /**
+     * Returns the horizontal position of a pointer (pending state).
+     *
+     * @param pointer The pointer index, in range.
+     * @return The position.
+     */
+    double getPendingX(int pointer)
+    {
+        return pendingX[pointer];
+    }
+
+    /**
+     * Returns the vertical position of a pointer (pending state).
+     *
+     * @param pointer The pointer index, in range.
+     * @return The position.
+     */
+    double getPendingY(int pointer)
+    {
+        return pendingY[pointer];
+    }
+
+    /**
+     * Tells whether a pointer touches in the current step.
+     *
+     * @param pointer The pointer index, in range.
+     * @return {@code true} if it does.
+     */
+    boolean isTouch(int pointer)
+    {
+        return stepTouch[pointer];
+    }
+
+    /**
+     * Tells whether a pointer started to touch in the current step.
+     *
+     * @param pointer The pointer index, in range.
+     * @return {@code true} if it did, whether or not it still touches.
+     */
+    boolean isLanded(int pointer)
+    {
+        return stepLanded[pointer];
+    }
+
+    /**
+     * Returns where a pointer last started to touch.
+     *
+     * @param pointer The pointer index, in range.
+     * @return The horizontal position.
+     */
+    double getLandingX(int pointer)
+    {
+        return landingX[pointer];
+    }
+
+    /**
+     * Returns where a pointer last started to touch.
+     *
+     * @param pointer The pointer index, in range.
+     * @return The vertical position.
+     */
+    double getLandingY(int pointer)
+    {
+        return landingY[pointer];
     }
 
     /**

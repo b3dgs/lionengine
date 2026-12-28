@@ -17,15 +17,19 @@
 package com.b3dgs.lionengine.platform.awt;
 
 import java.awt.EventQueue;
+import java.util.function.Supplier;
 
 import com.b3dgs.lionengine.platform.PointerCapture;
+import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.SystemCursor;
+import com.b3dgs.lionengine.platform.TextEntry;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 
 /**
  * Capabilities of the AWT platform (ADR-0020): its surface ({@link AwtSurface}), the title and the icon of its window
- * ({@link WindowAppearance}, ADR-0139), the system cursor over its canvas ({@link SystemCursor}, ADR-0277) and the
- * capture of the pointer to it ({@link PointerCapture}, ADR-0306), all usable from the creation of the platform.
+ * ({@link WindowAppearance}, ADR-0139), the system cursor over its canvas ({@link SystemCursor}, ADR-0277), the
+ * capture of the pointer to it ({@link PointerCapture}, ADR-0306) and the text entry with the input method
+ * ({@link TextEntry}, ADR-0550), all usable from the creation of the platform.
  */
 final class AwtCapabilities
 {
@@ -37,17 +41,21 @@ final class AwtCapabilities
     private final AwtCursor cursor;
     /** Capture of the pointer to the canvas. */
     private final AwtPointerCapture capture;
+    /** Text entry. */
+    private final AwtTextEntry textEntry;
 
     /**
      * Creates the capabilities of a window.
      *
+     * @param geometry Gives the presentation geometry.
      * @param window The window, not opened yet.
      */
-    AwtCapabilities(AwtWindow window)
+    AwtCapabilities(AwtWindow window, Supplier<PresentationGeometry> geometry)
     {
         surface = window::getCanvas;
         appearance = window.getAppearance();
         cursor = new AwtCursor(window.getCanvas(), EventQueue::invokeLater);
+        textEntry = new AwtTextEntry(window.getCanvas(), geometry, EventQueue::invokeLater);
         capture = new AwtPointerCapture(new AwtPointerScreen(window.getCanvas()), cursor);
     }
 
@@ -76,6 +84,10 @@ final class AwtCapabilities
         else if (PointerCapture.class.equals(type))
         {
             capability = type.cast(capture);
+        }
+        else if (TextEntry.class.equals(type))
+        {
+            capability = type.cast(textEntry);
         }
         else
         {

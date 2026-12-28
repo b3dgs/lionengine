@@ -351,15 +351,15 @@ final class AwtFrame
     /**
      * Sets the transform of the entry read, from its source rectangle to the frame: its pivot at its position,
      * rotated, scaled, the position and the scale multiplied by the zoom of its viewport from the top-left corner of
-     * the viewport (ADR-0351), in {@code double}, so that the edges of two entries placed side by side on whole
-     * positions meet. At the zoom {@code 1} the transform is the one of an entry without zoom, bit for bit.
+     * the viewport (ADR-0351), then turned with its view (ADR-0557), in {@code double}, so that the edges of two
+     * entries placed side by side on whole positions meet. At the zoom {@code 1} the transform is the one of an entry
+     * without zoom, bit for bit.
      */
     private void place()
     {
         final double zoom = command.getViewportZoom();
-        transform.setToTranslation(command.getViewportX() + command.getX() * zoom,
-                                   command.getViewportY() + command.getY() * zoom);
-        transform.rotate(-Math.toRadians(command.getRotation()));
+        transform.setToTranslation(command.getPlacedX(), command.getPlacedY());
+        transform.rotate(-Math.toRadians(command.getPlacedRotation()));
         transform.scale(command.getScaleX() * zoom, command.getScaleY() * zoom);
         transform.translate(-command.getPivotX(), -command.getPivotY());
     }

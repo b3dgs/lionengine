@@ -20,8 +20,8 @@ import com.b3dgs.lionengine.Checks;
 
 /**
  * A pinch of two fingers on a touch screen, read from the pointers of an {@link InputState} once per update step: the
- * change of the distance between the two fingers as a scale factor of the step, and their midpoint (REQ-IN-011,
- * ADR-0353, ADR-0465).
+ * change of the distance between the two fingers as a scale factor of the step, the turn of the line between them, and
+ * the move of their midpoint (REQ-IN-011, REQ-IN-019, ADR-0353, ADR-0465, ADR-0551).
  *
  * <p>
  * A pointer takes part while it is {@linkplain InputState#isPointerInside(int) inside} the presented frame: a touch
@@ -42,6 +42,9 @@ import com.b3dgs.lionengine.Checks;
  * scale given, once the distance changed by at least the dead zone, {@code 1} otherwise: a slow pinch adds up until it
  * passes the dead zone, and the product of the scales of a pinch is its last distance over its first one; a third
  * finger is ignored;</li>
+ * <li>{@link #getRotation()} is the turn since the last rotation given, once the ends of the line between the fingers
+ * moved by at least the dead zone around it, {@code 0} otherwise, and {@link #getMoveX()} and {@link #getMoveY()} are
+ * the move of the midpoint: a map held by two fingers follows them by the three;</li>
  * <li>the pinch ends at the step one of its fingers is lifted ({@link #wasEnded()}, scale {@code 1}); none starts
  * again before the next step.</li>
  * </ul>
@@ -65,6 +68,8 @@ public final class PinchGesture
     /** No pointer. */
     public static final int NONE = -1;
 
+    /** Degrees of a whole turn. */
+    private static final double TURN = 360.0;
     /** Filter that accepts every pointer. */
     private static final PointerFilter EVERY = pointer -> true;
 
@@ -83,6 +88,21 @@ public final class PinchGesture
         return Math.max(Math.hypot(dx, dy), MIN_DISTANCE);
     }
 
+    /**
+     * Returns the angle of the line from a pointer to another.
+     *
+     * @param state The input state.
+     * @param a The first pointer.
+     * @param b The second pointer.
+     * @return The angle in degrees, counter-clockwise on screen.
+     */
+    private static double angle(InputState state, int a, int b)
+    {
+        final double dx = state.getPointerX(b) - state.getPointerX(a);
+        final double dy = state.getPointerY(a) - state.getPointerY(b);
+        return Math.toDegrees(StrictMath.atan2(dy, dx));
+    }
+
     /** Change of the distance under which the scale stays {@code 1}, in pixels. */
     private final double deadZone;
     /** First finger of the pinch, {@link #NONE} when no pinch. */
@@ -91,6 +111,14 @@ public final class PinchGesture
     private int second = NONE;
     /** Distance of the last scale given, in pixels. */
     private double reference;
+    /** Angle of the last rotation given, in degrees. */
+    private double referenceAngle;
+    /** Rotation of the step, in degrees. */
+    private double rotation;
+    /** Horizontal move of the midpoint in the step, in pixels. */
+    private double moveX;
+    /** Vertical move of the midpoint in the step, in pixels. */
+    private double moveY;
     /** Scale of the step. */
     private double scale = 1.0;
     /** Horizontal midpoint of the fingers, in pixels. */
@@ -113,8 +141,9 @@ public final class PinchGesture
     /**
      * Creates a gesture, no pinch.
      *
-     * @param deadZone The change of the distance between the fingers under which the scale stays {@code 1}, in pixels
-     *            of the logical frame, finite, {@code 0} or more.
+     * @param deadZone The change of the distance between the fingers under which the scale stays {@code 1}, and the
+     *            turn of one around the other under which the rotation stays {@code 0}, in pixels of the logical frame,
+     *            finite, {@code 0} or more.
      * @throws IllegalArgumentException If the dead zone is not finite or negative.
      */
     public PinchGesture(double deadZone)
@@ -147,9 +176,7 @@ public final class PinchGesture
     {
         Checks.notNull(state, "State");
         Checks.notNull(eligible, "Filter");
-        scale = 1.0;
-        started = false;
-        ended = false;
+        clear();
         if (first != NONE)
         {
             if (state.isPointerInside(first) && state.isPointerInside(second))
@@ -176,7 +203,18 @@ public final class PinchGesture
     {
         first = NONE;
         second = NONE;
+        clear();
+    }
+
+    /**
+     * Forgets what the last step gave.
+     */
+    private void clear()
+    {
         scale = 1.0;
+        rotation = 0.0;
+        moveX = 0.0;
+        moveY = 0.0;
         started = false;
         ended = false;
     }
@@ -212,13 +250,14 @@ public final class PinchGesture
             first = a;
             second = b;
             reference = distance(state, a, b);
+            referenceAngle = angle(state, a, b);
             center(state);
             started = true;
         }
     }
 
     /**
-     * Follows the two fingers: the scale once the distance changed by the dead zone, and the midpoint.
+     * Follows the two fingers: the scale and the rotation once they changed by the dead zone, and the midpoint.
      *
      * @param state The input state.
      */
@@ -230,7 +269,28 @@ public final class PinchGesture
             scale = now / reference;
             reference = now;
         }
+        turn(angle(state, first, second), now);
+        final double lastX = centerX;
+        final double lastY = centerY;
         center(state);
+        moveX = centerX - lastX;
+        moveY = centerY - lastY;
+    }
+
+    /**
+     * Gives the rotation of the step, once the fingers turned by the dead zone around their midpoint.
+     *
+     * @param now The angle of the line between the fingers, in degrees.
+     * @param distance The distance between the fingers, in pixels.
+     */
+    private void turn(double now, double distance)
+    {
+        final double change = Math.IEEEremainder(now - referenceAngle, TURN);
+        if (Math.abs(Math.toRadians(change)) * distance >= deadZone)
+        {
+            rotation = change;
+            referenceAngle = now;
+        }
     }
 
     /**
@@ -283,6 +343,37 @@ public final class PinchGesture
     public double getScale()
     {
         return scale;
+    }
+
+    /**
+     * Returns the rotation of the step: the turn of the fingers since the last rotation given.
+     *
+     * @return The rotation in degrees, counter-clockwise on screen as that of a sprite, in {@code [-180, 180]},
+     *         {@code 0} with no pinch, at its start, at its end and under the dead zone.
+     */
+    public double getRotation()
+    {
+        return rotation;
+    }
+
+    /**
+     * Returns the horizontal move of the midpoint of the fingers in the step.
+     *
+     * @return The move, in pixels of the logical frame, {@code 0} with no pinch, at its start and at its end.
+     */
+    public double getMoveX()
+    {
+        return moveX;
+    }
+
+    /**
+     * Returns the vertical move of the midpoint of the fingers in the step.
+     *
+     * @return The move, in pixels of the logical frame, Y down, {@code 0} with no pinch, at its start and at its end.
+     */
+    public double getMoveY()
+    {
+        return moveY;
     }
 
     /**

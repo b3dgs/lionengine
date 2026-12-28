@@ -17,6 +17,7 @@ final class CommandBuffer
   void setGuard(int columns)
   int getGuard()
   void setViewport(Viewport viewport)
+  void setViewport(Viewport viewport, double rotation)
   void resetViewport()
   CommandBuffer add(int texture, int x, int y, int width, int height)
   CommandBuffer position(float x, float y)
@@ -180,6 +181,10 @@ final class RenderCommand
   int getClipRight(int targetWidth)
   int getClipBottom(int targetHeight)
   float getViewportZoom()
+  double getViewportRotation()
+  double getPlacedX()
+  double getPlacedY()
+  double getPlacedRotation()
 final class RenderStage
   RenderStage()
   int getLayer()
@@ -203,6 +208,9 @@ final class RenderStage
   int getClipRight(int targetWidth)
   int getClipBottom(int targetHeight)
   float getViewportZoom()
+  double getViewportRotation()
+  double getPlacedLightX(int light)
+  double getPlacedLightY(int light)
 enum ScalingPolicy
   FIT, INTEGER, STRETCH
 final class Shapes implements AutoCloseable
@@ -222,6 +230,8 @@ final class Shapes implements AutoCloseable
   void rectangle(CommandBuffer commands, float x, float y, float rectangleWidth, float rectangleHeight)
   void fillCircle(CommandBuffer commands, float x, float y, float radius)
   void circle(CommandBuffer commands, float x, float y, float radius)
+  void fillPolygon(CommandBuffer commands, float... points)
+  void polygon(CommandBuffer commands, float... points)
   void close()
 enum StageKind
   EFFECT, LIGHTING, LINE_SCROLL

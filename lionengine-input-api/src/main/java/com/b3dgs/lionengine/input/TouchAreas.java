@@ -20,7 +20,7 @@ import java.util.Arrays;
 
 /**
  * The controls a game draws on a touch screen: rectangles of the logical frame, each held while a finger is on it and
- * bound to an action of an {@link InputState} (REQ-IN-005, REQ-IN-014, ADR-0472).
+ * bound to an action of an {@link InputState}, and sticks (REQ-IN-005, REQ-IN-014, REQ-IN-020, ADR-0472, ADR-0551).
  *
  * <p>
  * One per state ({@link InputState#getTouchAreas()}). The game adds its areas once, in logical-frame pixels, then only
@@ -28,7 +28,13 @@ import java.util.Arrays;
  * #add(Action, double, double, double, double)} holds a digital action, or gives {@code 1} to an analog one, {@link
  * #addNegative(Action, double, double, double, double)} gives {@code -1}; the areas held on one analog action are added
  * up, so left and right together give {@code 0}, and their sum counts as one binding. The drawing stays in the game,
- * from the rectangles and {@link #isHeld(int)}.
+ * from the rectangles and {@link #isHeld(int)}, or is that of {@code TouchControls} of the module {@code ui}.
+ * </p>
+ *
+ * <p>
+ * {@link #addStick(Action, Action, double, double, double, double)} adds an analog stick, which keeps the finger that
+ * lands in its zone. A finger on a control should not also play the game under it: {@link #isFree(int)} is the filter
+ * to give to a {@link TouchGesture} or a {@link PinchGesture}.
  * </p>
  *
  * <p>
@@ -60,6 +66,8 @@ public final class TouchAreas
     private static final int HEIGHT = 3;
     /** Number of areas the tables grow by. */
     private static final int CAPACITY = 8;
+    /** End of the messages of an index out of range. */
+    private static final String ERROR_END = "): ";
 
     /** State whose actions are held. */
     private final InputState state;
@@ -75,6 +83,8 @@ public final class TouchAreas
     private boolean[] pending = new boolean[CAPACITY];
     /** Whether each area is held in the current step. */
     private boolean[] held = new boolean[CAPACITY];
+    /** Sticks. */
+    private TouchStick[] sticks = new TouchStick[0];
     /** Number of areas. */
     private int count;
     /** Whether the areas are on. */
@@ -124,6 +134,35 @@ public final class TouchAreas
     {
         state.checkAnalog(action);
         return add(action, -1, createBounds(x, y, width, height));
+    }
+
+    /**
+     * Adds an analog stick, fixed at the center of its zone, on, whose radius is half the smaller side of the zone.
+     *
+     * @param horizontal The analog action of the horizontal axis, {@code null} for a stick that moves up and down only.
+     * @param vertical The analog action of the vertical axis, {@code null} for a stick that moves left and right only.
+     * @param x The left edge of the zone where a finger takes the stick, in logical-frame pixels.
+     * @param y The top edge, in logical-frame pixels, Y down.
+     * @param width The width, in logical-frame pixels, more than {@code 0}.
+     * @param height The height, in logical-frame pixels, more than {@code 0}.
+     * @return The stick.
+     * @throws IllegalArgumentException If both actions are {@code null}, one is not declared in the bindings or not
+     *             analog, or the rectangle is empty or not finite.
+     */
+    public TouchStick addStick(Action horizontal, Action vertical, double x, double y, double width, double height)
+    {
+        if (horizontal != null || vertical == null)
+        {
+            state.checkAnalog(horizontal);
+        }
+        if (vertical != null)
+        {
+            state.checkAnalog(vertical);
+        }
+        final TouchStick stick = new TouchStick(horizontal, vertical, createBounds(x, y, width, height));
+        sticks = Arrays.copyOf(sticks, sticks.length + 1);
+        sticks[sticks.length - 1] = stick;
+        return stick;
     }
 
     /**
@@ -227,6 +266,26 @@ public final class TouchAreas
     }
 
     /**
+     * Tells whether a pointer is on no control in the current step: neither on an area on, nor in the zone of a stick
+     * on, nor holding one.
+     *
+     * @param pointer The pointer index, in {@code [0, }{@link InputState#POINTERS}{@code )}.
+     * @return {@code true} if it plays the game under the controls.
+     * @throws IllegalArgumentException If the index is out of range.
+     */
+    public boolean isFree(int pointer)
+    {
+        final double x = state.getPointerX(pointer);
+        final double y = state.getPointerY(pointer);
+        boolean free = find(x, y) == NONE;
+        for (int i = 0; i < sticks.length && free; i++)
+        {
+            free = sticks[i].getPointer() != pointer && !(enabled && sticks[i].contains(x, y));
+        }
+        return free;
+    }
+
+    /**
      * Returns the number of areas.
      *
      * @return The number of areas added.
@@ -234,6 +293,32 @@ public final class TouchAreas
     public int getCount()
     {
         return count;
+    }
+
+    /**
+     * Returns the number of sticks.
+     *
+     * @return The number of sticks added.
+     */
+    public int getStickCount()
+    {
+        return sticks.length;
+    }
+
+    /**
+     * Returns a stick, to draw them all.
+     *
+     * @param index The index, from {@code 0} in the order of the additions.
+     * @return The stick.
+     * @throws IllegalArgumentException If there is no such stick.
+     */
+    public TouchStick getStick(int index)
+    {
+        if (index < 0 || index >= sticks.length)
+        {
+            throw new IllegalArgumentException("Touch stick out of [0, " + sticks.length + ERROR_END + index);
+        }
+        return sticks[index];
     }
 
     /**
@@ -296,11 +381,22 @@ public final class TouchAreas
      */
     void update(PointerPositions positions)
     {
+        int kept = 0;
+        for (final TouchStick stick : sticks)
+        {
+            final boolean usable = enabled && stick.isEnabled() && stick.isDeclared(state.getBindings());
+            stick.update(positions, usable, findLanded(positions, stick, kept));
+            if (stick.getPointer() >= 0)
+            {
+                kept |= 1 << stick.getPointer();
+            }
+        }
         for (int area = 0; area < count; area++)
         {
             final double[] rectangle = bounds[area];
             final boolean usable = isUsable(area) && state.getBindings().contains(actions[area]);
-            final boolean now = usable && positions.isTouched(rectangle[0],
+            final boolean now = usable && positions.isTouched(kept,
+                                                              rectangle[0],
                                                               rectangle[1],
                                                               rectangle[0] + rectangle[2],
                                                               rectangle[1] + rectangle[HEIGHT]);
@@ -310,6 +406,31 @@ public final class TouchAreas
                 change(actions[area], now);
             }
         }
+    }
+
+    /**
+     * Finds a finger that landed in the zone of a stick, on no area and kept by no other stick.
+     *
+     * @param positions The pointers.
+     * @param stick The stick.
+     * @param kept The fingers of the sticks before it, one bit each.
+     * @return The lowest pointer, {@link #NONE} if none.
+     */
+    private int findLanded(PointerPositions positions, TouchStick stick, int kept)
+    {
+        int found = NONE;
+        for (int pointer = 0; pointer < InputState.POINTERS && found == NONE; pointer++)
+        {
+            final double x = positions.getLandingX(pointer);
+            final double y = positions.getLandingY(pointer);
+            final boolean landed = positions.isPendingLanded(pointer) && positions.isPendingTouch(pointer);
+            final boolean here = stick.contains(x, y) && find(x, y) == NONE;
+            if (landed && here && (kept & 1 << pointer) == 0)
+            {
+                found = pointer;
+            }
+        }
+        return found;
     }
 
     /**
@@ -358,23 +479,31 @@ public final class TouchAreas
     void advance()
     {
         System.arraycopy(pending, 0, held, 0, count);
+        for (final TouchStick stick : sticks)
+        {
+            stick.advance();
+        }
     }
 
     /**
-     * Returns the value the areas held give an analog action.
+     * Returns the value the areas and the sticks held give an analog action.
      *
      * @param id The action id.
      * @return The sum of their values, in {@code [-1, 1]}, {@code 0} if none is held.
      */
     double getValue(int id)
     {
-        int sum = 0;
+        double sum = 0.0;
         for (int area = 0; area < count; area++)
         {
             if (pending[area] && actions[area].id() == id)
             {
                 sum += signs[area];
             }
+        }
+        for (final TouchStick stick : sticks)
+        {
+            sum += stick.getValue(id);
         }
         return Math.clamp(sum, -1.0, 1.0);
     }
@@ -437,12 +566,12 @@ public final class TouchAreas
     {
         if (area < 0 || area >= count)
         {
-            throw new IllegalArgumentException("Touch area out of [0, " + count + "): " + area);
+            throw new IllegalArgumentException("Touch area out of [0, " + count + ERROR_END + area);
         }
     }
 
     /**
-     * Creates the rectangle of an area.
+     * Creates the rectangle of an area or of a stick.
      *
      * @param x The left edge.
      * @param y The top edge.
@@ -451,7 +580,7 @@ public final class TouchAreas
      * @return The left edge, top edge, width and height.
      * @throws IllegalArgumentException If the rectangle is empty or not finite.
      */
-    private static double[] createBounds(double x, double y, double width, double height)
+    static double[] createBounds(double x, double y, double width, double height)
     {
         final double[] rectangle =
         {

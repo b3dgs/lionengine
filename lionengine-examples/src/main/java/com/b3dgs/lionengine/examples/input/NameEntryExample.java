@@ -21,114 +21,136 @@ import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
 import com.b3dgs.lionengine.input.BindingsBuilder;
+import com.b3dgs.lionengine.input.Composition;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.TypedText;
 import com.b3dgs.lionengine.platform.HardwareKeyboard;
 import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.platform.TextEntry;
 
 /**
- * A name entry field: the player types a name, {@code BACKSPACE} erases the last character, {@code ENTER} confirms and
- * {@code ESCAPE} clears it, with the typed text of {@link InputState#getTypedText()} (REQ-IN-008, ADR-0205).
+ * A name entry field: the player types a name, on the keyboard, with the input method of the system or on the on-screen
+ * keyboard, {@code ENTER} confirms it and {@code ESCAPE} clears it, with the typed text of
+ * {@link InputState#getTypedText()} (REQ-IN-008, REQ-IN-018, ADR-0205, ADR-0550).
  *
  * <p>
  * The characters come from the keyboard layout of the player, so a capital, an accent or a symbol arrives as typed, and
- * a held key repeats; they are read as code points, so a character outside the Basic Multilingual Plane counts for one
- * and is erased at once. The keys that edit the field are actions bound to key codes, as in any game: the typed text
- * never carries backspace or enter. The field takes at most {@link #MAX_LENGTH} characters and ignores the typed text
- * once confirmed. The update step calls {@link #update()} after {@link InputState#advance()}; the text lives in a
- * preallocated builder, so a step allocates nothing.
+ * a held key repeats; {@link TypedText#applyTo(StringBuilder)} appends and erases them as code points, so a character
+ * outside the Basic Multilingual Plane counts for one. The keys that confirm and clear are actions bound to key codes,
+ * as in any game. The field takes at most {@link #MAX_LENGTH} characters and ignores the typed text once confirmed. The
+ * update step calls {@link #update()} after {@link InputState#advance()}.
  * </p>
  *
  * <p>
- * The field is offered only while the player can type (REQ-PLATFORM-005, ADR-0293): on Android the typed text comes
- * from a hardware keyboard only, so the field asks the {@link HardwareKeyboard} capability of the platform at each step
- * ({@link #isOffered()}); while it says no keyboard is attached, the step ignores the input and keeps the name, and the
- * game shows no field. A platform without the capability, a desktop, always has a keyboard: the field is always
- * offered there.
+ * The field starts the {@link TextEntry} of the platform while it takes the name, which shows the on-screen keyboard of
+ * a phone and lets a Japanese player compose: the game draws the text being composed ({@link #getComposition()}) at the
+ * end of the name, and tells where with {@link TextEntry#setCaret(double, double, double)}.
+ * </p>
+ *
+ * <p>
+ * The field is offered only while the player can type (REQ-PLATFORM-005, ADR-0293): a platform without a text entry is
+ * asked its {@link HardwareKeyboard} at each step ({@link #isOffered()}); while no keyboard is attached, the step
+ * ignores the input and keeps the name, and the game shows no field.
  * </p>
  *
  * @since 11.0.0
  */
 public final class NameEntryExample
 {
-    /** Erase: removes the last character. */
-    public static final Action ERASE = new Action(0, "erase", ActionKind.DIGITAL);
     /** Confirm: ends the entry. */
-    public static final Action CONFIRM = new Action(1, "confirm", ActionKind.DIGITAL);
+    public static final Action CONFIRM = new Action(0, "confirm", ActionKind.DIGITAL);
     /** Clear: empties the field. */
-    public static final Action CLEAR = new Action(2, "clear", ActionKind.DIGITAL);
+    public static final Action CLEAR = new Action(1, "clear", ActionKind.DIGITAL);
     /** Most characters of a name. */
     public static final int MAX_LENGTH = 12;
 
     /** The bindings of the field. */
-    private static final Bindings BINDINGS = new BindingsBuilder().bind(ERASE, Key.BACKSPACE)
-                                                                  .bind(CONFIRM, Key.ENTER)
+    private static final Bindings BINDINGS = new BindingsBuilder().bind(CONFIRM, Key.ENTER)
                                                                   .bind(CLEAR, Key.ESCAPE)
                                                                   .build();
 
+    /** The text entry of the platform, {@code null} if it has none. */
+    private final TextEntry entry;
     /** The hardware keyboard of the platform, {@code null} where the platform always has a keyboard. */
     private final HardwareKeyboard keyboard;
     /** The input of the player. */
     private final InputState input = new InputState(BINDINGS);
     /** The name typed, UTF-16, sized for {@link #MAX_LENGTH} characters of the supplementary planes. */
     private final StringBuilder text = new StringBuilder(MAX_LENGTH * 2);
-    /** Number of characters (code points) of the name. */
-    private int length;
     /** {@code true} once the name is confirmed. */
     private boolean confirmed;
 
     /**
      * Creates an empty field on a platform.
      *
-     * @param platform The platform, asked once for its {@link HardwareKeyboard} capability (never {@code null}).
+     * @param platform The platform, asked once for its capabilities (never {@code null}).
      * @throws IllegalArgumentException If {@code platform} is {@code null}.
      */
     public NameEntryExample(Platform platform)
     {
         Checks.notNull(platform, "Platform");
+        entry = platform.getCapability(TextEntry.class);
         keyboard = platform.getCapability(HardwareKeyboard.class);
     }
 
     /**
-     * Tells whether the field is offered: a keyboard is attached, or the platform does not tell (it always has one).
-     * Asked at each step, so a keyboard plugged in or out is followed at once.
+     * Tells whether the field is offered: the platform has a text entry, or a keyboard is attached, or the platform
+     * does not tell (it always has one). Asked at each step, so a keyboard plugged in or out is followed at once.
      *
      * @return {@code true} if the player can type the name now.
      */
     public boolean isOffered()
     {
-        return keyboard == null || keyboard.isAttached();
+        return entry != null || keyboard == null || keyboard.isAttached();
     }
 
     /**
-     * Applies one update step of the field, after {@link InputState#advance()}: the characters typed in the step are
-     * appended in order, then the erase and clear keys act, then the confirmation. Nothing while the field is not
-     * offered ({@link #isOffered()}) or once the name is confirmed.
+     * Applies one update step of the field, after {@link InputState#advance()}: what was typed and erased in the step
+     * is applied to the name, then the clear key acts, then the confirmation. Nothing while the field is not offered
+     * ({@link #isOffered()}) or once the name is confirmed.
      */
     public void update()
     {
         if (!confirmed && isOffered())
         {
-            final TypedText typed = input.getTypedText();
-            final int taken = Math.min(typed.getCount(), MAX_LENGTH - length);
-            for (int i = 0; i < taken; i++)
-            {
-                text.appendCodePoint(typed.get(i));
-            }
-            length += taken;
+            input.getTypedText().applyTo(text);
             if (input.wasPressed(CLEAR))
             {
                 text.setLength(0);
-                length = 0;
             }
-            else if (input.wasPressed(ERASE) && length > 0)
+            else if (getLength() > MAX_LENGTH)
             {
-                text.setLength(text.offsetByCodePoints(text.length(), -1));
-                length--;
+                text.setLength(text.offsetByCodePoints(0, MAX_LENGTH));
             }
-            confirmed = input.wasPressed(CONFIRM) && length > 0;
+            confirmed = input.wasPressed(CONFIRM) && !text.isEmpty();
+            follow();
         }
+    }
+
+    /**
+     * Starts the text entry with the field, and stops it once the name is confirmed.
+     */
+    private void follow()
+    {
+        if (entry != null && confirmed)
+        {
+            entry.stop();
+        }
+        else if (entry != null && !entry.isStarted())
+        {
+            entry.start();
+        }
+    }
+
+    /**
+     * Returns the text the player composes with the input method, not in the name yet, to draw after it.
+     *
+     * @return The composition, inactive if there is none.
+     */
+    public Composition getComposition()
+    {
+        return input.getComposition();
     }
 
     /**
@@ -158,7 +180,7 @@ public final class NameEntryExample
      */
     public int getLength()
     {
-        return length;
+        return text.codePointCount(0, text.length());
     }
 
     /**

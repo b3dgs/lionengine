@@ -623,6 +623,8 @@ final class DesktopRendererParityTest
         shapes.color(0xFFFF4040).line(commands, 1.3F, 62.2F, 19.1F, 54.7F);
         shapes.width(1.0F).line(commands, 24.5F, 14.0F, 24.5F, 36.0F);
         shapes.line(commands, 60.6F, 20.2F, 90.1F, 26.7F);
+        shapes.color(0x80FF8000).fillPolygon(commands, 84.3F, 50.2F, 93.8F, 61.9F, 84.7F, 58.1F, 76.4F, 62.6F);
+        shapes.color(0xFFFFFFFF).polygon(commands, 84.3F, 50.2F, 93.8F, 61.9F, 84.7F, 58.1F, 76.4F, 62.6F);
     }
 
     /**

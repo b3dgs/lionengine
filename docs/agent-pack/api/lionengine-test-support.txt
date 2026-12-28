@@ -50,6 +50,7 @@ final class RecordedCommand
   int getLineWidth()
   WrapMode getLineWrap()
   Viewport getViewport()
+  double getViewportRotation()
 record RecordedIndexMap(int x, int y, int width, int height, int colors)
 record RecordedLight(float x, float y, float radius, int color, float intensity, float height)
 record RecordedLinePalette(int colors, int lines, int updates)

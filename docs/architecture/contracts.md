@@ -50,7 +50,7 @@ The camera alone converts world to logical-frame pixels, by the view transform o
 ### Render commands (ADR-0026, ADR-0033)
 
 - Rendering code never draws directly: it writes entries into a preallocated command buffer of `render-api`, which the render backend reads in `present`, by ascending layer then submission order, and never changes. No allocation per frame.
-- A scene with several views sets one **viewport** per view, which clips, offsets and zooms the commands after it (ADR-0031). Every backend clips an entry or a stage by the four bounds `RenderCommand` and `RenderStage` give for the size of the target drawn on (ADR-0460), and applies the per-frame tint and alpha of an entry (ADR-0479); other color effects are baked on the CPU and cached by `graphics` (ADR-0056).
+- A scene with several views sets one **viewport** per view, which clips, offsets, zooms and turns the commands after it (ADR-0031, ADR-0557); a backend draws an entry and a light at the placed position and rotation that `RenderCommand` and `RenderStage` give. Every backend clips an entry or a stage by the four bounds `RenderCommand` and `RenderStage` give for the size of the target drawn on (ADR-0460), and applies the per-frame tint and alpha of an entry (ADR-0479); other color effects are baked on the CPU and cached by `graphics` (ADR-0056).
 - Textures are created through the `render-api` texture contract from packed `int` ARGB pixels with straight alpha, the array shared read-only: the backend may keep it as its context-loss copy, and the `graphics` cache releases the texture with its source (ADR-0047).
 - GPU upload happens on the render thread, at first use or at an explicit prepare call, never on a worker (ADR-0026).
 
@@ -177,7 +177,7 @@ Details: [`features/ecs.md`](../features/ecs.md), [`features/standard-traits.md`
 - The platform tells the focus changes, by the listener of its adapter or by `FocusListener` (ADR-0121); on a loss the adapter releases everything its devices hold, and stops their rumble.
 - A device is attached to one state at a time; a `Player` owns a state and the devices assigned to it. The states of a step can be recorded into an `ActionFrame` and replayed: `multiplayer` drives the remote players this way.
 
-Details, with the codes, the bindings, the axes, the typed text, the rumble and each adapter: [`features/input.md`](../features/input.md).
+Details, with the codes, the bindings, the axes, the typed text, the touch controls, the gestures, the rumble and each adapter: [`features/input.md`](../features/input.md).
 
 ## Interface widgets (ADR-0198, ADR-0467)
 

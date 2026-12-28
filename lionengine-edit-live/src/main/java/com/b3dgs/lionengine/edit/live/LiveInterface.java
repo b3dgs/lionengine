@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.ui.Page;
@@ -77,6 +78,8 @@ final class LiveInterface implements AutoCloseable
     private final int width;
     /** The input of the bar: the pointer only. */
     private final UiInput pointer = new UiInput();
+    /** The viewport of the outline under a turned camera, the whole frame, {@code null} until the first one. */
+    private Viewport frame;
     /** {@code true} once closed. */
     private boolean closed;
 
@@ -171,8 +174,25 @@ final class LiveInterface implements AutoCloseable
     }
 
     /**
+     * Sets the whole frame, turned as the camera, as the viewport of the next commands.
+     *
+     * @param commands The command buffer of the frame.
+     * @param view The view of the camera.
+     */
+    private void setTurnedViewport(CommandBuffer commands, CameraView view)
+    {
+        final int frameWidth = commands.getLogicalWidth();
+        final int frameHeight = commands.getLogicalHeight();
+        if (frame == null || frame.width() != frameWidth || frame.height() != frameHeight)
+        {
+            frame = new Viewport(0, 0, frameWidth, frameHeight);
+        }
+        commands.setViewport(frame, view.getRotation());
+    }
+
+    /**
      * Draws the backgrounds of the bar and of the inspector, the outline of the selection, then the inspector and the
-     * bar. Allocates nothing.
+     * bar. The outline turns with a camera that is turned. Allocates nothing.
      *
      * @param commands The command buffer of the frame.
      * @param view The view of the camera.
@@ -186,8 +206,17 @@ final class LiveInterface implements AutoCloseable
             background(commands, controls, width);
             background(commands, panel, 0);
         }
+        final boolean turned = Double.compare(view.getRotation(), 0.0) != 0;
+        if (turned)
+        {
+            setTurnedViewport(commands, view);
+        }
         picker.draw(commands, shapes, view);
         level.draw(commands, shapes, view);
+        if (turned)
+        {
+            commands.resetViewport();
+        }
         panel.render(commands, layer + 1);
         controls.render(commands, layer + 1);
     }

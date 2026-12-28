@@ -1,0 +1,1 @@
+index: - [`ADR-0557`](0557-rotation-of-the-view-of-a-camera.md) — Rotation of the view of a camera: `CameraRotation`, the rotation of a viewport applied by every renderer about its center, the placed values of `RenderCommand` and `RenderStage`, the margins that cover the corners, the conversions of two coordinates; `REQ-CAM-012`, `REQ-SPRITE-019` (ACCEPTED, 2026-12-28).

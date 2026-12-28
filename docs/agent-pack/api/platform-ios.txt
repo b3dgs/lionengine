@@ -8,6 +8,9 @@ interface IosInputListener
   void onTouchMove(long id, double x, double y)
   void onTouchUp(long id, double x, double y)
   void onKey(int usage, boolean down, String characters)
+  void onText(String text)
+  void onErase(int characters)
+  void onComposition(String text, int caret)
   void onFocusChanged(boolean focused)
   void onFrame()
 final class IosLogSink implements LogSink

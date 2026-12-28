@@ -23,8 +23,8 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Viewport;
 
 /**
- * A view: one {@link Camera} shown in one {@link Viewport} of the logical frame (REQ-MP-001, REQ-CAM-009, ADR-0031
- * section 3, ADR-0146 decision 5, ADR-0149).
+ * A view: one {@link Camera} shown in one {@link Viewport} of the logical frame (REQ-MP-001, REQ-CAM-009,
+ * REQ-CAM-012, ADR-0031 section 3, ADR-0146 decision 5, ADR-0149, ADR-0557).
  *
  * <p>
  * <b>Size.</b> The camera's frame size is the viewport's size: the view sets it when it is created and at each
@@ -40,7 +40,9 @@ import com.b3dgs.lionengine.render.Viewport;
  * {@link CameraView} of the view's {@link ViewFrame}: the conversions and the whole-pixel rectangle. It then sets the
  * viewport on the command buffer, which clips and offsets the following commands, calls the renderer, which adds the
  * layers of the view with positions relative to the viewport, and resets the viewport to the whole frame after it. A
- * view renders nothing outside its viewport. Several views are rendered in order by {@link Views}, the viewport reset
+ * view renders nothing outside its viewport. When the camera is turned ({@link Camera#getRotation()}), the viewport is
+ * set with its angle: the renderer places its entries as for a camera that is not turned, and they are drawn turned
+ * about the center of the viewport. Several views are rendered in order by {@link Views}, the viewport reset
  * once after the last.
  * </p>
  *
@@ -142,7 +144,7 @@ public final class View
     void render(int index, CommandBuffer commands, double alpha, ViewRenderer renderer)
     {
         frame.set(index, alpha, viewport, camera);
-        commands.setViewport(viewport);
+        commands.setViewport(viewport, frame.getCameraView().getRotation());
         renderer.render(commands, frame);
     }
 

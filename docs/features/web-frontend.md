@@ -51,7 +51,8 @@ The front-end that runs a game in a web page: the platform over a canvas, the We
 - A hidden page is the background: the event is delivered at once, the loop stops, and goes on without catching up. A page that closes is told nothing more: a game saves on this event.
 - The focus is that of the canvas. There is no close request.
 - A lost WebGL context stops the iterations until it is restored, with the next generation.
-- Capabilities: `GlContext`, `WindowAppearance` (the title and the icon of the page), `SystemCursor`, `PointerCapture`.
+- Capabilities: `GlContext`, `WindowAppearance` (the title and the icon of the page), `SystemCursor`, `PointerCapture`, `TextEntry`.
+- `TextEntry`: a text field the player does not see, over the caret of the game, takes the focus of the canvas while the entry is started. A phone shows its keyboard at the touch that follows the start, or at once where the browser allows it. The keyboard is measured by the visual viewport, `0` while the page is zoomed (ADR-0550).
 - The worker pool has one worker, on the thread of the page: a long task delays a frame.
 - `WebLogSink` writes to the console, each message led by `lionengine`.
 
@@ -124,7 +125,8 @@ python3 -I ../scripts/verify-web.py [--browser <executable>]               # the
 
 - Nothing ran on a physical phone nor in Safari: the frame time, the latency of the sound, a real gamepad and the full screen are to be watched there.
 - The network play: a browser has no datagram, and the engine has no transport over WebSocket or WebRTC.
-- The on-screen keyboard, the text composed by an input method, and the safe area of a phone with a notch.
+- The on-screen keyboard was not seen on a phone: its text and its composition are checked in Chromium on a computer.
+- The safe area of a phone with a notch.
 - The gamepads without the standard layout of the browser.
 - The sample project has no web build.
 - A page used without a network, and an update of its files under the same name: the server says how long a browser keeps them.

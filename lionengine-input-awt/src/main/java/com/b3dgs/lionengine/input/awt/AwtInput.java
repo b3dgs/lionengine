@@ -129,6 +129,7 @@ public final class AwtInput extends AdapterDevice
         canvas.addMouseMotionListener(listener);
         canvas.addMouseWheelListener(listener);
         canvas.addFocusListener(listener);
+        canvas.addInputMethodListener(new AwtComposer(events));
     }
 
     /**
