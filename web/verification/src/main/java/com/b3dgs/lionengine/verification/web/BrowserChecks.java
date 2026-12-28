@@ -22,7 +22,10 @@ import java.io.InputStream;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.Deque;
+import java.util.List;
 import java.util.StringJoiner;
 import java.util.concurrent.FutureTask;
 
@@ -66,7 +69,25 @@ final class BrowserChecks
         list.run("save written and read again", BrowserChecks::save);
         list.run("digest", BrowserChecks::digest);
         list.run("joiner", () -> new StringJoiner("-", "[", "]").add("a").add("b").toString());
+        list.run("deque", BrowserChecks::removeFromDeque);
         list.run("task of another thread", BrowserChecks::await);
+    }
+
+    /**
+     * Removes the elements of the second half of a deque.
+     *
+     * @return The elements left.
+     */
+    private static Object removeFromDeque()
+    {
+        final Deque<String> deque = new ArrayDeque<>(List.of("a", "b", "c", "d", "e", "f"));
+        deque.removeIf(element -> element.compareTo("c") > 0);
+        final String left = deque.toString();
+        if (!"[a, b, c]".equals(left))
+        {
+            throw new IllegalStateException(left);
+        }
+        return left;
     }
 
     /**
