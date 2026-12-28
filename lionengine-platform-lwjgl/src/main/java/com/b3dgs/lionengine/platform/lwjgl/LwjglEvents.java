@@ -98,6 +98,12 @@ final class LwjglEvents implements Glfw.Receiver
     }
 
     @Override
+    public void onPreedit(String text, int caret)
+    {
+        input.preedit(text, caret);
+    }
+
+    @Override
     public void onMouseButton(int button, int action)
     {
         input.button(button, action);

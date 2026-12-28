@@ -279,6 +279,9 @@ final class WebPlatformTest
         platform.frame();
         final WebInputListener input = page.getListener();
         input.onKey("KeyA", true, "a");
+        input.onText("a");
+        input.onErase(1);
+        input.onComposition("a", 1);
         input.onMouse(1.0, 2.0, 1);
         input.onMouseLeave();
         input.onWheel(1.0);
@@ -288,7 +291,7 @@ final class WebPlatformTest
         input.onFocusChanged(false);
         platform.removeInputListener(listener);
         input.onMouseLeave();
-        assertEquals("frame key mouse leave wheel down move up focus ", calls.toString());
+        assertEquals("frame key text erase composition mouse leave wheel down move up focus ", calls.toString());
         assertThrows(IllegalArgumentException.class, () -> platform.addInputListener(null));
     }
 

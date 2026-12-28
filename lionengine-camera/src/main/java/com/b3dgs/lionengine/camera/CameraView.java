@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.Checks;
 /**
  * The reader of a {@link Camera} for one frame: it samples the camera once, at the {@code alpha} of the frame, then
  * gives the scale, the offsets, the area shown and the conversions between meters and pixels of the logical frame
- * (REQ-CAM-001, REQ-CAM-007, REQ-CAM-009, ADR-0029, ADR-0156, ADR-0484).
+ * (REQ-CAM-001, REQ-CAM-007, REQ-CAM-009, REQ-CAM-012, ADR-0029, ADR-0156, ADR-0484, ADR-0557).
  *
  * <p>
  * <b>Use.</b> The code that draws creates one and keeps it; {@link #sample(Camera, double)}, called once at the start
@@ -53,8 +53,21 @@ import com.b3dgs.lionengine.Checks;
  * <p>
  * <b>Shake and picking.</b> What a frame shows includes the shake: the offsets, the area, the pixel rectangle,
  * {@link #toScreenX(double)}, {@link #toScreenY(double)}, {@link #toWorldX(double)} and {@link #toWorldY(double)}. A
- * pointer aims with {@link #toPickingX(double)} and {@link #toPickingY(double)}, which ignore the shake so that the aim
- * does not jitter with it (REQ-CAM-007, ADR-0029).
+ * pointer aims with {@link #toPickingX(double, double)} and {@link #toPickingY(double, double)}, which ignore the shake
+ * so that the aim does not jitter with it (REQ-CAM-007, ADR-0029).
+ * </p>
+ *
+ * <p>
+ * <b>Rotation.</b> A camera that is turned ({@link CameraRotation}) shows the same places turned about the center of
+ * the frame. What is drawn keeps the positions of a camera that is not turned, those of the conversions of one
+ * coordinate, {@link #toScreenX(double)} and {@link #toScreenY(double)}, the offsets and the pixel rectangle, and the
+ * viewport it is drawn in is given the angle: {@code commands.setViewport(viewport, view.getRotation())}. The
+ * conversions that take both coordinates include the rotation: {@link #toWorldX(double, double)} and
+ * {@link #toPickingX(double, double)} give the point under a pixel of the frame, {@link #toScreenX(double, double)} the
+ * pixel a point is seen at. The corners of a turned frame show places outside the frame that is not turned:
+ * {@link #getMarginX()} and {@link #getMarginY()} give how far, for a tile map and a background, and the area shown is
+ * the upright box that holds the turned frame. When the camera is not turned, both kinds of conversions are the same
+ * and the margins are {@code 0}.
  * </p>
  *
  * <p>
@@ -96,6 +109,8 @@ public final class CameraView
     private double width;
     /** Height of the area shown, in meters. */
     private double height;
+    /** Turn of the frame, for the rotation of the camera. */
+    private final ViewTurn turn = new ViewTurn();
     /** Left edge of the pixel rectangle, in whole pixels. */
     private int pixelX;
     /** Bottom edge of the pixel rectangle, in whole pixels, Y up. */
@@ -110,9 +125,9 @@ public final class CameraView
     }
 
     /**
-     * Takes the values of a frame from a camera: its position, its zoom and its shake offset interpolated with
-     * {@code alpha}. Replaces the values of the previous sample; the camera is read during the call, neither changed
-     * nor kept.
+     * Takes the values of a frame from a camera: its position, its zoom, its rotation and its shake offset
+     * interpolated with {@code alpha}. Replaces the values of the previous sample; the camera is read during the call,
+     * neither changed nor kept.
      *
      * @param camera The camera, not {@code null}.
      * @param alpha The presentation factor of the loop, in [0, 1]: {@code 0} the step start, {@code 1} the current
@@ -125,33 +140,52 @@ public final class CameraView
         Checks.notNull(camera, "Camera");
         Checks.unit(alpha, "Alpha");
 
+        final int frameWidth = camera.getFrameWidth();
+        final int frameHeight = camera.getFrameHeight();
+        final double rotation = camera.getRotation().getFrame(alpha);
+        final double boxWidth = ViewTurn.getBoxSide(frameWidth, frameHeight, rotation);
+        final double boxHeight = ViewTurn.getBoxSide(frameHeight, frameWidth, rotation);
         final double newScale = Checks.positive(camera.getFrameScale(alpha), "View scale");
-        final double newWidth = Checks.positive(camera.getFrameWidth() / newScale, VIEW_SIZE_NAME);
-        final double newHeight = Checks.positive(camera.getFrameHeight() / newScale, VIEW_SIZE_NAME);
+        final double newWidth = Checks.positive(boxWidth / newScale, VIEW_SIZE_NAME);
+        final double newHeight = Checks.positive(boxHeight / newScale, VIEW_SIZE_NAME);
         final double stillX = camera.getFrameCenterX(alpha);
         final double stillY = camera.getFrameCenterY(alpha);
         final double shownX = stillX + camera.getShake().getOffsetX(alpha);
         final double shownY = stillY + camera.getShake().getOffsetY(alpha);
-        final double middleX = camera.getFrameWidth() * HALF;
-        final double middleY = camera.getFrameHeight() * HALF;
         Checks.finite(shownX * newScale, shownY * newScale, VIEW_OFFSET_NAME);
         Checks.finite(stillX * newScale, stillY * newScale, VIEW_OFFSET_NAME);
         Checks.finite(shownX - newWidth * HALF, shownY - newHeight * HALF, "View edge");
 
+        turn.set(rotation, frameWidth, frameHeight);
         scale = newScale;
         width = newWidth;
         height = newHeight;
         centerX = shownX;
         centerY = shownY;
-        offsetX = middleX - shownX * newScale;
-        offsetY = middleY + shownY * newScale;
-        pickingOffsetX = middleX - stillX * newScale;
-        pickingOffsetY = middleY + stillY * newScale;
         left = shownX - newWidth * HALF;
         bottom = shownY - newHeight * HALF;
-        pixelX = (int) Math.floor(shownX * newScale - middleX);
-        pixelY = (int) Math.floor(shownY * newScale - middleY);
+        place(frameWidth, frameHeight, stillX, stillY);
         sampled = true;
+    }
+
+    /**
+     * Computes the offsets and the pixel rectangle from the scale and the center shown.
+     *
+     * @param frameWidth The width of the frame, in pixels.
+     * @param frameHeight The height of the frame, in pixels.
+     * @param stillX The horizontal coordinate of the center, shake ignored, in meters.
+     * @param stillY The vertical coordinate of the center, shake ignored, in meters.
+     */
+    private void place(int frameWidth, int frameHeight, double stillX, double stillY)
+    {
+        final double middleX = frameWidth * HALF;
+        final double middleY = frameHeight * HALF;
+        offsetX = middleX - centerX * scale;
+        offsetY = middleY + centerY * scale;
+        pickingOffsetX = middleX - stillX * scale;
+        pickingOffsetY = middleY + stillY * scale;
+        pixelX = (int) Math.floor(centerX * scale - middleX);
+        pixelY = (int) Math.floor(centerY * scale - middleY);
     }
 
     /**
@@ -198,6 +232,45 @@ public final class CameraView
     {
         checkSampled();
         return scale;
+    }
+
+    /**
+     * Returns the rotation of the frame, interpolated with {@code alpha}: the angle given to the viewport the world is
+     * drawn in, {@code commands.setViewport(viewport, view.getRotation())} (REQ-CAM-012, ADR-0557).
+     *
+     * @return The rotation of the camera, in degrees, counter-clockwise, in [0, 360), {@code 0} when not turned.
+     * @throws IllegalStateException If no camera was sampled yet.
+     */
+    public double getRotation()
+    {
+        checkSampled();
+        return turn.getRotation();
+    }
+
+    /**
+     * Returns how far a turned frame shows beyond the left and the right edge of the frame that is not turned: the
+     * horizontal margin of the tile maps and of the backgrounds, whose rendering takes one.
+     *
+     * @return The margin, in whole pixels rounded up, zero or positive, {@code 0} when not turned.
+     * @throws IllegalStateException If no camera was sampled yet.
+     */
+    public int getMarginX()
+    {
+        checkSampled();
+        return turn.getMarginX();
+    }
+
+    /**
+     * Returns how far a turned frame shows beyond the top and the bottom edge of the frame that is not turned: the
+     * vertical margin of the tile maps and of the backgrounds, whose rendering takes one.
+     *
+     * @return The margin, in whole pixels rounded up, zero or positive, {@code 0} when not turned.
+     * @throws IllegalStateException If no camera was sampled yet.
+     */
+    public int getMarginY()
+    {
+        checkSampled();
+        return turn.getMarginY();
     }
 
     /**
@@ -253,7 +326,8 @@ public final class CameraView
     }
 
     /**
-     * Returns the left edge of the area the frame shows, shake included.
+     * Returns the left edge of the area the frame shows, shake included; for a turned camera, the upright box that
+     * holds what it shows.
      *
      * @return The left edge, in meters, finite.
      * @throws IllegalStateException If no camera was sampled yet.
@@ -265,7 +339,8 @@ public final class CameraView
     }
 
     /**
-     * Returns the bottom edge of the area the frame shows, shake included.
+     * Returns the bottom edge of the area the frame shows, shake included; for a turned camera, the upright box that
+     * holds what it shows.
      *
      * @return The bottom edge, in meters, Y up, finite.
      * @throws IllegalStateException If no camera was sampled yet.
@@ -277,7 +352,8 @@ public final class CameraView
     }
 
     /**
-     * Returns the width of the area the frame shows: the frame width divided by the scale of the frame. It differs from
+     * Returns the width of the area the frame shows: the frame width divided by the scale of the frame, or, for a
+     * turned camera, the width of the upright box that holds what it shows. It differs from
      * {@link Camera#getViewWidth()}, the width shown at zoom 1.
      *
      * @return The width, in meters, positive and finite.
@@ -290,7 +366,8 @@ public final class CameraView
     }
 
     /**
-     * Returns the height of the area the frame shows: the frame height divided by the scale of the frame.
+     * Returns the height of the area the frame shows: the frame height divided by the scale of the frame, or, for a
+     * turned camera, the height of the upright box that holds what it shows.
      *
      * @return The height, in meters, positive and finite.
      * @throws IllegalStateException If no camera was sampled yet.
@@ -307,7 +384,8 @@ public final class CameraView
      * saturated to the {@code int} range. With the bottom edge {@link #getPixelY()} and the frame size of the camera,
      * it is the whole-pixel rectangle that {@code TileMap.render} takes in map pixels (ADR-0087) when the map is at the
      * world origin and its tiles are drawn at the scale of the camera; a scene subtracts the origin of a map placed
-     * elsewhere.
+     * elsewhere. It is the one of the frame that is not turned; a turned camera adds {@link #getMarginX()} and
+     * {@link #getMarginY()} around it.
      *
      * @return The left edge, in whole pixels.
      * @throws IllegalStateException If no camera was sampled yet.
@@ -333,7 +411,8 @@ public final class CameraView
     }
 
     /**
-     * Converts a horizontal world coordinate to the screen, shake included.
+     * Converts a horizontal world coordinate to the screen, shake included: where it is drawn, before the rotation
+     * of a turned camera.
      *
      * @param worldX The horizontal world coordinate, in meters.
      * @return The horizontal screen coordinate, in pixels of the logical frame: {@code worldX * scale + offsetX}.
@@ -346,7 +425,8 @@ public final class CameraView
     }
 
     /**
-     * Converts a vertical world coordinate, Y up, to the screen, Y down, shake included.
+     * Converts a vertical world coordinate, Y up, to the screen, Y down, shake included: where it is drawn, before the
+     * rotation of a turned camera.
      *
      * @param worldY The vertical world coordinate, in meters, Y up.
      * @return The vertical screen coordinate, in pixels of the logical frame from the top, Y down:
@@ -360,7 +440,8 @@ public final class CameraView
     }
 
     /**
-     * Converts a horizontal screen coordinate to the world, shake included: the point the frame shows there.
+     * Converts a horizontal screen coordinate to the world, shake included: the point the frame shows there. For a
+     * camera that may be turned, {@link #toWorldX(double, double)}.
      *
      * @param screenX The horizontal screen coordinate, in pixels of the logical frame.
      * @return The horizontal world coordinate, in meters: {@code (screenX - offsetX) / scale}.
@@ -375,7 +456,7 @@ public final class CameraView
 
     /**
      * Converts a vertical screen coordinate, Y down, to the world, Y up, shake included: the point the frame shows
-     * there.
+     * there. For a camera that may be turned, {@link #toWorldY(double, double)}.
      *
      * @param screenY The vertical screen coordinate, in pixels of the logical frame from the top, Y down.
      * @return The vertical world coordinate, in meters, Y up: {@code (offsetY - screenY) / scale}.
@@ -390,7 +471,8 @@ public final class CameraView
 
     /**
      * Converts the horizontal screen coordinate of a pointer to the world, shake ignored, so that the aim does not
-     * jitter while the camera shakes. Without a shake, the same as {@link #toWorldX(double)}.
+     * jitter while the camera shakes. Without a shake, the same as {@link #toWorldX(double)}. For a camera that may be
+     * turned, {@link #toPickingX(double, double)}.
      *
      * @param screenX The horizontal screen coordinate, in pixels of the logical frame.
      * @return The horizontal world coordinate, in meters.
@@ -404,7 +486,8 @@ public final class CameraView
 
     /**
      * Converts the vertical screen coordinate of a pointer, Y down, to the world, Y up, shake ignored, so that the aim
-     * does not jitter while the camera shakes. Without a shake, the same as {@link #toWorldY(double)}.
+     * does not jitter while the camera shakes. Without a shake, the same as {@link #toWorldY(double)}. For a camera
+     * that may be turned, {@link #toPickingY(double, double)}.
      *
      * @param screenY The vertical screen coordinate, in pixels of the logical frame from the top, Y down.
      * @return The vertical world coordinate, in meters, Y up.
@@ -414,5 +497,91 @@ public final class CameraView
     {
         checkSampled();
         return (pickingOffsetY - screenY) / scale;
+    }
+
+    /**
+     * Converts a world point to the horizontal position it is seen at in the frame, shake and rotation included: for a
+     * marker drawn over the frame, not in the viewport of a turned view.
+     *
+     * @param worldX The horizontal world coordinate, in meters.
+     * @param worldY The vertical world coordinate, in meters, Y up.
+     * @return The horizontal position in the frame, in pixels; {@link #toScreenX(double)} when not turned.
+     * @throws IllegalStateException If no camera was sampled yet.
+     */
+    public double toScreenX(double worldX, double worldY)
+    {
+        return turn.turnX(toScreenX(worldX), toScreenY(worldY));
+    }
+
+    /**
+     * Converts a world point to the vertical position it is seen at in the frame, shake and rotation included: for a
+     * marker drawn over the frame, not in the viewport of a turned view.
+     *
+     * @param worldX The horizontal world coordinate, in meters.
+     * @param worldY The vertical world coordinate, in meters, Y up.
+     * @return The vertical position in the frame, in pixels, Y down; {@link #toScreenY(double)} when not turned.
+     * @throws IllegalStateException If no camera was sampled yet.
+     */
+    public double toScreenY(double worldX, double worldY)
+    {
+        return turn.turnY(toScreenX(worldX), toScreenY(worldY));
+    }
+
+    /**
+     * Returns the horizontal world coordinate of the point the frame shows at a pixel, shake and rotation included.
+     *
+     * @param screenX The horizontal position in the frame, in pixels.
+     * @param screenY The vertical position in the frame, in pixels from the top, Y down.
+     * @return The horizontal world coordinate, in meters; {@link #toWorldX(double)} when not turned.
+     * @throws IllegalStateException If no camera was sampled yet.
+     */
+    public double toWorldX(double screenX, double screenY)
+    {
+        checkSampled();
+        return toWorldX(turn.unturnX(screenX, screenY));
+    }
+
+    /**
+     * Returns the vertical world coordinate of the point the frame shows at a pixel, shake and rotation included.
+     *
+     * @param screenX The horizontal position in the frame, in pixels.
+     * @param screenY The vertical position in the frame, in pixels from the top, Y down.
+     * @return The vertical world coordinate, in meters, Y up; {@link #toWorldY(double)} when not turned.
+     * @throws IllegalStateException If no camera was sampled yet.
+     */
+    public double toWorldY(double screenX, double screenY)
+    {
+        checkSampled();
+        return toWorldY(turn.unturnY(screenX, screenY));
+    }
+
+    /**
+     * Returns the horizontal world coordinate of the point under a pointer, rotation included and shake ignored so that
+     * the aim does not jitter while the camera shakes.
+     *
+     * @param screenX The horizontal position in the frame, in pixels.
+     * @param screenY The vertical position in the frame, in pixels from the top, Y down.
+     * @return The horizontal world coordinate, in meters; {@link #toPickingX(double)} when not turned.
+     * @throws IllegalStateException If no camera was sampled yet.
+     */
+    public double toPickingX(double screenX, double screenY)
+    {
+        checkSampled();
+        return toPickingX(turn.unturnX(screenX, screenY));
+    }
+
+    /**
+     * Returns the vertical world coordinate of the point under a pointer, rotation included and shake ignored so that
+     * the aim does not jitter while the camera shakes.
+     *
+     * @param screenX The horizontal position in the frame, in pixels.
+     * @param screenY The vertical position in the frame, in pixels from the top, Y down.
+     * @return The vertical world coordinate, in meters, Y up; {@link #toPickingY(double)} when not turned.
+     * @throws IllegalStateException If no camera was sampled yet.
+     */
+    public double toPickingY(double screenX, double screenY)
+    {
+        checkSampled();
+        return toPickingY(turn.unturnY(screenX, screenY));
     }
 }

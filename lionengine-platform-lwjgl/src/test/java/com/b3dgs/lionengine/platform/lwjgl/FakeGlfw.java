@@ -104,6 +104,10 @@ final class FakeGlfw implements Glfw
     private int cursorCalls;
     /** {@code true} while the cursor is captured ({@code GLFW_CURSOR_DISABLED}). */
     private boolean cursorCaptured;
+    /** Whether the composition is followed. */
+    private boolean preeditFollowed;
+    /** Left edge, top edge and height of the caret, {@code null} until set. */
+    private int[] preeditCaret;
     /** Whether the window is shown. */
     private boolean shown;
     /** Whether the window is decorated. */
@@ -562,6 +566,43 @@ final class FakeGlfw implements Glfw
     public void setCursorCaptured(long window)
     {
         cursorCaptured = true;
+    }
+
+    @Override
+    public void setPreeditFollowed(long window, boolean followed)
+    {
+        preeditFollowed = followed;
+    }
+
+    @Override
+    public void setPreeditCaret(long window, int caretX, int caretY, int caretHeight)
+    {
+        preeditCaret = new int[]
+        {
+            caretX, caretY, caretHeight
+        };
+    }
+
+    /**
+     * Tells whether the window follows the composition.
+     *
+     * @return {@code true} if followed.
+     */
+    boolean isPreeditFollowed()
+    {
+        return preeditFollowed;
+    }
+
+    /**
+     * Returns the caret given last, and forgets it.
+     *
+     * @return The left edge, the top edge and the height, {@code null} if none was given since the last call.
+     */
+    int[] takePreeditCaret()
+    {
+        final int[] taken = preeditCaret;
+        preeditCaret = null;
+        return taken;
     }
 
     @Override

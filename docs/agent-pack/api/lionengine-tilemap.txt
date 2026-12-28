@@ -170,6 +170,7 @@ final class TileMap implements TileShapes
   LinePalette getLinePalette()
   void setRaster(IndexMap indexMap, LinePalette linePalette)
   void render(CommandBuffer commands, int x, int y, int width, int height)
+  void render(CommandBuffer commands, int x, int y, int width, int height, int marginX, int marginY)
   void update(double stepSeconds)
   void setPlacement(double originX, double originY, double tileSize)
   double getOriginX()
@@ -184,6 +185,7 @@ final class TileMap implements TileShapes
 final class TileMapChunks
   static TileMapChunks create(TileMap map, TextureStore textures, int chunkTiles, int maxChunks)
   void render(CommandBuffer commands, int x, int y, int width, int height)
+  void render(CommandBuffer commands, int x, int y, int width, int height, int marginX, int marginY)
   int getChunkTiles()
   int getMaxChunks()
   int getBakedCount()

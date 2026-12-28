@@ -106,6 +106,10 @@ final class LwjglInput
                 current[i].onKey(key, pressed);
             }
         }
+        if (key == GLFW.GLFW_KEY_BACKSPACE && action != GLFW.GLFW_RELEASE)
+        {
+            erase();
+        }
     }
 
     /**
@@ -119,6 +123,33 @@ final class LwjglInput
         for (int i = 0; i < current.length; i++)
         {
             current[i].onCharacter(codePoint);
+        }
+    }
+
+    /**
+     * Tells the listeners the text the input method composes.
+     *
+     * @param text The text, empty if none.
+     * @param caret The index of the {@code char} the caret stands before.
+     */
+    void preedit(String text, int caret)
+    {
+        final LwjglInputListener[] current = listeners;
+        for (int i = 0; i < current.length; i++)
+        {
+            current[i].onComposition(text, caret);
+        }
+    }
+
+    /**
+     * Tells the listeners that the player erases a character.
+     */
+    private void erase()
+    {
+        final LwjglInputListener[] current = listeners;
+        for (int i = 0; i < current.length; i++)
+        {
+            current[i].onErase();
         }
     }
 

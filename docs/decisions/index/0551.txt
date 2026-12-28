@@ -1,0 +1,1 @@
+index: - [`ADR-0551`](0551-touch-gestures-and-on-screen-controls.md) — Touch gestures and on-screen controls: `TouchGesture` (tap, long press, drag, swipe), the rotation and the move of `PinchGesture`, `TouchStick` in the `TouchAreas`, `TouchControls` of `ui`; `REQ-IN-019`, `REQ-IN-020` (ACCEPTED, 2026-12-28).

@@ -9,7 +9,7 @@ The *State* column says where each area stands:
 - **Specified**: the contract is written; no code yet.
 - **Planned**: in the roadmap, not specified in detail.
 
-An `...Example` or `...Desktop` class is a compiled example of `lionengine-examples`; an `...Android` class is in `android/examples`, `WebExamples` in `web/examples`.
+An `...Example` or `...Desktop` class is a compiled example of `lionengine-examples`; an `...Android` class is in `android/examples`, `IosExamples` in `ios/examples`, `WebExamples` in `web/examples`.
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
@@ -126,8 +126,8 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - The logical resolution is switched between two scenes, for example a fine menu and a coarse play (`Platform.setLogicalSize`, example `LogicalSizeExample`).
 - Output filters on the final image: sharp, smooth, `HQ2X`, `HQ3X`, and a CRT whose settings change at any time (examples `OutputFilterExample`, `CrtExample`). A filter the renderer lacks is replaced or skipped, with the reason.
 - A game adds its own filters, on the CPU or as shaders of one or several passes (example `ScanlinesExample`), and loads the GLSL shaders and presets of libretro (`render-libretro`, example `LibretroExample`). It asks first whether the graphics card accepts one.
-- Drawing is done by commands in layers; several views share the screen, and a view is drawn zoomed by any factor while the heads-up display keeps its size (example `ZoomedViewExample`).
-- An image covers what is under it, adds its light or darkens it (example `GlowExample`); lines, rectangles and circles, outlined or filled (`Shapes`, example `DebugShapesExample`). The pixels are the same on every renderer.
+- Drawing is done by commands in layers; several views share the screen, and a view is drawn zoomed by any factor or turned by any angle while the heads-up display keeps its size (examples `ZoomedViewExample`, `TurnedViewExample`).
+- An image covers what is under it, adds its light or darkens it (example `GlowExample`); lines, rectangles, circles and polygons, outlined or filled (`Shapes`, example `DebugShapesExample`). The pixels are the same on every renderer.
 - The window tells its resize, focus, background and close, which the game may refuse. The title and the icon are set at any time; macOS and Wayland ignore the icon, and without one the engine icon is shown (`WindowIcon.getEngineIcon()`). A game reads its icon from a PNG image in one call (`WindowIcons`, example `WindowIconExample`).
 
 ## Images, sprites and animations
@@ -135,7 +135,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 
 [`features/sprite-sheet.md`](features/sprite-sheet.md), [`features/sprite.md`](features/sprite.md), [`features/animated-sprite.md`](features/animated-sprite.md), [`features/skeleton.md`](features/skeleton.md), [`features/background-file.md`](features/background-file.md)
 
-- PNG and GIF images give the same pixels on every platform (example `ImageDecodingExample`); JPEG and BMP on the desktop, and WebP too on Android and in a browser, by an optional decoder (example `ImageFormatsExample`).
+- PNG and GIF images give the same pixels on every platform (example `ImageDecodingExample`); JPEG and BMP on the desktop, and WebP too on Android, on iOS and in a browser, by an optional decoder (example `ImageFormatsExample`).
 - An image is decoded once, shared between scenes and freed with its last user, with an optional limit of memory; a changed image is reloaded during development (example `ImageCacheExample`).
 - A sprite sheet cuts an image into a grid of cells, in code or in a file that also declares animations and color templates (examples `SpriteSheetExample`, `SheetLoaderExample`).
 - Many sprites share one image; each is moved, scaled, mirrored, turned around its pivot, tinted and faded at each frame (examples `SpriteExample`, `SpriteSharingExample`), or flashed to a silhouette and color-graded once (example `ColorTransformExample`).
@@ -154,7 +154,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - Music and ambient sounds are streamed with little memory, or decoded whole; playlists chain tracks, stop or loop, and skip a broken track (example `LongSoundExample`).
 - Volume, loop, pause and resume of a sound, a playlist or everything (example `AudioControlsExample`); a volume and fades per group: music, effects, interface and those of the game (example `MixerGroupExample`).
 - Sounds placed in the world: panned, and quieter with the distance; a pitch per sound; a low-pass filter per group, as under a pause menu (example `SpatialSoundExample`).
-- WAV and OGG Vorbis on the desktop, on Android and in a browser (example `OggVorbisExample`). Desktop sound goes through Java Sound (example `JavaSoundExample`), Android sound respects the other applications (examples `SoundCheckDesktop`, `SoundCheckAndroid`).
+- WAV and OGG Vorbis on the desktop, on Android, on iOS and in a browser (example `OggVorbisExample`). Desktop sound goes through Java Sound (example `JavaSoundExample`), Android sound respects the other applications (examples `SoundCheckDesktop`, `SoundCheckAndroid`).
 - On Android, a game takes the sound of the phone at its first sound: one that plays nothing leaves the music of another application alone.
 - Without a sound device the same game runs in silence, and a broken sound ends alone, reported to the game. A fake backend tests audio code (example `BeepExample`).
 - Atari ST and Amiga music as on those machines: SC68, SNDH and Sonic Arranger modules, at the replay rate of the game (example `Sc68Example`).
@@ -204,6 +204,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - It follows an object, or a point the game gives, rigidly or smoothed (example `CameraFollowExample`), with a dead zone and an offset, and stays inside the bounds of the level (example `CameraBoundsExample`).
 - It frames several points, centered on them, zooming out when they go apart and back in when they come close, smoothly and inside the bounds, for a versus game or several players on one screen (example `CameraFramingExample`).
 - It zooms at once or along an easing curve, on the center or on a point of the world (example `CameraZoomExample`).
+- It turns, at once, with the heading of a vehicle or along an easing curve: sprites, tiles, parallax backgrounds and lights turn with it, in one view of a split screen or in all, and a tap is converted back (`CameraRotation`, example `TurnedViewExample`).
 - It shakes for an explosion or a hit, the same shake on every platform for the same seed (example `CameraShakeExample`).
 
 ## Scene composition
@@ -226,14 +227,15 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 [`features/input.md`](features/input.md), [`features/android-frontend.md`](features/android-frontend.md) (the Android adapter)
 
 - The game reads actions ("jump", "move"), not keys; the bindings are in code or in a file, and are changed while the game runs (example `InputExample`).
-- Keyboard, mouse and wheel on the desktop (examples `InputDesktop`, `InputLwjgl`); touch, keys and gamepads on Android (example `TouchTargetsAndroid`), the two together in a browser (example `WebExamples`); gamepads through SDL3 on the desktop, 4 slots by default, plugged and unplugged at any time (examples `GamepadDesktop`, `GamepadLwjgl`).
+- Keyboard, mouse and wheel on the desktop (examples `InputDesktop`, `InputLwjgl`); touch, keys and gamepads on Android (example `TouchTargetsAndroid`) and on iOS (example `IosExamples`), the two together in a browser (example `WebExamples`); gamepads through SDL3 on the desktop, 4 slots by default, plugged and unplugged at any time (examples `GamepadDesktop`, `GamepadLwjgl`).
 - A quick tap is seen by exactly one update; losing the focus releases everything held.
 - Analog values from -1 to 1 with a dead zone; a stick or a trigger plays as a button too (example `StickMenuExample`).
 - A menu captures the next key pressed, prints it as the keyboard of the player does, or by a short label (`InputCodes.getLabel`: `SPACE`, `LB`, `RT`), and writes the bindings to a file (example `KeyCaptureExample`).
 - Several players, each with its devices and its bindings, and several gamepads for one player (example `PlayersExample`); two players may share one keyboard (example `SharedKeyboardExample`).
-- Buttons drawn on a touch screen hold actions (`TouchAreas`, example `ScreenPadExample`); a pinch of two fingers gives a factor (`PinchGesture`, example `PinchZoomExample`).
+- Buttons and sticks of a touch screen play the actions (`TouchAreas`, `TouchStick`, example `ScreenPadExample`), drawn by the engine (`TouchControls` of `ui`, example `TouchControlsExample`) or by the game.
+- One finger gives taps, double taps, long presses, drags and swipes (`TouchGesture`, example `TouchControlsExample`); two give a scale, a rotation and a move (`PinchGesture`, example `PinchZoomExample`).
 - Gamepads rumble, and the phone vibrates.
-- The characters a player types, for a name or a chat line, from a physical keyboard (example `NameEntryExample`); the on-screen keyboard of Android is not read.
+- The characters a player types, for a name or a chat line, from a keyboard, the input method of the system or the on-screen keyboard of a phone (`TextEntry`, example `NameEntryExample`), with the text being composed.
 - The actions of each update are recorded and replayed. A whole run is recorded into a small file and played again step by step, the first step that differs told ([`features/replay.md`](features/replay.md), example `ReplayExample`).
 
 Physical gamepads on macOS are not verified (`OQ-189`).
@@ -241,18 +243,19 @@ Physical gamepads on macOS are not verified (`OQ-189`).
 ## Platforms
 <!-- area-state: Available | phase: 1–4 -->
 
-[`features/platform-and-rendering.md`](features/platform-and-rendering.md), [`features/platform-lwjgl.md`](features/platform-lwjgl.md), [`features/android-frontend.md`](features/android-frontend.md), [`features/web-frontend.md`](features/web-frontend.md), [`features/composition.md`](features/composition.md) (the launchers), [`features/build-skeleton.md`](features/build-skeleton.md), [`features/contract-skeleton.md`](features/contract-skeleton.md), [`features/review-follow-ups.md`](features/review-follow-ups.md) (the costs of the hot paths and the checks)
+[`features/platform-and-rendering.md`](features/platform-and-rendering.md), [`features/platform-lwjgl.md`](features/platform-lwjgl.md), [`features/android-frontend.md`](features/android-frontend.md), [`features/ios-frontend.md`](features/ios-frontend.md), [`features/web-frontend.md`](features/web-frontend.md), [`features/composition.md`](features/composition.md) (the launchers), [`features/build-skeleton.md`](features/build-skeleton.md), [`features/contract-skeleton.md`](features/contract-skeleton.md), [`features/review-follow-ups.md`](features/review-follow-ups.md) (the costs of the hot paths and the checks)
 
 - A game gives its options and its first scene once; the launcher of each front-end opens the window or the activity, gives it its input, sound and saves, and releases everything (`AwtLauncher`, `LwjglLauncher`, `GameActivity`, example `LaunchExample`). A desktop game runs with OpenGL where the machine gives it and in an AWT window elsewhere, in one call (`DesktopLauncher`). A game that reads no gamepad says so and loads nothing for them, and one with large saves gives their largest size (`LaunchOptions`).
 - Desktop through Java AWT, the reference platform (example `MovingRectangleDesktop`).
 - Desktop through LWJGL: a GLFW window drawn with OpenGL, with the shader filters and exclusive full screen (example `MovingRectangleLwjgl`). macOS needs the JVM option `-XstartOnFirstThread` and is not verified (`OQ-190`).
 - The Steam Deck runs the Linux package of a game: what to do for its screen and its controls is in [`features/platform-lwjgl.md`](features/platform-lwjgl.md#steam-deck). It is not verified on the device.
 - Android from API 26: the game runs in its activity, drawn with OpenGL ES 2.0, full screen or with the system bars, and survives the loss of its graphics context (examples `MovingRectangleAndroid`, `DesertRunAndroid`, `DisplayModesAndroid`).
-- A web page, in a browser with WebGL: the game runs in a canvas or full screen, compiled to WebAssembly, or to JavaScript for an older browser, with the keyboard, the mouse, touch and gamepads, its sound and its saves (`WebLauncher`, example `WebExamples`). A game reaches a web server from there, but the play between machines does not run there.
+- iOS from iOS 15, on an iPhone, an iPad and the simulator: the game runs full screen, drawn with OpenGL ES 2.0, by touch, with a hardware keyboard or a gamepad, with its sound and its saves (`GameApplication`, example `IosExamples`). It is checked in the simulator, not on a device yet.
+- A web page, in a browser with WebGL: the game runs in a canvas or full screen, compiled to WebAssembly, or to JavaScript for an older browser, with the keyboard, the mouse, touch and gamepads, its sound and its saves (`WebLauncher`, example `WebExamples`). A game reaches a web server from there, but one that plays between machines runs without that play. The eight showcase games are played from the website (`web/showcase`).
 - A headless platform for tests and servers, with a recording renderer (example `HeadlessGameTest`).
 - The renderers give the same pixels.
 - A game hides the system cursor to draw its own (example `CursorExample`), captures the mouse to read its relative motion (example `PointerCaptureExample`), and knows whether a hardware keyboard is attached.
-- On Android a game knows the borders of the screen where the gestures of the system start, and keeps its touch controls clear of them (example `SafeAreaExample`).
+- On Android and iOS a game knows the borders of the screen where the gestures of the system start, and keeps its touch controls clear of them (example `SafeAreaExample`).
 - A game lives in its own repository, a copy of the sample project, takes the versions of the modules from one list (`lionengine-bom`) and follows the engine at a pinned revision ([`game-development-guide.md`](game-development-guide.md), "Starting a game in its own repository").
 - Java 21 is the level of a game on every platform; it runs on a later runtime too. The desktop systems supported, those only targeted (`OQ-278`) and what the CI runs on each are in the table of [`testing.md`](testing.md), "Desktop systems and what the CI runs on each".
 
@@ -343,6 +346,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - They may land on a floor of any shape, the tiles and the slopes of a level, or splash on it, go on hidden and show again under it, as a rain over a bridge; and a game may draw them its own way, as streaks (`ParticleFloor`, `ParticlePainter`, example `ParticleFloorExample`).
 - A wind carries them, light flakes at once and heavy drops little by little, and the rate of an emitter goes up and down while the game runs (example `ParticleWindExample`). A streak points where it goes.
 - A rain or a snow fills what the camera shows, at the same density wherever it moves and however it zooms, leaning with the gusts, the large drops faster than the small ones if wanted (`Precipitation`, example `PrecipitationExample`); a game makes a weather of it with the tints, the flashes and the sounds.
+- An effect starts several emitters together, each with its delay and its duration, from a file: the flash, the sparks and the smoke of an explosion, at several places at once (`ParticleEffect`, example `ParticleEffectExample`).
 - An emitter holds a fixed number of them: the extra ones are dropped and counted. The same seed gives the same particles.
 - They are described in a file (`ParticleLoader`, example `ParticleLoaderExample`), and an emitter takes a new definition while the game runs. A bank keeps the emitters of a scene together (`ParticleBank`, example `ParticleBankExample`).
 

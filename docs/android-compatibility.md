@@ -106,7 +106,7 @@ Every shared module is compiled against `android.jar`, linted and dexed with D8 
 | Physics, traits, tracks, ropes, projectiles | `double` arithmetic, `Math.nextUp`, `Math.nextAfter`, `StrictMath.atan2` | `PhysicsTest`, `TraitsTest`, `EcsTest` |
 | Rigid bodies (ADR-0476) | `double` arithmetic, the sine and the cosine of `Angles`: the same bits as on the JVM, by construction (the expected hash of `DynamicsDeterminismTest` is not run on a device) | `DynamicsTest` |
 | Camera and depth | `double` arithmetic, `StrictMath.expm1` | `CameraTest`, `DepthTest`, `AndroidDepthParityTest` |
-| Input, pinch, players, recording | arrays, bit masks, `AtomicLong`, `Math.hypot` | `InputTest`, `AndroidInputTest` |
+| Input, gestures, players, recording | arrays, bit masks, `AtomicLong`, `Math.hypot` | `InputTest`, `AndroidInputTest` |
 | Audio core | one daemon decoder thread, `LockSupport.park` and `unpark`, atomics | `AudioTest` |
 | Mixer (`audio-mixer`) | arrays, `synchronized`, `Math.clamp`, `Math.exp`; `Math.TAU` is a compile-time constant | `AndroidAudioTest`: the cases of `AudioBackendContract` but `testPanAndLowPassInTime` and `testPitchInTime`, run by the JVM tests of `audio-android` |
 | OGG Vorbis (ADR-0126) | JOrbis: Java 6 class files, `java.io` and `java.lang` only | `OggVorbisTest` |
@@ -131,7 +131,7 @@ Every shared module is compiled against `android.jar`, linted and dexed with D8 
 | Window appearance (ADR-0187) | none: the title and the icon come from the manifest; the manifest of the library gives the engine icon to an application that names none | none |
 | Assets and storage (ADR-0116, ADR-0189) | `AssetManager.open`; `Context.getFilesDir()` with the shared `FileStorageProvider` | `AssetProviderTest`, `StorageProviderTest` |
 | Image decoding (ADR-0116) | `BitmapFactory` with `inPreferredConfig` `ARGB_8888`, `inScaled`, `inPremultiplied`; JPEG, BMP and WebP by the platform, GIF by `GifDecoder` of the engine by default (ADR-0120); an animated WebP is not verified | `BitmapFactoryDecoderTest`: JPEG and lossy WebP within 8 units per channel, the others exactly |
-| Input and rumble (ADR-0122, ADR-0202) | the key, touch and motion events; `Vibrator` and `VibrationEffect.createOneShot` (API 26), `VibratorManager` and `CombinedVibration` from API 31 behind a version check | `AndroidInputTest`; JVM tests of the tables and the routing |
+| Input and rumble (ADR-0122, ADR-0202) | the key, touch and motion events; `InputConnection` and `InputMethodManager` (ADR-0550); `Vibrator` and `VibrationEffect.createOneShot` (API 26), `VibratorManager` and `CombinedVibration` from API 31 behind a version check | `AndroidInputTest`; JVM tests of the tables and the routing |
 | Audio backend (ADR-0126, ADR-0537) | `AudioTrack` with `AudioAttributes`, the focus through `AudioFocusRequest` (API 26), asked at the first voice | `AndroidAudioTest`; `AndroidAudioBackendTest` (JVM, the focus); the latency on a physical phone by `AndroidAudioLatencyTest`, not measured |
 
 ### Rules that a game meets
@@ -173,7 +173,7 @@ The job consumes the modules installed in the local Maven repository by `mvn -B 
 | Check | Gradle task (in `android/`) | What fails it |
 |---|---|---|
 | Static API check | `:api-lint:lintDebug` | `api-lint` compiles the shared sources against `android.jar` with the libraries they use (JOrbis and the binding JARs of sc68, AdPlug and libADLMIDI) and runs lint with `NewApi` as an error: a type Android does not have (`java.desktop`) fails the compilation, a call above API 26 that desugaring does not cover fails lint. The task also runs `lintDebug` of the six Android modules, of `examples` and of `showcase`, with the same rule |
-| JVM tests of the Android modules | `:platform-android:testDebugUnitTest`, `:input-android:testDebugUnitTest`, `:audio-android:testDebugUnitTest` | the display modes, insets, display state and hardware keyboard; the tables of codes, touches, gamepads, routing and rumble; the audio backend and its mixing thread over a fake device at 44,100 and 48,000 Hz; with the suites `HardwareKeyboardContract`, `InputDeviceContract` and `AudioBackendContract` |
+| JVM tests of the Android modules | `:platform-android:testDebugUnitTest`, `:input-android:testDebugUnitTest`, `:audio-android:testDebugUnitTest` | the display modes, insets, display state and hardware keyboard; the tables of codes, touches, gamepads, routing and rumble; the audio backend and its mixing thread over a fake device at 44,100 and 48,000 Hz; with the suites `HardwareKeyboardContract`, `TextEntryContract`, `InputDeviceContract` and `AudioBackendContract` |
 | Android examples | `:examples:assembleDebug`, then `python3 -I scripts/check-api-index.py --android` from the repository root | the examples application does not build, or a row of the API index naming an Android module names a type or an example that Gradle did not compile (ADR-0114) |
 | Android showcase | `:showcase:assembleDebug`, `:showcase:assembleDebugAndroidTest` | the showcase application or its device tests do not build |
 | DEX with D8 | `:verification:verifyDebugDex` | the `verification` application depends on the shared artifacts and the Android modules like a game; its debug build runs D8 with desugaring, then the task checks that every class of every shared JAR is in the DEX files of the APK |

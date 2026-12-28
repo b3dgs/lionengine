@@ -218,13 +218,15 @@ final class ObjectPicker
         if (objects.isEffect(index))
         {
             final double half = LiveObjects.EFFECT_SIZE * HALF;
-            holds = Math.abs(x - view.toScreenX(objects.getX(index))) <= half
-                    && Math.abs(y - view.toScreenY(objects.getY(index))) <= half;
+            final double centerX = objects.getX(index);
+            final double centerY = objects.getY(index);
+            holds = Math.abs(x - view.toScreenX(centerX, centerY)) <= half
+                    && Math.abs(y - view.toScreenY(centerX, centerY)) <= half;
         }
         else
         {
-            holds = Math.abs(view.toWorldX(x) - objects.getX(index)) <= objects.getWidth(index) * HALF
-                    && Math.abs(view.toWorldY(y) - objects.getY(index)) <= objects.getHeight(index) * HALF;
+            holds = Math.abs(view.toWorldX(x, y) - objects.getX(index)) <= objects.getWidth(index) * HALF
+                    && Math.abs(view.toWorldY(x, y) - objects.getY(index)) <= objects.getHeight(index) * HALF;
         }
         return holds;
     }

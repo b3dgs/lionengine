@@ -184,7 +184,7 @@ final class GlNormalQuads
      */
     private void basis(RenderCommand command)
     {
-        final double radians = Math.toRadians(command.getRotation());
+        final double radians = Math.toRadians(command.getPlacedRotation());
         final double cos = Math.cos(radians);
         final double sin = Math.sin(radians);
         final double flipX = command.getScaleX() < 0.0F ? -1.0 : 1.0;

@@ -43,7 +43,8 @@ import com.b3dgs.lionengine.platform.web.WebPlatform;
  * system key with another one, {@code F5}, {@code F11}, {@code F12}). A gamepad is one with the standard mapping of the
  * browser, which tells it once a button is pressed; its motors turn where the browser drives them. The loss of the
  * focus releases everything. {@link #getKeyCharacter(int)} knows every key in a browser that tells the layout of the
- * keyboard, and the keys already pressed in the others. The on-screen keyboard is not used.
+ * keyboard, and the keys already pressed in the others. The on-screen keyboard and the input method type and compose
+ * while the text entry of the platform is started (ADR-0550).
  * </p>
  *
  * @since 11.0.0

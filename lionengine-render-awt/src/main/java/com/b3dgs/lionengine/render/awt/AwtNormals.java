@@ -219,7 +219,7 @@ final class AwtNormals
         normalWidth = mapped ? textures.getWidth(normalMap) : 0;
         normalHeight = mapped ? textures.getHeight(normalMap) : 0;
         opacity = (command.getTint() >>> ALPHA_SHIFT) / MAX * command.getAlpha();
-        final double radians = Math.toRadians(command.getRotation());
+        final double radians = Math.toRadians(command.getPlacedRotation());
         cos = Math.cos(radians);
         sin = Math.sin(radians);
         flipX = command.getScaleX() < 0.0F ? -1.0 : 1.0;

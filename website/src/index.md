@@ -5,7 +5,7 @@ description: Learn LionEngine step by step, from the first sprite to a platform 
 hero:
   name: LionEngine
   text: 2D games in Java, step by step
-  tagline: A small, modular engine for desktop and Android. Learn its pieces one by one, then build two games with them.
+  tagline: A small, modular engine for desktop, Android and the web. Learn its pieces one by one, then build two games with them.
   image:
     src: /logo.svg
     alt: The LionEngine lion head on a gear
@@ -16,6 +16,9 @@ hero:
     - theme: alt
       text: Jump to the first game
       link: /03-tic-tac-toe/
+    - theme: alt
+      text: Play the showcase games
+      link: /05-play/
 features:
   - icon:
       src: /icons/engine.svg
@@ -57,7 +60,7 @@ import { withBase } from 'vitepress'
 
 This is Crimson Fell, one of the showcase games that come with the engine: one minute, with sound. Every picture is the game itself. Its soldiers are skeleton figures that change weapon and armor, the sky goes from dawn to night, the weather is made of particles, the view widens when the soldiers part, and a heavy blow slows the time down.
 
-You will not build this game here, but the guide teaches the same pieces: sprites, sound, particles, collisions and a scene that scrolls.
+You can [play it in your browser](/05-play/), with seven others. You will not build this game here, but the guide teaches the same pieces: sprites, sound, particles, collisions and a scene that scrolls.
 
 ## Who is this guide for?
 

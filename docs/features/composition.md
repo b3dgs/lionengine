@@ -49,8 +49,8 @@ Elsewhere: the objects of a level, its progress and its change ([`level-format.m
 ### Views
 
 - A `View` pairs a camera with a `Viewport` of the logical frame. The size of the viewport is the frame size of the camera, given at the creation and at `setViewport`.
-- `Views` renders its views in their order: the viewport is set, the `ViewRenderer` of the game draws with a `ViewFrame`, and the viewport is reset after the last. A view draws nothing outside its rectangle. Two views never share a camera, in one group.
-- `ViewFrame`: the rank of the view, `alpha`, the viewport, the `CameraView` sampled for this frame, and the whole-pixel rectangle for `TileMap.render`. It is read during the call and not kept.
+- `Views` renders its views in their order: the viewport is set, the `ViewRenderer` of the game draws with a `ViewFrame`, and the viewport is reset after the last. The viewport takes the rotation of the camera, so each view turns on its own ([`camera.md`](camera.md)). A view draws nothing outside its rectangle. Two views never share a camera, in one group.
+- `ViewFrame`: the rank of the view, `alpha`, the viewport, the `CameraView` sampled for this frame, and the whole-pixel rectangle for `TileMap.render`, with the margins of `getCameraView()` when the camera turns. It is read during the call and not kept.
 - `Views.split(layout, frameWidth, frameHeight, cameras)`: `SIDE_BY_SIDE`, `STACKED` or `QUARTERS`, whole divisions, the pixel left going to the last column and row.
 
 ### Ready-made scene

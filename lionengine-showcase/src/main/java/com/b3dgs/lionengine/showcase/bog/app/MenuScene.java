@@ -123,7 +123,7 @@ final class MenuScene extends ShowcaseMenu<Game>
                                                 (g, step) -> g.getSettings().changeMap(step)),
                                play.withGap(),
                                MenuOption.action("option.demo", g -> g.getPlay().start(true)),
-                               MenuOption.page("option.network", NETWORK),
+                               MenuOption.<Game>page("option.network", NETWORK).offeredWhen(Game::hasNetwork),
                                MenuOption.page("option.options", OPTIONS),
                                MenuOption.action("option.quit", Game::quit)),
                        List.of(MenuOption.value("option.fog",

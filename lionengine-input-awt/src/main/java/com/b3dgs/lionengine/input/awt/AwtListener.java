@@ -30,6 +30,7 @@ import java.awt.event.MouseWheelListener;
 import java.awt.geom.AffineTransform;
 
 import com.b3dgs.lionengine.input.DeviceEvents;
+import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.TypedText;
 
 /**
@@ -115,6 +116,11 @@ final class AwtListener implements KeyListener, MouseListener, MouseMotionListen
         if (code != AwtCodes.NONE)
         {
             events.press(code);
+        }
+        if (code == Key.BACKSPACE)
+        {
+            // Repeats included, unlike the press.
+            events.erase(1);
         }
     }
 

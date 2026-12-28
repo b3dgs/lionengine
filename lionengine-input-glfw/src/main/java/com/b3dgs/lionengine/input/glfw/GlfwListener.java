@@ -88,6 +88,18 @@ final class GlfwListener implements LwjglInputListener
     }
 
     @Override
+    public void onErase()
+    {
+        events.erase(1);
+    }
+
+    @Override
+    public void onComposition(String text, int caret)
+    {
+        events.compose(text, caret);
+    }
+
+    @Override
     public void onMouseButton(int button, boolean pressed)
     {
         post(GlfwCodes.button(button), pressed);

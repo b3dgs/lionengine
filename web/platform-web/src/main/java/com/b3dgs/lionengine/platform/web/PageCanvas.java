@@ -46,6 +46,12 @@ interface PageCanvas extends JSObject
     int LOST = 8;
     /** Signal: the context is back. */
     int RESTORED = 9;
+    /** Text: typed. */
+    int TYPED = 0;
+    /** Text: characters erased. */
+    int ERASED = 1;
+    /** Text: composed. */
+    int COMPOSED = 2;
 
     /**
      * Told the keys.
@@ -64,7 +70,23 @@ interface PageCanvas extends JSObject
     }
 
     /**
-     * Told everything but the keys.
+     * Told the texts of the input method.
+     */
+    @JSFunctor
+    interface Texts extends JSObject
+    {
+        /**
+         * Called at each change.
+         *
+         * @param kind What happened, such as {@link #TYPED}.
+         * @param text The text typed or composed.
+         * @param value The number of characters erased, or the caret in the text composed.
+         */
+        void change(int kind, String text, int value);
+    }
+
+    /**
+     * Told everything but the keys and the texts.
      */
     @JSFunctor
     interface Signals extends JSObject
@@ -93,8 +115,9 @@ interface PageCanvas extends JSObject
      *
      * @param keys Told the keys.
      * @param signals Told the rest.
+     * @param texts Told the texts.
      */
-    void open(Keys keys, Signals signals);
+    void open(Keys keys, Signals signals, Texts texts);
 
     /**
      * Returns the next frame, or the next time the page is shown or hidden.
@@ -164,6 +187,30 @@ interface PageCanvas extends JSObject
      * @param visible {@code true} to show it.
      */
     void setCursorVisible(boolean visible);
+
+    /**
+     * Gives the focus to the text field, at once or at the next touch, and shows its keyboard again if it is hidden, or
+     * gives it back to the canvas.
+     *
+     * @param started {@code true} to type in the field.
+     */
+    void setTextEntry(boolean started);
+
+    /**
+     * Places the text field over the caret of the game.
+     *
+     * @param x The left edge in device pixels of the canvas.
+     * @param y The top edge in device pixels of the canvas.
+     * @param height The height in device pixels.
+     */
+    void setCaret(int x, int y, int height);
+
+    /**
+     * Returns the height the on-screen keyboard covers at the bottom of the canvas.
+     *
+     * @return The height in device pixels.
+     */
+    int getCoveredHeight();
 
     /**
      * Stops listening, releases the mouse and leaves the full screen.

@@ -29,6 +29,8 @@ final class FakePage implements Page
     private int width;
     /** Height of the canvas. */
     private int height;
+    /** Height the keyboard covers. */
+    private int covered;
     /** Whether the page is shown. */
     private boolean visible = true;
     /** Whether the page fills the screen. */
@@ -157,6 +159,34 @@ final class FakePage implements Page
     public boolean isFullScreenSupported()
     {
         return fullScreenSupported;
+    }
+
+    /**
+     * Sets the height the keyboard covers.
+     *
+     * @param height The height.
+     */
+    void setCovered(int height)
+    {
+        covered = height;
+    }
+
+    @Override
+    public void setTextEntry(boolean started)
+    {
+        calls.append("text ").append(started).append(';');
+    }
+
+    @Override
+    public void setCaret(int x, int y, int caretHeight)
+    {
+        calls.append("caret ").append(x).append(' ').append(y).append(' ').append(caretHeight).append(';');
+    }
+
+    @Override
+    public int getCoveredHeight()
+    {
+        return covered;
     }
 
     @Override

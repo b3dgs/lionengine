@@ -97,6 +97,24 @@ final class WebRouter implements WebInputListener
     }
 
     @Override
+    public void onText(String text)
+    {
+        text.codePoints().filter(TypedText::isTypable).forEach(events::type);
+    }
+
+    @Override
+    public void onErase(int characters)
+    {
+        events.erase(characters);
+    }
+
+    @Override
+    public void onComposition(String text, int caret)
+    {
+        events.compose(text, caret);
+    }
+
+    @Override
     public void onMouse(double x, double y, int buttons)
     {
         events.move(0, x, y);

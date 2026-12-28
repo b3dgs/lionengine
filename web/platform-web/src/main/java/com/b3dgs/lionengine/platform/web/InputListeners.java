@@ -83,6 +83,33 @@ final class InputListeners implements WebInputListener
     }
 
     @Override
+    public void onText(String text)
+    {
+        for (final WebInputListener listener : listeners)
+        {
+            listener.onText(text);
+        }
+    }
+
+    @Override
+    public void onErase(int characters)
+    {
+        for (final WebInputListener listener : listeners)
+        {
+            listener.onErase(characters);
+        }
+    }
+
+    @Override
+    public void onComposition(String text, int caret)
+    {
+        for (final WebInputListener listener : listeners)
+        {
+            listener.onComposition(text, caret);
+        }
+    }
+
+    @Override
     public void onMouse(double x, double y, int buttons)
     {
         for (final WebInputListener listener : listeners)

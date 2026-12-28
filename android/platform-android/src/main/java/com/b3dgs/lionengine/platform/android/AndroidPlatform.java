@@ -47,6 +47,7 @@ import com.b3dgs.lionengine.platform.PlatformListeners;
 import com.b3dgs.lionengine.platform.PostedPlatformEvent;
 import com.b3dgs.lionengine.platform.SafeArea;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.TextEntry;
 import com.b3dgs.lionengine.platform.ThreadWorkerPool;
 import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.opengl.GlContext;
@@ -108,7 +109,8 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * the system reports and posted to the display listeners, and tells while it is not the one asked for. The other screen
  * modes ask for no mode. Capabilities: {@link GlContext} (the binding and the context of the GL thread),
  * {@link HardwareKeyboard} (whether a typing keyboard is attached, read from the configuration at the creation and at
- * each configuration change, ADR-0293), {@link SafeArea} (the insets of the system gestures inside the surface,
+ * each configuration change, ADR-0293), {@link TextEntry} (the input method and the on-screen keyboard, ADR-0550),
+ * {@link SafeArea} (the insets of the system gestures inside the surface,
  * measured at each change of the insets or of the layout, zero below API 29) and, on a device with Wi-Fi,
  * {@link MulticastLock}. The worker pool has one worker. Threads: the constructor, {@link #start(LoopDriver, Inbox)},
  * {@link #getView()} and {@link #addInputListener(AndroidInputListener)} on the main thread; the other methods on the
@@ -374,6 +376,46 @@ public final class AndroidPlatform extends AbstractPlatform
     }
 
     /**
+     * Gives a text the input method typed to the input listeners. Main thread.
+     *
+     * @param text The text.
+     */
+    void text(String text)
+    {
+        for (final AndroidInputListener listener : inputListeners)
+        {
+            listener.onText(text);
+        }
+    }
+
+    /**
+     * Gives the text the input method composes to the input listeners. Main thread.
+     *
+     * @param text The text, empty if none.
+     * @param caret The caret in the text.
+     */
+    void composition(String text, int caret)
+    {
+        for (final AndroidInputListener listener : inputListeners)
+        {
+            listener.onComposition(text, caret);
+        }
+    }
+
+    /**
+     * Tells the input listeners that the input method erases. Main thread.
+     *
+     * @param characters The number of characters.
+     */
+    void erase(int characters)
+    {
+        for (final AndroidInputListener listener : inputListeners)
+        {
+            listener.onErase(characters);
+        }
+    }
+
+    /**
      * Offers a touch event of the surface to the input listeners, on the main thread.
      *
      * @param event The touch event.
@@ -627,6 +669,7 @@ public final class AndroidPlatform extends AbstractPlatform
         if (focused)
         {
             screen.applyBars();
+            screen.getTextEntry().show();
         }
     }
 
@@ -709,6 +752,10 @@ public final class AndroidPlatform extends AbstractPlatform
         else if (SafeArea.class.equals(type))
         {
             capability = screen.getSafeArea();
+        }
+        else if (TextEntry.class.equals(type))
+        {
+            capability = screen.getTextEntry();
         }
         return capability == null ? null : type.cast(capability);
     }

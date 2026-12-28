@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.launcher.web.WebLauncher;
 import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.platform.TextEntry;
 import com.b3dgs.lionengine.platform.web.WebLogSink;
 import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -42,8 +43,9 @@ import com.b3dgs.lionengine.runtime.Scene;
 
 /**
  * Page that checks the web front-end and sends the result to its server: it draws a known frame and reads it back,
- * reads files, images and saves, talks to its server, takes a key and a press given by the page itself, waits for the sound to advance, then
- * stops its loop and runs the game a second time on the same canvas (REQ-PLATFORM-009, ADR-0545).
+ * reads files, images and saves, talks to its server, takes a key, a press and a text given by the page itself, waits
+ * for the sound to advance, then stops its loop and runs the game a second time on the same canvas (REQ-PLATFORM-009,
+ * ADR-0545).
  */
 public final class Verification
 {
@@ -63,6 +65,14 @@ public final class Verification
     private static final int INPUT_FRAME = 20;
     /** Frame where they must have arrived. */
     private static final int INPUT_CHECK_FRAME = 25;
+    /** Frame where the page types. */
+    private static final int TEXT_FRAME = 35;
+    /** Frame where the text must have arrived. */
+    private static final int TEXT_CHECK_FRAME = 40;
+    /** Text typed by the page. */
+    private static final String TYPED = "h\u00e9";
+    /** Text composed by the page. */
+    private static final String COMPOSED = "ka";
     /** Frame from which the sound is checked. */
     private static final int SOUND_FRAME = 60;
     /** Last frame of a run whose sound does not play: a browser may start its output a few seconds late. */
@@ -84,6 +94,23 @@ public final class Verification
             clientX: box.left + box.width / 2, clientY: box.top + box.height / 2, cancelable: true}));
         """)
     private static native void press(String id);
+
+    /**
+     * Types in the text field that follows the canvas, erases a character, then composes.
+     *
+     * @param id The identifier of the canvas.
+     * @param typed The text typed, followed by a character that is erased.
+     * @param composed The text composed.
+     */
+    @JSBody(params = {"id", "typed", "composed"}, script = """
+        var field = document.getElementById(id).nextElementSibling;
+        field.value += typed + 'x';
+        field.dispatchEvent(new InputEvent('input'));
+        field.value = field.value.slice(0, -1);
+        field.dispatchEvent(new InputEvent('input'));
+        field.dispatchEvent(new CompositionEvent('compositionupdate', {data: composed}));
+        """)
+    private static native void type(String id, String typed, String composed);
 
     /**
      * Starts the page.
@@ -144,8 +171,9 @@ public final class Verification
                            context ->
                            {
                                launches++;
-                               context.getWiring().setLoopHook(new Watch(context));
-                               return new Square(context);
+                               final Watch watch = new Watch(context);
+                               context.getWiring().setLoopHook(watch);
+                               return new Square(context, watch);
                            });
         if (launches != expected)
         {
@@ -198,6 +226,8 @@ public final class Verification
     {
         /** Game. */
         private final GameContext context;
+        /** Told each step. */
+        private final Watch watch;
         /** Texture. */
         private int texture;
 
@@ -205,11 +235,13 @@ public final class Verification
          * Creates the scene.
          *
          * @param context The game.
+         * @param watch Told each step.
          */
-        Square(GameContext context)
+        Square(GameContext context, Watch watch)
         {
             super();
             this.context = context;
+            this.watch = watch;
         }
 
         @Override
@@ -224,7 +256,7 @@ public final class Verification
         @Override
         public void update(double stepSeconds)
         {
-            // The frame is still.
+            watch.step();
         }
 
         @Override
@@ -251,6 +283,8 @@ public final class Verification
         private final InputState input = new InputState(new BindingsBuilder().bind(JUMP, Key.SPACE)
                                                                              .bind(FIRE, PointerButton.LEFT)
                                                                              .build());
+        /** Text typed. */
+        private final StringBuilder typed = new StringBuilder();
         /** Frames presented. */
         private int frames;
 
@@ -264,6 +298,14 @@ public final class Verification
             super();
             this.context = context;
             context.addInput(input);
+        }
+
+        /**
+         * Reads the text of the step.
+         */
+        void step()
+        {
+            input.getTypedText().applyTo(typed);
         }
 
         @Override
@@ -286,6 +328,18 @@ public final class Verification
                            Math.abs(input.getPointerX(0) - WIDTH / 2) < 1.0
                                                   && Math.abs(input.getPointerY(0) - HEIGHT / 2) < 1.0,
                            input.getPointerX(0) + ", " + input.getPointerY(0));
+                context.getPlatform().getCapability(TextEntry.class).start();
+            }
+            else if (frames == TEXT_FRAME)
+            {
+                typed.setLength(0);
+                type(WebLauncher.CANVAS, TYPED, COMPOSED);
+            }
+            else if (frames == TEXT_CHECK_FRAME)
+            {
+                list.check("text typed", TYPED.contentEquals(typed), typed);
+                final String composed = input.getComposition().getText();
+                list.check("text composed", COMPOSED.equals(composed), composed);
             }
             else if (frames >= SOUND_FRAME)
             {
