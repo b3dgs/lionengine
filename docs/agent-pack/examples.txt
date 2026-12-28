@@ -68,3 +68,4 @@ lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/tutorial/tictact
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/ui: CommandPanelExampleTest, ConfirmDialogExampleTest, CustomWidgetExampleTest, ListExampleTest, MenuDesktopTest, MenuExampleTest, StepperExampleTest, TooltipBoxExampleTest, ValueWidgetsExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/website: WebsiteScreenshotsTest
 android/examples/src/main/java/com/b3dgs/lionengine/examples/android: DesertRunAndroid, DisplayModesAndroid, MovingRectangleAndroid, SaveStoreAndroid, SoundCheckAndroid, TouchTargetsAndroid
+ios/examples/src/main/java/com/b3dgs/lionengine/examples/ios: IosExamples

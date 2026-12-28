@@ -30,7 +30,8 @@ import java.nio.Buffer;
  * read or written from the given offset; buffers are direct, in native byte order, and read from their position. The
  * renderer passes the values of the GL constants, which the binding passes through unchanged. Implementations:
  * {@code AndroidGl} of {@code platform-android} over {@code android.opengl.GLES20}, {@code LwjglGl} of
- * {@code platform-lwjgl} over the OpenGL bindings of LWJGL; a fake binding in the test JAR of {@code render-opengl}.
+ * {@code platform-lwjgl} over the OpenGL bindings of LWJGL, {@code IosGl} of {@code platform-ios} over the framework
+ * {@code OpenGLES}; a fake binding in the test JAR of {@code render-opengl}.
  * </p>
  *
  * <p>

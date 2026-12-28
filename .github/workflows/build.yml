@@ -669,9 +669,9 @@ jobs:
             ~/.m2/repository
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: android-${{ hashFiles('**/pom.xml', 'android/**/*.kts', 'android/gradle/**') }}
+          key: android-${{ hashFiles('**/pom.xml', 'android/**/*.kts', 'android/gradle/**', 'ios/**/*.kts', 'ios/gradle/**') }}
           restore-keys: |
-            android-${{ hashFiles('**/pom.xml', 'android/**/*.kts', 'android/gradle/**') }}-partial-
+            android-${{ hashFiles('**/pom.xml', 'android/**/*.kts', 'android/gradle/**', 'ios/**/*.kts', 'ios/gradle/**') }}-partial-
             android-
 
       - name: Java and Maven
@@ -704,6 +704,13 @@ jobs:
       - name: API index of the Android modules and examples
         id: api
         run: python3 -I scripts/check-api-index.py --android
+
+      # ADR-0543: what the iOS build proves without a Mac. The simulator is in ios.yml.
+      - name: Tests of the iOS modules, check against the class library of RoboVM, API index
+        id: ios
+        run: |
+          (cd ios && ./gradlew --no-daemon check iosCheck)
+          python3 -I scripts/check-api-index.py --ios
 
       - name: Enable KVM for the emulator
         if: needs.changes.outputs.android == 'complete'
