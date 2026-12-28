@@ -95,7 +95,14 @@ case "$(uname -s)" in
     *) echo "Unsupported system $(uname -s)" >&2; exit 2 ;;
 esac
 JAVA="java"
-[ -z "${JAVA_HOME:-}" ] || JAVA="$JAVA_HOME/bin/java"
+JDEPS="jdeps"
+JPACKAGE="jpackage"
+if [ -n "${JAVA_HOME:-}" ]; then
+    # jpackage links the runtime of the JDK it belongs to: the one RUNTIME.txt names, not another one of the PATH.
+    JAVA="$JAVA_HOME/bin/java"
+    JDEPS="$JAVA_HOME/bin/jdeps"
+    JPACKAGE="$JAVA_HOME/bin/jpackage"
+fi
 PROPERTIES_OF_JAVA="$("$JAVA" -XshowSettings:properties -version 2>&1 | tr -d '\r')"
 property() {
     echo "$PROPERTIES_OF_JAVA" | sed -n "s/^ *$1 = //p" | head -1
@@ -134,7 +141,7 @@ fi
 rm -f "$LIB"/lwjgl*.jar "$LIB"/*-natives-*.jar
 
 # The JDK modules the JARs use; jdeps prints its warnings before the list, on the same output: keep the last line.
-MODULES="$(jdeps --multi-release 21 --ignore-missing-deps --print-module-deps --class-path "$LIB/*" "$LIB"/*.jar \
+MODULES="$("$JDEPS" --multi-release 21 --ignore-missing-deps --print-module-deps --class-path "$LIB/*" "$LIB"/*.jar \
     | tail -n 1 | tr -d '\r')"
 echo "JDK modules: $MODULES"
 
@@ -150,7 +157,7 @@ CLI="$OUT/cli.properties"
 IMAGE="$OUT/image"
 rm -rf "$IMAGE"
 mkdir -p "$IMAGE"
-jpackage --type app-image \
+"$JPACKAGE" --type app-image \
     --name "$NAME" \
     --app-version "$VERSION" \
     --vendor "Byron 3D Games Studio" \

@@ -120,7 +120,14 @@ case "$(uname -s)" in
     *) echo "Unsupported system $(uname -s)" >&2; exit 2 ;;
 esac
 JAVA="java"
-[ -z "${JAVA_HOME:-}" ] || JAVA="$JAVA_HOME/bin/java"
+JDEPS="jdeps"
+JPACKAGE="jpackage"
+if [ -n "${JAVA_HOME:-}" ]; then
+    # jpackage links the runtime of the JDK it belongs to: the one RUNTIME.txt names, not another one of the PATH.
+    JAVA="$JAVA_HOME/bin/java"
+    JDEPS="$JAVA_HOME/bin/jdeps"
+    JPACKAGE="$JAVA_HOME/bin/jpackage"
+fi
 JDK_ARCH="$("$JAVA" -XshowSettings:properties -version 2>&1 | sed -n 's/^ *os\.arch = //p' | tr -d '\r')"
 case "$JDK_ARCH" in
     amd64|x86_64) NATIVES="natives-$SYSTEM"; ARCH="x86_64" ;;
@@ -170,7 +177,7 @@ done
 # multi-release JARs (LWJGL) are read as a Java 21 runtime loads them, which a later runtime does too with the option
 # below.
 # jdeps prints its warnings (split packages of the LWJGL JARs) before the list, on the same output: keep the last line.
-MODULES="$(jdeps --multi-release 21 --ignore-missing-deps --print-module-deps --class-path "$LIB/*" "$LIB"/*.jar \
+MODULES="$("$JDEPS" --multi-release 21 --ignore-missing-deps --print-module-deps --class-path "$LIB/*" "$LIB"/*.jar \
     | tail -n 1 | tr -d '\r')"
 MODULES="$MODULES,jdk.localedata"
 echo "JDK modules: $MODULES"
@@ -218,7 +225,7 @@ fi
 IMAGE="$OUT/image"
 rm -rf "$IMAGE"
 mkdir -p "$IMAGE"
-jpackage --type app-image \
+"$JPACKAGE" --type app-image \
     --name "$NAME" \
     --app-version "$VERSION" \
     --vendor "Byron 3D Games Studio" \
