@@ -72,6 +72,10 @@ final class BindingsLoader
   BindingsLoader(Resources resources)
   BindingsLoader(Resources resources, JsonReader reader)
   Bindings load(ResourceKey key, List<Action> actions)
+final class Composition
+  boolean isActive()
+  String getText()
+  int getCaret()
 final class DeviceEvents implements InputDevice
   static final int DEFAULT_CAPACITY
   DeviceEvents(Inbox inbox)
@@ -82,6 +86,8 @@ final class DeviceEvents implements InputDevice
   boolean release(int code)
   boolean wheel(double notches)
   boolean axis(int axis, double value)
+  boolean erase(int characters)
+  boolean compose(String text, int caret)
   boolean type(int codePoint)
   boolean move(int pointer, double deviceX, double deviceY)
   boolean exit(int pointer)
@@ -164,6 +170,8 @@ final class InputState
   void press(int code)
   void release(int code)
   void type(int codePoint)
+  void erase(int characters)
+  void compose(String text, int caret)
   void setAxis(int axis, double value)
   void setPointer(int pointer, double x, double y, boolean inside)
   void connect(int index)
@@ -172,6 +180,7 @@ final class InputState
   void advance(ActionFrame frame)
   void capture(ActionFrame frame)
   TypedText getTypedText()
+  Composition getComposition()
   boolean wasConnected(int index)
   boolean wasDisconnected(int index)
   int getPressedCode()
@@ -313,6 +322,9 @@ final class PinchGesture
   boolean wasStarted()
   boolean wasEnded()
   double getScale()
+  double getRotation()
+  double getMoveX()
+  double getMoveY()
   double getCenterX()
   double getCenterY()
   int getFirst()
@@ -343,10 +355,13 @@ interface PointerConversion
   double toLogicalY(double deviceY)
 interface PointerFilter
   boolean accept(int pointer)
+enum SwipeDirection
+  NONE, LEFT, RIGHT, UP, DOWN
 final class TouchAreas
   static final int NONE
   int add(Action action, double x, double y, double width, double height)
   int addNegative(Action action, double x, double y, double width, double height)
+  TouchStick addStick(Action horizontal, Action vertical, double x, double y, double width, double height)
   void setBounds(int area, double x, double y, double width, double height)
   void setEnabled(boolean enabled)
   void setEnabled(int area, boolean visible)
@@ -354,17 +369,65 @@ final class TouchAreas
   boolean isEnabled(int area)
   boolean isHeld(int area)
   int find(double x, double y)
+  boolean isFree(int pointer)
   int getCount()
+  int getStickCount()
+  TouchStick getStick(int index)
   double getX(int area)
   double getY(int area)
   double getWidth(int area)
   double getHeight(int area)
+final class TouchGesture
+  static final double DEFAULT_SLOP
+  static final double DEFAULT_LONG_PRESS
+  static final double DEFAULT_SWIPE_SPEED
+  static final double TAP_DELAY
+  static final int NONE
+  TouchGesture()
+  TouchGesture(double slop, double longPress, double swipeSpeed)
+  void update(InputState state, double stepSeconds)
+  void update(InputState state, PointerFilter eligible, double stepSeconds)
+  void reset()
+  boolean isActive()
+  int getPointer()
+  boolean wasStarted()
+  boolean wasEnded()
+  boolean wasTapped()
+  int getTapCount()
+  boolean wasLongPressed()
+  boolean isDragging()
+  double getMoveX()
+  double getMoveY()
+  SwipeDirection getSwipe()
+  double getVelocityX()
+  double getVelocityY()
+  double getX()
+  double getY()
+  double getStartX()
+  double getStartY()
+final class TouchStick
+  static final double DEFAULT_DEAD_ZONE
+  void setBounds(double x, double y, double zoneWidth, double zoneHeight)
+  void setRadius(double pixels)
+  void setDeadZone(double part)
+  void setFloating(boolean floats)
+  void setEnabled(boolean visible)
+  boolean isEnabled()
+  boolean isFloating()
+  boolean isHeld()
+  double getCenterX()
+  double getCenterY()
+  double getKnobX()
+  double getKnobY()
+  double getRadius()
 final class TypedText
   static final int CAPACITY
   static boolean isTypable(int codePoint)
   int getCount()
   int get(int index)
   StringBuilder appendTo(StringBuilder builder)
+  int getErasedCount()
+  StringBuilder applyTo(StringBuilder builder)
   long getDroppedCount()
 
 package com.b3dgs.lionengine.input.replay
