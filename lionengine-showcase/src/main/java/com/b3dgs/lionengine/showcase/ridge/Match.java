@@ -1,0 +1,566 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.showcase.ridge;
+
+import com.b3dgs.lionengine.tilemap.TileMap;
+
+/**
+ * A match between two crews of three carts, turn after turn, until one crew or none is left.
+ *
+ * <p>
+ * {@link #start(long, Landscape)} writes the ground and starts the match, again and again on the same object;
+ * {@link #update(double, Command)} plays one step, the command applied to the cart that plays while it aims. The same
+ * seed, landscape and commands give the same match on every platform: every random number comes from the random source
+ * of the world, seeded by the match, and nothing reads a clock. A step allocates nothing once its buffers fit.
+ * </p>
+ *
+ * <p>
+ * The tile maps belong to the data, one for each landscape: two matches running together need two of them.
+ * </p>
+ *
+ * @since 11.0.0
+ */
+public final class Match
+{
+    /** The winner of a match without one: a draw, or a match not over. */
+    public static final int NOBODY = -1;
+
+    /** The data of the game. */
+    private final RidgeData data;
+    /** The events of the step. */
+    private final Events events = new Events();
+    /** The crops of each crew. */
+    private final Pouch[] pouches = new Pouch[Tuning.CREWS];
+    /** Who plays. */
+    private final Turns turns = new Turns();
+    /** The commands applied. */
+    private final Aiming aiming = new Aiming();
+    /** The field, once a match started. */
+    private Field field;
+    /** The landscape. */
+    private Landscape landscape;
+    /** The phase. */
+    private Phase phase = Phase.OVER;
+    /** Time since the start of the phase, in seconds. */
+    private double time;
+    /** Time the carts have been at rest, in seconds. */
+    private double rest;
+    /** Time left to the cart that plays, in seconds. */
+    private double clock;
+    /** The crew that won. */
+    private int winner = NOBODY;
+    /** Tells whether the shot of the turn left. */
+    private boolean fired;
+    /** Tells whether the events were raised by the start and not read by a step yet. */
+    private boolean fresh;
+
+    /**
+     * Creates the match; {@link #start(long, Landscape)} starts it.
+     *
+     * @param data The data of the game.
+     */
+    public Match(RidgeData data)
+    {
+        super();
+
+        this.data = data;
+    }
+
+    /**
+     * Starts a match, on the thread that loaded the data.
+     *
+     * @param seed The seed of everything drawn: the ground, the places of the carts, the winds.
+     * @param newLandscape The landscape.
+     */
+    public void start(long seed, Landscape newLandscape)
+    {
+        landscape = newLandscape;
+        events.clear();
+        field = new Field(data, newLandscape, seed, events);
+        for (int i = 0; i < pouches.length; i++)
+        {
+            pouches[i] = new Pouch(data.getCrops());
+        }
+        turns.reset();
+        aiming.reset();
+        winner = NOBODY;
+        startTurn();
+        fresh = true;
+    }
+
+    /**
+     * Plays one step.
+     *
+     * @param stepSeconds The step, in seconds.
+     * @param command What the seat that plays asks; read during {@link Phase#READY} and {@link Phase#AIM} only.
+     */
+    public void update(double stepSeconds, Command command)
+    {
+        if (!fresh)
+        {
+            events.clear();
+        }
+        fresh = false;
+        time += stepSeconds;
+        // The command of a crew played by the computer is asked here, in place of the one given.
+        if (phase == Phase.READY)
+        {
+            aiming.watch(command);
+        }
+        else if (phase == Phase.AIM)
+        {
+            aim(stepSeconds, command);
+        }
+        field.update(stepSeconds);
+        advance(stepSeconds);
+    }
+
+    /**
+     * Applies the command to the cart that plays and counts its time down.
+     *
+     * @param stepSeconds The step, in seconds.
+     * @param command The command.
+     */
+    private void aim(double stepSeconds, Command command)
+    {
+        final Cart cart = getCart(turns.getCart());
+        final Pouch pouch = pouches[turns.getCrew()];
+        final double before = clock;
+        clock = Math.max(0.0, clock - stepSeconds);
+        tick(before);
+        if (aiming.update(command, cart, pouch, stepSeconds) && clock > 0.0)
+        {
+            field.getCarts().park();
+            fired = true;
+            final Crop crop = getCrop();
+            pouch.use(crop);
+            field.getShots().fire(cart, crop, aiming.getPower());
+        }
+        else
+        {
+            field.getCarts().drive(cart.getIndex(), aiming.isCharging() ? 0 : command.getDrive());
+        }
+    }
+
+    /**
+     * Tells each of the last seconds of the turn.
+     *
+     * @param before The time left before the step, in seconds.
+     */
+    private void tick(double before)
+    {
+        final double left = Math.ceil(clock);
+        if (left < Math.ceil(before) && left > 0.0 && left <= Tuning.TICKS)
+        {
+            events.add(EventKind.TICK, getCart(turns.getCart()), left);
+        }
+    }
+
+    /**
+     * Goes to the next phase when the one played is over.
+     *
+     * @param stepSeconds The step, in seconds.
+     */
+    private void advance(double stepSeconds)
+    {
+        switch (phase)
+        {
+            case READY ->
+            {
+                if (time >= Tuning.READY_TIME)
+                {
+                    enter(Phase.AIM);
+                }
+            }
+            case AIM -> endAim();
+            case FLIGHT ->
+            {
+                if (!field.isFlying() || time >= Tuning.FLIGHT_TIME)
+                {
+                    field.getPool().clear();
+                    enter(Phase.SETTLE);
+                }
+            }
+            case SETTLE -> settle(stepSeconds);
+            case SUPPLY ->
+            {
+                if (!field.getSite().water().isRising())
+                {
+                    endTurn();
+                }
+            }
+            default -> time = 0.0;
+        }
+    }
+
+    /**
+     * Ends the aim once the shot left, the time is over, or the cart is lost.
+     */
+    private void endAim()
+    {
+        final Cart cart = getCart(turns.getCart());
+        if (fired || clock <= 0.0 || cart.getHealth() == 0)
+        {
+            field.getCarts().park();
+            aiming.stop();
+            enter(fired ? Phase.FLIGHT : Phase.SETTLE);
+        }
+    }
+
+    /**
+     * Waits for the carts to rest, then bursts those without health, and waits again if another one was hurt.
+     *
+     * @param stepSeconds The step, in seconds.
+     */
+    private void settle(double stepSeconds)
+    {
+        rest = field.getCarts().isResting() ? rest + stepSeconds : 0.0;
+        if (rest >= Tuning.REST_TIME || time >= Tuning.SETTLE_TIME)
+        {
+            if (field.getBlasts().burstWrecks())
+            {
+                enter(Phase.SETTLE);
+            }
+            else if (isDecided())
+            {
+                finish();
+            }
+            else
+            {
+                supply();
+            }
+        }
+    }
+
+    /**
+     * Brings what comes between two turns: the tide. The supply crate of a turn is dropped here too.
+     */
+    private void supply()
+    {
+        final Water water = field.getSite().water();
+        if (turns.getNumber() >= Tuning.TIDE_TURN)
+        {
+            water.raise();
+            if (water.isRising())
+            {
+                events.add(EventKind.TIDE, Tuning.WIDTH / 2.0, water.getLevel(), water.getTarget(), null);
+            }
+        }
+        enter(Phase.SUPPLY);
+    }
+
+    /**
+     * Ends a turn: the match is over, or the next cart plays.
+     */
+    private void endTurn()
+    {
+        if (isDecided())
+        {
+            finish();
+        }
+        else
+        {
+            startTurn();
+        }
+    }
+
+    /**
+     * Starts a turn: the next cart, its wind, its fuel and its clock.
+     */
+    private void startTurn()
+    {
+        turns.next(field.getCarts().getAll());
+        field.getSite().wind().draw(field.getRandom());
+        final Cart cart = getCart(turns.getCart());
+        cart.setFuel(Tuning.FUEL);
+        clock = Tuning.TURN_TIME;
+        fired = false;
+        aiming.start(turns.getCrew(), pouches[turns.getCrew()]);
+        events.add(EventKind.TURN, cart, turns.getNumber());
+        enter(Phase.READY);
+    }
+
+    /**
+     * Ends the match.
+     */
+    private void finish()
+    {
+        for (int crew = 0; crew < Tuning.CREWS; crew++)
+        {
+            if (field.getCarts().count(crew) > 0)
+            {
+                winner = crew;
+            }
+        }
+        events.add(EventKind.OVER, Tuning.WIDTH / 2.0, Tuning.HEIGHT / 2.0, winner, null);
+        enter(Phase.OVER);
+    }
+
+    /**
+     * Tells whether one crew or none is left.
+     *
+     * @return {@code true} once the match is decided.
+     */
+    private boolean isDecided()
+    {
+        boolean decided = false;
+        for (int crew = 0; crew < Tuning.CREWS; crew++)
+        {
+            decided |= field.getCarts().count(crew) == 0;
+        }
+        return decided;
+    }
+
+    /**
+     * Enters a phase.
+     *
+     * @param next The phase.
+     */
+    private void enter(Phase next)
+    {
+        phase = next;
+        time = 0.0;
+        rest = 0.0;
+    }
+
+    /**
+     * Returns the field.
+     *
+     * @return The field of the match.
+     */
+    Field getField()
+    {
+        return field;
+    }
+
+    /**
+     * Returns the phase.
+     *
+     * @return The phase, {@link Phase#OVER} before the first match.
+     */
+    public Phase getPhase()
+    {
+        return phase;
+    }
+
+    /**
+     * Returns the time since the start of the phase.
+     *
+     * @return The time, in seconds, always {@code 0} once the match is over.
+     */
+    public double getPhaseTime()
+    {
+        return time;
+    }
+
+    /**
+     * Returns the number of the turn.
+     *
+     * @return The number, from {@code 1}.
+     */
+    public int getTurn()
+    {
+        return turns.getNumber();
+    }
+
+    /**
+     * Returns the crew that plays.
+     *
+     * @return {@code 0} or {@code 1}.
+     */
+    public int getCrew()
+    {
+        return turns.getCrew();
+    }
+
+    /**
+     * Returns the cart that plays.
+     *
+     * @return Its index, read with {@link #getCart(int)}.
+     */
+    public int getPlayer()
+    {
+        return turns.getCart();
+    }
+
+    /**
+     * Returns a cart.
+     *
+     * @param index The index, from {@code 0} to {@value Tuning#CARTS} excluded, the crews taking turns from the left to
+     *            the right at the start.
+     * @return The cart, the same object during a match.
+     */
+    public Cart getCart(int index)
+    {
+        return field.getCarts().getAll()[index];
+    }
+
+    /**
+     * Returns the number of carts of a crew on the field.
+     *
+     * @param crew The crew.
+     * @return The number, up to {@value Tuning#CREW_CARTS}.
+     */
+    public int getLeft(int crew)
+    {
+        return field.getCarts().count(crew);
+    }
+
+    /**
+     * Returns the time left to the cart that plays.
+     *
+     * @return The time, in seconds, up to {@value Tuning#TURN_TIME}.
+     */
+    public double getClock()
+    {
+        return clock;
+    }
+
+    /**
+     * Returns the level of the wind.
+     *
+     * @return The level, from {@code -10}, the strongest to the left, to {@code 10}, the strongest to the right.
+     */
+    public int getWind()
+    {
+        return field.getSite().wind().getLevel();
+    }
+
+    /**
+     * Returns the level of the water.
+     *
+     * @return The height of its surface, in meters.
+     */
+    public double getWater()
+    {
+        return field.getSite().water().getLevel();
+    }
+
+    /**
+     * Returns the crew that won.
+     *
+     * @return The crew, {@link #NOBODY} for a draw or before {@link Phase#OVER}.
+     */
+    public int getWinner()
+    {
+        return winner;
+    }
+
+    /**
+     * Returns the crop chosen by the crew that plays.
+     *
+     * @return The crop.
+     */
+    public Crop getCrop()
+    {
+        return aiming.getCrop(turns.getCrew());
+    }
+
+    /**
+     * Returns the power being charged.
+     *
+     * @return From {@value Tuning#POWER_LEAST} to {@code 1}, {@code 0} without charge.
+     */
+    public double getPower()
+    {
+        return aiming.getPower();
+    }
+
+    /**
+     * Tells whether a shot is being charged.
+     *
+     * @return {@code true} while the charge is held.
+     */
+    public boolean isCharging()
+    {
+        return aiming.isCharging();
+    }
+
+    /**
+     * Returns the number of things that fly, bounce or bore.
+     *
+     * @return The number.
+     */
+    public int getFlyingCount()
+    {
+        return field.getPool().getCount();
+    }
+
+    /**
+     * Returns a thing that flies, bounces or bores.
+     *
+     * @param index The index, from {@code 0} to {@link #getFlyingCount()} excluded, in the order they were made.
+     * @return The thing, valid until the next step.
+     */
+    public Flying getFlying(int index)
+    {
+        return field.getPool().get(index);
+    }
+
+    /**
+     * Returns the crops of a crew.
+     *
+     * @param crew The crew.
+     * @return Its pouch.
+     */
+    public Pouch getPouch(int crew)
+    {
+        return pouches[crew];
+    }
+
+    /**
+     * Returns what happened in the last step.
+     *
+     * @return The events, the same object always, those of the start being read after the first step.
+     */
+    public Events getEvents()
+    {
+        return events;
+    }
+
+    /**
+     * Returns the landscape.
+     *
+     * @return The landscape.
+     */
+    public Landscape getLandscape()
+    {
+        return landscape;
+    }
+
+    /**
+     * Returns the tile map of the ground.
+     *
+     * @return The map, owned by the data.
+     */
+    public TileMap getMap()
+    {
+        return field.getSite().ground().getMap();
+    }
+
+    /**
+     * Returns the height of the ground under a point, for example to tilt a cart.
+     *
+     * @param x The horizontal place, in meters.
+     * @param y The vertical place, in meters.
+     * @return The top of the first ground at or under the point, in meters, {@code 0} without any.
+     */
+    public double getFloor(double x, double y)
+    {
+        return field.getSite().ground().getFloor(x, y);
+    }
+}

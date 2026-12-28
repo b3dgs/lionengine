@@ -1,0 +1,263 @@
+{
+  "format": "lionengine.items",
+  "version": 1,
+  "comment": "The crops of Windfall Ridge, in the order of the bar: every number of a shot is an attribute read by the rules, in meters, seconds and meters per second, the damage in points of health, the speed and the wind factors of the shot. A crop without stock is never used up.",
+  "qualities": [
+    {
+      "id": "harvest",
+      "name": "Harvest",
+      "color": "#FFFFFF"
+    }
+  ],
+  "attributes": [
+    {
+      "id": "kind",
+      "label": "Kind",
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "stock",
+      "label": "Stock",
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "speed",
+      "label": "Speed",
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "radius",
+      "label": "Radius",
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "damage",
+      "label": "Damage",
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "push",
+      "label": "Push",
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "wind",
+      "label": "Wind",
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "berries",
+      "label": "Berries",
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "berryRadius",
+      "label": "Berry radius",
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "berryDamage",
+      "label": "Berry damage",
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "berryPush",
+      "label": "Berry push",
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "restitution",
+      "label": "Bounce",
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "fuse",
+      "label": "Fuse",
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "boreLength",
+      "label": "Bore length",
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "boreSpeed",
+      "label": "Bore speed",
+      "color": "#FFFFFF"
+    },
+    {
+      "id": "boreRadius",
+      "label": "Bore radius",
+      "color": "#FFFFFF"
+    }
+  ],
+  "descriptionColor": "#A0A0A0",
+  "items": [
+    {
+      "id": "apple",
+      "name": "Apple",
+      "category": "crop",
+      "maxStack": 9,
+      "quality": "harvest",
+      "attributes": {
+        "kind": "shell",
+        "speed": 1.0,
+        "radius": 1.5,
+        "damage": 40,
+        "push": 7,
+        "wind": 1.0
+      },
+      "icon": {
+        "image": "sheets/crops.png",
+        "x": 0,
+        "y": 0,
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "id": "grapes",
+      "name": "Grapes",
+      "category": "crop",
+      "maxStack": 9,
+      "quality": "harvest",
+      "attributes": {
+        "kind": "cluster",
+        "stock": 3,
+        "speed": 1.0,
+        "radius": 0.75,
+        "damage": 12,
+        "push": 3,
+        "wind": 1.0,
+        "berries": 6,
+        "berryRadius": 0.9,
+        "berryDamage": 16,
+        "berryPush": 4
+      },
+      "icon": {
+        "image": "sheets/crops.png",
+        "x": 24,
+        "y": 0,
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "id": "chestnut",
+      "name": "Chestnut",
+      "category": "crop",
+      "maxStack": 9,
+      "quality": "harvest",
+      "attributes": {
+        "kind": "bouncer",
+        "stock": 3,
+        "speed": 0.9,
+        "radius": 1.75,
+        "damage": 50,
+        "push": 8,
+        "wind": 0.6,
+        "restitution": 0.55,
+        "fuse": 3.0
+      },
+      "icon": {
+        "image": "sheets/crops.png",
+        "x": 48,
+        "y": 0,
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "id": "carrot",
+      "name": "Carrot",
+      "category": "crop",
+      "maxStack": 9,
+      "quality": "harvest",
+      "attributes": {
+        "kind": "drill",
+        "stock": 2,
+        "speed": 1.1,
+        "radius": 1.25,
+        "damage": 45,
+        "push": 6,
+        "wind": 0.5,
+        "boreLength": 3.5,
+        "boreSpeed": 9.0,
+        "boreRadius": 0.3
+      },
+      "icon": {
+        "image": "sheets/crops.png",
+        "x": 72,
+        "y": 0,
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "id": "pumpkin",
+      "name": "Pumpkin",
+      "category": "crop",
+      "maxStack": 9,
+      "quality": "harvest",
+      "attributes": {
+        "kind": "shell",
+        "stock": 1,
+        "speed": 0.75,
+        "radius": 3.0,
+        "damage": 80,
+        "push": 11,
+        "wind": 0.4
+      },
+      "icon": {
+        "image": "sheets/crops.png",
+        "x": 96,
+        "y": 0,
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "id": "clod",
+      "name": "Clod",
+      "category": "crop",
+      "maxStack": 9,
+      "quality": "harvest",
+      "attributes": {
+        "kind": "earth",
+        "stock": 2,
+        "speed": 0.9,
+        "radius": 1.75,
+        "damage": 0,
+        "push": 0,
+        "wind": 0.8
+      },
+      "icon": {
+        "image": "sheets/crops.png",
+        "x": 120,
+        "y": 0,
+        "width": 24,
+        "height": 24
+      }
+    },
+    {
+      "id": "bean",
+      "name": "Bean",
+      "category": "crop",
+      "maxStack": 9,
+      "quality": "harvest",
+      "attributes": {
+        "kind": "leap",
+        "stock": 2,
+        "speed": 0.55,
+        "wind": 0
+      },
+      "icon": {
+        "image": "sheets/crops.png",
+        "x": 144,
+        "y": 0,
+        "width": 24,
+        "height": 24
+      }
+    }
+  ]
+}
