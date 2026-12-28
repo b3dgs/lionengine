@@ -73,6 +73,10 @@ final class InputFrame
   boolean wasPressed(Action action)
   boolean wasReleased(Action action)
   double getValue(Action action)
+  void mergeEdges(InputFrame edges)
+  void release(InputFrame previous, int frameTick)
+  void write(NetWriter writer)
+  void read(int frameTick, NetReader reader)
   boolean equals(Object object)
   int hashCode()
   String toString()
@@ -80,6 +84,8 @@ final class NetProxy
   String toString()
 interface OversizedSnapshotListener
   void onOversizedSnapshot(int playerId, int tick, int size, int maxSize)
+final class PlayerViewReader<T>
+  boolean read(int playerId, long objectId, T out)
 interface RelevanceFilter
   boolean isRelevant(int playerId, long objectId)
 final class Replicated
@@ -110,6 +116,9 @@ final class ServerWorld implements AutoCloseable
   static final int MAX_SNAPSHOT_FRAGMENTS
   static final int FRAME_BUFFER
   static final int FIRST_EPOCH
+  static final double NO_VIEW
+  static final double DEFAULT_MAX_REWIND
+  static final double MAX_REWIND
   ServerWorld(World world, NetworkServer server, ReplicationSchema schema)
   ServerWorld(World world, NetworkServer server, ReplicationSchema schema, int epoch)
   <T> TraitStorage<T> register(ReplicatedTrait<T> trait)
@@ -122,6 +131,10 @@ final class ServerWorld implements AutoCloseable
   int getMaxSnapshotFragments()
   void close()
   TraitStorage<Replicated> getReplicated()
+  double getViewTick(int playerId)
+  <T> PlayerViewReader<T> createViewReader(ReplicatedTrait<T> trait)
+  void setMaxRewind(double seconds)
+  double getMaxRewind()
   InputState inputOf(int playerId)
   InputFrame frameOf(int playerId)
   int getDroppedFrames()
@@ -139,3 +152,45 @@ interface TraitCodec<T>
   void write(T trait, NetWriter writer)
   void read(NetReader reader, T trait)
   default boolean interpolate(T from, T to, double ratio, T out)
+
+package com.b3dgs.lionengine.multiplayer.lockstep
+
+final class LockstepClient implements AutoCloseable
+  static final int NO_STEP
+  LockstepClient(NetworkClient client, LockstepConfig config)
+  boolean advance(InputState source)
+  void addCommand(byte[] data, int offset, int length)
+  void endStep(long worldHash)
+  void capture(ReplayRecorder recorder)
+  LockstepMatch getMatch()
+  int getSlot()
+  int getStep()
+  InputState getInput(int slot)
+  boolean isPresent(int slot)
+  int getCommandCount()
+  int getCommandSlot(int index)
+  byte[] getCommand(int index)
+  boolean isWaitingFor(int slot)
+  int getDivergence()
+  void close()
+final class LockstepConfig
+  static final int DEFAULT_INPUT_DELAY
+  static final int MAX_INPUT_DELAY
+  static final int MAX_COMMAND_BYTES
+  LockstepConfig(List<Action> actions)
+  LockstepConfig withInputDelay(int steps)
+  List<Action> getActions()
+  int getInputDelay()
+  ServerConfig configure(ServerConfig config, MessageType<?>... gameTypes)
+  ClientConfig configure(ClientConfig config, MessageType<?>... gameTypes)
+record LockstepMatch(int number, long seed, String setup, List<Integer> players)
+  static final int MAX_SETUP_LENGTH
+  int slotOf(int playerId)
+final class LockstepServer implements AutoCloseable
+  LockstepServer(NetworkServer server, LockstepConfig config)
+  LockstepMatch start(long seed, String setup)
+  void update()
+  LockstepMatch getMatch()
+  boolean isWaitingFor(int slot)
+  int getDivergence()
+  void close()

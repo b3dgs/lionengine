@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.network.NetWriter;
 
 /**
  * The codec of the message type {@value ReplicationSchema#INPUT_TYPE_ID}: the snapshot acknowledgement and the input
- * frames of a client, read into one reused message so that receiving allocates nothing (ADR-0118).
+ * frames of a client with their views, read into one reused message so that receiving allocates nothing (ADR-0118).
  *
  * <p>
  * A message that breaks its layout fails the reader, so that {@code network} ends the connection of its sender with
@@ -34,6 +34,9 @@ import com.b3dgs.lionengine.network.NetWriter;
  */
 final class InputCodec implements MessageCodec<InputMessage>
 {
+    /** The bits of a byte read as unsigned. */
+    private static final int BYTE_MASK = 0xFF;
+
     /** The layout of the frames. */
     private final InputLayout layout;
     /** The message read last, reused. */
@@ -60,6 +63,12 @@ final class InputCodec implements MessageCodec<InputMessage>
         {
             writer.writeByte((byte) count);
             writer.writeBytes(message.getFrames(), 0, count * message.getFrameSize());
+            final int[] views = message.getViews();
+            for (int i = 0; i < count; i++)
+            {
+                writer.writeByte((byte) (views[i] >> Byte.SIZE));
+                writer.writeByte((byte) views[i]);
+            }
         }
     }
 
@@ -71,10 +80,11 @@ final class InputCodec implements MessageCodec<InputMessage>
         int count = 0;
         if (newest > 0)
         {
-            count = reader.readByte() & 0xFF;
+            count = reader.readByte() & BYTE_MASK;
         }
         final int size = layout.getSize();
-        if (ack < 0 || newest < 0 || !isCount(count, newest) || reader.getRemaining() != count * size)
+        final int expected = count * (size + ViewDelay.BYTES);
+        if (ack < 0 || newest < 0 || !isCount(count, newest) || reader.getRemaining() != expected)
         {
             reader.fail();
             return received.set(InputMessage.NONE, InputMessage.NONE, 0);
@@ -85,6 +95,12 @@ final class InputCodec implements MessageCodec<InputMessage>
         for (int i = 0; i < count; i++)
         {
             valid = valid && layout.isValid(frames, i * size);
+        }
+        final int[] views = received.getViews();
+        for (int i = 0; i < count; i++)
+        {
+            final int high = reader.readByte() & BYTE_MASK;
+            views[i] = high << Byte.SIZE | reader.readByte() & BYTE_MASK;
         }
         if (!valid)
         {

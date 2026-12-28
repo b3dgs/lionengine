@@ -4,15 +4,16 @@ The same game played on several machines with the server as the only reference: 
 
 - State: Available
 - Modules: `multiplayer`, `traits` (the exclusion of the proxies)
-- Requirements: `REQ-MP-002`, `REQ-MP-004` to `REQ-MP-015`, `REQ-STD-011`, `REQ-DET-001`, `REQ-DET-002`
-- Decision records (the reasons, opened by number): ADR-0024, ADR-0035, ADR-0038, ADR-0039, ADR-0113, ADR-0115, ADR-0117, ADR-0118, ADR-0123, ADR-0125, ADR-0128, ADR-0130, ADR-0257, ADR-0466, ADR-0474, ADR-0485, ADR-0520
+- Requirements: `REQ-MP-002`, `REQ-MP-004` to `REQ-MP-015`, `REQ-MP-018`, `REQ-MP-019`, `REQ-STD-011`, `REQ-DET-001`, `REQ-DET-002`
+- Decision records (the reasons, opened by number): ADR-0024, ADR-0035, ADR-0038, ADR-0039, ADR-0113, ADR-0115, ADR-0117, ADR-0118, ADR-0123, ADR-0125, ADR-0128, ADR-0130, ADR-0257, ADR-0466, ADR-0474, ADR-0485, ADR-0520, ADR-0563
 
 ## What it does
 
 - A `ServerWorld` runs the world and sends snapshots of its replicated objects; a `ClientWorld` applies them, interpolates the objects of the others and predicts those of its player.
 - The systems of a game read an `InputState` per player with the same code on the server, on a client and in a local game.
+- A shot is judged by what the shooter saw, without moving the world.
 - A `Host` plays and serves in one process; a dedicated server is a `ServerWorld` on the headless platform.
-- Transport, joining, players, chat and game messages are in [`network.md`](network.md).
+- Transport, joining, players, chat and game messages are in [`network.md`](network.md); a match where every machine runs the world is in [`lockstep.md`](lockstep.md).
 
 ## Rules
 
@@ -70,7 +71,7 @@ sequenceDiagram
 
 - An `InputFrame` holds per tick 3 bits per digital action (down, pressed, released) and 16 bits per analog value, `round(value * 32767)`. The client plays the frame as decoded, never the raw values.
 - `setInputSource(state)` takes the `InputState` of the devices, whose bindings must declare every action of the schema; the game advances it. The systems read `getInput()`.
-- Each update sends the frames that no snapshot has acknowledged, up to the 32 newest.
+- Each update sends the frames that no snapshot has acknowledged, up to the 32 newest, each with the view of the player ([lag compensation](#lag-compensation)).
 - The server keeps 64 ticks per player and applies the frame `T` at the tick `T`; the systems read `inputOf(playerId)`. A missing frame repeats the held states and values without edges. The edges of a late one join the next frame applied, so no press is lost. A frame 64 ticks ahead or more is dropped and counted (`getDroppedFrames()`).
 - When a player leaves, its inputs are released at that tick and readable until the next update.
 
@@ -87,6 +88,15 @@ sequenceDiagram
 - The client keeps 64 ticks of frames and of the encoded state of these objects. At the snapshot of a tick it holds, equal bytes change nothing. The predicted objects are compared together: one difference writes the state of the server into all of them, then replay every later tick with its frame; `isReplaying()` is then `true`, and the systems of a game skip their sounds and effects.
 - For a tick that is not kept, the state of the server is written without a replay.
 - `getStats()` gives `ClientWorldStats`: corrections, snaps, lead, updates of two ticks and of none, jumps, snapshots dropped for lack of a baseline, snapshots of another epoch.
+
+### Lag compensation
+
+- A client shows the proxies in the past, and its inputs reach the server later still. Each input frame carries the view delay: its tick less the tick shown (`getPresentationTick()`) when the player made it.
+- `ServerWorld.getViewTick(playerId)` gives, during a tick, the tick the player saw at the input applied. A missing frame keeps the delay of the previous one. A tick that receives the edges of late frames takes the view of the newest of them, the moment of the press.
+- `createViewReader(trait)` gives a `PlayerViewReader`, created once with the system that uses it. `read(playerId, objectId, out)` writes into `out`, an instance of the game, the value the trait had on the screen of the player: read from the 64 captures kept for the differences, and interpolated by the codec as the client does. The world does not move.
+- `false` means that the present value is the one to use: an object the player predicts, a view unknown, an object that is not replicated.
+- The view is at most `setMaxRewind(seconds)` old, 0.5 s by default, `[0, 1]`, and within the captures; `0` turns the compensation off. A client that lies about its view gains no more than this. A longer rewind lets a target be hit longer after it took cover.
+- The candidates are chosen by the game: a grid or a tree of the present holds the present positions, and is searched with a margin of the distance a target covers during the longest rewind.
 
 ### Codecs of the engine
 
@@ -109,6 +119,7 @@ Signatures: [`lionengine-multiplayer.txt`](../agent-pack/api/lionengine-multipla
 | `ReplicationSchema`, `ReplicationSchemaBuilder`, `ReplicatedTrait`, `TraitCodec`, `ReplicatedTypeFactory`, `ServerWorld`, `ClientWorld` | `ReplicationExample` |
 | `RelevanceFilter`, `OversizedSnapshotListener` | `RelevanceExample` |
 | `InputFrame` | `NetworkInputExample` |
+| `PlayerViewReader` | `ShootingExample` |
 | `ClientWorldStats` | `TickAlignmentExample`, `StepRateExample` |
 | interpolation, prediction | `InterpolationExample`, `PredictionExample` |
 | `Host`, `StandardCodecs` | `PlatformerExample`, `OrdersExample` (1,000 units and commands) |
@@ -118,7 +129,7 @@ Signatures: [`lionengine-multiplayer.txt`](../agent-pack/api/lionengine-multipla
 No file. The layouts of the wire, documented byte by byte by the classes named:
 
 - `SnapshotMessage`: the epoch, the newest frame tick taken plus one, the lead in zigzag plus one, then a complete snapshot or a difference: the tick, the distance to the baseline tick, the ids removed, and per object by ascending id its type, owner, mask of traits and mask of the traits sent, each with its length and bytes.
-- `InputMessage`: the tick of the snapshot applied plus one (`0` asks for a complete one), the newest frame tick plus one, a count, and the frames of consecutive ticks, oldest first.
+- `InputMessage`: the tick of the snapshot applied plus one (`0` asks for a complete one), the newest frame tick plus one, a count, the frames of consecutive ticks, oldest first, then the view delay of each, 16 bits in 1/128 of a tick, `65535` for none.
 - The hash of a schema is the 32-bit FNV-1a of a byte and an id per registration, in order: `1` for a trait, `2` for a type, `3` for a predicted one, `4` for a digital action and `5` for an analog one, followed by the id of the action and its name.
 
 ## Lifecycle and threads
@@ -139,14 +150,15 @@ None: no file format, no parameter schema and no view.
 ## Tests
 
 - `ConvergenceTest`: a server and two clients under latency, jitter, loss, duplication and reordering, on fixed seeds: after each snapshot applied, each client equals the server. `InputConvergenceTest`: every press seen once.
-- `ReplicationTest`, `DeltaTest`, `BaselineTest`, `DeltaReplicationTest`, `StructuralRuleTest`, `InterpolationTest`, `PlayerInputTest`, `InputReplicationTest`, `TickAlignmentTest`, `StepRateTest`, `PredictionTest`, `PredictionHistoryTest`, `EpochTest`, `HostTest`, `ServerWorldTest`, `ClientWorldTest`: each rule above.
+- `ReplicationTest`, `DeltaTest`, `BaselineTest`, `DeltaReplicationTest`, `StructuralRuleTest`, `InterpolationTest`, `PlayerInputTest`, `InputReplicationTest`, `TickAlignmentTest`, `StepRateTest`, `PredictionTest`, `PredictionHistoryTest`, `LagCompensationTest`, `EpochTest`, `HostTest`, `ServerWorldTest`, `ClientWorldTest`: each rule above.
 - `TraitCodecContract`, in the test JAR: exact bytes, round trip, refused values, interpolation at both ends; bound to each codec of the engine and to be bound by a game to its own.
 - `ReplicationAllocationTest`, `HostAllocationTest`; `ClientStepBenchmarkTest`, tag `benchmark`.
 - `DedicatedServerTest` and one test per example, in `examples`; `MultiplayerTest` of the Android verification job.
 
 ## Not done
 
-- No lockstep, lag compensation, predicted creation of an object, migration of the host, return to the same slot, several players on one online client, recording of a session (ADR-0038).
+- No predicted creation of an object, migration of the host, return to the same slot, several players on one online client, recording of a session (ADR-0038).
+- The lag compensation gives values of traits: a ray cast against past bodies or tiles is up to the game, and the shape of a target is the one of its past `Collidable` when this trait is replicated.
 - A correction moves a predicted object at once: it is not smoothed. A replay runs every system of the client for up to 63 ticks in one update.
 - Under jitter, the tick shown may hold for one update then move by two.
 - The countdowns of a jump (`JumpSystem`) are not replicated: a correction inside a coyote time or a jump buffer replays with those of the client.
