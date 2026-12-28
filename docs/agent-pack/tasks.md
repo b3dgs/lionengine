@@ -112,6 +112,8 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 
 - Read player input | `input-api` | `Action`, `ActionSet`, `ActionKind`, `Bindings`, `BindingsBuilder`, `BindingsLoader`, `InputState`, `Key`, `PointerButton`, `GamepadButton`, `GamepadAxis`, `InputCodes` | `InputExample`, `StickMenuExample`
 - Play with buttons drawn on a touch screen | `input-api` | `TouchAreas`, `InputState`, `Player` | `ScreenPadExample`
+- Steer with an on-screen stick, fixed or under the finger | `input-api` | `TouchAreas`, `TouchStick`, `InputState` | `TouchControlsExample`
+- Read the gestures of one finger or of the mouse: tap, double tap, long press, drag, swipe | `input-api` | `TouchGesture`, `SwipeDirection`, `PointerFilter`, `TouchAreas` | `TouchControlsExample`
 - Bind the key a player presses next (key capture for a settings menu), and keep the bindings between runs | `input-api` | `InputState`, `InputCodes`, `InputDevice`, `Bindings`, `BindingsBuilder` | `KeyCaptureExample`
 - Play with the keyboard and mouse on desktop | `input-awt` | `AwtInput`, `InputDevice`, `AdapterDevice`, `DeviceEvents`, `PointerConversion` | `InputDesktop`, `TouchTargetsDesktop`
 - Play with the keyboard and mouse in the desktop window drawn with OpenGL | `input-glfw`, `platform-lwjgl` (hook) | `GlfwInput`, `LwjglInputListener`, `LwjglPlatform`, `InputDevice` | `InputLwjgl`
@@ -122,7 +124,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Read the text a player types (a name field, a chat line) | `input-api`, `input-awt`, `input-glfw`, `input-android` | `InputState`, `TypedText`, `DeviceEvents` | `NameEntryExample`
 - Find the members of a bindings definition file | `input-api`, `core` | `Bindings`, `Schema` | `InputExample`
 - Bind the mouse wheel and the `+` and `-` keys (zoom, weapon change, scroll) | `input-api`, `input-awt`, `input-glfw`, `platform-lwjgl` (hook) | `PointerButton`, `Key`, `DeviceEvents`, `BindingsBuilder`, `InputState`, `LwjglInputListener` | `ZoomedViewExample`
-- Read a pinch of two fingers on a touch screen (zoom, rotate a map, scale a selection) | `input-api` | `PinchGesture`, `PointerFilter`, `InputState` | `PinchZoomExample`
+- Read a pinch of two fingers on a touch screen (zoom, rotate, move a map, scale a selection) | `input-api` | `PinchGesture`, `PointerFilter`, `InputState` | `PinchZoomExample`
 
 ## Ecs and traits ([`areas/070-ecs-and-traits.md`](areas/070-ecs-and-traits.md))
 
@@ -182,6 +184,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Draw a dialog over a page of the same menu | `ui` | `Page`, `UiScreen`, `UiTheme` | `ConfirmDialogExample`, `PauseDialog`
 - Give a button what it does, without a choice by the id of the widget in the listener | `ui` | `Button`, `ImageButton`, `ButtonAction`, `UiListener` | `PauseDialog`, `CommandPanelExample`
 - Draw a tooltip of the game in the look of its menus: colored lines over the color or the image of the theme | `ui` | `TooltipBox`, `TooltipLines`, `UiTheme`, `Shapes` | `TooltipBoxExample`
+- Draw the buttons and the sticks of a touch screen | `ui` | `TouchControls`, `UiTheme` | `TouchControlsExample`
 
 ## Standard traits ([`areas/120-standard-traits.md`](areas/120-standard-traits.md))
 
@@ -318,6 +321,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Hide the system cursor over the desktop window and draw the game's own | `platform-api` (capability), `platform-awt`, `platform-lwjgl` | `SystemCursor`, `Platform`, `Shapes` | `CursorExample`
 - Capture the mouse to the desktop window and steer by its relative motion | `platform-api` (capability), `platform-awt`, `platform-lwjgl` | `PointerCapture`, `Platform`, `PresentationGeometry` | `PointerCaptureExample`
 - Know whether the player can type: a hardware keyboard attached (Android) | `platform-api` (capability), `platform-android` | `HardwareKeyboard`, `Platform` | `NameEntryExample`
+- Let the player type a text with the input method of the system and the on-screen keyboard | `platform-api` (capability), `platform-awt`, `platform-lwjgl` | `TextEntry`, `Platform` | `NameEntryExample`
 - Keep a touch control clear of the system gestures (Android) | `platform-api` (capability), `platform-android` | `SafeArea`, `Platform`, `PresentationGeometry` | `SafeAreaExample`
 - Write a platform: share its display state, its worker pool, its listeners, the events it posts and the pacing of its frames | `platform-api` | `AbstractPlatform`, `DisplayState`, `DisplayModePolicy`, `PlatformEvents`, `FramePacer`, `ThreadWorkerPool`, `PlatformListeners`, `PostedPlatformEvent`, `PlatformEventHandler`, `PlatformEvent` | `PlatformSupportExample`
 - Write a render backend: read the entries of a frame in drawing order | `render-api` | `CommandBuffer`, `RenderCommand`, `RenderStage`, `StageKind` | `RenderCommandExample`

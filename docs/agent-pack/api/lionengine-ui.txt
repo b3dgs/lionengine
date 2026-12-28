@@ -117,6 +117,15 @@ interface TooltipLines
   int size()
   CharSequence getText(int index)
   int getColor(int index)
+final class TouchControls implements AutoCloseable
+  static final int DEFAULT_COLOR
+  static final int DEFAULT_HELD_COLOR
+  TouchControls(InputState state, UiTheme theme, TextureStore textures)
+  void setLabel(int area, String label)
+  void setImage(int area, Image image)
+  void setColors(int normal, int held)
+  void render(CommandBuffer commands, int layer)
+  void close()
 record UiActions(Action up, Action down, Action left, Action right, Action confirm, Action back, Action click)
   static UiActions pointer(Action click)
   void fill(InputState state, UiInput input, boolean hover)

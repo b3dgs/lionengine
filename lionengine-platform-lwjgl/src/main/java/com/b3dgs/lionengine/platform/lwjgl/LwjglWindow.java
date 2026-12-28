@@ -19,8 +19,10 @@ package com.b3dgs.lionengine.platform.lwjgl;
 import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.PointerCapture;
+import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.SystemCursor;
+import com.b3dgs.lionengine.platform.TextEntry;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.opengl.GlContext;
@@ -120,6 +122,8 @@ final class LwjglWindow
     private final LwjglCursor cursor = new LwjglCursor();
     /** Capture of the pointer to the window. */
     private final LwjglPointerCapture capture = new LwjglPointerCapture();
+    /** Text entry. */
+    private final LwjglTextEntry textEntry = new LwjglTextEntry();
     /** Monitor position and work area, in screen coordinates. */
     private final int[] area;
     /** Video mode of the primary monitor when the platform was created, its size in screen coordinates. */
@@ -223,6 +227,19 @@ final class LwjglWindow
             {
                 cursor.apply(glfw, handle);
             }
+        }
+    }
+
+    /**
+     * Applies the text entry to the open window.
+     *
+     * @param geometry The presentation geometry.
+     */
+    void applyText(PresentationGeometry geometry)
+    {
+        if (textEntry.apply(glfw, handle, geometry, scaleX, scaleY))
+        {
+            input.preedit("", 0);
         }
     }
 
@@ -413,7 +430,7 @@ final class LwjglWindow
 
     /**
      * Returns a capability of the window: its {@link GlContext}, its {@link WindowAppearance}, its
-     * {@link SystemCursor} or its {@link PointerCapture}.
+     * {@link SystemCursor}, its {@link PointerCapture} or its {@link TextEntry}.
      *
      * @param <T> The capability type.
      * @param type The capability type.
@@ -437,6 +454,10 @@ final class LwjglWindow
         else if (PointerCapture.class.equals(type))
         {
             capability = type.cast(capture);
+        }
+        else if (TextEntry.class.equals(type))
+        {
+            capability = type.cast(textEntry);
         }
         else
         {

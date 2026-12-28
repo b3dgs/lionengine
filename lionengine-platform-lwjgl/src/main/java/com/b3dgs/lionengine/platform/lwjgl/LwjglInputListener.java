@@ -54,6 +54,21 @@ public interface LwjglInputListener
     void onCharacter(int codePoint);
 
     /**
+     * Called when the player erases the character before the caret: a press of the backspace key, after its {@link
+     * #onKey(int, boolean)}, and each of its repeats.
+     */
+    void onErase();
+
+    /**
+     * Called when the text the input method of the system composes changes, while the text entry of the platform is
+     * started. The characters accepted come through {@link #onCharacter(int)}.
+     *
+     * @param text The text composed, empty once it is typed or cancelled.
+     * @param caret The index of the {@code char} the caret stands before.
+     */
+    void onComposition(String text, int caret);
+
+    /**
      * Receives the press or the release of a mouse button.
      *
      * @param button The GLFW mouse button number, from {@code 0} ({@code GLFW_MOUSE_BUTTON_1}, the left button):
