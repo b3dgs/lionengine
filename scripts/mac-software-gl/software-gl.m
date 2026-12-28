@@ -18,14 +18,42 @@ typedef id (*InitWithAttributes)(id, SEL, const NSOpenGLPixelFormatAttribute *);
 
 static InitWithAttributes original;
 
+/** Tells whether the next element of the list is the value of an attribute, which may be 0, not another attribute. */
+static int hasValue(NSOpenGLPixelFormatAttribute attribute)
+{
+    switch (attribute)
+    {
+        case NSOpenGLPFAAuxBuffers:
+        case NSOpenGLPFAColorSize:
+        case NSOpenGLPFAAlphaSize:
+        case NSOpenGLPFADepthSize:
+        case NSOpenGLPFAStencilSize:
+        case NSOpenGLPFAAccumSize:
+        case NSOpenGLPFASampleBuffers:
+        case NSOpenGLPFASamples:
+        case NSOpenGLPFARendererID:
+        case NSOpenGLPFAScreenMask:
+        case NSOpenGLPFAOpenGLProfile:
+            return 1;
+        default:
+            return 0;
+    }
+}
+
 static id initWithoutAccelerated(id self, SEL command, const NSOpenGLPixelFormatAttribute *attributes)
 {
     NSOpenGLPixelFormatAttribute kept[MAX_ATTRIBUTES];
     int count = 0;
-    for (int i = 0; attributes[i] != 0 && count < MAX_ATTRIBUTES - 1; i++)
+    for (int i = 0; attributes[i] != 0 && count < MAX_ATTRIBUTES - 2; i++)
     {
-        if (attributes[i] != NSOpenGLPFAAccelerated)
+        const NSOpenGLPixelFormatAttribute attribute = attributes[i];
+        if (attribute != NSOpenGLPFAAccelerated)
         {
+            kept[count++] = attribute;
+        }
+        if (hasValue(attribute))
+        {
+            i++;
             kept[count++] = attributes[i];
         }
     }
