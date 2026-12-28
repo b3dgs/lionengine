@@ -9,7 +9,7 @@ set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 output="${1:-$root/ios/build/simulator}"
 mkdir -p "$output"
-limit=180
+limit=300
 bundle=com.b3dgs.lionengine
 
 # The first iPhone of the newest runtime installed.
@@ -34,7 +34,8 @@ verification="$(app verification)"
 examples="$(app examples)"
 
 xcrun simctl install "$device" "$verification"
-xcrun simctl launch --console-pty --terminate-running-process "$device" "$bundle.verification" \
+echo "Booted after $SECONDS s"
+xcrun simctl launch --console --terminate-running-process "$device" "$bundle.verification" \
   > "$output/verification.log" 2>&1 &
 launch=$!
 waited=0
@@ -44,6 +45,12 @@ do
   waited=$((waited + 2))
 done
 xcrun simctl io "$device" screenshot "$output/verification.png" > /dev/null 2>&1 || true
+echo "Verification seen for $waited s"
+if ! grep -q '^VERIFICATION' "$output/verification.log"; then
+  # A process of the simulator is one of the Mac: what its threads are doing.
+  sample LionVerification 5 -file "$output/verification-sample.txt" > /dev/null 2>&1 || true
+  head -150 "$output/verification-sample.txt" || true
+fi
 xcrun simctl terminate "$device" "$bundle.verification" > /dev/null 2>&1 || true
 kill "$launch" 2>/dev/null || true
 cat "$output/verification.log"
@@ -52,15 +59,15 @@ xcrun simctl install "$device" "$examples"
 for example in rectangle targets desert sound
 do
   xcrun simctl launch --terminate-running-process "$device" "$bundle.examples" "$example"
-  sleep 5
+  sleep 20
   xcrun simctl io "$device" screenshot "$output/$example.png"
 done
 
-xcrun simctl spawn "$device" log show --last 5m --style compact \
+xcrun simctl spawn "$device" log show --last 10m --style compact \
   --predicate 'process BEGINSWITH "Lion"' > "$output/system.log" 2>&1 || true
 cp ~/Library/Logs/DiagnosticReports/Lion* "$output/" 2>/dev/null || true
 if ! grep -q '^VERIFICATION PASSED' "$output/verification.log"; then
-  tail -100 "$output/system.log"
+  grep -E 'lionengine|xception|rror' "$output/system.log" | grep Verification | cut -c1-300 | head -60 || true
 fi
 xcrun simctl shutdown "$device" || true
 

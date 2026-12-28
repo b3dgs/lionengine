@@ -93,6 +93,7 @@ public final class Verification extends GameApplication
     public Scene create(GameContext context)
     {
         launches++;
+        list.check("game created", true, launches);
         context.getWiring().setLoopHook(new Watch(context));
         return new Square(context);
     }

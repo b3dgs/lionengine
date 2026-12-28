@@ -67,7 +67,7 @@ jobs:
         if: always()
         run: |
           cd "$RUNNER_TEMP/simulator"
-          for f in *.png; do sips -Z 480 -s format jpeg -s formatOptions 50 "$f" --out "$f.jpg" > /dev/null; echo "IMG $f"; base64 -i "$f.jpg" | fold -w 2000; echo "END $f"; done
+          for f in *.png; do sips -Z 700 -s format jpeg -s formatOptions 50 "$f" --out "$f.jpg" > /dev/null; echo "IMG $f"; base64 -i "$f.jpg" | fold -w 2000; echo "END $f"; done
           for f in Lion*.ips; do [ -f "$f" ] && head -c 6000 "$f"; done; true
 
       - name: Results
