@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.platform;
 
+import java.util.concurrent.atomic.AtomicReference;
+
 import com.b3dgs.lionengine.Checks;
 
 /**
@@ -34,7 +36,7 @@ public abstract class AbstractTextEntry implements TextEntry
     /** Whether the entry is started. */
     private volatile boolean started;
     /** Place of the caret. */
-    private volatile Caret caret = new Caret(0.0, 0.0, 0.0);
+    private final AtomicReference<Caret> caret = new AtomicReference<>(new Caret(0.0, 0.0, 0.0));
     /** Height covered. */
     private volatile int coveredHeight;
 
@@ -79,7 +81,7 @@ public abstract class AbstractTextEntry implements TextEntry
      */
     public final int getCaretX(PresentationGeometry geometry)
     {
-        return (int) Math.floor(geometry.x() + caret.x() * geometry.scaleX());
+        return (int) Math.floor(geometry.x() + caret.get().x() * geometry.scaleX());
     }
 
     /**
@@ -90,7 +92,7 @@ public abstract class AbstractTextEntry implements TextEntry
      */
     public final int getCaretY(PresentationGeometry geometry)
     {
-        return (int) Math.floor(geometry.y() + caret.y() * geometry.scaleY());
+        return (int) Math.floor(geometry.y() + caret.get().y() * geometry.scaleY());
     }
 
     /**
@@ -101,7 +103,7 @@ public abstract class AbstractTextEntry implements TextEntry
      */
     public final int getCaretHeight(PresentationGeometry geometry)
     {
-        return Math.max(1, (int) Math.ceil(caret.height() * geometry.scaleY()));
+        return Math.max(1, (int) Math.ceil(caret.get().height() * geometry.scaleY()));
     }
 
     @Override
@@ -132,11 +134,11 @@ public abstract class AbstractTextEntry implements TextEntry
     {
         Checks.finite(x, y, "Caret");
         final double size = Checks.notNegative(height, "Caret height");
-        final Caret last = caret;
+        final Caret last = caret.get();
         final boolean moved = Double.compare(x, last.x()) != 0 || Double.compare(y, last.y()) != 0;
         if (moved || Double.compare(size, last.height()) != 0)
         {
-            caret = new Caret(x, y, size);
+            caret.set(new Caret(x, y, size));
             onCaretMoved();
         }
     }

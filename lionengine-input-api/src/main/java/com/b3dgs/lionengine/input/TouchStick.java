@@ -43,6 +43,8 @@ public final class TouchStick
     public static final double DEFAULT_DEAD_ZONE = 0.15;
     /** No finger. */
     private static final int NONE = -1;
+    /** Index of the height in a zone. */
+    private static final int HEIGHT = 3;
 
     /** Action of the horizontal axis, {@code null} if none. */
     private final Action horizontal;
@@ -123,11 +125,10 @@ public final class TouchStick
      */
     private void setZone(double... zone)
     {
-        int index = 0;
-        left = zone[index++];
-        top = zone[index++];
-        width = zone[index++];
-        height = zone[index];
+        left = zone[0];
+        top = zone[1];
+        width = zone[2];
+        height = zone[HEIGHT];
     }
 
     /**

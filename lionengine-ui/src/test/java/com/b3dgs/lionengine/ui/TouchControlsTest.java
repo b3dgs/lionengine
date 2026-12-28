@@ -35,6 +35,7 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.TouchAreas;
 import com.b3dgs.lionengine.input.TouchStick;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 
@@ -201,8 +202,9 @@ final class TouchControlsTest
     void testArguments()
     {
         final UiTheme theme = new UiTheme(fixture.getFont());
-        assertThrows(IllegalArgumentException.class, () -> new TouchControls(null, theme, fixture.getBackend()));
-        assertThrows(IllegalArgumentException.class, () -> new TouchControls(state, null, fixture.getBackend()));
+        final TextureStore textures = fixture.getBackend();
+        assertThrows(IllegalArgumentException.class, () -> new TouchControls(null, theme, textures));
+        assertThrows(IllegalArgumentException.class, () -> new TouchControls(state, null, textures));
         assertThrows(IllegalArgumentException.class, () -> controls.setLabel(0, "A"));
         assertThrows(IllegalArgumentException.class, () -> controls.setImage(-1, null));
     }

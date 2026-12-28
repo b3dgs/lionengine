@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.platform.awt;
 
 import java.awt.Canvas;
 import java.awt.im.InputMethodRequests;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Canvas of the window, which lets the input method of the system compose while the game asks for a text (ADR-0550).
@@ -25,8 +26,8 @@ import java.awt.im.InputMethodRequests;
 @SuppressWarnings("serial")
 final class AwtCanvas extends Canvas
 {
-    /** Answers to the input method, {@code null} while the game asks for no text. */
-    private transient volatile InputMethodRequests requests;
+    /** Answers to the input method, holding {@code null} while the game asks for no text. */
+    private final transient AtomicReference<InputMethodRequests> answers = new AtomicReference<>();
 
     /**
      * Creates the canvas, without answers.
@@ -43,12 +44,12 @@ final class AwtCanvas extends Canvas
      */
     void setRequests(InputMethodRequests requests)
     {
-        this.requests = requests;
+        answers.set(requests);
     }
 
     @Override
     public InputMethodRequests getInputMethodRequests()
     {
-        return requests;
+        return answers.get();
     }
 }

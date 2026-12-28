@@ -67,7 +67,7 @@ public final class TouchGesture
     /** Time the measured speed takes to follow the finger, in seconds. */
     private static final double SPEED_TIME = 0.04;
     /** Filter that accepts every pointer. */
-    private static final PointerFilter EVERY = pointer -> true;
+    private static final PointerFilter EVERY = index -> true;
 
     /** Distance from the landing past which the finger drags, in pixels. */
     private final double slop;

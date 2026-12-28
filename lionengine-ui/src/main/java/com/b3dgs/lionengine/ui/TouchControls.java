@@ -55,7 +55,7 @@ public final class TouchControls implements AutoCloseable
     public static final int DEFAULT_HELD_COLOR = 0x73FFFFFF;
 
     /** Radius of a knob over the one of its stick. */
-    private static final float KNOB = 0.4F;
+    private static final double KNOB = 0.4;
 
     /** The areas and the sticks. */
     private final TouchAreas areas;
@@ -179,7 +179,7 @@ public final class TouchControls implements AutoCloseable
             image.draw(commands)
                  .position((float) Math.floor(centerX - image.getWidth() * scale / 2.0),
                            (float) Math.floor(centerY - image.getHeight() * scale / 2.0))
-                 .scale(scale, scale)
+                 .scale((float) scale, (float) scale)
                  .layer(style.getLayer());
         }
         else if (area < labels.length && labels[area] != null)
@@ -197,10 +197,11 @@ public final class TouchControls implements AutoCloseable
      */
     private void drawStick(CommandBuffer commands, TouchStick stick)
     {
-        final float radius = (float) stick.getRadius();
-        shapes.color(color).fillCircle(commands, (float) stick.getCenterX(), (float) stick.getCenterY(), radius);
+        final double radius = stick.getRadius();
+        shapes.color(color).fillCircle(commands, (float) stick.getCenterX(), (float) stick.getCenterY(),
+                                       (float) radius);
         shapes.color(heldColor)
-              .fillCircle(commands, (float) stick.getKnobX(), (float) stick.getKnobY(), radius * KNOB);
+              .fillCircle(commands, (float) stick.getKnobX(), (float) stick.getKnobY(), (float) (radius * KNOB));
     }
 
     /**
