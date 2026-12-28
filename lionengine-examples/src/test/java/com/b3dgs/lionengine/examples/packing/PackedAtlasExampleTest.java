@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -31,6 +32,7 @@ import org.junit.jupiter.api.io.TempDir;
 import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.examples.DrawnEntries;
 import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.graphics.PngDecoder;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.resources.Resources;
@@ -85,6 +87,21 @@ final class PackedAtlasExampleTest
     }
 
     /**
+     * Reads the pixels of a picture: the bytes of its file depend on the Java runtime that compressed it.
+     *
+     * @param file The picture.
+     * @return Its pixels.
+     * @throws IOException If it cannot be read.
+     */
+    private static int[] readPixels(Path file) throws IOException
+    {
+        try (InputStream input = Files.newInputStream(file))
+        {
+            return new PngDecoder().decode(input).copyPixels();
+        }
+    }
+
+    /**
      * The atlas packaged is the one the command writes from the files of the example.
      *
      * @param folder The folder written.
@@ -102,7 +119,7 @@ final class PackedAtlasExampleTest
         assertEquals(0, EditorLauncher.launch(args, out, out));
         assertArrayEquals(Files.readAllBytes(FILES.toPath().resolve("packing/atlas.json")),
                           Files.readAllBytes(folder.resolve("packing/atlas.json")));
-        assertArrayEquals(Files.readAllBytes(FILES.toPath().resolve("packing/atlas-0.png")),
-                          Files.readAllBytes(folder.resolve("packing/atlas-0.png")));
+        assertArrayEquals(readPixels(FILES.toPath().resolve("packing/atlas-0.png")),
+                          readPixels(folder.resolve("packing/atlas-0.png")));
     }
 }

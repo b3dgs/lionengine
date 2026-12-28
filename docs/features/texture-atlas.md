@@ -33,7 +33,7 @@ Units: pixels of the images and of the textures.
 
 ### Atlas packed when the game is built
 
-- The command `pack <resources> <output> <packing>...` of the editor writes the atlas file and the pages of each packing file below the output folder, over those of the last run. The same sources give the same bytes. A mistake in any of them writes nothing.
+- The command `pack <resources> <output> <packing>...` of the editor writes the atlas file and the pages of each packing file below the output folder, over those of the last run. The same sources give the same atlas file and the same pixels; the bytes of a PNG file depend on the Java runtime, so a test that packs again compares its decoded pixels. A mistake in any of them writes nothing.
 - `AtlasLoader.load(cache, key)` decodes the pages and gives an `ImageAtlas`, with the rules of `ImageCache.pack`: a scene loads the atlas first, then its sheets, fonts and images by their usual keys, and releases the atlas at its exit. The image files of what is packed are not read.
 - A sheet listed in the packing file is trimmed: the visible part of each cell, with one transparent pixel around it, is moved into a smaller image. `SheetLoader` and `SheetGroup.add` with a grid give this trimmed sheet when the atlas holds the image with the same grid. It is a frame sheet: `isGrid()` is `false` and the drawing is the same, pixel by pixel. With another grid, the sheet is read from its image file.
 - An image listed in `images`, or the image of a sheet that trimming does not make smaller, is packed whole. An image larger than a page is left out and the command says so: it keeps its own texture.
