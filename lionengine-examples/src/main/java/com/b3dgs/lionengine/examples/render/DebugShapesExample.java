@@ -114,6 +114,21 @@ public final class DebugShapesExample
     }
 
     /**
+     * Draws what a guard sees as a polygon: a translucent field with its opaque border, inside it. The points may
+     * follow the walls that hide the rest, so the polygon is concave as often as not. The array is read during the
+     * call: a game writes its points in the same one at each frame.
+     *
+     * @param commands The render commands of the frame.
+     * @param shapes The shapes to draw with.
+     * @param points The points of the field, {@code x} then {@code y} each, in pixels.
+     */
+    public static void sight(CommandBuffer commands, Shapes shapes, float[] points)
+    {
+        shapes.color(RANGE).fillPolygon(commands, points);
+        shapes.color(EDGE).width(1.0F).polygon(commands, points);
+    }
+
+    /**
      * Draws one frame: the background and the objects, then the overlay: a box around each object, the range of the
      * first one, filled then outlined, and its velocity from its center; then releases the textures.
      *

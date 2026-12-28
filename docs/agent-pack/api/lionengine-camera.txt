@@ -18,6 +18,7 @@ final class Camera
   CameraFollow getFollow()
   CameraFraming getFraming()
   CameraZoom getZoom()
+  CameraRotation getRotation()
   CameraBounds getBounds()
   CameraShake getShake()
   void update(double stepSeconds)
@@ -78,6 +79,17 @@ final class CameraFraming
   double getCenterTimeConstant()
   void setZoomTimeConstant(double seconds)
   double getZoomTimeConstant()
+final class CameraRotation
+  static final Easing DEFAULT_CURVE
+  void set(double degrees)
+  void turn(double degrees)
+  void turnTo(double degrees)
+  void animate(double degrees, double durationSeconds)
+  void animate(double degrees, double durationSeconds, Easing easing)
+  double getNearest(double degrees)
+  boolean isRunning()
+  double getTarget()
+  double getValue()
 final class CameraShake
   static final int DEFAULT_SEED
   void start(double amplitudeMeters, double frequencyHz, double durationSeconds)
@@ -89,6 +101,9 @@ final class CameraView
   CameraView()
   void sample(Camera camera, double alpha)
   double getScale()
+  double getRotation()
+  int getMarginX()
+  int getMarginY()
   double getOffsetX()
   double getOffsetY()
   double getPickingOffsetX()
@@ -105,6 +120,12 @@ final class CameraView
   double toWorldY(double screenY)
   double toPickingX(double screenX)
   double toPickingY(double screenY)
+  double toScreenX(double worldX, double worldY)
+  double toScreenY(double worldX, double worldY)
+  double toWorldX(double screenX, double screenY)
+  double toWorldY(double screenX, double screenY)
+  double toPickingX(double screenX, double screenY)
+  double toPickingY(double screenX, double screenY)
 final class CameraZoom
   static final double DEFAULT_VALUE
   static final double DEFAULT_MIN

@@ -1,11 +1,11 @@
 # Particles
 
-Many short-lived images that move by themselves, such as sparks, smoke, dust or rain: a pooled emitter driven by a definition, written in code or in a file; and a precipitation, which feeds one so that a rain or a snow fills a view.
+Many short-lived images that move by themselves, such as sparks, smoke, dust or rain: a pooled emitter driven by a definition, written in code or in a file; an effect of several emitters, such as an explosion; and a precipitation, which feeds an emitter so that a rain or a snow fills a view.
 
 - State: Available
 - Modules: `graphics`, `scenery`
-- Requirements: `REQ-PART-001` to `REQ-PART-014`
-- Decision records (the reasons, opened by number): ADR-0013, ADR-0026, ADR-0032, ADR-0194, ADR-0196, ADR-0211, ADR-0214, ADR-0292, ADR-0331, ADR-0461, ADR-0483, ADR-0484, ADR-0508, ADR-0509, ADR-0510, ADR-0512, ADR-0527, ADR-0531, ADR-0539, ADR-0541
+- Requirements: `REQ-PART-001` to `REQ-PART-015`
+- Decision records (the reasons, opened by number): ADR-0013, ADR-0026, ADR-0032, ADR-0194, ADR-0196, ADR-0211, ADR-0214, ADR-0292, ADR-0331, ADR-0461, ADR-0483, ADR-0484, ADR-0508, ADR-0509, ADR-0510, ADR-0512, ADR-0527, ADR-0531, ADR-0539, ADR-0541, ADR-0556
 
 ## What it does
 
@@ -17,6 +17,7 @@ Many short-lived images that move by themselves, such as sparks, smoke, dust or 
 - An emitter may have a floor of any shape, such as the tiles and the slopes of a level. Its particles land on it as on the ground, or splash on it, go on hidden and show again lower, as a rain over a bridge and under it.
 - A game may draw the particles its own way, as streaks of whole pixels, with a painter.
 - `ParticleBank` keeps the emitters of a scene together, each read from its file: one call throws, updates, draws or closes.
+- `ParticleEffect` starts several emitters together at a place, each with its burst, its delay and its duration, read from a `lionengine.particle-effect` file: the flash, the sparks and the smoke of an explosion. It plays at several places at once.
 - An emitter has a wind, for a smoke that leans or a gust, and a scale of its rate, for a shower that thickens and thins, both changed at any step. An image may point where its particle goes, as a streak of rain.
 - `Precipitation` keeps a view full of the particles of an emitter, at the same density wherever the camera goes, whatever its zoom and the wind: a rain, a snow, a mist that drifts. Its large particles may fall faster than its small ones.
 - The definition of a living emitter can be changed, which the editor uses.
@@ -131,6 +132,17 @@ Every value has a default; `ParticleRange` is a minimum and a maximum, drawn by 
 - `emit(index, owed, x, y)` throws there the whole part of the particles owed and returns the fraction, which the game adds to those of the next step: one count by thing that emits, so that several fires share one emitter. Without a whole particle, the emitter does not move.
 - `update(seconds)`, `clear()` and `render(commands, scale, offsetX, offsetY, factor)` go to every emitter; `getCount()` and `getDropped()` are the sums of theirs. `clear()` leaves the fractions owed to the game.
 
+### Effect
+
+- `new ParticleEffect(definition, plays, random, textures)`, or with `sheets` before the textures (a function from the id of a sheet to the sheet loaded, for the parts that name one), makes one emitter by part. `plays`, at least `1`, is the most plays at once.
+- `play(x, y)` starts the effect at a place and returns a handle, never `0`. When every play is taken, it throws nothing and returns `ParticleEffect.NO_PLAY`. A game that lets the effect end forgets the handle.
+- `move(play, x, y)` moves the place, for the next particles only; `stop(play)` ends the play, its particles going on to the end of their life; `isPlaying(play)` tells of it. The handle of a play that ended does nothing.
+- A part (`ParticleEffectPart`) has its particles, a sheet or none, a capacity shared by every play, a timing, an offset from the place in meters, Y up, and a layer added to the one of the effect.
+- The timing (`ParticleEffectTiming`) throws the `burst` once the `delay` has passed, in the call to `play` without a delay; then the rate of the definition for the `duration`, `ENDLESS` until `stop`. Each play carries its own fraction of a particle. A part that throws nothing is refused.
+- A play ends with its last part. `getPlaying()` counts the plays, `getCount()` and `getDropped()` the particles of every part.
+- `update(seconds)`: the particles move first, then the plays throw, the oldest first, part by part. `render(commands, scale, offsetX, offsetY, factor)` draws the parts in their order. `clear()` ends the plays and removes the particles.
+- `getEmitter(part)` gives the emitter of a part for its ground, its floor, its wind, its tint or the scale of its rate. The game does not move, start, update, draw nor close it.
+
 ### Precipitation
 
 - `new Precipitation(emitter)`, in `scenery`, feeds an emitter the game created. The game gives the emitter its wind, its ground, its tint and its layer, draws it, reads its landings and closes it. The precipitation updates it, places it and gives it its velocity: the game calls neither `update`, `setPosition`, `setVelocity`, `setSizeVelocity` nor `start` on it. The rate, its scale and the area of the definition are not used.
@@ -158,6 +170,7 @@ Signatures: [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.tx
 | `ParticlePainter`, `ParticleEmitter.render` with a painter | the particles drawn by the game | `ParticleFloorExample` |
 | `ParticleEmitter.getParticles`, `ParticleValues` | the velocity, the size, the share of the life and the way of a particle, by index | `ParticleFloorExample` |
 | `ParticleBank` | the emitters of a scene together | `ParticleBankExample` |
+| `ParticleEffect`, `ParticleEffectLoader`, `ParticleEffectDefinition`, `ParticleEffectPart`, `ParticleEffectTiming` (`graphics.effect`) | several emitters started together at a place | `ParticleEffectExample` |
 | `ParticleEmitter.setWind`, `setRateScale` | the wind, the strength of the emission | `ParticleWindExample` |
 | `ParticleDefinitionBuilder.aligned` | the image turned where the particle goes | `PrecipitationExample` |
 | `ParticleEmitter.setVelocity`, `setSizeVelocity`, `burst` in a rectangle, `keepInside`, `keepOutside`, `keepAboveGround`, `getReach` | particles placed from outside | `Precipitation` itself |
@@ -172,12 +185,26 @@ In the showcase, the blood, the splinters and the dust of Crimson Fell take the 
 - Members: `rate`, `area` (`shape`, `width`, `height`), `direction` (`angle`, `spread`), `speed`, `life`, `gravity` (two numbers), `drag`, `ground` (`contact`, `bounces`, `restitution`, `friction`), `size` (`start`, `end`), `color` (`start`, `end`, as `#RRGGBB`), `opacity` (`start`, `end`), `easing`, `rotation` (`start`, `spin`, `aligned`), `frames` (`first`, `last`, `choice`), `blend`. The names of the enumerations are written as in code. A speed, a life, a size, a rotation or a spin is a number or `[min, max]`.
 - A mistake is a `DefinitionException` with the file, the line and the member, dotted in a group (`size.start`).
 
+An effect is a file `"format": "lionengine.particle-effect"`, version `1`, whose member `parts` is a list of at least one object:
+
+| Member | Default | Accepted |
+|---|---|---|
+| `particles` | required | the key of a `lionengine.particles` file |
+| `sheet` | squares | the id of a sprite sheet, loaded by the game (`ParticleEffectDefinition.getSheets()`) |
+| `capacity` | `64` | `1` or more |
+| `burst` | `0` | `0` or more |
+| `delay`, `duration` | `0` | seconds, `0` or more |
+| `endless` | `false` | `true` instead of a duration |
+| `offset` | `[0, 0]` | meters, Y up |
+| `layer` | `0` | an integer |
+
 ## Lifecycle and threads
 
 - The game owns the emitter: it creates it, updates it in its update step, draws it in its render phase and closes it with its scene. `close()` releases the white pixel, if a render made it; a sheet stays to the one who acquired it, and an emitter whose sheet is released refuses to draw. Every change after `close()` is an `IllegalStateException`.
 - A bank owns the emitters it creates, neither the random sources nor the sheets. Its `close()` closes them all, and may be called again; then `get`, `getCount` and `getDropped` still answer, and every other call is an `IllegalStateException`.
 - Runtime thread only; a definition is immutable and shared by any thread.
 - Emitters may share a random source: the order of their calls is then part of the sequence.
+- An effect owns its emitters, neither the random source nor the sheets. After `close()`, its counts are `0` and every change or drawing is an `IllegalStateException`.
 - A precipitation owns nothing: it is dropped with its emitter, and refuses to update once this one is closed.
 - Nothing allocates after the constructors, nor in a bank once its emitters are added, but the white pixel at the first render without a painter.
 
@@ -189,6 +216,7 @@ The same bits on the desktop and on Android: the sines and cosines are those of 
 
 - `ParticleLoader.getSchema()` gives the schema. `rate`, `speed`, `life`, `gravity` and `drag` are `basic`, the numbers a thumb tunes in the [in-game editor](in-game-editor.md).
 - The members of `ground` have a row in the inspector. The view of the particle tab gives its emitter neither ground nor floor, so that they change nothing in it. A floor and its gap are given in code: no file holds them. It has no wind either; `rotation.aligned` shows in it. The spread of the fall is given in code, on the precipitation: no file holds it.
+- `ParticleEffectLoader.getSchema()` gives the schema of an effect. The editor opens the file with its inspector, checks it, with the particle files it names, and creates one; it has no view that plays it.
 - The particle tab of [`desktop-editor.md`](desktop-editor.md) edits a file with a view of its emitter; `ParticleReloader` of `edit-live` applies a change to a running game.
 
 ## Tests
@@ -197,10 +225,11 @@ The same bits on the desktop and on Android: the sines and cosines are those of 
 - `ParticleGroundTest`: the particles that die, stay and bounce, their places, those born under the ground, the landings, the ground and the definition that change, the same landings for the same seed, no allocation. `ParticleGroundDepthTest`: the heights spread over the depth of a ground, kept through the bounces and a ground that moves, the landing heights, the numbers drawn, the particles removed under their ground. `ParticleTintTest`: the color and the alpha, on every blend mode.
 - `ParticleFloorTest`: the floor crossed, the hidden way, the slope, the hole, the ground under and over the floor, the contact without gap, the rest after a bounce, a second floor crossed while hidden, the heights outside the way, the numbers drawn, the refusals, no allocation. `ParticlePainterTest`: the places given, the tint and the opacity left to the painter, the texture made on demand, the refusals. `ParticleValuesTest`: each value of a particle at its index, the same view for the life of the emitter, the indices refused, the close. `ParticleSizeVelocityTest`: the velocity by size with and without drag, the particles removed inside a rectangle, the size of a landing on the ground and on a floor, the refusals.
 - `ParticleBankTest`: the order, the layers, the update, the counts, the fraction owed, the sheets, the close, the refusals, no allocation.
+- `ParticleEffectTest`: the burst, the delay, the rate and the duration by play, the endless part, the handles, the plays refused, the offsets and the layers, the same particles for the same calls, the close, no allocation. `ParticleEffectLoaderTest` and `ParticleEffectSchemaContractTest`: the file, each mistake at its line, and the schema.
 - `ParticleWindTest`: the velocity reached with and without drag, the gusts, the particles at rest, the scale of the rate, the aligned image. `ParticlePlacementTest`: the velocity given, the burst in a rectangle, the particles kept inside one, the reach.
 - `PrecipitationTest`: the density by cell of the view at two zooms, under gusts, for drops and flakes, while the view moves and grows; no birth in a view already filled; the ground, with a depth or not, and the landings, the shower that starts and ends, the same particles for the same calls, and without a spread, no allocation. `PrecipitationSpreadTest`: the speeds by size, the density by size under gusts and in a moving view, no birth in a view already filled, no allocation.
 - `ParticleLoaderTest`, `ParticleSchemaTest` and `ParticleSchemaContractTest`: the file, each mistake at its line, and the schema.
-- `ParticleExampleTest`, `ParticleLoaderExampleTest`, `ParticleGroundExampleTest`, `ParticleWindExampleTest`, `ParticleFloorExampleTest`, `ParticleBankExampleTest` and `PrecipitationExampleTest`; the showcase games throw particles read from their files, checked by their `GameTest`.
+- `ParticleExampleTest`, `ParticleLoaderExampleTest`, `ParticleGroundExampleTest`, `ParticleWindExampleTest`, `ParticleFloorExampleTest`, `ParticleBankExampleTest`, `ParticleEffectExampleTest` and `PrecipitationExampleTest`; the showcase games throw particles read from their files, checked by their `GameTest`.
 
 ## Not done
 
@@ -210,6 +239,7 @@ The same bits on the desktop and on Android: the sines and cosines are those of 
 - A particle that crosses a floor goes on: a rain is not thinned from one floor to the next.
 - Particles do not emit others, leave trails, nor follow a curve of more than two keys; the only forces are one constant acceleration and a drag toward one wind by emitter: no wind by place, no turbulence, no flutter of a flake.
 - A precipitation does not know the floor of its emitter: its drops meet it as they fall, but the area it fills, at the start or where the camera goes, is filled under the floors too. It has no file: the game gives its density and its wind.
+- An effect plays no sound, shakes no camera and lights nothing: the game does it where it plays the effect. A part neither turns nor scales with the play.
 - Particles are neither objects of the ECS nor replicated: an effect belongs to the client that draws it.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

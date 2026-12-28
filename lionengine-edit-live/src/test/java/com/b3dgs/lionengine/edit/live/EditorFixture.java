@@ -313,6 +313,19 @@ final class EditorFixture implements AutoCloseable
     }
 
     /**
+     * Turns the view about its center, at zoom 1.
+     *
+     * @param degrees The rotation of the camera, in degrees.
+     */
+    void turn(double degrees)
+    {
+        final Camera camera = new Camera(FRAME_WIDTH, FRAME_HEIGHT, FRAME_WIDTH / SCALE);
+        camera.setPosition((FRAME_WIDTH / 2.0 - ORIGIN_X) / SCALE, (ORIGIN_Y - FRAME_HEIGHT / 2.0) / SCALE);
+        camera.getRotation().set(degrees);
+        view.sample(camera, 1.0);
+    }
+
+    /**
      * Returns the view.
      *
      * @return The view of the camera.

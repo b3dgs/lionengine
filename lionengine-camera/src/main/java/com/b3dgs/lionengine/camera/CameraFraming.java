@@ -375,8 +375,13 @@ public final class CameraFraming
             final double width = maxX - minX + (marginX + Math.abs(offsetX)) * 2.0;
             final double height = maxY - minY + (marginY + Math.abs(offsetY)) * 2.0;
             // An empty box divides by zero: an infinite zoom, clamped to the highest one.
-            final double fit = Math.min(viewWidth / width, viewHeight / height);
-            final double inBounds = Math.max(fit, camera.getBounds().getLowestZoom(viewWidth, viewHeight));
+            // A turned view holds the box of the points when it holds the box of that box turned the other way.
+            final CameraRotation rotation = camera.getRotation();
+            final double fit = Math.min(viewWidth / rotation.getBoxWidth(width, height),
+                                        viewHeight / rotation.getBoxHeight(width, height));
+            final double lowest = camera.getBounds().getLowestZoom(rotation.getBoxWidth(viewWidth, viewHeight),
+                                                                   rotation.getBoxHeight(viewWidth, viewHeight));
+            final double inBounds = Math.max(fit, lowest);
             final CameraZoom zoom = camera.getZoom();
             desiredZoom = Math.clamp(Math.clamp(inBounds, minZoom, maxZoom), zoom.getMin(), zoom.getMax());
         }

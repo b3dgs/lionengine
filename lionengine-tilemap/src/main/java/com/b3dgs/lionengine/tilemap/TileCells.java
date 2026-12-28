@@ -254,9 +254,9 @@ final class TileCells
      * @param margin The number of tiles added before the span (at least {@code 0}).
      * @return The first tile of the range, at least {@code 0}.
      */
-    static long firstTile(int start, int tileSize, int margin)
+    static long firstTile(long start, int tileSize, int margin)
     {
-        return Math.max(0L, Math.floorDiv((long) start, (long) tileSize) - margin);
+        return Math.max(0L, Math.floorDiv(start, (long) tileSize) - margin);
     }
 
     /**
@@ -269,9 +269,9 @@ final class TileCells
      * @param count The number of tiles of the map along the span (positive).
      * @return The last tile of the range, at most {@code count - 1}; below {@code 0} when no tile intersects.
      */
-    static long lastTile(int start, int length, int tileSize, int margin, int count)
+    static long lastTile(long start, long length, int tileSize, int margin, int count)
     {
-        final long last = Math.floorDiv((long) start + length - 1L, (long) tileSize) + margin;
+        final long last = Math.floorDiv(start + length - 1L, (long) tileSize) + margin;
         return Math.min(count - 1L, last);
     }
 

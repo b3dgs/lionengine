@@ -19,8 +19,8 @@ package com.b3dgs.lionengine.render;
 import com.b3dgs.lionengine.Checks;
 
 /**
- * Drawn primitives: lines, rectangles and circles written into a {@link CommandBuffer} as entries of a texture of one
- * white pixel, tinted with a color (ADR-0197, REQ-SPRITE-015).
+ * Drawn primitives: lines, rectangles, circles and polygons written into a {@link CommandBuffer} as entries of a
+ * texture of one white pixel, tinted with a color (ADR-0197, REQ-SPRITE-015).
  *
  * <p>
  * Coordinates and sizes are logical-frame pixels, relative to the viewport of the buffer at the time of the call
@@ -36,18 +36,22 @@ import com.b3dgs.lionengine.Checks;
  * on each side does not cover: the border lies inside the rectangle;</li>
  * <li>a filled circle covers the centers at a distance less than its radius from its center; a circle outline covers
  * those of the filled circle that the filled circle of the radius minus the line width does not cover;</li>
+ * <li>a filled polygon covers the centers inside it by the even-odd rule, whatever its direction, convex or not: a part
+ * its edges go around twice, such as the heart of a five-pointed star, is a hole; two polygons that share an edge
+ * neither overlap nor leave a gap; a polygon outline covers those of the filled polygon closer to one of its edges
+ * than the line width: as for a rectangle, the border lies inside;</li>
  * <li>a line covers the centers inside the rectangle of the line width centered on the segment between its two
  * points, with flat ends (no cap): a horizontal or vertical line is that rectangle, covered as a filled rectangle,
  * with its left and top edges in and its right and bottom edges out.</li>
  * </ul>
  *
  * <p>
- * Rectangles, circles and horizontal or vertical lines are decided here, on the CPU, and written as entries of whole
- * pixels: a rectangle is one entry, an outline four bands that do not overlap, a circle one entry per row of pixels
- * (two for an outline row with a hole), so every render backend covers the same pixels, and each pixel is drawn once, a
- * translucent color never doubling. Any other line is one entry rotated about its first point and covered by the
- * backend: a pixel whose center lies on its edge may be covered by one backend and not by another. There is no
- * anti-aliasing.
+ * Rectangles, circles, polygons and horizontal or vertical lines are decided here, on the CPU, and written as entries
+ * of whole pixels: a rectangle is one entry, an outline four bands that do not overlap, a circle one entry per row of
+ * pixels (two for an outline row with a hole), a polygon one entry per run of pixels in a row, so every render backend
+ * covers the same pixels, and each pixel is drawn once, a translucent color never doubling. Any other line is one
+ * entry rotated about its first point and covered by the backend: a pixel whose center lies on its edge may be covered
+ * by one backend and not by another. There is no anti-aliasing.
  * </p>
  *
  * <p>
@@ -86,9 +90,20 @@ public final class Shapes implements AutoCloseable
      * @param edge The edge, in pixels.
      * @return The pixel.
      */
-    private static int covered(double edge)
+    static int covered(double edge)
     {
         return (int) Math.ceil(edge - HALF);
+    }
+
+    /**
+     * Returns the center of a pixel along an axis.
+     *
+     * @param pixel The pixel.
+     * @return The position of its center, in pixels.
+     */
+    static double center(int pixel)
+    {
+        return pixel + HALF;
     }
 
     /**
@@ -131,6 +146,8 @@ public final class Shapes implements AutoCloseable
     private final TextureStore textures;
     /** Texture of one white pixel. */
     private final int texture;
+    /** Rows of the polygon drawn. */
+    private final PolygonRows rows = new PolygonRows();
     /** Color of the shapes, {@code 0xAARRGGBB}. */
     private int color = WHITE;
     /** Line width of lines and outlines, in pixels. */
@@ -416,6 +433,44 @@ public final class Shapes implements AutoCloseable
     }
 
     /**
+     * Draws a filled polygon: one entry per run of pixels it covers in a row, so one per row for a convex polygon.
+     *
+     * <p>
+     * The polygon is closed: its last point is joined to the first, which is not repeated. Fewer than three points
+     * cover nothing. The array is read during the call and not kept: a game that draws a moving polygon writes its
+     * points in the same array at each frame, so that nothing allocates. The rows outside the frame are entries too:
+     * cut a polygon much larger than the frame to it.
+     * </p>
+     *
+     * @param commands The render commands (never {@code null}).
+     * @param points The points, {@code x} then {@code y} each, in the order of the edges (never {@code null}).
+     * @throws IllegalArgumentException If the commands or the points are {@code null}, the number of values is odd, or
+     *             a value is not finite; nothing is added.
+     * @throws IllegalStateException If the shapes are closed.
+     */
+    public void fillPolygon(CommandBuffer commands, float... points)
+    {
+        check(commands);
+        drawPolygon(commands, points, 0.0F);
+    }
+
+    /**
+     * Draws the outline of a polygon, of the line width, inside the polygon: one entry per run of pixels it covers in a
+     * row. The points are those of {@link #fillPolygon(CommandBuffer, float...)}.
+     *
+     * @param commands The render commands (never {@code null}).
+     * @param points The points, {@code x} then {@code y} each, in the order of the edges (never {@code null}).
+     * @throws IllegalArgumentException If the commands or the points are {@code null}, the number of values is odd, or
+     *             a value is not finite; nothing is added.
+     * @throws IllegalStateException If the shapes are closed.
+     */
+    public void polygon(CommandBuffer commands, float... points)
+    {
+        check(commands);
+        drawPolygon(commands, points, width);
+    }
+
+    /**
      * Releases the texture. Idempotent; the shapes cannot draw afterwards.
      */
     @Override
@@ -461,6 +516,29 @@ public final class Shapes implements AutoCloseable
                 }
             }
         }
+    }
+
+    /**
+     * Draws the pixels of a polygon, or of its border, row by row.
+     *
+     * @param commands The render commands.
+     * @param points The points.
+     * @param border The width of the border in pixels, {@code 0} for a filled polygon.
+     * @throws IllegalArgumentException If the points are refused.
+     */
+    private void drawPolygon(CommandBuffer commands, float[] points, float border)
+    {
+        rows.read(points);
+        final int end = covered(rows.getBottom());
+        for (int row = covered(rows.getTop()); row < end; row++)
+        {
+            final int count = border > 0.0F ? rows.outline(row, border) : rows.fill(row);
+            for (int i = 0; i < count; i += 2)
+            {
+                span(commands, rows.getSpan(i), row, rows.getSpan(i + 1), row + 1);
+            }
+        }
+        rows.clear();
     }
 
     /**
