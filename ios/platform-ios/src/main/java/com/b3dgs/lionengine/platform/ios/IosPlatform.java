@@ -479,7 +479,9 @@ public final class IosPlatform extends AbstractPlatform
             UIApplication.Notifications.observeWillResignActive(() -> focus(false))
         };
         link = new CADisplayLink(unused -> frame());
-        link.addToRunLoop(NSRunLoop.getMain(), NSRunLoopMode.Common);
+        // Not the common modes: the system knows them by the address of their name, which RoboVM copies, and the link
+        // would never be called.
+        link.addToRunLoop(NSRunLoop.getMain(), NSRunLoopMode.Default);
     }
 
     @Override
