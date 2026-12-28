@@ -18,8 +18,10 @@ package com.b3dgs.lionengine.audio.android;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -32,8 +34,10 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.Audio;
+import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmFormat;
+import com.b3dgs.lionengine.audio.SilentAudioBackend;
 import com.b3dgs.lionengine.audio.mixer.RampStream;
 
 /**
@@ -406,5 +410,28 @@ final class AndroidAudioBackendTest
         assertThrows(IllegalArgumentException.class, () -> AndroidAudioBackend.openOrSilent(null, inbox, log));
         assertThrows(IllegalArgumentException.class, () -> AndroidAudioBackend.openOrSilent(null, inbox, null));
         assertThrows(IllegalArgumentException.class, () -> new AndroidAudioBackend(inbox, 0, device));
+    }
+
+    /**
+     * A device without an audio track is told once, as a warning of one line that ends with the reason, without the
+     * exception: the log prints no stack trace (ADR-0542). A backend that opens logs nothing.
+     */
+    @Test
+    void testSilentToldInOneLine()
+    {
+        final List<String> lines = new ArrayList<>();
+        final Log log = new Log((level, message, error) -> lines.add(level + " " + message + " " + error));
+        final AudioBackend open = new SilentAudioBackend();
+
+        final AudioBackend silent = AndroidAudioBackend.openOrSilent(log, () ->
+        {
+            throw new IllegalStateException("no track");
+        });
+
+        assertInstanceOf(SilentAudioBackend.class, silent);
+        assertEquals(List.of("WARNING No audio track: the game runs without sound (no track) null"), lines);
+        assertSame(open, AndroidAudioBackend.openOrSilent(log, () -> open));
+        assertEquals(1, lines.size());
+        assertThrows(IllegalArgumentException.class, () -> AndroidAudioBackend.openOrSilent(null, () -> open));
     }
 }

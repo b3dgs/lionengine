@@ -41,7 +41,8 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  * scene manager; the render callback sizes the command buffer to the logical frame of the platform when a scene
  * switched it (ADR-0451), clears it, renders the scene manager into it and presents it through the backend. An optional
  * {@link LoopHook} set with {@link #setLoopHook(LoopHook)} is called at the start of each step, before the input states
- * advance, at its end, once the scenes updated, and around each render (ADR-0153, ADR-0467). The game creates its input
+ * advance, at its end, once the scenes updated, around each render and between the render of the scenes and the
+ * present (ADR-0153, ADR-0467, ADR-0542). The game creates its input
  * adapters, audio backend and loaders with {@link #getInbox()} (step 4), adds its input states, attaches its audio
  * system with {@link #attachAudio(Audio)}, then calls {@link #start(Scene)} with its first scene, or {@link #start()}
  * when a scene flow gives it, {@link #stop()} to quit and {@link #close()} once the loop has stopped.
@@ -113,8 +114,8 @@ public final class GameWiring
     }
 
     /**
-     * Renders one frame: calls the hook, clears the commands, renders the scenes into them, presents them, then calls
-     * the same hook again.
+     * Renders one frame: calls the hook, clears the commands, renders the scenes into them, calls the same hook for
+     * what the game draws over them, presents them, then calls the same hook again.
      *
      * @param hook The loop hook slot.
      * @param commands The command buffer of the frame.
@@ -134,6 +135,7 @@ public final class GameWiring
         current.beforeRender();
         commands.clear();
         scenes.render(alpha, unscaledDeltaSeconds);
+        current.beforePresent(alpha, unscaledDeltaSeconds);
         backend.present(commands);
         current.afterRender();
     }
@@ -238,9 +240,9 @@ public final class GameWiring
     }
 
     /**
-     * Sets the loop hook, called at the start of each step, before the input states advance, at its end, and before and
-     * after each render, from the next step or render; it replaces the hook set before (ADR-0153). Without a call, no
-     * hook runs.
+     * Sets the loop hook, called at the start of each step, before the input states advance, at its end, before and
+     * after each render and before its present, from the next step or render; it replaces the hook set before
+     * (ADR-0153). Without a call, no hook runs.
      *
      * @param hook The loop hook (never {@code null}).
      * @throws IllegalArgumentException If {@code hook} is {@code null}.

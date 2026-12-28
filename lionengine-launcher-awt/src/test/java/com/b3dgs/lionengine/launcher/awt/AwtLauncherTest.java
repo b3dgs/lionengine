@@ -35,6 +35,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.GameFactory;
@@ -67,6 +68,12 @@ final class AwtLauncherTest
     private static final int HEIGHT = 16;
     /** Steps played before the game stops its loop. */
     private static final int STEPS = 5;
+    /** Name of the launcher. */
+    private static final String LAUNCHER = AwtLauncher.class.getName();
+    /** Package of the SDL adapter. */
+    private static final String SDL = "com.b3dgs.lionengine.input.sdl.";
+    /** Package of LWJGL, which the SDL adapter needs. */
+    private static final String LWJGL = "org.lwjgl.";
 
     /** What happened, in order. */
     private final List<String> events = new ArrayList<>();
@@ -162,12 +169,44 @@ final class AwtLauncherTest
     {
         final GameFactory factory = this::create;
         require();
-        final Class<?> launcher = new NoSdlLoader().loadClass(AwtLauncher.class.getName());
+        final Class<?> launcher = new PartialLoader(SDL, AwtLauncher.class.getName()).loadClass(LAUNCHER);
         launcher.getMethod("launch", LaunchOptions.class, GameFactory.class)
                 .invoke(null, options.withGamepads(false), factory);
 
         assertNotSame(AwtLauncher.class, launcher);
         assertEquals(0, given.get().getGamepads().getGamepadCount());
+        assertEquals(List.of("enter", "0.02", "exit", "released"), events);
+    }
+
+    /**
+     * A game packaged without LWJGL, which only the SDL adapter needs, runs in this window: with the gamepads asked, it
+     * is told once that there are none, as on a machine without the natives (ADR-0542). What the log says of the sound
+     * device of the machine is left out.
+     *
+     * @throws ReflectiveOperationException If the launcher cannot be called or fails.
+     */
+    @Test
+    @Tag("platform")
+    void testGamepadsWithoutLwjgl() throws ReflectiveOperationException
+    {
+        final GameFactory factory = this::create;
+        final List<String> lines = new ArrayList<>();
+        final Log log = new Log((level, message, error) ->
+        {
+            if (message.toString().contains("gamepad"))
+            {
+                lines.add(level + " " + message);
+            }
+        });
+        require();
+        final ClassLoader loader = new PartialLoader(LWJGL, AwtLauncher.class.getName(), SDL);
+        final Class<?> launcher = loader.loadClass(LAUNCHER);
+        launcher.getMethod("launch", LaunchOptions.class, GameFactory.class)
+                .invoke(null, options.withLog(log), factory);
+
+        assertThrows(ClassNotFoundException.class, () -> loader.loadClass(LWJGL + "sdl.SDLInit"));
+        assertEquals(0, given.get().getGamepads().getGamepadCount());
+        assertEquals(List.of("WARNING No gamepad library: the game runs without gamepads"), lines);
         assertEquals(List.of("enter", "0.02", "exit", "released"), events);
     }
 
@@ -196,31 +235,40 @@ final class AwtLauncherTest
     }
 
     /**
-     * Loads the launcher again, without the SDL adapter: any class of it the launcher needs is missing.
+     * Loads classes again without others, as a game packaged without them: a class under the missing prefix cannot be
+     * loaded by a class loaded again, the other classes come from the loader of the tests.
      */
-    private static final class NoSdlLoader extends ClassLoader
+    private static final class PartialLoader extends ClassLoader
     {
-        /** Package of the SDL adapter. */
-        private static final String SDL = "com.b3dgs.lionengine.input.sdl.";
+        /** Prefix of the names of the missing classes. */
+        private final String missing;
+        /** Prefixes of the names of the classes loaded again. */
+        private final List<String> again;
 
         /**
          * Creates the loader.
+         *
+         * @param missing The prefix of the names of the missing classes.
+         * @param again The prefixes of the names of the classes loaded again.
          */
-        NoSdlLoader()
+        PartialLoader(String missing, String... again)
         {
             super(AwtLauncherTest.class.getClassLoader());
+            this.missing = missing;
+            this.again = List.of(again);
         }
 
         @Override
         protected Class<?> loadClass(String name, boolean resolve) throws ClassNotFoundException
         {
-            if (name.startsWith(SDL))
+            if (name.startsWith(missing))
             {
                 throw new ClassNotFoundException(name);
             }
-            if (!name.equals(AwtLauncher.class.getName()))
+            final Class<?> loaded = findLoadedClass(name);
+            if (loaded != null || again.stream().noneMatch(name::startsWith))
             {
-                return super.loadClass(name, resolve);
+                return loaded == null ? super.loadClass(name, resolve) : loaded;
             }
             try (InputStream input = getResourceAsStream(name.replace('.', '/') + ".class"))
             {

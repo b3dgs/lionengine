@@ -40,7 +40,9 @@
             <artifactId>lionengine-input-awt</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!-- The gamepads: SDL works beside any window and brings LWJGL with its natives. -->
+        <!-- The gamepads: SDL works beside any window and brings LWJGL with its natives. It alone does: a game
+             without gamepads excludes the group org.lwjgl from its dependency on this module (ADR-0542, rule 11 of
+             scripts/check-modules.py). -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-input-sdl</artifactId>

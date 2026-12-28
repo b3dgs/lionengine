@@ -15,6 +15,7 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * Examples of the launchers: a game written once and launched on every front-end, and its headless test.
+ * Examples of the launchers: a game written once and launched on every front-end, its headless test, and what a game
+ * draws over every scene.
  */
 package com.b3dgs.lionengine.examples.launcher;

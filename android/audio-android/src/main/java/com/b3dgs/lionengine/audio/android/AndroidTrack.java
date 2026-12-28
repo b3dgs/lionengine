@@ -84,7 +84,7 @@ final class AndroidTrack implements AndroidAudioDevice
         }
         catch (final IllegalArgumentException exception)
         {
-            throw new IllegalStateException(MESSAGE_TRACK + rate + " Hz", exception);
+            throw new IllegalStateException(MESSAGE_TRACK + rate + " Hz: " + exception.getMessage(), exception);
         }
         if (track.getState() != AudioTrack.STATE_INITIALIZED)
         {

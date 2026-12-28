@@ -40,6 +40,9 @@ Rules:
   10. the list of versions a game imports (lionengine-bom, packaging `pom`) holds the JAR of every library module of
      the aggregator once, and no other: not the game code (`examples`, `showcase`, `showcase-editor`) nor itself. It
      also holds the test JARs a game uses, of modules it lists. Each entry has the group and the version of the project.
+  11. what a game in the AWT window needs beside the gamepads (`launcher-awt` and the modules it reaches without
+     `input-sdl`, in main scope) declares no dependency of the group `org.lwjgl`, but in test scope: such a game leaves
+     LWJGL and its natives out of its package (ADR-0542), which holds only while `input-sdl` alone brings them there.
 Cycles are rejected by Maven itself.
 """
 import os
@@ -58,6 +61,9 @@ EXAMPLES = "examples"
 GAME_CODE = (EXAMPLES, "showcase")
 BOM = "bom"
 NOT_IN_BOM = (BOM, EXAMPLES, "showcase", "showcase-editor")
+AWT_LAUNCHER = "launcher-awt"
+GAMEPADS = "input-sdl"
+LWJGL_GROUP = "org.lwjgl"
 STRICT_CALL = re.compile(r"\bStrictMath\s*(?:\.|::)\s*(?:<[^<>;]*>\s*)?(sin|cos|tan|pow)\b")
 STRICT_WILDCARD = re.compile(r"\bStrictMath\s*\.\s*(\*)")
 STRICT_ANGLE = ("may allocate at each call on the JDK: reduce the angle to an eighth of a turn and call "
@@ -297,6 +303,26 @@ def bom_errors(root, listed):
     return messages
 
 
+def lwjgl_errors(root, modules):
+    """Return the messages of rule 11: the dependencies on LWJGL of what the AWT launcher needs beside the gamepads."""
+    if AWT_LAUNCHER not in modules:
+        return [f"no module {AWT_LAUNCHER}, whose games may leave LWJGL out of their package (ADR-0542)"]
+    others = {name: [dep for dep in deps if dep[0] != GAMEPADS] for name, deps in modules.items()}
+    messages = []
+    for module in sorted({AWT_LAUNCHER} | closure(AWT_LAUNCHER, others)):
+        pom = os.path.join(root, PREFIX + module, "pom.xml")
+        if not os.path.isfile(pom):
+            continue
+        for dep in ET.parse(pom).getroot().findall("m:dependencies/m:dependency", POM_NS):
+            group = text(dep, "m:groupId") or ""
+            if (group == LWJGL_GROUP or group.startswith(LWJGL_GROUP + ".")) and text(dep, "m:scope") != "test":
+                scope = text(dep, "m:scope") or "compile"
+                messages.append(f"{module} -> {group}:{text(dep, 'm:artifactId')} ({scope}): a game in the AWT window "
+                                f"without gamepads leaves LWJGL out of its package, so only {GAMEPADS} may bring it "
+                                f"to {AWT_LAUNCHER} (ADR-0542)")
+    return messages
+
+
 def main(root):
     root = os.path.abspath(root)
     errors = []
@@ -312,6 +338,7 @@ def main(root):
     for name in sorted(set(listed) - set(modules)):
         errors.append(f"aggregator pom.xml lists {name}, which has no pom.xml")
     errors.extend(bom_errors(root, listed))
+    errors.extend(lwjgl_errors(root, modules))
     support = closure(TEST_SUPPORT, modules)
     for module, deps in sorted(modules.items()):
         row = row_for(module, rows)

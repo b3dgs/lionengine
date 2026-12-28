@@ -57,9 +57,6 @@ import com.b3dgs.lionengine.resources.SaveStore;
  */
 public final class GameContext
 {
-    /** Initial capacity of the command buffer, in entries: it grows with the busiest frame. */
-    private static final int COMMANDS = 1024;
-
     /** The options of the game. */
     private final LaunchOptions options;
     /** The platform. */
@@ -104,7 +101,12 @@ public final class GameContext
         this.platform = platform;
         this.renderer = renderer;
         this.clock = clock;
-        wiring = new GameWiring(platform, renderer, COMMANDS, options.loop(), clock, options.log());
+        wiring = new GameWiring(platform,
+                                renderer,
+                                options.commandCapacity(),
+                                options.loop(),
+                                clock,
+                                options.log());
     }
 
     /**

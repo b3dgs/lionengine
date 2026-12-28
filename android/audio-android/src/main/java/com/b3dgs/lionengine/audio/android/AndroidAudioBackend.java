@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.audio.android;
 
+import java.util.function.Supplier;
+
 import android.content.Context;
 
 import com.b3dgs.lionengine.Inbox;
@@ -95,18 +97,35 @@ public final class AndroidAudioBackend extends MixedBackend
 
     /** Name of the mixing thread. */
     private static final String THREAD_NAME = "lionengine-audio-android";
+    /** Line logged when the backend is silent, before the reason. */
+    private static final String NO_TRACK = "No audio track: the game runs without sound";
 
     /**
      * Opens the track with {@link #DEFAULT_MAX_VOICES} voices, or gives a {@link SilentAudioBackend} when no audio
-     * track can be created, so that a game runs the same code without sound (ADR-0464).
+     * track can be created, so that a game runs the same code without sound (ADR-0464): the log gets one line with the
+     * reason, and no stack trace (ADR-0542).
      *
      * @param context The context of the application or of the activity, for the audio manager (never {@code null}).
      * @param inbox The inbox of the loop, receiving the ends of the voices and of the fades (never {@code null}).
-     * @param log The log, receiving a warning with the cause when the backend is silent (never {@code null}).
+     * @param log The log, receiving a warning of one line with the reason when the backend is silent (never
+     *            {@code null}).
      * @return The backend, open, to close as any other.
      * @throws IllegalArgumentException If an argument is {@code null}.
      */
     public static AudioBackend openOrSilent(Context context, Inbox inbox, Log log)
+    {
+        return openOrSilent(log, () -> new AndroidAudioBackend(context, inbox));
+    }
+
+    /**
+     * Opens a backend, or gives a silent one when its track cannot be created, told to the log in one line.
+     *
+     * @param log The log (never {@code null}).
+     * @param opener Opens the backend; an {@link IllegalStateException} tells that no track can be created.
+     * @return The backend, open.
+     * @throws IllegalArgumentException If the log is {@code null}, or the opener refuses its arguments.
+     */
+    static AudioBackend openOrSilent(Log log, Supplier<AudioBackend> opener)
     {
         if (log == null)
         {
@@ -115,11 +134,11 @@ public final class AndroidAudioBackend extends MixedBackend
         AudioBackend backend;
         try
         {
-            backend = new AndroidAudioBackend(context, inbox);
+            backend = opener.get();
         }
         catch (final IllegalStateException exception)
         {
-            log.log(LogLevel.WARNING, "No audio track: the game runs without sound", exception);
+            log.log(LogLevel.WARNING, NO_TRACK + " (" + exception.getMessage() + ")");
             backend = new SilentAudioBackend();
         }
         return backend;
