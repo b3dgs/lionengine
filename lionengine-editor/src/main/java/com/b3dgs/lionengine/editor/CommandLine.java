@@ -31,7 +31,8 @@ import java.util.Map;
  * <p>
  * Commands: {@code schema <folder>}, {@code validate <path>...}, {@code apply <journal> <folder>...},
  * {@code import <file> [--level <name>] [--tile-size <meters>] <folder>}, {@code import-picture} (ADR-0438),
- * {@code render} (ADR-0414), {@code playtest} (ADR-0420), {@code serve <folder>...} (ADR-0415), {@code help}. Exit
+ * {@code pack <resources> <output> <packing>...} (ADR-0568), {@code render} (ADR-0414), {@code playtest} (ADR-0420),
+ * {@code serve <folder>...} (ADR-0415), {@code help}. Exit
  * codes: {@link #SUCCESS}, {@link #INVALID} (a data file is invalid, a group of a journal was not applied, an imported
  * level has lines to review), {@link #USAGE} (no command, an unknown command, missing or extra arguments, a missing
  * path, a file that cannot be read or written, an import refused). The usage goes to the standard error, except for
@@ -62,6 +63,10 @@ final class CommandLine
                          [--background <#rrggbb>] <folder>
                               Imports a level from a picture (*.png) drawn with the tileset into a level file in
                               the folder, each cell found among the tiles, never over an existing file.
+          pack <resources> <output> <packing>...
+                              Packs the images and the trimmed sprite sheets that each packing file lists in the
+                              folder of the resources into an atlas file and its pages, under the output folder,
+                              over those of the last run.
           render <file> <out.png> [--size <width>x<height>] [--steps <count>] <folder>...
                               Draws a level, an object, a sprite sheet, a particle file or a theme of the project
                               as the window shows it, into a PNG (default size: the whole level, or 320x240).
@@ -113,6 +118,10 @@ final class CommandLine
                      new Entry(THREE,
                                Integer.MAX_VALUE,
                                (args, registry, in, out, err) -> PictureCommand.run(args, registry, out, err)));
+        commands.put("pack",
+                     new Entry(THREE,
+                               Integer.MAX_VALUE,
+                               (args, registry, in, out, err) -> PackCommand.run(args, out, err)));
         commands.put("render",
                      new Entry(THREE,
                                Integer.MAX_VALUE,

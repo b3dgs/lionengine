@@ -74,6 +74,15 @@ Create a `SheetGroup` with the `ImageCache`, then `add(id, imageKey, grid)` per 
 
 Before creating the sheets, give `cache.pack(keys)` (or `pack(keys, pageSize)`) the images drawn together; it decodes them at once and packs them into pages of at most `ImageAtlas.DEFAULT_PAGE_SIZE` (2048) pixels, cut to their content, each image with a border of one pixel repeating its edges (`ImageAtlas.SPACING`, 2 pixels between images); every later `load` of a listed key, a `SheetGroup`, a font, particle or tile map loader shares the packed image, so sheets and drawing code do not change and the engine drawers read the page; code that draws an image itself writes `image.draw(commands)`, or `image.draw(commands, x, y, width, height)` for a rectangle in pixels of the image (outside it refused), each returning the buffer, never `(0, 0)` of the texture (ADR-0461; `getTextureX()` and `getTextureY()` are for tools); `get(key)`, `isPacked(key)` (an image larger than a page, or cached before the pack, keeps its own texture), `getPageCount()`; the layout is deterministic; the pack is atomic against a missing image and the limit; `getUsedBytes()` counts each page once; the page leaves with its last image; `release()` the atlas with the scene; a normal map must be packed at the same place (same sizes in the same order in a second atlas); `reload` keeps the place of a packed image of the same size; runtime thread only (REQ-ATLAS-001, REQ-ATLAS-002, ADR-0228)
 
+## Pack the images and trimmed sprite sheets of a scene when the game is built, and load them from the atlas file
+
+- Module: `graphics`, `editor` (desktop only, for the command)
+- Types: `AtlasLoader`, `AtlasBuilder`, `BuiltAtlas`, `ImageAtlas`, `SheetLoader`, `SheetGroup`
+- Example: `PackedAtlasExample`
+- Since: 11.0.0
+
+Write a packing file `{"format": "lionengine.packing", "version": 1, "atlas": "atlas/stage.json", "images": [...], "sheets": [...], "sheetFolders": [...]}` and run `EditorLauncher` with `pack <resources> <output> <packing>...` in the build; the scene then calls `new AtlasLoader(resources).load(cache, atlasKey)` before its sheets and images, which are loaded by their usual keys, and releases the `ImageAtlas` at its exit; a sheet of `sheets` or `sheetFolders` comes trimmed when its grid is the one packed: `isGrid()` is `false`, `Sprite`, `AnimatedSprite`, `ParticleEmitter` and `SpriteSheet.draw` draw it the same, code that adds a cell itself adds `getCellOffsetX(cell)` and `getCellOffsetY(cell)`; list in `images`, which packs whole, the tilesets, the grid fonts, the normal maps with their images and the sheets whose pixels a game reads; `AtlasBuilder` (`addImage`, `addSheet`, `build(key)`) and `BuiltAtlas` (`toBytes()`, `getPages()`, `getPageKeys()`, `getLeftAlone()`) are for a tool of a game; runtime thread only (REQ-ATLAS-005, REQ-ATLAS-006, ADR-0568)
+
 ## Draw the frames of a packed or trimmed image: rectangles anywhere in the image with their offsets in a common frame size
 
 - Module: `graphics`

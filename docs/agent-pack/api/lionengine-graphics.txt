@@ -74,6 +74,19 @@ final class AsepriteLoader
   AsepriteLoader(Resources resources)
   AsepriteLoader(Resources resources, JsonReader reader)
   SpriteSheet load(SheetGroup group, ResourceKey key)
+final class AtlasBuilder
+  AtlasBuilder(Resources resources, ImageCache cache, int pageSize)
+  void addImage(ResourceKey image)
+  void addSheet(ResourceKey sheet)
+  long countPixels()
+  BuiltAtlas build(ResourceKey key)
+final class AtlasLoader
+  static final String FORMAT
+  static final int VERSION
+  static Schema getSchema()
+  AtlasLoader(Resources resources)
+  AtlasLoader(Resources resources, JsonReader reader)
+  ImageAtlas load(ImageCache cache, ResourceKey key)
 final class BitmapFont
   static final int NO_GLYPH
   BitmapFont(SpriteSheet sheet, String characters, int advance)
@@ -83,6 +96,11 @@ final class BitmapFont
   int getGlyph(char character)
   int getWidth(CharSequence text, int scale)
   void draw(CommandBuffer commands, CharSequence text, double x, double y, TextStyle style)
+final class BuiltAtlas
+  byte[] toBytes()
+  List<ResourceKey> getPageKeys()
+  List<PixelBuffer> getPages()
+  List<ResourceKey> getLeftAlone()
 final class ColorMapping
   static final ColorMapping NONE
   ColorMapping with(int key, int target)

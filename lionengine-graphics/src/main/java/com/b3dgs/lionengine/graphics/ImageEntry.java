@@ -58,6 +58,8 @@ final class ImageEntry
     private final int textureX;
     /** Top edge of the image in its texture, {@code 0} for an entry with its own texture. */
     private final int textureY;
+    /** The trimmed cells of a sheet, {@code null} for an image that holds every pixel of its resource. */
+    private final SheetTrim trim;
     /** Number of handles not released. */
     private int references;
     /** Number of times the pixels were replaced by a development reload. */
@@ -85,7 +87,40 @@ final class ImageEntry
         this.page = page;
         this.textureX = textureX;
         this.textureY = textureY;
+        trim = null;
         page.join();
+    }
+
+    /**
+     * Creates an entry from an image of an atlas file, and joins its page (ADR-0568).
+     *
+     * @param cache The cache holding the entry.
+     * @param page The page of the image.
+     * @param entry The image of the file.
+     */
+    ImageEntry(ImageCache cache, ImagePage page, AtlasEntry entry)
+    {
+        super();
+
+        this.cache = cache;
+        key = new ImageKey(entry.image(), entry.getDiscriminator());
+        width = entry.width();
+        height = entry.height();
+        this.page = page;
+        textureX = entry.x();
+        textureY = entry.y();
+        trim = entry.trim();
+        page.join();
+    }
+
+    /**
+     * Returns the trimmed cells of a sheet.
+     *
+     * @return The trim, {@code null} for an image that holds every pixel of its resource.
+     */
+    SheetTrim getTrim()
+    {
+        return trim;
     }
 
     /**

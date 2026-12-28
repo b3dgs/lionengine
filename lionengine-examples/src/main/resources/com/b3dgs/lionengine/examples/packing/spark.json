@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "image": "spark.png",
+  "cellWidth": 32,
+  "cellHeight": 32,
+  "animations": {
+    "burst": {"frames": [0, 1, 2, 3], "frameDuration": 0.1, "loop": "loop"}
+  }
+}

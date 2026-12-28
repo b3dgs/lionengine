@@ -1,15 +1,16 @@
 # Texture atlas, frame sheets and Aseprite import
 
-Images packed at load into a few shared textures, so that a renderer draws a layer of mixed sprites in one call; sheets of trimmed frames; and the sprite sheets Aseprite exports.
+Images packed into a few shared textures, at load or when the game is built, so that a renderer draws a layer of mixed sprites in one call; sheets of trimmed frames; and the sprite sheets Aseprite exports.
 
 - State: Available
-- Modules: `graphics`; its drawers in `tilemap`, `scenery`, `ui`, `inventory-ui`
-- Requirements: `REQ-ATLAS-001` to `REQ-ATLAS-004`
-- Decision records (the reasons, opened by number): ADR-0018, ADR-0026, ADR-0032, ADR-0055, ADR-0058, ADR-0209, ADR-0228, ADR-0237, ADR-0241, ADR-0461
+- Modules: `graphics`; the command `pack` in `editor`; its drawers in `tilemap`, `scenery`, `ui`, `inventory-ui`
+- Requirements: `REQ-ATLAS-001` to `REQ-ATLAS-006`
+- Decision records (the reasons, opened by number): ADR-0018, ADR-0026, ADR-0032, ADR-0055, ADR-0058, ADR-0209, ADR-0228, ADR-0237, ADR-0241, ADR-0461, ADR-0568
 
 ## What it does
 
 - Packs a list of images into pages when the game asks; every sheet, font, particle and tile map loaded afterwards uses the page, with the same pixels on the screen.
+- Packs images and trimmed sprite sheets when the game is built, with the editor command `pack`, into an atlas file the game loads in one line. A game that does not use it changes nothing.
 - Describes a sheet as a list of rectangles anywhere in its image, trimmed or not.
 - Reads an Aseprite export (image and JSON data) as such a sheet, its tags as animations.
 
@@ -29,6 +30,17 @@ Units: pixels of the images and of the textures.
 - `getUsedBytes()` counts each page once, 4 bytes per pixel, borders included. A page leaves the memory with the last of its images.
 - Refused, with an `IllegalArgumentException`: a `null` list, a `null` or repeated key, a page size out of range. An empty list gives an empty atlas. `get` of a key the atlas does not hold, and `has`, `get` or `isPacked` on a released atlas, are an `IllegalStateException`. `release()` twice does nothing more.
 - `ImageCache.reload` of a packed image of the same size changes its pixels in the page, every image keeping its place. Another size is an `IllegalStateException`, the image unchanged.
+
+### Atlas packed when the game is built
+
+- The command `pack <resources> <output> <packing>...` of the editor writes the atlas file and the pages of each packing file below the output folder, over those of the last run. The same sources give the same bytes. A mistake in any of them writes nothing.
+- `AtlasLoader.load(cache, key)` decodes the pages and gives an `ImageAtlas`, with the rules of `ImageCache.pack`: a scene loads the atlas first, then its sheets, fonts and images by their usual keys, and releases the atlas at its exit. The image files of what is packed are not read.
+- A sheet listed in the packing file is trimmed: the visible part of each cell, with one transparent pixel around it, is moved into a smaller image. `SheetLoader` and `SheetGroup.add` with a grid give this trimmed sheet when the atlas holds the image with the same grid. It is a frame sheet: `isGrid()` is `false` and the drawing is the same, pixel by pixel. With another grid, the sheet is read from its image file.
+- An image listed in `images`, or the image of a sheet that trimming does not make smaller, is packed whole. An image larger than a page is left out and the command says so: it keeps its own texture.
+- To list in `images`, never in `sheets` nor `sheetFolders`: a tileset and a grid font, which refuse a frame sheet; a normal map and its image; a sheet whose pixels or rows a game reads itself.
+- A game that draws a cell with `SpriteSheet.draw` or the engine drawers changes nothing. One that adds a cell to the commands itself adds `getCellOffsetX(cell)` and `getCellOffsetY(cell)`, and reads the size with an index.
+- `ImageCache.load` of the image of a trimmed sheet reads its image file; `has`, `get` and `isPacked` of the atlas know the images packed whole only.
+- `AtlasBuilder` and `BuiltAtlas` are what the command uses, for a tool of a game.
 
 ### Drawing a packed image
 
@@ -53,10 +65,28 @@ Module `graphics`; signatures: [`lionengine-graphics.txt`](../agent-pack/api/lio
 | Type | Role | Example |
 |---|---|---|
 | `ImageCache.pack`, `ImageAtlas` | packing | `AtlasExample` |
+| `AtlasLoader`, `AtlasBuilder`, `BuiltAtlas` | atlas packed when the game is built | `PackedAtlasExample` |
 | `SheetFrame`, `SheetFrames`, `SheetGroup.add` | frame sheet | `FrameSheetExample` |
 | `AsepriteLoader` | Aseprite export | `AsepriteExample` |
 
 ## Files and formats
+
+The packing file, `"format": "lionengine.packing"`, `"version": 1`, is written by hand and stays out of the game package:
+
+- `atlas`: the key of the atlas file written; its pages are beside it, `<name>-0.png` and the next numbers.
+- `pageSize`: the largest side of a page, from `1` to `16384`, `2048` by default.
+- `images`: the keys of the images packed whole. `sheets`: the keys of the sheet files packed trimmed. `sheetFolders`: folders of the resources whose sheet files, at any depth and in name order, are packed trimmed. At least one entry in one of them. An image in `images` is not trimmed, even when a sheet names it.
+
+The atlas file, `"format": "lionengine.atlas"`, `"version": 1`, is written by the command, never by hand: `pages`, and `images`, each with its key, its page, its place, and for a trimmed sheet the grid it was cut from and six integers per cell (the rectangle in the image, then its offset in the cell).
+
+### In the build of a game
+
+- The build runs the command before it packages the resources, with the class path of the module `editor` and the launcher `com.b3dgs.lionengine.editor.EditorLauncher`, the output being a generated folder added to the resources of the game. The Android, iOS and web builds take the same folder.
+- The image files that every scene reads from an atlas may be left out of the package. An image also read by its key, such as one drawn by code or a sheet loaded with another grid, stays.
+- The atlas file does not exist before the first run of the command: a game started from its sources in a development tool runs the build once.
+- What it is worth depends on the sheets: the memory falls with the empty borders of the cells, and the loading time with the number of files. The command prints both pixel counts; measure before adopting it.
+
+### Aseprite
 
 `new AsepriteLoader(resources).load(group, key)` reads the JSON data exported by Aseprite, in the hash or the array form, into a frame sheet under the key of the data file. The unknown fields are ignored.
 
@@ -79,20 +109,25 @@ Arrays and collections at load time only, the same on the desktop and on Android
 
 ## Editor impact
 
-None: an atlas is made by code and an Aseprite file by Aseprite. The sheets the editor writes are the grid definition files.
+The command `pack`, and the formats `lionengine.packing` and `lionengine.atlas` registered with their schemas: `validate` reads the images and sheets a packing file names, and the pages of an atlas file. The sheets the editor writes are the grid definition files; it always shows an image from its file, never from an atlas.
 
 ## Tests
 
 - `AtlasPackerTest`, `ImageCachePackTest`: the layout, the borders, the memory, the sharing, the atomic failures, the reload.
 - `AtlasDrawingTest`, `ParallaxLayerAtlasTest`, `TileMapAtlasTest`, `NineSliceRenderTest`, `InventoryPanelTest`: each drawer reads the same pixels from a page as from its own texture; the rule of the normal maps.
 - `SheetFramesTest`, `FrameSheetTest`, `FrameSheetDrawingTest`: a trimmed sheet against its untrimmed one, pixel by pixel; no allocation.
+- `AtlasLoaderTest`: a sheet and its color variant drawn from an atlas against the image file, pixel by pixel; the other grid, the cached image, the limit, the refusals, each mistake of the file.
+- `PackCommandTest`: the files written, twice the same; the images left out; each mistake, nothing written; the exit codes; `validate` on both formats.
 - `AsepriteLoaderTest`: both forms, each direction and count, each mistake with its place.
+- `PackedAtlasExampleTest`: the scene with and without its atlas, and the atlas packaged against a new one.
 - `AtlasExampleTest`, `FrameSheetExampleTest`, `AsepriteExampleTest`; `PackedImagesTest` of the showcase game Grim Hollow, which packs every image it loads: its menu and a frame of play counted in texture changes.
 
 ## Not done
 
 - Packing on a loading worker, packing derived images, adding an image to an existing page.
-- Rotating an image to pack it, mipmaps.
+- Rotating an image to pack it, mipmaps, compressed textures.
+- Trimming a frame sheet or an Aseprite export, whose frames are trimmed by their tool.
+- Converting sounds when the game is built.
 - Reading the atlas files of other tools and the `.aseprite` files.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

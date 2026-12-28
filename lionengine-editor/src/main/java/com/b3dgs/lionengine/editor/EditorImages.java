@@ -16,7 +16,12 @@
  */
 package com.b3dgs.lionengine.editor;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+
 import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.graphics.PixelBuffer;
+import com.b3dgs.lionengine.graphics.PngEncoder;
 import com.b3dgs.lionengine.graphics.imageio.ImageIoDecoder;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
@@ -65,6 +70,20 @@ public final class EditorImages
     public static ImageCache createCache(Resources resources)
     {
         return createCache(resources, new HeadlessTextures());
+    }
+
+    /**
+     * Encodes a picture into a PNG file.
+     *
+     * @param picture The picture.
+     * @return The content of the file.
+     * @throws IOException If it cannot be encoded.
+     */
+    static byte[] encode(PixelBuffer picture) throws IOException
+    {
+        final ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        new PngEncoder().encode(picture, bytes);
+        return bytes.toByteArray();
     }
 
     /**
