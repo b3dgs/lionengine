@@ -31,7 +31,8 @@ final class LocalStorage implements SaveStorage
     /**
      * Opens the storage.
      *
-     * @return The storage, {@code null} if the browser refuses it: a private window, or a player who blocks the cookies.
+     * @return The storage, {@code null} if the browser refuses it: a private window, or a player who blocks the
+     *         cookies.
      */
     static LocalStorage open()
     {

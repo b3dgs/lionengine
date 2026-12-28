@@ -123,7 +123,8 @@ public final class TMessageDigest
         {
             final int e = v[4];
             final int a = v[0];
-            final int first = v[7] + (Integer.rotateRight(e, 6) ^ Integer.rotateRight(e, 11) ^ Integer.rotateRight(e, 25))
+            final int first = v[7]
+                              + (Integer.rotateRight(e, 6) ^ Integer.rotateRight(e, 11) ^ Integer.rotateRight(e, 25))
                               + (e & v[5] ^ ~e & v[6]) + CONSTANTS[i] + words[i];
             final int second = (Integer.rotateRight(a, 2) ^ Integer.rotateRight(a, 13) ^ Integer.rotateRight(a, 22))
                                + (a & v[1] ^ a & v[2] ^ v[1] & v[2]);

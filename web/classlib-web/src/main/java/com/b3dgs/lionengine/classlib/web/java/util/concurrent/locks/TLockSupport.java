@@ -20,8 +20,8 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * {@code java.util.concurrent.locks.LockSupport} in the browser: one permit for each thread, which {@link #park(Object)}
- * waits for and takes.
+ * {@code java.util.concurrent.locks.LockSupport} in the browser: one permit for each thread, which
+ * {@link #park(Object)} waits for and takes.
  *
  * @since 11.0.0
  */

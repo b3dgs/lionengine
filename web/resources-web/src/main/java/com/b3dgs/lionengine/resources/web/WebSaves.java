@@ -36,13 +36,14 @@ import com.b3dgs.lionengine.resources.ResourceProvider;
 import com.b3dgs.lionengine.resources.SaveStore;
 
 /**
- * Saves of a game kept by the browser, in the {@code localStorage} of the site (REQ-RES-006, REQ-PLATFORM-009, ADR-0545).
+ * Saves of a game kept by the browser, in the {@code localStorage} of the site (REQ-RES-006, REQ-PLATFORM-009,
+ * ADR-0545).
  *
  * <p>
  * A save is written at once, whole, when its stream is closed. The browser gives a site about five million characters,
  * and a save takes four for three bytes: a write it refuses fails with a {@link IOException}. The saves belong
- * to the address of the page and to the browser of the player, who may erase them with the data of the site; two games of
- * one site have two game ids.
+ * to the address of the page and to the browser of the player, who may erase them with the data of the site; two games
+ * of one site have two game ids.
  * </p>
  *
  * @since 11.0.0
@@ -50,8 +51,8 @@ import com.b3dgs.lionengine.resources.SaveStore;
 public final class WebSaves implements ResourceProvider
 {
     /** Warning of a store without storage. */
-    private static final String SAVE_OFF = "The browser keeps nothing for the site: saving is off, the saves are lost when"
-                                           + " the game ends";
+    private static final String SAVE_OFF = "The browser keeps nothing for the site: saving is off, the saves are lost"
+                                           + " when the game ends";
     /** Start of the names in the storage. */
     private static final String ROOT = "lionengine/";
     /** Separator of the folders. */

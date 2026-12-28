@@ -37,13 +37,13 @@ import com.b3dgs.lionengine.platform.web.WebPlatform;
  * REQ-PLATFORM-009, ADR-0545).
  *
  * <p>
- * Created before the start of the loop. The mouse is pointer {@code 0}; so is the first finger, which is the left button
- * too, the next ones being the next pointers. The keys are named by their place on the keyboard; the game gets every key
- * while the canvas has the focus, but the browser keeps its own shortcuts ({@code Ctrl}, {@code Alt} and the system key
- * with another one, {@code F5}, {@code F11}, {@code F12}). A gamepad is one with the standard mapping of the browser, which
- * tells it once a button is pressed; its motors turn where the browser drives them. The loss of the focus releases
- * everything. {@link #getKeyCharacter(int)} knows every key in a browser that tells the layout of the keyboard, and the
- * keys already pressed in the others. The on-screen keyboard is not used.
+ * Created before the start of the loop. The mouse is pointer {@code 0}; so is the first finger, which is the left
+ * button too, the next ones being the next pointers. The keys are named by their place on the keyboard; the game gets
+ * every key while the canvas has the focus, but the browser keeps its own shortcuts ({@code Ctrl}, {@code Alt} and the
+ * system key with another one, {@code F5}, {@code F11}, {@code F12}). A gamepad is one with the standard mapping of the
+ * browser, which tells it once a button is pressed; its motors turn where the browser drives them. The loss of the
+ * focus releases everything. {@link #getKeyCharacter(int)} knows every key in a browser that tells the layout of the
+ * keyboard, and the keys already pressed in the others. The on-screen keyboard is not used.
  * </p>
  *
  * @since 11.0.0

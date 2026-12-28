@@ -22,7 +22,8 @@ import java.io.StringWriter;
 import org.teavm.jso.JSBody;
 
 /**
- * Results of the checks, sent at the end to the server of the page, which gives them to the script that runs the browser.
+ * Results of the checks, sent at the end to the server of the page, which gives them to the script that runs the
+ * browser.
  */
 final class Checklist
 {

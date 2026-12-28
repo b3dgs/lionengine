@@ -23,9 +23,9 @@ import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
 
 /**
- * Gamepads of the Gamepad API, those the browser gives with its standard mapping: their buttons are named by their place
- * as those of {@link GamepadButton}, and their sticks are positive downward, as those of the engine. The browser tells
- * no gamepad before the player presses a button of one.
+ * Gamepads of the Gamepad API, those the browser gives with its standard mapping: their buttons are named by their
+ * place as those of {@link GamepadButton}, and their sticks are positive downward, as those of the engine. The browser
+ * tells no gamepad before the player presses a button of one.
  */
 final class BrowserPads implements PadSource
 {

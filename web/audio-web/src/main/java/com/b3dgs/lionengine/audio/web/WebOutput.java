@@ -19,8 +19,8 @@ package com.b3dgs.lionengine.audio.web;
 import com.b3dgs.lionengine.audio.mixer.MixOutput;
 
 /**
- * Pace of the mixed buffers (REQ-AUDIO-001, ADR-0464, ADR-0545): each one is given to the browser after the previous one,
- * with {@link #LEAD} in advance so that a slow frame of the game does not cut the sound. While the browser plays
+ * Pace of the mixed buffers (REQ-AUDIO-001, ADR-0464, ADR-0545): each one is given to the browser after the previous
+ * one, with {@link #LEAD} in advance so that a slow frame of the game does not cut the sound. While the browser plays
  * nothing, before the first action of the player, the buffers are dropped at the speed they would have played. Plain
  * Java.
  */

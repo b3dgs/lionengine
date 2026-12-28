@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.classlib.web.java.util.concurrent.locks;
 
 /**
- * State of a {@link TReentrantLock} and of its conditions: this object is the monitor its threads wait on. It is a class of
- * its own since a replaced class must not appear in what its nested classes take.
+ * State of a {@link TReentrantLock} and of its conditions: this object is the monitor its threads wait on. It is a
+ * class of its own since a replaced class must not appear in what its nested classes take.
  */
 final class LockState
 {

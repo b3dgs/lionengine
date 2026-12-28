@@ -27,13 +27,14 @@ import com.b3dgs.lionengine.input.PointerButton;
  * REQ-IN-004, ADR-0098, ADR-0545).
  *
  * <p>
- * A new touch, named by the identity the browser gives it, takes the lowest free index in {@code [0, }{@link InputState#POINTERS}
- * {@code )}, so the first touch is pointer {@code 0}, a second one while the first lasts pointer {@code 1}, and a
- * touch that starts while every index is taken is ignored until it ends. A touch posts its position in device pixels
- * of the surface when it starts and each time it moves (an unchanged position is not posted again), and its exit when
- * it ends, which keeps its last position flagged outside: {@link InputState#isPointerInside(int)} tells whether a
- * finger touches the presented frame. Pointer {@code 0} is also {@link PointerButton#LEFT}, pressed when its touch
- * starts and released when it ends, so a game reads a tap as a click. The browser ends a canceled touch as a lifted one.
+ * A new touch, named by the identity the browser gives it, takes the lowest free index in
+ * {@code [0, }{@link InputState#POINTERS} {@code )}, so the first touch is pointer {@code 0}, a second one while the
+ * first lasts pointer {@code 1}, and a touch that starts while every index is taken is ignored until it ends. A touch
+ * posts its position in device pixels of the surface when it starts and each time it moves (an unchanged position is
+ * not posted again), and its exit when it ends, which keeps its last position flagged outside:
+ * {@link InputState#isPointerInside(int)} tells whether a finger touches the presented frame. Pointer {@code 0} is also
+ * {@link PointerButton#LEFT}, pressed when its touch starts and released when it ends, so a game reads a tap as a
+ * click. The browser ends a canceled touch as a lifted one.
  * </p>
  *
  * <p>

@@ -108,8 +108,8 @@ final class TReentrantLockTest
     }
 
     /**
-     * A thread that waits frees the lock, whatever its holds, and has them again once signalled; an interruption does not
-     * wake it, and is kept.
+     * A thread that waits frees the lock, whatever its holds, and has them again once signalled; an interruption does
+     * not wake it, and is kept.
      *
      * @throws InterruptedException Never.
      */

@@ -140,8 +140,8 @@ final class WebOutputTest
     }
 
     /**
-     * While the browser lets nothing be heard, the blocks are dropped at the pace of the clock: the sounds end when they
-     * would.
+     * While the browser lets nothing be heard, the blocks are dropped at the pace of the clock: the sounds end when
+     * they would.
      */
     @Test
     void testNotRunning()

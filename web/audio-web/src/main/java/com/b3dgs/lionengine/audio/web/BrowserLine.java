@@ -78,8 +78,8 @@ final class BrowserLine implements AudioLine
     }
 
     /**
-     * Opens the output of the page. The browser lets it play after an action of the player in the page: each one asks for
-     * it, until the output is closed, since a call or a change of output may stop it again.
+     * Opens the output of the page. The browser lets it play after an action of the player in the page: each one asks
+     * for it, until the output is closed, since a call or a change of output may stop it again.
      *
      * @return The output, {@code null} if the browser has none.
      */

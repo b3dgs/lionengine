@@ -36,10 +36,10 @@ import com.b3dgs.lionengine.resources.ResourceProvider;
  * Files of a folder beside the page (REQ-RES-001, REQ-PLATFORM-009, ADR-0545).
  *
  * <p>
- * A server does not list a folder: the file {@value #INDEX} of the folder does, one path per line, written when the page is
- * packaged ({@code web/gradle/application.gradle.kts}). {@link #preload(ProgressListener)} brings every file in memory
- * before the game starts, several at a time; a file not brought yet is asked for when it is opened, and the Java thread
- * that opens it waits, so the loop stops meanwhile. A file read stays in memory.
+ * A server does not list a folder: the file {@value #INDEX} of the folder does, one path per line, written when the
+ * page is packaged ({@code web/gradle/application.gradle.kts}). {@link #preload(ProgressListener)} brings every file in
+ * memory before the game starts, several at a time; a file not brought yet is asked for when it is opened, and the Java
+ * thread that opens it waits, so the loop stops meanwhile. A file read stays in memory.
  * </p>
  *
  * <p>

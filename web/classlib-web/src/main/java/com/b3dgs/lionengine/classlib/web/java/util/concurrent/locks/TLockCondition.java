@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.classlib.web.java.util.concurrent.locks;
 
 /**
- * Condition of a lock: mapped as a class of the JDK too, which has none of this name, so that the compiler of TeaVM sees
- * the interface it implements.
+ * Condition of a lock: mapped as a class of the JDK too, which has none of this name, so that the compiler of TeaVM
+ * sees the interface it implements.
  */
 final class TLockCondition implements TCondition
 {

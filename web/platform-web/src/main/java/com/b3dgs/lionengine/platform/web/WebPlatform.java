@@ -60,11 +60,11 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * <p>
  * Display: the style of the page sets the size of the canvas, and its pixels follow, one for each pixel of the screen.
  * {@link ScreenMode#WINDOWED} is the canvas in the page, {@link ScreenMode#FULL_WINDOW} the canvas alone on the screen,
- * where the browser allows it: asked for without an action of the player just before, it takes effect at the next key or
- * press, and the player leaves it with Escape, which brings {@code WINDOWED} back. The vertical synchronization is
- * always on; the refresh rate is not known. Capabilities: {@link GlContext}, {@link WindowAppearance} (the title and the
- * icon of the tab), {@link SystemCursor} and {@link PointerCapture}. The worker pool has one worker, which shares the
- * thread of the page.
+ * where the browser allows it: asked for without an action of the player just before, it takes effect at the next key
+ * or press, and the player leaves it with Escape, which brings {@code WINDOWED} back. The vertical synchronization is
+ * always on; the refresh rate is not known. Capabilities: {@link GlContext}, {@link WindowAppearance} (the title and
+ * the icon of the tab), {@link SystemCursor} and {@link PointerCapture}. The worker pool has one worker, which shares
+ * the thread of the page.
  * </p>
  *
  * @since 11.0.0
@@ -181,8 +181,9 @@ public final class WebPlatform extends AbstractPlatform
         this.page = page;
         this.manual = manual;
         workerPool = new WebWorkerPool(logSink);
-        // TeaVM 0.17.1, WebAssembly: the cast of an array of an interface that no class of the application implements fails.
-        // A game without such a listener would stop at the first event: these ones make the interfaces implemented.
+        // TeaVM 0.17.1, WebAssembly: the cast of an array of an interface that no class of the application implements
+        // fails. A game without such a listener would stop at the first event: these ones make the interfaces
+        // implemented.
         addFocusListener(focused ->
         {
             // Nothing to do.
@@ -379,8 +380,8 @@ public final class WebPlatform extends AbstractPlatform
      * {@inheritDoc}
      *
      * <p>
-     * Runs the loop on the calling Java thread, and returns once it stopped. The method {@code main} of a page is such a
-     * thread; a function the browser calls is none.
+     * Runs the loop on the calling Java thread, and returns once it stopped. The method {@code main} of a page is such
+     * a thread; a function the browser calls is none.
      * </p>
      */
     @Override

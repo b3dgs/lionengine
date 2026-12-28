@@ -36,13 +36,13 @@ import com.b3dgs.lionengine.resources.web.WebFiles;
 import com.b3dgs.lionengine.runtime.Scene;
 
 /**
- * Runs the scenes of the desktop examples, unchanged, in a web page: {@link TouchTargets}, or the one the address names,
- * {@code ?arg=desert} for {@link DesertRun}, {@code ?arg=rectangle} for {@link MovingRectangle}, {@code ?arg=sound} for
- * {@link SoundCheck} (REQ-DOC-001, REQ-PLATFORM-009, ADR-0545).
+ * Runs the scenes of the desktop examples, unchanged, in a web page: {@link TouchTargets}, or the one the address
+ * names, {@code ?arg=desert} for {@link DesertRun}, {@code ?arg=rectangle} for {@link MovingRectangle},
+ * {@code ?arg=sound} for {@link SoundCheck} (REQ-DOC-001, REQ-PLATFORM-009, ADR-0545).
  *
  * <p>
- * Only the wiring is of the web: {@link WebLauncher} opens the canvas, the devices and the sound, the files are beside the
- * page, and the JPEG is decoded by {@link BrowserImageDecoder}.
+ * Only the wiring is of the web: {@link WebLauncher} opens the canvas, the devices and the sound, the files are beside
+ * the page, and the JPEG is decoded by {@link BrowserImageDecoder}.
  * </p>
  *
  * @since 11.0.0

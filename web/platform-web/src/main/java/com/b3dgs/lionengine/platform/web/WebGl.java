@@ -34,13 +34,13 @@ import org.teavm.jso.webgl.WebGLUniformLocation;
 import com.b3dgs.lionengine.render.opengl.Gl;
 
 /**
- * Binding of the OpenGL ES 2.0 functions over WebGL 1, given to the renderer through the {@code GlContext} capability of
- * {@link WebPlatform} (REQ-PLATFORM-009, ADR-0545).
+ * Binding of the OpenGL ES 2.0 functions over WebGL 1, given to the renderer through the {@code GlContext} capability
+ * of {@link WebPlatform} (REQ-PLATFORM-009, ADR-0545).
  *
  * <p>
- * Each method calls the function of the same name. WebGL names its objects by JavaScript objects, OpenGL by numbers: the
- * binding keeps the object of each number, a number deleted being given again. The locations of the uniforms are kept
- * until the context is lost.
+ * Each method calls the function of the same name. WebGL names its objects by JavaScript objects, OpenGL by numbers:
+ * the binding keeps the object of each number, a number deleted being given again. The locations of the uniforms are
+ * kept until the context is lost.
  * </p>
  */
 final class WebGl implements Gl

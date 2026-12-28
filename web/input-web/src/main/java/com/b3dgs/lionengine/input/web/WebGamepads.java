@@ -25,9 +25,9 @@ import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 
 /**
- * Gamepad slots (REQ-IN-005, ADR-0099, ADR-0545): the slot of a gamepad is the index the browser gives it, the lowest one
- * free, which it keeps until it leaves. {@link #poll()} posts the state of each gamepad before each iteration of the
- * loop. Plain Java, thread of the page, no allocation in the poll.
+ * Gamepad slots (REQ-IN-005, ADR-0099, ADR-0545): the slot of a gamepad is the index the browser gives it, the lowest
+ * one free, which it keeps until it leaves. {@link #poll()} posts the state of each gamepad before each iteration of
+ * the loop. Plain Java, thread of the page, no allocation in the poll.
  */
 final class WebGamepads
 {

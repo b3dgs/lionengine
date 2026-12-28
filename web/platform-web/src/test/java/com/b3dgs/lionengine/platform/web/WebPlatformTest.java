@@ -43,8 +43,8 @@ import com.b3dgs.lionengine.platform.WindowIcon;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 
 /**
- * Test what is proper to the web platform on the JVM: the hidden page, the full screen the player leaves, the frame rate
- * limit, and the page changed at a frame only (REQ-PLATFORM-009, ADR-0545).
+ * Test what is proper to the web platform on the JVM: the hidden page, the full screen the player leaves, the frame
+ * rate limit, and the page changed at a frame only (REQ-PLATFORM-009, ADR-0545).
  */
 final class WebPlatformTest
 {

@@ -33,21 +33,22 @@ import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngDecoder;
 
 /**
- * Optional image decoder of the browser, for the formats that the built-in {@link PngDecoder} does not read: JPEG, WebP,
- * AVIF where the browser has it, and BMP (REQ-SPRITE-009, REQ-PLATFORM-009, ADR-0033, ADR-0054, ADR-0545).
+ * Optional image decoder of the browser, for the formats that the built-in {@link PngDecoder} does not read: JPEG,
+ * WebP, AVIF where the browser has it, and BMP (REQ-SPRITE-009, REQ-PLATFORM-009, ADR-0033, ADR-0054, ADR-0545).
  *
  * <p>
- * The format is recognized from the content of the stream, not from a file name. The game registers the decoder for each
- * extension it wants to load through it, for example {@code imageCache.setDecoder("jpg", new BrowserImageDecoder())}.
- * PNG and GIF stay on the built-in decoders, which give the same pixels on every platform.
+ * The format is recognized from the content of the stream, not from a file name. The game registers the decoder for
+ * each extension it wants to load through it, for example
+ * {@code imageCache.setDecoder("jpg", new BrowserImageDecoder())}. PNG and GIF stay on the built-in decoders, which
+ * give the same pixels on every platform.
  * </p>
  *
  * <p>
  * Pixels: straight-alpha packed {@code 0xAARRGGBB} in the sRGB color space, as stored, an orientation tag of the file
  * being ignored. The browser multiplies the colors by the alpha: a translucent pixel comes back rounded, an opaque one
- * exact. A lossy format is not bit-identical to the other platforms, nor from one browser to another. The stream is read
- * to its end into memory, and is not closed. The calling Java thread waits for the browser, which decodes beside the
- * page. No state: one instance may decode on several threads at once (ADR-0019).
+ * exact. A lossy format is not bit-identical to the other platforms, nor from one browser to another. The stream is
+ * read to its end into memory, and is not closed. The calling Java thread waits for the browser, which decodes beside
+ * the page. No state: one instance may decode on several threads at once (ADR-0019).
  * </p>
  *
  * @since 11.0.0

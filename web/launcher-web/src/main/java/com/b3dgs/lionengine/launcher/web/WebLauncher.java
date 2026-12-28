@@ -32,8 +32,8 @@ import com.b3dgs.lionengine.resources.web.WebFiles;
 import com.b3dgs.lionengine.resources.web.WebSaves;
 
 /**
- * Launches a game in a web page drawn with WebGL (REQ-PLATFORM-009, ADR-0487, ADR-0545): the whole {@code main} of a web
- * game.
+ * Launches a game in a web page drawn with WebGL (REQ-PLATFORM-009, ADR-0487, ADR-0545): the whole {@code main} of a
+ * web game.
  *
  * <pre>
  * public static void main(String[] args) throws IOException
@@ -54,8 +54,8 @@ import com.b3dgs.lionengine.resources.web.WebSaves;
  *
  * <p>
  * The options here: the title and the icon are those of the tab; the logical size, the loop and the log apply as they
- * are; the display request is best effort, the full screen waiting for an action of the player; the name of the saves is
- * the one of {@link WebSaves#openOrOff(String, com.b3dgs.lionengine.Log, int)}, off where the browser keeps nothing;
+ * are; the display request is best effort, the full screen waiting for an action of the player; the name of the saves
+ * is the one of {@link WebSaves#openOrOff(String, com.b3dgs.lionengine.Log, int)}, off where the browser keeps nothing;
  * the gamepads are left out as on the desktop.
  * </p>
  *
@@ -90,7 +90,8 @@ public final class WebLauncher
     private static native void remove(String id);
 
     /**
-     * Shows the files that came in the progress bar of the page, for {@link WebFiles#preload(WebFiles.ProgressListener)}.
+     * Shows the files that came in the progress bar of the page, for
+     * {@link WebFiles#preload(WebFiles.ProgressListener)}.
      *
      * @param loaded The number of files in memory.
      * @param count The number of files.
@@ -101,15 +102,15 @@ public final class WebLauncher
     }
 
     /**
-     * Runs the game until it ends, on the calling Java thread: this call returns once the loop stopped and everything is
-     * released.
+     * Runs the game until it ends, on the calling Java thread: this call returns once the loop stopped and everything
+     * is released.
      *
      * @param options The options of the game (never {@code null}).
      * @param factory The factory of the game (never {@code null}).
      * @throws IllegalArgumentException If an argument is {@code null}.
      * @throws IllegalStateException If the page has no canvas {@value #CANVAS}, or the browser no WebGL.
-     * @throws RuntimeException The failure of the game, in its factory or in its loop, once everything is released and it
-     *             is written in the log.
+     * @throws RuntimeException The failure of the game, in its factory or in its loop, once everything is released and
+     *             it is written in the log.
      */
     public static void launch(LaunchOptions options, GameFactory factory)
     {

@@ -41,9 +41,9 @@ import com.b3dgs.lionengine.resources.web.WebFiles;
 import com.b3dgs.lionengine.runtime.Scene;
 
 /**
- * Page that checks the web front-end and sends the result to its server: it draws a known frame and reads it back, reads
- * files, images and saves, takes a key and a press given by the page itself, waits for the sound to advance, then stops
- * its loop and runs the game a second time on the same canvas (REQ-PLATFORM-009, ADR-0545).
+ * Page that checks the web front-end and sends the result to its server: it draws a known frame and reads it back,
+ * reads files, images and saves, takes a key and a press given by the page itself, waits for the sound to advance, then
+ * stops its loop and runs the game a second time on the same canvas (REQ-PLATFORM-009, ADR-0545).
  */
 public final class Verification
 {

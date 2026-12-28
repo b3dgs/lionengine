@@ -146,8 +146,8 @@ final class WebRouterTest
     }
 
     /**
-     * The loss of the focus releases the keys, the pointer and the gamepads, which are read again with the focus; a mouse
-     * button still held then is a new press.
+     * The loss of the focus releases the keys, the pointer and the gamepads, which are read again with the focus; a
+     * mouse button still held then is a new press.
      */
     @Test
     void testFocus()
