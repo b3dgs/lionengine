@@ -54,7 +54,7 @@ jobs:
           distribution: liberica
 
       - name: Install the engine modules
-        run: python3 -I scripts/ci-maven.py -B -ntp -T 1C install -DskipTests -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true
+        run: mvn -B -ntp -T 1C install -DskipTests -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true
 
       - name: Libraries, tests and applications
         working-directory: ios
