@@ -3,9 +3,9 @@
 The front-end that runs a game in a web page: the platform over a canvas, the WebGL renderer, the files and the saves, the image decoder, the input, the sound and the launcher.
 
 - State: Available
-- Modules: `platform-web`, `input-web`, `audio-web`, `graphics-web`, `resources-web`, `launcher-web`, `classlib-web`, with the shared `render-opengl`, `audio-mixer` and `audio-codec-ogg`; the applications `web/examples`, `web/verification`
+- Modules: `platform-web`, `input-web`, `audio-web`, `graphics-web`, `resources-web`, `launcher-web`, `classlib-web`, with the shared `render-opengl`, `audio-mixer` and `audio-codec-ogg`; the applications `web/examples`, `web/showcase`, `web/verification`
 - Requirements: `REQ-PLATFORM-009`, `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-002` to `REQ-PLATFORM-004`, `REQ-PLATFORM-006`, `REQ-SPRITE-009`, `REQ-IN-002`, `REQ-IN-004`, `REQ-IN-005`, `REQ-IN-008`, `REQ-AUDIO-001` to `REQ-AUDIO-003`, `REQ-RES-001`
-- Decision records (the reasons, opened by number): ADR-0545, ADR-0114, ADR-0487
+- Decision records (the reasons, opened by number): ADR-0545, ADR-0554, ADR-0114, ADR-0487
 
 ## What it does
 
@@ -24,15 +24,24 @@ The front-end that runs a game in a web page: the platform over a canvas, the We
 - An application applies the plugin `org.teavm` and gives `webMainClass` and `webTitle`, as `web/examples/build.gradle.kts` does. Its task `webPage` writes in `build/web` a folder any static server gives: the page, `game.wasm` with its runtime, `game.js`, and `assets`, the files of `src/main/assets`.
 - Each folder of `assets` has its index `files.txt`, one path by line, written by the task `webAssets`.
 - The page takes WebAssembly where the browser has its garbage collection, else JavaScript; `?build=js` or `?build=wasm` in its address forces one, and each `?arg=<text>` is an argument of `main`.
-- A class or a method the Java library of TeaVM lacks fails the build, with the place that uses it. `classlib-web` has the ones the engine needs. `java.nio.file`, the sockets, the thread pools of `java.util.concurrent` and `MessageDigest` for another algorithm than SHA-256 are not there: `FileStorageProvider`, `ArchiveProvider` over a file and `UdpTransport` do not run in a page.
+- A class or a method the Java library of TeaVM lacks fails the build, with the place that uses it. `classlib-web` has the ones the engine needs. `java.nio.file`, the thread pools of `java.util.concurrent` and `MessageDigest` for another algorithm than SHA-256 are not there: `FileStorageProvider` and `ArchiveProvider` over a file do not run in a page.
+- A game that links `network` compiles: `UdpTransport` opens no socket in a page and throws its `NetworkException`, and the machine has no network interface. A game leaves its network play out of its menu. `LoopbackTransport` works.
 - The class path is not packaged: a game reads its files with `WebFiles`.
 - The JavaScript output does not check null references, bounds of arrays nor casts: a game never relies on their exceptions.
 
 ### Launching a game (`launcher-web`)
 
 - `WebLauncher.launch(options, factory)` takes the canvas `game` of the page. It creates the platform, `GlRenderBackend` over the shader files of the options, `WebInput`, the saves and the audio backend, starts the game, and releases everything once the loop stopped. A game may be launched again on the same canvas. `withGamepads(false)` attaches no gamepad.
+- The default `Locale` is set to the language of the browser, without its region, before the game is created.
 - `WebLauncher.showProgress` moves the element `progress` of the page, which the launch removes.
 - A game that fails writes its exception in the console, then throws it.
+
+### The showcase games (`web/showcase`)
+
+- One page runs the eight games from the sources of `lionengine-showcase`, their desktop classes left out: `?arg=` takes the title in lower case with dashes (`fox-hop`), Fox Hop without it. It loads the files of the chosen game only.
+- The touch buttons show where the first pointer of the device is a finger. Bog and Bone has no network play. The settings and the records are kept in the browser.
+- Quitting a game goes back to the page the player came from, or starts it again in a tab opened for it.
+- The website gives this page under `play/`, and `website.yml` builds it, on a change of the website, of `web/` or of the showcase; a change of the engine alone reaches the games with the next of them.
 
 ### Platform object (`platform-web`)
 
@@ -102,13 +111,14 @@ None: the front-end has no data file and no parameter schema.
 
 ```bash
 mvn -B install                                                             # the engine modules, from the root
-cd web && ./gradlew check :verification:webPage :examples:webPage
+cd web && ./gradlew check :verification:webPage :examples:webPage :showcase:webPage
 python3 -I ../scripts/verify-web.py [--browser <executable>]               # the page in a browser, in both outputs
 # Firefox needs a display for WebGL (xvfb-run) and a sound output, which may be virtual (pulseaudio, module-null-sink)
 ```
 
 - JVM, in the `android` job of `build.yml`: `platform-web` over a page of the test (`PlatformContract`, `PointerCaptureContract`, `SystemCursorContract`, `WindowAppearanceContract`), `input-web` (`InputDeviceContract`, `WheelDeviceContract`, touches, gamepads), `resources-web` (`ResourceProviderContract`, `WritableProviderContract`), the pace of `audio-web`, and `classlib-web` against the classes of the JDK.
 - Browser, in the same job: `web/verification` draws a frame and reads it back, checks the files, the images, the saves, the replaced classes, a key and a touch, the sound, and a second launch.
+- Showcase games: the `android` job compiles them; the smoke test of the website (`website/tests/smoke.mjs`) starts each one in Chromium from its link.
 - To look at an example: serve `web/examples/build/web` (`python3 -m http.server`) and open it, with `?arg=desert`, `?arg=rectangle` or `?arg=sound` for another one.
 
 ## Not done
@@ -118,7 +128,7 @@ python3 -I ../scripts/verify-web.py [--browser <executable>]               # the
 - The on-screen keyboard was not seen on a phone: its text and its composition are checked in Chromium on a computer.
 - The safe area of a phone with a notch.
 - The gamepads without the standard layout of the browser.
-- The showcase games have no web application, and the sample project no web build.
+- The sample project has no web build.
 - A page used without a network, and an update of its files under the same name: the server says how long a browser keeps them.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

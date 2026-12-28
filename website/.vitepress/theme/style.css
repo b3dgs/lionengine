@@ -109,3 +109,42 @@ dialog.shot-viewer .shot-viewer-close {
 .vp-doc .VPBadge {
   vertical-align: middle;
 }
+
+/* Cards of the games played in the browser (05-play): the screenshot, the name and what the game is. */
+.vp-doc .games {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 20px;
+  margin: 24px 0;
+}
+.vp-doc .games a {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-bottom: 12px;
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--vp-c-bg-soft);
+  color: var(--vp-c-text-1);
+  font-weight: 400;
+  text-decoration: none;
+}
+.vp-doc .games a:hover,
+.vp-doc .games a:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+}
+.vp-doc .games img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.vp-doc .games strong {
+  margin: 8px 12px 0;
+  color: var(--vp-c-brand-1);
+}
+.vp-doc .games span {
+  margin: 0 12px;
+  color: var(--vp-c-text-2);
+  font-size: 14px;
+  line-height: 1.5;
+}

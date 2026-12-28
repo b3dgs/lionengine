@@ -716,7 +716,7 @@ jobs:
       - name: Tests of the web modules, verification page in a browser, web examples, API index
         id: web
         run: |
-          (cd web && ./gradlew --no-daemon check :verification:webPage :examples:webPage)
+          (cd web && ./gradlew --no-daemon check :verification:webPage :examples:webPage :showcase:webPage)
           python3 -I scripts/verify-web.py
           # Firefox gives no WebGL without a display, and starts no sound without an output: a virtual one of each.
           sudo apt-get -o Acquire::Retries=3 update -q
