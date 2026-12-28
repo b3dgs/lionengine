@@ -132,6 +132,7 @@ public final class LockstepServer implements AutoCloseable
      */
     public void update()
     {
+        closeSteps();
         if (!sent)
         {
             send();
@@ -179,6 +180,44 @@ public final class LockstepServer implements AutoCloseable
     {
         server.removeMessageListener(config.getClientType(), events);
         server.removePlayerListener(events);
+    }
+
+    /**
+     * Closes the steps that have every input, and sends them at once.
+     */
+    private void closeSteps()
+    {
+        final int before = closed;
+        while (isComplete())
+        {
+            for (final Participant participant : participants)
+            {
+                participant.close(closed);
+            }
+            closed++;
+        }
+        if (closed > before)
+        {
+            send();
+            sent = true;
+        }
+    }
+
+    /**
+     * Tells whether the next step has every input.
+     *
+     * @return {@code true} if a player is there, and none is late.
+     */
+    private boolean isComplete()
+    {
+        boolean present = false;
+        boolean late = false;
+        for (final Participant participant : participants)
+        {
+            present = present || !participant.isGone();
+            late = late || participant.isLate(closed);
+        }
+        return present && !late;
     }
 
     /**
@@ -264,44 +303,6 @@ public final class LockstepServer implements AutoCloseable
                 hashes.add(received.getHashStep(), received.getHash());
                 closeSteps();
             }
-        }
-
-        /**
-         * Closes the steps that have every input, and sends them at once.
-         */
-        private void closeSteps()
-        {
-            final int before = closed;
-            while (isComplete())
-            {
-                for (final Participant participant : participants)
-                {
-                    participant.close(closed);
-                }
-                closed++;
-            }
-            if (closed > before)
-            {
-                send();
-                sent = true;
-            }
-        }
-
-        /**
-         * Tells whether the next step has every input.
-         *
-         * @return {@code true} if a player is there, and none is late.
-         */
-        private boolean isComplete()
-        {
-            boolean present = false;
-            boolean late = false;
-            for (final Participant participant : participants)
-            {
-                present = present || !participant.isGone();
-                late = late || participant.isLate(closed);
-            }
-            return present && !late;
         }
     }
 }
