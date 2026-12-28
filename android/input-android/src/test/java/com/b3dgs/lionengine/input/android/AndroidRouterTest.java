@@ -126,6 +126,33 @@ final class AndroidRouterTest
     }
 
     /**
+     * The text of the input method is typed, a line break is the enter key, and its erasing is also a press of the
+     * backspace key.
+     */
+    @Test
+    void testInputMethod()
+    {
+        router.text("a\nb");
+        assertStepCode(Key.ENTER);
+        assertEquals("ab", state.getTypedText().applyTo(new StringBuilder()).toString());
+
+        router.erase(3);
+        assertStepCode(Key.BACKSPACE);
+        assertEquals(3, state.getTypedText().getErasedCount());
+    }
+
+    /**
+     * Advances one step and checks the key pressed in it.
+     *
+     * @param code The key expected.
+     */
+    private void assertStepCode(int code)
+    {
+        step();
+        assertEquals(code, state.getPressedCode());
+    }
+
+    /**
      * A repeated key down is consumed but is no press, even after a focus loss forgot the key.
      */
     @Test

@@ -94,6 +94,24 @@ final class IosRouter implements IosInputListener
     }
 
     @Override
+    public void onText(String text)
+    {
+        text.codePoints().filter(TypedText::isTypable).forEach(keys::type);
+    }
+
+    @Override
+    public void onErase(int characters)
+    {
+        keys.erase(characters);
+    }
+
+    @Override
+    public void onComposition(String text, int caret)
+    {
+        keys.compose(text, caret);
+    }
+
+    @Override
     public void onFocusChanged(boolean gained)
     {
         focused = gained;

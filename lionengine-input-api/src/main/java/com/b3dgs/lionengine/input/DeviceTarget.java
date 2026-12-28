@@ -40,6 +40,8 @@ final class DeviceTarget
     private final double[] lastX = new double[InputState.POINTERS];
     /** Last vertical position of each pointer moved by the device, in logical-frame pixels. */
     private final double[] lastY = new double[InputState.POINTERS];
+    /** Whether an input method of the device composes a text. */
+    private boolean composing;
 
     /**
      * Creates the target of a state, where the device holds nothing.
@@ -127,10 +129,26 @@ final class DeviceTarget
     }
 
     /**
+     * Applies the text an input method composes.
+     *
+     * @param text The text, empty if none.
+     * @param caret The caret in the text.
+     */
+    void applyComposed(String text, int caret)
+    {
+        composing = !text.isEmpty();
+        state.compose(text, caret);
+    }
+
+    /**
      * Releases the held codes and sets the axes to {@code 0}. Pointer positions are kept.
      */
     void releaseAll()
     {
+        if (composing)
+        {
+            applyComposed(Composition.NONE, 0);
+        }
         for (int code = 0; code < held.length; code++)
         {
             apply(code, false);

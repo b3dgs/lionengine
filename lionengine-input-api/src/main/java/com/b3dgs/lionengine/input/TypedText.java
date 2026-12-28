@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.Checks;
 
 /**
  * The characters typed during one update step: the text a player enters, as Unicode code points, apart from the key
- * codes that actions are bound to (REQ-IN-008, ADR-0205).
+ * codes that actions are bound to (REQ-IN-008, REQ-IN-018, ADR-0205, ADR-0550).
  *
  * <p>
  * An {@link InputState} owns one, reached with {@link InputState#getTypedText()}. Adapters post the characters the
@@ -37,6 +37,14 @@ import com.b3dgs.lionengine.Checks;
  * repeats its character as the system repeats it, while the key repeat stays ignored by the actions. Control
  * characters (backspace, enter, tab, delete, escape) are never typed: a game reads them with the key codes of
  * {@link Key}, as for any other action. A character outside the Basic Multilingual Plane is one code point.
+ * </p>
+ *
+ * <p>
+ * Erasing (ADR-0550): the player erases with a key that repeats while it is held, and the input method of a system or
+ * an on-screen keyboard erases several characters at once. {@link #getErasedCount()} gives the characters to take off
+ * the end of the text before the typed ones are added, and {@link #applyTo(StringBuilder)} does both: a character typed
+ * then erased before the same step shows in neither. A game reads the erasing either here or as an action bound to
+ * {@link Key#BACKSPACE}, never both.
  * </p>
  *
  * <p>
@@ -59,6 +67,8 @@ public final class TypedText
 
     /** First code point of the surrogates. */
     private static final int SURROGATE_FIRST = 0xD800;
+    /** Name of a text in the refusals. */
+    private static final String NAME_BUILDER = "Builder";
     /** Last code point of the surrogates. */
     private static final int SURROGATE_LAST = 0xDFFF;
 
@@ -85,6 +95,10 @@ public final class TypedText
     private int pendingCount;
     /** Number of characters of the current step. */
     private int count;
+    /** Number of characters of the text to erase before the pending ones. */
+    private int pendingErased;
+    /** Number of characters of the text to erase before those of the current step. */
+    private int erased;
     /** Number of characters dropped for lack of room. */
     private long dropped;
 
@@ -131,7 +145,7 @@ public final class TypedText
      */
     public StringBuilder appendTo(StringBuilder builder)
     {
-        Checks.notNull(builder, "Builder");
+        Checks.notNull(builder, NAME_BUILDER);
         for (int i = 0; i < count; i++)
         {
             final int codePoint = step[i];
@@ -148,6 +162,37 @@ public final class TypedText
             }
         }
         return builder;
+    }
+
+    /**
+     * Returns the number of characters the player erased in the current step from what was typed in the steps before,
+     * to take off the end of the text before the characters of the step are added.
+     *
+     * @return The number of characters, as code points (zero or more, whatever the length of the text).
+     */
+    public int getErasedCount()
+    {
+        return erased;
+    }
+
+    /**
+     * Applies the current step to a text: takes the erased characters off its end, as many as it has, then appends the
+     * typed ones. Allocates nothing itself.
+     *
+     * @param builder The text to change (never {@code null}).
+     * @return The same builder, to chain.
+     * @throws IllegalArgumentException If {@code builder} is {@code null}.
+     */
+    public StringBuilder applyTo(StringBuilder builder)
+    {
+        Checks.notNull(builder, NAME_BUILDER);
+        int length = builder.length();
+        for (int i = 0; i < erased && length > 0; i++)
+        {
+            length -= Character.charCount(builder.codePointBefore(length));
+        }
+        builder.setLength(length);
+        return appendTo(builder);
     }
 
     /**
@@ -179,6 +224,18 @@ public final class TypedText
     }
 
     /**
+     * Erases characters: the pending ones first, from the last typed, then those of the text of the game.
+     *
+     * @param characters The number of characters (zero or more).
+     */
+    void erase(int characters)
+    {
+        final int waiting = Math.min(characters, pendingCount);
+        pendingCount -= waiting;
+        pendingErased += characters - waiting;
+    }
+
+    /**
      * Makes the pending characters the characters of the step, and empties the pending list.
      */
     void advance()
@@ -186,5 +243,7 @@ public final class TypedText
         System.arraycopy(pending, 0, step, 0, pendingCount);
         count = pendingCount;
         pendingCount = 0;
+        erased = pendingErased;
+        pendingErased = 0;
     }
 }

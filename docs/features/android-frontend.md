@@ -40,7 +40,7 @@ The front-end that runs a game on Android from API 26: the platform over an acti
 - When the loop stops or fails, the activity finishes. When the activity is destroyed, the loop stops, the GL thread ends (waited for at most 2 s) and the worker pool closes: the caches it used then accept their release on the main thread (ADR-0119).
 - Each GL context after the first posts `CONTEXT_LOST` then `CONTEXT_RESTORED`. The context is kept over a pause when the device allows it.
 - The worker pool has one worker.
-- Capabilities: `GlContext`; `HardwareKeyboard`, true while a typing keyboard is attached and not hidden; `SafeArea`, the insets of the system gestures, measured on the main thread at each change of the insets of the window or of the layout, applied together at the next frame boundary, `0` below API 29 and until measured (rules: [`platform-and-rendering.md`](platform-and-rendering.md), "Capabilities of the window"); `MulticastLock` on a device with Wi-Fi. There is no `WindowAppearance`.
+- Capabilities: `GlContext`; `HardwareKeyboard`, true while a typing keyboard is attached and not hidden; `TextEntry`, the on-screen keyboard over the surface, shown again with the focus, whose window is set to pan unless the game chose otherwise (ADR-0550); `SafeArea`, the insets of the system gestures, measured on the main thread at each change of the insets of the window or of the layout, applied together at the next frame boundary, `0` below API 29 and until measured (rules: [`platform-and-rendering.md`](platform-and-rendering.md), "Capabilities of the window"); `MulticastLock` on a device with Wi-Fi. There is no `WindowAppearance`.
 - `Host` of `multiplayer` holds the multicast lock; a game that uses `network` alone holds it itself (ADR-0117).
 - `AndroidLogSink` writes to the log of the system under the tag `lionengine`.
 
@@ -85,7 +85,7 @@ The front-end that runs a game on Android from API 26: the platform over an acti
 - `AndroidPlatform.addInputListener` adds an `AndroidInputListener`, which gets the key, touch and generic motion events of the surface before the platform, each until one listener consumes it, and every change of the window focus. The back key and the back callback (a down then an up of `KEYCODE_BACK`) reach it before the close request (ADR-0122).
 - `new AndroidInput(platform, inbox)`, on the main thread before the start, is the device `0`, always connected, for the keys and the touches; `getGamepad(slot)` gives the 15 gamepads, of index `slot + 1`.
 - Keys: the engine key at the same position, letters, digits, `F1` to `F24`, arrows, editing keys, modifiers, punctuation and numeric keypad. `KEYCODE_PLUS` is `Key.EQUAL`. A repeat is not a press. A key without an engine code goes to the system, such as the media, volume, `MENU` and `DPAD_CENTER` keys (ADR-0465).
-- Typed text: each key down that gives a character, repeats included, gamepads excepted.
+- Typed text: each key down that gives a character, repeats included, gamepads excepted. While the text entry is started, what the input method accepts, composes and erases; its line break and its action key click `Key.ENTER`, and its erasing `Key.BACKSPACE`. The keyboard is asked for no suggestion.
 - `Key.BACK` is pressed and released by the back key of any source and by the back callback. It stays the close request unless the state the adapter is attached to binds it, checked when the request is delivered.
 - Touches: a finger takes the lowest free pointer index of `[0, 10)`; an eleventh is ignored until it ends. Positions in device pixels are converted at delivery with the presentation geometry. At its end a pointer keeps its last position, flagged outside. Pointer `0` is also `PointerButton.LEFT`. `ACTION_CANCEL` ends every touch.
 - A non-virtual device with the gamepad or joystick source takes the lowest free slot when the system reports it or at its first event, and keeps it until it is removed.
@@ -175,6 +175,7 @@ Commands: [`android-compatibility.md`](../android-compatibility.md), "Android ve
 ## Not done
 
 - The budgets of `REQ-PERF-002`, `REQ-ECS-009` and `REQ-AUDIO-003` are not measured on the reference phone ([`testing.md`](../testing.md), "Measured budgets"). The frame measure leaves out the buffer swap and the GPU, and counts the allocations of the whole process.
+- The height of the on-screen keyboard was measured in the emulator, API 26, with the keyboard of Android; no other keyboard was tried.
 - A mouse plays as a touch: its hover and its other buttons are not read.
 - The list of display modes keeps the orientation of the display at the creation: after a rotation, its sizes and those of the screen are swapped.
 - The emulator has one display mode, no cutout and API 26: a mode change, a cutout, the paths of API 28 to 33 (the insets of the system gestures among them) and a real gamepad are exercised on a phone only. The safe area and the request of the audio focus were not watched on a device.

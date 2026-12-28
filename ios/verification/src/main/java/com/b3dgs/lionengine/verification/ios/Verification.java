@@ -18,27 +18,33 @@ package com.b3dgs.lionengine.verification.ios;
 
 import java.util.Arrays;
 
+import org.robovm.apple.foundation.NSRange;
 import org.robovm.apple.foundation.NSThread;
+import org.robovm.apple.uikit.UITextField;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.ios.IosAudioBackend;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.composition.LoopHook;
+import com.b3dgs.lionengine.input.BindingsBuilder;
+import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.launcher.ios.GameApplication;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.SafeArea;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.TextEntry;
 import com.b3dgs.lionengine.platform.ios.IosLogSink;
+import com.b3dgs.lionengine.platform.ios.IosPlatform;
 import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.runtime.Scene;
 
 /**
  * Application that checks the iOS front-end and ends with a status: it draws a known frame and reads it back, uses the
- * saves, the resources, an image and a socket, waits for the sound to advance, then stops its loop to see the game
- * start again, where it ends (REQ-PLATFORM-008, ADR-0543).
+ * saves, the resources, an image, a socket and the text entry, waits for the sound to advance, then stops its loop to
+ * see the game start again, where it ends (REQ-PLATFORM-008, ADR-0543).
  */
 public final class Verification extends GameApplication
 {
@@ -58,6 +64,14 @@ public final class Verification extends GameApplication
     private static final int LAST_FRAME = 180;
     /** Frames drawn before the exit, the time for the verdict to leave the application. */
     private static final int EXIT_FRAME = 300;
+    /** Frame where the text entry starts, and types. */
+    private static final int TEXT_FRAME = 20;
+    /** Frame where the text must have arrived, and a second one be composed. */
+    private static final int TEXT_CHECK_FRAME = 30;
+    /** Text typed. */
+    private static final String TYPED = "h\u00e9";
+    /** Text composed. */
+    private static final String COMPOSED = "ka";
     /** Runs of the game: the first one, then its starts after an end. */
     private static final int RUNS = 4;
 
@@ -100,8 +114,9 @@ public final class Verification extends GameApplication
     {
         launches++;
         list.check("game created", true, launches);
-        context.getWiring().setLoopHook(new Watch(context));
-        return new Square(context);
+        final Watch watch = new Watch(context);
+        context.getWiring().setLoopHook(watch);
+        return new Square(context, watch);
     }
 
     /**
@@ -164,6 +179,8 @@ public final class Verification extends GameApplication
     {
         /** Game. */
         private final GameContext context;
+        /** Told each step. */
+        private final Watch watch;
         /** Texture. */
         private int texture;
 
@@ -171,11 +188,13 @@ public final class Verification extends GameApplication
          * Creates the scene.
          *
          * @param context The game.
+         * @param watch Told each step.
          */
-        Square(GameContext context)
+        Square(GameContext context, Watch watch)
         {
             super();
             this.context = context;
+            this.watch = watch;
         }
 
         @Override
@@ -190,7 +209,7 @@ public final class Verification extends GameApplication
         @Override
         public void update(double stepSeconds)
         {
-            // The frame is still.
+            watch.step();
         }
 
         @Override
@@ -213,6 +232,10 @@ public final class Verification extends GameApplication
     {
         /** Game. */
         private final GameContext context;
+        /** Texts of the player. */
+        private final InputState input = new InputState(new BindingsBuilder().build());
+        /** Text typed. */
+        private final StringBuilder typed = new StringBuilder();
         /** Frames presented. */
         private int frames;
 
@@ -225,12 +248,65 @@ public final class Verification extends GameApplication
         {
             super();
             this.context = context;
+            context.addInput(input);
+        }
+
+        /**
+         * Reads the text of the step.
+         */
+        void step()
+        {
+            input.getTypedText().applyTo(typed);
+        }
+
+        /**
+         * Returns the field the player types in.
+         *
+         * @return The field of the platform.
+         */
+        private UITextField getField()
+        {
+            final IosPlatform platform = (IosPlatform) context.getPlatform();
+            return (UITextField) platform.getController().getView().getSubviews().get(0);
+        }
+
+        /**
+         * Checks the text typed and composed, as the on-screen keyboard gives them.
+         */
+        private void checkText()
+        {
+            final TextEntry entry = context.getPlatform().getCapability(TextEntry.class);
+            if (frames == TEXT_FRAME)
+            {
+                entry.start();
+                final UITextField field = getField();
+                list.check("text field focused", field.isFirstResponder(), field.isFirstResponder());
+                field.insertText(TYPED + "x");
+                field.deleteBackward();
+                field.setMarkedText(COMPOSED, new NSRange(COMPOSED.length(), 0));
+            }
+            else if (frames == TEXT_CHECK_FRAME)
+            {
+                list.check("text typed", TYPED.contentEquals(typed), typed);
+                final String composed = input.getComposition().getText();
+                list.check("text composed", COMPOSED.equals(composed), composed);
+            }
+            else if (frames == LAST_FRAME)
+            {
+                final int covered = entry.getCoveredHeight();
+                list.check("keyboard height", covered < context.getPlatform().getSurfaceHeight(), covered);
+                entry.stop();
+            }
         }
 
         @Override
         public void afterRender()
         {
             frames++;
+            if (launches == 1)
+            {
+                checkText();
+            }
             if (frames == CAPTURE_FRAME && launches == 1)
             {
                 list.check("loop on the main thread", NSThread.isCurrentThreadMainThread(), Thread.currentThread());

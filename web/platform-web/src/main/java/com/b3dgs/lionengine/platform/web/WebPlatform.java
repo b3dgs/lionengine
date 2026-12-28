@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.platform.PointerCapture;
 import com.b3dgs.lionengine.platform.PostedPlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.SystemCursor;
+import com.b3dgs.lionengine.platform.TextEntry;
 import com.b3dgs.lionengine.platform.VerticalSync;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 import com.b3dgs.lionengine.render.opengl.GlContext;
@@ -63,8 +64,8 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  * where the browser allows it: asked for without an action of the player just before, it takes effect at the next key
  * or press, and the player leaves it with Escape, which brings {@code WINDOWED} back. The vertical synchronization is
  * always on; the refresh rate is not known. Capabilities: {@link GlContext}, {@link WindowAppearance} (the title and
- * the icon of the tab), {@link SystemCursor} and {@link PointerCapture}. The worker pool has one worker, which shares
- * the thread of the page.
+ * the icon of the tab), {@link SystemCursor}, {@link PointerCapture} and {@link TextEntry}. The worker pool has one
+ * worker, which shares the thread of the page.
  * </p>
  *
  * @since 11.0.0
@@ -133,6 +134,8 @@ public final class WebPlatform extends AbstractPlatform
     private final WebCursor cursor = new WebCursor();
     /** Pointer capture. */
     private final WebPointerCapture capture = new WebPointerCapture();
+    /** Text entry. */
+    private final WebTextEntry textEntry = new WebTextEntry();
     /** Whether the frames are run by the caller. */
     private final boolean manual;
     /** Whether the page is hidden. */
@@ -296,6 +299,7 @@ public final class WebPlatform extends AbstractPlatform
         appearance.apply(page);
         cursor.apply(page);
         capture.apply(page);
+        textEntry.apply(page, getPresentationGeometry());
     }
 
     /**
@@ -372,6 +376,10 @@ public final class WebPlatform extends AbstractPlatform
         else if (PointerCapture.class.equals(type))
         {
             capability = capture;
+        }
+        else if (TextEntry.class.equals(type))
+        {
+            capability = textEntry;
         }
         return capability == null ? null : type.cast(capability);
     }

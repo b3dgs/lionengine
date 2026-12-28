@@ -116,6 +116,24 @@ final class IosRouterTest
     }
 
     /**
+     * The text field types, erases and composes; the loss of the focus empties the composition.
+     */
+    @Test
+    void testInputMethod()
+    {
+        router.onText("a\u00e9b");
+        router.onErase(1);
+        router.onComposition("ka", 1);
+        step();
+        assertEquals("a\u00e9", state.getTypedText().applyTo(new StringBuilder()).toString());
+        assertEquals("ka", state.getComposition().getText());
+
+        router.onFocusChanged(false);
+        step();
+        assertFalse(state.getComposition().isActive());
+    }
+
+    /**
      * The loss of the focus releases the keys, the touches and the gamepads, which are read again with the focus.
      */
     @Test

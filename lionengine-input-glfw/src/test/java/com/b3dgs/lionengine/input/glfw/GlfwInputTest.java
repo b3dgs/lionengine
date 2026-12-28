@@ -175,6 +175,28 @@ final class GlfwInputTest
     }
 
     /**
+     * The text composed and the erasing reach the state; a focus loss empties the composition.
+     */
+    @Test
+    void testComposition()
+    {
+        final LwjglInputListener listener = attach();
+
+        listener.onComposition("ka", 1);
+        listener.onErase();
+        listener.onErase();
+        step();
+        assertEquals("ka", state.getComposition().getText());
+        assertEquals(1, state.getComposition().getCaret());
+        assertEquals(2, state.getTypedText().getErasedCount());
+
+        listener.onFocusChanged(false);
+        step();
+        assertFalse(state.getComposition().isActive());
+        assertEquals(0, state.getTypedText().getErasedCount());
+    }
+
+    /**
      * Keys map by their GLFW token, the left and right modifiers apart, and mouse buttons 1 to 3 by their position;
      * presses and releases reach the state at the next step.
      */

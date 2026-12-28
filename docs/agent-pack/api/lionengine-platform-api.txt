@@ -25,6 +25,16 @@ abstract class AbstractPlatform implements Platform
   final int getLogicalHeight()
   final int getSurfaceWidth()
   final int getSurfaceHeight()
+abstract class AbstractTextEntry implements TextEntry
+  final void setCoveredHeight(int height)
+  final int getCaretX(PresentationGeometry geometry)
+  final int getCaretY(PresentationGeometry geometry)
+  final int getCaretHeight(PresentationGeometry geometry)
+  final void start()
+  final void stop()
+  final boolean isStarted()
+  final void setCaret(double x, double y, double height)
+  final int getCoveredHeight()
 interface CloseListener
   boolean onCloseRequested()
 interface DisplayListener
@@ -170,6 +180,12 @@ enum ScreenMode
 interface SystemCursor
   void setVisible(boolean visible)
   boolean isVisible()
+interface TextEntry
+  void start()
+  void stop()
+  boolean isStarted()
+  void setCaret(double x, double y, double height)
+  int getCoveredHeight()
 final class ThreadWorkerPool implements WorkerPool
   ThreadWorkerPool(int workers)
   void close()

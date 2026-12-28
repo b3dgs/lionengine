@@ -4,15 +4,15 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 
 - State: Available
 - Modules: `input-api`, `input-awt`, `input-glfw`, `input-sdl`, `input-android`
-- Requirements: `REQ-IN-001` to `REQ-IN-017`, `REQ-MP-001`, `REQ-DET-001`
-- Decision records (the reasons, opened by number): ADR-0018, ADR-0024, ADR-0035, ADR-0037, ADR-0038, ADR-0040, ADR-0046, ADR-0096, ADR-0097, ADR-0098, ADR-0099, ADR-0111, ADR-0121, ADR-0122, ADR-0129, ADR-0159, ADR-0161, ADR-0163, ADR-0202, ADR-0205, ADR-0351, ADR-0353, ADR-0393, ADR-0465, ADR-0472, ADR-0487, ADR-0519, ADR-0528
+- Requirements: `REQ-IN-001` to `REQ-IN-020`, `REQ-MP-001`, `REQ-DET-001`
+- Decision records (the reasons, opened by number): ADR-0018, ADR-0024, ADR-0035, ADR-0037, ADR-0038, ADR-0040, ADR-0046, ADR-0096, ADR-0097, ADR-0098, ADR-0099, ADR-0111, ADR-0121, ADR-0122, ADR-0129, ADR-0159, ADR-0161, ADR-0163, ADR-0202, ADR-0205, ADR-0351, ADR-0353, ADR-0393, ADR-0465, ADR-0472, ADR-0487, ADR-0519, ADR-0528, ADR-0550, ADR-0551
 
 ## What it does
 
 - Reads the keyboard, the mouse, the touches and the gamepads as codes of the engine, bound to digital or analog actions that the game names. The bindings are built in code or read from a file, edited and written back.
-- Gives per step the state and the edges of each action, the analog values, the pointers in pixels of the logical frame, the characters typed, the first button pressed or axis pushed (for a key menu) and the devices plugged and unplugged.
+- Gives per step the state and the edges of each action, the analog values, the pointers in pixels of the logical frame, the characters typed and erased, the text an input method composes, the first button pressed or axis pushed (for a key menu) and the devices plugged and unplugged.
 - Serves several players, each with its devices and its bindings, and several devices on one player.
-- Holds actions from areas of a touch screen, reads the pinch of two fingers, and rumbles the gamepads and the phone.
+- Holds actions from areas and sticks of a touch screen, reads the gestures of one finger and of two, and rumbles the gamepads and the phone.
 - Records the actions of a step as plain values and replays them (ADR-0024, ADR-0038).
 
 ## Rules
@@ -68,7 +68,9 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 
 - `InputState.getTypedText()`: the characters typed since the step before, as code points, once, in order, with the layout and the modifiers applied and the repeats of a held key included. They wait when no step runs.
 - At most 64 characters wait (`TypedText.CAPACITY`); the others are dropped and counted.
-- A control character (backspace, enter, tab) or half a surrogate pair is never typed text: `TypedText.isTypable`. AWT, GLFW and the hardware keyboard of Android give typed text, which an adapter posts with `DeviceEvents.type`; a gamepad never does. Backspace and enter are read as `Key` codes. A focus loss keeps the characters that wait.
+- A control character (backspace, enter, tab) or half a surrogate pair is never typed text: `TypedText.isTypable`. A keyboard gives typed text, and so do the input method and the on-screen keyboard while the `TextEntry` of the platform is started ([`platform-and-rendering.md`](platform-and-rendering.md)); an adapter posts it with `DeviceEvents.type`, a gamepad never does. Enter is read as a `Key` code. A focus loss keeps the characters that wait.
+- `getErasedCount()` is the number of characters to erase from the end of the text before those of the step are added; `applyTo(builder)` does both, by code points. Erasing first removes the characters that wait. The backspace key erases at its press and at each of its repeats, where the system repeats it, and is still pressed as `Key.BACKSPACE`; the on-screen keyboard clicks the keys of its enter and backspace. A game reads the count or the key, never both.
+- `InputState.getComposition()` is the text the input method composes: `isActive()`, `getText()` and `getCaret()`, the index of the `char` before which the caret stands. It is no typed text: the game draws it after its own, and the characters accepted come as typed text in the step where it empties. It lasts from step to step until the input method changes it, and empties when the device releases everything.
 
 ### Devices
 
@@ -85,12 +87,21 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 - `isGamepadConnected()` tells whether a connected device of an index above `0` is assigned.
 - `rumble` drives every assigned device that can; `setRumble(false)` stops the rumble and mutes the player (`isRumbleEnabled()`, true at first).
 
-### Touch areas and pinch
+### Touch areas, sticks and gestures
 
 - `InputState.getTouchAreas()` holds rectangles in pixels of the logical frame. An area holds its digital action, or gives `1` or `-1` (`add`, `addNegative`) to its analog action, while a pointer inside the frame is on it, from the step of the touch. The areas of one analog action add up, clamped to `[-1, 1]`. An area holds nothing while the bindings do not declare its action.
 - The areas are off until `setEnabled(true)`; one area is hidden with `setEnabled(area, false)`. The left and top edges belong to a rectangle, the right and bottom ones do not. `find(x, y)` gives the first usable area, or `TouchAreas.NONE`.
+- `addStick(horizontal, vertical, x, y, width, height)` adds a `TouchStick` over one or two analog actions, one of them possibly `null`. A finger that lands in its zone, on no area, moves the knob until it is lifted, even out of the zone, and holds no area meanwhile; a finger that slides in does not take it. The value is the way from the center over the radius (half the smaller side of the zone, `setRadius`), at most `1`, rescaled past a radial dead zone of `0.15` (`setDeadZone`). `setFloating(true)` puts the center where the finger lands. Its value adds up with the areas of the same action.
+- A pointer touches while it is inside the frame, and pointer `0` only with `PointerButton.LEFT` held too, so that a mouse that hovers takes no stick and starts no gesture of one finger.
+- `TouchAreas.isFree(pointer)` tells a finger on no control, by its place, and that holds no stick: the filter to give to the gestures.
+- `TouchGesture.update(state, filter, stepSeconds)` runs once per step, after `advance()`, and follows one finger, from its landing alone among those the filter accepts:
+  - `wasTapped()` when it is lifted without a drag nor a long press, a tap shorter than a step included; `getTapCount()` counts the taps that land within `0.3` s and 4 slops of the last one. The first tap of two is given at once.
+  - `wasLongPressed()` once, after `0.5` s without a drag; a drag may follow.
+  - `isDragging()` past the slop, `6` pixels: `getMoveX()` and `getMoveY()` are the move of the step, the first one from the landing.
+  - `getSwipe()` at the step a drag ends at `200` pixels per second or more, the nearest of the four sides; `getVelocityX()` and `getVelocityY()` are the speed smoothed over about `0.04` s.
+  - A second finger cancels it, without an end; the next gesture waits for a new landing.
 - `PinchGesture.update(state, eligible)` runs once per step, after `advance()`. A pinch starts when exactly two pointers inside the frame pass the filter, the lower index first; the filter is asked only while no pinch runs. A third finger is ignored. When one of the two leaves the frame or is lifted the pinch ends, and no other starts in that step.
-- `getScale()` is the distance over the distance of the last scale given, once the change reaches the dead zone, `2` pixels by default (`PinchGesture.DEFAULT_DEAD_ZONE`), and `1` otherwise. A distance under `1` pixel counts as `1`. `getCenterX()` and `getCenterY()` are the middle of the fingers. It knows no zoom and has no code (ADR-0353).
+- `getScale()` is the distance over the distance of the last scale given, once the change reaches the dead zone, `2` pixels by default (`PinchGesture.DEFAULT_DEAD_ZONE`), and `1` otherwise. A distance under `1` pixel counts as `1`. `getCenterX()` and `getCenterY()` are the middle of the fingers, `getMoveX()` and `getMoveY()` its move in the step. `getRotation()` is the turn since the last one given, in degrees, counter-clockwise on screen, once the fingers moved around each other by the dead zone. It knows no zoom and has no code (ADR-0353).
 
 ### Rumble
 
@@ -138,8 +149,9 @@ Signatures: [`input-api`](../agent-pack/api/lionengine-input-api.txt), [`input-a
 | `Key`, `PointerButton`, `GamepadButton`, `GamepadAxis`, `InputCodes` | the codes, their names and their labels | `KeyCaptureExample` |
 | `InputState`, `ActionFrame` | the state of a step, recording and replay | `InputExample`, `PlayersExample` |
 | `Player`, `Gamepads`, `InputDevice` | devices of a player, rumble | `PlayersExample`, `SharedKeyboardExample`, `GamepadDesktop`, `GamepadLwjgl` |
-| `TypedText` | the characters typed | `NameEntryExample` |
-| `TouchAreas`, `PinchGesture`, `PointerFilter` | controls of a touch screen | `ScreenPadExample`, `PinchZoomExample` |
+| `TypedText`, `Composition` | the characters typed and erased, the text composed | `NameEntryExample` |
+| `TouchAreas`, `TouchStick` | controls of a touch screen | `ScreenPadExample`, `TouchControlsExample` |
+| `TouchGesture`, `SwipeDirection`, `PinchGesture`, `PointerFilter` | gestures | `TouchControlsExample`, `PinchZoomExample` |
 | `AwtInput`, `GlfwInput`, `SdlGamepads`, `AndroidInput` | the adapters | `InputDesktop`, `InputLwjgl`, `GamepadDesktop`, `TouchTargetsAndroid` |
 | `DeviceEvents`, `AdapterDevice`, `PointerConversion` | for the author of an adapter | none |
 
@@ -175,7 +187,7 @@ The bindings file publishes its schema (`Bindings.getSchema()`), `threshold` and
 
 ## Tests
 
-- `input-api`: `InputCodesTest`, `ActionTest`, `ActionSetTest`, `BindingsBuilderTest`, `BindingsEditTest`, `BindingsTest` (every refusal with its message and place), `BindingsLoaderTest`, `BindingsSchemaContractTest`; `InputStateTest`, `InputStateLoopTest` (each edge exactly once at 30, 60 and 120 steps per second, no allocation), `InputStateAnalogTest`, `InputStateAxisHoldTest`, `InputStatePointerTest`, `InputStatePressedCodeTest`, `InputStateDevicesTest`, `InputStateGameTest`, `InputStateRecordingTest`, `TypedTextTest`, `TouchAreasTest`, `PinchGestureTest`, `PlayerTest`, `PlayerRumbleTest`, and the `DeviceEvents` suites (focus, overflow, wheel, analog).
+- `input-api`: `InputCodesTest`, `ActionTest`, `ActionSetTest`, `BindingsBuilderTest`, `BindingsEditTest`, `BindingsTest` (every refusal with its message and place), `BindingsLoaderTest`, `BindingsSchemaContractTest`; `InputStateTest`, `InputStateLoopTest` (each edge exactly once at 30, 60 and 120 steps per second, no allocation), `InputStateAnalogTest`, `InputStateAxisHoldTest`, `InputStatePointerTest`, `InputStatePressedCodeTest`, `InputStateDevicesTest`, `InputStateGameTest`, `InputStateRecordingTest`, `TypedTextTest`, `CompositionTest`, `TouchAreasTest`, `TouchStickTest`, `TouchGestureTest`, `PinchGestureTest`, `PlayerTest`, `PlayerRumbleTest`, and the `DeviceEvents` suites (focus, overflow, wheel, analog).
 - `InputDeviceContract` and `WheelDeviceContract`, in the test JAR of `input-api`, run on every adapter over a fake platform; `FakeDevice` is for the tests of a game.
 - `AwtInputWindowTest`, `GlfwInputWindowTest`, `InputLwjglTest`: a robot in a real window, tag `platform`.
 - `SdlGamepadsNativeTest`: the real natives with virtual gamepads, in the normal build. `SdlGamepadsDeviceTest`: a physical gamepad, `mvn -B verify -Pgamepad-device-tests`, never in CI.
@@ -186,8 +198,9 @@ The bindings file publishes its schema (`Bindings.getSchema()`), `threshold` and
 
 - Physical gamepads on macOS beside AWT (`OQ-189`), and the LWJGL platform with its input on macOS (`OQ-190`), are not verified.
 - A physical wheel, touchpad, keypad, keyboard, gamepad and phone vibrator are not checked by the CI.
-- No text field, no composition of an input method, no on-screen keyboard of Android (ADR-0205).
-- No gesture beyond the pinch (swipe, rotation, double tap), no motion sensor, no touchpad, no custom mapping of a gamepad (ADR-0121, ADR-0353).
+- No text field, no caret in the middle of the text, no selection and no clipboard: the text is the game's, edited from its end. The input method is told of no text around the caret.
+- No input method of a desktop system was used by hand. The distances and durations of the gestures were not tuned on a phone.
+- No gesture of three fingers, no motion sensor, no touchpad, no custom mapping of a gamepad (ADR-0121, ADR-0353).
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 190

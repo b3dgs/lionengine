@@ -77,9 +77,9 @@ record PackingList(ResourceKey atlas,
     /** The sheets. */
     private static final Parameter<List<String>> SHEET_KEYS = SCHEMA.resourceKey("sheets")
                                                                     .list()
-                                                                    .description("Resource keys of the sprite sheet files"
-                                                                                 + " whose cells are cut to their visible"
-                                                                                 + " part.")
+                                                                    .description("Resource keys of the sheet files"
+                                                                                 + " whose cells are cut to their"
+                                                                                 + " visible part.")
                                                                     .defaultValue(List.of());
     /** The folders of sheets. */
     private static final Parameter<List<String>> SHEET_FOLDERS = SCHEMA.resourceKey("sheetFolders")
