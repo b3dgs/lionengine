@@ -23,7 +23,7 @@ The front-end that runs a game on an iPhone, an iPad or the iOS simulator, from 
 - An application applies `ios/gradle/application.gradle.kts` after it gives `iosMainClass`, `iosName` (the executable, the same as `CFBundleExecutable`) and `iosPlist`. Its tasks:
   - `iosDesugar`: D8 writes the classes at the level of the class library of RoboVM (API 31 of Android);
   - `iosCheck`: fails on a class or a method this library lacks, on any system;
-  - `iosSimulatorApp`, `iosDeviceApp`: the application for the simulator of an Apple silicon Mac, or for a device, on macOS with Xcode. A device needs a signature: `-Pios.identity=<identity>`.
+  - `iosSimulatorApp`, `iosDeviceApp`: the application for the simulator of this Mac, or for a device, on macOS with Xcode. A device needs a signature: `-Pios.identity=<identity>`.
 - R8 stays at 8.10: the trace of references of the later versions refuses the class it makes for records.
 - A class named by its name only is kept by the option `-forcelinkclasses`, as those of `launcher-ios` are.
 - The files of the JARs are packaged as they are: `ClassPathProvider` reads them.
@@ -96,7 +96,7 @@ cd ios && ./gradlew check iosCheck                                # any system
 ```
 
 - JVM, in the `android` job of `build.yml`: the plain-Java parts of `input-ios` (keys, touches, gamepads, routing, the `InputDeviceContract` suite), of `audio-ios` (the hold of the output), of `graphics-ios` (the straight alpha) and of `platform-ios` (the text of the log), and `iosCheck` on both applications.
-- Simulator, in the workflow `ios.yml`: `ios/verification` draws a frame and reads it back, checks the saves, the class path, the image decoder, a UDP datagram, the sound and the start of the game after its end; each scene of `ios/examples` is drawn, its screen kept in the artifact `ios-simulator`.
+- Simulator, in the workflow `ios.yml`: `ios/verification` draws a frame and reads it back, checks the saves, the class path, the image decoder, a UDP datagram, the sound and the start of the game after its end; each scene of `ios/examples` is drawn, its screen kept in the artifact `ios-simulator-<runner>`.
 
 ## Not done
 

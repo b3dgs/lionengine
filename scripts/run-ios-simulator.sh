@@ -24,7 +24,7 @@ xcrun simctl boot "$device" 2>/dev/null || true
 xcrun simctl bootstatus "$device" -b > "$output/boot.log"
 
 app() {
-  find "$root/ios/$1/build/ios/arm64-simulator" -maxdepth 2 -name '*.app' | head -1
+  find "$root/ios/$1/build/ios/" -path '*-simulator/*' -maxdepth 3 -name '*.app' | head -1
 }
 
 xcrun simctl install "$device" "$(app verification)"

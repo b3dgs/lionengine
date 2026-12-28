@@ -92,6 +92,9 @@ fun registerApp(task: String, arch: String, options: List<String>) = tasks.regis
     }
 }
 
-registerApp("iosSimulatorApp", "arm64-simulator", listOf("-skipsign"))
+/** The simulator runs the code of the processor of its Mac. */
+val simulatorArch = if (System.getProperty("os.arch") == "x86_64") "x86_64-simulator" else "arm64-simulator"
+
+registerApp("iosSimulatorApp", simulatorArch, listOf("-skipsign"))
 registerApp("iosDeviceApp", "arm64", providers.gradleProperty("ios.identity").map { listOf("-signidentity", it) }
     .getOrElse(listOf("-skipsign")))
