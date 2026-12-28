@@ -199,7 +199,7 @@ sequenceDiagram
 ## Where to go next
 
 - What a game can do, area by area: `engine-features.md`.
-- Network play in detail: `features/network.md` and `features/multiplayer.md`.
+- Network play in detail: `features/network.md` and `features/multiplayer.md`; a match in lockstep: `features/lockstep.md`; web servers: `features/web-requests.md`.
 - Rules for contributors and agents: `../AGENTS.md`.
 - Every contract in detail: `architecture/contracts.md`; modules: `architecture/modules.md`.
 - What must be verifiable: `requirements.md`; why: `decisions/`.

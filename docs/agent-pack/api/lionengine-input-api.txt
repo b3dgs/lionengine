@@ -366,3 +366,39 @@ final class TypedText
   int get(int index)
   StringBuilder appendTo(StringBuilder builder)
   long getDroppedCount()
+
+package com.b3dgs.lionengine.input.replay
+
+final class Replay
+  static Replay decode(byte[] data)
+  ReplayInfo getInfo()
+  int getSteps()
+  byte[] encode()
+record ReplayInfo(String game, String version, String setup, long seed, double stepSeconds, int players, List<Action> actions)
+  static final int MAX_PLAYERS
+final class ReplayPlayback
+  static final int NO_STEP
+  ReplayPlayback(Replay replay)
+  boolean hasNext()
+  void next()
+  int getStep()
+  void advance(int player, InputState state)
+  ActionFrame getFrame(int player)
+  int getCommandCount()
+  int getCommandPlayer(int index)
+  byte[] getCommand(int index)
+  boolean hasHash()
+  boolean check(long current)
+  int getDivergence()
+final class ReplayRecorder
+  static final int MAX_BYTES
+  static final int MAX_COMMAND_BYTES
+  ReplayRecorder(ReplayInfo info)
+  void capture(int player, InputState state)
+  void capture(int player, ActionFrame frame)
+  void addCommand(int player, byte[] data, int offset, int length)
+  void endStep()
+  void endStep(long hash)
+  int getSteps()
+  boolean isFull()
+  Replay toReplay()

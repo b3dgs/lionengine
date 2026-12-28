@@ -195,7 +195,7 @@ sequenceDiagram
 ## Where to go next
 
 - What a game can do, area by area: [`engine-features.md`](engine-features.md).
-- Network play in detail: [`features/network.md`](features/network.md) and [`features/multiplayer.md`](features/multiplayer.md).
+- Network play in detail: [`features/network.md`](features/network.md) and [`features/multiplayer.md`](features/multiplayer.md); a match in lockstep: [`features/lockstep.md`](features/lockstep.md); web servers: [`features/web-requests.md`](features/web-requests.md).
 - Rules for contributors and agents: [`../AGENTS.md`](../AGENTS.md).
 - Every contract in detail: [`architecture/contracts.md`](architecture/contracts.md); modules: [`architecture/modules.md`](architecture/modules.md).
 - What must be verifiable: [`requirements.md`](requirements.md); why: [`decisions/`](decisions/README.md).

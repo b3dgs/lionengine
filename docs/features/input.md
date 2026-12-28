@@ -13,7 +13,7 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 - Gives per step the state and the edges of each action, the analog values, the pointers in pixels of the logical frame, the characters typed, the first button pressed or axis pushed (for a key menu) and the devices plugged and unplugged.
 - Serves several players, each with its devices and its bindings, and several devices on one player.
 - Holds actions from areas of a touch screen, reads the pinch of two fingers, and rumbles the gamepads and the phone.
-- Records the actions of a step as plain values and replays them (ADR-0024, ADR-0038).
+- Records the actions of a step as plain values and replays them (ADR-0024, ADR-0038); a whole run is in [`replay.md`](replay.md).
 
 ## Rules
 

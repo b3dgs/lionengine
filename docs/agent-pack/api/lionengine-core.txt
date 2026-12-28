@@ -322,6 +322,13 @@ interface StateHandler<S extends Enum<S>, C>
   default void enter(StateTrack<S> track, C context)
   default S update(StateTrack<S> track, C context, double stepSeconds)
   default void exit(StateTrack<S> track, C context)
+final class StateHash
+  StateHash()
+  void clear()
+  void add(long value)
+  void add(double value)
+  void add(boolean value)
+  long get()
 final class StateMachine<S extends Enum<S>, C>
   void start(StateTrack<S> track, C context, S initial)
   void update(StateTrack<S> track, C context, double stepSeconds)

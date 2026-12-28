@@ -234,7 +234,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - Buttons drawn on a touch screen hold actions (`TouchAreas`, example `ScreenPadExample`); a pinch of two fingers gives a factor (`PinchGesture`, example `PinchZoomExample`).
 - Gamepads rumble, and the phone vibrates.
 - The characters a player types, for a name or a chat line, from a physical keyboard (example `NameEntryExample`); the on-screen keyboard of Android is not read.
-- The actions of each update are recorded and replayed.
+- The actions of each update are recorded and replayed. A whole run is recorded into a small file and played again step by step, the first step that differs told ([`features/replay.md`](features/replay.md), example `ReplayExample`).
 
 Physical gamepads on macOS are not verified (`OQ-189`).
 
@@ -248,7 +248,7 @@ Physical gamepads on macOS are not verified (`OQ-189`).
 - Desktop through LWJGL: a GLFW window drawn with OpenGL, with the shader filters and exclusive full screen (example `MovingRectangleLwjgl`). macOS needs the JVM option `-XstartOnFirstThread` and is not verified (`OQ-190`).
 - The Steam Deck runs the Linux package of a game: what to do for its screen and its controls is in [`features/platform-lwjgl.md`](features/platform-lwjgl.md#steam-deck). It is not verified on the device.
 - Android from API 26: the game runs in its activity, drawn with OpenGL ES 2.0, full screen or with the system bars, and survives the loss of its graphics context (examples `MovingRectangleAndroid`, `DesertRunAndroid`, `DisplayModesAndroid`).
-- A web page, in a browser with WebGL: the game runs in a canvas or full screen, compiled to WebAssembly, or to JavaScript for an older browser, with the keyboard, the mouse, touch and gamepads, its sound and its saves (`WebLauncher`, example `WebExamples`). A game that plays on the network does not run there.
+- A web page, in a browser with WebGL: the game runs in a canvas or full screen, compiled to WebAssembly, or to JavaScript for an older browser, with the keyboard, the mouse, touch and gamepads, its sound and its saves (`WebLauncher`, example `WebExamples`). A game reaches a web server from there, but the play between machines does not run there.
 - A headless platform for tests and servers, with a recording renderer (example `HeadlessGameTest`).
 - The renderers give the same pixels.
 - A game hides the system cursor to draw its own (example `CursorExample`), captures the mouse to read its relative motion (example `PointerCaptureExample`), and knows whether a hardware keyboard is attached.
@@ -259,7 +259,7 @@ Physical gamepads on macOS are not verified (`OQ-189`).
 ## Multiplayer and network
 <!-- area-state: Available | phase: 5 -->
 
-[`features/network.md`](features/network.md), [`features/multiplayer.md`](features/multiplayer.md)
+[`features/network.md`](features/network.md), [`features/multiplayer.md`](features/multiplayer.md), [`features/lockstep.md`](features/lockstep.md), [`features/web-requests.md`](features/web-requests.md)
 
 Several players on one machine are covered by [Input](#input) and the views of [Scene composition](#scene-composition).
 
@@ -269,10 +269,13 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - The servers of the local network are found by themselves (example `DiscoveryExample`).
 - The server is the reference: it sends the values of its objects several times per second, only what changed, and only what matters to each player, so a client never stays out of step (examples `ReplicationExample`, `RelevanceExample`).
 - The character of a player answers at once, predicted then checked against the server (example `PredictionExample`); the other objects move smoothly, about 0.1 s behind (example `InterpolationExample`). The inputs arrive just in time for the server (examples `NetworkInputExample`, `TickAlignmentExample`).
+- A shot is judged by what the shooter saw, up to a limit, so that a player with a slow connection hits what it aims at (example `ShootingExample`).
 - It fits platform games and shooters, whose inputs are sent at every step (example `PlatformerExample`), and strategy games, whose orders are sent as commands (example `OrdersExample`).
+- A match may run in lockstep instead: every machine runs the same world from the inputs of all, whatever its number of units, and a machine that differs is found at its step (example `LockstepExample`).
 - The standard traits and the rigid bodies are shared without writing any encoding.
 - Transports over UDP, over TCP and inside one process, and a simulated link with delay, loss and reordering, the same for the same seed (example `PingExample`).
-- Not provided: encryption, matchmaking and NAT traversal on the internet, a host that hands over when it leaves.
+- A game asks a web server over HTTP (example `LeaderboardExample`) and keeps a WebSocket connection with it (example `WebSocketChatExample`), encrypted or not, on the desktop, on Android and in a page.
+- Not provided: rollback, encryption between players, matchmaking and NAT traversal on the internet, a host that hands over when it leaves.
 
 ## Inventory
 <!-- area-state: Available | phase: 5 -->
