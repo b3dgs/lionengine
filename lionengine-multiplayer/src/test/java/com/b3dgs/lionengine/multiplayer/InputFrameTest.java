@@ -34,6 +34,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionFrame;
 import com.b3dgs.lionengine.input.ActionKind;
+import com.b3dgs.lionengine.network.NetReader;
+import com.b3dgs.lionengine.network.NetWriter;
 
 /**
  * Test the input frames: the quantization of the analog values and its round trips, the bytes of the wire layout,
@@ -380,5 +382,52 @@ final class InputFrameTest
         assertFalse(layout.isValid(bytes, 1));
         bytes[4] = 1;
         assertTrue(layout.isValid(bytes, 1));
+    }
+
+    /**
+     * A frame written in a message comes back; bytes that are missing or invalid change nothing and fail the reader.
+     */
+    @Test
+    void testMessage()
+    {
+        final InputFrame frame = new InputFrame(layout(3, 1));
+        frame.load(4, new byte[]
+        {
+            (byte) 0b0100_1011, 0, 1, 2
+        }, 0);
+        final NetWriter writer = new NetWriter(16);
+        frame.write(writer);
+        assertEquals(frame.getSize(), writer.getSize());
+        final NetReader reader = new NetReader(16);
+        reader.load(writer);
+        final InputFrame read = new InputFrame(layout(3, 1));
+        read.read(4, reader);
+        assertEquals(frame, read);
+
+        read.read(5, reader);
+        assertTrue(reader.hasFailed());
+        assertEquals(frame, read);
+        reader.load(new byte[]
+        {
+            0, (byte) 0x80, 0, 0
+        }, 0, 4);
+        read.read(5, reader);
+        assertTrue(reader.hasFailed());
+        assertEquals(frame, read);
+        assertThrows(IllegalArgumentException.class, () -> read.read(-2, reader));
+    }
+
+    /**
+     * The edges and the release refuse a frame of other actions.
+     */
+    @Test
+    void testOtherActionsRefused()
+    {
+        final InputFrame frame = new InputFrame(layout(1, 0));
+        final InputFrame other = new InputFrame(layout(2, 0));
+        assertThrows(IllegalArgumentException.class, () -> frame.mergeEdges(other));
+        assertThrows(IllegalArgumentException.class, () -> frame.mergeEdges(null));
+        assertThrows(IllegalArgumentException.class, () -> frame.release(other, 0));
+        assertThrows(IllegalArgumentException.class, () -> frame.release(frame, 0));
     }
 }
