@@ -1,5 +1,5 @@
 /**
  * Classes of {@code java.util} the engine calls and the Java library of TeaVM
- * lacks (ADR-0545).
+ * lacks or does otherwise (ADR-0545).
  */
 package com.b3dgs.lionengine.classlib.web.java.util;
