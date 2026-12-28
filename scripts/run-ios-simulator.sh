@@ -61,7 +61,8 @@ xcrun simctl spawn "$device" log show --last 10m --style compact \
   --predicate 'process BEGINSWITH "Lion"' > "$output/system.log" 2>&1 || true
 cp ~/Library/Logs/DiagnosticReports/Lion* "$output/" 2>/dev/null || true
 if ! grep -q 'VERIFICATION PASSED ' "$output/verification.log"; then
-  grep -E 'lionengine|xception|rror' "$output/system.log" | grep Verification | cut -c1-300 | head -60 || true
+  head -c 6000 "$output"/Lion*.ips 2>/dev/null || true
+  grep -E 'ok   |FAIL|lionengine|xception|rror' "$output/system.log" | grep Verification | cut -c1-300 | head -60 || true
 fi
 xcrun simctl shutdown "$device" || true
 

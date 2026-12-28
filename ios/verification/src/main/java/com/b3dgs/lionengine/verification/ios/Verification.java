@@ -56,6 +56,10 @@ public final class Verification extends GameApplication
     private static final int CAPTURE_FRAME = 30;
     /** Frames drawn before the end of a run. */
     private static final int LAST_FRAME = 180;
+    /** Frames drawn before the exit, the time for the verdict to leave the application. */
+    private static final int EXIT_FRAME = 300;
+    /** Runs of the game: the first one, then its starts after an end. */
+    private static final int RUNS = 4;
 
     /**
      * Starts the application.
@@ -71,6 +75,8 @@ public final class Verification extends GameApplication
     private final Checklist list = new Checklist();
     /** Launches of the game. */
     private int launches;
+    /** Exit status, known at the end of the last run. */
+    private int status;
 
     /**
      * Creates the application, by the system.
@@ -127,7 +133,7 @@ public final class Verification extends GameApplication
     }
 
     /**
-     * Ends a run: the first one stops the loop, the next one ends the application.
+     * Ends a run: the loop stops and the application starts the game again, until the last run gives the verdict.
      *
      * @param context The game.
      */
@@ -139,12 +145,15 @@ public final class Verification extends GameApplication
                 ? sound.getPlayedFrames()
                 : -1L;
             list.check("sound frames played", played > 0L, played);
+        }
+        if (launches < RUNS)
+        {
             context.getWiring().stop();
         }
         else
         {
-            list.check("started again after its end", launches == 2, launches);
-            System.exit(list.end());
+            list.check("started again after each end", launches == RUNS, launches);
+            status = list.end();
         }
     }
 
@@ -235,6 +244,10 @@ public final class Verification extends GameApplication
             else if (frames == LAST_FRAME)
             {
                 endRun(context);
+            }
+            else if (frames == EXIT_FRAME)
+            {
+                System.exit(status);
             }
         }
     }
