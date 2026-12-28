@@ -1,4 +1,4 @@
-# iOS verification (ADR-0543, docs/ios-compatibility.md): the libraries of ios/ and their tests, the check of the API
+# iOS verification (ADR-0543, docs/features/ios-frontend.md): the libraries of ios/ and their tests, the check of the API
 # of the desugared classes, then the verification application and the examples built with RoboVM and run in the
 # simulator of a GitHub-hosted Mac. The results (log and screenshots) are uploaded as the artifact ios-simulator.
 # Started by hand, and on a push of another branch than main that changes the iOS build, its script or this workflow.

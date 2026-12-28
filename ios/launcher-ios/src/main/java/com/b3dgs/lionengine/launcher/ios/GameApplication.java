@@ -55,7 +55,8 @@ import com.b3dgs.lionengine.resources.SaveStore;
  *     &#64;Override
  *     protected LaunchOptions createOptions()
  *     {
- *         return LaunchOptions.of("My game", 320, 180);
+ *         return LaunchOptions.of("My game", 320, 180)
+ *                             .withDisplay(DisplayRequest.of(ScreenMode.FULL_WINDOW));
  *     }
  *
  *     &#64;Override

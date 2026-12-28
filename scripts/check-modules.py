@@ -17,12 +17,12 @@ Rules:
      main scope (directly or transitively), typically its test JAR, or `test-support` when the main
      closure of `test-support` does not contain the dependent (ADR-0045);
   5. no module depends on itself;
-  6. the Android library modules (the `<name>-android` projects included by android/settings.gradle.kts) are read
-     as text from the `api`, `implementation`, `compileOnly` and `test*` lines of android/<name>/build.gradle.kts and
-     follow rules 2 to 5 like the POM modules (Gradle cannot run without the Android SDK); as Gradle does not
-     resolve the test-jar dependencies of a POM, a test line may restate a module of the test-support closure
-     when the module also declares test-support;
-  7. a shared module (no `desktop.only` property in its POM, an Android module included) never depends on a
+  6. the Android library modules (the `<name>-android` projects included by android/settings.gradle.kts) and the iOS
+     ones (`<name>-ios` of ios/settings.gradle.kts, ADR-0543) are read as text from the `api`, `implementation`,
+     `compileOnly` and `test*` lines of <build>/<name>/build.gradle.kts and follow rules 2 to 5 like the POM modules
+     (Gradle cannot run without the Android SDK); as Gradle does not resolve the test-jar dependencies of a POM, a
+     test line may restate a module of the test-support closure when the module also declares test-support;
+  7. a shared module (no `desktop.only` property in its POM, an Android or iOS module included) never depends on a
      desktop-only one (a POM whose property `desktop.only` is `true`, ADR-0044, ADR-0393), in any scope;
   8. no main source of an engine module (lionengine-<module>/src/main/java of every module but `examples` and
      `showcase`) calls `StrictMath.sin`, `StrictMath.cos`, `StrictMath.tan` or `StrictMath.pow`, names one of them
@@ -89,12 +89,12 @@ STRICT_SAMPLES = (
 )
 EDIT_SESSION = "edit-session"
 SESSION_USERS = ("editor", "editor-swing", EXAMPLES, "showcase", "showcase-editor")
-ANDROID_SUFFIX = "-android"
+GRADLE_BUILDS = ("android", "ios")
 GRADLE_INCLUDE = re.compile(r"^include\((.*?)\)", re.DOTALL | re.MULTILINE)
 GRADLE_PROJECT = re.compile(r'":([\w-]+)"')
 GRADLE_ENGINE = re.compile(
-    r'^\s*(\w+)\(\s*"com\.b3dgs\.lionengine:lionengine-([\w-]+):[^":]+(?::(\w+))?"\s*\)', re.MULTILINE)
-GRADLE_SIBLING = re.compile(r'^\s*(\w+)\(\s*project\(":([\w-]+)"\)\s*\)', re.MULTILINE)
+    r'^\s*"?(\w+)"?\(\s*"com\.b3dgs\.lionengine:lionengine-([\w-]+):[^":]+(?::(\w+))?"\s*\)', re.MULTILINE)
+GRADLE_SIBLING = re.compile(r'^\s*"?(\w+)"?\(\s*project\(":([\w-]+)"\)\s*\)', re.MULTILINE)
 
 
 def text(element, path):
@@ -134,27 +134,27 @@ def read_desktop_only(root):
     return desktop
 
 
-def read_android(root):
-    """Return {module: [(dependency module, type, scope)]} of the Android library modules, read as text.
+def read_gradle(root, build):
+    """Return {module: [(dependency module, type, scope)]} of the library modules of a Gradle build, read as text.
 
-    The modules are the projects named <name>-android of android/settings.gradle.kts; the scope of a Gradle
-    configuration is "test" when its name starts with "test", "compile" otherwise."""
-    with open(os.path.join(root, "android", "settings.gradle.kts"), encoding="utf-8") as handle:
+    The modules are the projects named <name>-<build> of <build>/settings.gradle.kts, the build being android or
+    ios; the scope of a Gradle configuration is "test" when its name starts with "test", "compile" otherwise."""
+    with open(os.path.join(root, build, "settings.gradle.kts"), encoding="utf-8") as handle:
         settings = handle.read()
     names = [name for block in GRADLE_INCLUDE.findall(settings) for name in GRADLE_PROJECT.findall(block)]
-    android = {}
+    found = {}
     for name in names:
-        if not name.endswith(ANDROID_SUFFIX):
+        if not name.endswith("-" + build):
             continue
-        with open(os.path.join(root, "android", name, "build.gradle.kts"), encoding="utf-8") as handle:
+        with open(os.path.join(root, build, name, "build.gradle.kts"), encoding="utf-8") as handle:
             script = handle.read()
         deps = []
         for configuration, artifact, classifier in GRADLE_ENGINE.findall(script):
             deps.append((artifact, classifier or "jar", "test" if configuration.startswith("test") else "compile"))
         for configuration, sibling in GRADLE_SIBLING.findall(script):
             deps.append((sibling, "jar", "test" if configuration.startswith("test") else "compile"))
-        android[name] = deps
-    return android
+        found[name] = deps
+    return found
 
 
 def read_rows(root):
@@ -196,12 +196,12 @@ def closure(module, modules):
     return seen
 
 
-def restated(module, dep, deps, support, android):
-    """Tell whether an Android test line restates a test JAR that its test-support line already brings.
+def restated(module, dep, deps, support, gradle):
+    """Tell whether a Gradle test line restates a test JAR that its test-support line already brings.
 
-    Gradle does not resolve the test-jar dependencies of a POM, so an Android module declares, beside
+    Gradle does not resolve the test-jar dependencies of a POM, so a Gradle module declares, beside
     test-support, the test JARs of the modules of the test-support closure (ADR-0045)."""
-    return module in android and (TEST_SUPPORT, "jar", "test") in deps and dep in support
+    return module in gradle and (TEST_SUPPORT, "jar", "test") in deps and dep in support
 
 
 def code_only(source):
@@ -329,11 +329,12 @@ def main(root):
     modules, listed = read_modules(root)
     rows = read_rows(root)
     desktop = read_desktop_only(root)
-    android = read_android(root)
-    for name in sorted(set(android) & set(modules)):
-        errors.append(f"{name}: both a Maven module and an Android module of android/settings.gradle.kts")
-    modules.update(android)
-    for name in sorted(set(modules) - set(listed) - set(android)):
+    builds = {build: read_gradle(root, build) for build in GRADLE_BUILDS}
+    gradle = {name: deps for found in builds.values() for name, deps in found.items()}
+    for name in sorted(set(gradle) & set(modules)):
+        errors.append(f"{name}: both a Maven module and a module of a Gradle build")
+    modules.update(gradle)
+    for name in sorted(set(modules) - set(listed) - set(gradle)):
         errors.append(f"{PREFIX}{name} is not listed in the aggregator pom.xml")
     for name in sorted(set(listed) - set(modules)):
         errors.append(f"aggregator pom.xml lists {name}, which has no pom.xml")
@@ -362,7 +363,7 @@ def main(root):
             elif dep == TEST_SUPPORT:
                 if module in support:
                     errors.append(f"{label}: test-support depends on {module} (ADR-0045)")
-            elif dep not in main_closure and not restated(module, dep, deps, support, android):
+            elif dep not in main_closure and not restated(module, dep, deps, support, gradle):
                 errors.append(f"{label}: test scope may only use modules {module} already depends on (ADR-0045)")
     strict, sources = strict_calls(root, modules)
     errors.extend(strict)
@@ -371,7 +372,7 @@ def main(root):
         for message in errors:
             print(f"  - {message}")
         return 1
-    print(f"OK: {len(modules)} modules ({len(android)} Android), "
+    print(f"OK: {len(modules)} modules ({len(builds['android'])} Android, {len(builds['ios'])} iOS), "
           f"{sum(len(d) for d in modules.values())} engine dependencies, "
           f"{sources} engine sources without StrictMath.sin, cos, tan or pow.")
     return 0

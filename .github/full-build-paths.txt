@@ -15,6 +15,7 @@ pom.xml
 .github/actions/*
 .github/full-build-paths.txt
 android/*
+ios/*
 scripts/build-tier.py
 scripts/ci*.py
 scripts/test-ci.py

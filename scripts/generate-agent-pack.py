@@ -19,7 +19,7 @@ tiers (scripts/build-tier.py). Every other file is generated and never edited by
   docs/agent-pack/guide.md            docs/how-the-engine-works.md then docs/game-development-guide.md, their relative
                                  links turned into plain text (the pack is read outside this repository);
   docs/agent-pack/modules.md          the Maven and Gradle modules a game depends on, with their engine dependencies
-                                 (the pom.xml files and android/*/build.gradle.kts);
+                                 (the pom.xml files and android/*/build.gradle.kts, ios/*/build.gradle.kts);
   docs/agent-pack/api/<module>.txt    the public types of a module with their public constructors, methods and constants,
                                  read from its sources (src/main/java), one member per line;
   docs/agent-pack/examples.txt        the path of every class of the examples, to read one without a checkout.
@@ -39,6 +39,7 @@ NOT_FOR_GAMES = ("lionengine-examples", "lionengine-showcase", "lionengine-showc
 EDITOR_MODULES = ("lionengine-editor", "lionengine-editor-swing")
 ANDROID_MODULES = ("audio-android", "graphics-android", "input-android", "launcher-android", "platform-android",
                    "resources-android")
+IOS_MODULES = ("audio-ios", "graphics-ios", "input-ios", "launcher-ios", "platform-ios")
 PART_FILE = re.compile(r"^(\d{3}[a-z]?)-([a-z0-9-]+)\.txt$")
 RELATIVE_LINK = re.compile(r"\[([^\]]+)\]\((?![a-z]+:)[^)\s]+\)")
 
@@ -168,13 +169,25 @@ def modules(root):
               "Source modules of the engine's Gradle build (`android/<module>` of the engine repository), not Maven "
               "artifacts: an Android game compiles them from an engine checkout of the pinned revision.", "",
               "| Module | Engine modules it depends on |", "|---|---|"]
-    for name in ANDROID_MODULES:
-        build = os.path.join(root, "android", name, "build.gradle.kts")
-        if os.path.isfile(build):
-            main = r'^\s*(?:api|implementation)\([^\n]*?(lionengine-[a-z0-9-]+)'
-            depends = sorted(set(re.findall(main, read(build), re.M)))
-            lines.append(f"| `{name}` | {', '.join(f'`{d}`' for d in depends) or 'none'} |")
+    lines += gradle_modules(root, "android", ANDROID_MODULES)
+    lines += ["", "## iOS modules", "",
+              "Source modules of the Gradle build `ios/<module>` of the engine repository, not Maven artifacts "
+              "(ADR-0543).", "",
+              "| Module | Engine modules it depends on |", "|---|---|"]
+    lines += gradle_modules(root, "ios", IOS_MODULES)
     return "\n".join(lines) + "\n"
+
+
+def gradle_modules(root, folder, names):
+    """Return the table rows of the modules of a Gradle build: each module and the engine modules it depends on."""
+    rows = []
+    for name in names:
+        build = os.path.join(root, folder, name, "build.gradle.kts")
+        if os.path.isfile(build):
+            main = r'^\s*"?(?:api|implementation)"?\([^\n]*?(lionengine-[a-z0-9-]+)'
+            depends = sorted(set(re.findall(main, read(build), re.M)))
+            rows.append(f"| `{name}` | {', '.join(f'`{d}`' for d in depends) or 'none'} |")
+    return rows
 
 
 # --- Public signatures ----------------------------------------------------------------------------------------------
@@ -375,7 +388,7 @@ def examples(root):
              "without a checkout at",
              "# https://raw.githubusercontent.com/b3dgs/lionengine/<pinned revision>/<folder>/<Class>.java"]
     for base in ("lionengine-examples/src/main/java", "lionengine-examples/src/test/java",
-                 "android/examples/src/main/java"):
+                 "android/examples/src/main/java", "ios/examples/src/main/java"):
         for dirpath, dirnames, filenames in os.walk(os.path.join(root, *base.split("/"))):
             dirnames.sort()
             names = sorted(name[:-5] for name in filenames
@@ -401,10 +414,11 @@ def build(root):
         text = module_api(root, name, name)
         if text:
             files[f"api/{name}.txt"] = text
-    for name in ANDROID_MODULES:
-        text = module_api(root, os.path.join("android", name), name)
-        if text:
-            files[f"api/{name}.txt"] = text
+    for folder, names in (("android", ANDROID_MODULES), ("ios", IOS_MODULES)):
+        for name in names:
+            text = module_api(root, os.path.join(folder, name), name)
+            if text:
+                files[f"api/{name}.txt"] = text
     files["examples.txt"] = examples(root)
     return files
 

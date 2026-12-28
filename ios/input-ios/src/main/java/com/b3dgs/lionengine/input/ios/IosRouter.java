@@ -99,7 +99,7 @@ final class IosRouter implements IosInputListener
         focused = gained;
         if (!gained)
         {
-            touches.cancel();
+            // The buttons are released; the system ends the touches themselves, as canceled, on its own.
             keys.releaseAll();
             gamepads.releaseAll();
         }

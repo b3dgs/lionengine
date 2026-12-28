@@ -26,8 +26,10 @@ import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.composition.LoopHook;
 import com.b3dgs.lionengine.launcher.ios.GameApplication;
+import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.SafeArea;
+import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.ios.IosLogSink;
 import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -81,7 +83,10 @@ public final class Verification extends GameApplication
     @Override
     protected LaunchOptions createOptions()
     {
-        return LaunchOptions.of("LionEngine - verification", WIDTH, HEIGHT).withLog(new Log(new IosLogSink()));
+        return LaunchOptions.of("LionEngine - verification", WIDTH, HEIGHT)
+                            .withDisplay(DisplayRequest.of(ScreenMode.FULL_WINDOW))
+                            .withStorage("verification")
+                            .withLog(new Log(new IosLogSink()));
     }
 
     @Override

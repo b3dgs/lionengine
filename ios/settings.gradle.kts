@@ -1,5 +1,5 @@
 /*
- * iOS build (ADR-0543, docs/features/ios-frontend.md, docs/ios-compatibility.md).
+ * iOS build (ADR-0543, docs/features/ios-frontend.md).
  *
  * It consumes the shared modules installed in the local Maven repository by `mvn -B install` (run from the repository
  * root first), as the Android build does:

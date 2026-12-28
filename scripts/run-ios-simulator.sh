@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the iOS applications of ios/ in a simulator, on macOS with Xcode (ADR-0543, docs/ios-compatibility.md): the
+# Runs the iOS applications of ios/ in a simulator, on macOS with Xcode (ADR-0543, docs/features/ios-frontend.md): the
 # verification application, whose status is the one of this script, then each example, whose screen is saved.
 # They are built first by `./gradlew :verification:iosSimulatorApp :examples:iosSimulatorApp` in ios/.
 #

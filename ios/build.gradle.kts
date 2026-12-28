@@ -48,7 +48,7 @@ subprojects {
         "testImplementation"(platform("org.junit:junit-bom:$junitVersion"))
         "testImplementation"("org.junit.jupiter:junit-jupiter")
         "testRuntimeOnly"("org.junit.platform:junit-platform-launcher")
-        // The plain-Java parts name types of the bindings in no signature, but the compiler of the tests reads them.
-        "testCompileOnly"(bindings)
+        // The classes under test load without the system as long as no native method runs.
+        "testImplementation"(bindings)
     }
 }

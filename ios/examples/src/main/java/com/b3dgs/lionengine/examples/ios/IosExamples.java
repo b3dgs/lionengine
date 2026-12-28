@@ -27,6 +27,8 @@ import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ios.CoreGraphicsDecoder;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.launcher.ios.GameApplication;
+import com.b3dgs.lionengine.platform.DisplayRequest;
+import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.ios.IosLogSink;
 import com.b3dgs.lionengine.resources.ClassPathProvider;
 import com.b3dgs.lionengine.resources.Resources;
@@ -101,7 +103,7 @@ public final class IosExamples extends GameApplication
             case "sound" -> LaunchOptions.of("LionEngine - sound check", SoundCheck.WIDTH, SoundCheck.HEIGHT);
             default -> LaunchOptions.of("LionEngine - touch targets", TouchTargets.WIDTH, TouchTargets.HEIGHT);
         };
-        return options.withLog(new Log(new IosLogSink()));
+        return options.withDisplay(DisplayRequest.of(ScreenMode.FULL_WINDOW)).withLog(new Log(new IosLogSink()));
     }
 
     @Override

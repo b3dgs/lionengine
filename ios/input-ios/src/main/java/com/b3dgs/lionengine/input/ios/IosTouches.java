@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.input.PointerButton;
  * of the surface when it starts and each time it moves (an unchanged position is not posted again), and its exit when
  * it ends, which keeps its last position flagged outside: {@link InputState#isPointerInside(int)} tells whether a
  * finger touches the presented frame. Pointer {@code 0} is also {@link PointerButton#LEFT}, pressed when its touch
- * starts and released when it ends, so a game reads a tap as a click. A canceled gesture ends every touch.
+ * starts and released when it ends, so a game reads a tap as a click. The system ends a canceled touch as a lifted one.
  * </p>
  *
  * <p>
@@ -121,20 +121,6 @@ final class IosTouches
         if (index != FREE)
         {
             end(index);
-        }
-    }
-
-    /**
-     * Ends every touch, when the gesture is canceled.
-     */
-    void cancel()
-    {
-        for (int index = 0; index < ids.length; index++)
-        {
-            if (ids[index] != FREE)
-            {
-                end(index);
-            }
         }
     }
 
