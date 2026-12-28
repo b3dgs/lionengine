@@ -44,6 +44,7 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.EditFormat;
 import com.b3dgs.lionengine.graphics.RasterPalette;
 import com.b3dgs.lionengine.graphics.RasterPaletteLoader;
+import com.b3dgs.lionengine.graphics.effect.ParticleEffectLoader;
 import com.b3dgs.lionengine.graphics.skeleton.SkeletonLoader;
 import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -66,6 +67,27 @@ final class RoundTripTest
     private static final String STRINGS = "{\"format\": \"lionengine.strings\", \"version\": 1,"
                                           + " \"languages\": [\"en\"], \"strings\": {\"a\": {\"en\": \"A\"}}}";
 
+    /** A particle effect with every member of its format. */
+    private static final String EFFECT = """
+        {
+          "format": "lionengine.particle-effect",
+          "version": 1,
+          "comment": "An explosion",
+          "parts": [
+            {
+              "particles": "sparks.json",
+              "sheet": "sheets/sparks.json",
+              "capacity": 32,
+              "burst": 12,
+              "delay": 0.25,
+              "duration": 1.5,
+              "endless": false,
+              "offset": [0.5, -1],
+              "layer": 2
+            }
+          ]
+        }
+        """;
     /** A skeleton with every member of its format. */
     private static final String SKELETON = """
         {
@@ -184,6 +206,33 @@ final class RoundTripTest
             assertEquals(depth, definition.getColorDepth());
             assertEquals(palette, definition.getPaletteKey());
         }
+    }
+
+    /**
+     * Test a particle effect with every member round trips, and that a particle file it names and that is missing is an
+     * error at its member (REQ-PART-015, ADR-0330 decision 9).
+     *
+     * @param temp The folder of the files.
+     * @throws IOException If a file cannot be written.
+     */
+    @Test
+    void testParticleEffectRoundTrip(@TempDir Path temp) throws IOException
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        new EngineExtension().register(registry);
+        final EditFormat format = registry.getEditFormat(ParticleEffectLoader.FORMAT);
+        final Resources resources = new Resources(new FileProvider(temp.toFile()));
+        final ResourceKey key = new ResourceKey("explosion.json");
+        final File file = Files.writeString(temp.resolve(key.path()), EFFECT, StandardCharsets.UTF_8).toFile();
+
+        final DefinitionException error = assertThrows(DefinitionException.class,
+                                                       () -> RoundTrip.check(file, format, resources, key));
+        assertEquals("$.parts[0].particles", error.getPath());
+
+        Files.writeString(temp.resolve("sparks.json"),
+                          "{\"format\": \"lionengine.particles\", \"version\": 1}",
+                          StandardCharsets.UTF_8);
+        assertDoesNotThrow(() -> RoundTrip.check(file, format, resources, key));
     }
 
     /**
