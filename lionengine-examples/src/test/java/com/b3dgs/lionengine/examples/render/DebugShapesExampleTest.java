@@ -101,4 +101,37 @@ final class DebugShapesExampleTest
         assertEquals(DebugShapesExample.BOX, drawn.getTint());
         assertEquals(0.5F, drawn.getAlpha());
     }
+
+    /**
+     * A field of view is one translucent run per row, then its border; a wall that enters it splits a row in two runs.
+     */
+    @Test
+    void testSight()
+    {
+        final CommandBuffer commands = new CommandBuffer(100, 50, 2);
+        final float[] points =
+        {
+            2.0F, 2.0F, 42.0F, 2.0F, 42.0F, 22.0F, 32.0F, 22.0F, 32.0F, 12.0F, 12.0F, 12.0F, 12.0F, 22.0F, 2.0F, 22.0F
+        };
+        try (Shapes shapes = new Shapes(new RecordingBackend().getTextureStore()))
+        {
+            DebugShapesExample.sight(commands, shapes, points);
+        }
+
+        final RenderCommand drawn = new RenderCommand();
+        int filled = 0;
+        float area = 0.0F;
+        for (int i = 0; i < commands.size(); i++)
+        {
+            commands.readEntry(i, drawn);
+            if (drawn.getTint() == DebugShapesExample.RANGE)
+            {
+                filled++;
+                area += drawn.getScaleX() * drawn.getScaleY();
+            }
+        }
+        assertEquals(30, filled);
+        assertEquals(600.0F, area);
+        assertEquals(DebugShapesExample.EDGE, drawn.getTint());
+    }
 }

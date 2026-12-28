@@ -18,11 +18,13 @@ package com.b3dgs.lionengine.render;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Angles;
 import com.b3dgs.lionengine.Checks;
 
 /**
  * Viewports of a {@link CommandBuffer}: the whole logical frame first, then each viewport set since the last clear,
- * and the one the next entries and stages take, each with its zoom (ADR-0351).
+ * and the one the next entries and stages take, each with its zoom (ADR-0351)
+ * and the rotation of the view shown in it (ADR-0557).
  */
 final class CommandViewports
 {
@@ -43,6 +45,8 @@ final class CommandViewports
     private int[] values = new int[GROWTH * FIELDS];
     /** Zoom of each viewport; the whole logical frame has none. */
     private float[] zooms = new float[GROWTH];
+    /** Rotation of the view of each viewport, in degrees, in {@code [0, 360)}; the whole logical frame has none. */
+    private double[] rotations = new double[GROWTH];
     /** Number of viewports, the whole logical frame included. */
     private int count = 1;
     /** Viewport of the next entries and stages. */
@@ -90,15 +94,19 @@ final class CommandViewports
      * Adds a viewport, the one the next entries and stages take.
      *
      * @param viewport The viewport.
-     * @throws IllegalArgumentException If {@code viewport} is {@code null}.
+     * @param rotation The rotation of the view shown in it, in degrees, counter-clockwise.
+     * @throws IllegalArgumentException If {@code viewport} is {@code null} or {@code rotation} is not finite; nothing
+     *             changes then.
      */
-    void set(Viewport viewport)
+    void set(Viewport viewport, double rotation)
     {
         Checks.notNull(viewport, "Viewport");
+        Checks.finite(rotation, "Viewport rotation");
         if ((count + 1) * FIELDS > values.length)
         {
             values = Arrays.copyOf(values, values.length * GROWTH);
             zooms = Arrays.copyOf(zooms, zooms.length * GROWTH);
+            rotations = Arrays.copyOf(rotations, rotations.length * GROWTH);
         }
         final int base = count * FIELDS;
         values[base] = viewport.x();
@@ -106,6 +114,7 @@ final class CommandViewports
         values[base + WIDTH] = viewport.width();
         values[base + HEIGHT] = viewport.height();
         zooms[count] = viewport.zoom();
+        rotations[count] = Angles.normalize(rotation);
         current = count;
         count++;
     }
@@ -202,5 +211,16 @@ final class CommandViewports
     float getZoom(int viewport)
     {
         return zooms[viewport];
+    }
+
+    /**
+     * Returns the rotation of the view shown in a viewport (ADR-0557).
+     *
+     * @param viewport The index of the viewport.
+     * @return The rotation in degrees, counter-clockwise, in {@code [0, 360)}, {@code 0} for the whole logical frame.
+     */
+    double getRotation(int viewport)
+    {
+        return rotations[viewport];
     }
 }

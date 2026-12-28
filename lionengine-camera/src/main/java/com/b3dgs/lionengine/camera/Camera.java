@@ -21,9 +21,10 @@ import com.b3dgs.lionengine.Checks;
 /**
  * A headless camera: the visible area of the world, its position, its zoom and the conversion between meters and
  * pixels of the logical frame, the follow of an object with its smoothing, dead zone and offset, the framing of several
- * points, the animated zoom, the bounds and the shake (REQ-CAM-001, REQ-CAM-002, REQ-CAM-003, REQ-CAM-004,
- * REQ-CAM-005, REQ-CAM-006, REQ-CAM-007, REQ-CAM-008, REQ-CAM-009, REQ-CAM-010, REQ-CAM-011, ADR-0010, ADR-0014,
- * ADR-0029, ADR-0034, ADR-0091, ADR-0092, ADR-0093, ADR-0094, ADR-0095, ADR-0484, ADR-0502).
+ * points, the animated zoom, the rotation, the bounds and the shake (REQ-CAM-001, REQ-CAM-002, REQ-CAM-003,
+ * REQ-CAM-004, REQ-CAM-005, REQ-CAM-006, REQ-CAM-007, REQ-CAM-008, REQ-CAM-009, REQ-CAM-010, REQ-CAM-011, REQ-CAM-012,
+ * ADR-0010, ADR-0014, ADR-0029, ADR-0034, ADR-0091, ADR-0092, ADR-0093, ADR-0094, ADR-0095, ADR-0484, ADR-0502,
+ * ADR-0557).
  *
  * <p>
  * <b>Scale.</b> The camera is created with the size of the logical frame in pixels (ADR-0002) and the width of the
@@ -60,6 +61,13 @@ import com.b3dgs.lionengine.Checks;
  * <b>Zoom.</b> The zoom, its range and its animation live in the {@link CameraZoom} of the camera ({@link #getZoom()}).
  * It multiplies the scale, changes at once or is animated by {@link #update(double)}, and pivots on the center of the
  * view or on a world anchor.
+ * </p>
+ *
+ * <p>
+ * <b>Rotation.</b> The angle of the camera and its animation live in the {@link CameraRotation} of the camera
+ * ({@link #getRotation()}). It turns the view about its center: the position, the zoom and the pixels per meter are
+ * those of a camera that is not turned, the frames show it through a viewport given the angle, and the dead zone, the
+ * framing and the bounds take it into account.
  * </p>
  *
  * <p>
@@ -129,6 +137,8 @@ public final class Camera
     private double previousY;
     /** The zoom. */
     private final CameraZoom zoom = new CameraZoom(this);
+    /** The rotation. */
+    private final CameraRotation rotation = new CameraRotation();
     /** The shake. */
     private final CameraShake shake = new CameraShake();
     /** The follow. */
@@ -212,15 +222,16 @@ public final class Camera
     }
 
     /**
-     * Clamps the center to the bounds, with the view size at the current zoom. Does nothing without bounds.
+     * Clamps the center to the bounds, with the view size at the current zoom and angle. Does nothing without bounds.
      */
     private void clampToBounds()
     {
         if (bounds.isSet())
         {
             final double halfWidth = viewWidth / zoom.getValue() * HALF;
-            x = bounds.clampX(x, halfWidth);
-            y = bounds.clampY(y, halfWidth * frameHeight / frameWidth);
+            final double halfHeight = halfWidth * frameHeight / frameWidth;
+            x = bounds.clampX(x, rotation.getBoxWidth(halfWidth, halfHeight));
+            y = bounds.clampY(y, rotation.getBoxHeight(halfWidth, halfHeight));
         }
     }
 
@@ -360,15 +371,16 @@ public final class Camera
     }
 
     /**
-     * Captures the current position, zoom and shake offset as the ones of the step start, from which the frames
-     * interpolate. Called at the start of each update step, before the camera moves; called after a move, it makes the
-     * move a cut without sweep (a teleport).
+     * Captures the current position, zoom, rotation and shake offset as the ones of the step start, from which the
+     * frames interpolate. Called at the start of each update step, before the camera moves; called after a move, it
+     * makes the move a cut without sweep (a teleport).
      */
     public void capture()
     {
         previousX = x;
         previousY = y;
         zoom.capture();
+        rotation.capture();
         shake.capture();
     }
 
@@ -406,6 +418,17 @@ public final class Camera
     }
 
     /**
+     * Returns the rotation of the camera: its angle and its animation. The same instance for the life of the camera,
+     * not turned at first.
+     *
+     * @return The rotation.
+     */
+    public CameraRotation getRotation()
+    {
+        return rotation;
+    }
+
+    /**
      * Returns the bounds of the camera, which its view stays inside. The same instance for the life of the camera, no
      * edge set at first.
      *
@@ -427,9 +450,10 @@ public final class Camera
     }
 
     /**
-     * Advances the follow or the framing, then the zoom animation, then the bounds clamp, then the shake, by one update
-     * step: called by the game at the end of each step, after the world's systems and flush, so that the target is
-     * sampled where the step left it. Without follow, framing, zoom animation, bounds and shake, it does nothing.
+     * Advances the rotation animation, then the follow or the framing, then the zoom animation, then the bounds clamp,
+     * then the shake, by one update step: called by the game at the end of each step, after the world's systems and
+     * flush, so that the target is sampled where the step left it. Without rotation or zoom animation, follow, framing,
+     * bounds and shake, it does nothing.
      *
      * <p>
      * The {@linkplain #getFollow() follow} samples the target; if the lookup reports it absent, the follow stops and
@@ -473,6 +497,7 @@ public final class Camera
     public void update(double stepSeconds)
     {
         Checks.positive(stepSeconds, "Step");
+        rotation.update(stepSeconds);
         final double viewMetersWidth = viewWidth / zoom.getValue();
         if (follow.step(x, y, viewMetersWidth, viewMetersWidth * frameHeight / frameWidth, stepSeconds))
         {

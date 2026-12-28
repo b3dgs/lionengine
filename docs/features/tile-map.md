@@ -44,13 +44,14 @@ Units: cells from the bottom-left one, Y up; pixels of the logical frame for the
 
 - `render(commands, x, y, width, height)`: the rectangle is in pixels of the map from its bottom-left corner, Y up, `x` and `y` its left and bottom edges. The cell `(tx, ty)` is drawn with its top-left corner at `(tx * tileWidth - x, y + height - (ty + 1) * tileHeight)`, Y down, in the viewport of the buffer. A camera gives the rectangle ([`camera.md`](camera.md)).
 - One command per non-empty cell that the rectangle meets, plus a margin of `TileMap.DEFAULT_RENDER_MARGIN` (`1`) cell (`setRenderMargin`, zero or more), from the top row, each from the left. A rectangle outside the map draws nothing.
+- `render(commands, x, y, width, height, marginX, marginY)` also draws the cells up to these pixels beside the rectangle, zero or more, at the same places: the margins of a camera that is turned ([`camera.md`](camera.md)).
 - `setLayer`, `0` by default, is the layer of the commands. `setNormalMap` and `setRaster` give a normal map ([`lights-and-layer-effects.md`](lights-and-layer-effects.md)) and the colors by line ([`raster-effects.md`](raster-effects.md)).
 - Drawing never changes the map.
 
 ### Cached chunks
 
 - `TileMapChunks.create(map, textures, chunkTiles, maxChunks)`, one per map: the map is cut into squares of `chunkTiles` cells from its bottom-left one. The game chooses both numbers.
-- Its `render` takes the same rectangle and gives the same picture with one command per chunk that holds a tile. The margin is not used.
+- Its `render` takes the same rectangle and gives the same picture with one command per chunk that holds a tile, with or without the margins in pixels. The margin in cells is not used.
 - A chunk is baked at the first frame that shows it, and again after one of its cells changed. At most `maxChunks` are baked: the one drawn longest ago gives its place, and when one frame shows more, the others are drawn cell by cell.
 - Memory: 8 bytes per pixel of a baked chunk, as much for the normal map, 1 more for the index map.
 - `close()` releases the textures; closing the map closes its chunks.

@@ -168,9 +168,11 @@ public final class WorldScene implements Scene
         final int y = frame.getPixelY();
         final int width = frame.getWidth();
         final int height = frame.getHeight();
+        final int marginX = frame.getCameraView().getMarginX();
+        final int marginY = frame.getCameraView().getMarginY();
         for (final ParallaxLayer layer : backdrop)
         {
-            layer.render(buffer, x, y, width, height);
+            layer.render(buffer, x, y, width, height, marginX, marginY);
         }
         tiles.renderUnder(buffer, frame);
         game.render(buffer, frame);

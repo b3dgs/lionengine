@@ -556,6 +556,39 @@ final class TextStyle
 enum VerticalAlign
   TOP, MIDDLE, BOTTOM
 
+package com.b3dgs.lionengine.graphics.effect
+
+final class ParticleEffect implements AutoCloseable
+  static final int NO_PLAY
+  ParticleEffect(ParticleEffectDefinition definition, int plays, RandomSource random, TextureStore textures)
+  ParticleEffect(ParticleEffectDefinition definition, int plays, RandomSource random, TextureStore textures, SheetGroup sheets)
+  int play(double x, double y)
+  void move(int play, double x, double y)
+  void stop(int play)
+  boolean isPlaying(int play)
+  int getPlaying()
+  ParticleEmitter getEmitter(int part)
+  void setLayer(int layer)
+  int getCount()
+  long getDropped()
+  void update(double seconds)
+  void clear()
+  void render(CommandBuffer commands, double scale, double offsetX, double offsetY, double factor)
+  void close()
+record ParticleEffectDefinition(List<ParticleEffectPart> parts)
+  List<ResourceKey> getSheets()
+final class ParticleEffectLoader
+  static final String FORMAT
+  static final int VERSION
+  static Schema getSchema()
+  ParticleEffectLoader(Resources resources)
+  ParticleEffectLoader(Resources resources, JsonReader reader)
+  ParticleEffectDefinition load(ResourceKey key)
+record ParticleEffectPart(ParticleDefinition particles, ResourceKey sheet, int capacity, ParticleEffectTiming timing, double x, double y, int layer)
+record ParticleEffectTiming(int burst, double delay, double duration)
+  static final double ENDLESS
+  double getEnd()
+
 package com.b3dgs.lionengine.graphics.skeleton
 
 final class Skeleton
