@@ -296,27 +296,6 @@ public final class IosPlatform extends AbstractPlatform
      */
     private void frame()
     {
-        calls++;
-        if (calls <= 5 || calls % 60 == 0)
-        {
-            System.out.println("TRACE frame " + calls + " ended " + ended + " away " + away + " laidOut " + laidOut
-                               + " ready " + surface.isReady() + " size " + width + "x" + height);
-        }
-        try
-        {
-            tracedFrame();
-        }
-        catch (final Throwable error)
-        {
-            System.out.println("TRACE frame failed " + IosLogSink.format(com.b3dgs.lionengine.LogLevel.ERROR, "frame", error));
-            System.exit(1);
-        }
-    }
-
-    private int calls;
-
-    private void tracedFrame()
-    {
         if (!ended && !away)
         {
             surface.makeCurrent();
@@ -501,15 +480,6 @@ public final class IosPlatform extends AbstractPlatform
         };
         link = new CADisplayLink(unused -> frame());
         link.addToRunLoop(NSRunLoop.getMain(), NSRunLoopMode.Common);
-        System.out.println("TRACE link added");
-        for (int i = 1; i <= 3; i++)
-        {
-            org.robovm.apple.dispatch.DispatchQueue.getMainQueue().after(i * 10L, java.util.concurrent.TimeUnit.SECONDS, () ->
-                System.out.println("TRACE later: calls " + calls + " paused " + link.isPaused() + " time " + link.getTimestamp()
-                                   + " state " + UIApplication.getSharedApplication().getApplicationState()
-                                   + " window " + view.getWindow() + " bounds " + view.getBounds() + " layer "
-                                   + view.getLayer().getClass()));
-        }
     }
 
     @Override
