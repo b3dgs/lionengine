@@ -23,8 +23,9 @@ import com.b3dgs.lionengine.runtime.Scene;
  * runs the scene it returns (ADR-0487).
  *
  * <p>
- * The same factory serves the launchers of every front-end ({@code AwtLauncher}, {@code LwjglLauncher}, and the
- * {@code GameActivity} of Android, which is one), and a headless test through {@link GameLaunch}.
+ * The same factory serves the launchers of every front-end ({@code AwtLauncher}, {@code LwjglLauncher}, the
+ * {@code WebLauncher} of a web page, and the {@code GameActivity} of Android, which is one), and a headless test through
+ * {@link GameLaunch}.
  * </p>
  *
  * @since 11.0.0

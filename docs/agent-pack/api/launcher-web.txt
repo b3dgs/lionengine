@@ -1,0 +1,10 @@
+# launcher-web: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.launcher.web
+
+final class WebLauncher
+  static final String CANVAS
+  static final String PROGRESS
+  static void showProgress(int loaded, int count)
+  static void launch(LaunchOptions options, GameFactory factory)

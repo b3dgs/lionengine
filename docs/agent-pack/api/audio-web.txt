@@ -1,0 +1,14 @@
+# audio-web: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.audio.web
+
+final class WebAudioBackend extends MixedBackend
+  static final int BUFFER_FRAMES
+  static final int DEFAULT_MAX_VOICES
+  static AudioBackend openOrSilent(Inbox inbox, Log log)
+  WebAudioBackend(Inbox inbox)
+  long getPlayedFrames()
+  synchronized void pauseOutput()
+  synchronized void resumeOutput()
+  void close()

@@ -92,6 +92,15 @@ After `add(...)` and its other setters, `blend(BlendMode.ADDITIVE)` adds the col
 
 Extend `GameActivity`: `createOptions()` gives the options (`withDisplay(DisplayRequest.of(ScreenMode.FULL_WINDOW))`, `withLog(new Log(new AndroidLogSink()))`), `create(context)` the first scene, as the factory of the desktop does. It creates the platform, the OpenGL ES renderer, the keys, touches and gamepads, the audio backend and the saves in the private files folder (`withStorage` turns them on, with their largest size as its second argument; `withGamepads` is ignored), gives the renderer the shader files of `withShaders`, and releases everything at each `onDestroy`; an activity created again starts a new game. The title and the icon come from the manifest, which declares `android:configChanges` as in the next Android row; no `onPause` or `onResume` code (REQ-PLATFORM-006, ADR-0487, ADR-0490)
 
+## Launch a game in a web page from its options and its first scene, with its devices, its sounds, its files and its saves
+
+- Module: `launcher-web`, `platform-web`, `resources-web`, `graphics-web`, `input-web`, `audio-web`, `composition`
+- Types: `WebLauncher`, `WebPlatform`, `WebLogSink`, `WebFiles`, `WebSaves`, `WebInput`, `WebAudioBackend`, `BrowserImageDecoder`, `LaunchOptions`, `GameFactory`
+- Example: `WebExamples`
+- Since: 11.0.0
+
+`WebLauncher.launch(options, factory)` in `main` runs the game in the canvas `game` of the page and returns once it stopped (`withLog(new Log(new WebLogSink()))` for the console). Files: `WebFiles.open("assets")` reads the index of a folder beside the page, `preload(WebLauncher::showProgress)` loads all of it, then `new Resources(files)`; a JPEG needs `cache.setDecoder("jpg", new BrowserImageDecoder())`. The saves of `withStorage` go to the storage of the browser. The application is built by the Gradle build `web/` with TeaVM, whose task `webPage` writes the page; a class or method its Java library lacks fails this build (REQ-PLATFORM-009, ADR-0545)
+
 ## Create the platform of a desktop window without a launcher
 
 - Module: `platform-awt`, `render-awt`

@@ -669,9 +669,9 @@ jobs:
             ~/.m2/repository
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: android-${{ hashFiles('**/pom.xml', 'android/**/*.kts', 'android/gradle/**') }}
+          key: android-${{ hashFiles('**/pom.xml', 'android/**/*.kts', 'android/gradle/**', 'web/**/*.kts', 'web/gradle/**') }}
           restore-keys: |
-            android-${{ hashFiles('**/pom.xml', 'android/**/*.kts', 'android/gradle/**') }}-partial-
+            android-${{ hashFiles('**/pom.xml', 'android/**/*.kts', 'android/gradle/**', 'web/**/*.kts', 'web/gradle/**') }}-partial-
             android-
 
       - name: Java and Maven
@@ -704,6 +704,15 @@ jobs:
       - name: API index of the Android modules and examples
         id: api
         run: python3 -I scripts/check-api-index.py --android
+
+      # ADR-0545: the web front-end, in a real browser of the runner image, for each of its two builds.
+      - name: Tests of the web modules, verification page in a browser, web examples, API index
+        id: web
+        run: |
+          (cd web && ./gradlew --no-daemon check :verification:webPage :examples:webPage)
+          python3 -I scripts/verify-web.py
+          python3 -I scripts/verify-web.py --browser firefox
+          python3 -I scripts/check-api-index.py --web
 
       - name: Enable KVM for the emulator
         if: needs.changes.outputs.android == 'complete'

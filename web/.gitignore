@@ -1,0 +1,5 @@
+# Gradle state and build output of the web build
+.gradle/
+.kotlin/
+build/
+/*/build/

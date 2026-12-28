@@ -132,6 +132,20 @@ final class SaveStoreFolderTest
     }
 
     /**
+     * A store created off keeps its saves in memory, with its read limit, which it checks.
+     */
+    @Test
+    void testCreateOff()
+    {
+        final SaveStore store = SaveStore.createOff(2);
+
+        assertTrue(store.isOff());
+        store.write(SLOT, new byte[2]);
+        assertArrayEquals(new byte[2], store.read(SLOT, BYTES));
+        assertThrows(IllegalArgumentException.class, () -> SaveStore.createOff(0));
+    }
+
+    /**
      * A store opened with a read limit writes and reads back a content longer than the default one, and refuses a
      * longer one than its own, off or not.
      */
