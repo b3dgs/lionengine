@@ -42,8 +42,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  */
 final class PackedAtlasExampleTest
 {
-    /** Folder of the files of the example. */
-    private static final File FILES = new File("src/main/resources/com/b3dgs/lionengine/examples/packing");
+    /** Root of the resources of the examples. */
+    private static final File FILES = new File("src/main/resources/com/b3dgs/lionengine/examples");
 
     /**
      * Runs the example on an empty cache, left empty.
@@ -94,13 +94,13 @@ final class PackedAtlasExampleTest
         final PrintStream out = new PrintStream(PrintStream.nullOutputStream());
         final String[] args =
         {
-            "pack", FILES.getPath(), folder.toString(), new File(FILES, "stage.json").getPath()
+            "pack", FILES.getPath(), folder.toString(), new File(FILES, "packing/stage.json").getPath()
         };
 
         assertEquals(0, EditorLauncher.launch(args, out, out));
-        assertArrayEquals(Files.readAllBytes(FILES.toPath().resolve("atlas.json")),
-                          Files.readAllBytes(folder.resolve("atlas.json")));
-        assertArrayEquals(Files.readAllBytes(FILES.toPath().resolve("atlas-0.png")),
-                          Files.readAllBytes(folder.resolve("atlas-0.png")));
+        assertArrayEquals(Files.readAllBytes(FILES.toPath().resolve("packing/atlas.json")),
+                          Files.readAllBytes(folder.resolve("packing/atlas.json")));
+        assertArrayEquals(Files.readAllBytes(FILES.toPath().resolve("packing/atlas-0.png")),
+                          Files.readAllBytes(folder.resolve("packing/atlas-0.png")));
     }
 }

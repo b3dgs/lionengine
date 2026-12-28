@@ -45,17 +45,20 @@ import com.b3dgs.lionengine.resources.Resources;
 public final class PackedAtlasExample
 {
     /** Key of the atlas file, written by the command {@code pack}. */
-    public static final ResourceKey ATLAS = new ResourceKey("atlas.json");
+    public static final ResourceKey ATLAS = new ResourceKey("packing/atlas.json");
     /** Key of the sheet file of the spark. */
-    public static final ResourceKey SPARK = new ResourceKey("spark.json");
+    public static final ResourceKey SPARK = new ResourceKey("packing/spark.json");
     /** Key of the image of the ground. */
-    public static final ResourceKey GROUND = new ResourceKey("ground.png");
+    public static final ResourceKey GROUND = new ResourceKey("packing/ground.png");
     /** Frame of the spark drawn, the largest. */
     public static final int FRAME = 2;
     /** Horizontal position of the pivot of the spark, in pixels. */
     public static final double SPARK_X = 32.0;
     /** Vertical position of the pivot of the spark, in pixels. */
     public static final double SPARK_Y = 40.0;
+
+    /** Root of the resources of the examples. */
+    private static final String ROOT = "com/b3dgs/lionengine/examples";
 
     /**
      * Private constructor.
@@ -66,13 +69,13 @@ public final class PackedAtlasExample
     }
 
     /**
-     * Returns the resources of the example: the files packaged beside this class.
+     * Returns the resources of the example: the files packaged in the folder {@code packing} of the examples.
      *
      * @return The resources.
      */
     public static Resources createResources()
     {
-        return new Resources(new ClassPathProvider(PackedAtlasExample.class));
+        return new Resources(new ClassPathProvider(PackedAtlasExample.class.getClassLoader(), ROOT));
     }
 
     /**

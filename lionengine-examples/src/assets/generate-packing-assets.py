@@ -18,7 +18,7 @@ RADII = (2, 4, 7, 5)
 SHEET = """{
   "format": "lionengine.sheet",
   "version": 1,
-  "image": "spark.png",
+  "image": "packing/spark.png",
   "cellWidth": 32,
   "cellHeight": 32,
   "animations": {
@@ -29,9 +29,9 @@ SHEET = """{
 PACKING = """{
   "format": "lionengine.packing",
   "version": 1,
-  "atlas": "atlas.json",
-  "images": ["ground.png"],
-  "sheets": ["spark.json"]
+  "atlas": "packing/atlas.json",
+  "images": ["packing/ground.png"],
+  "sheets": ["packing/spark.json"]
 }
 """
 

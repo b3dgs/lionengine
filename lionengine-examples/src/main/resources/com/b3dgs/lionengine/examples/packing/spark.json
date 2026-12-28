@@ -1,7 +1,7 @@
 {
   "format": "lionengine.sheet",
   "version": 1,
-  "image": "spark.png",
+  "image": "packing/spark.png",
   "cellWidth": 32,
   "cellHeight": 32,
   "animations": {
