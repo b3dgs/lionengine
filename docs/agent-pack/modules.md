@@ -72,3 +72,28 @@ Source modules of the engine's Gradle build (`android/<module>` of the engine re
 | `launcher-android` | `lionengine-composition`, `lionengine-render-opengl`, `lionengine-resources` |
 | `platform-android` | `lionengine-platform-api`, `lionengine-render-opengl` |
 | `resources-android` | `lionengine-resources` |
+
+## iOS modules
+
+Source modules of the Gradle build `ios/<module>` of the engine repository, not Maven artifacts (ADR-0543).
+
+| Module | Engine modules it depends on |
+|---|---|
+| `audio-ios` | `lionengine-audio-api`, `lionengine-audio-mixer` |
+| `graphics-ios` | `lionengine-graphics` |
+| `input-ios` | `lionengine-input-api` |
+| `launcher-ios` | `lionengine-composition` |
+| `platform-ios` | `lionengine-platform-api`, `lionengine-render-opengl` |
+
+## Web modules
+
+Source modules of the Gradle build `web/<module>` of the engine repository, not Maven artifacts (ADR-0545).
+
+| Module | Engine modules it depends on |
+|---|---|
+| `audio-web` | `lionengine-audio-mixer` |
+| `graphics-web` | `lionengine-graphics` |
+| `input-web` | `lionengine-input-api` |
+| `launcher-web` | `lionengine-composition` |
+| `platform-web` | `lionengine-platform-api`, `lionengine-render-opengl` |
+| `resources-web` | `lionengine-resources` |

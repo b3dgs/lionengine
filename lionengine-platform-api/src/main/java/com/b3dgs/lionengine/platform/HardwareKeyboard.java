@@ -25,6 +25,7 @@ package com.b3dgs.lionengine.platform;
  * ({@code platform-android}) provides it, attached while the configuration of the device reports a typing keyboard
  * ({@code Configuration.keyboard} is {@code KEYBOARD_QWERTY}) that is not hidden
  * ({@code Configuration.hardKeyboardHidden} is {@code HARDKEYBOARDHIDDEN_NO}); a phone keypad or no keys is not one.
+ * The iOS platform ({@code platform-ios}) provides it too, attached while iOS reports a keyboard (ADR-0543).
  * The desktop platforms ({@code platform-awt}, {@code platform-lwjgl}) and the headless platform return {@code null}: a
  * desktop always has a keyboard. A game takes an absent capability as a
  * keyboard being there. On Android the typed text of {@code InputState.getTypedText()} comes from a hardware keyboard

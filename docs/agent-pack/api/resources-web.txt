@@ -1,0 +1,21 @@
+# resources-web: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.resources.web
+
+final class WebFiles implements ResourceProvider
+  static final String INDEX
+  interface ProgressListener
+    void onProgress(int loaded, int count)
+  static WebFiles open(String folder)throws IOException
+  void preload(ProgressListener listener)
+  boolean has(ResourceKey key)
+  InputStream open(ResourceKey key)
+final class WebSaves implements ResourceProvider
+  static SaveStore openOrOff(String gameId, Log log, int readLimit)
+  boolean has(ResourceKey key)
+  InputStream open(ResourceKey key)
+  boolean isWritable()
+  OutputStream openWrite(ResourceKey key)
+  List<ResourceKey> list(String folder)
+  boolean delete(ResourceKey key)

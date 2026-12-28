@@ -1,0 +1,4 @@
+# Gradle state and build output of the iOS build
+.gradle/
+build/
+/*/build/

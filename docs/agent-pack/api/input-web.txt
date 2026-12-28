@@ -1,0 +1,12 @@
+# input-web: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.input.web
+
+final class WebInput extends AdapterDevice implements Gamepads, AutoCloseable
+  WebInput(WebPlatform platform, Inbox inbox)
+  int getGamepadCount()
+  InputDevice getGamepad(int slot)
+  String getKeyCharacter(int code)
+  long getDroppedCount()
+  void close()
