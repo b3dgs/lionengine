@@ -44,7 +44,7 @@ public final class TouchStick
     /** No finger. */
     private static final int NONE = -1;
     /** Index of the height in a zone. */
-    private static final int HEIGHT = 3;
+    private static final int ZONE_HEIGHT = 3;
 
     /** Action of the horizontal axis, {@code null} if none. */
     private final Action horizontal;
@@ -128,7 +128,7 @@ public final class TouchStick
         left = zone[0];
         top = zone[1];
         width = zone[2];
-        height = zone[HEIGHT];
+        height = zone[ZONE_HEIGHT];
     }
 
     /**
