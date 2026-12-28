@@ -28,6 +28,8 @@ import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
+import org.junit.jupiter.api.condition.DisabledOnOs;
+import org.junit.jupiter.api.condition.OS;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.PlatformRequirement;
@@ -176,6 +178,9 @@ final class PerspectiveFloorLwjglTest
      * frame of the AWT renderer, without tolerance: the clouds, the mountains, the floor and the text.
      */
     @Test
+    @DisabledOnOs(value = OS.MAC,
+                  disabledReason = "AWT and GLFW cannot share a JVM on macOS: "
+                                   + "AWT deadlocks under -XstartOnFirstThread, GLFW hangs once AWT started (ADR-0167)")
     void testSamePixelsAsAwt()
     {
         PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
