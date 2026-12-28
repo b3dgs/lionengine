@@ -1,17 +1,18 @@
 # Camera
 
-A headless camera that says which part of the world a frame shows: position, zoom, follow of an object or a point, framing of several points, bounds and shake, and the conversions between meters and pixels of the logical frame.
+A headless camera that says which part of the world a frame shows: position, zoom, rotation, follow of an object or a point, framing of several points, bounds and shake, and the conversions between meters and pixels of the logical frame.
 
 - State: Available
 - Modules: `camera`
-- Requirements: `REQ-CAM-001` to `REQ-CAM-011`
-- Decision records (the reasons, opened by number): ADR-0010, ADR-0013, ADR-0014, ADR-0029, ADR-0034, ADR-0091, ADR-0092, ADR-0093, ADR-0094, ADR-0095, ADR-0150, ADR-0194, ADR-0351, ADR-0461, ADR-0482, ADR-0484, ADR-0502
+- Requirements: `REQ-CAM-001` to `REQ-CAM-012`
+- Decision records (the reasons, opened by number): ADR-0010, ADR-0013, ADR-0014, ADR-0029, ADR-0034, ADR-0091, ADR-0092, ADR-0093, ADR-0094, ADR-0095, ADR-0150, ADR-0194, ADR-0351, ADR-0461, ADR-0482, ADR-0484, ADR-0502, ADR-0557
 
 ## What it does
 
 - Shows a width of the world given in meters, and turns meters (Y up) into pixels of the logical frame (Y down) and back.
 - Moves by an absolute or a relative translation, smooth between two update steps, or cuts to a new place without a sweep.
 - Zooms at once or over a duration with an easing curve, on the center or on a point of the world that keeps its place on the screen.
+- Turns the view by any angle, at once, step by step with a vehicle, or over a duration with an easing curve.
 - Follows an object by its ID, or a point the game gives, rigidly or smoothed, with a dead zone and an offset.
 - Frames several points: centers on them, zooms out when they go apart and back in when they come close, for a versus game, several players on one screen or a boss.
 - Stays inside the bounds of a level, and shakes what the frames show without moving.
@@ -29,19 +30,21 @@ Units: meters, seconds, Hz; the zoom is a dimensionless multiplier. Every value 
 
 ### A step and a frame
 
-- Order of a step: `Camera.capture()`, the update of the world (its systems, then its flush), then `Camera.update(stepSeconds)`, the step positive and finite. `update` runs the follow or the framing, the zoom animation, the clamp to the bounds, then the shake.
-- `capture()` keeps the position, the zoom and the shake offset as those of the step start. A frame shows `previous + (current - previous) * alpha`.
+- Order of a step: `Camera.capture()`, the update of the world (its systems, then its flush), then `Camera.update(stepSeconds)`, the step positive and finite. `update` runs the rotation animation, the follow or the framing, the zoom animation, the clamp to the bounds, then the shake.
+- `capture()` keeps the position, the zoom, the rotation and the shake offset as those of the step start. A frame shows `previous + (current - previous) * alpha`.
 - While the zoom changes, the center shown is weighted by the zoom, `lerp(center * zoom) / lerp(zoom)`: every point of the world moves in a straight line on the screen, and an anchor keeps its pixel in every frame (ADR-0093).
 - A teleport that must not sweep calls `capture()` again after the move.
-- The frame size (`setFrameSize`), the view width (`setViewWidth`), an immediate zoom and a new zoom range are not interpolated: the next frame shows them whole.
+- The frame size (`setFrameSize`), the view width (`setViewWidth`), an immediate zoom, an immediate rotation and a new zoom range are not interpolated: the next frame shows them whole.
 
 ### Reading a frame
 
 - The code that draws keeps a `CameraView` and calls `sample(camera, alpha)` once at the start of each frame. Every value it gives is of that instant until the next sample, whatever happens to the camera (ADR-0484). Code that receives a reader reads it during the call and does not keep it.
 - Code that draws receives the reader or its pixel rectangle, never the camera (`REQ-CAM-009`). Code that picks in the update phase samples a reader of its own, with `alpha` `1` for the current state.
-- World to screen: `screenX = worldX * scale + offsetX`, `screenY = offsetY - worldY * scale`, with `offsetX = frameWidth / 2 - centerX * scale` and `offsetY = frameHeight / 2 + centerY * scale`. Screen to world is the inverse.
+- World to screen: `screenX = worldX * scale + offsetX`, `screenY = offsetY - worldY * scale`, with `offsetX = frameWidth / 2 - centerX * scale` and `offsetY = frameHeight / 2 + centerY * scale`. Screen to world is the inverse. These are the places of drawing: the conversions of one coordinate give them, before the [rotation](#rotation).
 - The offsets, the area shown (`getLeft`, `getBottom`, `getWidth`, `getHeight`, in meters), the pixel rectangle, `toScreenX/Y` and `toWorldX/Y` include the shake. `getPickingOffsetX/Y` and `toPickingX/Y`, for a pointer, ignore it, so that the aim does not jitter.
 - `getWidth()` is the width the frame shows, zoom included; `Camera.getViewWidth()` is the width at zoom `1`.
+- `toScreenX/Y(worldX, worldY)`, `toWorldX/Y(screenX, screenY)` and `toPickingX/Y(screenX, screenY)`, of two coordinates, include the rotation: where the frame shows a point, for a marker drawn over the view, and what is under a pointer. Without rotation they give the same values as those of one coordinate, bit for bit.
+- The area shown (`getLeft`, `getBottom`, `getWidth`, `getHeight`) is the upright box that holds the turned frame.
 - The pixel rectangle of `TileMap.render` is `getPixelX()`, `getPixelY()` and the frame size: the left and bottom edges of the view in pixels from the world origin, at the scale of the frame, rounded down and saturated to `int`. It fits a map at the world origin whose tiles are drawn at the scale of the camera.
 - A read before the first sample is an `IllegalStateException`, `Camera view not sampled`. `sample` refuses a `null` camera, an `alpha` outside `[0, 1]` and a view that overflows `double`, and keeps the previous values.
 
@@ -55,6 +58,18 @@ Units: meters, seconds, Hz; the zoom is a dimensionless multiplier. Every value 
 - `setRange(lowest, highest)` clamps the current zoom; a running animation goes on from the clamped zoom to its clamped target over the remaining time.
 - With an anchor, a step from zoom `z` to `z'` moves the center to `anchor + (center - anchor) * z / z'`. The anchor is ignored at each step where the camera follows something or frames points. It drifts where the bounds push the center. A request of duration `0` with an anchor also moves the center of the step start.
 - `isRunning()` is true until the step that reaches the target; `getTarget()` is the zoom itself when nothing runs.
+
+### Rotation
+
+- `camera.getRotation()`: an angle in degrees, counter-clockwise, `0` by default, finite. The camera itself turns, as a head that tilts, so the world turns the other way on the screen: at `90`, what is at the right of the center is shown under it. A camera turned to the heading of a vehicle keeps the vehicle pointing to the top.
+- The angle is kept as given, never brought back in one turn. `CameraView.getRotation()` is in `[0, 360)`.
+- `set(degrees)` is shown whole from the next frame. `turn(degrees)` adds an angle in the step and `turnTo(degrees)` turns to a direction by the shorter way; the frames interpolate both in a straight line from the angle of the step start.
+- `animate(target, durationSeconds)`, with a curve as option (`CameraRotation.DEFAULT_CURVE`, `SMOOTHSTEP`, any `Easing` accepted), has the timing of the zoom animation. The target is taken as given: `270` from `0` makes three quarters of a turn; `getNearest(degrees)` gives the angle of a direction by the shorter way. A duration of `0` is `set`. Each request replaces the running animation.
+- The pivot is the center of the view, the shake included. The position, the zoom and the pixels per meter do not change.
+- The camera turns nothing itself: the viewport takes the angle, `commands.setViewport(viewport, view.getRotation())`, and the renderers turn what is drawn under it ([`platform-and-rendering.md`](platform-and-rendering.md)). The `Views` of [`composition.md`](composition.md) do it. The code that draws places everything as without rotation.
+- The corners of a turned frame show the world beside the rectangle of the frame. `getMarginX()` and `getMarginY()` are the whole pixels to cover on each side, `0` without rotation: `TileMap`, `TileMapChunks`, `ParallaxLayer` and `Background` take them after the size of the frame. Code that leaves out what is outside the view compares with the area shown, or adds the margins.
+- The dead zone turns with the view: its width and its height are along the sides of the frame. The framing looks for the zoom that shows its box in the turned view. The bounds hold the box of the turned view, so that no corner shows the outside of the level.
+- Not turned: the planes and floors in perspective, an entry drawn through a line table, the effects by line and the line scrolls, which work by lines of the frame.
 
 ### Follow
 
@@ -113,6 +128,7 @@ A refused call changes nothing and throws an `IllegalArgumentException`, but the
 | position written by a lookup | `Follow target not finite: <x>, <y>` |
 | snap distance | `Snap distance not positive: <meters>` |
 | dead zone | `Dead zone outside [0, 1]: <width>, <height>` |
+| rotation, given or reached | `Rotation must be finite: <degrees>` |
 | bounds | `Camera bounds not finite and ordered: <left>, <bottom>, <right>, <top>` |
 
 ### Zoomed pixel-art world
@@ -135,6 +151,7 @@ Module `camera`; signatures: [`lionengine-camera.txt`](../agent-pack/api/lioneng
 | `Camera` | position, size of the view, order of a step | `CameraExample` |
 | `CameraView` | reader of one frame: scale, offsets, area, conversions | `CameraExample` |
 | `CameraZoom` (`getZoom()`) | zoom, range, animation | `CameraZoomExample`, `ZoomedViewExample`, `PinchZoomExample` |
+| `CameraRotation` (`getRotation()`) | rotation, animation, nearest angle | `TurnedViewExample` |
 | `CameraFollow` (`getFollow()`), `FollowLookup` | follow of an object or a point | `CameraFollowExample` |
 | `CameraFraming` (`getFraming()`) | center and zoom that keep several points in view | `CameraFramingExample` |
 | `CameraBounds` (`getBounds()`) | bounds of the view | `CameraBoundsExample` |
@@ -148,7 +165,7 @@ The adapter of `FollowLookup` over a `World` is `WorldFollowLookup` of `composit
 
 - The state changes in the update phase only (`REQ-LOOP-003`); rendering reads (`REQ-LOOP-006`). Runtime thread only.
 - No singleton: a game creates as many cameras as it has views; split screen and picture in picture are the `Views` of [`composition.md`](composition.md).
-- The zoom, follow, framing, bounds and shake objects are created with the camera and never replaced.
+- The zoom, rotation, follow, framing, bounds and shake objects are created with the camera and never replaced.
 - Nothing allocates per step or per frame, but the message of a refusal.
 - `camera` depends on `core` only.
 
@@ -163,6 +180,7 @@ None: the camera has no data file and no parameter schema. The views of the edit
 ## Tests
 
 - `CameraTest`, `CameraViewTest`, `CameraZoomTest`, `CameraFollowTest`, `CameraDeadZoneTest`, `CameraFramingTest`, `CameraBoundsTest` and `CameraShakeTest`: the rules above, with reference values bit for bit for the shake, and the smoothing, the framing, the zoom and the shake at 30, 60 and 120 steps per second.
+- `CameraRotationTest`: the angle set, turned and animated, the nearest angle, the conversions, the area and the margins at several angles, the bounds, the dead zone and the framing of a turned view.
 - `CameraAllocationTest`: less than 1 KiB allocated over 10,000 steps and frames, for each part.
 - `FakeFollowLookup`, in the test JAR of `camera`, for the tests of a game or a module.
 - One test per example, `CameraExampleTest` and the others, in `examples`.
@@ -170,7 +188,8 @@ None: the camera has no data file and no parameter schema. The views of the edit
 
 ## Not done
 
-- Rotation of the view (ADR-0029).
+- The rotation is not smoothed by a time constant: a game that wants a late camera turns it by a part of the way at each step.
+- A `Projection` ignores the rotation: a scene in depth does not turn.
 - Parallax is not in this module: the layers of `scenery` do it.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
