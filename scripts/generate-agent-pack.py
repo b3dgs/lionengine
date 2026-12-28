@@ -39,7 +39,7 @@ NOT_FOR_GAMES = ("lionengine-examples", "lionengine-showcase", "lionengine-showc
 EDITOR_MODULES = ("lionengine-editor", "lionengine-editor-swing")
 ANDROID_MODULES = ("audio-android", "graphics-android", "input-android", "launcher-android", "platform-android",
                    "resources-android")
-WEB_MODULES = ("audio-web", "graphics-web", "input-web", "launcher-web", "platform-web", "resources-web")
+WEB_MODULES = ("audio-web", "graphics-web", "input-web", "launcher-web", "network-web", "platform-web", "resources-web")
 PART_FILE = re.compile(r"^(\d{3}[a-z]?)-([a-z0-9-]+)\.txt$")
 RELATIVE_LINK = re.compile(r"\[([^\]]+)\]\((?![a-z]+:)[^)\s]+\)")
 
