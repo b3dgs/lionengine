@@ -30,6 +30,7 @@
 | Command (network) | A game-defined reliable message from a client expressing an order (for example an RTS move order), validated and applied by the server (ADR-0038). |
 | Command buffer | List of deferred structural changes (object and trait add/remove) applied at the flush of a simulation step (ADR-0011). Also, in rendering, the preallocated buffer of render commands (ADR-0026). |
 | Component | In ECS, a plain data holder attached to an entity. In this engine a component is called a trait (ADR-0011). |
+| Composition (text) | The text an input method of the system composes from several keys before the player accepts it, read by `InputState.getComposition()`; it is no typed text yet (ADR-0550). |
 | Composition module | Optional module `composition`: ready-made scene content (world, views, tile map, music) and the camera follow adapter (ADR-0031). |
 | Conflict (editor) | A file changed on the disk while a document of it has edits not saved: told once by the window or by the agent server, the save that finds it writing nothing (`SaveConflictException`), then answered by a reload or by a second save (ADR-0469). |
 | Contact manifold | The contact of two shapes found by `ContactManifold` of `physics`: a unit normal from the first shape toward the second and at most two points, each with its depth and an opaque feature key kept while the same edges touch (ADR-0224). |
@@ -166,6 +167,7 @@
 | System | In ECS, logic that processes the objects of a query during the update phase, in slot order. |
 | Template color mapping | Static transform mapping exact key colors to target colors (`ColorMapping`), producing a cached color variant of one sprite (e.g. team colors); the first part of a color transform, read from the `templates` of a sheet definition (ADR-0026, ADR-0057). |
 | Test JAR | The published test sources of a module (Maven classifier `tests`): the fakes and abstract contract suites of its contracts, used in test scope by the modules that depend on it (ADR-0045). |
+| Text entry | The capability of a platform by which the player types a text with the input method of the system and, on a phone, its on-screen keyboard (`TextEntry`, ADR-0550). |
 | Texture atlas | Images packed by the image cache into the shared textures of a few pages (`ImageCache.pack`, `ImageAtlas`), so that sprites of several images in one layer draw without a texture change (ADR-0228). |
 | Texture store | `TextureStore` of `render-api`: creates textures from primitive ARGB data shared read-only, prepares and releases them by `int` handle (ADR-0047). |
 | Tick | Number of a simulation step in a network session, counted as an `int` from 0 at session start (ADR-0038). |
@@ -182,7 +184,8 @@
 | Trigger (rigid body) | A body of the `dynamics` module (`RigidBody.setTrigger`) whose contacts are reported to the contact listeners and never solved: it slows nothing and wakes nothing (ADR-0233, ADR-0476). |
 | Trigger (scene) | Name (for example `finished`, `pause`) passed to the scene flow to request a transition (ADR-0036). |
 | Tween | A value moved from one number to another over a duration along an `Easing` (`Tween`), advanced by the seconds the game gives it, reaching exactly its target whatever the split of the time into steps (ADR-0194). |
-| Touch area | A rectangle of the logical frame that holds an action of an `InputState` while a finger is on it (`TouchAreas`), the control itself being drawn by the game (ADR-0472). |
+| Touch area | A rectangle of the logical frame that holds an action of an `InputState` while a finger is on it (`TouchAreas`), the control itself being drawn by the game or by `TouchControls` (ADR-0472, ADR-0551). |
+| Touch stick | An analog stick of a touch screen, fixed or centered where the finger lands, that gives its value to one or two actions of an `InputState` (`TouchStick`, ADR-0551). |
 | UI screen | The object of the `ui` module that a game updates with its `UiInput` and draws (`UiScreen`): its stack of pages, the repeat, the capture of the pointer, the listener, the theme and the `Shapes` of its fills, which it owns until it is closed (ADR-0198, ADR-0201, ADR-0203). |
 | Update and render callbacks | `UpdateCallback` (one fixed step, in seconds) and `RenderCallback` (one frame, with `alpha` and the unscaled delta) of `runtime`, wired to the game loop by the application or `composition` (ADR-0040). |
 | Variant set | Group of short-sound files; playing it selects one variant or plays several at once (composed sound) (ADR-0027). |

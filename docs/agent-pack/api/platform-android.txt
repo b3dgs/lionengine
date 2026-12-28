@@ -7,6 +7,9 @@ interface AndroidInputListener
   boolean onKey(KeyEvent event)
   boolean onTouch(MotionEvent event)
   boolean onGenericMotion(MotionEvent event)
+  void onText(String text)
+  void onErase(int characters)
+  void onComposition(String text, int caret)
   void onFocusChanged(boolean focused)
 final class AndroidLogSink implements LogSink
   static final String TAG

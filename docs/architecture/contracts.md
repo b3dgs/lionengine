@@ -177,7 +177,7 @@ Details: [`features/ecs.md`](../features/ecs.md), [`features/standard-traits.md`
 - The platform tells the focus changes, by the listener of its adapter or by `FocusListener` (ADR-0121); on a loss the adapter releases everything its devices hold, and stops their rumble.
 - A device is attached to one state at a time; a `Player` owns a state and the devices assigned to it. The states of a step can be recorded into an `ActionFrame` and replayed: `multiplayer` drives the remote players this way.
 
-Details, with the codes, the bindings, the axes, the typed text, the rumble and each adapter: [`features/input.md`](../features/input.md).
+Details, with the codes, the bindings, the axes, the typed text, the touch controls, the gestures, the rumble and each adapter: [`features/input.md`](../features/input.md).
 
 ## Interface widgets (ADR-0198, ADR-0467)
 

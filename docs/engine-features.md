@@ -231,9 +231,10 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - Analog values from -1 to 1 with a dead zone; a stick or a trigger plays as a button too (example `StickMenuExample`).
 - A menu captures the next key pressed, prints it as the keyboard of the player does, or by a short label (`InputCodes.getLabel`: `SPACE`, `LB`, `RT`), and writes the bindings to a file (example `KeyCaptureExample`).
 - Several players, each with its devices and its bindings, and several gamepads for one player (example `PlayersExample`); two players may share one keyboard (example `SharedKeyboardExample`).
-- Buttons drawn on a touch screen hold actions (`TouchAreas`, example `ScreenPadExample`); a pinch of two fingers gives a factor (`PinchGesture`, example `PinchZoomExample`).
+- Buttons and sticks of a touch screen play the actions (`TouchAreas`, `TouchStick`, example `ScreenPadExample`), drawn by the engine (`TouchControls` of `ui`, example `TouchControlsExample`) or by the game.
+- One finger gives taps, double taps, long presses, drags and swipes (`TouchGesture`, example `TouchControlsExample`); two give a scale, a rotation and a move (`PinchGesture`, example `PinchZoomExample`).
 - Gamepads rumble, and the phone vibrates.
-- The characters a player types, for a name or a chat line, from a physical keyboard (example `NameEntryExample`); the on-screen keyboard of Android is not read.
+- The characters a player types, for a name or a chat line, from a keyboard, the input method of the system or the on-screen keyboard of a phone (`TextEntry`, example `NameEntryExample`), with the text being composed.
 - The actions of each update are recorded and replayed.
 
 Physical gamepads on macOS are not verified (`OQ-189`).

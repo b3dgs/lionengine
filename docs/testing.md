@@ -150,7 +150,7 @@ An implementation of one of these contracts binds the suite of the test JAR of t
 | Test JAR | Suites | What binds them |
 |---|---|---|
 | `core` | `LoopDriverContract`, `SchemaContract` | the game loop and the manual loop of `test-support`; the schema of every definition file |
-| `platform-api` | `PlatformContract`, `PointerCaptureContract`, `SystemCursorContract`, `WindowAppearanceContract`, `HardwareKeyboardContract`, `SafeAreaContract`, `MulticastLockContract` | the headless, AWT and LWJGL platforms and their fakes; the last three: the fakes and Android (the multicast lock by a device test that repeats the cases) |
+| `platform-api` | `PlatformContract`, `PointerCaptureContract`, `SystemCursorContract`, `WindowAppearanceContract`, `TextEntryContract`, `HardwareKeyboardContract`, `SafeAreaContract`, `MulticastLockContract` | the headless, AWT and LWJGL platforms and their fakes, `TextEntryContract` on Android and the web too; the last three: the fakes and Android (the multicast lock by a device test that repeats the cases) |
 | `render-api` | `RenderBackendContract`, `ZoomBackendContract`, `RasterBackendContract`, `LineBackendContract` | `render-awt`, the recording backend (the zoom excepted), `render-opengl` over a fake OpenGL and, as platform tests, on desktop OpenGL |
 | `input-api` | `InputDeviceContract`, `WheelDeviceContract` | the device adapters; the wheel by AWT and GLFW |
 | `audio-api` | `AudioBackendContract`, `AudioBackendRefusalContract`, `AudioDecoderContract` | every backend and every decoder |

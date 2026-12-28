@@ -102,7 +102,11 @@ With `d` a channel of the frame, `s` the texel times the tint and `a` the opacit
 - `WindowAppearance` (AWT, LWJGL): the title, empty until set, and a `WindowIcon` of straight-alpha pixels, copied, the icon of the engine until set. A `null` is refused.
 - `SystemCursor` (AWT, LWJGL): `setVisible(false)` hides the cursor of the system over the content of the window; it is visible until then, and the pointer is reported as before. `PointerCapture`, which holds the pointer, is in [`input.md`](input.md).
 - Both are applied when the window opens or without blocking the loop, and kept when the screen mode changes.
-- `HardwareKeyboard` (Android): `isAttached()` tells whether a typing keyboard is attached and not hidden, followed when it is plugged in or out; the keypad of a phone is not one. A game takes an absent capability as a keyboard being there. It shows no on-screen keyboard.
+- `HardwareKeyboard` (Android): `isAttached()` tells whether a typing keyboard is attached and not hidden, followed when it is plugged in or out; the keypad of a phone is not one. A game takes an absent capability as a keyboard being there.
+- `TextEntry` (AWT, LWJGL, Android, iOS, web; ADR-0550): `start()` while the player types a text, `stop()` after. Meanwhile the on-screen keyboard shows, and the input method of the system composes; the texts reach the input state ([`input.md`](input.md), "Typed text"). A second `start()` shows again a keyboard the player closed.
+  - `setCaret(x, y, height)`, in pixels of the logical frame, places the choices of the input method beside the caret of the game.
+  - `getCoveredHeight()` is what the keyboard covers from the bottom of the surface, in device pixels, `0` without one. The surface keeps its size: the game moves its field above. The value follows the keyboard without an event, and is read at each step.
+  - What is composed when the entry stops is dropped, but where the input method of a desktop system accepts it by itself.
 - `SafeArea` (Android): `getLeft()`, `getTop()`, `getRight()` and `getBottom()` give how far the gestures of the system reach inside the surface from each side, in device pixels, never negative, `0` where none does. A slide that starts there may leave the game: a touch control stays clear of it. The insets are those of the system, its bars shown or hidden. They follow the window at a frame boundary without an event: a game reads them when it places its controls, at each step if it likes, on the runtime thread, and converts them with `PresentationGeometry.toLogicalX` and `toLogicalY`. They reserve nothing: the touches of these borders reach the game until the system recognizes its gesture. A game takes an absent capability as a surface free to its edges.
 
 ## API
@@ -112,7 +116,7 @@ Signatures: [`lionengine-platform-api.txt`](../agent-pack/api/lionengine-platfor
 | Type | Role | Example |
 |---|---|---|
 | `Platform`, `PlatformEvent`, the listeners | the platform of a game | `MovingRectangleDesktop` (a launcher), `DesertRunDesktop` (wired by hand) |
-| `WindowAppearance`, `SystemCursor`, `HardwareKeyboard` | capabilities | `CursorExample`, `NameEntryExample` |
+| `WindowAppearance`, `SystemCursor`, `HardwareKeyboard`, `TextEntry` | capabilities | `CursorExample`, `NameEntryExample` |
 | `SafeArea` | capability | `SafeAreaExample` |
 | `CommandBuffer`, `RenderCommand`, `BlendMode` | what a scene writes | `MovingRectangle`, `RenderCommandExample`, `GlowExample` |
 | `Viewport` | clip, offset and zoom | `ZoomedViewExample` |
@@ -140,7 +144,7 @@ None: no data file and no parameter. The views of the editor draw with `render-a
 
 - `PlatformContract`, bound by every platform; `AbstractPlatformTest`, `PlatformEventsTest`, `FramePacerTest`, and the geometry in `platform-api`.
 - `RenderBackendContract` and `ZoomBackendContract`, bound by `render-awt`, `render-opengl` and the recording backend, on desktop OpenGL too; `CommandBufferTest`, `CommandBufferZoomTest`, `ViewportTest`, `ShapesTest`.
-- `WindowAppearanceContract`, `SystemCursorContract`, `HardwareKeyboardContract`, `SafeAreaContract`, with a fake of each in the test JAR of `platform-api`.
+- `WindowAppearanceContract`, `SystemCursorContract`, `HardwareKeyboardContract`, `TextEntryContract`, `SafeAreaContract`, with a fake of each in the test JAR of `platform-api`.
 - `AwtScaledTest`, `AwtUnscaledTest`, `AwtRotatedTest`, `AwtRunsTest` (the pixels of Java2D), `AwtFrameAllocationTest` (no allocation, run without escape analysis); the benchmarks of [`../testing.md`](../testing.md).
 - With a display (`xvfb-run -a mvn -B verify -Pplatform-tests`): `AwtPlatformWindowTest`, `AwtRenderBackendWindowTest`, `DesktopRendererParityTest`, `MovingRectangleDesktopTest`; on a device, `AndroidRenderParityTest` and `AndroidZoomParityTest`.
 

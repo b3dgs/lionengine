@@ -41,14 +41,14 @@ The front-end that runs a game on an iPhone, an iPad or the iOS simulator, from 
 - The surface is the size of the view in device pixels, the four sides included. The screen mode is `FULL_WINDOW` and the vertical synchronization is on; another request is reported in the effective result.
 - Leaving the application posts `BACKGROUND` and stops the loop before iOS suspends it; the return posts `FOREGROUND` and goes on without catching up. A call or the control center takes the focus only.
 - There is no close request: iOS has no back key.
-- Capabilities: `GlContext`, `SafeArea` (the safe area of iOS, in device pixels), `HardwareKeyboard`.
+- Capabilities: `GlContext`, `SafeArea` (the safe area of iOS, in device pixels), `HardwareKeyboard`, `TextEntry` (a text field the player does not see takes the keys of the view while the entry is started, which shows the on-screen keyboard; ADR-0550).
 - The graphics context is never lost: its generation is `1`.
 - `IosLogSink` writes to the log of the system, each message led by `lionengine`.
 
 ### Input (`input-ios`)
 
 - `IosInput` is the device `0` for the keys and the touches; `getGamepad(slot)` gives 15 gamepads.
-- Keys: the engine key at the same position. A key types its character once, at the press; the on-screen keyboard is not used.
+- Keys: the engine key at the same position. A key types its character once, at the press. While the text entry is started, the text field types, composes and erases, repeats included; the return and backspace keys of the on-screen keyboard click `Key.ENTER` and `Key.BACKSPACE`.
 - Touches: a finger takes the lowest free pointer index of `[0, 10)`; pointer `0` is also `PointerButton.LEFT`. A touch iOS cancels ends as a lifted one.
 - Gamepads: those with the extended profile, by position, the menu button as `START` and the options button as `BACK`. A gamepad takes the lowest free slot and is read before each iteration.
 - Focus loss: everything held is released.
@@ -101,7 +101,7 @@ cd ios && ./gradlew check iosCheck                                # any system
 ## Not done
 
 - Nothing ran on a physical device: the frame time, the latency of the sound, a real gamepad and a hardware keyboard are to be watched there.
-- The rumble, the on-screen keyboard, the mouse of an iPad and the multicast lock of a game that hosts on the local network (iOS asks for an entitlement).
+- The rumble, the mouse of an iPad and the multicast lock of a game that hosts on the local network (iOS asks for an entitlement).
 - The sound does not come back after a reset of the media services of the system.
 - The showcase games have no iOS application.
 - The signature, the store packaging, and the terms of a store against the license of the engine.

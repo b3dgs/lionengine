@@ -430,7 +430,7 @@ final class LwjglWindow
 
     /**
      * Returns a capability of the window: its {@link GlContext}, its {@link WindowAppearance}, its
-     * {@link SystemCursor} or its {@link PointerCapture}.
+     * {@link SystemCursor}, its {@link PointerCapture} or its {@link TextEntry}.
      *
      * @param <T> The capability type.
      * @param type The capability type.
