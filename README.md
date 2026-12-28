@@ -114,7 +114,7 @@ A fox hops through a meadow. Swap the class to try the rest of the showcase, all
 <details>
 <summary>More ways to play: OpenGL, debug overlay, Android, no Java at all</summary>
 
-- **OpenGL or AWT**: a game opens an OpenGL window (the LWJGL platform), or an AWT window where OpenGL is not available. `-Dexec.args=--awt` or `-Dexec.args=--lwjgl` forces one. On macOS OpenGL needs `-XstartOnFirstThread`, so launch the game from an IDE to have it; it is unverified there, as are physical gamepads.
+- **OpenGL or AWT**: a game opens an OpenGL window (the LWJGL platform), or an AWT window where OpenGL is not available. `-Dexec.args=--awt` or `-Dexec.args=--lwjgl` forces one. On macOS OpenGL needs `-XstartOnFirstThread`, so launch the game from an IDE to have it; it is verified there with the software renderer of macOS, not on a graphics card, and physical gamepads are not.
 - **Debug overlay**: add `--debug` to the arguments of Fox Hop, then press `F3` in play (frame times, draw calls, memory, collision boxes, log console; desktop only). The same argument gives the in-game editor: `F4` in play opens and closes it (not in a packaged game).
 - **CRT look**: both platforms offer a CRT setting in the menus, a shader with OpenGL. AWT computes it on the processor, which is slow on a large screen.
 - **Android**: the application `android/showcase` runs the eight games from the same code, by touch or gamepad ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build; `BogAndBoneAndroid` for Bog and Bone).
@@ -202,7 +202,7 @@ Version 11 is a rewrite of the engine, in development (`11.0.0-SNAPSHOT`); nothi
 - 🤖 **Android** runs the same code with rendering, assets, input and sound, the showcase games included (`android/showcase`); its frame-time measure on a reference phone is still to be run.
 - 🍏 **iOS** runs the same code in the simulator, checked by a self-checking application; no physical device yet ([`docs/features/ios-frontend.md`](docs/features/ios-frontend.md)).
 - 🌐 **Web browsers** run the same code, compiled to WebAssembly and to JavaScript, checked by a page that tests itself in the continuous integration ([`docs/features/web-frontend.md`](docs/features/web-frontend.md)).
-- 🔁 **Continuous integration**: every engine pull request builds on Linux x64 and Windows x64, and [the test plan](docs/testing.md#test-selection-and-ci-timings) selects suites and Android checks by impact. Shared runtime changes run on an Android API 26 emulator. Platform-sensitive changes and the daily full gate also run Linux ARM64 and a 32-bit Java runtime on Linux, Windows ARM64 and a 32-bit Java runtime on Windows, macOS and JDK 25.
+- 🔁 **Continuous integration**: every engine pull request builds on Linux x64 and Windows x64, and [the test plan](docs/testing.md#test-selection-and-ci-timings) selects suites and Android checks by impact. Shared runtime changes run on an Android API 26 emulator. Platform-sensitive changes and the daily full gate also run Linux ARM64 and a 32-bit Java runtime on Linux, Windows ARM64 and a 32-bit Java runtime on Windows, macOS on Apple silicon and Intel, and JDK 25.
 - 🗓️ **What is done and what remains**, feature by feature: [`docs/features/README.md`](docs/features/README.md) and [`docs/roadmap.md`](docs/roadmap.md). Open points: [`docs/open-questions.md`](docs/open-questions.md).
 
 ## 🤝 Contributing

@@ -14,14 +14,14 @@
 # own, benchmark.yml, which no pull request starts (ADR-0269).
 # The jdk25 job runs the tests on JDK 25, the other jobs on JDK 21, the minimum (ADR-0393).
 # The architectures job runs the default build of the desktop jobs on Windows x86 and Linux x86 (a 32-bit JDK on a
-# 64-bit runner), Windows ARM64 and Linux ARM64 (ADR-0394, ADR-0395); in the build of a pull request, on Windows x86
-# only (ADR-0530).
+# 64-bit runner), Windows ARM64, Linux ARM64 and macOS x64 (ADR-0394, ADR-0395, ADR-0552); in the build of a pull
+# request, on Windows x86 only (ADR-0530).
 #
 # Two tiers (ADR-0395, ADR-0397), chosen once by the changes job:
 # - standard: linux, desktop (windows-latest) and Android as planned. The build of a pull request that changes nothing platform
 #   sensitive.
 # - full: the standard jobs, desktop (macos-latest), jdk25 and the architectures jobs: architectures (windows-x86)
-#   alone in the build of a pull request, the four elsewhere. The build of a pull request
+#   alone in the build of a pull request, the five elsewhere. The build of a pull request
 #   that matches a full-build rule (scripts/build-tier.py) or carries the label
 #   "full-build" (adding the label starts the build again), of a build started by hand, and of the gate.
 # The gate is the full tier on main: every day when main has a commit since the last green gate, and
@@ -265,7 +265,7 @@ jobs:
           esac
           # The systems of the architectures job in the full tier: one in the build of a pull request, on its event or
           # dispatched with its number, every one in any other build (the gate, a build started by hand, a push).
-          architectures='["windows-x86", "windows-arm64", "linux-arm64", "linux-x86"]'
+          architectures='["windows-x86", "windows-arm64", "linux-arm64", "linux-x86", "macos-x64"]'
           if [ -n "$PULL_REQUEST" ]; then architectures='["windows-x86"]'; fi
           if [ -z "$plan" ]; then
             android=omit
@@ -561,10 +561,12 @@ jobs:
     #   JVM and its fonts need (ADR-0395). LWJGL has no natives for Linux x86: the system is claimed for the AWT
     #   platform only, and the tests that load the SDL natives of LWJGL are skipped there by an assumption on the
     #   natives of the system (LwjglNatives of their test sources), nowhere else.
-    # Full tier (ADR-0395), blocking there: the four systems are claimed supported for the headless build
+    # - macos-x64: the 64-bit BellSoft Liberica JDK 21 on the Intel Mac runner of GitHub (ADR-0552).
+    # Full tier (ADR-0395), blocking there: the five systems are claimed supported for the headless build
     # (REQ-SUPPORT-001), the required job needs this job. The changes job gives the systems of the build: windows-x86
-    # alone in a pull request, the four in the gate and in a build started by hand; without its answer, the four. When GitHub has no windows-11-arm runner, the required job
-    # treats it as optional, as the macOS desktop job (ADR-0399).
+    # alone in a pull request, the five in the gate and in a build started by hand; without its answer, the five.
+    # When GitHub has no windows-11-arm or macos-15-intel runner, the required job treats the job as optional, as the
+    # macOS desktop job (ADR-0399, ADR-0552).
     name: architectures (${{ matrix.system }})
     needs: changes
     env:
@@ -573,11 +575,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        system: ${{ fromJSON(needs.changes.outputs.architectures || '["windows-x86", "windows-arm64", "linux-arm64", "linux-x86"]') }}
+        system: ${{ fromJSON(needs.changes.outputs.architectures || '["windows-x86", "windows-arm64", "linux-arm64", "linux-x86", "macos-x64"]') }}
     # The runner of each system; an unknown one has no value and stops the run.
     runs-on: >-
       ${{ fromJSON('{"windows-x86": "windows-latest", "windows-arm64": "windows-11-arm",
-      "linux-arm64": "ubuntu-24.04-arm", "linux-x86": "ubuntu-latest"}')[matrix.system] }}
+      "linux-arm64": "ubuntu-24.04-arm", "linux-x86": "ubuntu-latest", "macos-x64": "macos-15-intel"}')[matrix.system] }}
     timeout-minutes: 90
     steps:
       - name: Checkout
@@ -848,8 +850,8 @@ jobs:
             *) echo "::error::Invalid tier and Android scope"; exit 1 ;;
           esac
           status=0
-          # A job of a runner GitHub often lacks (ADR-0399): desktop (macos-latest) and architectures
-          # (windows-arm64). When such a job ended without running its step "Build and tests" (no runner, job
+          # A job of a runner GitHub often lacks (ADR-0399, ADR-0552): desktop (macos-latest) and architectures
+          # (windows-arm64) and (macos-x64). When such a job ended without running its step "Build and tests" (no runner, job
           # cancelled by GitHub), it is reported as a warning and its matrix job counts as passed, provided every
           # other job of the same matrix passed. A job of them that ran its build and failed still fails the tier.
           unavailable() {
@@ -865,7 +867,7 @@ jobs:
             while IFS=$'\t' read -r name conclusion built; do
               [ "$conclusion" = success ] && continue
               case "$name" in
-                'desktop (macos-latest)'|'architectures (windows-arm64)') ;;
+                'desktop (macos-latest)'|'architectures (windows-arm64)'|'architectures (macos-x64)') ;;
                 *) return 1 ;;
               esac
               [ "$built" = 0 ] || return 1
@@ -990,8 +992,8 @@ jobs:
     # Squash-merge of an agent pull request (branches packet/*, claude/*, codex/* and ccr-*, authors in the allow-list) once
     # the required job passed on its merge result: in the standard tier the linux job (build, tests, Sonar quality
     # gate, documentation and structural checks), Android as planned and the Windows desktop job; in the full tier also
-    # the macOS desktop job (ADR-0152), the jdk25 job (ADR-0393) and the four architectures jobs (Windows x86,
-    # Windows ARM64, Linux ARM64, ADR-0394; Linux x86, ADR-0395). A pull request of documentation
+    # the macOS desktop job (ADR-0152), the jdk25 job (ADR-0393) and the architectures jobs (Windows x86,
+    # Windows ARM64, Linux ARM64, ADR-0394; Linux x86, ADR-0395; macOS x64, ADR-0552). A pull request of documentation
     # only starts no build: auto-merge-agent-prs.yml merges it, as it merges the local/* pull requests on their label
     # and a draft made ready. Keep the allow-list the same as in auto-merge-agent-prs.yml.
     # In a dispatched build with the input pull_request, merge-agent-pr.yml reads the pull request by its number and

@@ -184,7 +184,7 @@ The bindings file publishes its schema (`Bindings.getSchema()`), `threshold` and
 
 ## Not done
 
-- Physical gamepads on macOS beside AWT (`OQ-189`), and the LWJGL platform with its input on macOS (`OQ-190`), are not verified.
+- Physical gamepads on macOS beside AWT (`OQ-189`), and the keys and the cursor of a GLFW window on macOS (`OQ-190`), are not verified.
 - A physical wheel, touchpad, keypad, keyboard, gamepad and phone vibrator are not checked by the CI.
 - No text field, no composition of an input method, no on-screen keyboard of Android (ADR-0205).
 - No gesture beyond the pinch (swipe, rotation, double tap), no motion sensor, no touchpad, no custom mapping of a gamepad (ADR-0121, ADR-0353).

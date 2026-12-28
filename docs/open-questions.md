@@ -19,7 +19,7 @@ Rules:
 | `OQ-170` | Local model benchmark results | Postponed by the owner: no local agent in use yet | The first use of local agents |
 | `OQ-174` | Unit of the AWT and GLFW display modes on a scaled macOS display | Postponed by the owner: unverified on a Retina Mac | Before a macOS release of a game using display modes |
 | `OQ-189` | Physical gamepads on macOS beside AWT | Postponed by the owner: macOS unverified | Before a macOS release of a game played with gamepads |
-| `OQ-190` | `LwjglPlatform` and `input-glfw` on macOS | Postponed by the owner: macOS unverified | Before a macOS release of a game on the LWJGL platform |
+| `OQ-190` | `LwjglPlatform` and `input-glfw` on macOS | Postponed by the owner: run with the software renderer only, no Mac with a graphics card at hand | Before a macOS release of a game on the LWJGL platform |
 | `OQ-278` | Linux ARM32: how it is verified and what is claimed for it; Linux x86 (32-bit): its package | Open, answered by the owner before the batch that adds the Linux ARM32 job or one of the two packages | Before a game is distributed for Linux ARM32, or packaged for Linux x86 |
 
 <!-- generated:end open-now -->
@@ -53,20 +53,19 @@ Do physical gamepads work on macOS when SDL pumps its events on the thread `lion
 
 ## OQ-190: `LwjglPlatform` and `input-glfw` on macOS
 
-Does a game on the LWJGL platform work on macOS? The points to see:
+Does a game on the LWJGL platform work on a Mac with a graphics card? On the hosted Macs, Apple silicon and Intel, it does with the software OpenGL renderer of macOS (ADR-0552): the window on the first thread, the OpenGL 2.1 context, the framebuffer objects and the shaders, read back by the platform tests. The points that such a Mac cannot show:
 
-- the GLFW window on the first thread, with `-XstartOnFirstThread`, and its close, iconify and focus events;
-- the legacy OpenGL 2.1 context: framebuffer objects through `ARB_framebuffer_object`, the `#version 120` shaders;
+- the same with the driver of a graphics card, and its speed;
 - the sizes on a Retina screen, and the list of the video modes (`OQ-174`);
-- the exclusive full screen through `glfwSetWindowMonitor`, with the desktop mode back when the window leaves it or closes;
-- `input-glfw`: the key tokens by position on a non-US layout, and the cursor, in points times the Retina scale;
+- the exclusive full screen at another mode than the one of the desktop, with the desktop mode back when the window leaves it or closes;
+- `input-glfw` with a person at the keyboard: the key tokens by position on a non-US layout, the cursor in points times the Retina scale, the keys released when the focus leaves;
 - `SdlGamepads` beside it, SDL pumping its events on the gamepad thread while GLFW owns the main thread (`OQ-189`).
 
 The answer:
 
-- To check on a Mac with a GPU: `scripts/mac-run.sh --interactive`, step 3 of the checklist.
-- Postponed by the owner: no Mac with a GPU is available, and the GitHub-hosted macOS runner has no OpenGL renderer (ADR-0166).
-- Assumption until then: it works as on Linux, and the documentation calls macOS unverified for games on the LWJGL platform. A failure is fixed inside `platform-lwjgl` or `input-glfw`, without a change of their contracts.
+- To check on a Mac with a graphics card: `scripts/mac-run.sh --interactive`, step 3 of the checklist.
+- Postponed by the owner: no such Mac is available.
+- Assumption until then: it works as on Linux. A failure is fixed inside `platform-lwjgl` or `input-glfw`, without a change of their contracts.
 
 ## OQ-278: Linux ARM32, and the package of Linux x86
 

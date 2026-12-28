@@ -97,7 +97,7 @@ None: no data file and no parameter.
 ## Not done
 
 - No Steam Deck runs a test. A packaged showcase game is started by hand on an output of 1280 x 800, through Xwayland and through Wayland, and on the libraries of the Steam Linux Runtime 3.0 (sniper, glibc 2.31), with software OpenGL; gamescope, the container of Steam itself, the controls, the sound, the suspension and the performance of the device are not checked.
-- A window on macOS (`OQ-190`), and on Windows, is not run by the CI.
+- The CI of a pull request opens no window on macOS nor on Windows. On macOS the window tests run through `scripts/mac-run.sh`, on Apple silicon and on Intel, with the software OpenGL renderer of macOS (ADR-0552); a graphics card is not checked there (`OQ-190`).
 - The sizes of the video modes on a scaled macOS screen are in points and not checked (`OQ-174`); a physical gamepad on macOS is not checked either (`OQ-189`).
 - The choice of a monitor: the primary one is used.
 

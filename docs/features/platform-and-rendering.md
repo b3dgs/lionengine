@@ -146,7 +146,7 @@ None: no data file and no parameter. The views of the editor draw with `render-a
 
 ## Not done
 
-- The capabilities of the window are not checked on macOS, on Windows nor on Wayland (`OQ-190` for LWJGL on macOS).
+- The capabilities of the window are not checked on Windows nor on Wayland. On macOS those of LWJGL are checked with the software OpenGL renderer only (`OQ-190`).
 - A hardware keyboard plugged into a device is not checked: the emulator has none. The insets of the system gestures are not checked on a device either: the emulator of the CI is at API 26.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
