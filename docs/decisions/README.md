@@ -546,6 +546,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0554`](0554-showcase-games-played-from-the-website.md) — The showcase games played from the website: one page of `web/showcase` runs the eight games from their shared sources, `website.yml` builds it and gives it under `play/`, the page `05-play` and the README link each game; the addresses, `Mac` and a `DatagramChannel` that never opens in `classlib-web`; the locale of the browser (ACCEPTED, 2026-12-28).
 - [`ADR-0556`](0556-particle-effects-of-several-emitters.md) — Particle effects of several emitters: the file `lionengine.particle-effect` and its parts, `ParticleEffect` that plays them at several places at once over one pool by part, a handle by play; `REQ-PART-015` (ACCEPTED, 2026-12-28).
 - [`ADR-0557`](0557-rotation-of-the-view-of-a-camera.md) — Rotation of the view of a camera: `CameraRotation`, the rotation of a viewport applied by every renderer about its center, the placed values of `RenderCommand` and `RenderStage`, the margins that cover the corners, the conversions of two coordinates; `REQ-CAM-012`, `REQ-SPRITE-019` (ACCEPTED, 2026-12-28).
+- [`ADR-0566`](0566-application-store-permission-added-to-the-gpl.md) — An application store permission added to the GPL: GPL-3.0-or-later kept, with an additional permission under section 7 for a game whose source is public; contributions under the same terms; third-party code outside it (ACCEPTED, 2026-12-28).
 
 <!-- generated:end accepted-decisions -->
 
