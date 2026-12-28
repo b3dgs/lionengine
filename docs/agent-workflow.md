@@ -1,6 +1,6 @@
 # Working with local and cloud agents
 
-**Status: VALIDATED — the division of work between agents; the rules of "Rules that never depend on the agent" and "Running batches in parallel" are binding, the split table is a recommendation.**
+**Status: VALIDATED — the division of work between agents; the rules of "Rules that never depend on the agent", "Running batches in parallel" and "Landing parallel branches" are binding, the split table is a recommendation.**
 
 Both the engine and the game are built with the same two kinds of agents:
 
@@ -125,6 +125,20 @@ Rules of [ADR-0218](decisions/0218-generated-shared-documents-reserved-ids-and-p
 - **How the dispatcher checks.** The dispatcher is whoever starts several batches at once: the owner, or a session that starts them. It keeps the prompt of every running batch and, before starting new ones, runs `python3 -I scripts/dispatch-check.py <prompts of the running batches> <new prompts>`. The script fails on overlapping declared sets (a folder and a file in it, two globs whose fixed parts overlap, the same file unless both name different sections), on overlapping ranges, on a range at or below the last merged number, and on a document with generated regions declared whole or a generated file or folder of the agent pack declared; it prints the high-water mark from which the next ranges start. A batch whose set overlaps a running one waits for that batch's merge.
 - **During the batch.** A batch that must edit a file outside its set stops that part and asks the dispatcher; unattended, it edits the file only if no running batch declares it, and names it in its pull request. Before its push it runs `python3 -I scripts/dispatch-check.py --changed <its prompt file>`, which lists the files changed outside the set and the new numbers outside the ranges; a document changed in its generated regions only and the generated files of the agent pack are not listed (`check-docs.py` checks that they match their sources).
 - **Behind or conflicting.** `python3 -I scripts/update-branch.py` merges `main` into the branch, regenerates the generated regions and re-runs the structural checks; an agent resolves by hand only what it reports as a real conflict (exit code 2). After each merge, the workflow `update-agent-branches.yml` does the same for every agent pull request left in conflict, puts the merge on the branch as a commit signed by GitHub and starts its build, or reports a real conflict in one comment ([ADR-0219](decisions/0219-ci-branch-update-of-agent-pull-requests-without-a-stored-token.md), [ADR-0261](decisions/0261-signed-merge-commit-for-the-ci-branch-update-of-agent-pull-requests.md)). Every commit of a pull request must be signed: GitHub refuses to merge one that holds an unsigned commit.
+
+## Landing parallel branches
+
+Parallel branches tend to finish together, and each merge then makes the others stale. As soon as two or more branches of separate sessions target `main` of this repository, one coordinator (the owner, or the session that started them) gives the turns, and one pull request lands at a time.
+
+- **At the start.** Compare each new task with those in progress. Tasks that change the same code go in one branch, one after the other; the others run in parallel, each on its own branch, told which others run and what they touch. Files and numbers are declared and reserved as in "Running batches in parallel" above.
+- **During the work.** Announce early an interface change that another branch depends on; the coordinator passes it on. Edit shared lists, indexes, the README and generated files last.
+- **Ready.** A finished branch says that it is ready, names the shared files and interfaces it touches, and holds its pull request (an open agent pull request may be merged at any time) until its turn.
+- **Order.** The branch closest to done first, a small documentation change early, then the branches others depend on; branches of the same module one after the other.
+- **On its turn.** Merge `main` in once (`python3 -I scripts/update-branch.py`), run the full checks once, open the pull request, see it merged, and say that it landed. The coordinator gives the next turn at once; while a small change lands, the next branch may already merge `main` and run its checks. Generated files are regenerated, never resolved by hand.
+- **A stuck job** (no runner) does not hold the queue: apply "Merging" of [`../AGENTS.md`](../AGENTS.md) section 6, or let another branch go first.
+- **Game repositories.** When an engine change affects them, one branch per game repository owns the update, and it lands after the engine change.
+
+One session with subagents needs no queue: its batches share one branch and one pull request ("Single-session orchestration" below).
 
 ## Single-session orchestration
 
