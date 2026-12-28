@@ -3,9 +3,9 @@
 How the logical frame is filtered when it is presented on the output surface: standard filters (nearest neighbor, bilinear, `HQ2X`, `HQ3X`, CRT) and the filters of a game, with the same code on every platform.
 
 - State: Available
-- Modules: `render-api`, `render-awt`, `render-opengl`, `render-libretro`, with `platform-api` (chain of a display request)
+- Modules: `render-api`, `render-awt`, `render-opengl`, `render-libretro`, `render-hqx` (optional), with `platform-api` (chain of a display request)
 - Requirements: `REQ-FILTER-001` to `REQ-FILTER-008`, `REQ-DISPLAY-004`, `REQ-DISPLAY-005`, `REQ-DISPLAY-008`
-- Decision records (the reasons, opened by number): ADR-0002, ADR-0006, ADR-0025, ADR-0033, ADR-0046, ADR-0047, ADR-0062, ADR-0063, ADR-0064, ADR-0124, ADR-0127, ADR-0131, ADR-0135, ADR-0163, ADR-0168, ADR-0169, ADR-0460, ADR-0479, ADR-0490
+- Decision records (the reasons, opened by number): ADR-0002, ADR-0006, ADR-0025, ADR-0033, ADR-0046, ADR-0047, ADR-0062, ADR-0063, ADR-0064, ADR-0124, ADR-0127, ADR-0131, ADR-0135, ADR-0163, ADR-0168, ADR-0169, ADR-0460, ADR-0479, ADR-0490, ADR-0567
 
 ## What it does
 
@@ -21,7 +21,7 @@ How the logical frame is filtered when it is presented on the output surface: st
 - The standard filters are `OutputFilter.NONE`, `BILINEAR`, `HQ2X`, `HQ3X` (kind `SCALING`) and `CRT` (kind `POST`), with the ids `lionengine:none`, `lionengine:bilinear`, `lionengine:hq2x`, `lionengine:hq3x` and `lionengine:crt`. `NONE` samples nearest neighbor.
 - A scaling filter resamples the logical frame to the output size; a post filter runs on the scaled output. No filter changes the scaling policy.
 - A chain holds at most one scaling filter, before every post filter, and no filter twice. `DisplayRequest` refuses another shape with an `IllegalArgumentException`. Without a scaling filter, the frame is scaled as with `NONE`.
-- `RenderBackend.isSupported(filter)` tells whether the backend implements a filter. `render-awt` and `render-opengl` implement every standard filter.
+- `RenderBackend.isSupported(filter)` tells whether the backend implements a filter. `render-awt` and `render-opengl` implement every standard filter, `HQ2X` and `HQ3X` once their rules are registered.
 - `OutputFilter.fallback()`: `HQ3X` gives `HQ2X`, `HQ2X` gives `BILINEAR`, every other scaling filter gives `NONE`; `NONE` and the post filters give `null`.
 - The platform walks each requested filter along its fallbacks to the first one the attached backend implements. The effective result holds the filters in effect, without `NONE`, and the reasons in the order of the chain:
   - replaced: `Output filter lionengine:hq2x not implemented by the render backend, lionengine:bilinear used`;
@@ -33,10 +33,13 @@ How the logical frame is filtered when it is presented on the output surface: st
 
 ### HQ2X and HQ3X
 
+- The rules are in the optional module `render-hqx`. A game that wants these filters adds the module and calls `RenderBackend.registerHqx(new HqxTable())` on the runtime thread, from `context.getRenderer()` or on the backend it creates. A second registration, or `null`, is an `IllegalArgumentException`.
+- Without the rules, `isSupported` answers `false` for both filters, and a request gives `BILINEAR`, which is reported. They apply from the next request or resize; registered before the start, they are part of the first request.
+- A game for the Apple App Store leaves the module out: the application store permission of the engine does not cover the rules ([`ios-frontend.md`](ios-frontend.md)).
 - The logical frame is doubled or tripled with the rules of hqx (ported, LGPL-2.1-or-later, recorded in [`../dependencies.md`](../dependencies.md)), then sampled nearest neighbor to the presentation geometry.
 - `HQ2X` needs a presentation scale of at least `2` on both axes and `HQ3X` of at least `3`. `HQ3X` is drawn as `HQ2X` between `2` and `3`, and both as `NONE` below `2`. The effective result keeps the name of the filter.
 - Two colors are distant above `48` in `Y`, `7` in `U` or `6` in `V`; the YUV values are truncated. Each channel, alpha included, is the weighted sum of the neighbors divided by 16, rounded down.
-- `Hqx` of `render-api` is the CPU implementation and the one table of the rules: scale `2` or `3`, `scaleOf(filter, scaleX, scaleY)` for the scale drawn, `getRule(pattern, edges, pixel)`. The shaders read the same rules from a lookup texture.
+- `Hqx` of `render-api` is the CPU implementation, made with the rules: `new Hqx(scale, rules)`, scale `2` or `3`, `scaleOf(filter, scaleX, scaleY)` for the scale drawn, `getRule(pattern, edges, pixel)`. `HqxRules` is the contract of the rules and `HqxTable` the one table of them. The shaders read the same rules from a lookup texture.
 
 ### CRT
 
@@ -97,17 +100,17 @@ How the logical frame is filtered when it is presented on the output surface: st
 
 ## API
 
-Signatures: [`lionengine-render-api.txt`](../agent-pack/api/lionengine-render-api.txt), [`lionengine-render-libretro.txt`](../agent-pack/api/lionengine-render-libretro.txt).
+Signatures: [`lionengine-render-api.txt`](../agent-pack/api/lionengine-render-api.txt), [`lionengine-render-libretro.txt`](../agent-pack/api/lionengine-render-libretro.txt), [`lionengine-render-hqx.txt`](../agent-pack/api/lionengine-render-hqx.txt).
 
 | Type | Role | Example |
 |---|---|---|
 | `OutputFilter`, `FilterKind`, `DisplayRequest.withFilters` | the chain and what is in effect | `OutputFilterExample` |
-| `RenderBackend` | `isSupported`, `prepare`, `register`, the parameters | `CrtExample`, `CrtLwjgl` |
+| `RenderBackend` | `isSupported`, `prepare`, `register`, `registerHqx`, the parameters | `CrtExample`, `CrtLwjgl` |
 | `CustomFilter`, `CpuFilter` | a filter of the game | `ScanlinesExample`, `CrtExample` |
 | `FilterParameter`, `FilterValues`, `FilterRegistry` | the parameters, and the rules shared by the backends | `CrtExample` |
 | `FilterPass`, `PassScale` | a filter of several passes | `LibretroExample` |
 | `LibretroShaders`, `LibretroException` (`render-libretro`) | the libretro files | `LibretroExample`, `LibretroLwjgl` |
-| `Hqx` | the rules of `HQ2X` and `HQ3X` on the CPU | |
+| `Hqx`, `HqxRules`, `HqxTable` (`render-hqx`) | `HQ2X` and `HQ3X` on the CPU, and their rules | `OutputFilterExample` |
 
 ## Lifecycle and threads
 
@@ -129,7 +132,8 @@ None: a filter has no definition file and no parameter schema; its parameters ar
 
 ## Tests
 
-- `OutputFilterTest`, `FilterParameterTest`, `FilterValuesTest`, `FilterPassTest`, `PassScaleTest`, `HqxTest` (cases generated by the C code of hqx) in `render-api`; `DisplayRequestTest` and `DisplayStateTest` for the chain and the fallbacks.
+- `OutputFilterTest`, `FilterParameterTest`, `FilterValuesTest`, `FilterPassTest`, `PassScaleTest`, `HqxTest` in `render-api`; `HqxTableTest` in `render-hqx` (cases and images generated by the C code of hqx); `DisplayRequestTest` and `DisplayStateTest` for the chain and the fallbacks.
+- The tests of the renderers use the rules of `TestHqxRules`, a fake: they do not depend on `render-hqx`.
 - `RenderBackendContract` and `PlatformContract`: registration, parameters, passes, preparation and report, on every backend and platform.
 - `AwtPresenterTest`, `AwtCrtTest`, `AwtFiltersTest`: golden images and references of the CPU filters, without allocation.
 - `GlRenderBackendTest`, `GlPassFilterTest`: the calls, uniforms and targets of the GPU over a fake binding.

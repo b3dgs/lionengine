@@ -44,6 +44,7 @@
         <module>lionengine-multiplayer</module>
         <module>lionengine-render-opengl</module>
         <module>lionengine-render-libretro</module>
+        <module>lionengine-render-hqx</module>
         <module>lionengine-test-support</module>
         <module>lionengine-platform-awt</module>
         <module>lionengine-platform-lwjgl</module>

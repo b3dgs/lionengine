@@ -83,6 +83,7 @@ final class RecordingBackend implements RenderBackend, TextureStore
   void refuse(OutputFilter filter)
   TextureStore getTextureStore()
   void register(CustomFilter filter)
+  void registerHqx(HqxRules rules)
   boolean prepare(OutputFilter filter)
   List<FilterParameter> getParameters(OutputFilter filter)
   void setParameter(OutputFilter filter, String name, float value)

@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.render.opengl;
 import java.nio.ByteBuffer;
 
 import com.b3dgs.lionengine.render.Hqx;
+import com.b3dgs.lionengine.render.HqxRules;
 
 /**
  * Texture of the rules of {@code HQ2X} or {@code HQ3X}, read by the shader of {@link GlShaders#hqxFragment(int)}
@@ -27,9 +28,9 @@ import com.b3dgs.lionengine.render.Hqx;
  * <p>
  * {@value Hqx#PATTERNS} texels wide, one per pattern, and one row per edge state and pixel of the block:
  * {@code edges * scale * scale + pixel}, the pixel counted row by row from the top-left of the block. The red, green
- * and blue bytes of a texel are the three slots of the rule {@link Hqx#getRule(int, int, int)} gives, the alpha
- * {@code 255}. The bytes are computed once, at the creation; the texture is made at the first use in each context and
- * sampled nearest-neighbor, clamped to its edges, on texture unit {@code 2}. Thread: the thread of the context.
+ * and blue bytes of a texel are the three slots of the rule {@link HqxRules#getRule(int, int, int, int)} gives, the
+ * alpha {@code 255}. The bytes are computed once, at the creation; the texture is made at the first use in each context
+ * and sampled nearest-neighbor, clamped to its edges, on texture unit {@code 2}. Thread: the thread of the context.
  * </p>
  */
 final class GlHqxRules
@@ -56,10 +57,10 @@ final class GlHqxRules
      * Creates the rules of a scale.
      *
      * @param scale The scale, {@value Hqx#MIN_SCALE} or {@value Hqx#MAX_SCALE}.
+     * @param rules The rules.
      */
-    GlHqxRules(int scale)
+    GlHqxRules(int scale, HqxRules rules)
     {
-        final Hqx hqx = new Hqx(scale);
         final int pixels = scale * scale;
         height = Hqx.EDGE_STATES * pixels;
         texels = ByteBuffer.allocateDirect(WIDTH * height * TEXEL);
@@ -68,7 +69,7 @@ final class GlHqxRules
         {
             for (int pattern = 0; pattern < WIDTH; pattern++)
             {
-                final int rule = hqx.getRule(pattern, row / pixels, row % pixels);
+                final int rule = rules.getRule(scale, pattern, row / pixels, row % pixels);
                 texels.put(index, (byte) (rule & SLOT));
                 texels.put(index + 1, (byte) (rule >> Byte.SIZE & SLOT));
                 texels.put(index + 2, (byte) (rule >> 2 * Byte.SIZE & SLOT));

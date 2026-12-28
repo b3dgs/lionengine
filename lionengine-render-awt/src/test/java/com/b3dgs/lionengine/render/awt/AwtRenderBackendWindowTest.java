@@ -47,6 +47,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
+import com.b3dgs.lionengine.render.TestHqxRules;
 
 /**
  * Test of the AWT renderer in a real window of the AWT platform (platform test, REQ-PLATFORM-001, REQ-FE-003).
@@ -171,6 +172,7 @@ final class AwtRenderBackendWindowTest
         final AwtPlatform platform = new AwtPlatform(WIDTH, HEIGHT, request, AwtRenderFixtures.SINK);
         final FrameRecorder recorder = recorded ? new FrameRecorder(platform) : null;
         final AwtRenderBackend backend = new AwtRenderBackend(recorded ? recorder.attach() : platform);
+        backend.registerHqx(new TestHqxRules());
         platform.attach(backend);
         final int[] pixels = new int[WIDTH * HEIGHT];
         for (int i = 0; i < pixels.length; i++)

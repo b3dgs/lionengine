@@ -111,7 +111,6 @@ cd ios && ./gradlew check iosCheck                                # any system
 - The sound does not come back after a reset of the media services of the system.
 - The showcase games have no iOS application.
 - The signature and the store packaging.
-- The rules of `HQ2X` and `HQ3X` (LGPL-2.1-or-later) are in `render-api`, so in every iOS application: the application store permission does not cover them.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 225

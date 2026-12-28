@@ -97,13 +97,15 @@ final class OutputFilterExampleTest
     }
 
     /**
-     * On a backend with every filter, the chain is applied as requested.
+     * On a backend given the rules of hqx, the chain is applied as requested.
      */
     @Test
     void testApplied()
     {
         final InboxSpy inbox = new InboxSpy();
-        final HeadlessPlatform platform = start(new RecordingBackend(OutputFilter.HQ2X, OutputFilter.CRT), inbox);
+        final RecordingBackend backend = new RecordingBackend(OutputFilter.BILINEAR, OutputFilter.CRT);
+        OutputFilterExample.enableHqx(backend);
+        final HeadlessPlatform platform = start(backend, inbox);
         final List<EffectiveResult> results = new ArrayList<>();
 
         OutputFilterExample.requestRetroLook(platform, results::add);

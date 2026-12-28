@@ -69,15 +69,12 @@ final class AwtPresenter
         return OutputFilter.NONE;
     }
 
-    /** The scalers of {@code HQ2X} and {@code HQ3X}, by scale minus {@value Hqx#MIN_SCALE}. */
-    private final Hqx[] scalers =
-    {
-        new Hqx(Hqx.MIN_SCALE), new Hqx(Hqx.MAX_SCALE)
-    };
+    /** The scalers of {@code HQ2X} and {@code HQ3X}, by scale minus {@value Hqx#MIN_SCALE}, owned by the filters. */
+    private final Hqx[] scalers;
     /** Pixels of the enlarged frames, by scale minus {@value Hqx#MIN_SCALE}, each {@code null} until its first use. */
-    private final int[][] targets = new int[scalers.length][];
+    private final int[][] targets;
     /** Enlarged frames, by scale minus {@value Hqx#MIN_SCALE}, each {@code null} until its first use. */
-    private final BufferedImage[] enlarged = new BufferedImage[scalers.length];
+    private final BufferedImage[] enlarged;
     /** Transform of the bordered frame into the geometry, reused. */
     private final AffineTransform transform = new AffineTransform();
     /** Logical frame width in pixels. */
@@ -98,11 +95,16 @@ final class AwtPresenter
      *
      * @param width The logical frame width in pixels.
      * @param height The logical frame height in pixels.
+     * @param scalers The scalers of {@code HQ2X} then {@code HQ3X}, shared and never modified here: {@code null}
+     *            elements while these filters are not supported, and so never drawn.
      */
-    AwtPresenter(int width, int height)
+    AwtPresenter(int width, int height, Hqx[] scalers)
     {
         this.width = width;
         this.height = height;
+        this.scalers = scalers;
+        targets = new int[scalers.length][];
+        enlarged = new BufferedImage[scalers.length];
     }
 
     /**

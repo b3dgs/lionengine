@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.render.CpuFilter;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.OutputFilter;
+import com.b3dgs.lionengine.render.TestHqxRules;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -188,6 +189,9 @@ final class AwtFiltersTest
 
         assertTrue(filters.isSupported(OutputFilter.NONE));
         assertTrue(filters.isSupported(OutputFilter.BILINEAR));
+        assertFalse(filters.isSupported(OutputFilter.HQ2X));
+        assertFalse(filters.isSupported(OutputFilter.HQ3X));
+        filters.registerHqx(new TestHqxRules());
         assertTrue(filters.isSupported(OutputFilter.HQ2X));
         assertTrue(filters.isSupported(OutputFilter.HQ3X));
         assertTrue(filters.isSupported(OutputFilter.CRT));

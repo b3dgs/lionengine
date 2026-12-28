@@ -132,7 +132,7 @@ Signatures: [`lionengine-render-opengl.txt`](../agent-pack/api/lionengine-render
 | Type | Module | Example (`android/examples`) |
 |---|---|---|
 | `GameActivity` | `launcher-android` | `MovingRectangleAndroid` |
-| `AndroidPlatform`, `AndroidInputListener`, `AndroidMulticastLock`, `AndroidLogSink` | `platform-android` | `DisplayModesAndroid`: the fastest mode of the screen through `HQ2X` and the CRT |
+| `AndroidPlatform`, `AndroidInputListener`, `AndroidMulticastLock`, `AndroidLogSink` | `platform-android` | `DisplayModesAndroid`: the fastest mode of the screen through `HQ2X` (with the rules of `render-hqx`) and the CRT |
 | `Gl`, `GlContext`, `GlRenderBackend` | `render-opengl` | `DisplayModesAndroid` |
 | `AssetProvider`, `ApplicationStorage` | `resources-android` | `DesertRunAndroid`, `SaveStoreAndroid` |
 | `BitmapFactoryDecoder` | `graphics-android` | `DesertRunAndroid` |

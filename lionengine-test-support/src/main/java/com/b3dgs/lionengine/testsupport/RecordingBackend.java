@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.FilterRegistry;
 import com.b3dgs.lionengine.render.FilterValues;
+import com.b3dgs.lionengine.render.HqxRules;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.RenderCommand;
@@ -397,6 +398,21 @@ public final class RecordingBackend implements RenderBackend, TextureStore
         {
             filters.add(filter.getFilter());
         }
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * This backend then implements {@link OutputFilter#HQ2X} and {@link OutputFilter#HQ3X}; the rules are never read.
+     * </p>
+     */
+    @Override
+    public void registerHqx(HqxRules rules)
+    {
+        registry.addHqx(rules);
+        filters.add(OutputFilter.HQ2X);
+        filters.add(OutputFilter.HQ3X);
     }
 
     /**

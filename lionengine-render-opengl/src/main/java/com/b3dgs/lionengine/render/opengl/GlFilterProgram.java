@@ -20,6 +20,7 @@ import java.util.List;
 
 import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.FilterValues;
+import com.b3dgs.lionengine.render.HqxRules;
 
 /**
  * Program of a pass of a filter in the engine format: its fragment shader after the header of the renderer, with its
@@ -90,9 +91,10 @@ final class GlFilterProgram implements GlPassProgram
      * @param scale The scale, {@code 2} or {@code 3}.
      * @param version The shading language version of the contexts, {@value GlShaders#ES_100} or
      *            {@value GlShaders#DESKTOP_120}.
+     * @param rules The rules of the filters.
      * @return The program.
      */
-    static GlFilterProgram hqx(int scale, int version)
+    static GlFilterProgram hqx(int scale, int version, HqxRules rules)
     {
         return new GlFilterProgram(null,
                                    GlShaders.hqxFragment(scale),
@@ -100,7 +102,7 @@ final class GlFilterProgram implements GlPassProgram
                                    FilterValues.NONE,
                                    0,
                                    0,
-                                   new GlHqxRules(scale));
+                                   new GlHqxRules(scale, rules));
     }
 
     /**

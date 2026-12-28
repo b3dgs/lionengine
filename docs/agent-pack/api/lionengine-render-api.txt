@@ -70,6 +70,8 @@ final class FilterRegistry
   FilterRegistry()
   FilterValues check(CustomFilter filter)
   void add(CustomFilter filter, FilterValues parameters)
+  void addHqx(HqxRules rules)
+  boolean isStandardReady(OutputFilter filter)
   boolean isRegistered(OutputFilter filter)
   FilterValues getValues(OutputFilter filter)
 final class FilterValues
@@ -91,10 +93,13 @@ final class Hqx implements CpuFilter
   static final int MIN_SCALE
   static final int MAX_SCALE
   static int scaleOf(OutputFilter filter, double scaleX, double scaleY)
-  Hqx(int scale)
+  static boolean isHqx(OutputFilter filter)
+  Hqx(int scale, HqxRules rules)
   int getScale()
   int getRule(int pattern, int edges, int pixel)
   void apply(int[] source, int sourceWidth, int sourceHeight, int[] target, int targetWidth, int targetHeight)
+interface HqxRules
+  int getRule(int scale, int pattern, int edges, int pixel)
 final class LineTable
   static final int ONE
   LineTable(int lines)
@@ -134,6 +139,7 @@ interface RenderBackend
   TextureStore getTextureStore()
   boolean isSupported(OutputFilter filter)
   void register(CustomFilter filter)
+  void registerHqx(HqxRules rules)
   boolean prepare(OutputFilter filter)
   List<FilterParameter> getParameters(OutputFilter filter)
   void setParameter(OutputFilter filter, String name, float value)

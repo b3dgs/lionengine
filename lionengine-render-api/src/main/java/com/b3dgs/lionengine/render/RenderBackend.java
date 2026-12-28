@@ -80,6 +80,18 @@ public interface RenderBackend
     void register(CustomFilter filter);
 
     /**
+     * Registers the rules of {@link OutputFilter#HQ2X} and {@link OutputFilter#HQ3X}, on the runtime thread (ADR-0567,
+     * REQ-FILTER-001): {@code backend.registerHqx(new HqxTable())} with the optional module {@code render-hqx}. Before,
+     * {@link #isSupported(OutputFilter)} answers {@code false} for both, and a request falls back to
+     * {@link OutputFilter#BILINEAR}, which is reported. As a custom filter, they are applied from the next request or
+     * resize, and part of the first resolution when registered before the platform starts.
+     *
+     * @param rules The rules (never {@code null}).
+     * @throws IllegalArgumentException If {@code rules} is {@code null}, or rules are already registered.
+     */
+    void registerHqx(HqxRules rules);
+
+    /**
      * Makes ready what this backend needs to run a filter, and tells whether the filter can run on the current context
      * (ADR-0479, REQ-FILTER-003), on the runtime thread. A settings menu calls it before it requests a filter the game
      * cannot be sure of, such as an imported shader preset on an unknown graphics driver: a GPU backend compiles the

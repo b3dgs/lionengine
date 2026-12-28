@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.platform.android.AndroidLogSink;
 import com.b3dgs.lionengine.platform.android.AndroidPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.OutputFilter;
+import com.b3dgs.lionengine.render.hqx.HqxTable;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
@@ -112,6 +113,7 @@ public final class DisplayModesAndroid extends Activity
                                                              DisplayRequest.of(ScreenMode.FULL_WINDOW),
                                                              log.getSink());
         final GlRenderBackend backend = new GlRenderBackend(platform);
+        backend.registerHqx(new HqxTable());
         platform.attach(backend);
         final DisplayMode current = platform.getEffectiveResult().effective().displayMode();
         platform.apply(platform.getDisplayRequest()

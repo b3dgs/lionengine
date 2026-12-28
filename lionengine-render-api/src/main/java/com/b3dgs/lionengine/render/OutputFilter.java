@@ -48,13 +48,14 @@ public record OutputFilter(String id, FilterKind kind)
     public static final OutputFilter BILINEAR = new OutputFilter("lionengine:bilinear", FilterKind.SCALING);
     /**
      * {@code HQ2X} pixel-art scaler of hqx ({@link Hqx}): each logical pixel becomes two by two pixels at a
-     * presentation scale of 2 or more, the frame being drawn as {@link #NONE} below (ADR-0168, ADR-0169).
+     * presentation scale of 2 or more, the frame being drawn as {@link #NONE} below (ADR-0168, ADR-0169). It needs the
+     * rules of {@link RenderBackend#registerHqx(HqxRules)} (ADR-0567).
      */
     public static final OutputFilter HQ2X = new OutputFilter("lionengine:hq2x", FilterKind.SCALING);
     /**
      * {@code HQ3X} pixel-art scaler of hqx ({@link Hqx}): each logical pixel becomes three by three pixels at a
      * presentation scale of 3 or more; between 2 and 3 the frame is drawn as {@link #HQ2X}, below 2 as {@link #NONE}
-     * (ADR-0168, ADR-0169).
+     * (ADR-0168, ADR-0169). It needs the rules of {@link RenderBackend#registerHqx(HqxRules)} (ADR-0567).
      */
     public static final OutputFilter HQ3X = new OutputFilter("lionengine:hq3x", FilterKind.SCALING);
     /**
