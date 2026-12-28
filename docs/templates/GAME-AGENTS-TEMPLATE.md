@@ -45,7 +45,7 @@ This repository is a game built on LionEngine `<engine version>`. The engine liv
 - A pull request that changes only documents starts no build. Every other one runs the short build (Linux, JDK 21). The long build (JDK 21 and 25, Windows, the screen test, Android lint, the emulator check, the packages) runs when a platform path changes, on the label `full-build`, by hand, for a tag, and daily when the main branch changed.
 - Before the first push of a pull request that changes more than documents, commit, then run `python3 -I scripts/check-sonar.py` and fix what it reports.
 - When branches of several sessions target the main branch at once, they land one at a time: a finished branch says it is ready and holds its pull request until the coordinator gives it the turn (`docs/agent-workflow.md` of `sample-project`, "Landing parallel branches").
-- An administrator of the repository starts the merge of an agent pull request; this is its approval.
+- Once the checks `required` and `docs` pass, the workflow `merge-agent-pr.yml` squash-merges an agent pull request by itself: an open one, not a draft, from a `claude/*`, `codex/*` or `packet/*` branch of the repository, opened by an account of its list. A pull request of anyone else, or of a fork, is merged only when an administrator starts the workflow.
 
 ## 5. End of task
 
