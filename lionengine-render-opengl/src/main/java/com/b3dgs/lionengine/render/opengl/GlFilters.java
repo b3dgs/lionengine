@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.render.FilterPass;
 import com.b3dgs.lionengine.render.FilterRegistry;
 import com.b3dgs.lionengine.render.FilterValues;
 import com.b3dgs.lionengine.render.Hqx;
+import com.b3dgs.lionengine.render.HqxRules;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.PassScale;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -95,12 +96,6 @@ final class GlFilters
         final FilterValues crt = registry.getValues(OutputFilter.CRT);
         crtProgram = new GlFilterProgram(null, GlShaders.CRT_FRAGMENT, version, crt, frameWidth, frameHeight);
         programs.put(OutputFilter.CRT.id(), GlPassFilter.single(crtProgram));
-        programs.put(OutputFilter.HQ2X.id(),
-                     GlPassFilter.scaled(GlFilterProgram.hqx(Hqx.MIN_SCALE, version),
-                                         PassScale.source(Hqx.MIN_SCALE)));
-        programs.put(OutputFilter.HQ3X.id(),
-                     GlPassFilter.scaled(GlFilterProgram.hqx(Hqx.MAX_SCALE, version),
-                                         PassScale.source(Hqx.MAX_SCALE)));
     }
 
     /**
@@ -113,6 +108,23 @@ final class GlFilters
     void resize(int frameWidth, int frameHeight)
     {
         crtProgram.setFrameSize(frameWidth, frameHeight);
+    }
+
+    /**
+     * Registers the rules of {@code HQ2X} and {@code HQ3X}, and makes their programs (ADR-0567).
+     *
+     * @param rules The rules.
+     * @throws IllegalArgumentException If {@code rules} is {@code null}, or rules are already registered.
+     */
+    void registerHqx(HqxRules rules)
+    {
+        registry.addHqx(rules);
+        programs.put(OutputFilter.HQ2X.id(),
+                     GlPassFilter.scaled(GlFilterProgram.hqx(Hqx.MIN_SCALE, version, rules),
+                                         PassScale.source(Hqx.MIN_SCALE)));
+        programs.put(OutputFilter.HQ3X.id(),
+                     GlPassFilter.scaled(GlFilterProgram.hqx(Hqx.MAX_SCALE, version, rules),
+                                         PassScale.source(Hqx.MAX_SCALE)));
     }
 
     /**
@@ -210,14 +222,14 @@ final class GlFilters
      * Tells whether a filter is implemented.
      *
      * @param filter The filter.
-     * @return {@code true} for every standard filter, and for the registered custom filters, of the same kind, with a
-     *         fragment shader or passes.
+     * @return {@code true} for every standard filter, {@code HQ2X} and {@code HQ3X} with their rules only, and for the
+     *         registered custom filters, of the same kind, with a fragment shader or passes.
      * @throws IllegalArgumentException If {@code filter} is {@code null}.
      */
     boolean isSupported(OutputFilter filter)
     {
         final boolean registered = registry.isRegistered(filter);
-        return filter.isStandard() || registered && programs.containsKey(filter.id());
+        return registry.isStandardReady(filter) || registered && programs.containsKey(filter.id());
     }
 
     /**

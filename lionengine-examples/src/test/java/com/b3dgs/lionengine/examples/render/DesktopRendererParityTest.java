@@ -62,6 +62,7 @@ import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.render.awt.AwtRenderBackend;
+import com.b3dgs.lionengine.render.hqx.HqxTable;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -713,6 +714,7 @@ final class DesktopRendererParityTest
     {
         final AwtPlatform platform = new AwtPlatform(WIDTH, HEIGHT, request(List.of()), new Log().getSink());
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
+        backend.registerHqx(new HqxTable());
         backend.register(rows());
         backend.register(invert());
         backend.register(passes());
@@ -739,6 +741,7 @@ final class DesktopRendererParityTest
             return Assumptions.abort("GLFW cannot start here: " + exception.getMessage());
         }
         final GlRenderBackend backend = new GlRenderBackend(platform, resources());
+        backend.registerHqx(new HqxTable());
         backend.register(rows());
         backend.register(invert());
         backend.register(passes());

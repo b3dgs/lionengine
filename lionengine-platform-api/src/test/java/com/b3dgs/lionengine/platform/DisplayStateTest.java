@@ -35,6 +35,7 @@ import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
 import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.FilterKind;
+import com.b3dgs.lionengine.render.HqxRules;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.ScalingPolicy;
@@ -140,6 +141,12 @@ final class DisplayStateTest
             public void register(CustomFilter filter)
             {
                 // No custom filter in this test.
+            }
+
+            @Override
+            public void registerHqx(HqxRules rules)
+            {
+                // HQ2X and HQ3X stay unsupported in this test.
             }
 
             @Override

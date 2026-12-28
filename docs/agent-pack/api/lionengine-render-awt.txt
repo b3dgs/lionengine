@@ -8,6 +8,7 @@ final class AwtRenderBackend implements RenderBackend
   TextureStore getTextureStore()
   boolean isSupported(OutputFilter filter)
   void register(CustomFilter filter)
+  void registerHqx(HqxRules rules)
   boolean prepare(OutputFilter filter)
   List<FilterParameter> getParameters(OutputFilter filter)
   void setParameter(OutputFilter filter, String name, float value)

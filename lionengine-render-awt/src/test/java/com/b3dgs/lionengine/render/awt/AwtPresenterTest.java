@@ -32,7 +32,9 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.render.FilterKind;
+import com.b3dgs.lionengine.render.Hqx;
 import com.b3dgs.lionengine.render.OutputFilter;
+import com.b3dgs.lionengine.render.TestHqxRules;
 
 /**
  * Golden images of the scaling filters of {@link AwtPresenter}, drawn headless on an off-screen image
@@ -51,38 +53,15 @@ final class AwtPresenterTest
         0xFFFFFF, 0xFFFFFF, 0xC04020, 0x000000,
         0xFFFFFF, 0xC04020, 0x000000, 0x000000
     };
-    /** Image of {@link #HQ_FRAME} by {@code hq2x_32} of hqx (the reference C code). */
-    static final int[] HQ2X =
+    /** Scalers of the hqx tests, with the rules of the tests. */
+    static final Hqx[] SCALERS =
     {
-        0x000000, 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xEFCFC7, 0xC04020, 0xC04020,
-        0x000000, 0x1F1F1F, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xCF6F57, 0xC04020, 0xC04020,
-        0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xDF9F8F, 0xC04020, 0x903018, 0x301008,
-        0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xDF9F8F, 0xC04020, 0x602010, 0x000000, 0x000000,
-        0xFFFFFF, 0xFFFFFF, 0xEFCFC7, 0xC04020, 0x903018, 0x000000, 0x000000, 0x000000,
-        0xFFFFFF, 0xFFFFFF, 0xCF6F57, 0xC04020, 0x301008, 0x000000, 0x000000, 0x000000
+        new Hqx(2, new TestHqxRules()), new Hqx(3, new TestHqxRules())
     };
-    /** Image of {@link #HQ_FRAME} by {@code hq3x_32} of hqx (the reference C code). */
-    static final int[] HQ3X =
-    {
-        0x000000, 0x000000, 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF,
-        0xFFFFFF, 0xFFFFFF, 0xEFCFC7, 0xC04020, 0xC04020, 0xC04020,
-        0x000000, 0x000000, 0x000000, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF,
-        0xFFFFFF, 0xFFFFFF, 0xCF6F57, 0xC04020, 0xC04020, 0xC04020,
-        0x000000, 0x000000, 0x7F7F7F, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF,
-        0xFFFFFF, 0xEFCFC7, 0xC04020, 0xC04020, 0xC04020, 0xC04020,
-        0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF,
-        0xF7E7E3, 0xC7573B, 0xC04020, 0xC04020, 0x903018, 0x301008,
-        0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xF7E7E3,
-        0xC7573B, 0xC04020, 0xA8381C, 0x301008, 0x000000, 0x000000,
-        0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xF7E7E3, 0xC7573B,
-        0xC04020, 0xA8381C, 0x180804, 0x000000, 0x000000, 0x000000,
-        0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xCF6F57, 0xC04020,
-        0xC04020, 0x301008, 0x000000, 0x000000, 0x000000, 0x000000,
-        0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xEFCFC7, 0xC04020, 0xC04020,
-        0x903018, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000,
-        0xFFFFFF, 0xFFFFFF, 0xFFFFFF, 0xCF6F57, 0xC04020, 0xC04020,
-        0x301008, 0x000000, 0x000000, 0x000000, 0x000000, 0x000000
-    };
+    /** Image of {@link #HQ_FRAME} by {@code HQ2X} with the rules of the tests. */
+    static final int[] HQ2X = scaled(0);
+    /** Image of {@link #HQ_FRAME} by {@code HQ3X} with the rules of the tests. */
+    static final int[] HQ3X = scaled(1);
     /** Logical frame width. */
     private static final int WIDTH = 2;
     /** Logical frame height. */
@@ -109,6 +88,21 @@ final class AwtPresenterTest
         frame.setRGB(0, 1, B);
         frame.setRGB(1, 1, A);
         return frame;
+    }
+
+    /**
+     * Scales the frame of the hqx tests.
+     *
+     * @param index The index of the scaler.
+     * @return The pixels, without alpha.
+     */
+    private static int[] scaled(int index)
+    {
+        final Hqx hqx = SCALERS[index];
+        final int scale = hqx.getScale();
+        final int[] target = new int[HQ_FRAME.length * scale * scale];
+        hqx.apply(HQ_FRAME, HQ_WIDTH, HQ_HEIGHT, target, scale * HQ_WIDTH, scale * HQ_HEIGHT);
+        return target;
     }
 
     /**
@@ -143,7 +137,7 @@ final class AwtPresenterTest
         frame.setRGB(0, 0, HQ_WIDTH, HQ_HEIGHT, HQ_FRAME, 0, HQ_WIDTH);
         final BufferedImage image = new BufferedImage(scale * HQ_WIDTH, scale * HQ_HEIGHT, BufferedImage.TYPE_INT_RGB);
         final Graphics2D drawn = image.createGraphics();
-        new AwtPresenter(HQ_WIDTH, HQ_HEIGHT).draw(drawn,
+        new AwtPresenter(HQ_WIDTH, HQ_HEIGHT, SCALERS).draw(drawn,
                                                    frame,
                                                    new PresentationGeometry(0,
                                                                             0,
@@ -157,7 +151,7 @@ final class AwtPresenterTest
     }
 
     /** Presenter of the test. */
-    private final AwtPresenter presenter = new AwtPresenter(WIDTH, HEIGHT);
+    private final AwtPresenter presenter = new AwtPresenter(WIDTH, HEIGHT, SCALERS);
     /** Surface of the test. */
     private BufferedImage surface;
     /** Graphics of the surface. */
@@ -304,7 +298,7 @@ final class AwtPresenterTest
     }
 
     /**
-     * {@code HQ2X} at a scale of 2 is the image of {@code hq2x_32} of hqx for the frame, pixel for pixel.
+     * {@code HQ2X} at a scale of 2 is the image {@link Hqx} gives for the frame, pixel for pixel.
      */
     @Test
     void testHq2x()
@@ -313,7 +307,7 @@ final class AwtPresenterTest
     }
 
     /**
-     * {@code HQ3X} at a scale of 3 is the image of {@code hq3x_32} of hqx for the frame, pixel for pixel.
+     * {@code HQ3X} at a scale of 3 is the image {@link Hqx} gives for the frame, pixel for pixel.
      */
     @Test
     void testHq3x()
@@ -370,7 +364,7 @@ final class AwtPresenterTest
     @Test
     void testHqxAllocatesNothing()
     {
-        final AwtPresenter large = new AwtPresenter(64, 48);
+        final AwtPresenter large = new AwtPresenter(64, 48, SCALERS);
         final BufferedImage frame = new BufferedImage(64, 48, BufferedImage.TYPE_INT_RGB);
         surface = new BufferedImage(192, 144, BufferedImage.TYPE_INT_RGB);
         graphics = surface.createGraphics();
@@ -398,7 +392,7 @@ final class AwtPresenterTest
     @Test
     void testBilinearAllocatesNothing()
     {
-        final AwtPresenter large = new AwtPresenter(64, 48);
+        final AwtPresenter large = new AwtPresenter(64, 48, SCALERS);
         final BufferedImage frame = new BufferedImage(64, 48, BufferedImage.TYPE_INT_RGB);
         surface = new BufferedImage(128, 96, BufferedImage.TYPE_INT_RGB);
         graphics = surface.createGraphics();

@@ -48,6 +48,7 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.Viewport;
+import com.b3dgs.lionengine.render.hqx.HqxTable;
 import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -276,7 +277,7 @@ public final class AndroidRenderParityTest
     static int[] enlarge(int[] source, int width, int height, int scale)
     {
         final int[] target = new int[scale * scale * width * height];
-        new Hqx(scale).apply(source, width, height, target, scale * width, scale * height);
+        new Hqx(scale, new HqxTable()).apply(source, width, height, target, scale * width, scale * height);
         return target;
     }
 

@@ -41,6 +41,7 @@ import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.Hqx;
 import com.b3dgs.lionengine.render.OutputFilter;
+import com.b3dgs.lionengine.render.TestHqxRules;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -203,6 +204,9 @@ final class GlRenderBackendTest
         assertThrows(IllegalArgumentException.class, () -> new GlRenderBackend(withoutContext, resources));
         final GlRenderBackend backend = new GlRenderBackend(platform, resources);
         assertTrue(backend.isSupported(OutputFilter.BILINEAR));
+        assertFalse(backend.isSupported(OutputFilter.HQ2X));
+        assertFalse(backend.isSupported(OutputFilter.HQ3X));
+        backend.registerHqx(new TestHqxRules());
         assertTrue(backend.isSupported(OutputFilter.HQ2X));
         assertTrue(backend.isSupported(OutputFilter.HQ3X));
         assertTrue(backend.isSupported(OutputFilter.CRT));
@@ -455,6 +459,7 @@ final class GlRenderBackendTest
     {
         final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context, filters);
         final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        backend.registerHqx(new TestHqxRules());
         platform.attach(backend);
         final InboxSpy inbox = new InboxSpy();
         platform.start(new ManualLoopDriver(), inbox);
@@ -488,7 +493,7 @@ final class GlRenderBackendTest
         assertEquals(Hqx.PATTERNS, gl.getWidth(draw.texture2()));
         assertEquals(Hqx.EDGE_STATES * scale * scale, gl.getHeight(draw.texture2()));
         final byte[] texels = gl.getImage(draw.texture2());
-        final Hqx hqx = new Hqx(scale);
+        final Hqx hqx = new Hqx(scale, new TestHqxRules());
         final int pixels = scale * scale;
         for (int row = 0; row < Hqx.EDGE_STATES * pixels; row++)
         {
@@ -514,6 +519,7 @@ final class GlRenderBackendTest
     {
         final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context, List.of(OutputFilter.HQ2X));
         final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        backend.registerHqx(new TestHqxRules());
         platform.attach(backend);
         final InboxSpy inbox = new InboxSpy();
         platform.start(new ManualLoopDriver(), inbox);
@@ -631,6 +637,7 @@ final class GlRenderBackendTest
         final FakeGlContext desktop = new FakeGlContext(GlShaders.DESKTOP_120);
         final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, desktop, List.of(OutputFilter.HQ3X));
         final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        backend.registerHqx(new TestHqxRules());
         platform.attach(backend);
         final InboxSpy inbox = new InboxSpy();
         platform.start(new ManualLoopDriver(), inbox);
@@ -1064,6 +1071,7 @@ final class GlRenderBackendTest
     {
         final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
         final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        backend.registerHqx(new TestHqxRules());
         backend.register(custom(GLOW, GlFixtures.GLOW_SHADER));
         final String refused = "WARNING: Output filter " + GLOW.id() + " refused by the graphics driver: ";
 
@@ -1102,6 +1110,7 @@ final class GlRenderBackendTest
     {
         final HeadlessPlatform platform = GlFixtures.platform(WIDTH, HEIGHT, context);
         final GlRenderBackend backend = new GlRenderBackend(platform, GlFixtures.resources());
+        backend.registerHqx(new TestHqxRules());
         gl.setCompileError("bad shader");
         context.setCurrent(false);
         assertTrue(backend.prepare(OutputFilter.CRT));

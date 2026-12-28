@@ -49,6 +49,7 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Import `lion
 | `lionengine-platform-lwjgl` | Desktop platform on GLFW with an OpenGL 2.1 context through LWJGL | `lionengine-platform-api`, `lionengine-render-opengl` | compile |
 | `lionengine-render-api` | Rendering contracts | `lionengine-core`, `lionengine-resources` | compile |
 | `lionengine-render-awt` | AWT renderer | `lionengine-render-api`, `lionengine-platform-api`, `lionengine-platform-awt` | compile |
+| `lionengine-render-hqx` | Rules of the HQ2X and HQ3X output filters, ported from hqx (LGPL-2.1-or-later) | `lionengine-render-api` | compile |
 | `lionengine-render-libretro` | Loader of libretro GLSL shaders and presets as custom output filters | `lionengine-render-api`, `lionengine-resources` | compile |
 | `lionengine-render-opengl` | OpenGL ES 2.0 renderer over a binding given by the platform | `lionengine-render-api`, `lionengine-platform-api`, `lionengine-resources` | compile |
 | `lionengine-resources` | Resources | `lionengine-core` | compile |

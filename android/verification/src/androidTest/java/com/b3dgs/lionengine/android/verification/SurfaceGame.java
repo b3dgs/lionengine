@@ -31,6 +31,7 @@ import com.b3dgs.lionengine.platform.android.AndroidPlatform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.render.hqx.HqxTable;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.GameLoop;
@@ -139,6 +140,7 @@ final class SurfaceGame
         final AndroidLogSink sink = new AndroidLogSink();
         platform = new AndroidPlatform(activity, width, height, request, sink);
         backend = new GlRenderBackend(platform, resources);
+        backend.registerHqx(new HqxTable());
         setup.apply(backend);
         platform.attach(backend);
         platform.addDisplayListener(posted::add);
