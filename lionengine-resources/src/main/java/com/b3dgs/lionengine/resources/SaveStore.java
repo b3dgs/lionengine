@@ -166,9 +166,23 @@ public final class SaveStore
         catch (final IllegalArgumentException | IOException exception)
         {
             log.log(LogLevel.WARNING, SAVE_OFF, exception);
-            store = new SaveStore(new MemoryProvider(), readLimit, true);
+            store = createOff(readLimit);
         }
         return store;
+    }
+
+    /**
+     * Creates a store that is off ({@link #isOff()}): the saves stay in memory and are lost when the game ends. For the
+     * storage of a platform that is no folder and cannot be used, such as the one of a browser (ADR-0545); a folder has
+     * {@link #openOrOff(File, Log, int)}, which writes the warning too.
+     *
+     * @param readLimit The largest size of a copy, in bytes, from 1 to {@link #MAX_READ_LIMIT}.
+     * @return The store, off, with this read limit.
+     * @throws IllegalArgumentException If {@code readLimit} is out of range.
+     */
+    public static SaveStore createOff(int readLimit)
+    {
+        return new SaveStore(new MemoryProvider(), readLimit, true);
     }
 
     /**

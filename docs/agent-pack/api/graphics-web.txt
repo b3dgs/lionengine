@@ -1,0 +1,9 @@
+# graphics-web: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.graphics.web
+
+final class BrowserImageDecoder implements ImageDecoder
+  BrowserImageDecoder()
+  BrowserImageDecoder(int maxPixels)
+  PixelBuffer decode(InputStream input)throws IOException

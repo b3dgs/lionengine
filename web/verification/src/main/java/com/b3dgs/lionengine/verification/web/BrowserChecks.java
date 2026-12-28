@@ -1,0 +1,232 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.verification.web;
+
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.math.BigInteger;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.Arrays;
+import java.util.StringJoiner;
+import java.util.concurrent.FutureTask;
+
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.graphics.ImageDecodingException;
+import com.b3dgs.lionengine.graphics.PixelBuffer;
+import com.b3dgs.lionengine.graphics.PngDecoder;
+import com.b3dgs.lionengine.graphics.web.BrowserImageDecoder;
+import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+import com.b3dgs.lionengine.resources.SaveStore;
+import com.b3dgs.lionengine.resources.web.WebFiles;
+import com.b3dgs.lionengine.resources.web.WebSaves;
+
+/**
+ * Checks of what the engine asks of the browser and of the Java library beside the display: files, images, saves, and
+ * the classes that {@code classlib-web} adds.
+ */
+final class BrowserChecks
+{
+    /** Name of the game. */
+    static final String GAME = "verification";
+    /** Digest of the text {@code abc}, given by the standard FIPS 180-4. */
+    private static final String DIGEST = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+
+    /**
+     * Runs the checks.
+     *
+     * @param list The results.
+     * @param files The files of the page.
+     */
+    static void run(Checklist list, WebFiles files)
+    {
+        final Resources resources = new Resources(files);
+        list.run("PNG decoded by the engine", () -> decodePng(resources));
+        list.run("JPEG decoded by the browser", () -> decodeJpeg(resources));
+        list.run("invalid image refused", BrowserChecks::refuseImage);
+        list.run("absent file refused", () -> refuseFile(files));
+        list.run("save written and read again", BrowserChecks::save);
+        list.run("digest", BrowserChecks::digest);
+        list.run("joiner", () -> new StringJoiner("-", "[", "]").add("a").add("b").toString());
+        list.run("task of another thread", BrowserChecks::await);
+    }
+
+    /**
+     * Decodes a PNG, whose data is compressed.
+     *
+     * @param resources The resources.
+     * @return Its size.
+     * @throws Exception If it fails.
+     */
+    private static Object decodePng(Resources resources) throws Exception
+    {
+        try (InputStream input = resources.open(new ResourceKey("runner.png")))
+        {
+            final PixelBuffer pixels = new PngDecoder().decode(input);
+            return pixels.getWidth() + " x " + pixels.getHeight();
+        }
+    }
+
+    /**
+     * Decodes a JPEG.
+     *
+     * @param resources The resources.
+     * @return Its size.
+     * @throws Exception If it fails.
+     */
+    private static Object decodeJpeg(Resources resources) throws Exception
+    {
+        try (InputStream input = resources.open(new ResourceKey("desert.jpg")))
+        {
+            final PixelBuffer pixels = new BrowserImageDecoder().decode(input);
+            final int top = pixels.getPixel(0, 0);
+            require(top >>> 24 == 0xFF, "not opaque");
+            require(top != pixels.getPixel(0, pixels.getHeight() - 1), "same sky and ground");
+            return pixels.getWidth() + " x " + pixels.getHeight() + ", first pixel " + Integer.toHexString(top);
+        }
+    }
+
+    /**
+     * Decodes bytes that are no image.
+     *
+     * @return The error message.
+     * @throws IOException Never.
+     */
+    private static Object refuseImage() throws IOException
+    {
+        try
+        {
+            new BrowserImageDecoder().decode(new ByteArrayInputStream(new byte[]
+            {
+                1, 2, 3
+            }));
+        }
+        catch (final ImageDecodingException exception)
+        {
+            return exception.getMessage();
+        }
+        throw new IllegalStateException("decoded");
+    }
+
+    /**
+     * Opens a file the page does not list.
+     *
+     * @param files The files.
+     * @return The reason.
+     * @throws IOException Never.
+     */
+    private static Object refuseFile(WebFiles files) throws IOException
+    {
+        try (InputStream input = files.open(new ResourceKey("absent.png")))
+        {
+            throw new IllegalStateException("opened, " + input.available());
+        }
+        catch (final ResourceException exception)
+        {
+            require(exception.getReason() == ResourceException.Reason.MISSING, "other reason");
+            return exception.getReason();
+        }
+    }
+
+    /**
+     * Opens the saves.
+     *
+     * @return The saves.
+     */
+    private static SaveStore openSaves()
+    {
+        return WebSaves.openOrOff(GAME, new Log((level, message, error) -> require(level != LogLevel.WARNING, "off")),
+                                  SaveStore.DEFAULT_READ_LIMIT);
+    }
+
+    /**
+     * Writes a save and reads it from another store.
+     *
+     * @return The number of bytes.
+     */
+    private static Object save()
+    {
+        final ResourceKey key = new ResourceKey("slots/one.bin");
+        final byte[] data = "Saved in the browser: \u00e9".getBytes(StandardCharsets.UTF_8);
+        openSaves().write(key, data);
+        final SaveStore saves = openSaves();
+        final byte[] read = saves.read(key, (name, content) -> content);
+        require(!saves.isOff(), "saves off");
+        require(Arrays.equals(data, read), "other content");
+        require(saves.list("slots").size() == 1, "other list");
+        saves.delete(key);
+        require(saves.list("slots").isEmpty(), "not deleted");
+        return read.length;
+    }
+
+    /**
+     * Computes a known digest.
+     *
+     * @return The digest.
+     * @throws Exception If it fails.
+     */
+    private static Object digest() throws Exception
+    {
+        final byte[] digest = MessageDigest.getInstance("SHA-256").digest("abc".getBytes(StandardCharsets.UTF_8));
+        final String text = new BigInteger(1, digest).toString(16);
+        require(DIGEST.equals(text), text);
+        return text;
+    }
+
+    /**
+     * Waits for the result of another thread.
+     *
+     * @return The result.
+     * @throws Exception If it fails.
+     */
+    private static Object await() throws Exception
+    {
+        final FutureTask<String> task = new FutureTask<>(() ->
+        {
+            Thread.sleep(1L);
+            return "done";
+        });
+        new Thread(task).start();
+        return task.get();
+    }
+
+    /**
+     * Fails unless a condition holds.
+     *
+     * @param condition The condition.
+     * @param message What is wrong otherwise.
+     */
+    private static void require(boolean condition, String message)
+    {
+        if (!condition)
+        {
+            throw new IllegalStateException(message);
+        }
+    }
+
+    /**
+     * Private constructor.
+     */
+    private BrowserChecks()
+    {
+        super();
+    }
+}

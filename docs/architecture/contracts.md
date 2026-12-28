@@ -28,8 +28,9 @@ Details: [`features/game-loop.md`](../features/game-loop.md).
 | `platform-awt` (JDK AWT only, desktop, ADR-0008) | thread of its own | `AwtSurface`, for `render-awt` | `AwtSurface`, for `input-awt` |
 | `platform-lwjgl` (GLFW and OpenGL 2.1, desktop, ADR-0124) | main thread, the context current on it | `GlContext`, for `render-opengl` | `LwjglInputListener`, for `input-glfw`, called on the loop thread (ADR-0129) |
 | `platform-android` (OpenGL ES 2.0, observes the activity of the game, ADR-0114) | GL thread | `GlContext`, for `render-opengl` | `AndroidInputListener`, for `input-android` |
+| `platform-web` (WebGL in a canvas, ADR-0545) | thread that starts it, which waits for each frame of the browser | `GlContext`, for `render-opengl` | `WebInputListener`, for `input-web` |
 
-- `GlContext` gives the GL binding and the generation of the context: the renderer makes its GL objects again when the generation changes. No Android or GL library type appears in `render-opengl`.
+- `GlContext` gives the GL binding and the generation of the context: the renderer makes its GL objects again when the generation changes. No Android, browser or GL library type appears in `render-opengl`.
 - What no window toolkit changes is shared by every platform: `AbstractPlatform`, `DisplayState`, `PlatformEvents` and `FramePacer` of `platform-api`, for the authors of a platform (ADR-0459).
 
 Details: [`features/platform-and-rendering.md`](../features/platform-and-rendering.md), [`features/platform-lwjgl.md`](../features/platform-lwjgl.md), [`features/android-frontend.md`](../features/android-frontend.md).
@@ -84,7 +85,7 @@ Details, with the rates, the lag cap, the snapping, the pause and the time scale
 
 - A scene is a lifecycle contract in `runtime`: `enter`, `update`, `render`, `exit`; `exit` is called exactly once for each `enter`, also when that `enter` threw, and releases what was acquired (ADR-0458). It knows nothing of world, camera, graphics or audio; the game, or the optional `composition` module (`WorldScene`, `GameWiring`, ADR-0151), composes its content.
 - The scene manager receives scene instances and changes its stack at a frame boundary only, the previous scene exited before the next is entered. Only the top scene updates, every stacked scene renders bottom to top (ADR-0059). A scene flow drives the scene manager of the game, given to it at the start (ADR-0458).
-- **Launch (ADR-0487).** A launcher creates the platform and its renderer, the `GameWiring`, the built-in device, the saves, the gamepads (none when the options refuse them, ADR-0536) and the audio backend, in this order on the desktop, then calls the `GameFactory` of the game on the same thread and starts the platform with the scene it returns; on Android the gamepads come with the device. The game owns what it loads, the launcher what it created.
+- **Launch (ADR-0487).** A launcher creates the platform and its renderer, the `GameWiring`, the built-in device, the saves, the gamepads (none when the options refuse them, ADR-0536) and the audio backend, in this order on the desktop, then calls the `GameFactory` of the game on the same thread and starts the platform with the scene it returns; on Android and in a browser the gamepads come with the device. The game owns what it loads, the launcher what it created.
 - **Close (ADR-0487),** also after a failure of the factory or of the loop: every scene is left, the short sounds of `GameContext.getAudio()` stop, the tasks of `GameContext.onClose` run, the last added first, then the launcher closes the audio backend, which ends the long sounds, and the gamepads. On Android this runs at each `onDestroy`, the loop ended by the platform.
 
 Details: [`features/scenes.md`](../features/scenes.md) (the stack, the flow, its triggers and its refusals), [`features/composition.md`](../features/composition.md) (the launch options, the wiring, the ready-made scene).

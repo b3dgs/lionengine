@@ -9,7 +9,7 @@ The *State* column says where each area stands:
 - **Specified**: the contract is written; no code yet.
 - **Planned**: in the roadmap, not specified in detail.
 
-An `...Example` or `...Desktop` class is a compiled example of `lionengine-examples`; an `...Android` class is in `android/examples`.
+An `...Example` or `...Desktop` class is a compiled example of `lionengine-examples`; an `...Android` class is in `android/examples`, `WebExamples` in `web/examples`.
 
 <!-- generated:begin area-summary (do not edit: the sources are the area-state line under each area heading of this page; run python3 -I scripts/generate-docs.py) -->
 
@@ -135,7 +135,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 
 [`features/sprite-sheet.md`](features/sprite-sheet.md), [`features/sprite.md`](features/sprite.md), [`features/animated-sprite.md`](features/animated-sprite.md), [`features/skeleton.md`](features/skeleton.md), [`features/background-file.md`](features/background-file.md)
 
-- PNG and GIF images give the same pixels on every platform (example `ImageDecodingExample`); JPEG and BMP on the desktop, and WebP too on Android, by an optional decoder (example `ImageFormatsExample`).
+- PNG and GIF images give the same pixels on every platform (example `ImageDecodingExample`); JPEG and BMP on the desktop, and WebP too on Android and in a browser, by an optional decoder (example `ImageFormatsExample`).
 - An image is decoded once, shared between scenes and freed with its last user, with an optional limit of memory; a changed image is reloaded during development (example `ImageCacheExample`).
 - A sprite sheet cuts an image into a grid of cells, in code or in a file that also declares animations and color templates (examples `SpriteSheetExample`, `SheetLoaderExample`).
 - Many sprites share one image; each is moved, scaled, mirrored, turned around its pivot, tinted and faded at each frame (examples `SpriteExample`, `SpriteSharingExample`), or flashed to a silhouette and color-graded once (example `ColorTransformExample`).
@@ -154,7 +154,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - Music and ambient sounds are streamed with little memory, or decoded whole; playlists chain tracks, stop or loop, and skip a broken track (example `LongSoundExample`).
 - Volume, loop, pause and resume of a sound, a playlist or everything (example `AudioControlsExample`); a volume and fades per group: music, effects, interface and those of the game (example `MixerGroupExample`).
 - Sounds placed in the world: panned, and quieter with the distance; a pitch per sound; a low-pass filter per group, as under a pause menu (example `SpatialSoundExample`).
-- WAV and OGG Vorbis on the desktop and on Android (example `OggVorbisExample`). Desktop sound goes through Java Sound (example `JavaSoundExample`), Android sound respects the other applications (examples `SoundCheckDesktop`, `SoundCheckAndroid`).
+- WAV and OGG Vorbis on the desktop, on Android and in a browser (example `OggVorbisExample`). Desktop sound goes through Java Sound (example `JavaSoundExample`), Android sound respects the other applications (examples `SoundCheckDesktop`, `SoundCheckAndroid`).
 - On Android, a game takes the sound of the phone at its first sound: one that plays nothing leaves the music of another application alone.
 - Without a sound device the same game runs in silence, and a broken sound ends alone, reported to the game. A fake backend tests audio code (example `BeepExample`).
 - Atari ST and Amiga music as on those machines: SC68, SNDH and Sonic Arranger modules, at the replay rate of the game (example `Sc68Example`).
@@ -226,7 +226,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 [`features/input.md`](features/input.md), [`features/android-frontend.md`](features/android-frontend.md) (the Android adapter)
 
 - The game reads actions ("jump", "move"), not keys; the bindings are in code or in a file, and are changed while the game runs (example `InputExample`).
-- Keyboard, mouse and wheel on the desktop (examples `InputDesktop`, `InputLwjgl`); touch, keys and gamepads on Android (example `TouchTargetsAndroid`); gamepads through SDL3 on the desktop, 4 slots by default, plugged and unplugged at any time (examples `GamepadDesktop`, `GamepadLwjgl`).
+- Keyboard, mouse and wheel on the desktop (examples `InputDesktop`, `InputLwjgl`); touch, keys and gamepads on Android (example `TouchTargetsAndroid`), the two together in a browser (example `WebExamples`); gamepads through SDL3 on the desktop, 4 slots by default, plugged and unplugged at any time (examples `GamepadDesktop`, `GamepadLwjgl`).
 - A quick tap is seen by exactly one update; losing the focus releases everything held.
 - Analog values from -1 to 1 with a dead zone; a stick or a trigger plays as a button too (example `StickMenuExample`).
 - A menu captures the next key pressed, prints it as the keyboard of the player does, or by a short label (`InputCodes.getLabel`: `SPACE`, `LB`, `RT`), and writes the bindings to a file (example `KeyCaptureExample`).
@@ -241,13 +241,14 @@ Physical gamepads on macOS are not verified (`OQ-189`).
 ## Platforms
 <!-- area-state: Available | phase: 1–4 -->
 
-[`features/platform-and-rendering.md`](features/platform-and-rendering.md), [`features/platform-lwjgl.md`](features/platform-lwjgl.md), [`features/android-frontend.md`](features/android-frontend.md), [`features/composition.md`](features/composition.md) (the launchers), [`features/build-skeleton.md`](features/build-skeleton.md), [`features/contract-skeleton.md`](features/contract-skeleton.md), [`features/review-follow-ups.md`](features/review-follow-ups.md) (the costs of the hot paths and the checks)
+[`features/platform-and-rendering.md`](features/platform-and-rendering.md), [`features/platform-lwjgl.md`](features/platform-lwjgl.md), [`features/android-frontend.md`](features/android-frontend.md), [`features/web-frontend.md`](features/web-frontend.md), [`features/composition.md`](features/composition.md) (the launchers), [`features/build-skeleton.md`](features/build-skeleton.md), [`features/contract-skeleton.md`](features/contract-skeleton.md), [`features/review-follow-ups.md`](features/review-follow-ups.md) (the costs of the hot paths and the checks)
 
 - A game gives its options and its first scene once; the launcher of each front-end opens the window or the activity, gives it its input, sound and saves, and releases everything (`AwtLauncher`, `LwjglLauncher`, `GameActivity`, example `LaunchExample`). A desktop game runs with OpenGL where the machine gives it and in an AWT window elsewhere, in one call (`DesktopLauncher`). A game that reads no gamepad says so and loads nothing for them, and one with large saves gives their largest size (`LaunchOptions`).
 - Desktop through Java AWT, the reference platform (example `MovingRectangleDesktop`).
 - Desktop through LWJGL: a GLFW window drawn with OpenGL, with the shader filters and exclusive full screen (example `MovingRectangleLwjgl`). macOS needs the JVM option `-XstartOnFirstThread` and is not verified (`OQ-190`).
 - The Steam Deck runs the Linux package of a game: what to do for its screen and its controls is in [`features/platform-lwjgl.md`](features/platform-lwjgl.md#steam-deck). It is not verified on the device.
 - Android from API 26: the game runs in its activity, drawn with OpenGL ES 2.0, full screen or with the system bars, and survives the loss of its graphics context (examples `MovingRectangleAndroid`, `DesertRunAndroid`, `DisplayModesAndroid`).
+- A web page, in a browser with WebGL: the game runs in a canvas or full screen, compiled to WebAssembly, or to JavaScript for an older browser, with the keyboard, the mouse, touch and gamepads, its sound and its saves (`WebLauncher`, example `WebExamples`). A game that plays on the network does not run there.
 - A headless platform for tests and servers, with a recording renderer (example `HeadlessGameTest`).
 - The renderers give the same pixels.
 - A game hides the system cursor to draw its own (example `CursorExample`), captures the mouse to read its relative motion (example `PointerCaptureExample`), and knows whether a hardware keyboard is attached.
@@ -292,7 +293,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 
 [`features/save-data.md`](features/save-data.md)
 
-- A game keeps its settings, slots and bindings between two runs, with the same code on the desktop, in the usual folder of the system or one it chooses (example `SaveStoreExample`), and on Android, in the files folder of the application (example `SaveStoreAndroid`).
+- A game keeps its settings, slots and bindings between two runs, with the same code on the desktop, in the usual folder of the system or one it chooses (example `SaveStoreExample`), and on Android, in the files folder of the application (example `SaveStoreAndroid`); in a browser, in its storage for the site.
 - Slots are listed, read, written and deleted by name; the files are JSON, with a format and a version.
 - A stop at any moment leaves the previous save; a damaged one is read from its backup copy.
 - Settings or a progress are one object, read at the start and written when they changed; one bad value gives its default and does not lose the others (`SavedDocument`, `SaveCodec`, example `SaveOnBackgroundExample`). A save that fails never stops the game, and a file the game refuses, such as one of a newer version, can be kept aside as soon as it is read. The game knows whether the file was read, missing, refused or unreadable and whether a copy is kept, to ask its player before it replaces the only one (`SavedDocument.getLoad`, `isRefusedKept`).
