@@ -1,0 +1,7 @@
+{
+  "format": "lionengine.packing",
+  "version": 1,
+  "atlas": "packing/atlas.json",
+  "images": ["packing/ground.png"],
+  "sheets": ["packing/spark.json"]
+}

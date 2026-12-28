@@ -98,13 +98,7 @@ final class SheetGroupEntry
                     double pivotY,
                     SheetContent content)
     {
-        Checks.notNull(id, NAME_ID);
-        Checks.notNull(image, "Image");
-        Checks.finite(pivotX, pivotY, "Pivot");
-        if (sheets.containsKey(id))
-        {
-            throw new IllegalStateException(ERROR_DUPLICATE + id);
-        }
+        checkNew(id, image, pivotX, pivotY);
         final Image handle = cache.load(image);
         final SheetCells cells;
         try
@@ -117,6 +111,87 @@ final class SheetGroupEntry
             handle.release();
             throw exception;
         }
+        return store(id, handle, cells, pivotX, pivotY, content);
+    }
+
+    /**
+     * Adds a sheet cut into a grid: on the trimmed image an atlas file gave for this image and this grid, else on the
+     * image itself (ADR-0568).
+     *
+     * @param id The id of the sheet.
+     * @param image The resource key of its image.
+     * @param grid The grid.
+     * @param pivotX The horizontal pivot in pixels, finite.
+     * @param pivotY The vertical pivot in pixels, finite.
+     * @param content The content of the file of the sheet.
+     * @return The sheet.
+     * @throws IllegalArgumentException If an argument is {@code null}, a pivot is not finite, or the cells do not fit
+     *             in the image.
+     * @throws IllegalStateException If the id is already in the group.
+     */
+    SpriteSheet add(ResourceKey id,
+                    ResourceKey image,
+                    SheetGrid grid,
+                    double pivotX,
+                    double pivotY,
+                    SheetContent content)
+    {
+        checkNew(id, image, pivotX, pivotY);
+        final ImageEntry trimmed = cache.getTrimmed(image, grid);
+        final SpriteSheet sheet;
+        if (trimmed == null)
+        {
+            sheet = add(id, image, (key, handle) -> SheetCells.of(key, handle, grid), pivotX, pivotY, content);
+        }
+        else
+        {
+            final SheetTrim trim = trimmed.getTrim();
+            content.check(trim.imageWidth(), trim.imageHeight());
+            final Image handle = trimmed.acquire();
+            sheet = store(id, handle, SheetCells.of(id, handle, trim.frames()), pivotX, pivotY, content);
+        }
+        return sheet;
+    }
+
+    /**
+     * Checks the arguments of a new sheet.
+     *
+     * @param id The id of the sheet.
+     * @param image The resource key of its image.
+     * @param pivotX The horizontal pivot in pixels.
+     * @param pivotY The vertical pivot in pixels.
+     * @throws IllegalArgumentException If an argument is {@code null}, or a pivot is not finite.
+     * @throws IllegalStateException If the id is already in the group.
+     */
+    private void checkNew(ResourceKey id, ResourceKey image, double pivotX, double pivotY)
+    {
+        Checks.notNull(id, NAME_ID);
+        Checks.notNull(image, "Image");
+        Checks.finite(pivotX, pivotY, "Pivot");
+        if (sheets.containsKey(id))
+        {
+            throw new IllegalStateException(ERROR_DUPLICATE + id);
+        }
+    }
+
+    /**
+     * Creates a sheet and adds it.
+     *
+     * @param id The id of the sheet.
+     * @param handle The handle on its image, owned by the group from now on.
+     * @param cells The cells.
+     * @param pivotX The horizontal pivot in pixels.
+     * @param pivotY The vertical pivot in pixels.
+     * @param content The content of the file of the sheet.
+     * @return The sheet.
+     */
+    private SpriteSheet store(ResourceKey id,
+                              Image handle,
+                              SheetCells cells,
+                              double pivotX,
+                              double pivotY,
+                              SheetContent content)
+    {
         final SpriteSheet sheet = new SpriteSheet(id,
                                                   handle,
                                                   cells,

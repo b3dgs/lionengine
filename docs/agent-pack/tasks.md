@@ -65,6 +65,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Load images once and share them between scenes, with their textures | `graphics` | `ImageCache`, `Image`, `PixelBuffer` | `ImageCacheExample`
 - Cut an image into a grid of cells and group sheets by id | `graphics` | `SpriteSheet`, `SheetGrid`, `SheetGroup` | `SpriteSheetExample`
 - Pack images into a texture atlas so that sprites of several sheets draw in one batch | `graphics` | `ImageCache.pack`, `ImageAtlas`, `Image.draw` | `AtlasExample`
+- Pack the images and trimmed sprite sheets of a scene when the game is built, and load them from the atlas file | `graphics`, `editor` (desktop only, for the command) | `AtlasLoader`, `AtlasBuilder`, `BuiltAtlas`, `ImageAtlas`, `SheetLoader`, `SheetGroup` | `PackedAtlasExample`
 - Draw the frames of a packed or trimmed image: rectangles anywhere in the image with their offsets in a common frame size | `graphics` | `SheetFrame`, `SheetFrames`, `SheetGroup`, `SpriteSheet` | `FrameSheetExample`
 - Load a sprite sheet exported by Aseprite, with its tags as animations | `graphics`, `core` | `AsepriteLoader`, `SheetGroup`, `SpriteSheet`, `Animation`, `DefinitionException` | `AsepriteExample`
 - Load a sprite sheet from its definition file | `graphics`, `core` | `SheetLoader`, `SheetDefinition`, `SheetGroup`, `SpriteSheet`, `DefinitionException` | `SheetLoaderExample`

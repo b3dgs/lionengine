@@ -24,8 +24,9 @@ import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
- * Images packed together by {@link ImageCache#pack(List, int)} into the shared textures of a few pages, held and
- * released together (ADR-0228, REQ-ATLAS-001, REQ-ATLAS-002).
+ * Images packed together into the shared textures of a few pages, by {@link ImageCache#pack(List, int)} or read by
+ * {@link AtlasLoader} from an atlas packed when the game was built, held and released together (ADR-0228, ADR-0568,
+ * REQ-ATLAS-001, REQ-ATLAS-002, REQ-ATLAS-005).
  *
  * <p>
  * The atlas holds one handle on each image of its list, in the order of the list; {@link #get(ResourceKey)} returns
@@ -93,14 +94,17 @@ public final class ImageAtlas
         this.pageCount = pageCount;
         for (int i = 0; i < images.length; i++)
         {
-            byKey.put(keys.get(i), images[i]);
+            if (images[i].getEntry().getTrim() == null)
+            {
+                byKey.put(keys.get(i), images[i]);
+            }
         }
     }
 
     /**
      * Returns the number of images of the atlas.
      *
-     * @return The number of keys packed, those left with their own texture included.
+     * @return The number of keys packed, those left with their own texture and the trimmed sheets included.
      */
     public int size()
     {
@@ -118,10 +122,11 @@ public final class ImageAtlas
     }
 
     /**
-     * Tells whether the atlas holds the image of a key.
+     * Tells whether the atlas holds the image of a key. The image of a trimmed sheet is not one: its cells are drawn
+     * through the sheet, loaded by {@link SheetLoader}.
      *
      * @param key The resource key (never {@code null}).
-     * @return {@code true} if the key was in the list packed.
+     * @return {@code true} if the image was packed whole.
      * @throws IllegalArgumentException If the key is {@code null}.
      * @throws IllegalStateException If the atlas is released, or if called on another thread than the owner of the
      *             cache.

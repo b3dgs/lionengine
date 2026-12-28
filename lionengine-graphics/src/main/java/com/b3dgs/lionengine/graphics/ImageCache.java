@@ -76,7 +76,8 @@ import com.b3dgs.lionengine.resources.Resources;
  * textures of a few pages, returning an {@link ImageAtlas} that holds them; every later acquisition of a packed key,
  * by {@link #load(ResourceKey)} or a loader, shares the packed image while it is cached, so that the sprites, tiles,
  * glyphs and particles drawn from those images share a few textures and the renderer draws them in fewer calls. A
- * packed image starts at {@link Image#getTextureX()} and {@link Image#getTextureY()} in the texture of its page.
+ * packed image starts at {@link Image#getTextureX()} and {@link Image#getTextureY()} in the texture of its page. An
+ * atlas packed when the game was built is loaded by {@link AtlasLoader} (ADR-0568).
  * </p>
  *
  * <p>
@@ -96,6 +97,8 @@ public final class ImageCache
 {
     /** Discriminator of the image decoded from its resource: empty. */
     public static final String DECODED = "";
+    /** Discriminator of the image of a sheet trimmed by an atlas file (ADR-0568). */
+    static final String TRIMMED = "trimmed";
     /** Limit of a cache without limit, in bytes: the default. */
     public static final long NO_LIMIT = Long.MAX_VALUE;
 
@@ -681,6 +684,20 @@ public final class ImageCache
     TextureStore getTextures()
     {
         return textures;
+    }
+
+    /**
+     * Returns the trimmed form of the image of a sheet, if an atlas file gave it (ADR-0568).
+     *
+     * @param key The key of the image.
+     * @param grid The grid of the sheet.
+     * @return The trimmed image, {@code null} without one for this grid.
+     */
+    ImageEntry getTrimmed(ResourceKey key, SheetGrid grid)
+    {
+        final ImageEntry entry = entries.get(new ImageKey(key, TRIMMED));
+        final SheetTrim trim = entry == null ? null : entry.getTrim();
+        return trim != null && trim.grid().equals(grid) ? entry : null;
     }
 
     /**

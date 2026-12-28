@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.edit.Journal;
+import com.b3dgs.lionengine.graphics.AtlasLoader;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.graphics.effect.ParticleEffectLoader;
@@ -137,6 +138,8 @@ public final class EngineExtension implements EditorExtension
         registry.addFormat(TileBlocksLoader.FORMAT, TileBlocksLoader.getSchema(), EngineExtension::readBlocks);
         registry.addFormat(LevelReader.FORMAT, LevelReader.getSchema(), new LevelFileReader(registry));
         registry.addFormat(Journal.FORMAT, Journal.getSchema(), file -> Journal.read(file.root()));
+        registry.addFormat(AtlasLoader.FORMAT, AtlasLoader.getSchema(), PackingReader::readAtlas);
+        registry.addFormat(PackingList.FORMAT, PackingList.SCHEMA, PackingReader::readPacking);
         registry.addFormat(PlaytestSchema.FORMAT, PlaytestSchema.SCHEMA, new PlaytestReader(registry));
     }
 

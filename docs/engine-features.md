@@ -356,6 +356,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 [`features/texture-atlas.md`](features/texture-atlas.md)
 
 - A game lists the images of a scene and the cache packs them into a few shared textures, so that OpenGL draws many sheets in one call; nothing else changes in the game, and the pixels on the screen are the same (example `AtlasExample`).
+- The build of a game may pack its images and sprite sheets into an atlas file with the editor command `pack`; the empty borders of the sprites are cut, which saves memory, and the game loads the file in one line (example `PackedAtlasExample`).
 - A sprite sheet is made of frames anywhere in its image, trimmed or not (example `FrameSheetExample`).
 - The sheets Aseprite exports load with their tags as animations and the pivot of a slice (example `AsepriteExample`).
 

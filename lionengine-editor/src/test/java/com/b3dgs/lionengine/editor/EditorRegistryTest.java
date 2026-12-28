@@ -243,6 +243,8 @@ final class EditorRegistryTest
                              TileBlocksLoader.FORMAT,
                              LevelReader.FORMAT,
                              Journal.FORMAT,
+                             "lionengine.atlas",
+                             PackingList.FORMAT,
                              PlaytestSchema.FORMAT),
                      registry.getFormats());
         assertSame(ObjectDefinition.getSchema(), registry.getSchema(ObjectDefinition.FORMAT));

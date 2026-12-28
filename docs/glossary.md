@@ -172,7 +172,7 @@
 | Template color mapping | Static transform mapping exact key colors to target colors (`ColorMapping`), producing a cached color variant of one sprite (e.g. team colors); the first part of a color transform, read from the `templates` of a sheet definition (ADR-0026, ADR-0057). |
 | Test JAR | The published test sources of a module (Maven classifier `tests`): the fakes and abstract contract suites of its contracts, used in test scope by the modules that depend on it (ADR-0045). |
 | Text entry | The capability of a platform by which the player types a text with the input method of the system and, on a phone, its on-screen keyboard (`TextEntry`, ADR-0550). |
-| Texture atlas | Images packed by the image cache into the shared textures of a few pages (`ImageCache.pack`, `ImageAtlas`), so that sprites of several images in one layer draw without a texture change (ADR-0228). |
+| Texture atlas | Images packed by the image cache, or when the game is built by the editor command `pack`, into the shared textures of a few pages (`ImageCache.pack`, `AtlasLoader`, `ImageAtlas`), so that sprites of several images in one layer draw without a texture change (ADR-0228). |
 | Texture store | `TextureStore` of `render-api`: creates textures from primitive ARGB data shared read-only, prepares and releases them by `int` handle (ADR-0047). |
 | Tick | Number of a simulation step in a network session, counted as an `int` from 0 at session start (ADR-0038). |
 | Tile | Cell or graphic element of a tileset. |

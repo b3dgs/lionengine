@@ -196,7 +196,7 @@ public final class SheetGroup
     {
         checkUsable();
         Checks.notNull(grid, NAME_GRID);
-        return entry.add(id, image, (key, handle) -> SheetCells.of(key, handle, grid), pivotX, pivotY, definition);
+        return entry.add(id, image, grid, pivotX, pivotY, definition);
     }
 
     /**

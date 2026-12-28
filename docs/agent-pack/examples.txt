@@ -24,6 +24,7 @@ lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/multiplayer: Are
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/multiplayer/lockstep: Commander, LockstepExample, LockstepResult, Referee, Skirmish, SkirmishReplay
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/multiplayer/shooting: Range, Shooter, ShootingExample, ShootingResult
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/network: ChatExample, ChatResult, ChatTypes, ChatView, DiscoveryExample, DiscoveryResult, JoinConfigs, JoinExample, JoinResult, LeaderboardExample, LobbyExample, LobbyListener, LobbyResult, MoveOrder, MoveOrderExample, PingExample, PingResult, StreamTransportExample, WebSocketChatExample
+lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/packing: PackedAtlasExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/pathfinding: GoHomeExample, GoalAreaExample, GridPathExample, GroupMoveExample, GroupMover, GroupOrders, PathExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/physics: LineOfSightExample
 lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/platform: CursorExample, DisplayModeExample, LogicalSizeExample, OutputFilterExample, PlatformSupportExample, PointerCaptureExample, SafeAreaExample, ScreenModeExample, VerticalSyncExample, WindowSizeExample
@@ -58,6 +59,7 @@ lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/multiplayer: Ded
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/multiplayer/lockstep: LockstepExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/multiplayer/shooting: ShootingExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/network: ChatExampleTest, DiscoveryExampleTest, JoinExampleTest, LeaderboardExampleTest, LobbyExampleTest, MoveOrderExampleTest, PingExampleTest, StreamTransportExampleTest, WebSocketChatExampleTest
+lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/packing: PackedAtlasExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/pathfinding: GoHomeExampleTest, GoalAreaExampleTest, GridPathExampleTest, GroupMoveExampleTest, PathExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/physics: LineOfSightExampleTest
 lionengine-examples/src/test/java/com/b3dgs/lionengine/examples/platform: CursorExampleTest, DisplayExamplesLwjglTest, DisplayModeExampleTest, HeadlessGameTest, LogicalSizeExampleTest, OutputFilterExampleTest, PlatformSupportExampleTest, PointerCaptureExampleTest, SafeAreaExampleTest, ScreenModeExampleTest, VerticalSyncExampleTest, WindowSizeExampleTest

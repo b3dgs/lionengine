@@ -155,14 +155,16 @@ final class RoundTripTest
             }
         }
 
-        assertEquals(Map.ofEntries(Map.entry("lionengine.background", Integer.valueOf(6)),
+        assertEquals(Map.ofEntries(Map.entry("lionengine.atlas", Integer.valueOf(1)),
+                                   Map.entry("lionengine.background", Integer.valueOf(6)),
                                    Map.entry("lionengine.items", Integer.valueOf(1)),
                                    Map.entry("lionengine.level", Integer.valueOf(5)),
                                    Map.entry("lionengine.object", Integer.valueOf(5)),
+                                   Map.entry("lionengine.packing", Integer.valueOf(1)),
                                    Map.entry("lionengine.panel", Integer.valueOf(3)),
                                    Map.entry("lionengine.particles", Integer.valueOf(1)),
                                    Map.entry("lionengine.playtest", Integer.valueOf(3)),
-                                   Map.entry("lionengine.sheet", Integer.valueOf(2)),
+                                   Map.entry("lionengine.sheet", Integer.valueOf(3)),
                                    Map.entry("lionengine.theme", Integer.valueOf(8)),
                                    Map.entry("lionengine.tileset", Integer.valueOf(2)),
                                    Map.entry("lionengine.water", Integer.valueOf(2))),

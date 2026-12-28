@@ -61,6 +61,8 @@ final class SchemaCommandTest
         "lionengine.blocks",
         "lionengine.level",
         "lionengine.journal",
+        "lionengine.atlas",
+        "lionengine.packing",
         "lionengine.playtest"
     };
     /** Trait ids of the engine, as file names. */

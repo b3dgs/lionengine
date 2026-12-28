@@ -1,0 +1,1 @@
+index: - [`ADR-0568`](0568-an-atlas-packed-when-the-game-is-built.md) — An atlas packed when the game is built, optional: the formats `lionengine.packing` and `lionengine.atlas`, the editor command `pack`, `AtlasLoader`, `AtlasBuilder`, the sprite sheets trimmed to the visible part of their cells; `REQ-ATLAS-005`, `REQ-ATLAS-006` (ACCEPTED, 2026-12-28).
