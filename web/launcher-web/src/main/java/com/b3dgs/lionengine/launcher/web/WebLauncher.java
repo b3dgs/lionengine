@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.launcher.web;
 
+import java.util.Locale;
+
 import org.teavm.jso.JSBody;
 
 import com.b3dgs.lionengine.Inbox;
@@ -90,6 +92,14 @@ public final class WebLauncher
     private static native void remove(String id);
 
     /**
+     * Returns the language the player reads the pages in.
+     *
+     * @return Its code, such as {@code fr}, without the region.
+     */
+    @JSBody(script = "return (navigator.language || 'en').split('-')[0];")
+    private static native String getLanguage();
+
+    /**
      * Shows the files that came in the progress bar of the page, for
      * {@link WebFiles#preload(WebFiles.ProgressListener)}.
      *
@@ -103,7 +113,7 @@ public final class WebLauncher
 
     /**
      * Runs the game until it ends, on the calling Java thread: this call returns once the loop stopped and everything
-     * is released.
+     * is released. The default locale is first set to the language of the browser, as the system gives it elsewhere.
      *
      * @param options The options of the game (never {@code null}).
      * @param factory The factory of the game (never {@code null}).
@@ -118,6 +128,7 @@ public final class WebLauncher
         {
             throw new IllegalArgumentException("Options and factory must not be null");
         }
+        Locale.setDefault(Locale.of(getLanguage()));
         final WebPlatform platform = new WebPlatform(CANVAS,
                                                      options.size().width(),
                                                      options.size().height(),

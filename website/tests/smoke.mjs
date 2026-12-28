@@ -1,6 +1,7 @@
 // Browser smoke test of the built site (ADR-0350 decision 8): serves .vitepress/dist under its base, visits every page
 // of both languages in the light and the dark theme with Chromium, and fails on a console error, a page error or a
-// failed request. On one page with a screenshot it checks that a click opens the viewer with an enlarged image.
+// failed request. On one page with a screenshot it checks that a click opens the viewer with an enlarged image. It
+// starts every game linked by the page of the games when the site holds them (dist/play, ADR-0554).
 // Run after `npm run build`: `npm run test:smoke`. Set PW_CHROMIUM_PATH to use an installed Chromium instead of the
 // one that `npx playwright install chromium` downloads (CI uses the default).
 import { createServer } from 'node:http'
@@ -11,6 +12,13 @@ import { chromium } from 'playwright'
 
 const DIST = fileURLToPath(new URL('../.vitepress/dist', import.meta.url))
 const BASE = process.env.SITE_BASE ?? '/lionengine/'
+/** The games of web/showcase, copied into the site by website.yml; a local build of the site has none. */
+const GAMES = join(DIST, 'play')
+/** The page that links the games, and the number of games. */
+const GAMES_PAGE = '05-play/'
+const GAMES_COUNT = 8
+/** Longest load of a game, in milliseconds. */
+const GAME_TIMEOUT = 60_000
 /** The page whose screenshot is clicked to open the viewer. */
 const VIEWER_PAGE = '04-platform-game/01-the-plan'
 /** Smallest width of the enlarged screenshot, in CSS pixels. */
@@ -24,7 +32,8 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.woff2': 'font/woff2',
-  '.txt': 'text/plain; charset=utf-8'
+  '.txt': 'text/plain; charset=utf-8',
+  '.wasm': 'application/wasm'
 }
 
 /** Returns the pages of the built site, as paths under the base without extension ("" is the home page). */
@@ -33,7 +42,7 @@ function pages(directory = DIST) {
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name)
     if (entry.isDirectory()) {
-      if (entry.name !== 'assets') {
+      if (entry.name !== 'assets' && path !== GAMES) {
         found.push(...pages(path))
       }
     } else if (entry.name.endsWith('.html') && entry.name !== '404.html') {
@@ -82,26 +91,65 @@ if (list.length === 0) {
 }
 
 const problems = []
-const browser = await chromium.launch({ executablePath: process.env.PW_CHROMIUM_PATH || undefined })
+const browser = await chromium.launch({
+  executablePath: process.env.PW_CHROMIUM_PATH || undefined,
+  args: ['--enable-unsafe-swiftshader']
+})
 let visits = 0
+let games = 0
+
+/** Adds what goes wrong on a page to the problems, with the name "where" returns. */
+function watch(page, where) {
+  page.on('console', (message) => {
+    if (message.type() === 'error') {
+      problems.push(`${where()}: console error: ${message.text()}`)
+    }
+  })
+  page.on('pageerror', (error) => problems.push(`${where()}: page error: ${error.message}`))
+  page.on('requestfailed', (request) => problems.push(`${where()}: request failed: ${request.url()}`))
+  page.on('response', (response) => {
+    if (response.status() >= 400) {
+      problems.push(`${where()}: HTTP ${response.status()}: ${response.url()}`)
+    }
+  })
+}
+
+/** Follows each link of the page of the games: the game loads, and its loop draws. */
+async function playGames() {
+  const page = await browser.newPage({ viewport: { width: 640, height: 360 } })
+  await page.goto(`${origin}${BASE}${GAMES_PAGE}`, { waitUntil: 'networkidle' })
+  const links = await page.$$eval('.games a', (cards) => cards.map((card) => card.href))
+  await page.close()
+  if (links.length !== GAMES_COUNT) {
+    problems.push(`${GAMES_PAGE}: ${links.length} games linked, ${GAMES_COUNT} expected`)
+  }
+  for (const link of links) {
+    const name = new URL(link).searchParams.get('arg')
+    const game = await browser.newPage({ viewport: { width: 640, height: 360 } })
+    watch(game, () => name)
+    await game.goto(link)
+    try {
+      // The launcher takes the progress bar away when the game starts, and gives its title to the tab.
+      await game.waitForFunction(
+        (title) => !document.getElementById('progress') && document.title.toLowerCase().replaceAll(' ', '-') === title,
+        name,
+        { timeout: GAME_TIMEOUT }
+      )
+      await game.waitForTimeout(1000)
+      games++
+    } catch (error) {
+      problems.push(`${name}: not started: ${error.message}`)
+    }
+    await game.close()
+  }
+}
 try {
   for (const theme of THEMES) {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } })
     await context.addInitScript((value) => localStorage.setItem('vitepress-theme-appearance', value), theme)
     const page = await context.newPage()
     let where = ''
-    page.on('console', (message) => {
-      if (message.type() === 'error') {
-        problems.push(`${where}: console error: ${message.text()}`)
-      }
-    })
-    page.on('pageerror', (error) => problems.push(`${where}: page error: ${error.message}`))
-    page.on('requestfailed', (request) => problems.push(`${where}: request failed: ${request.url()}`))
-    page.on('response', (response) => {
-      if (response.status() >= 400) {
-        problems.push(`${where}: HTTP ${response.status()}: ${response.url()}`)
-      }
-    })
+    watch(page, () => where)
 
     for (const path of list) {
       where = `${theme} ${path || '/'}`
@@ -129,6 +177,9 @@ try {
     }
     await context.close()
   }
+  if (existsSync(GAMES)) {
+    await playGames()
+  }
 } finally {
   await browser.close()
   server.close()
@@ -141,4 +192,4 @@ if (problems.length > 0) {
   }
   process.exit(1)
 }
-console.log(`OK: ${visits} visits of ${list.length} page(s) (both languages) in ${THEMES.join(' and ')} themes, the viewer opens.`)
+console.log(`OK: ${visits} visits of ${list.length} page(s) (both languages) in ${THEMES.join(' and ')} themes, the viewer opens, ${games} game(s) started.`)

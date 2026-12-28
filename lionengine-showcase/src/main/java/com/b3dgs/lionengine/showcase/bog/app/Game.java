@@ -164,6 +164,8 @@ public final class Game extends ShowcaseGame
     private final Clock time;
     /** The transports of network play. */
     private Lan lan;
+    /** Whether the network play is offered. */
+    private boolean network = true;
     /** The network session, {@code null} out of network play. */
     private Session session;
     /** The seed of the game. */
@@ -358,6 +360,24 @@ public final class Game extends ShowcaseGame
     Session getSession()
     {
         return session;
+    }
+
+    /**
+     * Leaves the network play out of the menu, on a platform whose sockets a game cannot open, such as a web page.
+     */
+    public void disableNetwork()
+    {
+        network = false;
+    }
+
+    /**
+     * Tells whether the network play is offered.
+     *
+     * @return {@code true} unless {@link #disableNetwork()} is called.
+     */
+    boolean hasNetwork()
+    {
+        return network;
     }
 
     /**
