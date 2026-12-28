@@ -5,7 +5,8 @@
 
 The page is written by the task :verification:webPage of the Gradle build web/. The script serves it on the loopback,
 opens it in a browser without a window, and waits for the result the page sends. Without --build, both the WebAssembly
-and the JavaScript builds run. The browser is Chrome or Chromium, or Firefox when its name says so. Standard library only.
+and the JavaScript builds run. The browser is Chrome or Chromium, or Firefox when its name says so.
+Firefox needs a display for WebGL (xvfb-run) and a sound output, which may be virtual. Standard library only.
 Exit code: 0 if every check passed, 1 if one failed or if the page sent nothing, 2 without page or browser.
 """
 

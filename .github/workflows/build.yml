@@ -711,7 +711,12 @@ jobs:
         run: |
           (cd web && ./gradlew --no-daemon check :verification:webPage :examples:webPage)
           python3 -I scripts/verify-web.py
-          python3 -I scripts/verify-web.py --browser firefox
+          # Firefox gives no WebGL without a display, and starts no sound without an output: a virtual one of each.
+          sudo apt-get -o Acquire::Retries=3 update -q
+          sudo apt-get -o Acquire::Retries=3 install -y -q --no-install-recommends \
+            libgl1 libglx-mesa0 libgl1-mesa-dri pulseaudio
+          pulseaudio -n --daemonize=yes --exit-idle-time=-1 -L module-null-sink -L module-native-protocol-unix
+          xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python3 -I scripts/verify-web.py --browser firefox
           python3 -I scripts/check-api-index.py --web
 
       - name: Enable KVM for the emulator

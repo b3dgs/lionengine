@@ -63,8 +63,10 @@ public final class Verification
     private static final int INPUT_FRAME = 20;
     /** Frame where they must have arrived. */
     private static final int INPUT_CHECK_FRAME = 25;
-    /** Last frame of a run. */
-    private static final int LAST_FRAME = 60;
+    /** Frame from which the sound is checked. */
+    private static final int SOUND_FRAME = 60;
+    /** Last frame of a run whose sound does not play: a browser may start its output a few seconds late. */
+    private static final int LAST_FRAME = 600;
     /** Action of the key. */
     private static final Action JUMP = new Action(0, "jump", ActionKind.DIGITAL);
     /** Action of the press. */
@@ -105,8 +107,8 @@ public final class Verification
         final Verification verification = new Verification(list);
         for (int run = 1; run <= 2; run++)
         {
-            verification.launch();
-            list.check("game ended", verification.launches == run, verification.launches);
+            final int expected = run;
+            list.run("game ended", () -> verification.launch(expected));
         }
         list.end();
     }
@@ -129,8 +131,11 @@ public final class Verification
 
     /**
      * Runs the game until its end.
+     *
+     * @param expected The launches expected at the end.
+     * @return The launches.
      */
-    private void launch()
+    private Object launch(int expected)
     {
         WebLauncher.launch(LaunchOptions.of("LionEngine - verification", WIDTH, HEIGHT)
                                         .withStorage(BrowserChecks.GAME)
@@ -141,6 +146,11 @@ public final class Verification
                                context.getWiring().setLoopHook(new Watch(context));
                                return new Square(context);
                            });
+        if (launches != expected)
+        {
+            throw new IllegalStateException("launches: " + launches);
+        }
+        return launches;
     }
 
     /**
@@ -170,16 +180,14 @@ public final class Verification
     }
 
     /**
-     * Checks that the sound was played.
+     * Gives what the sound played.
      *
      * @param context The game.
+     * @return The number of frames played, negative if the game has no sound.
      */
-    private void checkSound(GameContext context)
+    private static long getPlayed(GameContext context)
     {
-        final long played = context.getAudioBackend() instanceof final WebAudioBackend sound
-            ? sound.getPlayedFrames()
-            : -1L;
-        list.check("sound frames played", played > 0L, played);
+        return context.getAudioBackend() instanceof final WebAudioBackend sound ? sound.getPlayedFrames() : -1L;
     }
 
     /**
@@ -278,10 +286,14 @@ public final class Verification
                                                   && Math.abs(input.getPointerY(0) - HEIGHT / 2) < 1.0,
                            input.getPointerX(0) + ", " + input.getPointerY(0));
             }
-            else if (frames == LAST_FRAME)
+            else if (frames >= SOUND_FRAME)
             {
-                checkSound(context);
-                context.getWiring().stop();
+                final long played = getPlayed(context);
+                if (played > 0L || frames == LAST_FRAME)
+                {
+                    list.check("sound frames played", played > 0L, played);
+                    context.getWiring().stop();
+                }
             }
         }
     }

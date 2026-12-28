@@ -103,6 +103,7 @@ None: the front-end has no data file and no parameter schema.
 mvn -B install                                                             # the engine modules, from the root
 cd web && ./gradlew check :verification:webPage :examples:webPage
 python3 -I ../scripts/verify-web.py [--browser <executable>]               # the page in a browser, in both outputs
+# Firefox needs a display for WebGL (xvfb-run) and a sound output, which may be virtual (pulseaudio, module-null-sink)
 ```
 
 - JVM, in the `android` job of `build.yml`: `platform-web` over a page of the test (`PlatformContract`, `PointerCaptureContract`, `SystemCursorContract`, `WindowAppearanceContract`), `input-web` (`InputDeviceContract`, `WheelDeviceContract`, touches, gamepads), `resources-web` (`ResourceProviderContract`, `WritableProviderContract`), the pace of `audio-web`, and `classlib-web` against the classes of the JDK.
