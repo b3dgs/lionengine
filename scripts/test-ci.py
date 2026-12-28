@@ -585,6 +585,18 @@ class PackageCheckTest(unittest.TestCase):
         self.assertIn("No JAR", result.stderr)
 
 
+class PackageToolsTest(unittest.TestCase):
+    """The packaging scripts link the runtime of the JDK that RUNTIME.txt names, JAVA_HOME, whatever the PATH holds."""
+
+    def test_tools_of_java_home(self):
+        for script in ("scripts/package-showcase.sh", "scripts/package-editor.sh"):
+            with self.subTest(script=script):
+                text = (ROOT / script).read_text(encoding="utf-8")
+                for tool in ("jdeps", "jpackage"):
+                    self.assertIn(f'{tool.upper()}="$JAVA_HOME/bin/{tool}"', text)
+                    self.assertNotRegex(text, rf"(?m)^(?!\s*#).*(?:^|\$\(|\|)\s*{tool} ")
+
+
 class EditorPackageCheckTest(unittest.TestCase):
     """The check of scripts/package-editor.sh: the JARs of the editor and FlatLaf, no LWJGL, the runtime notices
     (ADR-0336, ADR-0417)."""
