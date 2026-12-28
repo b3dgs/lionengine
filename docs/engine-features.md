@@ -238,7 +238,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - The characters a player types, for a name or a chat line, from a keyboard, the input method of the system or the on-screen keyboard of a phone (`TextEntry`, example `NameEntryExample`), with the text being composed.
 - The actions of each update are recorded and replayed. A whole run is recorded into a small file and played again step by step, the first step that differs told ([`features/replay.md`](features/replay.md), example `ReplayExample`).
 
-Physical gamepads on macOS are not verified (`OQ-189`).
+No physical gamepad was ever tried on macOS: an accepted limit (ADR-0572).
 
 ## Platforms
 <!-- area-state: Available | phase: 1–4 -->
@@ -247,7 +247,7 @@ Physical gamepads on macOS are not verified (`OQ-189`).
 
 - A game gives its options and its first scene once; the launcher of each front-end opens the window or the activity, gives it its input, sound and saves, and releases everything (`AwtLauncher`, `LwjglLauncher`, `GameActivity`, example `LaunchExample`). A desktop game runs with OpenGL where the machine gives it and in an AWT window elsewhere, in one call (`DesktopLauncher`). A game that reads no gamepad says so and loads nothing for them, and one with large saves gives their largest size (`LaunchOptions`).
 - Desktop through Java AWT, the reference platform (example `MovingRectangleDesktop`).
-- Desktop through LWJGL: a GLFW window drawn with OpenGL, with the shader filters and exclusive full screen (example `MovingRectangleLwjgl`). macOS needs the JVM option `-XstartOnFirstThread`; it is verified there with the software OpenGL renderer, not on a graphics card (`OQ-190`).
+- Desktop through LWJGL: a GLFW window drawn with OpenGL, with the shader filters and exclusive full screen (example `MovingRectangleLwjgl`). macOS needs the JVM option `-XstartOnFirstThread`; its windows, its input and a Retina display are verified there on both kinds of Mac with the software OpenGL renderer; a graphics card was never tried, an accepted limit (ADR-0572).
 - The Steam Deck runs the Linux package of a game: what to do for its screen and its controls is in [`features/platform-lwjgl.md`](features/platform-lwjgl.md#steam-deck). It is not verified on the device.
 - Android from API 26: the game runs in its activity, drawn with OpenGL ES 2.0, full screen or with the system bars, and survives the loss of its graphics context (examples `MovingRectangleAndroid`, `DesertRunAndroid`, `DisplayModesAndroid`).
 - iOS from iOS 15, on an iPhone, an iPad and the simulator: the game runs full screen, drawn with OpenGL ES 2.0, by touch, with a hardware keyboard or a gamepad, with its sound and its saves (`GameApplication`, example `IosExamples`). It is checked in the simulator, not on a device yet.

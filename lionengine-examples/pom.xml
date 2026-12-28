@@ -446,6 +446,14 @@
             <type>test-jar</type>
             <scope>test</scope>
         </dependency>
+        <!-- ADR-0572: the robot in a JVM of its own, of the platform-lwjgl test JAR. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-platform-lwjgl</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
         <!-- ADR-0045: the fake input device of the input example tests. -->
         <dependency>
             <groupId>${project.groupId}</groupId>

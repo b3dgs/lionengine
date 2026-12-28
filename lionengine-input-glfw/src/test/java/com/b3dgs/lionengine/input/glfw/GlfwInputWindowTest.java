@@ -20,12 +20,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import java.awt.AWTException;
-import java.awt.GraphicsEnvironment;
-import java.awt.Rectangle;
-import java.awt.Robot;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.io.IOException;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -37,13 +34,10 @@ import java.util.function.BooleanSupplier;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledOnOs;
-import org.junit.jupiter.api.condition.OS;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.system.MemoryUtil;
 
 import com.b3dgs.lionengine.Log;
-import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.Bindings;
@@ -53,6 +47,7 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.platform.lwjgl.DisplayRobot;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.runtime.GameLoop;
@@ -61,25 +56,22 @@ import com.b3dgs.lionengine.runtime.LoopState;
 
 /**
  * The GLFW adapter in a real window of the LWJGL platform (platform test, REQ-IN-002, REQ-IN-004, REQ-IN-005,
- * ADR-0129): an AWT robot posts keys, mouse buttons and cursor moves to the display, GLFW reports them to the platform,
+ * ADR-0129): an AWT robot, in a JVM of its own, posts keys, mouse buttons and cursor moves to the display, GLFW reports them to the platform,
  * and each reaches the input state of the game; a focus taken by another window releases a held key. The game runs on
  * the test thread, which created the platform; the robot plays from another thread, and stops the loop at the end.
  */
 @Tag(GlfwInputWindowTest.PLATFORM)
-@DisabledOnOs(value = OS.MAC,
-              disabledReason = "The AWT robot and a GLFW window cannot share a JVM on macOS: "
-                               + "GLFW hangs once AWT started (ADR-0167)")
 final class GlfwInputWindowTest
 {
     /** Tag of the tests that need a display (docs/testing.md). */
     static final String PLATFORM = "platform";
 
+    /** System property that gives what the W key prints under the layout the tests run with, unset if not known. */
+    private static final String KEY_W = "lionengine.platform.keyW";
     /** Longest wait of a change, in nanoseconds. */
     private static final long TIMEOUT = TimeUnit.SECONDS.toNanos(10L);
     /** Pause between two checks, in nanoseconds. */
     private static final long PAUSE_NANOS = TimeUnit.MILLISECONDS.toNanos(1L);
-    /** Delay of the robot after each action, in milliseconds. */
-    private static final int ROBOT_DELAY = 10;
     /** Horizontal move of the cursor, in screen coordinates. */
     private static final int MOVE_X = 20;
     /** Vertical move of the cursor, in screen coordinates. */
@@ -127,13 +119,12 @@ final class GlfwInputWindowTest
      * Keys by position, mouse buttons, the cursor converted to the logical frame and the release on a focus loss, from
      * the display to the input state.
      *
-     * @throws AWTException If the robot cannot be created.
+     * @throws IOException If the robot cannot be started.
      * @throws InterruptedException If interrupted.
      */
     @Test
-    void testRobot() throws AWTException, InterruptedException
+    void testRobot() throws IOException, InterruptedException
     {
-        PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display for the robot");
         final LwjglPlatform platform;
         try
         {
@@ -152,8 +143,7 @@ final class GlfwInputWindowTest
             return;
         }
         final Game game = new Game(platform);
-        final Robot robot = new Robot();
-        robot.setAutoDelay(ROBOT_DELAY);
+        final DisplayRobot robot = DisplayRobot.start();
         final AtomicReference<Throwable> failure = new AtomicReference<>();
         final Thread player = new Thread(() ->
         {
@@ -167,18 +157,24 @@ final class GlfwInputWindowTest
             }
             finally
             {
-                robot.keyRelease(KeyEvent.VK_SPACE);
                 game.loop.stop();
+                robot.keyRelease(KeyEvent.VK_SPACE);
             }
         }, "robot");
         player.start();
         platform.start(game.loop, game.loop.getInbox());
         player.join();
+        robot.close();
 
         assertNull(failure.get(), () -> String.valueOf(failure.get()));
         // The letter depends on the layout of the system: W on a US one, Z on a French one
         assertNotNull(game.character);
         assertEquals(1, game.character.length());
+        final String expected = System.getProperty(KEY_W);
+        if (expected != null)
+        {
+            assertEquals(expected, game.character);
+        }
         assertEquals(LoopState.STOPPED, game.loop.getState());
         assertEquals(0L, game.input.getDroppedCount());
     }
@@ -189,7 +185,7 @@ final class GlfwInputWindowTest
      * @param robot The robot.
      * @param game The game.
      */
-    private static void play(Robot robot, Game game)
+    private static void play(DisplayRobot robot, Game game)
     {
         await(game.focused::get, "focus");
         robot.keyPress(KeyEvent.VK_SPACE);
@@ -201,12 +197,8 @@ final class GlfwInputWindowTest
         robot.keyRelease(KeyEvent.VK_SHIFT);
         await(() -> !game.isDown(WALK), "left shift released");
 
-        final Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment()
-                                                    .getDefaultScreenDevice()
-                                                    .getDefaultConfiguration()
-                                                    .getBounds();
-        final int centerX = screen.x + screen.width / 2;
-        final int centerY = screen.y + screen.height / 2;
+        final int centerX = robot.getCenterX();
+        final int centerY = robot.getCenterY();
         robot.mouseMove(centerX, centerY);
         await(game::isInside, "cursor inside");
         final double startX = game.pointerX;

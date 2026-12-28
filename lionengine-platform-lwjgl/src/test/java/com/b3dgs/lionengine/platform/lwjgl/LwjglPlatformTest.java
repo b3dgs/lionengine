@@ -575,6 +575,74 @@ final class LwjglPlatformTest
     }
 
     /**
+     * A window told its scale only once it is shown is sized again for it, its largest content too (ADR-0572).
+     */
+    @Test
+    void testScaleOnceShown()
+    {
+        final FakeGlfw glfw = new FakeGlfw();
+        glfw.setScale(2);
+        glfw.setScaleOnceShown();
+        final LwjglPlatform platform = create(glfw, LwjglFixtures.WINDOWED, true);
+        final InboxSpy inbox = new InboxSpy();
+        platform.start(new ManualLoopDriver(), inbox);
+
+        assertEquals(WIDTH / 2, glfw.getBounds()[2]);
+        assertEquals(HEIGHT / 2, glfw.getBounds()[3]);
+        assertEquals(WIDTH, platform.getSurfaceWidth());
+        assertEquals(HEIGHT, platform.getSurfaceHeight());
+        assertEquals(FakeGlfw.MONITOR_WIDTH * 2, platform.getWindow().getMaxContentWidth());
+        platform.close();
+    }
+
+    /**
+     * A window wider than the work area at the scale of 1 it has while hidden gets the size asked once it is shown at
+     * the scale of 2 of its display (ADR-0572).
+     */
+    @Test
+    void testBoundsOnceShown()
+    {
+        final FakeGlfw glfw = new FakeGlfw();
+        glfw.setScale(2);
+        glfw.setScaleOnceShown();
+        final WindowSize size = new WindowSize(FakeGlfw.MONITOR_WIDTH + 2, HEIGHT);
+        final DisplayRequest request = new DisplayRequest(ScreenMode.WINDOWED,
+                                                          null,
+                                                          size,
+                                                          ScalingPolicy.FIT,
+                                                          List.of());
+        final LwjglPlatform platform = create(glfw, request, true);
+        platform.start(new ManualLoopDriver(), new InboxSpy());
+
+        assertEquals(size, platform.getEffectiveResult().effective().windowSize());
+        assertEquals(size.width(), platform.getSurfaceWidth());
+        platform.close();
+    }
+
+    /**
+     * A window covering the monitor is sized again once it is shown, for the scale it then has (ADR-0572).
+     */
+    @Test
+    void testFullWindowOnceShown()
+    {
+        final FakeGlfw glfw = new FakeGlfw();
+        glfw.setScale(2);
+        glfw.setVideoMode(new DisplayMode(FakeGlfw.MONITOR_WIDTH * 2, FakeGlfw.MONITOR_HEIGHT * 2, FakeGlfw.RATE, 24));
+        glfw.setScaleOnceShown();
+        final DisplayRequest request = new DisplayRequest(ScreenMode.FULL_WINDOW,
+                                                          null,
+                                                          null,
+                                                          ScalingPolicy.FIT,
+                                                          List.of());
+        final LwjglPlatform platform = create(glfw, request, true);
+        platform.start(new ManualLoopDriver(), new InboxSpy());
+
+        assertEquals(FakeGlfw.MONITOR_WIDTH, glfw.getBounds()[2]);
+        assertEquals(FakeGlfw.MONITOR_WIDTH * 2, platform.getSurfaceWidth());
+        platform.close();
+    }
+
+    /**
      * A frame rate cap of the loop below the refresh rate turns the vertical synchronization off at the next frame, and
      * on again once the cap is gone or reaches the refresh rate (ADR-0448).
      */

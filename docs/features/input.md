@@ -196,7 +196,7 @@ The bindings file publishes its schema (`Bindings.getSchema()`), `threshold` and
 
 ## Not done
 
-- Physical gamepads on macOS beside AWT (`OQ-189`), and the keys and the cursor of a GLFW window on macOS (`OQ-190`), are not verified.
+- A physical gamepad was never tried on a Mac: an accepted limit (ADR-0572); a report of a player reopens the point. The keys and the pointer of a GLFW window are checked there by a robot, on a US and a French layout.
 - A physical wheel, touchpad, keypad, keyboard, gamepad and phone vibrator are not checked by the CI.
 - No text field, no caret in the middle of the text, no selection and no clipboard: the text is the game's, edited from its end. The input method is told of no text around the caret.
 - No input method of a desktop system was used by hand. The distances and durations of the gestures were not tuned on a phone.

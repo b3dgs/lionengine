@@ -40,6 +40,12 @@ import com.b3dgs.lionengine.platform.VerticalSync;
  * mode of the monitor when the platform is created being kept in the other screen modes
  * ({@link DisplayModePolicy#DESKTOP}).
  * </p>
+ *
+ * <p>
+ * On macOS, AWT gives the current mode in points, half the device pixels of a Retina display, and sets every mode at a
+ * scale of {@code 1}, the desktop mode too: it cannot give a Retina display its desktop mode back. Such a display then
+ * offers its desktop mode only, in device pixels, and is never changed (ADR-0572).
+ * </p>
  */
 final class AwtDisplay
 {
@@ -54,16 +60,8 @@ final class AwtDisplay
     static DisplayState create(int logicalWidth, int logicalHeight, DisplayRequest request)
     {
         final GraphicsDevice device = GraphicsEnvironment.getLocalGraphicsEnvironment().getDefaultScreenDevice();
-        final DisplayMode desktop = convert(device.getDisplayMode());
-        final List<DisplayMode> modes = new ArrayList<>();
-        for (final java.awt.DisplayMode mode : device.getDisplayModes())
-        {
-            modes.add(convert(mode));
-        }
-        if (modes.isEmpty())
-        {
-            modes.add(desktop);
-        }
+        final DisplayMode desktop = read(device);
+        final List<DisplayMode> modes = getModes(device.getDisplayModes(), desktop, getPointScale(device));
         final Set<ScreenMode> screenModes = EnumSet.of(ScreenMode.WINDOWED, ScreenMode.FULL_WINDOW);
         if (device.isFullScreenSupported())
         {
@@ -78,7 +76,94 @@ final class AwtDisplay
     }
 
     /**
-     * Converts an AWT display mode: sizes in device pixels, an unknown refresh rate ({@code 0}) and a multiple bit
+     * Returns the display modes offered: those of the monitor, or the desktop mode only when the monitor lists none or
+     * is a Retina display of macOS.
+     *
+     * @param listed The display modes of the monitor.
+     * @param desktop The desktop mode, in device pixels.
+     * @param pointScale The device pixels per point of the current mode.
+     * @return The display modes, never empty.
+     */
+    static List<DisplayMode> getModes(java.awt.DisplayMode[] listed, DisplayMode desktop, double pointScale)
+    {
+        final List<DisplayMode> modes = new ArrayList<>();
+        if (pointScale <= 1.0)
+        {
+            for (final java.awt.DisplayMode mode : listed)
+            {
+                modes.add(convert(mode));
+            }
+        }
+        if (modes.isEmpty())
+        {
+            modes.add(desktop);
+        }
+        return modes;
+    }
+
+    /**
+     * Returns the display mode in effect on a monitor.
+     *
+     * @param device The monitor.
+     * @return The display mode, in device pixels.
+     */
+    static DisplayMode read(GraphicsDevice device)
+    {
+        return scale(convert(device.getDisplayMode()), getPointScale(device));
+    }
+
+    /**
+     * Tells whether the display mode of a monitor can be changed, and its desktop mode set back.
+     *
+     * @param device The monitor.
+     * @return {@code true} if it can.
+     */
+    static boolean isChangeable(GraphicsDevice device)
+    {
+        return device.isDisplayChangeSupported() && getPointScale(device) <= 1.0;
+    }
+
+    /**
+     * Returns the device pixels per unit of the current display mode of a monitor.
+     *
+     * @param device The monitor.
+     * @return The scale of the monitor on macOS, {@code 1} on a system that gives its modes in device pixels.
+     */
+    private static double getPointScale(GraphicsDevice device)
+    {
+        return getPointScale(System.getProperty("os.name", ""),
+                             device.getDefaultConfiguration().getDefaultTransform().getScaleX());
+    }
+
+    /**
+     * Returns the device pixels per unit of the current display mode.
+     *
+     * @param osName The name of the operating system, as the system property {@code os.name} gives it.
+     * @param scale The scale from AWT units to device pixels.
+     * @return The scale on macOS, {@code 1} elsewhere.
+     */
+    static double getPointScale(String osName, double scale)
+    {
+        return osName.startsWith("Mac") ? scale : 1.0;
+    }
+
+    /**
+     * Multiplies the size of a display mode.
+     *
+     * @param mode The display mode.
+     * @param scale The scale.
+     * @return The display mode of that size.
+     */
+    static DisplayMode scale(DisplayMode mode, double scale)
+    {
+        return new DisplayMode((int) Math.round(mode.width() * scale),
+                               (int) Math.round(mode.height() * scale),
+                               mode.refreshRate(),
+                               mode.bitDepth());
+    }
+
+    /**
+     * Converts an AWT display mode: sizes as they are, an unknown refresh rate ({@code 0}) and a multiple bit
      * depth ({@code -1}) become {@link DisplayMode#UNKNOWN} (ADR-0022).
      *
      * @param mode The AWT display mode.
