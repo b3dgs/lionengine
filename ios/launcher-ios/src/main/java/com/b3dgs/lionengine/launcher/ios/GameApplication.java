@@ -145,7 +145,19 @@ public abstract class GameApplication extends UIApplicationDelegateAdapter imple
         game.setAudioBackend(audio);
         window.setRootViewController(platform.getController());
         window.makeKeyAndVisible();
-        game.start(this);
+        System.out.println("TRACE starting");
+        try
+        {
+            game.start(this);
+            System.out.println("TRACE started");
+        }
+        catch (final Throwable error)
+        {
+            final java.io.StringWriter text = new java.io.StringWriter();
+            error.printStackTrace(new java.io.PrintWriter(text, true));
+            System.out.println("TRACE start failed " + text);
+            System.exit(1);
+        }
     }
 
     /**

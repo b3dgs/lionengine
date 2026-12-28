@@ -39,14 +39,14 @@ xcrun simctl launch --console --terminate-running-process "$device" "$bundle.ver
   > "$output/verification.log" 2>&1 &
 launch=$!
 waited=0
-while [ "$waited" -lt "$limit" ] && kill -0 "$launch" 2>/dev/null && ! grep -q '^VERIFICATION' "$output/verification.log"
+while [ "$waited" -lt "$limit" ] && kill -0 "$launch" 2>/dev/null && ! grep -q 'VERIFICATION [A-Z]*$' "$output/verification.log"
 do
   sleep 2
   waited=$((waited + 2))
 done
 xcrun simctl io "$device" screenshot "$output/verification.png" > /dev/null 2>&1 || true
 echo "Verification seen for $waited s"
-if ! grep -q '^VERIFICATION' "$output/verification.log"; then
+if ! grep -q 'VERIFICATION [A-Z]*$' "$output/verification.log"; then
   # A process of the simulator is one of the Mac: what its threads are doing.
   sample LionVerification 5 -file "$output/verification-sample.txt" > /dev/null 2>&1 || true
   head -150 "$output/verification-sample.txt" || true
@@ -66,9 +66,9 @@ done
 xcrun simctl spawn "$device" log show --last 10m --style compact \
   --predicate 'process BEGINSWITH "Lion"' > "$output/system.log" 2>&1 || true
 cp ~/Library/Logs/DiagnosticReports/Lion* "$output/" 2>/dev/null || true
-if ! grep -q '^VERIFICATION PASSED' "$output/verification.log"; then
-  grep -E 'lionengine|xception|rror' "$output/system.log" | grep Verification | cut -c1-300 | head -60 || true
+if ! grep -q 'VERIFICATION PASSED$' "$output/verification.log"; then
+  grep -E 'lionengine|TRACE|xception|rror' "$output/system.log" | grep Verification | cut -c1-300 | head -60 || true
 fi
 xcrun simctl shutdown "$device" || true
 
-grep -q '^VERIFICATION PASSED' "$output/verification.log"
+grep -q 'VERIFICATION PASSED$' "$output/verification.log"
