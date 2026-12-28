@@ -56,7 +56,9 @@ final class PackedAtlasExampleTest
     {
         final Resources resources = PackedAtlasExample.createResources();
         final ImageCache cache = new ImageCache(resources, new RecordingBackend());
-        final long bytes = PackedAtlasExample.run(resources, cache, commands, packed);
+        final long bytes = packed
+            ? PackedAtlasExample.runPacked(resources, cache, commands)
+            : PackedAtlasExample.run(resources, cache, commands);
         assertEquals(0, cache.size());
         return bytes;
     }

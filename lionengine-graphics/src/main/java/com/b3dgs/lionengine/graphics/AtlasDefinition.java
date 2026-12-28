@@ -115,7 +115,6 @@ final class AtlasDefinition
      */
     private AtlasEntry readEntry(Configuration source)
     {
-        final ResourceKey image = ResourceKey.read(source, AtlasSchema.IMAGE);
         final int page = AtlasSchema.PAGE.readInt(source);
         if (page >= pages.size())
         {
@@ -130,6 +129,7 @@ final class AtlasDefinition
         }
         final int x = AtlasSchema.X.readInt(source);
         final int y = AtlasSchema.Y.readInt(source);
+        final ResourceKey image = ResourceKey.read(source, AtlasSchema.IMAGE);
         return new AtlasEntry(image, page, x, y, width, height, trim);
     }
 

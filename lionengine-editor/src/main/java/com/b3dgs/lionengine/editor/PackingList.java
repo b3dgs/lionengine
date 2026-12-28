@@ -54,10 +54,10 @@ record PackingList(ResourceKey atlas,
     /** The header. */
     private static final FormatHeader HEADER = SCHEMA.header(FORMAT, VERSION);
     /** The atlas. */
-    private static final Parameter<String> ATLAS = SCHEMA.resourceKey("atlas")
-                                                         .description("Resource key of the atlas file written; its"
-                                                                      + " pages are beside it, named after it.")
-                                                         .required();
+    private static final Parameter<String> ATLAS_KEY = SCHEMA.resourceKey("atlas")
+                                                             .description("Resource key of the atlas file written; its"
+                                                                          + " pages are beside it, named after it.")
+                                                             .required();
     /** The size of a page. */
     private static final Parameter<Integer> PAGE_SIZE = SCHEMA.integer("pageSize")
                                                               .unit(Unit.PIXELS)
@@ -67,20 +67,20 @@ record PackingList(ResourceKey atlas,
                                                               .max(ImageAtlas.MAX_PAGE_SIZE)
                                                               .defaultValue(ImageAtlas.DEFAULT_PAGE_SIZE);
     /** The images. */
-    private static final Parameter<List<String>> IMAGES = SCHEMA.resourceKey("images")
-                                                                .list()
-                                                                .description("Resource keys of the images packed"
-                                                                             + " whole: tilesets, fonts, pictures,"
-                                                                             + " and the image of a sheet to keep"
-                                                                             + " untrimmed.")
-                                                                .defaultValue(List.of());
+    private static final Parameter<List<String>> IMAGE_KEYS = SCHEMA.resourceKey("images")
+                                                                    .list()
+                                                                    .description("Resource keys of the images packed"
+                                                                                 + " whole: tilesets, fonts, pictures,"
+                                                                                 + " and the image of a sheet to keep"
+                                                                                 + " untrimmed.")
+                                                                    .defaultValue(List.of());
     /** The sheets. */
-    private static final Parameter<List<String>> SHEETS = SCHEMA.resourceKey("sheets")
-                                                                .list()
-                                                                .description("Resource keys of the sprite sheet files"
-                                                                             + " whose cells are cut to their visible"
-                                                                             + " part.")
-                                                                .defaultValue(List.of());
+    private static final Parameter<List<String>> SHEET_KEYS = SCHEMA.resourceKey("sheets")
+                                                                    .list()
+                                                                    .description("Resource keys of the sprite sheet files"
+                                                                                 + " whose cells are cut to their visible"
+                                                                                 + " part.")
+                                                                    .defaultValue(List.of());
     /** The folders of sheets. */
     private static final Parameter<List<String>> SHEET_FOLDERS = SCHEMA.resourceKey("sheetFolders")
                                                                        .list()
@@ -105,10 +105,10 @@ record PackingList(ResourceKey atlas,
     {
         final Configuration configuration = new Configuration(root.asObject());
         HEADER.read(configuration);
-        final PackingList list = new PackingList(ResourceKey.read(configuration, ATLAS),
+        final PackingList list = new PackingList(ResourceKey.read(configuration, ATLAS_KEY),
                                                  PAGE_SIZE.readInt(configuration),
-                                                 keys(configuration, IMAGES),
-                                                 keys(configuration, SHEETS),
+                                                 keys(configuration, IMAGE_KEYS),
+                                                 keys(configuration, SHEET_KEYS),
                                                  folders(configuration));
         configuration.checkAllRead();
         return list;

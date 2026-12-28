@@ -79,36 +79,43 @@ public final class PackedAtlasExample
     }
 
     /**
+     * Loads the atlas, runs the scene as {@link #run(Resources, ImageCache, CommandBuffer)} does without it, then
+     * releases the atlas.
+     *
+     * @param resources The resources.
+     * @param cache The image cache of the game, over the same resources.
+     * @param commands The command buffer of the frame.
+     * @return The memory of the images while the scene is loaded, in bytes.
+     */
+    public static long runPacked(Resources resources, ImageCache cache, CommandBuffer commands)
+    {
+        final ImageAtlas atlas = new AtlasLoader(resources).load(cache, ATLAS);
+        final long bytes = run(resources, cache, commands);
+        atlas.release();
+        return bytes;
+    }
+
+    /**
      * Loads the scene, draws it once and releases it.
      *
      * @param resources The resources.
      * @param cache The image cache of the game, over the same resources.
      * @param commands The command buffer of the frame.
-     * @param packed {@code true} to load the atlas first, {@code false} for the image files.
      * @return The memory of the images while the scene is loaded, in bytes.
      */
-    public static long run(Resources resources, ImageCache cache, CommandBuffer commands, boolean packed)
+    public static long run(Resources resources, ImageCache cache, CommandBuffer commands)
     {
-        ImageAtlas atlas = null;
-        if (packed)
-        {
-            atlas = new AtlasLoader(resources).load(cache, ATLAS);
-        }
         final SheetGroup sheets = new SheetGroup(cache);
         final Image ground = cache.load(GROUND);
         final Sprite spark = new Sprite(new SheetLoader(resources).load(sheets, SPARK));
         final long bytes = cache.getUsedBytes();
 
-        ground.draw(commands).position(0.0f, (float) SPARK_Y);
+        ground.draw(commands).position(0.0F, (float) SPARK_Y);
         spark.setFrame(FRAME);
         spark.render(commands, SPARK_X, SPARK_Y);
 
         ground.release();
         sheets.release();
-        if (atlas != null)
-        {
-            atlas.release();
-        }
         return bytes;
     }
 }
