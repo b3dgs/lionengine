@@ -46,6 +46,8 @@ import com.b3dgs.lionengine.Checks;
  * from its top-left corner, and the lights of the lighting stages added under it too, while the entries added after
  * {@link #resetViewport()} (a heads-up display, a menu, a cursor) are drawn at their own size: a read gives the
  * values as set and the zoom apart ({@link RenderCommand#getViewportZoom()}, {@link RenderStage#getViewportZoom()}).
+ * A viewport set with {@link #setViewport(Viewport, double)} also turns what it shows about its center, for a camera
+ * that rotates (ADR-0557).
  * When full, the buffer doubles its capacity at the next {@link #add(int, int, int, int, int)}; once it fits the
  * busiest frame, it allocates nothing (ADR-0019). Thread: the runtime thread writes it in the render phase and the
  * backend reads it in {@code present}; not thread-safe.
@@ -248,7 +250,37 @@ public final class CommandBuffer
      */
     public void setViewport(Viewport viewport)
     {
-        viewports.set(viewport);
+        viewports.set(viewport, 0.0);
+    }
+
+    /**
+     * Sets the viewport of the entries added from now on, and of the stages, showing a view that is rotated: the one of
+     * a camera turned by an angle (ADR-0557, REQ-SPRITE-019). The clip stays the rectangle of the viewport.
+     *
+     * <p>
+     * The entries keep the positions they have in a view that is not rotated; once multiplied by the zoom, everything
+     * is turned about the center of the viewport by the opposite angle, so a view turned counter-clockwise shows its
+     * entries turned clockwise. An entry turns with its position, its normal map too; a light of a lighting stage
+     * turns about the center and keeps its radius and its height. An entry drawn through a line table, an effect and a
+     * line scroll work by lines of the frame and are not turned, as they are not zoomed. A rotated view shows points
+     * outside the rectangle {@code (0, 0)} to {@code (width, height)} at its corners: what fills the frame, such as a
+     * tile map, is drawn with a margin ({@code CameraView.getMarginX()} of the camera module gives it).
+     * </p>
+     *
+     * <p>
+     * The rotation is given here and not in the {@link Viewport}, so that a view that turns at each frame allocates
+     * nothing.
+     * </p>
+     *
+     * @param viewport The viewport, in logical-frame pixels (never {@code null}).
+     * @param rotation The rotation of the view, in degrees, counter-clockwise, finite; {@code 0} and a whole number of
+     *            turns are {@link #setViewport(Viewport)}, bit for bit.
+     * @throws IllegalArgumentException If {@code viewport} is {@code null} or {@code rotation} is not finite; nothing
+     *             is changed.
+     */
+    public void setViewport(Viewport viewport, double rotation)
+    {
+        viewports.set(viewport, rotation);
     }
 
     /**

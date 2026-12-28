@@ -10,4 +10,8 @@ Before a change:
 
 A pull request references the requirements (`REQ-*`) and decisions (`ADR-NNNN`) it implements, lists the commands run with their results, and updates the documents its change makes stale ([`AGENTS.md`](AGENTS.md) section 7).
 
+## License of a contribution
+
+By submitting a contribution, you state that you have the right to submit it, and you license it under the GNU General Public License, version 3 or later ([`LICENSE`](LICENSE)), with the application store permission of [`LICENSE-EXCEPTION.md`](LICENSE-EXCEPTION.md). You keep your copyright. Name any third-party code or asset in the pull request: it is recorded in [`docs/dependencies.md`](docs/dependencies.md) or in its provenance file, and the permission does not cover it.
+
 Please follow the [code of conduct](CODE_OF_CONDUCT.md) in all your interactions with the project.

@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.editor;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.ParticleLoader;
+import com.b3dgs.lionengine.graphics.effect.ParticleEffectLoader;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.scenery.BackgroundLoader;
 import com.b3dgs.lionengine.scenery.ThemeLoader;
@@ -39,6 +40,25 @@ final class SceneryReaders
     static void readParticles(DataFile file)
     {
         new ParticleLoader(file.resources()).load(file.key());
+    }
+
+    /**
+     * Reads a particle effect file with the particle files it names, from the resource root of the file.
+     *
+     * @param file The data file.
+     * @throws DefinitionException If the file or a particle file it names is not valid, or a particle file is missing
+     *             (located at the member that names it).
+     */
+    static void readParticleEffect(DataFile file)
+    {
+        try
+        {
+            new ParticleEffectLoader(file.resources()).load(file.key());
+        }
+        catch (final ResourceException exception)
+        {
+            throw KeyErrors.of(file.root(), exception);
+        }
     }
 
     /**

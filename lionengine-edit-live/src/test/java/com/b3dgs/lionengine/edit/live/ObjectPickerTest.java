@@ -104,6 +104,41 @@ final class ObjectPickerTest
     }
 
     /**
+     * Under a camera that is turned, a click selects the crate and the dust where the turned view shows them, and the
+     * outline is drawn turned with the view, the interface staying upright (ADR-0557, REQ-CAM-012).
+     */
+    @Test
+    void testTurned()
+    {
+        fixture.turn(90.0);
+        fixture.open(LiveFrontEnd.MOUSE);
+        final CameraView view = fixture.getView();
+
+        assertTrue(fixture.click(view.toScreenX(2.25, 1.25), view.toScreenY(2.25, 1.25)));
+        assertEquals(LiveTesting.CRATE, fixture.editor.getShownFile());
+        assertTrue(fixture.click(view.toScreenX(5.0, 1.0), view.toScreenY(5.0, 1.0)));
+        assertEquals(LiveTesting.DUST, fixture.editor.getShownFile());
+
+        final CommandBuffer commands = new CommandBuffer(EditorFixture.FRAME_WIDTH, EditorFixture.FRAME_HEIGHT, 1024);
+        fixture.editor.render(commands, view, 10);
+        final RenderCommand command = new RenderCommand();
+        int turned = 0;
+        for (int i = 0; i < commands.size(); i++)
+        {
+            commands.readEntry(i, command);
+            if (command.getViewportRotation() != 0.0)
+            {
+                turned++;
+                assertEquals(90.0, command.getViewportRotation());
+                assertEquals(view.toScreenX(5.0, 1.0), command.getPlacedX(), LiveObjects.EFFECT_SIZE);
+                assertEquals(view.toScreenY(5.0, 1.0), command.getPlacedY(), LiveObjects.EFFECT_SIZE);
+            }
+        }
+        assertTrue(turned > 0);
+        assertTrue(turned < commands.size());
+    }
+
+    /**
      * The selection follows its entry moved by the game and listed again after a clear; the picker finds the entries
      * by the pointer.
      */

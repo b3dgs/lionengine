@@ -20,7 +20,7 @@ package com.b3dgs.lionengine.render;
  * One entry read from a {@link CommandBuffer}: every value of the entry, copied after a single check by
  * {@link CommandBuffer#read(int, RenderCommand)} in drawing order, or by
  * {@link CommandBuffer#readEntry(int, RenderCommand)} in submission order (ADR-0156, ADR-0026, ADR-0196, ADR-0209,
- * ADR-0245, ADR-0351, ADR-0485).
+ * ADR-0245, ADR-0351, ADR-0485, ADR-0557).
  *
  * <p>
  * A backend keeps one instance and reads each entry of the frame into it, in drawing order. The values are those the
@@ -415,5 +415,51 @@ public final class RenderCommand
     public float getViewportZoom()
     {
         return viewport.zoom;
+    }
+
+    /**
+     * Returns the rotation of the view shown in the viewport of the entry
+     * ({@link CommandBuffer#setViewport(Viewport, double)}, ADR-0557, REQ-SPRITE-019). A backend draws the entry at
+     * {@link #getPlacedX()}, {@link #getPlacedY()} with the rotation {@link #getPlacedRotation()}, which include it.
+     *
+     * @return The rotation in degrees, counter-clockwise, in {@code [0, 360)}, {@code 0} for a view not rotated.
+     */
+    public double getViewportRotation()
+    {
+        return viewport.rotation;
+    }
+
+    /**
+     * Returns the horizontal position the pivot of the entry is drawn at: {@code getViewportX() + getX() * zoom},
+     * then turned about the center of the viewport by the opposite of the rotation of the view (ADR-0351, ADR-0557).
+     * Computed in {@code double}, so that the edges of two entries placed side by side meet. An entry drawn through a
+     * line table ({@link #getLineTable()}) does not use it.
+     *
+     * @return The position in pixels of the drawing target.
+     */
+    public double getPlacedX()
+    {
+        return viewport.placeX(x, y);
+    }
+
+    /**
+     * Returns the vertical position the pivot of the entry is drawn at, as {@link #getPlacedX()}.
+     *
+     * @return The position in pixels of the drawing target, Y down.
+     */
+    public double getPlacedY()
+    {
+        return viewport.placeY(x, y);
+    }
+
+    /**
+     * Returns the rotation the entry is drawn with about its pivot: its own rotation minus the one of the view
+     * (ADR-0557). The normals of its normal map turn with it.
+     *
+     * @return The rotation in degrees, counter-clockwise on screen: {@link #getRotation()} in a view not rotated.
+     */
+    public double getPlacedRotation()
+    {
+        return viewport.placeRotation(rotation);
     }
 }

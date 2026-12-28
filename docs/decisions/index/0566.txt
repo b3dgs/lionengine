@@ -1,0 +1,1 @@
+index: - [`ADR-0566`](0566-application-store-permission-added-to-the-gpl.md) — An application store permission added to the GPL: GPL-3.0-or-later kept, with an additional permission under section 7 for a game whose source is public; contributions under the same terms; third-party code outside it (ACCEPTED, 2026-12-28).

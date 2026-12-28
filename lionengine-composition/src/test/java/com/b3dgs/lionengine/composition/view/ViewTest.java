@@ -27,6 +27,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.camera.Camera;
 import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
@@ -101,6 +102,31 @@ final class ViewTest
         commands.add(texture, 0, 0, 1, 1);
         backend.present(commands);
         return backend.getLastFrame();
+    }
+
+    /**
+     * A camera that is turned shows its view turned: the renderer places its entries as before, and each is drawn where
+     * the camera view sees the point, in the viewport; the entry after the view is not turned (ADR-0557, REQ-CAM-012).
+     */
+    @Test
+    void testTurned()
+    {
+        final View view = new View(camera, RIGHT);
+        camera.setPosition(CAMERA_X - MOVE, CAMERA_Y + 1.0);
+        camera.getRotation().set(30.0);
+
+        view.render(commands, 1.0, this::marker);
+        commands.add(texture, 0, 0, 1, 1);
+
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(30.0, command.getViewportRotation());
+        assertEquals(-30.0, command.getPlacedRotation(), EPSILON);
+        final CameraView shown = last.getCameraView();
+        assertEquals(RIGHT.x() + shown.toScreenX(CAMERA_X, CAMERA_Y), command.getPlacedX(), 1.0E-4);
+        assertEquals(RIGHT.y() + shown.toScreenY(CAMERA_X, CAMERA_Y), command.getPlacedY(), 1.0E-4);
+        commands.readEntry(1, command);
+        assertEquals(0.0, command.getViewportRotation());
     }
 
     /**

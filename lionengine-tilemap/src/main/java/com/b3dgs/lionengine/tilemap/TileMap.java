@@ -209,6 +209,8 @@ public final class TileMap implements TileShapes
 
     /** Error message of a closed map, shared with its tileset. */
     static final String ERROR_CLOSED = "Tile map closed";
+    /** Name of a margin of the rendering, in the message of a check. */
+    private static final String RENDER_MARGIN = "Render margin";
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
     /** Separator of a width and a height in a message. */
@@ -659,7 +661,7 @@ public final class TileMap implements TileShapes
     public void setRenderMargin(int tiles)
     {
         checkOpen();
-        Checks.notNegative(tiles, "Render margin");
+        Checks.notNegative(tiles, RENDER_MARGIN);
         renderMargin = tiles;
     }
 
@@ -834,14 +836,43 @@ public final class TileMap implements TileShapes
      */
     public void render(CommandBuffer commands, int x, int y, int width, int height)
     {
+        render(commands, x, y, width, height, 0, 0);
+    }
+
+    /**
+     * Adds the render commands of the tiles of a visible rectangle of the map and of a margin of pixels around it, for
+     * a view that is turned: its corners show places outside the rectangle (ADR-0557, REQ-CAM-012). Every tile is
+     * placed as {@link #render(CommandBuffer, int, int, int, int)} places it, those of the margin outside the
+     * rectangle; the margins are those of the view of the camera ({@code CameraView.getMarginX()} and {@code
+     * getMarginY()}), {@code 0} when it is not turned.
+     *
+     * @param commands The command buffer of the frame (never {@code null}).
+     * @param x The left edge of the visible rectangle, in map pixels from the left edge of the map (any value).
+     * @param y The bottom edge of the visible rectangle, in map pixels from the bottom edge of the map, Y up (any
+     *            value).
+     * @param width The width of the visible rectangle in pixels, usually the viewport width (positive).
+     * @param height The height of the visible rectangle in pixels, usually the viewport height (positive).
+     * @param marginX The pixels also covered on the left and on the right of the rectangle, zero or positive.
+     * @param marginY The pixels also covered under and over the rectangle, zero or positive.
+     * @throws IllegalArgumentException If {@code commands} is {@code null}, a size is not positive or a margin is
+     *             negative; nothing is added.
+     * @throws IllegalStateException If the map is closed, or if its normal map or the index map of its raster is
+     *             released or its line palette closed; nothing is added.
+     */
+    public void render(CommandBuffer commands, int x, int y, int width, int height, int marginX, int marginY)
+    {
         checkOpen();
         Checks.notNull(commands, "Commands");
         Checks.positive(width, "Render width");
         Checks.positive(height, "Render height");
-        final int firstColumn = (int) TileCells.firstTile(x, tileWidth, renderMargin);
-        final long lastColumn = TileCells.lastTile(x, width, tileWidth, renderMargin, this.width);
-        final int firstRow = (int) TileCells.firstTile(y, tileHeight, renderMargin);
-        final long lastRow = TileCells.lastTile(y, height, tileHeight, renderMargin, this.height);
+        Checks.notNegative(marginX, RENDER_MARGIN);
+        Checks.notNegative(marginY, RENDER_MARGIN);
+        final long left = (long) x - marginX;
+        final long bottom = (long) y - marginY;
+        final int firstColumn = (int) TileCells.firstTile(left, tileWidth, renderMargin);
+        final long lastColumn = TileCells.lastTile(left, width + 2L * marginX, tileWidth, renderMargin, this.width);
+        final int firstRow = (int) TileCells.firstTile(bottom, tileHeight, renderMargin);
+        final long lastRow = TileCells.lastTile(bottom, height + 2L * marginY, tileHeight, renderMargin, this.height);
         if (firstColumn <= lastColumn && firstRow <= lastRow)
         {
             final long top = (long) y + height;

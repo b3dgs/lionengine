@@ -52,7 +52,7 @@ Pixels of the logical frame, Y down; angles in degrees.
 
 ### Parallax layer
 
-- `new ParallaxLayer(image)`, drawn by `render(commands, scrollX, scrollY, width, height)` with the scroll of the view in pixels, Y up.
+- `new ParallaxLayer(image)`, drawn by `render(commands, scrollX, scrollY, width, height)` with the scroll of the view in pixels, Y up. With `marginX` and `marginY` after the size, zero or more, an image that repeats goes on over these pixels beside the frame, for a camera that is turned ([`camera.md`](camera.md)); an axis that does not repeat keeps its one image.
 - The top-left corner is at `x = offsetX - scrollX * factorX + driftX` and `y = offsetY + scrollY * factorY - driftY`, rounded down. A factor of `0` keeps the layer still, `1` moves it with the world.
 - The image is repeated to cover the frame on the axes that repeat, X only by default. `update(seconds)` moves the drift, in pixels per second, kept within one image.
 - `setBands(lines, factors)` cuts the image from its top into bands that follow each its own part of the horizontal scroll.

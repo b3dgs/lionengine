@@ -5,7 +5,7 @@ The front-end that runs a game on an iPhone, an iPad or the iOS simulator, from 
 - State: Available
 - Modules: `platform-ios`, `input-ios`, `audio-ios`, `graphics-ios`, `launcher-ios`, with the shared `render-opengl`, `audio-mixer` and `audio-codec-ogg`; the applications `ios/examples`, `ios/verification`
 - Requirements: `REQ-PLATFORM-008`, `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-002`, `REQ-PLATFORM-005` to `REQ-PLATFORM-007`, `REQ-SPRITE-009`, `REQ-IN-002`, `REQ-IN-004`, `REQ-IN-005`, `REQ-IN-008`, `REQ-AUDIO-001` to `REQ-AUDIO-003`
-- Decision records (the reasons, opened by number): ADR-0543, ADR-0114, ADR-0487
+- Decision records (the reasons, opened by number): ADR-0543, ADR-0114, ADR-0487, ADR-0566
 
 ## What it does
 
@@ -16,6 +16,12 @@ The front-end that runs a game on an iPhone, an iPad or the iOS simulator, from 
 - Reads the files packaged with the classes of the game, and decodes every image format iOS knows.
 
 ## Rules
+
+### The license of an application on the App Store
+
+- [`LICENSE-EXCEPTION.md`](../../LICENSE-EXCEPTION.md) allows a game on an application store when its source is public under the GPL. A game that keeps its source closed is not allowed.
+- The permission covers the engine only. A game that adds `audio-codec-ogg` meets the LGPL of JOrbis by itself; WAV needs no third-party code.
+- `audio-codec-sc68` and `audio-codec-adlmidi` hold GPL code of other authors, and `audio-codec-adplug` LGPL code of other authors: none of them goes into an application of the App Store.
 
 ### Building an application
 
@@ -104,7 +110,8 @@ cd ios && ./gradlew check iosCheck                                # any system
 - The rumble, the on-screen keyboard, the mouse of an iPad and the multicast lock of a game that hosts on the local network (iOS asks for an entitlement).
 - The sound does not come back after a reset of the media services of the system.
 - The showcase games have no iOS application.
-- The signature, the store packaging, and the terms of a store against the license of the engine.
+- The signature and the store packaging.
+- The rules of `HQ2X` and `HQ3X` (LGPL-2.1-or-later) are in `render-api`, so in every iOS application: the application store permission does not cover them.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 225

@@ -16,10 +16,12 @@
  */
 package com.b3dgs.lionengine.render;
 
+import com.b3dgs.lionengine.Angles;
+
 /**
  * Viewport of a {@link RenderCommand} or of a {@link RenderStage}, as read for a backend: its rectangle moved right by
- * the guard band of the buffer (ADR-0452), its zoom, and its clip against a drawing target, computed here for every
- * backend (ADR-0460).
+ * the guard band of the buffer (ADR-0452), its zoom, the rotation of the view shown in it (ADR-0557), and its clip
+ * against a drawing target, computed here for every backend (ADR-0460).
  *
  * <p>
  * Mutable: held once for the life of its holder, so that a read allocates nothing.
@@ -27,6 +29,9 @@ package com.b3dgs.lionengine.render;
  */
 final class ReadViewport
 {
+    /** Half of a size. */
+    private static final double HALF = 0.5;
+
     /** The left edge in pixels of the drawing target, {@code 0} for the whole frame without guard. */
     int x;
     /** The top edge in logical-frame pixels, {@code 0} for the whole frame. */
@@ -37,6 +42,12 @@ final class ReadViewport
     int height;
     /** The zoom, {@link Viewport#NO_ZOOM} for none. */
     float zoom;
+    /** The rotation of the view, in degrees, counter-clockwise, in {@code [0, 360)}. */
+    double rotation;
+    /** The cosine of the rotation. */
+    private double cos = 1.0;
+    /** The sine of the rotation. */
+    private double sin;
 
     /**
      * Creates the values, meaningless until the first read.
@@ -60,6 +71,84 @@ final class ReadViewport
         width = viewports.getWidth(index);
         height = viewports.getHeight(index);
         zoom = viewports.getZoom(index);
+        final double read = viewports.getRotation(index);
+        // The entries of a viewport follow each other: its rotation is computed once.
+        if (Double.compare(read, rotation) != 0)
+        {
+            rotation = read;
+            cos = Angles.cos(read);
+            sin = Angles.sin(read);
+        }
+    }
+
+    /**
+     * Tells whether the view is rotated.
+     *
+     * @return {@code true} if its rotation is not {@code 0}.
+     */
+    private boolean isRotated()
+    {
+        return Double.compare(rotation, 0.0) != 0;
+    }
+
+    /**
+     * Returns the horizontal place of a point given relative to the viewport: multiplied by the zoom from the top-left
+     * corner, then turned about the center of the viewport by the opposite of the rotation of the view.
+     *
+     * @param pointX The horizontal position relative to the viewport, before the zoom.
+     * @param pointY The vertical position relative to the viewport, before the zoom, Y down.
+     * @return The horizontal position in pixels of the drawing target.
+     */
+    double placeX(float pointX, float pointY)
+    {
+        final double placed;
+        if (isRotated())
+        {
+            final double halfWidth = width * HALF;
+            final double dx = pointX * (double) zoom - halfWidth;
+            final double dy = pointY * (double) zoom - height * HALF;
+            placed = x + halfWidth + (cos * dx - sin * dy);
+        }
+        else
+        {
+            placed = x + pointX * (double) zoom;
+        }
+        return placed;
+    }
+
+    /**
+     * Returns the vertical place of a point given relative to the viewport, as {@link #placeX(float, float)}.
+     *
+     * @param pointX The horizontal position relative to the viewport, before the zoom.
+     * @param pointY The vertical position relative to the viewport, before the zoom, Y down.
+     * @return The vertical position in pixels of the drawing target, Y down.
+     */
+    double placeY(float pointX, float pointY)
+    {
+        final double placed;
+        if (isRotated())
+        {
+            final double halfHeight = height * HALF;
+            final double dx = pointX * (double) zoom - width * HALF;
+            final double dy = pointY * (double) zoom - halfHeight;
+            placed = y + halfHeight + (sin * dx + cos * dy);
+        }
+        else
+        {
+            placed = y + pointY * (double) zoom;
+        }
+        return placed;
+    }
+
+    /**
+     * Returns the rotation an entry is drawn with: its own minus the one of the view.
+     *
+     * @param entry The rotation of the entry, in degrees, counter-clockwise.
+     * @return The rotation in degrees, the one of the entry, unchanged, in a view that is not rotated.
+     */
+    double placeRotation(float entry)
+    {
+        return isRotated() ? entry - rotation : entry;
     }
 
     /**

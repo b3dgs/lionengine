@@ -113,6 +113,8 @@ public final class TileMapChunks
     private static final int VOID = -2;
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
+    /** Name of a margin of the rendering, in the message of a check. */
+    private static final String RENDER_MARGIN = "Render margin";
     /** Texture of a slot without one. */
     private static final int NO_TEXTURE = 0;
 
@@ -260,6 +262,27 @@ public final class TileMapChunks
      */
     public void render(CommandBuffer commands, int x, int y, int width, int height)
     {
+        render(commands, x, y, width, height, 0, 0);
+    }
+
+    /**
+     * Adds the render commands of the visible part of the map and of a margin of pixels around it, for a view that is
+     * turned. Same rectangle, margins and picture as
+     * {@link TileMap#render(CommandBuffer, int, int, int, int, int, int)} (ADR-0557, REQ-CAM-012).
+     *
+     * @param commands The command buffer of the frame.
+     * @param x The left edge of the visible rectangle, in map pixels.
+     * @param y The bottom edge of the visible rectangle, in map pixels, Y up.
+     * @param width The width of the visible rectangle in pixels (positive).
+     * @param height The height of the visible rectangle in pixels (positive).
+     * @param marginX The pixels also covered on the left and on the right of the rectangle, zero or positive.
+     * @param marginY The pixels also covered under and over the rectangle, zero or positive.
+     * @throws IllegalArgumentException If {@code commands} is {@code null}, a size is not positive or a margin is
+     *             negative; nothing is added.
+     * @throws IllegalStateException As {@link #render(CommandBuffer, int, int, int, int)}.
+     */
+    public void render(CommandBuffer commands, int x, int y, int width, int height, int marginX, int marginY)
+    {
         if (closed)
         {
             throw new IllegalStateException("Tile map chunks closed");
@@ -268,6 +291,8 @@ public final class TileMapChunks
         {
             throw new IllegalArgumentException("Commands null or size not positive: " + width + SEPARATOR + height);
         }
+        Checks.notNegative(marginX, RENDER_MARGIN);
+        Checks.notNegative(marginY, RENDER_MARGIN);
         readRaster();
         final int changes = map.getTileset().getAnimationChanges();
         if (changes != animationChanges)
@@ -277,10 +302,18 @@ public final class TileMapChunks
         }
         final int tileWidth = map.getTileWidth();
         final int tileHeight = map.getTileHeight();
-        final long firstColumn = TileCells.firstTile(x, tileWidth, 0) / chunkTiles;
-        final long lastColumn = TileCells.lastTile(x, width, tileWidth, 0, map.getWidth());
-        final long firstRow = TileCells.firstTile(y, tileHeight, 0) / chunkTiles;
-        final long lastRow = TileCells.lastTile(y, height, tileHeight, 0, map.getHeight());
+        final long firstColumn = TileCells.firstTile((long) x - marginX, tileWidth, 0) / chunkTiles;
+        final long lastColumn = TileCells.lastTile((long) x - marginX,
+                                                   width + 2L * marginX,
+                                                   tileWidth,
+                                                   0,
+                                                   map.getWidth());
+        final long firstRow = TileCells.firstTile((long) y - marginY, tileHeight, 0) / chunkTiles;
+        final long lastRow = TileCells.lastTile((long) y - marginY,
+                                                height + 2L * marginY,
+                                                tileHeight,
+                                                0,
+                                                map.getHeight());
         frame++;
         if (lastColumn >= 0L && lastRow >= 0L)
         {

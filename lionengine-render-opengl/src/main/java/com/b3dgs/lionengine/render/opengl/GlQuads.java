@@ -36,9 +36,9 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * steps. The color word is written in the native byte order, the order of the buffer the words are copied into. The
  * position is that of the AWT renderer: the pivot at the entry's position offset by its viewport, rotated
  * counter-clockwise on screen, scaled, the position and the scale multiplied by the zoom of the viewport from its
- * top-left corner (ADR-0351), computed in {@code double} before the cast to {@code float}, so that the shared corners
- * of two entries placed side by side get the same bits. The array is filled from the start and reused; nothing is
- * allocated after the creation. Thread: the runtime thread.
+ * top-left corner (ADR-0351), then turned with the view of the viewport (ADR-0557), computed in {@code double} before
+ * the cast to {@code float}, so that the shared corners of two entries placed side by side get the same bits. The array
+ * is filled from the start and reused; nothing is allocated after the creation. Thread: the runtime thread.
  * </p>
  */
 final class GlQuads
@@ -255,15 +255,16 @@ final class GlQuads
     }
 
     /**
-     * Reads the rotation and the pivot position of an entry, the position multiplied by the zoom of its viewport. An
+     * Reads the rotation and the pivot position of an entry, the position multiplied by the zoom of its viewport,
+     * both turned with its view (ADR-0557). An
      * entry with no rotation takes the cosine 1 and the sine 0 without any trigonometric call.
      *
      * @param command The entry read from the render commands.
      */
     private void place(RenderCommand command)
     {
-        final float rotation = command.getRotation();
-        if (Float.compare(rotation, 0.0F) == 0)
+        final double rotation = command.getPlacedRotation();
+        if (Double.compare(rotation, 0.0) == 0)
         {
             cos = 1.0;
             sin = 0.0;
@@ -274,9 +275,8 @@ final class GlQuads
             cos = Math.cos(radians);
             sin = Math.sin(radians);
         }
-        final double zoom = command.getViewportZoom();
-        originX = command.getViewportX() + command.getX() * zoom;
-        originY = command.getViewportY() + command.getY() * zoom;
+        originX = command.getPlacedX();
+        originY = command.getPlacedY();
     }
 
     /**

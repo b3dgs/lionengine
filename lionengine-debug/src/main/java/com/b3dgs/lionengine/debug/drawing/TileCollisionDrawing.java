@@ -286,7 +286,7 @@ public final class TileCollisionDrawing implements WorldDrawing
         final int before = commands.size();
         if (families.get() != 0)
         {
-            setArea(view, frameWidth, frameHeight);
+            setArea(view);
             if (families.has(SIDES))
             {
                 drawSides(commands, view);
@@ -336,19 +336,18 @@ public final class TileCollisionDrawing implements WorldDrawing
     }
 
     /**
-     * Sets the queried area: the frame in meters, with one cell of margin.
+     * Sets the queried area: the area the view shows, with one cell of margin.
      *
      * @param view The view.
-     * @param frameWidth The width of the frame, in pixels.
-     * @param frameHeight The height of the frame, in pixels.
      */
-    private void setArea(CameraView view, int frameWidth, int frameHeight)
+    private void setArea(CameraView view)
     {
-        final double minX = view.toWorldX(0.0) - around;
-        final double maxX = view.toWorldX(frameWidth) + around;
-        final double minY = view.toWorldY(frameHeight) - around;
-        final double maxY = view.toWorldY(0.0) + around;
-        area.setBounds(minX, minY, maxX, maxY);
+        final double left = view.getLeft();
+        final double bottom = view.getBottom();
+        area.setBounds(left - around,
+                       bottom - around,
+                       left + view.getWidth() + around,
+                       bottom + view.getHeight() + around);
     }
 
     /**

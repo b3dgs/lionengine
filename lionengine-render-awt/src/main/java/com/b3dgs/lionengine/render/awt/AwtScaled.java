@@ -145,14 +145,14 @@ final class AwtScaled
     }
 
     /**
-     * Tells whether an entry is not rotated.
+     * Tells whether an entry is drawn without rotation, the one of its view included.
      *
      * @param command The entry.
      * @return {@code true} if its rotation is zero.
      */
     private static boolean isUpright(RenderCommand command)
     {
-        return Float.compare(Math.abs(command.getRotation()), 0.0F) == 0;
+        return Double.compare(Math.abs(command.getPlacedRotation()), 0.0) == 0;
     }
 
     /**

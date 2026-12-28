@@ -1,0 +1,1 @@
+index: - [`ADR-0556`](0556-particle-effects-of-several-emitters.md) — Particle effects of several emitters: the file `lionengine.particle-effect` and its parts, `ParticleEffect` that plays them at several places at once over one pool by part, a handle by play; `REQ-PART-015` (ACCEPTED, 2026-12-28).

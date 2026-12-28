@@ -16,7 +16,7 @@ Born from the [Lionheart Remake](https://lionheart.b3dgs.com) project.
 [![Coverage](https://img.shields.io/sonar/coverage/b3dgs_lionengine?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_lionengine&metric=coverage)
 [![Tests](https://img.shields.io/sonar/tests/b3dgs_lionengine?server=https%3A%2F%2Fsonarcloud.io&logo=sonarqubecloud)](https://sonarcloud.io/component_measures?id=b3dgs_lionengine&metric=tests)
 
-**[📖 Tutorial](https://b3dgs.github.io/lionengine/) · [🚀 Sample project](https://github.com/b3dgs/sample-project) · [🎬 Trailer](#-see-it-in-motion) · [🎮 Showcase games](#-quick-start) · [🧩 Features](docs/engine-features.md) · [🎤 Presentation](presentation/README.md)**
+**[📖 Tutorial](https://b3dgs.github.io/lionengine/) · [🚀 Sample project](https://github.com/b3dgs/sample-project) · [🎬 Trailer](#-see-it-in-motion) · [🎮 Play the games](https://b3dgs.github.io/lionengine/05-play/) · [🧩 Features](docs/engine-features.md) · [🎤 Presentation](presentation/README.md)**
 
 </div>
 
@@ -25,16 +25,16 @@ Born from the [Lionheart Remake](https://lionheart.b3dgs.com) project.
 LionEngine is a library (an optional editor edits its data files): you write a game in Java against small engine contracts, and the engine runs it in a desktop window (Java AWT, or OpenGL through LWJGL), on Android (OpenGL ES 2.0, from API 26), on iOS (OpenGL ES 2.0, from iOS 15), in a web page (WebGL, WebAssembly or JavaScript) or headless in a test.
 
 <p align="center">
-  <img src="docs/images/showcase-crimson-fell.png" width="11%" alt="Crimson Fell, the medieval duel of the showcase"/>
-  <img src="docs/images/showcase-copper-coast.png" width="11%" alt="Copper Coast, the road racer of the showcase"/>
-  <img src="docs/images/showcase-bog-and-bone.png" width="11%" alt="Bog and Bone, the real-time strategy game of the showcase"/>
-  <img src="docs/images/showcase-grim-hollow.png" width="11%" alt="Grim Hollow, the hack and slash of the showcase"/>
-  <img src="docs/images/showcase-fox-hop.png" width="11%" alt="Fox Hop, the platform game of the showcase"/>
-  <img src="docs/images/showcase-star-moth.png" width="11%" alt="Star Moth, the shooter of the showcase"/>
-  <img src="docs/images/showcase-pearl-puff.png" width="11%" alt="Pearl Puff, the maze chase of the showcase"/>
-  <img src="docs/images/showcase-neon-rally.png" width="11%" alt="Neon Rally, the ball game of the showcase"/>
+  <a href="https://b3dgs.github.io/lionengine/play/?arg=crimson-fell"><img src="docs/images/showcase-crimson-fell.png" width="11%" alt="Crimson Fell, the medieval duel of the showcase"/></a>
+  <a href="https://b3dgs.github.io/lionengine/play/?arg=copper-coast"><img src="docs/images/showcase-copper-coast.png" width="11%" alt="Copper Coast, the road racer of the showcase"/></a>
+  <a href="https://b3dgs.github.io/lionengine/play/?arg=bog-and-bone"><img src="docs/images/showcase-bog-and-bone.png" width="11%" alt="Bog and Bone, the real-time strategy game of the showcase"/></a>
+  <a href="https://b3dgs.github.io/lionengine/play/?arg=grim-hollow"><img src="docs/images/showcase-grim-hollow.png" width="11%" alt="Grim Hollow, the hack and slash of the showcase"/></a>
+  <a href="https://b3dgs.github.io/lionengine/play/?arg=fox-hop"><img src="docs/images/showcase-fox-hop.png" width="11%" alt="Fox Hop, the platform game of the showcase"/></a>
+  <a href="https://b3dgs.github.io/lionengine/play/?arg=star-moth"><img src="docs/images/showcase-star-moth.png" width="11%" alt="Star Moth, the shooter of the showcase"/></a>
+  <a href="https://b3dgs.github.io/lionengine/play/?arg=pearl-puff"><img src="docs/images/showcase-pearl-puff.png" width="11%" alt="Pearl Puff, the maze chase of the showcase"/></a>
+  <a href="https://b3dgs.github.io/lionengine/play/?arg=neon-rally"><img src="docs/images/showcase-neon-rally.png" width="11%" alt="Neon Rally, the ball game of the showcase"/></a>
 </p>
-<p align="center"><em>The eight games of <code>lionengine-showcase</code>, written on the public API of the engine (screenshots of the AWT platform).</em></p>
+<p align="center"><em>The eight games of <code>lionengine-showcase</code>, written on the public API of the engine (screenshots of the AWT platform). <strong>Click one to play it in your browser.</strong></em></p>
 
 ## 🎬 See it in motion
 
@@ -83,6 +83,8 @@ The detail, area by area, with the state of each: [`docs/engine-features.md`](do
 
 ## 🚀 Quick start
 
+To see it at work first, [play the showcase games in your browser](https://b3dgs.github.io/lionengine/05-play/): nothing to install.
+
 You need JDK 21 or later and Maven 3.9 (Python 3 for the checks). Three steps to a running game:
 
 ```bash
@@ -99,17 +101,17 @@ mvn -B -q -pl lionengine-showcase exec:java -Dexec.mainClass=com.b3dgs.lionengin
 
 A fox hops through a meadow. Swap the class to try the rest of the showcase, all in package `com.b3dgs.lionengine.showcase`:
 
-| Game | Class | What it is |
-|---|---|---|
-| Fox Hop | `meadow.app.FoxHop` | a platform game in a meadow |
-| Neon Rally | `rally.app.NeonRally` | a two-paddle ball game |
-| Pearl Puff | `reef.app.PearlPuff` | a maze chase in a coral reef |
-| Star Moth | `nebula.app.StarMoth` | a shooter in a nebula |
-| Grim Hollow | `hollow.app.GrimHollow` | a hack and slash with an inventory, bows and a random map |
-| Bog and Bone | `bog.app.BogAndBone` | a real-time strategy game, goblins against skeletons, against the computer (three levels) or over the network |
-| Moonlit Colonnade | `colonnade.MoonlitColonnade` | a depth demo: an endless night walk between columns (arrows steer, escape quits) |
-| Copper Coast | `coast.app.CopperCoast` | a road racer on a coast road |
-| Crimson Fell | `fell.app.CrimsonFell` | a medieval duel, one against one, for one or two players, by day or night, in fair weather, rain, storm, snow, fog or dust |
+| Game | In the browser | Class | What it is |
+|---|---|---|---|
+| Fox Hop | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=fox-hop) | `meadow.app.FoxHop` | a platform game in a meadow |
+| Neon Rally | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=neon-rally) | `rally.app.NeonRally` | a two-paddle ball game |
+| Pearl Puff | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=pearl-puff) | `reef.app.PearlPuff` | a maze chase in a coral reef |
+| Star Moth | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=star-moth) | `nebula.app.StarMoth` | a shooter in a nebula |
+| Grim Hollow | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=grim-hollow) | `hollow.app.GrimHollow` | a hack and slash with an inventory, bows and a random map |
+| Bog and Bone | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=bog-and-bone) | `bog.app.BogAndBone` | a real-time strategy game, goblins against skeletons, against the computer (three levels) or over the network |
+| Moonlit Colonnade | | `colonnade.MoonlitColonnade` | a depth demo: an endless night walk between columns (arrows steer, escape quits) |
+| Copper Coast | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=copper-coast) | `coast.app.CopperCoast` | a road racer on a coast road |
+| Crimson Fell | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=crimson-fell) | `fell.app.CrimsonFell` | a medieval duel, one against one, for one or two players, by day or night, in fair weather, rain, storm, snow, fog or dust |
 
 <details>
 <summary>More ways to play: OpenGL, debug overlay, Android, no Java at all</summary>
@@ -117,6 +119,7 @@ A fox hops through a meadow. Swap the class to try the rest of the showcase, all
 - **OpenGL or AWT**: a game opens an OpenGL window (the LWJGL platform), or an AWT window where OpenGL is not available. `-Dexec.args=--awt` or `-Dexec.args=--lwjgl` forces one. On macOS OpenGL needs `-XstartOnFirstThread`, so launch the game from an IDE to have it; it is verified there with the software renderer of macOS, not on a graphics card, and physical gamepads are not.
 - **Debug overlay**: add `--debug` to the arguments of Fox Hop, then press `F3` in play (frame times, draw calls, memory, collision boxes, log console; desktop only). The same argument gives the in-game editor: `F4` in play opens and closes it (not in a packaged game).
 - **CRT look**: both platforms offer a CRT setting in the menus, a shader with OpenGL. AWT computes it on the processor, which is slow on a large screen.
+- **In a browser**: the links above open the games compiled by `web/showcase` ([`docs/features/web-frontend.md`](docs/features/web-frontend.md)), by keyboard, mouse, touch or gamepad; Bog and Bone has no network play there. `?build=js` in the address takes the JavaScript build instead of the WebAssembly one.
 - **Android**: the application `android/showcase` runs the eight games from the same code, by touch or gamepad ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build; `BogAndBoneAndroid` for Bog and Bone).
 - **Without Java or an IDE** ([ADR-0310](docs/decisions/0310-manual-workflows-that-package-a-showcase-game-for-desktop-and-android.md)): in the Actions tab, run `showcase-desktop` (Linux x64 or ARM64, Windows x64, 32-bit x86 or ARM64, macOS) or `showcase-android`, then download the artifact. The desktop package holds its own Java runtime and two launchers, `<Name>` (AWT) and `<Name>-OpenGL` (LWJGL); the Android one is a debug APK. They are not signed: on macOS open the application with a right click the first time, on Android allow unknown applications. `scripts/package-showcase.sh <game>` builds the desktop package locally.
 
@@ -276,4 +279,4 @@ A `VALIDATED` document prevails over a proposal. If two validated documents cont
 
 ## ⚖️ License
 
-LionEngine is free software under the GNU General Public License, version 3 or later: see [`LICENSE`](LICENSE).
+LionEngine is free software under the GNU General Public License, version 3 or later: see [`LICENSE`](LICENSE). An additional permission lets a game that publishes its source go on an application store such as the App Store: see [`LICENSE-EXCEPTION.md`](LICENSE-EXCEPTION.md).

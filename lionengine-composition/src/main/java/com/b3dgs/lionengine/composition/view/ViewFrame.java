@@ -31,8 +31,9 @@ import com.b3dgs.lionengine.render.Viewport;
  * positions in meters, Y up, to pixels of the view, origin at the top-left of the viewport, Y down: the camera's frame
  * size is the viewport's size, so the positions it gives are relative to the viewport, as the command buffer expects.
  * The whole-pixel rectangle ({@link #getPixelX()}, {@link #getPixelY()}, {@link #getWidth()}, {@link #getHeight()}) is
- * the one {@code TileMap.render} takes for a map at the world origin (ADR-0087). Runtime thread only; allocates
- * nothing.
+ * the one {@code TileMap.render} takes for a map at the world origin (ADR-0087), with the margins of the camera view
+ * ({@link CameraView#getMarginX()}, {@link CameraView#getMarginY()}) for a camera that may be turned. Runtime thread
+ * only; allocates nothing.
  * </p>
  *
  * @since 11.0.0

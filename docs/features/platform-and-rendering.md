@@ -4,13 +4,13 @@ The platform object that owns the window or surface, runs the loop on the right 
 
 - State: Available
 - Modules: `platform-api`, `render-api`, `platform-awt`, `render-awt`, `test-support`, with `render-opengl`, `platform-lwjgl` and `platform-android` that implement the same contracts
-- Requirements: `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-001` to `REQ-PLATFORM-005`, `REQ-PLATFORM-007`, `REQ-RT-001`, `REQ-RT-008`, `REQ-SPRITE-010`, `REQ-SPRITE-014`, `REQ-SPRITE-015`, `REQ-SPRITE-018`, `REQ-TEST-001`, `REQ-CORE-006`
-- Decision records (the reasons, opened by number): ADR-0008, ADR-0018, ADR-0022, ADR-0026, ADR-0031, ADR-0033, ADR-0040, ADR-0043, ADR-0046, ADR-0047, ADR-0052, ADR-0139, ADR-0154, ADR-0156, ADR-0165, ADR-0187, ADR-0196, ADR-0197, ADR-0253, ADR-0277, ADR-0291, ADR-0293, ADR-0300, ADR-0302, ADR-0351, ADR-0396, ADR-0452, ADR-0459, ADR-0460, ADR-0479, ADR-0483, ADR-0485, ADR-0487, ADR-0538
+- Requirements: `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-001` to `REQ-PLATFORM-005`, `REQ-PLATFORM-007`, `REQ-RT-001`, `REQ-RT-008`, `REQ-SPRITE-010`, `REQ-SPRITE-014`, `REQ-SPRITE-015`, `REQ-SPRITE-018`, `REQ-SPRITE-019`, `REQ-TEST-001`, `REQ-CORE-006`
+- Decision records (the reasons, opened by number): ADR-0008, ADR-0018, ADR-0022, ADR-0026, ADR-0031, ADR-0033, ADR-0040, ADR-0043, ADR-0046, ADR-0047, ADR-0052, ADR-0139, ADR-0154, ADR-0156, ADR-0165, ADR-0187, ADR-0196, ADR-0197, ADR-0253, ADR-0277, ADR-0291, ADR-0293, ADR-0300, ADR-0302, ADR-0351, ADR-0396, ADR-0452, ADR-0459, ADR-0460, ADR-0479, ADR-0483, ADR-0485, ADR-0487, ADR-0538, ADR-0557
 
 ## What it does
 
 - A game runs on several front-ends with the same code: it sees a `Platform`, never a window of AWT, GLFW or Android.
-- A scene writes `CommandBuffer` entries (images, blend modes, layers, viewports with a zoom) and `Shapes`; a `RenderBackend` draws them on a logical frame and scales it to the surface.
+- A scene writes `CommandBuffer` entries (images, blend modes, layers, viewports with a zoom and a rotation) and `Shapes`; a `RenderBackend` draws them on a logical frame and scales it to the surface.
 - Optional capabilities: the title and the icon of the window, the system cursor, whether a hardware keyboard is attached, the borders the system gestures take.
 - `HeadlessGame` runs a game in a test, step by step, and records what it draws.
 
@@ -62,17 +62,21 @@ With `d` a channel of the frame, `s` the texel times the tint and `a` the opacit
 - `NORMAL`: `d' = s * a + d * (1 - a)`; `ADDITIVE`: `d' = min(255, d + s * a)`; `MULTIPLY`: `d' = d * (1 - a + a * s / 255)`.
 - The logical frame stays opaque. Every backend draws every mode, and the renderers agree within 2 units per channel (`DesktopRendererParityTest`, `AndroidRenderParityTest`).
 
-### Viewport and zoom
+### Viewport, zoom and rotation
 
 - `Viewport(x, y, width, height, zoom)` clips, offsets and zooms the entries added after it, until the next one or `resetViewport()`, which gives the whole frame without zoom. A size that is not positive, a zoom that is not finite and positive, or an edge beyond the range of `int` is refused.
 - Under a zoom `z`, an entry at `(px, py)` of scale `(sx, sy)` has its pivot at `(x + px * z, y + py * z)` and the scale `(sx * z, sy * z)`. The lights of a lighting stage are placed, sized and raised with it. An entry drawn through a line table, and the effect and line-scroll stages, are not zoomed.
 - Two entries side by side on whole positions share their edge at any zoom. A zoom of `1` changes no pixel.
+- `setViewport(viewport, rotation)` shows a view turned by an angle, in degrees counter-clockwise, finite: after the zoom, everything is turned about the center of the viewport by the opposite angle. An entry turns with its position, its rotation and its normal map; a light turns about the center and keeps its radius and its height. The clip stays the rectangle. An entry drawn through a line table and the effect and line-scroll stages are not turned.
+- The getters of `CommandBuffer` give the values as set. A backend draws an entry at `RenderCommand.getPlacedX()`, `getPlacedY()` and `getPlacedRotation()`, and a light at `RenderStage.getPlacedLightX(index)` and `getPlacedLightY(index)`: in pixels of the logical frame, the viewport, the zoom and the rotation applied.
+- Without rotation, or by whole turns, a frame is the same bit for bit. Turned by a quarter, a grid of tiles covers each pixel once; at another angle, the edges of two tiles side by side are the same line, so they leave no gap.
 - A viewport shows `width / z` by `height / z` pixels of its plane from `(0, 0)`; a pointer at the frame pixel `(fx, fy)` shows the point `((fx - x) / z, (fy - y) / z)`. The use with a camera is in [`camera.md`](camera.md).
 
 ### Shapes
 
-- `Shapes` draws lines, rectangles and circles, outlined or filled, as entries of one white pixel it owns. Its style applies to the shapes drawn after: `color` (white by default), `width` (`1`, finite and positive), `layer` (`0`), `blend` (`NORMAL`).
-- A shape covers the pixels whose center is inside it, the left and top edges in, without anti-aliasing. Rectangles, circles and horizontal or vertical lines are whole pixels, the same on every renderer, each drawn once; a slanted line is one rotated entry.
+- `Shapes` draws lines, rectangles, circles and polygons, outlined or filled, as entries of one white pixel it owns. Its style applies to the shapes drawn after: `color` (white by default), `width` (`1`, finite and positive), `layer` (`0`), `blend` (`NORMAL`).
+- A shape covers the pixels whose center is inside it, the left and top edges in, without anti-aliasing. Rectangles, circles, polygons and horizontal or vertical lines are whole pixels, the same on every renderer, each drawn once; a slanted line is one rotated entry.
+- `fillPolygon(commands, x1, y1, x2, y2, ...)` and `polygon(...)` take the points in order, in either direction, convex or not, the last joined to the first; under three points, they draw nothing, and an odd number of coordinates is an `IllegalArgumentException`. The inside follows the even-odd rule: the heart of a five-pointed star drawn in one line is a hole. The outline is inside the polygon, of the `width`. Two polygons that share an edge neither overlap nor leave a gap. A polygon is one entry by run of pixels in a row.
 - A shape that covers no pixel adds no entry. A coordinate that is not finite is an `IllegalArgumentException`, a drawing after `close()` an `IllegalStateException`.
 - `fillRectangle` returns the buffer, to chain a field of its one entry: `shapes.fillRectangle(commands, x, y, width, height).alpha(0.5F)`. When it covers no pixel, the chained field changes the entry before it.
 
@@ -116,6 +120,7 @@ Signatures: [`lionengine-platform-api.txt`](../agent-pack/api/lionengine-platfor
 | `SafeArea` | capability | `SafeAreaExample` |
 | `CommandBuffer`, `RenderCommand`, `BlendMode` | what a scene writes | `MovingRectangle`, `RenderCommandExample`, `GlowExample` |
 | `Viewport` | clip, offset and zoom | `ZoomedViewExample` |
+| `CommandBuffer.setViewport` with a rotation | a turned view | `TurnedViewExample` |
 | `Shapes` | primitives | `DebugShapesExample` |
 | `RenderBackend`, `TextureStore` | a renderer | |
 | `HeadlessGame`, `HeadlessPlatform`, `RecordingBackend` | a game in a test | `HeadlessGameTest` |
@@ -139,7 +144,7 @@ None: no data file and no parameter. The views of the editor draw with `render-a
 ## Tests
 
 - `PlatformContract`, bound by every platform; `AbstractPlatformTest`, `PlatformEventsTest`, `FramePacerTest`, and the geometry in `platform-api`.
-- `RenderBackendContract` and `ZoomBackendContract`, bound by `render-awt`, `render-opengl` and the recording backend, on desktop OpenGL too; `CommandBufferTest`, `CommandBufferZoomTest`, `ViewportTest`, `ShapesTest`.
+- `RenderBackendContract`, bound by `render-awt`, `render-opengl` and the recording backend, `ZoomBackendContract` and `RotationBackendContract`, bound by the first two, on desktop OpenGL too; `CommandBufferTest`, `CommandBufferZoomTest`, `CommandBufferRotationTest`, `ViewportTest`, `ShapesTest`, `ShapesPolygonTest`.
 - `WindowAppearanceContract`, `SystemCursorContract`, `HardwareKeyboardContract`, `SafeAreaContract`, with a fake of each in the test JAR of `platform-api`.
 - `AwtScaledTest`, `AwtUnscaledTest`, `AwtRotatedTest`, `AwtRunsTest` (the pixels of Java2D), `AwtFrameAllocationTest` (no allocation, run without escape analysis); the benchmarks of [`../testing.md`](../testing.md).
 - With a display (`xvfb-run -a mvn -B verify -Pplatform-tests`): `AwtPlatformWindowTest`, `AwtRenderBackendWindowTest`, `DesktopRendererParityTest`, `MovingRectangleDesktopTest`; on a device, `AndroidRenderParityTest` and `AndroidZoomParityTest`.
