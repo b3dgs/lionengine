@@ -151,6 +151,49 @@ final class AndroidRouter implements CloseListener
     }
 
     /**
+     * Routes a text the input method types to the built-in device: its characters, and the enter key for a line break.
+     *
+     * @param text The text.
+     */
+    void text(String text)
+    {
+        text.codePoints().forEach(codePoint ->
+        {
+            if (codePoint == '\n')
+            {
+                click(Key.ENTER);
+            }
+            else
+            {
+                type(codePoint);
+            }
+        });
+    }
+
+    /**
+     * Routes the erasing of the input method to the built-in device, with a press of the backspace key for a game that
+     * reads it.
+     *
+     * @param characters The number of characters.
+     */
+    void erase(int characters)
+    {
+        keys.erase(characters);
+        click(Key.BACKSPACE);
+    }
+
+    /**
+     * Presses and releases a key of the built-in device.
+     *
+     * @param key The key.
+     */
+    private void click(int key)
+    {
+        keys.press(key);
+        keys.release(key);
+    }
+
+    /**
      * Returns the events of the built-in device.
      *
      * @return The events of the keys and touches.

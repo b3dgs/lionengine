@@ -42,6 +42,24 @@ final class RecordingListener implements WebInputListener
     }
 
     @Override
+    public void onText(String text)
+    {
+        calls.append("text ");
+    }
+
+    @Override
+    public void onErase(int characters)
+    {
+        calls.append("erase ");
+    }
+
+    @Override
+    public void onComposition(String text, int caret)
+    {
+        calls.append("composition ");
+    }
+
+    @Override
     public void onMouse(double x, double y, int buttons)
     {
         calls.append("mouse ");

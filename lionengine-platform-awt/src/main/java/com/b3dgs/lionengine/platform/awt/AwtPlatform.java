@@ -261,7 +261,7 @@ public final class AwtPlatform extends AbstractPlatform
         super(createDisplay(logicalWidth, logicalHeight, request, logSink), logSink);
         this.manual = manual;
         window = AwtWindow.create(logicalWidth, logicalHeight);
-        capabilities = new AwtCapabilities(window);
+        capabilities = new AwtCapabilities(window, this::getPresentationGeometry);
     }
 
     /**

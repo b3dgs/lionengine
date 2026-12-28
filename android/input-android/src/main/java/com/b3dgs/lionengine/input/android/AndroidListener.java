@@ -105,6 +105,11 @@ final class AndroidListener implements AndroidInputListener
             // A dead key sets the combining bit: its negative value is no character.
             router.type(event.getUnicodeChar());
         }
+        if (action == KeyEvent.ACTION_DOWN && event.getKeyCode() == KeyEvent.KEYCODE_DEL)
+        {
+            // Repeats included, unlike the press.
+            router.getKeys().erase(1);
+        }
         if (action == KeyEvent.ACTION_DOWN || action == KeyEvent.ACTION_UP)
         {
             consumed = router.key(event.getKeyCode(),
@@ -172,6 +177,24 @@ final class AndroidListener implements AndroidInputListener
             gamepads.hat(id, event.getAxisValue(MotionEvent.AXIS_HAT_X), event.getAxisValue(MotionEvent.AXIS_HAT_Y));
         }
         return joystick;
+    }
+
+    @Override
+    public void onText(String text)
+    {
+        router.text(text);
+    }
+
+    @Override
+    public void onErase(int characters)
+    {
+        router.erase(characters);
+    }
+
+    @Override
+    public void onComposition(String text, int caret)
+    {
+        router.getKeys().compose(text, caret);
     }
 
     @Override

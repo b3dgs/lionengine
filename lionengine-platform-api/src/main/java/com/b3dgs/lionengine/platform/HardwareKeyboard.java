@@ -28,17 +28,16 @@ package com.b3dgs.lionengine.platform;
  * The iOS platform ({@code platform-ios}) provides it too, attached while iOS reports a keyboard (ADR-0543).
  * The desktop platforms ({@code platform-awt}, {@code platform-lwjgl}) and the headless platform return {@code null}: a
  * desktop always has a keyboard. A game takes an absent capability as a
- * keyboard being there. On Android the typed text of {@code InputState.getTypedText()} comes from a hardware keyboard
- * only (ADR-0205 decision 7), so a game offers a line the player types (a name, an address, a chat) only while one is
- * attached.
+ * keyboard being there. A game that starts the {@link TextEntry} of the platform offers a line to type (a name, an
+ * address, a chat) with or without one, since the on-screen keyboard types too (ADR-0550); one that does not offers it
+ * only while a hardware keyboard is attached.
  * </p>
  *
  * <p>
  * The value follows the device: a keyboard plugged in, unplugged, opened or closed changes it, without an event in the
- * inbox. A game asks it when it opens a page, or at each step. It shows no on-screen keyboard and reads none (ADR-0205
- * decision 7). Threads: read on the runtime thread, at any time after the platform is created; the platform writes it
- * on its own thread (the user interface thread on Android), and a read sees the latest value written. A read allocates
- * nothing.
+ * inbox. A game asks it when it opens a page, or at each step. Threads: read on the runtime thread, at any time after
+ * the platform is created; the platform writes it on its own thread (the user interface thread on Android), and a read
+ * sees the latest value written. A read allocates nothing.
  * </p>
  *
  * @since 11.0.0

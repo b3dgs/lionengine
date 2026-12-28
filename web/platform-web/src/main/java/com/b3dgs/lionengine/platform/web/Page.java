@@ -132,6 +132,30 @@ interface Page
     void setIcon(int width, int height, int[] argb);
 
     /**
+     * Gives the focus to the text field, at once or at the next touch, and shows its keyboard again if it is hidden, or
+     * gives it back to the canvas.
+     *
+     * @param started {@code true} to type in the field.
+     */
+    void setTextEntry(boolean started);
+
+    /**
+     * Places the text field over the caret of the game.
+     *
+     * @param x The left edge in device pixels of the canvas.
+     * @param y The top edge in device pixels of the canvas.
+     * @param height The height in device pixels.
+     */
+    void setCaret(int x, int y, int height);
+
+    /**
+     * Returns the height the on-screen keyboard covers at the bottom of the canvas.
+     *
+     * @return The height in device pixels.
+     */
+    int getCoveredHeight();
+
+    /**
      * Stops listening, releases the mouse and leaves the full screen.
      */
     void close();

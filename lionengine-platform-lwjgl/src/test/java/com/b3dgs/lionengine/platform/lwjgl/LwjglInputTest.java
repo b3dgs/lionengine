@@ -16,8 +16,10 @@
  */
 package com.b3dgs.lionengine.platform.lwjgl;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -34,6 +36,7 @@ import com.b3dgs.lionengine.ManualLoopDriver;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.PointerCapture;
 import com.b3dgs.lionengine.platform.SystemCursor;
+import com.b3dgs.lionengine.platform.TextEntry;
 
 /**
  * Tests of the input hook of the LWJGL platform over a fake GLFW, without natives nor display (ADR-0129, REQ-IN-002):
@@ -119,6 +122,60 @@ final class LwjglInputTest
                              "first key 32 false",
                              "second key 32 false"),
                      calls);
+        platform.close();
+    }
+
+    /**
+     * A press of the backspace key and each repeat erase, after the key; its release does not.
+     */
+    @Test
+    void testErase()
+    {
+        final LwjglPlatform platform = create();
+        final List<String> calls = new ArrayList<>();
+        platform.addInputListener(new Recorder("first", calls));
+        final Glfw.Receiver receiver = start(platform);
+        receiver.onKey(GLFW.GLFW_KEY_BACKSPACE, GLFW.GLFW_PRESS);
+        receiver.onKey(GLFW.GLFW_KEY_BACKSPACE, GLFW.GLFW_REPEAT);
+        receiver.onKey(GLFW.GLFW_KEY_BACKSPACE, GLFW.GLFW_RELEASE);
+
+        assertEquals(List.of("first key 259 true", "first erase", "first erase", "first key 259 false"), calls);
+        platform.close();
+    }
+
+    /**
+     * The composition is followed from the start of the text entry to its stop, which empties it; the caret follows the
+     * presentation, in the units of the window.
+     */
+    @Test
+    void testTextEntry()
+    {
+        glfw.setScale(2);
+        final LwjglPlatform platform = create();
+        final TextEntry entry = platform.getCapability(TextEntry.class);
+        final List<String> calls = new ArrayList<>();
+        platform.addInputListener(new Recorder("first", calls));
+        final Glfw.Receiver receiver = start(platform);
+        platform.iterate();
+        assertFalse(glfw.isPreeditFollowed());
+        assertNull(glfw.takePreeditCaret());
+
+        entry.setCaret(10.0, 20.0, 8.0);
+        entry.start();
+        platform.iterate();
+        assertTrue(glfw.isPreeditFollowed());
+        assertArrayEquals(new int[]
+        {
+            5, 10, 4
+        }, glfw.takePreeditCaret());
+        platform.iterate();
+        assertNull(glfw.takePreeditCaret());
+
+        receiver.onPreedit("ka", 1);
+        entry.stop();
+        platform.iterate();
+        assertFalse(glfw.isPreeditFollowed());
+        assertEquals(List.of("first composition ka 1", "first composition  0"), calls);
         platform.close();
     }
 
@@ -353,6 +410,18 @@ final class LwjglInputTest
         public void onCharacter(int codePoint)
         {
             calls.add(name + " char " + codePoint);
+        }
+
+        @Override
+        public void onErase()
+        {
+            calls.add(name + " erase");
+        }
+
+        @Override
+        public void onComposition(String text, int caret)
+        {
+            calls.add(name + " composition " + text + ' ' + caret);
         }
 
         @Override

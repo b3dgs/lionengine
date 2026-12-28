@@ -223,6 +223,8 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
     private final AndroidModes modes;
     /** Insets of the system gestures inside the surface. */
     private final AndroidSafeArea safeArea = new AndroidSafeArea();
+    /** Text entry. */
+    private final AndroidTextEntry textEntry;
     /** Platform told of the changes, {@code null} until the start. */
     private AndroidPlatform platform;
     /** Screen mode realized by the window. */
@@ -241,6 +243,7 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
     {
         this.activity = activity;
         this.view = view;
+        textEntry = new AndroidTextEntry(activity, view);
         display = activity.getWindowManager().getDefaultDisplay();
         modes = readModes(display);
     }
@@ -276,6 +279,16 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
     }
 
     /**
+     * Returns the text entry.
+     *
+     * @return The text entry.
+     */
+    AndroidTextEntry getTextEntry()
+    {
+        return textEntry;
+    }
+
+    /**
      * Reads the display mode in effect.
      *
      * @return The mode of the display.
@@ -296,6 +309,7 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
         platform = owner;
         view.setOnApplyWindowInsetsListener(this);
         view.addOnLayoutChangeListener(this);
+        textEntry.open();
         final DisplayManager manager = (DisplayManager) activity.getSystemService(Context.DISPLAY_SERVICE);
         if (manager != null)
         {
@@ -315,6 +329,7 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
         }
         view.setOnApplyWindowInsetsListener(null);
         view.removeOnLayoutChangeListener(this);
+        textEntry.close();
     }
 
     /**

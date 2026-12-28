@@ -17,9 +17,12 @@
 package com.b3dgs.lionengine.platform.awt;
 
 import java.awt.EventQueue;
+import java.util.function.Supplier;
 
 import com.b3dgs.lionengine.platform.PointerCapture;
+import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.SystemCursor;
+import com.b3dgs.lionengine.platform.TextEntry;
 import com.b3dgs.lionengine.platform.WindowAppearance;
 
 /**
@@ -37,17 +40,21 @@ final class AwtCapabilities
     private final AwtCursor cursor;
     /** Capture of the pointer to the canvas. */
     private final AwtPointerCapture capture;
+    /** Text entry. */
+    private final AwtTextEntry textEntry;
 
     /**
      * Creates the capabilities of a window.
      *
+     * @param geometry Gives the presentation geometry.
      * @param window The window, not opened yet.
      */
-    AwtCapabilities(AwtWindow window)
+    AwtCapabilities(AwtWindow window, Supplier<PresentationGeometry> geometry)
     {
         surface = window::getCanvas;
         appearance = window.getAppearance();
         cursor = new AwtCursor(window.getCanvas(), EventQueue::invokeLater);
+        textEntry = new AwtTextEntry(window.getCanvas(), geometry, EventQueue::invokeLater);
         capture = new AwtPointerCapture(new AwtPointerScreen(window.getCanvas()), cursor);
     }
 
@@ -76,6 +83,10 @@ final class AwtCapabilities
         else if (PointerCapture.class.equals(type))
         {
             capability = type.cast(capture);
+        }
+        else if (TextEntry.class.equals(type))
+        {
+            capability = type.cast(textEntry);
         }
         else
         {

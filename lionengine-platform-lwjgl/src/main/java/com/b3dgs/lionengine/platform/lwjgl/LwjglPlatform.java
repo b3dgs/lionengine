@@ -270,6 +270,7 @@ public final class LwjglPlatform extends AbstractPlatform
         }
         applyPending();
         window.applyAppearance();
+        window.applyText(getPresentationGeometry());
         applySync();
         getDriver().iterate();
         retryEvents();

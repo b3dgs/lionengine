@@ -69,6 +69,25 @@ final class WebRouterTest
     }
 
     /**
+     * The text field types, erases and composes; the loss of the focus empties the composition.
+     */
+    @Test
+    void testInputMethod()
+    {
+        router.onText("a\u00e9" + new String(Character.toChars(0x1F600)));
+        router.onErase(1);
+        router.onComposition("ka", 1);
+        step();
+        assertEquals("a\u00e9", state.getTypedText().applyTo(new StringBuilder()).toString());
+        assertEquals("ka", state.getComposition().getText());
+        assertEquals(1, state.getComposition().getCaret());
+
+        router.onFocusChanged(false);
+        step();
+        assertFalse(state.getComposition().isActive());
+    }
+
+    /**
      * Each name of the browser gives the key at its place, and an unknown name none.
      */
     @Test

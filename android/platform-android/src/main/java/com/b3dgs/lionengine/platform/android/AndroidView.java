@@ -18,8 +18,11 @@ package com.b3dgs.lionengine.platform.android;
 
 import android.content.Context;
 import android.opengl.GLSurfaceView;
+import android.text.InputType;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputConnection;
 
 /**
  * Surface of {@link AndroidPlatform}: a {@link GLSurfaceView} with an OpenGL ES 2.0 context kept while the activity is
@@ -38,6 +41,10 @@ final class AndroidView extends GLSurfaceView
 
     /** Platform receiving the focus and the back key, set at its start. */
     private AndroidPlatform platform;
+    /** Whether the input method may type a text. */
+    private boolean textEditor;
+    /** Link to the input method, {@code null} if none. */
+    private AndroidConnection connection;
 
     /**
      * Creates the surface.
@@ -61,6 +68,54 @@ final class AndroidView extends GLSurfaceView
     void setPlatform(AndroidPlatform owner)
     {
         platform = owner;
+    }
+
+    /**
+     * Lets the input method type a text in the view, or not.
+     *
+     * @param accepted {@code true} to accept a text.
+     * @return {@code true} if this changed: the input method is then to be told.
+     */
+    boolean setTextEditor(boolean accepted)
+    {
+        final boolean changed = accepted != textEditor;
+        textEditor = accepted;
+        if (connection != null && !accepted)
+        {
+            connection.cancel();
+            connection = null;
+        }
+        return changed;
+    }
+
+    @Override
+    public boolean onCheckIsTextEditor()
+    {
+        return textEditor;
+    }
+
+    @Override
+    public InputConnection onCreateInputConnection(EditorInfo attributes)
+    {
+        InputConnection created = null;
+        if (textEditor && platform != null)
+        {
+            attributes.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
+            attributes.imeOptions = EditorInfo.IME_ACTION_DONE
+                                    | EditorInfo.IME_FLAG_NO_FULLSCREEN
+                                    | EditorInfo.IME_FLAG_NO_EXTRACT_UI;
+            attributes.initialSelStart = 0;
+            attributes.initialSelEnd = 0;
+            if (connection != null)
+            {
+                // The input method starts again: what it composed is accepted, and the former link is not heard any more.
+                connection.finishComposingText();
+                connection.cancel();
+            }
+            connection = new AndroidConnection(this, platform);
+            created = connection;
+        }
+        return created;
     }
 
     @Override

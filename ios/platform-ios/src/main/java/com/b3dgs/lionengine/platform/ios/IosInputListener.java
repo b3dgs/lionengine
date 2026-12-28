@@ -64,6 +64,30 @@ public interface IosInputListener
     void onKey(int usage, boolean down, String characters);
 
     /**
+     * Called when a text is typed while the text entry of the platform is started: the keys then give no characters to
+     * {@link #onKey(int, boolean, String)}.
+     *
+     * @param text The text (never {@code null}), empty if the player only erased.
+     */
+    void onText(String text);
+
+    /**
+     * Called when the player erases characters, with the backspace key or the on-screen keyboard; both also give the
+     * key.
+     *
+     * @param characters The number of characters (one or more).
+     */
+    void onErase(int characters);
+
+    /**
+     * Called when the text the input method composes changes.
+     *
+     * @param text The text, empty once it is typed or cancelled.
+     * @param caret The index of the {@code char} the caret stands before.
+     */
+    void onComposition(String text, int caret);
+
+    /**
      * Called when the application gains or loses the focus.
      *
      * @param focused {@code true} if gained.

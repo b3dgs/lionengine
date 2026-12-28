@@ -229,6 +229,18 @@ final class LwjglInputWindowTest
         }
 
         @Override
+        public void onErase()
+        {
+            calls.add("erase");
+        }
+
+        @Override
+        public void onComposition(String text, int caret)
+        {
+            calls.add("composition " + text + ' ' + caret);
+        }
+
+        @Override
         public void onMouseButton(int button, boolean pressed)
         {
             calls.add("button " + button + ' ' + pressed);
