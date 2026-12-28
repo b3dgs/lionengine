@@ -18,6 +18,7 @@ on:
       - main
     paths:
       - scripts/mac-run.sh
+      - scripts/mac-software-gl/*
       - .github/workflows/mac-run.yml
 
 permissions:
@@ -25,7 +26,13 @@ permissions:
 
 jobs:
   mac-run:
-    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    # On a push, both architectures: Apple silicon and Intel.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: ${{ fromJSON(inputs.runner && format('["{0}"]', inputs.runner) || '["macos-26", "macos-15-intel"]') }}
+    name: mac-run (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 120
     steps:
       - name: Checkout
@@ -70,7 +77,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: mac-run
+          name: mac-run-${{ matrix.runner }}
           path: ${{ runner.temp }}/mac-run
           retention-days: 30
 

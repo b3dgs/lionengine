@@ -439,9 +439,22 @@ fi
 maven "2 platform-awt" 1200 -pl lionengine-platform-awt verify -Pplatform-tests
 
 say "Step 3: OQ-190, LwjglPlatform and input-glfw"
-maven "3a platform-lwjgl" 1200 -pl lionengine-platform-lwjgl verify -Pplatform-tests
 LWJGL_CP="$(classpath lionengine-platform-lwjgl "$OUT/logs/cp-lwjgl.txt")"
 probe "3b glfw-probe" "$LWJGL_CP" GlfwProbe.java $JOPTS $FIRST_THREAD
+if [ "$MAC" -eq 1 ] && grep -q "no OpenGL context at all" "$OUT/logs/3b glfw-probe.log"; then
+    # A virtual Mac has the software renderer of macOS only, which GLFW never asks for: the agent makes it accept it,
+    # in every JVM started from here (scripts/mac-software-gl/software-gl.m).
+    AGENT="$OUT/software-gl.dylib"
+    if clang -dynamiclib -arch arm64 -arch x86_64 -framework AppKit -framework OpenGL -o "$AGENT" \
+            "$ROOT/scripts/mac-software-gl/software-gl.m" > "$OUT/logs/3b software-gl.log" 2>&1; then
+        export JAVA_TOOL_OPTIONS="${JAVA_TOOL_OPTIONS:-} -agentpath:$AGENT"
+        record "3b software-gl" "RECORDED" "no OpenGL graphics card: the steps from here use the software renderer of macOS"
+        probe "3b glfw-probe-software" "$LWJGL_CP" GlfwProbe.java $JOPTS $FIRST_THREAD
+    else
+        record "3b software-gl" "FAIL" "logs/3b software-gl.log"
+    fi
+fi
+maven "3a platform-lwjgl" 1200 -pl lionengine-platform-lwjgl verify -Pplatform-tests
 maven "3c input-glfw" 1200 -pl lionengine-input-glfw verify -Pplatform-tests
 
 EXAMPLES_CP="$(classpath lionengine-examples "$OUT/logs/cp-examples.txt")"
