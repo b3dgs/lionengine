@@ -24,8 +24,9 @@ package com.b3dgs.lionengine.platform;
  * <p>
  * Looked up with {@code platform.getCapability(SafeArea.class)}: the Android platform ({@code platform-android})
  * provides it, from the system gesture insets of the window (the sides: back; the bottom: home; the top: the system
- * bars). The desktop platforms ({@code platform-awt}, {@code platform-lwjgl}) and the headless platform return
- * {@code null}: a game takes an absent capability as a surface free to its edges.
+ * bars), and so does the iOS platform ({@code platform-ios}), from the safe area of its view (ADR-0543). The desktop
+ * platforms ({@code platform-awt}, {@code platform-lwjgl}) and the headless platform return {@code null}: a game takes
+ * an absent capability as a surface free to its edges.
  * </p>
  *
  * <p>

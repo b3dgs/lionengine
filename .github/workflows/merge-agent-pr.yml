@@ -188,17 +188,17 @@ jobs:
             -f ref="$BASE" -f "inputs[merged]=$merged"
 
       # The tutorial website (ADR-0350): website.yml builds and deploys it on a push to main that changes it or
-      # the examples it includes, and a merge made with the workflow token starts no push workflow: it is started here
+      # the examples and the games it includes, and a merge made with the workflow token starts no push workflow: it is started here
       # for a pull request that changes one of the paths of its push trigger.
       - name: Start the website deployment of the merged branch
         if: steps.state.outputs.open == 'true'
         run: |
-          paths='^(website/|lionengine-examples/src/main/java/'
+          paths='^(website/|web/|lionengine-examples/src/main/java/|lionengine-showcase/src/main/'
           paths="$paths|scripts/check-website\\.py\$|\\.github/workflows/website\\.yml\$)"
           if gh pr diff "$URL" --name-only | grep -qE "$paths"; then
             gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/website.yml/dispatches" -f ref="$BASE"
           else
-            echo "The pull request changes neither the website nor the examples: no website deployment."
+            echo "The pull request changes neither the website, the examples nor the games: no website deployment."
           fi
 
       # The decks of presentation/: presentation.yml exports them on a push to main that changes them, and a

@@ -63,7 +63,7 @@
 | Focus (interface) | The one widget of a page that directions, `confirm` and the look of the `FOCUSED` state apply to (`Page.getFocus()`): the first focusable widget at each opening of the page, moved by a direction along the axis of the page or by a link, none on a page without focusable widget (ADR-0198, ADR-0201). |
 | Frame boundary | Point between two presentations, outside any simulation update; a display or filter change requested while presentations are skipped applies at the next presentation (ADR-0002). |
 | Frameskipping | Dropping a presentation (render) when the machine cannot keep up, without dropping simulation computations. |
-| Frontend | Adapter to a runtime environment (AWT, OpenGL, Android...). On desktop, `platform-awt` (ADR-0008) and `platform-lwjgl` (ADR-0124) implement `platform-api`; on Android, `platform-android` does (ADR-0114), in a web page, `platform-web` (ADR-0545). |
+| Frontend | Adapter to a runtime environment (AWT, OpenGL, Android...). On desktop, `platform-awt` (ADR-0008) and `platform-lwjgl` (ADR-0124) implement `platform-api`; on Android, `platform-android` does (ADR-0114), on iOS, `platform-ios` (ADR-0543), in a web page, `platform-web` (ADR-0545). |
 | Game loop | Mechanism that paces updates and rendering: fixed step, accumulator, catch-up, lag cap (ADR-0017). |
 | Grounded | The `Jumpable` flag telling that an object stands on solid ground: set by the tile push-out of `CollisionSystem` when a step pushed the object up out of a floor, cleared when it did not and by a jump of `JumpSystem`, which reads it at the next step; the game may set it too (ADR-0030, ADR-0083, ADR-0084). |
 | Headless | Execution without a window or real graphics device. |

@@ -1,0 +1,8 @@
+# Versions of the iOS build (ADR-0543, docs/dependencies.md).
+[versions]
+robovm = "3.0.2"
+r8 = "8.10.24"
+
+[libraries]
+robovm-dist = { module = "com.mobidevelop.robovm:robovm-dist", version.ref = "robovm" }
+r8 = { module = "com.android.tools:r8", version.ref = "r8" }

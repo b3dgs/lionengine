@@ -9,7 +9,7 @@ LionEngine is a 2D game engine written in Java. It provides a reusable foundatio
 ## Guiding principles
 
 1. **Independent core**: engine rules do not depend on the graphics, audio or input APIs of a particular system.
-2. **Interchangeable frontends**: desktop AWT, OpenGL, Android and the web are integrations, not dependencies of the core.
+2. **Interchangeable frontends**: desktop AWT, OpenGL, Android, iOS and the web are integrations, not dependencies of the core.
 3. **Testable abstractions**: essential behaviors can be tested without a window or hardware.
 4. **Controlled extensibility**: new features are integrated through documented contracts.
 5. **Composition**: object behaviors are composable through traits and systems.

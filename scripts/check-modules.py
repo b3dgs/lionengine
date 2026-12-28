@@ -17,12 +17,13 @@ Rules:
      main scope (directly or transitively), typically its test JAR, or `test-support` when the main
      closure of `test-support` does not contain the dependent (ADR-0045);
   5. no module depends on itself;
-  6. the Android library modules (the `<name>-android` projects included by android/settings.gradle.kts) and the web
-     ones (`<name>-web` of web/settings.gradle.kts, ADR-0545) are read as text from the `api`, `implementation`,
+  6. the Android library modules (the `<name>-android` projects included by android/settings.gradle.kts), the iOS
+     ones (`<name>-ios` of ios/settings.gradle.kts, ADR-0543) and the web ones (`<name>-web` of
+     web/settings.gradle.kts, ADR-0545) are read as text from the `api`, `implementation`,
      `compileOnly` and `test*` lines of <build>/<name>/build.gradle.kts and follow rules 2 to 5 like the POM modules
      (Gradle cannot run without the Android SDK); as Gradle does not resolve the test-jar dependencies of a POM, a
      test line may restate a module of the test-support closure when the module also declares test-support;
-  7. a shared module (no `desktop.only` property in its POM, an Android or web module included) never depends on a
+  7. a shared module (no `desktop.only` property in its POM, an Android, iOS or web module included) never depends on a
      desktop-only one (a POM whose property `desktop.only` is `true`, ADR-0044, ADR-0393), in any scope;
   8. no main source of an engine module (lionengine-<module>/src/main/java of every module but `examples` and
      `showcase`) calls `StrictMath.sin`, `StrictMath.cos`, `StrictMath.tan` or `StrictMath.pow`, names one of them
@@ -89,7 +90,7 @@ STRICT_SAMPLES = (
 )
 EDIT_SESSION = "edit-session"
 SESSION_USERS = ("editor", "editor-swing", EXAMPLES, "showcase", "showcase-editor")
-GRADLE_BUILDS = ("android", "web")
+GRADLE_BUILDS = ("android", "ios", "web")
 GRADLE_INCLUDE = re.compile(r"^include\((.*?)\)", re.DOTALL | re.MULTILINE)
 GRADLE_PROJECT = re.compile(r'":([\w-]+)"')
 GRADLE_ENGINE = re.compile(
@@ -138,7 +139,7 @@ def read_gradle(root, build):
     """Return {module: [(dependency module, type, scope)]} of the library modules of a Gradle build, read as text.
 
     The modules are the projects named <name>-<build> of <build>/settings.gradle.kts, the build being android or
-    web; the scope of a Gradle configuration is "test" when its name starts with "test", "compile" otherwise."""
+    ios and web; the scope of a Gradle configuration is "test" when its name starts with "test", "compile" otherwise."""
     with open(os.path.join(root, build, "settings.gradle.kts"), encoding="utf-8") as handle:
         settings = handle.read()
     names = [name for block in GRADLE_INCLUDE.findall(settings) for name in GRADLE_PROJECT.findall(block)]
@@ -372,7 +373,8 @@ def main(root):
         for message in errors:
             print(f"  - {message}")
         return 1
-    print(f"OK: {len(modules)} modules ({len(builds['android'])} Android, {len(builds['web'])} web), "
+    print(f"OK: {len(modules)} modules ({len(builds['android'])} Android, {len(builds['ios'])} iOS, "
+          f"{len(builds['web'])} web), "
           f"{sum(len(d) for d in modules.values())} engine dependencies, "
           f"{sources} engine sources without StrictMath.sin, cos, tan or pow.")
     return 0

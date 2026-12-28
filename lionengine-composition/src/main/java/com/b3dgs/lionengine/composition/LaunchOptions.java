@@ -44,13 +44,13 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
  *
  * <p>
  * Every option applies on every front-end but three. The title and the icon need a window: Android takes both from the
- * manifest of the application, and the launch then logs that they are not shown, at {@code INFO}. The files of the
- * shaders need a renderer that runs shaders: the AWT one does not use them, and a custom filter without a version for
- * the CPU is skipped there and reported in the effective result, as always. The gamepads are left out on the desktop
- * only: Android has its own, always there, and ignores the option. The display request
- * is best effort, as always: what the platform applied is its effective result ({@code platform-api}). The name of the
- * saves is the name of a folder of the user on the desktop; on Android, the saves go to the private files folder of the
- * application, which is already that of the game. Immutable and thread-safe.
+ * manifest of the application, iOS from its property list, and the launch then logs that they are not shown, at
+ * {@code INFO}. The files of the shaders need a renderer that runs shaders: the AWT one does not use them, and a custom
+ * filter without a version for the CPU is skipped there and reported in the effective result, as always. The gamepads
+ * are left out on the desktop only: Android and iOS have their own, always there, and ignore the option. The display
+ * request is best effort, as always: what the platform applied is its effective result ({@code platform-api}). The name
+ * of the saves is the name of a folder of the user on the desktop; on Android and iOS, the saves go to the private
+ * folder of the application, which is already that of the game. Immutable and thread-safe.
  * </p>
  *
  * @param title The title of the window, possibly empty.
