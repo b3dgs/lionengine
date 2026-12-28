@@ -72,7 +72,7 @@ The launch options are in [`composition.md`](composition.md). The showcase games
 ## Platforms
 
 - Desktop only, left out of the Android builds; the version, the natives and the license of LWJGL are in [`../dependencies.md`](../dependencies.md).
-- From JDK 24, LWJGL needs `-Djdk.util.jar.version=21 --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow`; the build sets them for its tests. JDK 21 needs no option.
+- From JDK 24, LWJGL needs `-Djdk.util.jar.version=21 --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow`; the build sets them for its tests, and `scripts/package-showcase.sh` writes them into the launchers of a package whose runtime is that recent, so that a player sees no warning of the JDK. JDK 21 needs no option.
 - On Wayland the compositor places the window, and GLFW cannot change the video mode: another target is reported as refused. GLFW ignores the icon on Wayland and macOS. These are limits of GLFW that no test checks: the CI of a pull request opens no window on Wayland nor on macOS, where `scripts/mac-run.sh` is run by hand. Only the report of a refused mode is tested, over the fake GLFW.
 
 ### Steam Deck
