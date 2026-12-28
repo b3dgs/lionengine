@@ -112,6 +112,27 @@ public final class CoreGraphicsDecoder implements ImageDecoder
         return bytes;
     }
 
+    /**
+     * Opens an image.
+     *
+     * @param data The bytes of the file.
+     * @return The image.
+     * @throws ImageDecodingException If the system does not read it.
+     */
+    private static UIImage open(NSData data) throws ImageDecodingException
+    {
+        try
+        {
+            return new UIImage(data);
+        }
+        // How RoboVM tells that the initialization of an object returned none.
+        catch (final RuntimeException exception)
+        {
+            data.dispose();
+            throw new ImageDecodingException(ERROR_INVALID, exception);
+        }
+    }
+
     /** Largest pixel count of a decoded image. */
     private final int maxPixels;
 
@@ -144,10 +165,10 @@ public final class CoreGraphicsDecoder implements ImageDecoder
     {
         Checks.notNull(input, "Input");
         final NSData data = new NSData(readAll(input));
-        final UIImage image = new UIImage(data);
+        final UIImage image = open(data);
         try
         {
-            final CGImage decoded = image.getHandle() == 0L ? null : image.getCGImage();
+            final CGImage decoded = image.getCGImage();
             if (decoded == null)
             {
                 throw new ImageDecodingException(ERROR_INVALID);
