@@ -156,8 +156,8 @@ several documents. To find the stale mentions, grep before editing, for example
 - [ ] Tier (`AGENTS.md` section 6, ADR-0395, ADR-0397): check it before the push with
   `git diff --no-renames --name-only origin/main... | python3 -I scripts/build-tier.py`, and add the label `full-build` when
   the scope is platform related (timing, memory, file paths, natives, a JVM option, a fix of the gate) and the tier
-  comes out standard. A pull request builds one architecture, Windows x86: a fix for Windows ARM64, Linux ARM64 or
-  Linux x86 is proved by `build.yml` started by hand on its branch (ADR-0530).
+  comes out standard. A pull request builds one architecture, Windows x86: a fix for Windows ARM64, Linux ARM64,
+  Linux x86 or macOS x64 is proved by `build.yml` started by hand on its branch (ADR-0530, ADR-0552).
   The benchmarks do not run on a pull request: a batch that touches a benchmarked path starts the
   workflow `benchmark.yml` by hand on its branch to read them (ADR-0269).
 - [ ] Merge: the `merge` job of `build.yml` merges a `claude/*`, `codex/*`, `packet/*` or `ccr-*` branch once the check

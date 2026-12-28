@@ -38,7 +38,7 @@ scripts/package-editor.sh --check-image DIR
 
 ### The workflow
 
-- `editor-desktop` is started by hand only (Actions, Run workflow), outside the checks of a pull request. Its input `system` is `all`, `linux`, `windows`, `macos`, `windows-x86`, `windows-arm64` or `linux-arm64`, with the runners and JDKs of `showcase-desktop.yml`: Temurin 21, and BellSoft Liberica 21 for `windows-x86`.
+- `editor-desktop` is started by hand only (Actions, Run workflow), outside the checks of a pull request. Its input `system` is `all`, `linux`, `windows`, `macos`, `windows-x86`, `windows-arm64` or `linux-arm64`, with the runners and JDK distributions of `showcase-desktop.yml`, at version 21: Temurin for `linux` and `windows`, BellSoft Liberica for `macos`, `windows-arm64`, `linux-arm64` and, in 32 bits, `windows-x86`.
 - It gives the script the source URL of the JDK distribution and keeps the archive as an artifact for 30 days.
 
 ## Platforms

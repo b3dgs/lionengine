@@ -348,7 +348,7 @@ class SelectionTest(unittest.TestCase):
 
 
 class WorkflowTest(unittest.TestCase):
-    SYSTEMS = ["windows-x86", "windows-arm64", "linux-arm64", "linux-x86"]
+    SYSTEMS = ["windows-x86", "windows-arm64", "linux-arm64", "linux-x86", "macos-x64"]
 
     def test_device_failures_are_printed(self):
         self.assertEqual(2, BUILD.count("|| { python3 -I ../scripts/android-test-failures.py "))
@@ -401,7 +401,7 @@ class WorkflowTest(unittest.TestCase):
             self.assertEqual(expected, result.returncode, (tier, scope, android, result.stdout, result.stderr))
 
     def test_required_architectures(self):
-        """Every architecture of the build is needed, but windows-arm64 when it found no runner (ADR-0399)."""
+        """Every architecture of the build is needed, but windows-arm64 and macos-x64 without a runner (ADR-0399, ADR-0552)."""
         body = BUILD.split("      - name: Every job of the tier passed", 1)[1]
         script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n  timing:", 1)[0])
         lost, built = "\tcancelled\t0\n", "\tfailure\t1\n"
@@ -410,6 +410,8 @@ class WorkflowTest(unittest.TestCase):
             ("success", "", 0), ("skipped", "", 1), ("failure", "", 1),
             ("failure", green + "architectures (windows-arm64)" + lost, 0),
             ("failure", green + "architectures (windows-arm64)" + built, 1),
+            ("failure", green + "architectures (macos-x64)" + lost, 0),
+            ("failure", green + "architectures (macos-x64)" + built, 1),
             ("failure", green + "architectures (linux-x86)" + lost, 1),
             ("failure", "architectures (windows-x86)" + lost, 1),
         ]:
@@ -428,7 +430,8 @@ class WorkflowTest(unittest.TestCase):
         self.assertIn("architectures: ${{ steps.tier.outputs.architectures }}", BUILD)
         runners = json.loads(re.search(r"fromJSON\('(\{[^']+\})'\)\[matrix\.system\]", job)[1])
         self.assertEqual({"windows-x86": "windows-latest", "windows-arm64": "windows-11-arm",
-                          "linux-arm64": "ubuntu-24.04-arm", "linux-x86": "ubuntu-latest"}, runners)
+                          "linux-arm64": "ubuntu-24.04-arm", "linux-x86": "ubuntu-latest",
+                          "macos-x64": "macos-15-intel"}, runners)
 
     def test_labels_gate_and_dispatch(self):
         body = BUILD.split("      - name: Tier of the build", 1)[1]

@@ -72,7 +72,7 @@ The launch options are in [`composition.md`](composition.md). The showcase games
 ## Platforms
 
 - Desktop only, left out of the Android builds; the version, the natives and the license of LWJGL are in [`../dependencies.md`](../dependencies.md).
-- From JDK 24, LWJGL needs `-Djdk.util.jar.version=21 --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow`; the build sets them for its tests. JDK 21 needs no option.
+- From JDK 24, LWJGL needs `-Djdk.util.jar.version=21 --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow`; the build sets them for its tests, and `scripts/package-showcase.sh` writes them into the launchers of a package whose runtime is that recent, so that a player sees no warning of the JDK. JDK 21 needs no option.
 - On Wayland the compositor places the window, and GLFW cannot change the video mode: another target is reported as refused. GLFW ignores the icon on Wayland and macOS. These are limits of GLFW that no test checks: the CI of a pull request opens no window on Wayland nor on macOS, where `scripts/mac-run.sh` is run by hand. Only the report of a refused mode is tested, over the fake GLFW.
 
 ### Steam Deck
@@ -98,7 +98,7 @@ None: no data file and no parameter.
 ## Not done
 
 - No Steam Deck runs a test. A packaged showcase game is started by hand on an output of 1280 x 800, through Xwayland and through Wayland, and on the libraries of the Steam Linux Runtime 3.0 (sniper, glibc 2.31), with software OpenGL; gamescope, the container of Steam itself, the controls, the sound, the suspension and the performance of the device are not checked.
-- A window on macOS (`OQ-190`), and on Windows, is not run by the CI.
+- The CI of a pull request opens no window on macOS nor on Windows. On macOS the window tests pass on Intel through `scripts/mac-run.sh`, with the software OpenGL renderer of macOS (ADR-0552); on Apple silicon the games run and the window tests are not run, and no graphics card is checked (`OQ-190`).
 - The sizes of the video modes on a scaled macOS screen are in points and not checked (`OQ-174`); a physical gamepad on macOS is not checked either (`OQ-189`).
 - The choice of a monitor: the primary one is used.
 

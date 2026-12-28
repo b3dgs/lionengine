@@ -3,7 +3,7 @@
 The front-end that runs a game in a web page: the platform over a canvas, the WebGL renderer, the files and the saves, the image decoder, the input, the sound and the launcher.
 
 - State: Available
-- Modules: `platform-web`, `input-web`, `audio-web`, `graphics-web`, `resources-web`, `launcher-web`, `classlib-web`, with the shared `render-opengl`, `audio-mixer` and `audio-codec-ogg`; the applications `web/examples`, `web/showcase`, `web/verification`
+- Modules: `platform-web`, `input-web`, `audio-web`, `graphics-web`, `resources-web`, `launcher-web`, `network-web` ([`web-requests.md`](web-requests.md)), `classlib-web`, with the shared `render-opengl`, `audio-mixer` and `audio-codec-ogg`; the applications `web/examples`, `web/showcase`, `web/verification`
 - Requirements: `REQ-PLATFORM-009`, `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-002` to `REQ-PLATFORM-004`, `REQ-PLATFORM-006`, `REQ-SPRITE-009`, `REQ-IN-002`, `REQ-IN-004`, `REQ-IN-005`, `REQ-IN-008`, `REQ-AUDIO-001` to `REQ-AUDIO-003`, `REQ-RES-001`
 - Decision records (the reasons, opened by number): ADR-0545, ADR-0554, ADR-0114, ADR-0487
 
@@ -25,6 +25,8 @@ The front-end that runs a game in a web page: the platform over a canvas, the We
 - Each folder of `assets` has its index `files.txt`, one path by line, written by the task `webAssets`.
 - The page takes WebAssembly where the browser has its garbage collection, else JavaScript; `?build=js` or `?build=wasm` in its address forces one, and each `?arg=<text>` is an argument of `main`.
 - A class or a method the Java library of TeaVM lacks fails the build, with the place that uses it. `classlib-web` has the ones the engine needs. `java.nio.file`, the thread pools of `java.util.concurrent` and `MessageDigest` for another algorithm than SHA-256 are not there: `FileStorageProvider` and `ArchiveProvider` over a file do not run in a page.
+- `ArrayDeque` is wrong in TeaVM 0.17.1: after a removal in the second half (`Iterator.remove`, `removeIf`), its iterator skips elements, then gives `null`, and the game stops. `classlib-web` replaces it by a correct one, so a game uses `ArrayDeque` as on the desktop. A page built without `classlib-web`, or with an engine revision whose `ClasslibPolicy` does not list `java.util.ArrayDeque`, uses an `ArrayList` instead.
+- The tests of the JVM run the classes of the JDK, never those of TeaVM: they pass over such a defect. Play the game in its page, or check it there as `web/verification` does, before you publish it.
 - A game that links `network` compiles: `UdpTransport` opens no socket in a page and throws its `NetworkException`, and the machine has no network interface. A game leaves its network play out of its menu. `LoopbackTransport` works.
 - The class path is not packaged: a game reads its files with `WebFiles`.
 - The JavaScript output does not check null references, bounds of arrays nor casts: a game never relies on their exceptions.
@@ -117,14 +119,14 @@ python3 -I ../scripts/verify-web.py [--browser <executable>]               # the
 ```
 
 - JVM, in the `android` job of `build.yml`: `platform-web` over a page of the test (`PlatformContract`, `PointerCaptureContract`, `SystemCursorContract`, `WindowAppearanceContract`), `input-web` (`InputDeviceContract`, `WheelDeviceContract`, touches, gamepads), `resources-web` (`ResourceProviderContract`, `WritableProviderContract`), the pace of `audio-web`, and `classlib-web` against the classes of the JDK.
-- Browser, in the same job: `web/verification` draws a frame and reads it back, checks the files, the images, the saves, the replaced classes, a key and a touch, the sound, and a second launch.
+- Browser, in the same job: `web/verification` draws a frame and reads it back, checks the files, the images, the saves, the replaced classes, a key and a touch, the sound, an HTTP request, a WebSocket connection, and a second launch.
 - Showcase games: the `android` job compiles them; the smoke test of the website (`website/tests/smoke.mjs`) starts each one in Chromium from its link.
 - To look at an example: serve `web/examples/build/web` (`python3 -m http.server`) and open it, with `?arg=desert`, `?arg=rectangle` or `?arg=sound` for another one.
 
 ## Not done
 
 - Nothing ran on a physical phone nor in Safari: the frame time, the latency of the sound, a real gamepad and the full screen are to be watched there.
-- The network play: a browser has no datagram, and the engine has no transport over WebSocket or WebRTC.
+- The network play: a browser has no datagram, and the sessions of the engine have no transport over WebSocket or WebRTC. A game reaches a web server ([`web-requests.md`](web-requests.md)). A game reaches a web server ([`web-requests.md`](web-requests.md)).
 - The on-screen keyboard was not seen on a phone: its text and its composition are checked in Chromium on a computer.
 - The safe area of a phone with a notch.
 - The gamepads without the standard layout of the browser.

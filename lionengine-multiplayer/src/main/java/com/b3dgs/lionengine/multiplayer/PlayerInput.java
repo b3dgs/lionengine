@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.input.InputState;
 
 /**
  * The input of one player on the server: the buffer of the frames it sent, the rules that give the frame of each tick,
- * and the {@link InputState} those frames drive (REQ-MP-009, ADR-0038 section 6, ADR-0118).
+ * and the {@link InputState} those frames drive (REQ-MP-009, REQ-MP-018, ADR-0038 section 6, ADR-0118, ADR-0563).
  *
  * <p>
  * The buffer holds {@value #BUFFER} ticks: a frame is taken when its tick is newer than every frame taken before;
@@ -40,6 +40,12 @@ import com.b3dgs.lionengine.input.InputState;
  * late one), and the lead reported with a snapshot is the smallest margin among the frames taken since the previous
  * snapshot captured for that player, {@link SnapshotMessage#NO_LEAD} if none was taken.
  * </p>
+ *
+ * <p>
+ * The view of a tick is what the player saw when it made the input applied: the tick of the frame less its view delay.
+ * A missing frame keeps the delay of the previous frame; a tick that receives the edges of late frames takes the view
+ * of the newest of them, the moment of the late press.
+ * </p>
  */
 final class PlayerInput
 {
@@ -55,6 +61,8 @@ final class PlayerInput
     private final int playerId;
     /** The frames buffered, by tick modulo {@value #BUFFER}. */
     private final InputFrame[] frames = new InputFrame[BUFFER];
+    /** The view delay of each frame buffered. */
+    private final int[] views = new int[BUFFER];
     /** The newest frame taken for a tick already applied, or the frame applied last: the held states. */
     private final InputFrame held;
     /** The edges of the late frames, to add to the next frame applied. */
@@ -65,6 +73,12 @@ final class PlayerInput
     private final ActionFrame decoded;
     /** The state driven by the frames. */
     private final InputState state;
+    /** The view delay of the frame held. */
+    private int heldView = ViewDelay.NONE;
+    /** The tick the player saw at the newest late frame. */
+    private double lateView = ServerWorld.NO_VIEW;
+    /** The tick the player saw at the input applied, {@link ServerWorld#NO_VIEW} if unknown. */
+    private double view = ServerWorld.NO_VIEW;
     /** The tick of the newest frame taken, {@link #NONE} if none. */
     private int newest = NONE;
     /** The tick of the first frame taken, {@link #NONE} if none. */
@@ -131,6 +145,16 @@ final class PlayerInput
     InputFrame getApplied()
     {
         return applied;
+    }
+
+    /**
+     * Returns the tick the player saw when it made the input applied at the current tick.
+     *
+     * @return The tick, fractional, as the client told it, or {@link ServerWorld#NO_VIEW} if unknown.
+     */
+    double getView()
+    {
+        return view;
     }
 
     /**
@@ -222,6 +246,7 @@ final class PlayerInput
                 else
                 {
                     takeFrame(frameTick, tick, bytes, i * size);
+                    takeView(frameTick, tick, message.getViews()[i]);
                 }
             }
         }
@@ -239,6 +264,7 @@ final class PlayerInput
         {
             applied.copy(frame);
             held.copy(frame);
+            heldView = views[tick & BUFFER_MASK];
         }
         else
         {
@@ -248,8 +274,10 @@ final class PlayerInput
                 missing++;
             }
         }
+        view = viewOf(tick, heldView);
         if (hasLate)
         {
+            view = lateView;
             applied.mergeEdges(late);
             late.reset(InputFrame.NO_TICK);
             hasLate = false;
@@ -301,6 +329,43 @@ final class PlayerInput
         {
             lead = margin;
         }
+    }
+
+    /**
+     * Takes the view of the frame taken last.
+     *
+     * @param frameTick The tick of the frame.
+     * @param tick The tick about to run.
+     * @param delay Its view delay.
+     */
+    private void takeView(int frameTick, int tick, int delay)
+    {
+        if (frameTick < tick)
+        {
+            heldView = delay;
+            lateView = viewOf(frameTick, delay);
+        }
+        else
+        {
+            views[frameTick & BUFFER_MASK] = delay;
+        }
+    }
+
+    /**
+     * Returns the tick a player saw at a frame.
+     *
+     * @param frameTick The tick of the frame.
+     * @param delay Its view delay.
+     * @return The tick, {@link ServerWorld#NO_VIEW} if unknown.
+     */
+    private static double viewOf(int frameTick, int delay)
+    {
+        double seen = ServerWorld.NO_VIEW;
+        if (delay != ViewDelay.NONE)
+        {
+            seen = Math.max(0.0, frameTick - ViewDelay.decode(delay));
+        }
+        return seen;
     }
 
     /**

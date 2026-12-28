@@ -88,6 +88,15 @@ final class InputCodecTest
             header(writer, 10, 2);
             frames(writer, 1);
         }),
+        /** The views of the frames missing. */
+        NO_VIEW(writer ->
+        {
+            header(writer, 10, 1);
+            for (int i = 0; i < LAYOUT.getSize(); i++)
+            {
+                writer.writeByte((byte) 0);
+            }
+        }),
         /** A byte left over. */
         LONG(writer ->
         {
@@ -109,6 +118,8 @@ final class InputCodecTest
             writer.writeByte((byte) 0);
             writer.writeByte((byte) 0b10);
             writer.writeInt(0);
+            writer.writeByte((byte) 0);
+            writer.writeByte((byte) 0);
         }),
         /** An analog value of {@code -32768}. */
         ANALOG(writer ->
@@ -117,6 +128,8 @@ final class InputCodecTest
             writer.writeByte((byte) 0);
             writer.writeByte((byte) 0);
             writer.writeByte((byte) 0x80);
+            writer.writeByte((byte) 0);
+            writer.writeByte((byte) 0);
             writer.writeByte((byte) 0);
             writer.writeByte((byte) 0);
             writer.writeByte((byte) 0);
@@ -144,7 +157,7 @@ final class InputCodecTest
          */
         private static void frames(NetWriter writer, int count)
         {
-            for (int i = 0; i < count * LAYOUT.getSize(); i++)
+            for (int i = 0; i < count * (LAYOUT.getSize() + ViewDelay.BYTES); i++)
             {
                 writer.writeByte((byte) 0);
             }
@@ -184,6 +197,7 @@ final class InputCodecTest
             source.setDigital(TestInputs.JUMP, tick % 2 == 0, tick % 3 == 0, false);
             frame.set(tick, source);
             frame.writeTo(message.getFrames(), i * LAYOUT.getSize());
+            message.getViews()[i] = ViewDelay.NONE - i;
         }
         return message.set(ack, newest, count);
     }
@@ -209,7 +223,7 @@ final class InputCodecTest
         final InputMessage sent = fill(new InputMessage(LAYOUT), 300, 1000, InputMessage.MAX_FRAMES);
         writer.clear();
         codec.write(writer, sent);
-        assertEquals(2 + 2 + 1 + InputMessage.MAX_FRAMES * LAYOUT.getSize(), writer.getSize());
+        assertEquals(2 + 2 + 1 + InputMessage.MAX_FRAMES * (LAYOUT.getSize() + ViewDelay.BYTES), writer.getSize());
         reader.load(writer);
         final InputMessage received = codec.read(reader);
         assertFalse(reader.hasFailed());
@@ -218,6 +232,7 @@ final class InputCodecTest
         assertEquals(InputMessage.MAX_FRAMES, received.getCount());
         assertEquals(LAYOUT.getSize(), received.getFrameSize());
         assertArrayEquals(sent.getFrames(), received.getFrames());
+        assertArrayEquals(sent.getViews(), received.getViews());
     }
 
     /**

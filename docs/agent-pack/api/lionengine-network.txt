@@ -344,3 +344,81 @@ final class UdpTransport implements Transport
   int getOversizedDrops()
   int getSendFailures()
   void close()
+
+package com.b3dgs.lionengine.network.http
+
+final class HttpClient
+  HttpClient(WorkerPool workers, Inbox inbox)
+  AsyncHandle<HttpResponse> send(HttpRequest request)
+enum HttpMethod
+  GET, HEAD, POST, PUT, DELETE
+final class HttpRequest
+  static final String JSON
+  static final double DEFAULT_TIMEOUT
+  static final double MAX_TIMEOUT
+  static final int DEFAULT_MAX_BYTES
+  static HttpRequest get(String url)
+  static HttpRequest post(String url, String contentType, String text)
+  HttpRequest(HttpMethod method, String url)
+  HttpRequest withHeader(String name, String value)
+  HttpRequest withContent(String contentType, byte[] data)
+  HttpRequest withTimeout(double seconds)
+  HttpRequest withMaxBytes(int bytes)
+  HttpMethod getMethod()
+  String getUrl()
+  String toString()
+final class HttpResponse
+  HttpResponse(int status, List<String> headers, byte[] content)
+  int getStatus()
+  boolean isSuccess()
+  String getHeader(String name)
+  byte[] getContent()
+  String getText()
+
+package com.b3dgs.lionengine.network.websocket
+
+final class SocketWebSockets implements WebSockets
+  SocketWebSockets(WorkerPool workers)
+  SocketWebSockets(WorkerPool workers, SSLContext context)
+  WebSocket open(WebSocketConfig config, WebSocketListener listener)
+interface WebSocket extends AutoCloseable
+  int NORMAL
+  int PROTOCOL_ERROR
+  int NO_CODE
+  int LOST
+  int INVALID_DATA
+  int TOO_LARGE
+  int FIRST_GAME_CODE
+  int LAST_GAME_CODE
+  int MAX_REASON_BYTES
+  int MAX_BUFFERED
+  void update()
+  boolean send(String text)
+  boolean send(byte[] data, int offset, int length)
+  WebSocketState getState()
+  String getProtocol()
+  int getBuffered()
+  void close(int code, String reason)
+  void close()
+final class WebSocketConfig
+  static final double DEFAULT_TIMEOUT
+  static final double MAX_TIMEOUT
+  static final int DEFAULT_MAX_MESSAGE
+  WebSocketConfig(String url)
+  WebSocketConfig withProtocols(List<String> names)
+  WebSocketConfig withTimeout(double seconds)
+  WebSocketConfig withMaxMessage(int bytes)
+  String getUrl()
+  List<String> getProtocols()
+  double getTimeout()
+  int getMaxMessage()
+  String toString()
+interface WebSocketListener
+  void onOpen()
+  void onText(String text)
+  void onBinary(byte[] data)
+  void onClosed(int code, String reason)
+enum WebSocketState
+  CONNECTING, OPEN, CLOSING, CLOSED
+interface WebSockets
+  WebSocket open(WebSocketConfig config, WebSocketListener listener)

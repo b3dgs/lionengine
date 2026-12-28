@@ -64,3 +64,21 @@ Declare each type once, `new MessageType<>("game:emote", Delivery.RELIABLE, code
 - Since: 11.0.0
 
 `new Discovery(UdpTransport.openBroadcast(), System::nanoTime)` (the only UDP transport allowed to broadcast; a `LoopbackNetwork` transport finds the server of that network), then per search `start()` (1 s, or `start(seconds)` in [0.1, 10] s), `broadcast(UdpTransport.DEFAULT_PORT)` (every server of the local network, through `255.255.255.255`) and/or `query(address)` (a known server, or a subnet broadcast address), at most 64 targets; `update()` each step until `isSearching()` is false; `getServers()`: a `ServerInfo` per answering address in the order of the first answers, at most 256 (`getAddress()` to give to `ClientConfig`, `getServerName()`, `getGameId()`, `getGameVersion()`, `getContentHash()`, `getProtocolVersion()`, `getPlayerCount()`, `getMaxPlayers()`, `isJoinable()`, `getRoundTrip()` in seconds, `isCompatible(clientConfig)`); requests sent at once then every 0.5 s; a server answers by itself, at most once per 0.1 s per address (`DropCause.LIMIT`), its game id at most 64 characters; on Android the hosting device holds the multicast lock while its server runs: `MulticastLock lock = platform.getCapability(MulticastLock.class)`, `null` on the desktop, `acquire()` when hosting and `release()` at the close (`AndroidMulticastLock` of `android/platform-android`); runtime thread, `close()` (REQ-NET-013, `features/network.md`, ADR-0110)
+
+## Ask a web server over HTTP: a table of scores, a message of the day, a level
+
+- Module: `network`
+- Types: `HttpClient`, `HttpRequest`, `HttpResponse`, `HttpMethod`
+- Example: `LeaderboardExample`
+- Since: 11.0.0
+
+`new HttpClient(workers, inbox)` with the workers of the platform and the inbox of the loop; `AsyncHandle<HttpResponse> answer = client.send(HttpRequest.get(url))` or `HttpRequest.post(url, HttpRequest.JSON, text)`, completed by `withHeader`, `withContent`, `withTimeout(seconds)`, `withMaxBytes(bytes)`; look at `answer.getState()` once per step: `READY` for every answer (`getStatus()`, `isSuccess()`, `getHeader(name)`, `getText()`, `getContent()`), `FAILED` with a `NetworkException` for a server that gave none. A page reaches the servers that allow it (CORS); Android needs `android.permission.INTERNET` and refuses `http://` from API 28 (REQ-NET-019, ADR-0561)
+
+## Keep a WebSocket connection with a server: a chat, a lobby, live scores
+
+- Module: `network`, `network-web` (in a page)
+- Types: `WebSockets`, `WebSocket`, `WebSocketConfig`, `WebSocketListener`, `WebSocketState`, `SocketWebSockets`, `BrowserWebSockets`
+- Example: `WebSocketChatExample`
+- Since: 11.0.0
+
+The game takes a `WebSockets` from its launcher: `new SocketWebSockets(workers)` on the desktop and on Android, `new BrowserWebSockets()` in a page; `WebSocket socket = sockets.open(new WebSocketConfig("wss://..."), listener)`; `socket.update()` once per step calls the listener and sends what waits; `send(text)` or `send(bytes, offset, length)` gives `false` when the connection is not open or too much waits; `close(WebSocket.NORMAL, reason)` says goodbye, `close()` ends at once, and `onClosed(code, reason)` tells the end, `WebSocket.LOST` for a connection lost or never opened (REQ-NET-020, ADR-0561)

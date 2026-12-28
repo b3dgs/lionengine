@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.multiplayer;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
 
 /**
@@ -35,6 +36,8 @@ final class Capture
 {
     /** The tick of no capture. */
     static final int NO_TICK = -1;
+    /** No entry. */
+    static final int NO_ENTRY = -1;
 
     /** Initial number of objects. */
     private static final int INITIAL_OBJECTS = 64;
@@ -269,6 +272,47 @@ final class Capture
     void appendBytes(int entry, SnapshotMessage message)
     {
         message.append(bytes, offsets[entry], lengths[entry]);
+    }
+
+    /**
+     * Loads the bytes of an entry into a reader, or into a new reader when they exceed its capacity (a warm-up cost).
+     *
+     * @param entry The entry.
+     * @param reader The reader.
+     * @return The reader loaded: {@code reader}, or a new one of at least twice its capacity.
+     */
+    NetReader load(int entry, NetReader reader)
+    {
+        final int length = lengths[entry];
+        NetReader loaded = reader;
+        if (length > reader.getCapacity())
+        {
+            loaded = new NetReader(Math.max(length, reader.getCapacity() * 2));
+        }
+        loaded.load(bytes, offsets[entry], length);
+        return loaded;
+    }
+
+    /**
+     * Finds the entry of a trait of an object.
+     *
+     * @param networkId The network id of the object.
+     * @param rank The trait rank.
+     * @return The entry, or {@link #NO_ENTRY} if this capture lacks the object or its trait.
+     */
+    int findEntry(int networkId, int rank)
+    {
+        final int index = Arrays.binarySearch(networkIds, 0, count, networkId);
+        int found = NO_ENTRY;
+        if (index >= 0 && (masks[index] & 1L << rank) != 0L)
+        {
+            found = firstEntries[index];
+            while (ranks[found] != rank)
+            {
+                found++;
+            }
+        }
+        return found;
     }
 
     /**
