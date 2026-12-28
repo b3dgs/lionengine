@@ -2,11 +2,11 @@
 layout: home
 title: LionEngine
 description: Apprendre LionEngine pas à pas, du premier sprite au jeu de plates-formes.
-source: ad2da311daa4
+source: cc8ca5fb49e2
 hero:
   name: LionEngine
   text: Des jeux 2D en Java, pas à pas
-  tagline: Un moteur léger et modulaire pour le bureau et Android. Découvrez ses briques une à une, puis construisez deux jeux avec elles.
+  tagline: Un moteur léger et modulaire pour le bureau, Android et le web. Découvrez ses briques une à une, puis construisez deux jeux avec elles.
   image:
     src: /logo.svg
     alt: La tête de lion de LionEngine sur un engrenage
@@ -17,6 +17,9 @@ hero:
     - theme: alt
       text: Aller au premier jeu
       link: /fr/03-tic-tac-toe/
+    - theme: alt
+      text: Jouer aux jeux de démonstration
+      link: /fr/05-play/
 features:
   - icon:
       src: /icons/engine.svg
@@ -58,7 +61,7 @@ import { withBase } from 'vitepress'
 
 Voici Crimson Fell, l'un des jeux de démonstration fournis avec le moteur : une minute, avec le son. Chaque image est le jeu lui-même. Ses soldats sont des figures à squelette qui changent d'arme et d'armure, le ciel passe de l'aube à la nuit, la météo est faite de particules, la vue s'élargit quand les soldats s'éloignent, et un coup violent ralentit le temps.
 
-Vous ne construirez pas ce jeu ici, mais le guide enseigne les mêmes pièces : sprites, son, particules, collisions et une scène qui défile.
+Vous pouvez [y jouer dans votre navigateur](/fr/05-play/), avec sept autres. Vous ne construirez pas ce jeu ici, mais le guide enseigne les mêmes pièces : sprites, son, particules, collisions et une scène qui défile.
 
 ## À qui s'adresse ce guide ?
 

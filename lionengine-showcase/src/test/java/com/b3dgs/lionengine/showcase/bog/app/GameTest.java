@@ -116,6 +116,20 @@ final class GameTest
     }
 
     /**
+     * Without the network play, the arrows go from the demo to the options.
+     */
+    @Test
+    void testMenuWithoutNetwork()
+    {
+        harness = new Harness(false);
+        harness.getGame().disableNetwork();
+        harness.tap(Key.DOWN);
+        assertEquals("DEMO", harness.menu().getChosen());
+        harness.tap(Key.DOWN);
+        assertEquals(OPTIONS, harness.menu().getChosen());
+    }
+
+    /**
      * The main page offers the faction, the computer and the map, then play, the demo, the network, the options and
      * quit; they change with the arrows.
      */

@@ -333,6 +333,8 @@ final class AwtInputWindowTest
             await(() -> jumps.get() > 0, "Key not seen in time");
             robot.mouseMove(center.x + canvas.getWidth() / 2 + OUTSIDE, center.y);
             await(() -> pointer.get()[2] < 1.0, "Pointer not outside in time");
+            // Before the end: the closed inbox rejects the focus loss of the window that closes, which counts as a drop.
+            assertEquals(0L, input.getDroppedCount());
         }
         finally
         {
@@ -348,7 +350,6 @@ final class AwtInputWindowTest
         assertFalse(thread.isAlive());
         assertEquals(1, shots.get());
         assertEquals(1, jumps.get());
-        assertEquals(0L, input.getDroppedCount());
     }
 
     /**
@@ -404,6 +405,8 @@ final class AwtInputWindowTest
             await(() -> released.get() > 0, "Release not seen in time");
             assertEquals(0, down.get());
             robot.keyRelease(KeyEvent.VK_SPACE);
+            // Before the end: the closed inbox rejects the focus loss of the window that closes, which counts as a drop.
+            assertEquals(0L, input.getDroppedCount());
         }
         finally
         {
@@ -424,7 +427,6 @@ final class AwtInputWindowTest
 
         assertFalse(thread.isAlive());
         assertEquals(1, released.get());
-        assertEquals(0L, input.getDroppedCount());
     }
 
     /**

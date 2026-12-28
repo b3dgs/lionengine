@@ -1,8 +1,9 @@
 # Tutorial website (ADR-0350): check and build on a pull request that changes it, build and deploy to GitHub Pages
-# on a push to main that changes it or the examples it includes, or when merge-agent-pr.yml starts it after an
+# on a push to main that changes it, the examples it includes or the games it runs, or when merge-agent-pr.yml starts it after an
 # auto-merge (a merge made with the workflow token starts no push workflow). The engine build (build.yml) never
 # builds the site; its linux job runs scripts/check-website.py only, so that an engine change cannot break a snippet
 # unnoticed.
+# The job games compiles the showcase games for the browser (web/showcase, ADR-0554); the site gives them under play/.
 # Deployment needs GitHub Pages enabled with the source "GitHub Actions" (repository settings, done by the owner).
 # Actions are pinned to commits (docs/dependencies.md).
 name: website
@@ -13,6 +14,7 @@ on:
       - main
     paths:
       - 'website/**'
+      - 'web/showcase/**'
       - 'scripts/check-website.py'
       - '.github/workflows/website.yml'
   push:
@@ -21,6 +23,8 @@ on:
     paths:
       - 'website/**'
       - 'lionengine-examples/src/main/java/**'
+      - 'lionengine-showcase/src/main/**'
+      - 'web/**'
       - 'scripts/check-website.py'
       - '.github/workflows/website.yml'
   workflow_dispatch:
@@ -34,7 +38,49 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  games:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      # The cache of the android job of build.yml, read only.
+      - name: Restore the cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: |
+            ~/.m2/repository
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: android-${{ hashFiles('**/pom.xml', 'android/**/*.kts', 'android/gradle/**', 'web/**/*.kts', 'web/gradle/**') }}
+          restore-keys: |
+            android-
+
+      - name: Java and Maven
+        uses: ./.github/actions/setup-build
+
+      # The tests run in build.yml: this build only gives the modules to Gradle.
+      - name: Install the engine modules in the local Maven repository
+        run: mvn -B -ntp -T 1C install -DskipTests -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true
+
+      - name: Compile the games for the browser
+        working-directory: web
+        run: ./gradlew --no-daemon :showcase:webPage
+
+      - name: Give the games to the site
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: games
+          path: web/showcase/build/web
+          if-no-files-found: error
+          retention-days: 1
+
   build:
+    needs: games
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -62,6 +108,12 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm run build
+
+      - name: Games of the site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: games
+          path: website/.vitepress/dist/play
 
       - name: Browser for the smoke test
         working-directory: website

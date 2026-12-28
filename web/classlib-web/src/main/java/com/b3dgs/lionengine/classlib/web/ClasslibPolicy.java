@@ -30,7 +30,19 @@ import org.teavm.extension.spi.substitution.SubstitutionSink;
 public final class ClasslibPolicy implements SubstitutionPolicy
 {
     /** Classes given by this library. */
-    private static final Set<String> CLASSES = Set.of("java.security.MessageDigest",
+    private static final Set<String> CLASSES = Set.of("java.net.DatagramSocket",
+                                                      "java.net.Inet4Address",
+                                                      "java.net.InetAddress",
+                                                      "java.net.InetSocketAddress",
+                                                      "java.net.NetworkInterface",
+                                                      "java.net.SocketAddress",
+                                                      "java.net.SocketException",
+                                                      "java.net.UnknownHostException",
+                                                      "java.nio.channels.DatagramChannel",
+                                                      "java.nio.channels.SelectableChannel",
+                                                      "java.nio.channels.UnsupportedAddressTypeException",
+                                                      "java.security.Key",
+                                                      "java.security.MessageDigest",
                                                       "java.util.StringJoiner",
                                                       "java.util.concurrent.Future",
                                                       "java.util.concurrent.FutureTask",
@@ -38,7 +50,9 @@ public final class ClasslibPolicy implements SubstitutionPolicy
                                                       "java.util.concurrent.locks.LockCondition",
                                                       "java.util.concurrent.locks.LockSupport",
                                                       "java.util.concurrent.locks.ReentrantLock",
-                                                      "java.util.zip.Inflater");
+                                                      "java.util.zip.Inflater",
+                                                      "javax.crypto.Mac",
+                                                      "javax.crypto.spec.SecretKeySpec");
 
     /**
      * Creates the policy.

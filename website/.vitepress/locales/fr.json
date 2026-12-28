@@ -4,6 +4,7 @@
   "description": "Apprendre LionEngine pas à pas : le moteur, ses opérations de base, puis deux petits jeux.",
   "nav": [
     { "text": "Guide", "link": "/fr/01-engine/" },
+    { "text": "Jouer", "link": "/fr/05-play/" },
     { "text": "Code source", "link": "https://github.com/b3dgs/lionengine/tree/main" }
   ],
   "editLink": "Modifier cette page sur GitHub",
