@@ -336,6 +336,7 @@ final class CameraAllocationTest
         camera.capture();
         camera.translate(1.0 / 64.0, 0.0);
         camera.getZoom().set(1.0 + (step & 3));
+        camera.getRotation().turn(0.25);
         view.sample(camera, 0.5);
         final double screenX = view.toScreenX(camera.getX());
         final double screenY = view.toScreenY(camera.getY());
@@ -351,7 +352,10 @@ final class CameraAllocationTest
                              + view.toWorldX(screenX)
                              + view.toWorldY(screenY)
                              + view.toPickingX(screenX)
-                             + view.toPickingY(screenY);
+                             + view.toPickingY(screenY)
+                             + view.toPickingX(screenX, screenY)
+                             + view.toWorldY(screenX, screenY)
+                             + view.getMarginX();
         return view.getPixelX() + (long) view.getPixelY() + (long) camera.getPixelsPerMeter() + (long) reads;
     }
 

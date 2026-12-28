@@ -284,6 +284,24 @@ final class GlQuadsTest
     }
 
     /**
+     * Under a turned viewport the vertices are turned about its center after the zoom, opposite to the rotation: what is
+     * at the right of the center goes under it (ADR-0557, REQ-SPRITE-019).
+     */
+    @Test
+    void testViewportRotation()
+    {
+        commands.setViewport(new Viewport(5, 7, 100, 100, 2.0F), 90.0);
+        commands.add(1, 0, 0, 4, 2).position(30.0F, 25.0F);
+
+        assertTrue(quads.add(read(0), 4, 2));
+
+        assertArrayEquals(new float[]
+        {
+            55.0F, 67.0F, 55.0F, 75.0F, 51.0F, 75.0F, 51.0F, 67.0F
+        }, positions(quads, 0), EPSILON);
+    }
+
+    /**
      * Tiles side by side under a zoom that is not an integer share the same vertex values on their common edge, so they
      * meet without gap or overlap (ADR-0351).
      */

@@ -106,6 +106,29 @@ final class ParallaxLayerTest
     }
 
     /**
+     * With a margin, the copies of the image go on beside the frame at the places the frame gives them; an axis that
+     * does not repeat keeps its one image (ADR-0557).
+     */
+    @Test
+    void testMargin()
+    {
+        layer.setFactor(0.5, 1.0);
+        layer.render(commands, 20.0, 0.0, WIDTH, HEIGHT);
+        assertEquals("-10 90 190 290", xs());
+
+        commands.clear();
+        layer.render(commands, 20.0, 0.0, WIDTH, HEIGHT, 15, 500);
+        assertEquals("-110 -10 90 190 290", xs());
+
+        commands.clear();
+        layer.render(commands, 20.0, 0.0, WIDTH, HEIGHT, 10, 0);
+        assertEquals("-10 90 190 290", xs());
+
+        assertThrows(IllegalArgumentException.class, () -> layer.render(commands, 0.0, 0.0, 1, 1, -1, 0));
+        assertThrows(IllegalArgumentException.class, () -> layer.render(commands, 0.0, 0.0, 1, 1, 0, -1));
+    }
+
+    /**
      * Each setter has its getter: the defaults, then the values set, which a rendering and a drift do not change.
      */
     @Test

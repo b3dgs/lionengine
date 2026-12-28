@@ -151,7 +151,7 @@ An implementation of one of these contracts binds the suite of the test JAR of t
 |---|---|---|
 | `core` | `LoopDriverContract`, `SchemaContract` | the game loop and the manual loop of `test-support`; the schema of every definition file |
 | `platform-api` | `PlatformContract`, `PointerCaptureContract`, `SystemCursorContract`, `WindowAppearanceContract`, `HardwareKeyboardContract`, `SafeAreaContract`, `MulticastLockContract` | the headless, AWT and LWJGL platforms and their fakes; the last three: the fakes and Android (the multicast lock by a device test that repeats the cases) |
-| `render-api` | `RenderBackendContract`, `ZoomBackendContract`, `RasterBackendContract`, `LineBackendContract` | `render-awt`, the recording backend (the zoom excepted), `render-opengl` over a fake OpenGL and, as platform tests, on desktop OpenGL |
+| `render-api` | `RenderBackendContract`, `ZoomBackendContract`, `RotationBackendContract`, `RasterBackendContract`, `LineBackendContract` | `render-awt`, the recording backend (the zoom and the rotation excepted), `render-opengl` over a fake OpenGL and, as platform tests, on desktop OpenGL |
 | `input-api` | `InputDeviceContract`, `WheelDeviceContract` | the device adapters; the wheel by AWT and GLFW |
 | `audio-api` | `AudioBackendContract`, `AudioBackendRefusalContract`, `AudioDecoderContract` | every backend and every decoder |
 | `resources` | `ResourceProviderContract`, `WritableProviderContract`, `CacheConventionContract` | every provider; the image cache and the short sound cache |

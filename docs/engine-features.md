@@ -126,8 +126,8 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - The logical resolution is switched between two scenes, for example a fine menu and a coarse play (`Platform.setLogicalSize`, example `LogicalSizeExample`).
 - Output filters on the final image: sharp, smooth, `HQ2X`, `HQ3X`, and a CRT whose settings change at any time (examples `OutputFilterExample`, `CrtExample`). A filter the renderer lacks is replaced or skipped, with the reason.
 - A game adds its own filters, on the CPU or as shaders of one or several passes (example `ScanlinesExample`), and loads the GLSL shaders and presets of libretro (`render-libretro`, example `LibretroExample`). It asks first whether the graphics card accepts one.
-- Drawing is done by commands in layers; several views share the screen, and a view is drawn zoomed by any factor while the heads-up display keeps its size (example `ZoomedViewExample`).
-- An image covers what is under it, adds its light or darkens it (example `GlowExample`); lines, rectangles and circles, outlined or filled (`Shapes`, example `DebugShapesExample`). The pixels are the same on every renderer.
+- Drawing is done by commands in layers; several views share the screen, and a view is drawn zoomed by any factor or turned by any angle while the heads-up display keeps its size (examples `ZoomedViewExample`, `TurnedViewExample`).
+- An image covers what is under it, adds its light or darkens it (example `GlowExample`); lines, rectangles, circles and polygons, outlined or filled (`Shapes`, example `DebugShapesExample`). The pixels are the same on every renderer.
 - The window tells its resize, focus, background and close, which the game may refuse. The title and the icon are set at any time; macOS and Wayland ignore the icon, and without one the engine icon is shown (`WindowIcon.getEngineIcon()`). A game reads its icon from a PNG image in one call (`WindowIcons`, example `WindowIconExample`).
 
 ## Images, sprites and animations
@@ -204,6 +204,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - It follows an object, or a point the game gives, rigidly or smoothed (example `CameraFollowExample`), with a dead zone and an offset, and stays inside the bounds of the level (example `CameraBoundsExample`).
 - It frames several points, centered on them, zooming out when they go apart and back in when they come close, smoothly and inside the bounds, for a versus game or several players on one screen (example `CameraFramingExample`).
 - It zooms at once or along an easing curve, on the center or on a point of the world (example `CameraZoomExample`).
+- It turns, at once, with the heading of a vehicle or along an easing curve: sprites, tiles, parallax backgrounds and lights turn with it, in one view of a split screen or in all, and a tap is converted back (`CameraRotation`, example `TurnedViewExample`).
 - It shakes for an explosion or a hit, the same shake on every platform for the same seed (example `CameraShakeExample`).
 
 ## Scene composition
@@ -341,6 +342,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - They may land on a floor of any shape, the tiles and the slopes of a level, or splash on it, go on hidden and show again under it, as a rain over a bridge; and a game may draw them its own way, as streaks (`ParticleFloor`, `ParticlePainter`, example `ParticleFloorExample`).
 - A wind carries them, light flakes at once and heavy drops little by little, and the rate of an emitter goes up and down while the game runs (example `ParticleWindExample`). A streak points where it goes.
 - A rain or a snow fills what the camera shows, at the same density wherever it moves and however it zooms, leaning with the gusts, the large drops faster than the small ones if wanted (`Precipitation`, example `PrecipitationExample`); a game makes a weather of it with the tints, the flashes and the sounds.
+- An effect starts several emitters together, each with its delay and its duration, from a file: the flash, the sparks and the smoke of an explosion, at several places at once (`ParticleEffect`, example `ParticleEffectExample`).
 - An emitter holds a fixed number of them: the extra ones are dropped and counted. The same seed gives the same particles.
 - They are described in a file (`ParticleLoader`, example `ParticleLoaderExample`), and an emitter takes a new definition while the game runs. A bank keeps the emitters of a scene together (`ParticleBank`, example `ParticleBankExample`).
 
