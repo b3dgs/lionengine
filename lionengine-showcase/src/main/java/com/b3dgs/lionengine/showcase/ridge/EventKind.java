@@ -42,7 +42,7 @@ public enum EventKind
     BORE,
     /** A crop raised the ground: the value is the radius. */
     HEAP,
-    /** A crop fell in the water. */
+    /** A crop fell in the water, or a supply crate, the crop being {@code null}. */
     SPLASH,
     /** A cart was hurt by a blast: the value is the damage. */
     HURT,
@@ -52,6 +52,15 @@ public enum EventKind
     LOST,
     /** A cart sank: it is lost. */
     SUNK,
+    /** A supply crate starts to fall. */
+    CRATE,
+    /** A supply crate landed: its parachute is gone. */
+    CRATE_LANDED,
+    /**
+     * A cart took a supply crate: the crop is the one it gives, the value its count; without crop, the crate repairs
+     * the cart and the value is the health it gives.
+     */
+    PICKUP,
     /** The water rises: the value is the level it goes to. */
     TIDE,
     /** The match is over: the value is the crew that won, or {@link Match#NOBODY}. */

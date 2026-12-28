@@ -22,10 +22,11 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * A match between two crews of three carts, turn after turn, until one crew or none is left.
  *
  * <p>
- * {@link #start(long, Landscape)} writes the ground and starts the match, again and again on the same object;
- * {@link #update(double, Command)} plays one step, the command applied to the cart that plays while it aims. The same
- * seed, landscape and commands give the same match on every platform: every random number comes from the random source
- * of the world, seeded by the match, and nothing reads a clock. A step allocates nothing once its buffers fit.
+ * {@link #start(long, Landscape, Seat, Seat, Skill)} writes the ground and starts the match, again and again on the
+ * same object; {@link #update(double, Command)} plays one step, the command applied to the cart that plays while it
+ * aims, unless the computer plays its crew. The same seed, landscape, seats, skill and commands give the same match on
+ * every platform: every random number comes from the random source of the world, seeded by the match, and nothing reads
+ * a clock. A step allocates nothing once its buffers fit, but the item of a supply crate taken.
  * </p>
  *
  * <p>
@@ -49,6 +50,10 @@ public final class Match
     private final Turns turns = new Turns();
     /** The commands applied. */
     private final Aiming aiming = new Aiming();
+    /** Who plays each crew, once a match started. */
+    private Seats seats;
+    /** The arcs shown to a person, once a match started. */
+    private Ballistics ballistics;
     /** The field, once a match started. */
     private Field field;
     /** The landscape. */
@@ -69,7 +74,7 @@ public final class Match
     private boolean fresh;
 
     /**
-     * Creates the match; {@link #start(long, Landscape)} starts it.
+     * Creates the match; {@link #start(long, Landscape, Seat, Seat, Skill)} starts it.
      *
      * @param data The data of the game.
      */
@@ -85,16 +90,34 @@ public final class Match
      *
      * @param seed The seed of everything drawn: the ground, the places of the carts, the winds.
      * @param newLandscape The landscape.
+     * @param first Who plays the first crew.
+     * @param second Who plays the second crew.
+     * @param skill How well the computer plays.
      */
-    public void start(long seed, Landscape newLandscape)
+    public void start(long seed, Landscape newLandscape, Seat first, Seat second, Skill skill)
+    {
+        start(seed, newLandscape, Seats.create(first, second, skill));
+    }
+
+    /**
+     * Starts a match, on the thread that loaded the data.
+     *
+     * @param seed The seed of everything drawn.
+     * @param newLandscape The landscape.
+     * @param newSeats Who plays each crew.
+     */
+    void start(long seed, Landscape newLandscape, Seats newSeats)
     {
         landscape = newLandscape;
+        seats = newSeats;
         events.clear();
-        field = new Field(data, newLandscape, seed, events);
         for (int i = 0; i < pouches.length; i++)
         {
             pouches[i] = new Pouch(data.getCrops());
         }
+        field = new Field(data, newLandscape, seed, events, pouches);
+        ballistics = new Ballistics(field, data.getCrops());
+        seats.enter(field, data.getCrops());
         turns.reset();
         aiming.reset();
         winner = NOBODY;
@@ -106,7 +129,8 @@ public final class Match
      * Plays one step.
      *
      * @param stepSeconds The step, in seconds.
-     * @param command What the seat that plays asks; read during {@link Phase#READY} and {@link Phase#AIM} only.
+     * @param command What the person who plays asks; read during {@link Phase#READY} and {@link Phase#AIM} only, and
+     *            never when the computer plays the crew.
      */
     public void update(double stepSeconds, Command command)
     {
@@ -116,14 +140,13 @@ public final class Match
         }
         fresh = false;
         time += stepSeconds;
-        // The command of a crew played by the computer is asked here, in place of the one given.
         if (phase == Phase.READY)
         {
             aiming.watch(command);
         }
         else if (phase == Phase.AIM)
         {
-            aim(stepSeconds, command);
+            aim(stepSeconds, seats.choose(turns.getCrew(), command, stepSeconds, aiming.getPower()));
         }
         field.update(stepSeconds);
         advance(stepSeconds);
@@ -198,7 +221,7 @@ public final class Match
             case SETTLE -> settle(stepSeconds);
             case SUPPLY ->
             {
-                if (!field.getSite().water().isRising())
+                if (isSupplied())
                 {
                     endTurn();
                 }
@@ -222,13 +245,14 @@ public final class Match
     }
 
     /**
-     * Waits for the carts to rest, then bursts those without health, and waits again if another one was hurt.
+     * Waits for the carts and the crates to rest, then bursts the carts without health, and waits again if another one
+     * was hurt.
      *
      * @param stepSeconds The step, in seconds.
      */
     private void settle(double stepSeconds)
     {
-        rest = field.getCarts().isResting() ? rest + stepSeconds : 0.0;
+        rest = field.isResting() ? rest + stepSeconds : 0.0;
         if (rest >= Tuning.REST_TIME || time >= Tuning.SETTLE_TIME)
         {
             if (field.getBlasts().burstWrecks())
@@ -247,7 +271,7 @@ public final class Match
     }
 
     /**
-     * Brings what comes between two turns: the tide. The supply crate of a turn is dropped here too.
+     * Brings what comes between two turns: a supply crate after every third one, and the tide.
      */
     private void supply()
     {
@@ -260,7 +284,22 @@ public final class Match
                 events.add(EventKind.TIDE, Tuning.WIDTH / 2.0, water.getLevel(), water.getTarget(), null);
             }
         }
+        if (turns.getNumber() % Tuning.CRATE_TURNS == 0)
+        {
+            field.getCrates().drop();
+        }
         enter(Phase.SUPPLY);
+    }
+
+    /**
+     * Tells whether what comes between two turns is there.
+     *
+     * @return {@code true} once the water is at its level and the crates are on the ground.
+     */
+    private boolean isSupplied()
+    {
+        return !field.getSite().water().isRising()
+               && (!field.getCrates().isFalling() || time >= Tuning.SUPPLY_TIME);
     }
 
     /**
@@ -290,6 +329,7 @@ public final class Match
         clock = Tuning.TURN_TIME;
         fired = false;
         aiming.start(turns.getCrew(), pouches[turns.getCrew()]);
+        seats.start(cart, pouches[turns.getCrew()]);
         events.add(EventKind.TURN, cart, turns.getNumber());
         enter(Phase.READY);
     }
@@ -509,6 +549,48 @@ public final class Match
     public Flying getFlying(int index)
     {
         return field.getPool().get(index);
+    }
+
+    /**
+     * Returns the number of supply crates on the field.
+     *
+     * @return The number, up to {@value Tuning#CRATES}.
+     */
+    public int getCrateCount()
+    {
+        return field.getCrates().getCount();
+    }
+
+    /**
+     * Returns a supply crate.
+     *
+     * @param index The index, from {@code 0} to {@link #getCrateCount()} excluded, the oldest first.
+     * @return The crate, valid until the next step.
+     */
+    public Crate getCrate(int index)
+    {
+        return field.getCrates().get(index);
+    }
+
+    /**
+     * Returns who plays a crew.
+     *
+     * @param crew The crew.
+     * @return Its seat.
+     */
+    public Seat getSeat(int crew)
+    {
+        return seats.get(crew);
+    }
+
+    /**
+     * Returns the predictions of the arcs of this match, for example to show where the shot of a person goes.
+     *
+     * @return The predictions, valid until the match is started again; the computer does not use them.
+     */
+    public Ballistics getBallistics()
+    {
+        return ballistics;
     }
 
     /**

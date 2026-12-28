@@ -39,6 +39,8 @@ final class Ground
     static final int NORTH = 1;
     /** Parts a path is checked in by {@link #march(double, double, double, double, double)}. */
     private static final int PATH_PARTS = 16;
+    /** Half of the diagonal of a square of side {@code 1}, rounded up. */
+    private static final double CRATE_CORNER = 0.71;
 
     /** The tile map. */
     private final TileMap map;
@@ -216,15 +218,16 @@ final class Ground
     }
 
     /**
-     * Raises a disc of soil in the empty cells, never over a cart, and shapes the tiles around it again.
+     * Raises a disc of soil in the empty cells, never over a cart or a crate, and shapes the tiles around it again.
      *
      * @param x The horizontal center, in meters.
      * @param y The vertical center, in meters.
      * @param radius The radius, in meters: a cell is filled when its center is within it.
      * @param carts The carts, whose boxes stay free.
+     * @param crates The supply crates, whose boxes stay free.
      * @return The number of cells filled.
      */
-    int heap(double x, double y, double radius, Cart[] carts)
+    int heap(double x, double y, double radius, Cart[] carts, Crates crates)
     {
         int count = 0;
         final int top = Math.min(cell(y + radius), Tuning.ROWS - 1);
@@ -233,7 +236,8 @@ final class Ground
         {
             for (int column = Math.max(0, cell(x - radius)); column <= right; column++)
             {
-                if (isWithin(column, row, x, y, radius) && map.isEmpty(column, row) && !isTaken(column, row, carts))
+                final boolean empty = map.isEmpty(column, row) && !isTaken(column, row, carts);
+                if (empty && isWithin(column, row, x, y, radius) && !isTaken(column, row, crates))
                 {
                     map.set(column, row, SOIL);
                     count++;
@@ -342,6 +346,30 @@ final class Ground
             taken = carts[i].isAlive()
                     && Math.abs(carts[i].getX() - x) < (Tuning.CART_WIDTH + Tuning.TILE) / 2.0
                     && Math.abs(carts[i].getY() - y) < (Tuning.CART_HEIGHT + Tuning.TILE) / 2.0;
+        }
+        return taken;
+    }
+
+    /**
+     * Tells whether a cell overlaps the box of a supply crate, whatever its angle.
+     *
+     * @param column The column.
+     * @param row The row.
+     * @param crates The crates.
+     * @return {@code true} over a crate on the field.
+     */
+    private static boolean isTaken(int column, int row, Crates crates)
+    {
+        final double x = column * Tuning.TILE + Tuning.TILE / 2.0;
+        final double y = row * Tuning.TILE + Tuning.TILE / 2.0;
+        final double reach = Tuning.CRATE_SIDE * CRATE_CORNER + Tuning.TILE / 2.0;
+        boolean taken = false;
+        for (int i = 0; i < crates.getCount() && !taken; i++)
+        {
+            final Crate crate = crates.get(i);
+            taken = crate.isActive()
+                    && Math.abs(crate.getX() - x) < reach
+                    && Math.abs(crate.getY() - y) < reach;
         }
         return taken;
     }

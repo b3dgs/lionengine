@@ -78,7 +78,7 @@ public final class Fixtures implements AutoCloseable
     }
 
     /**
-     * Starts a match.
+     * Starts a match between two persons, both played by the command.
      *
      * @param seed The seed.
      * @param landscape The landscape.
@@ -86,8 +86,26 @@ public final class Fixtures implements AutoCloseable
      */
     public Match start(long seed, Landscape landscape)
     {
+        return start(seed, landscape, Seat.PLAYER, Seat.PLAYER, Skill.NORMAL, Skill.NORMAL);
+    }
+
+    /**
+     * Starts a match.
+     *
+     * @param seed The seed.
+     * @param landscape The landscape.
+     * @param first Who plays the first crew.
+     * @param second Who plays the second crew.
+     * @param skills The skill of the computer of each crew.
+     * @return The match.
+     */
+    Match start(long seed, Landscape landscape, Seat first, Seat second, Skill... skills)
+    {
         final Match match = new Match(data);
-        match.start(seed, landscape);
+        match.start(seed, landscape, new Seats(new Seat[]
+        {
+            first, second
+        }, skills));
         return match;
     }
 
@@ -99,7 +117,19 @@ public final class Fixtures implements AutoCloseable
      */
     Match startFlat()
     {
-        final Match match = start(1L, Landscape.FIELDS);
+        return startFlat(Seat.PLAYER, Skill.NORMAL);
+    }
+
+    /**
+     * Starts a match on the ground of {@link #startFlat()}, the second crew played by the command.
+     *
+     * @param first Who plays the first crew.
+     * @param skill The skill of the computer.
+     * @return The match, its first cart about to aim.
+     */
+    Match startFlat(Seat first, Skill skill)
+    {
+        final Match match = start(1L, Landscape.FIELDS, first, Seat.PLAYER, skill, skill);
         level(match, 0, Tuning.COLUMNS, FLAT);
         for (int i = 0; i < Tuning.CARTS; i++)
         {

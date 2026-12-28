@@ -123,7 +123,7 @@ final class DeterminismTest
         final long[] fresh = record(fixtures.start(21L, Landscape.FIELDS));
         final Match match = fixtures.start(5L, Landscape.BLUFFS);
         record(match);
-        match.start(21L, Landscape.FIELDS);
+        match.start(21L, Landscape.FIELDS, Seat.PLAYER, Seat.PLAYER, Skill.NORMAL);
 
         assertEquals(Phase.READY, match.getPhase());
         assertEquals(1, match.getTurn());

@@ -60,15 +60,15 @@ final class Relief
     /** Largest change of the middle of an isle from its place, in meters. */
     private static final double ISLE_SHIFT = 0.6;
     /** Least half width of an isle, in meters. */
-    private static final double ISLE_LEAST = 5.0;
+    private static final double ISLE_LEAST = 5.4;
     /** Greatest half width of an isle, in meters. */
-    private static final double ISLE_MOST = 5.6;
+    private static final double ISLE_MOST = 6.0;
     /** Least height of an isle, in meters. */
     private static final double ISLE_LOW = 5.0;
     /** Greatest height of an isle, in meters. */
     private static final double ISLE_HIGH = 8.0;
     /** Part of the half width of an isle its shore takes. */
-    private static final double SHORE = 0.45;
+    private static final double SHORE = 0.4;
 
     /** Least height of a plateau, in meters. */
     private static final double PLATEAU_LOW = 8.5;

@@ -20,7 +20,7 @@ import com.b3dgs.lionengine.RandomSource;
 
 /**
  * Chooses where the carts start: one place in each part of the map, near a point drawn from the seed, on dry and nearly
- * flat ground, far enough from the others.
+ * flat ground, away from the shores and far enough from the others.
  */
 final class CartPlaces
 {
@@ -28,6 +28,8 @@ final class CartPlaces
     private static final double SHIFT = 1.0;
     /** Columns under a cart. */
     private static final int CART_COLUMNS = 4;
+    /** Least distance from a cart to a shore, in columns. */
+    private static final int SHORE_COLUMNS = 8;
 
     /**
      * Finds the places of the carts, from the left to the right.
@@ -100,7 +102,7 @@ final class CartPlaces
      * @param column The column on whose left side the cart stands.
      * @param places The places found so far.
      * @param count Their number.
-     * @return {@code true} in the map, on dry and nearly flat ground, far from the other places.
+     * @return {@code true} in the map, on dry and nearly flat ground, away from the shores and the other places.
      */
     private static boolean isGood(Ground ground, int column, double[] places, int count)
     {
@@ -109,7 +111,26 @@ final class CartPlaces
         {
             good = Math.abs(places[i] - column * Tuning.TILE) >= Tuning.CART_GAP;
         }
-        return good && isFlat(ground, column);
+        return good && isFlat(ground, column) && isInland(ground, column);
+    }
+
+    /**
+     * Tells whether a column is away from the shores.
+     *
+     * @param ground The ground.
+     * @param column The column on whose left side the cart stands.
+     * @return {@code true} when every column of the map around it is dry.
+     */
+    private static boolean isInland(Ground ground, int column)
+    {
+        final int first = Math.max(0, column - SHORE_COLUMNS);
+        final int last = Math.min(Tuning.COLUMNS, column + SHORE_COLUMNS);
+        boolean inland = true;
+        for (int i = first; i < last && inland; i++)
+        {
+            inland = ground.getSurface(i) >= Tuning.WATER_REST + Tuning.DRY_HEIGHT;
+        }
+        return inland;
     }
 
     /**

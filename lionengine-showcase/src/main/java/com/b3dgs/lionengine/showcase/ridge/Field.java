@@ -19,8 +19,8 @@ package com.b3dgs.lionengine.showcase.ridge;
 import com.b3dgs.lionengine.RandomSource;
 
 /**
- * The field of a match: its world, its ground, its carts and what flies over them, stepped together. Made for one match
- * and left with it.
+ * The field of a match: its world, its ground, its carts, its crates and what flies over them, stepped together. Made
+ * for one match and left with it.
  */
 final class Field
 {
@@ -28,6 +28,8 @@ final class Field
     private final Site site;
     /** The carts. */
     private final Carts carts;
+    /** The supply crates. */
+    private final Crates crates;
     /** The blasts. */
     private final Blasts blasts;
     /** The things that fly. */
@@ -42,8 +44,9 @@ final class Field
      * @param landscape The landscape.
      * @param seed The seed.
      * @param events What happens in a step.
+     * @param pouches The crops of each crew, that the crates fill; the array is shared.
      */
-    Field(RidgeData data, Landscape landscape, long seed, Events events)
+    Field(RidgeData data, Landscape landscape, long seed, Events events, Pouch[] pouches)
     {
         super();
 
@@ -51,9 +54,10 @@ final class Field
         final CropTable crops = data.getCrops();
         site = Site.create(ground, seed, events);
         carts = new Carts(site);
-        blasts = new Blasts(site, carts);
+        crates = Crates.create(site, carts, pouches);
+        blasts = new Blasts(site, carts, crates);
         pool = new FlyingPool(site.space());
-        shots = new Shots(site, carts, crops, pool, new Impacts(site, carts, crops, pool, blasts));
+        shots = new Shots(site, carts, crops, pool, new Impacts(site, carts, crops, pool, blasts, crates));
         ground.write(landscape, getRandom());
         final double[] places = new double[Tuning.CARTS];
         CartPlaces.find(ground, getRandom(), places);
@@ -72,7 +76,7 @@ final class Field
         space.getWorld().addSystem(carts::steer, Pipeline.STEER_SLOT);
         space.getWorld().addSystem(new WindSystem(site.wind(), pool, crops));
         space.getWorld().addSystem(stepSeconds -> track(), Pipeline.TRACK_SLOT);
-        space.getWorld().addSystem(stepSeconds -> carts.settle(), Pipeline.GROUND_SLOT);
+        space.getWorld().addSystem(stepSeconds -> settle(), Pipeline.GROUND_SLOT);
         space.getWorld().addSystem(shots::update, Pipeline.SHOT_SLOT);
         space.getPipeline().addProjectileListener((id, end, x, y, other, effect) -> shots.end(id, end, other));
         space.getPipeline().addContactListener(new Bounces(pool, site.events()));
@@ -88,6 +92,15 @@ final class Field
     }
 
     /**
+     * Ends the moves of the carts, then of the crates they take.
+     */
+    private void settle()
+    {
+        carts.settle();
+        crates.update();
+    }
+
+    /**
      * Plays a step of the world.
      *
      * @param stepSeconds The step, in seconds.
@@ -97,6 +110,7 @@ final class Field
         site.water().update(stepSeconds);
         site.space().getWorld().update(stepSeconds);
         pool.compact();
+        crates.compact();
     }
 
     /**
@@ -107,6 +121,16 @@ final class Field
     boolean isFlying()
     {
         return pool.getCount() > 0 || carts.isLeaping();
+    }
+
+    /**
+     * Tells whether nothing moves on the ground.
+     *
+     * @return {@code true} once every cart and every crate is at rest.
+     */
+    boolean isResting()
+    {
+        return carts.isResting() && crates.isResting();
     }
 
     /**
@@ -137,6 +161,16 @@ final class Field
     Carts getCarts()
     {
         return carts;
+    }
+
+    /**
+     * Returns the supply crates.
+     *
+     * @return The crates.
+     */
+    Crates getCrates()
+    {
+        return crates;
     }
 
     /**

@@ -17,7 +17,8 @@
 package com.b3dgs.lionengine.showcase.ridge;
 
 /**
- * The blasts: they dig the ground, hurt the carts around and throw them away, the less the further.
+ * The blasts: they dig the ground, hurt the carts around and throw them away, the less the further, and destroy the
+ * supply crates.
  */
 final class Blasts
 {
@@ -25,6 +26,8 @@ final class Blasts
     private final Site site;
     /** The carts. */
     private final Carts carts;
+    /** The supply crates. */
+    private final Crates crates;
     /** The carts that burst together. */
     private final boolean[] wrecks = new boolean[Tuning.CARTS];
 
@@ -33,13 +36,15 @@ final class Blasts
      *
      * @param site What they act on.
      * @param carts The carts.
+     * @param crates The supply crates.
      */
-    Blasts(Site site, Carts carts)
+    Blasts(Site site, Carts carts, Crates crates)
     {
         super();
 
         this.site = site;
         this.carts = carts;
+        this.crates = crates;
     }
 
     /**
@@ -55,6 +60,7 @@ final class Blasts
     {
         site.events().add(EventKind.BLAST, x, y, burst.radius(), crop);
         site.ground().dig(x, y, burst.radius());
+        crates.burst(x, y, burst.radius() * Tuning.BLAST_REACH);
         int hurt = 0;
         for (final Cart cart : carts.getAll())
         {
@@ -67,7 +73,7 @@ final class Blasts
     }
 
     /**
-     * Bursts every cart left without health, together.
+     * Bursts every cart left without health, together; called between two steps.
      *
      * @return {@code true} if one of the blasts hurt a cart still on the field.
      */
@@ -89,6 +95,7 @@ final class Blasts
                 hurt += burst(cart.getX(), cart.getY(), Burst.WRECK, null);
             }
         }
+        crates.compact();
         return hurt > 0;
     }
 

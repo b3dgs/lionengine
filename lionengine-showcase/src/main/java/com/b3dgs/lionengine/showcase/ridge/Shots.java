@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.showcase.ridge;
 
-import com.b3dgs.lionengine.Angles;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.traits.ProjectileEnd;
 
@@ -27,7 +26,7 @@ import com.b3dgs.lionengine.traits.ProjectileEnd;
 final class Shots
 {
     /** Parts a path is checked in for the first point that touches a cart. */
-    private static final int PATH_PARTS = 16;
+    static final int PATH_PARTS = 16;
 
     /** What the shots act on. */
     private final Site site;
@@ -39,6 +38,8 @@ final class Shots
     private final FlyingPool pool;
     /** What the crops do at their end. */
     private final Impacts impacts;
+    /** Where the shot leaves. */
+    private final Muzzle muzzle = new Muzzle();
 
     /**
      * Creates the shots.
@@ -70,34 +71,31 @@ final class Shots
     void fire(Cart cart, Crop crop, double power)
     {
         final CropData data = crops.get(crop);
-        final double directionX = Angles.cos(cart.getAngle());
-        final double directionY = Angles.sin(cart.getAngle());
         final double speed = data.getMuzzleSpeed() * power;
+        muzzle.set(site.ground(), cart, cart.getAngle());
+        final double speedX = muzzle.getDirectionX() * speed;
+        final double speedY = muzzle.getDirectionY() * speed;
         if (data.getKind() == CropKind.LEAP)
         {
-            cart.leap(directionX * speed, directionY * speed);
+            cart.leap(speedX, speedY);
             site.events().add(EventKind.LEAP, cart.getX(), cart.getY(), power, crop, cart.getIndex());
         }
         else
         {
-            final double pivotY = cart.getY() + Tuning.PIVOT;
-            final double barrelX = directionX * Tuning.BARREL;
-            final double barrelY = directionY * Tuning.BARREL;
-            final double part = site.ground().march(cart.getX(), pivotY, barrelX, barrelY, Tuning.SHOT_RADIUS);
-            final double x = cart.getX() + barrelX * part;
-            final double y = pivotY + barrelY * part;
+            final double x = muzzle.getX();
+            final double y = muzzle.getY();
             site.events().add(EventKind.FIRE, x, y, power, crop, cart.getIndex());
             if (data.getKind() == CropKind.BOUNCER)
             {
-                bounce(crop, x, y, directionX * speed, directionY * speed);
+                bounce(crop, x, y, speedX, speedY);
             }
-            else if (part < 1.0)
+            else if (muzzle.isBlocked())
             {
-                impacts.land(crop, cart.getIndex(), x, y, directionX, directionY);
+                impacts.land(crop, cart.getIndex(), x, y, muzzle.getDirectionX(), muzzle.getDirectionY());
             }
             else
             {
-                launch(crop, cart.getIndex(), x, y, directionX * speed, directionY * speed);
+                launch(crop, cart.getIndex(), x, y, speedX, speedY);
             }
         }
     }

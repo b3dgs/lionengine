@@ -104,7 +104,7 @@
         "speed": 1.0,
         "radius": 1.5,
         "damage": 40,
-        "push": 7,
+        "push": 5,
         "wind": 1.0
       },
       "icon": {
@@ -127,12 +127,12 @@
         "speed": 1.0,
         "radius": 0.75,
         "damage": 12,
-        "push": 3,
+        "push": 2,
         "wind": 1.0,
         "berries": 6,
         "berryRadius": 0.9,
         "berryDamage": 16,
-        "berryPush": 4
+        "berryPush": 3
       },
       "icon": {
         "image": "sheets/crops.png",
@@ -154,7 +154,7 @@
         "speed": 0.9,
         "radius": 1.75,
         "damage": 50,
-        "push": 8,
+        "push": 6,
         "wind": 0.6,
         "restitution": 0.55,
         "fuse": 3.0
@@ -179,7 +179,7 @@
         "speed": 1.1,
         "radius": 1.25,
         "damage": 45,
-        "push": 6,
+        "push": 4.5,
         "wind": 0.5,
         "boreLength": 3.5,
         "boreSpeed": 9.0,
@@ -205,7 +205,7 @@
         "speed": 0.75,
         "radius": 3.0,
         "damage": 80,
-        "push": 11,
+        "push": 7.5,
         "wind": 0.4
       },
       "icon": {

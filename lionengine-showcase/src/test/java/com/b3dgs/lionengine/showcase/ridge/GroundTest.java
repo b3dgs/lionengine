@@ -195,7 +195,12 @@ final class GroundTest
         assertEquals(12, match.getMap().get(93, row));
         assertEquals(6, match.getMap().get(95, row));
         assertEquals(14, match.getMap().get(94, row - 1));
-        assertEquals(1, ground.heap(23.625, 4.875, 0.1, match.getField().getCarts().getAll()));
+        assertEquals(1,
+                     ground.heap(23.625,
+                                 4.875,
+                                 0.1,
+                                 match.getField().getCarts().getAll(),
+                                 match.getField().getCrates()));
         assertEquals(14, match.getMap().get(94, row));
         assertEquals(14, match.getMap().get(95, row));
         assertEquals(0, ground.dig(23.625, 8.0, 0.5));

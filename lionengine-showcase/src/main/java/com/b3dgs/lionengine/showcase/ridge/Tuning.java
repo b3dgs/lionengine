@@ -88,6 +88,8 @@ public final class Tuning
     static final double SPREAD_SPEED = 0.8;
     /** Loss of speed of a cart that slides on the ground. */
     static final double FRICTION = 18.0;
+    /** Loss of sideways speed of a cart thrown in the air by a blast: it falls near, not far down a slope. */
+    static final double DRAG = 6.0;
     /** Fastest landing without damage. */
     static final double LANDING_SPEED = 9.0;
     /** Damage of a landing for each meter per second above {@link #LANDING_SPEED}. */
@@ -99,7 +101,7 @@ public final class Tuning
     /** Damage of a cart that bursts, at its center. */
     static final double WRECK_DAMAGE = 20.0;
     /** Push of a cart that bursts, at its center, in meters per second. */
-    static final double WRECK_PUSH = 5.0;
+    static final double WRECK_PUSH = 4.0;
     /** Least distance between two carts at the start, in meters. */
     static final double CART_GAP = 4.0;
     /** Least height of the ground of a cart over the water at the start, in meters. */
@@ -156,6 +158,88 @@ public final class Tuning
     static final double REST_TIME = 0.6;
     /** Longest wait for the carts to rest. */
     static final double SETTLE_TIME = 4.0;
+    /** Longest wait for a crate to land. */
+    static final double SUPPLY_TIME = 8.0;
+
+    /** Side of a supply crate, in meters. */
+    public static final double CRATE_SIDE = 0.6;
+    /** Most supply crates on the field. */
+    public static final int CRATES = 3;
+    /** Turns from a supply crate to the next one. */
+    static final int CRATE_TURNS = 3;
+    /** Least distance from a crate that falls to every cart, in meters. */
+    static final double CRATE_GAP = 3.0;
+    /** The same on a landscape too narrow for it, in meters: a crate never falls on a cart. */
+    static final double CRATE_GAP_LEAST = 1.5;
+    /** Speed of a crate under its parachute. */
+    static final double CRATE_FALL = 5.0;
+    /** Damping of the body of a crate under its parachute, per second: it keeps {@link #CRATE_FALL}. */
+    static final double CRATE_DAMPING = -GRAVITY / CRATE_FALL;
+    /** Speed under which a crate on the ground is at rest. */
+    static final double CRATE_REST = 0.05;
+    /** Contents a crate is drawn from: one for each crop used up, the others being repairs. */
+    static final int CRATE_CONTENTS = 8;
+    /** Count of a crop given by a crate that gives several: grapes and chestnuts. */
+    static final int CRATE_MANY = 2;
+    /** Health given by a crate. */
+    static final int CRATE_REPAIR = 35;
+
+    /** Time the computer thinks before it moves. */
+    static final double THINK_TIME = 0.6;
+    /** Lowest angle searched by the computer; the highest is as far from the other side. */
+    static final double SEARCH_ANGLE = 15.0;
+    /** Angle between two directions searched. */
+    static final double SEARCH_TURN = 5.0;
+    /** Powers scanned for each angle, from the least one to the full one. */
+    static final int SEARCH_POWERS = 10;
+    /** Halvings of the step between two powers a target is between. */
+    static final int SEARCH_HALVINGS = 5;
+    /** Miss under which a shot is good: the distance from the burst to the box of the target, in meters. */
+    static final double SHOT_GOOD = 1.0;
+    /** Miss under which a shot is better than a drive, in meters: the reach of an apple. */
+    static final double SHOT_FAIR = 2.25;
+    /** Miss under which a shot is taken for a hit, in meters. */
+    static final double SHOT_HIT = 0.3;
+    /** Miss a full power counts for, in meters: a slower shot misses less by a wrong angle. */
+    static final double POWER_COST = 0.3;
+    /** Miss each meter to the target counts for, in meters: a near target is missed by less. */
+    static final double DISTANCE_COST = 0.02;
+    /** Miss each point of health of the target counts for, in meters. */
+    static final double HEALTH_COST = 0.005;
+    /** Health of a target over which the computer throws its pumpkin. */
+    static final int PUMPKIN_HEALTH = 60;
+    /** Most health of a target the computer finishes with grapes. */
+    static final int GRAPES_HEALTH = 25;
+    /** Distance between two targets under which the computer throws grapes, in meters. */
+    static final double GRAPES_GAP = 4.5;
+    /** Distance the berries fly on each side, in meters: the computer keeps its own carts out of it. */
+    static final double GRAPES_REACH = 3.5;
+    /** Height of both sides of a pit over a cart in it, in meters. */
+    static final double PIT_DEPTH = 1.5;
+    /** Least height the computer drives or leaps up for, in meters. */
+    static final double CLIMB_LEAST = 0.5;
+    /** Deepest edge the computer drives down, in meters: its fall does no damage. */
+    static final double DROP_MOST = 2.0;
+    /** Height over the water under which the computer leaves for a higher ground once the tide came, in meters. */
+    static final double FLOOD_HEIGHT = 3.0;
+    /** Distance to where it goes at which a cart of the computer stops, in meters. */
+    static final double GOAL_NEAR = 0.1;
+    /** Time without a move after which a cart of the computer gives up its drive. */
+    static final double STUCK_TIME = 0.4;
+    /** Longest wait of the computer for its cart to rest after its drive. */
+    static final double CALM_TIME = 2.0;
+    /** Spread of the power of an easy computer, a part of it: the standard deviation of a normal draw. */
+    static final double EASY_POWER = 0.08;
+    /** Spread of the angle of an easy computer, in degrees. */
+    static final double EASY_ANGLE = 3.0;
+    /** Spread of the power of a normal computer. */
+    static final double NORMAL_POWER = 0.025;
+    /** Spread of the angle of a normal computer, in degrees. */
+    static final double NORMAL_ANGLE = 1.0;
+    /** Spread of the power of a hard computer. */
+    static final double HARD_POWER = 0.012;
+    /** Spread of the angle of a hard computer, in degrees. */
+    static final double HARD_ANGLE = 0.4;
 
     /**
      * Private constructor.

@@ -29,9 +29,9 @@ public enum Phase
     AIM,
     /** The shot flies. */
     FLIGHT,
-    /** The carts come to rest, those without health burst. */
+    /** The carts and the crates come to rest, those without health burst. */
     SETTLE,
-    /** The water rises. */
+    /** A supply crate falls, the water rises. */
     SUPPLY,
     /** One crew or none is left. */
     OVER

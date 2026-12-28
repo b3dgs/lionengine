@@ -93,13 +93,13 @@ final class RidgeDataTest
 
         assertEquals(CropKind.SHELL, apple.getKind());
         assertFalse(apple.isLimited());
-        assertEquals(new Burst(1.5, 40.0, 7.0), apple.getBurst());
+        assertEquals(new Burst(1.5, 40.0, 5.0), apple.getBurst());
         assertEquals(20.0, apple.getMuzzleSpeed(), EPSILON);
         assertEquals(1.0, apple.getWind(), EPSILON);
         assertEquals(0.0, apple.getFuse(), EPSILON);
         assertEquals(CropKind.SHELL, pumpkin.getKind());
         assertTrue(pumpkin.isLimited());
-        assertEquals(new Burst(3.0, 80.0, 11.0), pumpkin.getBurst());
+        assertEquals(new Burst(3.0, 80.0, 7.5), pumpkin.getBurst());
         assertEquals(15.0, pumpkin.getMuzzleSpeed(), EPSILON);
         assertEquals(0.4, pumpkin.getWind(), EPSILON);
     }
@@ -116,15 +116,15 @@ final class RidgeDataTest
         final CropData carrot = crops.get(Crop.CARROT);
 
         assertEquals(CropKind.CLUSTER, grapes.getKind());
-        assertEquals(new Burst(0.75, 12.0, 3.0), grapes.getBurst());
+        assertEquals(new Burst(0.75, 12.0, 2.0), grapes.getBurst());
         assertEquals(6, grapes.getBerries());
-        assertEquals(new Burst(0.9, 16.0, 4.0), grapes.getBerry());
+        assertEquals(new Burst(0.9, 16.0, 3.0), grapes.getBerry());
         assertEquals(CropKind.BOUNCER, chestnut.getKind());
-        assertEquals(new Burst(1.75, 50.0, 8.0), chestnut.getBurst());
+        assertEquals(new Burst(1.75, 50.0, 6.0), chestnut.getBurst());
         assertEquals(0.55, chestnut.getRestitution(), EPSILON);
         assertEquals(3.0, chestnut.getFuse(), EPSILON);
         assertEquals(CropKind.DRILL, carrot.getKind());
-        assertEquals(new Burst(1.25, 45.0, 6.0), carrot.getBurst());
+        assertEquals(new Burst(1.25, 45.0, 4.5), carrot.getBurst());
         assertEquals(3.5, carrot.getBoreLength(), EPSILON);
         assertEquals(9.0, carrot.getBoreSpeed(), EPSILON);
         assertEquals(0.3, carrot.getBoreRadius(), EPSILON);

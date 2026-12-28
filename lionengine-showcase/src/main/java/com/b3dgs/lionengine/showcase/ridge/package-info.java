@@ -18,11 +18,14 @@
  * Windfall Ridge, a turn-based artillery game: two crews of three cannon carts on a ridge of hills throw the crops of
  * the harvest at each other, in a wind that changes at each turn, on a ground that every shot digs. The ground is a
  * tile map written from a seed and auto-tiled; the carts and the shots are objects of an ECS world with the standard
- * traits, the chestnut a rigid body; the crops are the items of a catalog, held in an inventory by each crew.
+ * traits, the chestnut and the supply crates rigid bodies; the crops are the items of a catalog,
+ * held in an inventory by each crew.
  *
  * <p>
  * This package holds the rules, played without a window or a sound: the ground, the carts, the crops and what they do,
- * the wind, the tide and the turns of a match. A match depends on its seed, its landscape and the commands given only.
+ * the wind, the tide, the supply crates and the turns of a match, and the computer that plays a crew: it searches its
+ * shots with the predictions of the arcs and gives commands like those of a person. A match depends on its seed, its
+ * landscape, its seats and the commands given only.
  * The sub-package {@code app} holds what plays them on a machine (ADR-0456).
  * </p>
  */

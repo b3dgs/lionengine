@@ -120,6 +120,10 @@ final class Carts
                 {
                     roll(cart, stepSeconds);
                 }
+                else if (!cart.isLeaping())
+                {
+                    cart.brake(Tuning.DRAG * stepSeconds);
+                }
                 final double x = cart.getX() + cart.getVelocityX() * stepSeconds;
                 final double kept = Wheels.confine(x);
                 if (Double.compare(kept, x) != 0)

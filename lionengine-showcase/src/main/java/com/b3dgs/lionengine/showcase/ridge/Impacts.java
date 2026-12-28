@@ -32,6 +32,8 @@ final class Impacts
     private final FlyingPool pool;
     /** The blasts. */
     private final Blasts blasts;
+    /** The supply crates. */
+    private final Crates crates;
 
     /**
      * Creates the impacts.
@@ -41,8 +43,9 @@ final class Impacts
      * @param crops The crops.
      * @param pool The things that fly.
      * @param blasts The blasts.
+     * @param crates The supply crates.
      */
-    Impacts(Site site, Carts carts, CropTable crops, FlyingPool pool, Blasts blasts)
+    Impacts(Site site, Carts carts, CropTable crops, FlyingPool pool, Blasts blasts, Crates crates)
     {
         super();
 
@@ -51,6 +54,7 @@ final class Impacts
         this.crops = crops;
         this.pool = pool;
         this.blasts = blasts;
+        this.crates = crates;
     }
 
     /**
@@ -88,7 +92,8 @@ final class Impacts
         if (data.getKind() == CropKind.EARTH)
         {
             site.events().add(EventKind.HEAP, x, y, data.getRadius(), crop);
-            site.ground().heap(x, y, data.getRadius(), carts.getAll());
+            site.ground().heap(x, y, data.getRadius(), carts.getAll(), crates);
+            crates.wake();
         }
         else
         {
@@ -146,6 +151,7 @@ final class Impacts
         else
         {
             site.ground().dig(x, y, data.getBoreRadius());
+            crates.wake();
         }
     }
 
