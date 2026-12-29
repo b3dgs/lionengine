@@ -73,7 +73,7 @@ final class Art
     /** Name of the color template of the right army. */
     private static final String AZURE = "azure";
     /** The white image, for the fills. */
-    private static final ResourceKey FILL = new ResourceKey("images/white.png");
+    private static final ResourceKey FILL_KEY = new ResourceKey("images/white.png");
     /** Sheets that no slot of the skeleton shows. */
     private static final ResourceKey[] LOOSE =
     {
@@ -104,7 +104,7 @@ final class Art
         final SheetGroup sheets = new SheetGroup(cache);
         final SheetLoader loader = new SheetLoader(resources);
         final SkeletonDefinition definition = new SkeletonLoader(resources).load(SOLDIER);
-        final Art art = new Art(definition, sheets, cache.load(FILL));
+        final Art art = new Art(definition, sheets, cache.load(FILL_KEY));
         for (final ResourceKey sheet : definition.getSheets())
         {
             art.loaded.put(sheet, loader.load(sheets, sheet));

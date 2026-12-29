@@ -59,9 +59,9 @@ final class View
     /** Lean of the moth, in degrees per meter per second of climb. */
     private static final double LEAN = 1.6;
     /** Pulses per second of the light around the moth while safe. */
-    private static final double PULSE = 4.0;
+    private static final double PULSE_RATE = 4.0;
     /** Color of the light around the moth while safe. */
-    private static final int SHIELD = 0x7CF6FF;
+    private static final int SHIELD_COLOR = 0x7CF6FF;
     /** Faintest light around the moth while safe. */
     private static final double FAINT = 0.35;
     /** Time over which the light around the moth goes, in seconds. */
@@ -105,7 +105,7 @@ final class View
     /** The silhouette of a foe just hit. */
     private final Material silhouette = GameShader.FLASH.createMaterial(HIT);
     /** The light around the moth while safe. */
-    private final Material shield = GameShader.OUTLINE.createMaterial(SHIELD);
+    private final Material shield = GameShader.OUTLINE.createMaterial(SHIELD_COLOR);
     /** Wings of the moth. */
     private final Animator wings = new Animator();
     /** Fins of the drones and the wasps. */
@@ -250,7 +250,7 @@ final class View
         {
             return null;
         }
-        final double wave = (1.0 + Math.cos(2.0 * Math.PI * PULSE * safe)) / 2.0;
+        final double wave = (1.0 + Math.cos(2.0 * Math.PI * PULSE_RATE * safe)) / 2.0;
         final double light = FAINT + (1.0 - FAINT) * wave;
         shield.setValue(GameShader.AMOUNT, (float) (light * Math.min(1.0, safe / FADE)));
         return shield;

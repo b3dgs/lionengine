@@ -101,7 +101,7 @@ final class GameShaderTest
         assertArrayEquals(picture, run(GameShader.FLASH, picture, 0.0F));
 
         final int middle = 3 * SIDE + 3;
-        assertEquals(0xFF902030, run(GameShader.FLASH, picture, 0.5F)[middle], 0x010101);
+        assertEquals(0xFF902030, run(GameShader.FLASH, picture, 0.5F)[middle]);
 
         final int[] full = run(GameShader.FLASH, picture, 1.0F);
         assertEquals(OPAQUE_RED, full[middle]);
@@ -153,7 +153,7 @@ final class GameShaderTest
             final int[] colors = run(GameShader.DISSOLVE, picture, i / 10.0F);
             final long gone = Arrays.stream(colors).filter(color -> color == 0).count();
             assertTrue(gone >= before, "Gone at " + i);
-            assertEquals(picture.length * i / 10.0, gone, 6.0);
+            assertEquals(picture.length * i / 10.0, (double) gone, 6.0);
             assertTrue(Arrays.stream(colors).anyMatch(color -> color == OPAQUE_RED), "Burning at " + i);
             before = gone;
         }

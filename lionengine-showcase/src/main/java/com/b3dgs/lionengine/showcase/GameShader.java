@@ -68,13 +68,13 @@ public enum GameShader implements CustomShader
     /** Opacity from which a texel is part of the picture, the half. */
     private static final int COVERED = 128;
     /** Widest band of the grains that burn, as a share of the amount. */
-    private static final float BURN = 0.2F;
+    private static final double BURN = 0.2;
     /** First factor of the grain: interleaved gradient noise. */
-    private static final float GRAIN = 52.9829189F;
+    private static final double GRAIN = 52.9829189;
     /** Factor of the column in the grain. */
-    private static final float GRAIN_X = 0.06711056F;
+    private static final double GRAIN_X = 0.06711056;
     /** Factor of the row in the grain. */
-    private static final float GRAIN_Y = 0.00583715F;
+    private static final double GRAIN_Y = 0.00583715;
     /** Parameters of every shader: the color, then the amount. */
     private static final List<FilterParameter> PARAMETERS = List.of(new FilterParameter(CHANNELS[0], 1.0F, 0.0F, 1.0F),
                                                                     new FilterParameter(CHANNELS[1], 1.0F, 0.0F, 1.0F),
@@ -104,7 +104,7 @@ public enum GameShader implements CustomShader
     {
         for (int i = 0; i < CHANNELS.length; i++)
         {
-            material.setValue(CHANNELS[i], channel(rgb, 2 - i) / (float) MOST);
+            material.setValue(CHANNELS[i], (float) (channel(rgb, 2 - i) / (double) MOST));
         }
     }
 
@@ -132,9 +132,20 @@ public enum GameShader implements CustomShader
         int color = alpha;
         for (int i = 0; i < CHANNELS.length; i++)
         {
-            color = color << BITS | Math.round(input.getValue(i) * MOST);
+            color = color << BITS | toChannel(input.getValue(i));
         }
         return color;
+    }
+
+    /**
+     * Returns a value of a material as a channel.
+     *
+     * @param value The value, from {@code 0} to {@code 1}.
+     * @return The channel, up to {@code 255}.
+     */
+    private static int toChannel(double value)
+    {
+        return (int) Math.rint(value * MOST);
     }
 
     /**
@@ -149,6 +160,19 @@ public enum GameShader implements CustomShader
     }
 
     /**
+     * Tells whether a point is in the picture.
+     *
+     * @param input The pixel drawn.
+     * @param x The horizontal place of the point, in texels.
+     * @param y The vertical place of the point, in texels.
+     * @return {@code true} from half opaque.
+     */
+    private static boolean isCovered(ShaderInput input, double x, double y)
+    {
+        return isCovered(input.getTexel((float) x, (float) y));
+    }
+
+    /**
      * Computes a pixel of {@link #FLASH}.
      *
      * @param input The pixel.
@@ -158,12 +182,12 @@ public enum GameShader implements CustomShader
     {
         final int from = input.getColor();
         final int target = color(input, from >>> ALPHA);
-        final float amount = input.getValue(AMOUNT_INDEX);
+        final double amount = input.getValue(AMOUNT_INDEX);
         int color = from >>> ALPHA;
         for (int rank = 2; rank >= 0; rank--)
         {
             final int first = channel(from, rank);
-            color = color << BITS | Math.round(first + (channel(target, rank) - first) * amount);
+            color = color << BITS | (int) Math.rint(first + (channel(target, rank) - first) * amount);
         }
         return color;
     }
@@ -176,13 +200,13 @@ public enum GameShader implements CustomShader
      */
     private static int outline(ShaderInput input)
     {
-        final float x = input.getX();
-        final float y = input.getY();
+        final double x = input.getX();
+        final double y = input.getY();
         final int color = input.getColor();
-        final boolean beside = isCovered(input.getTexel(x - 1.0F, y)) || isCovered(input.getTexel(x + 1.0F, y));
-        final boolean above = isCovered(input.getTexel(x, y - 1.0F)) || isCovered(input.getTexel(x, y + 1.0F));
+        final boolean beside = isCovered(input, x - 1.0, y) || isCovered(input, x + 1.0, y);
+        final boolean above = isCovered(input, x, y - 1.0) || isCovered(input, x, y + 1.0);
         final boolean edge = !isCovered(color) && (beside || above);
-        return edge ? color(input, Math.round(input.getValue(AMOUNT_INDEX) * MOST)) : color;
+        return edge ? color(input, toChannel(input.getValue(AMOUNT_INDEX))) : color;
     }
 
     /**
@@ -193,10 +217,10 @@ public enum GameShader implements CustomShader
      */
     private static int dissolve(ShaderInput input)
     {
-        final float amount = input.getValue(AMOUNT_INDEX);
-        final float column = (float) Math.floor(input.getX());
-        final float row = (float) Math.floor(input.getY());
-        final float grain = fraction(GRAIN * fraction(GRAIN_X * column + GRAIN_Y * row));
+        final double amount = input.getValue(AMOUNT_INDEX);
+        final double column = Math.floor(input.getX());
+        final double row = Math.floor(input.getY());
+        final double grain = fraction(GRAIN * fraction(GRAIN_X * column + GRAIN_Y * row));
         final int color;
         if (grain < amount)
         {
@@ -219,9 +243,9 @@ public enum GameShader implements CustomShader
      * @param value The value, positive.
      * @return The part, below {@code 1}.
      */
-    private static float fraction(float value)
+    private static double fraction(double value)
     {
-        return value - (float) Math.floor(value);
+        return value - Math.floor(value);
     }
 
     /** File of the fragment shader. */

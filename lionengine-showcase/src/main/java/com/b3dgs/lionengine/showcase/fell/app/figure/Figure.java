@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.showcase.fell.Side;
 final class Figure
 {
     /** Color of a soldier hit. */
-    private static final int WHITE = 0xFFFFFF;
+    private static final int BLOW = 0xFFFFFF;
     /** How much of its colors a soldier hit loses. */
     private static final float WHITENESS = 0.75F;
     /** Height a shadow is gone at, in meters. */
@@ -54,7 +54,7 @@ final class Figure
     /** Opacity. */
     private double opacity = 1.0;
     /** The white of a blow taken. */
-    private final Material flash = GameShader.FLASH.createMaterial(WHITE, WHITENESS);
+    private final Material flash = GameShader.FLASH.createMaterial(BLOW, WHITENESS);
     /** {@code true} while it is white. */
     private boolean white;
 

@@ -135,7 +135,7 @@ final class View
     /** The soldier. */
     private final Puppet puppet;
     /** The flash of a struck fighter. */
-    private final Material struck = createStruck();
+    private final Material flash = createStruck();
     /** The end of a corpse, eaten grain by grain. */
     private final Material ashes = GameShader.DISSOLVE.createMaterial(EMBER);
     /** The definitions of the items, in the order of the loot sheet. */
@@ -401,7 +401,7 @@ final class View
             }
             else if (fighter.isStruck())
             {
-                commands.material(struck);
+                commands.material(flash);
             }
         }
     }

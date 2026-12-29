@@ -54,7 +54,7 @@ final class Flags
     /** Reach a strong wind adds. */
     private static final double REACH_GAIN = 2.2;
     /** Waves along a flag. */
-    private static final double WAVES = 1.1;
+    private static final double RIPPLES = 1.1;
     /** Waves that run along a flag in a second, in a still air. */
     private static final double RATE = 0.5;
     /** Waves a strong wind adds. */
@@ -87,7 +87,7 @@ final class Flags
     /** The white image the flags are filled with. */
     private final Image white;
     /** The flags of the carts, one each: the renderer reads a mesh at the end of the frame. */
-    private final Mesh[] flags = new Mesh[Tuning.CARTS];
+    private final Mesh[] meshes = new Mesh[Tuning.CARTS];
     /** The wind the flags show, from {@code -1} to {@code 1}, positive to the right. */
     private double wind;
     /** Waves that ran since the start. */
@@ -103,9 +103,9 @@ final class Flags
         super();
 
         this.white = white;
-        for (int i = 0; i < flags.length; i++)
+        for (int i = 0; i < meshes.length; i++)
         {
-            flags[i] = createFlag(white);
+            meshes[i] = createFlag(white);
         }
     }
 
@@ -170,7 +170,7 @@ final class Flags
         final double back = left ? HOIST_BACK : -HOIST_BACK;
         final double hoistX = x + back * Angles.cos(lean) - HOIST_HEIGHT * Angles.sin(lean);
         final double hoistY = foot + back * Angles.sin(lean) + HOIST_HEIGHT * Angles.cos(lean);
-        final Mesh flag = flags[index];
+        final Mesh flag = meshes[index];
         wave(flag, waves + index * SHIFT, crew);
         white.draw(commands)
              .mesh(flag, WrapMode.CLAMP)
@@ -196,7 +196,7 @@ final class Flags
         for (int piece = 0; piece <= PIECES; piece++)
         {
             final double part = (double) piece / PIECES;
-            final double turn = (part * WAVES - phase) * TURN;
+            final double turn = (part * RIPPLES - phase) * TURN;
             final double shift = Angles.sin(turn) * reach * part;
             final double half = HALF_HEIGHT * (1.0 - TAPER * part);
             final double length = LENGTH * part;

@@ -248,8 +248,8 @@ final class RoadViewTest
 
         assertTrue(car.getMesh().getY(0) > car.getMesh().getY(1) + 4.0F);
         assertTrue(car.getMesh().getX(0) < -3.0F);
-        assertEquals(car.getSourceHeight(), car.getMesh().getY(4));
-        assertEquals(car.getSourceHeight(), car.getMesh().getY(5));
+        assertEquals((float) car.getSourceHeight(), car.getMesh().getY(4));
+        assertEquals((float) car.getSourceHeight(), car.getMesh().getY(5));
         assertEquals(0.0F, car.getMesh().getX(4));
     }
 
