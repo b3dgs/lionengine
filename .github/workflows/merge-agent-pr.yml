@@ -28,17 +28,16 @@
 #   warning in the run log, never a failed merge.
 # - A merge made with the workflow token starts no workflow on the target branch (GitHub rule): after the merge of a
 #   pull request that changes more than documentation, the job starts build.yml on the target branch by
-#   workflow_dispatch, the one event the workflow token may trigger, with after_merge true: main is then
-#   built and analyzed by Sonar (linux job, the tier after-merge); the other jobs, which ran on the merge result of
-#   the pull request in its tier, are skipped. It starts benchmark.yml on the target branch the same way, the benchmark trend job, which no pull
+#   workflow_dispatch, the one event the workflow token may trigger: the gate (ADR-0602), every job on every system,
+#   Sonar included, which the merges made while another gate runs share. A green gate deploys the website. The job
+#   starts benchmark.yml on the target branch the same way, the benchmark trend job, which no pull
 #   request runs (ADR-0269), with the commit of the merge: that workflow measures only when the merge changed a
-#   module it benchmarks or one of its dependencies (ADR-0530). After a merge that changes the tutorial website or the examples it includes, it starts
-#   website.yml on the target branch the same way, which builds and deploys the site (ADR-0350).
+#   module it benchmarks or one of its dependencies (ADR-0530).
 #   After a merge that changes presentation/, it starts presentation.yml the same way, which
 #   exports the decks to PDF and HTML.
 # - The changes of the pull request are read through the files API, page by page, up to 3,000 files: gh pr diff refuses
 #   a pull request of more than 300 (HTTP 406). A failed reading is a warning in the run log and never stops the job:
-#   the website is then deployed anyway, which changes nothing when it is the same, and the decks are not exported.
+#   the decks are not exported.
 # - Pull requests that accept an ADR or validate a requirement are merged too (owner decision of 2026-11-22): an
 #   agent opens such a pull request only on the owner's explicit request. They are flagged with a notice in the run
 #   log, so they stay easy to find and revert.
@@ -174,14 +173,10 @@ jobs:
             echo "::warning::The head branch $HEAD_REF was not deleted; delete it by hand."
           fi
 
-      # Build and Sonar analysis of the merged branch, after a pull request that changes more than documentation;
-      # every such commit of main gets one complete build of these jobs (the concurrency of build.yml cancels
-      # in-progress runs of pull requests only).
-      - name: Start the build of the merged branch
+      # The gate of the merged branch, after a pull request that changes more than documentation.
+      - name: Start the gate of the merged branch
         if: steps.state.outputs.open == 'true' && inputs.build
-        run: >
-          gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/dispatches"
-          -f ref="$BASE" -f "inputs[after_merge]=true"
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/dispatches" -f ref="$BASE"
 
       # The benchmark trend of the merged branch (ADR-0269): a workflow of its own, so that no pull request shows it. It
       # reads the changes of the merge commit itself: this job holds no checkout. Without the commit, it measures.
@@ -191,23 +186,6 @@ jobs:
           merged=$(gh pr view "$URL" --json mergeCommit --jq '.mergeCommit.oid // ""') || merged=
           gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/benchmark.yml/dispatches" \
             -f ref="$BASE" -f "inputs[merged]=$merged"
-
-      # The tutorial website (ADR-0350): website.yml builds and deploys it on a push to main that changes it or
-      # the examples and the games it includes, and a merge made with the workflow token starts no push workflow: it is started here
-      # for a pull request that changes one of the paths of its push trigger.
-      - name: Start the website deployment of the merged branch
-        if: steps.state.outputs.open == 'true'
-        run: |
-          paths='^(website/|web/|lionengine-examples/src/main/java/|lionengine-showcase/src/main/'
-          paths="$paths|scripts/check-website\\.py\$|\\.github/workflows/website\\.yml\$)"
-          if ! files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/${URL##*/}/files?per_page=100" --jq '.[].filename'); then
-            echo "::warning::The paths of the pull request could not be read: website deployed without knowing whether it changed."
-            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/website.yml/dispatches" -f ref="$BASE"
-          elif grep -qE "$paths" <<< "$files"; then
-            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/website.yml/dispatches" -f ref="$BASE"
-          else
-            echo "The pull request changes neither the website, the examples nor the games: no website deployment."
-          fi
 
       # The decks of presentation/: presentation.yml exports them on a push to main that changes them, and a
       # merge made with the workflow token starts no push workflow: it is started here for a pull request that changes

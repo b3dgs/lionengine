@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build tier, test scope and Android verification of a change (ADR-0395 and ADR-0397).
+"""Build tier, test scope and Android verification of a change (ADR-0395, ADR-0397 and ADR-0602).
 
 The platform-sensitive paths are the patterns of .github/full-build-paths.txt, the one place that lists them.
 
@@ -11,6 +11,10 @@ Usage:
 
   python3 -I scripts/build-tier.py --plan < changed-files   print the JSON test plan (ADR-0397).
   python3 -I scripts/build-tier.py --plan BASE HEAD [--push]   plan a PR or a two-commit push range.
+  python3 -I scripts/build-tier.py --fast [BASE HEAD]   print the plan of the fast check of an agent pull request
+                                                     (ADR-0602), of the changed files read like --plan does.
+  python3 -I scripts/build-tier.py --site BASE HEAD   print "true" when the range changes what the website shows, else
+                                                     "false" (an unknown range does).
   python3 -I scripts/build-tier.py --benchmark BASE HEAD   print "true" when the range changes what benchmark.yml
                                                      measures (a benchmarked module or one it depends on), else "false".
   CI_SCOPE controls the rollout stage. The plain command prints the effective tier for the same stage.
@@ -62,6 +66,14 @@ CHECKERS = re.compile(r"scripts/(?:check-(?:modules|docs|provenance|website|sona
                       r"|merge-docs|dispatch-check|update-branch)\.py|scripts/(?:local-task|screenshot-game)\.sh"
                       r"|\.github/workflows/(?!build\.yml$)[^/]+\.yml|\.github/ISSUE_TEMPLATE/[^/]+")
 ANDROID = ("omit", "compatibility", "complete")
+# What decides how every job builds, on every system: the fast check, one system, proves too little of it (ADR-0602).
+# Each one is a pattern of the full build list.
+EVERY_JOB = ("pom.xml", ".mvn/*", ".github/workflows/build.yml", ".github/actions/*", "scripts/ci*.py")
+# The Gradle builds of the front-ends, whose sources no Maven build compiles.
+FRONT_ENDS = ("android/", "ios/", "web/")
+# What website.yml publishes: the pages, the examples they include and the games it compiles for the browser.
+SITE = ("website/", "web/", "lionengine-examples/src/main/java/", "lionengine-showcase/src/main/",
+        "scripts/check-website.py", ".github/workflows/website.yml")
 BENCHMARK = ".github/workflows/benchmark.yml"
 # What the benchmarks are built and chosen with, beside the modules, .mvn/ and the local actions.
 BENCHMARK_INPUTS = {"pom.xml", BENCHMARK, "scripts/build-tier.py", "scripts/check-modules.py"}
@@ -310,8 +322,44 @@ def plan(paths, stage):
     return effective, candidate
 
 
-def write_plan(paths, stage):
-    effective, candidate = plan(paths, stage)
+def fast(paths):
+    """Return the plan of the fast check (ADR-0602): the modules a change reaches, on Linux. The tests of a showcase
+    game run when the change touches that game, and the front-ends are compiled when it touches one of them. A change
+    of what every job builds with, or of an unknown scope, keeps its ordinary plan, None."""
+    if not paths or any(first_match(path, EVERY_JOB) for path in paths):
+        return None
+    listed = patterns()
+    sources = []
+    touched = []
+    front_end = False
+    for path in paths:
+        pom = re.fullmatch(r"(lionengine-[a-z0-9-]+/)pom\.xml", path)
+        if path.startswith(FRONT_ENDS):
+            front_end = True
+        elif pom:
+            sources.append(pom[1] + "src/main/java/pom")
+        elif path.startswith("lionengine-") or not first_match(path, listed):
+            sources.append(path)
+            if path.startswith("lionengine-showcase/src/"):
+                touched.append(path.removeprefix("lionengine-showcase/src/"))
+    result = impact(sources, ())
+    if result["tier"] == "full":
+        return None
+    result.update(tier="fast", android="compile" if front_end else "omit",
+                  reason="agent pull request: the modules it reaches, on Linux; the gate of main builds the rest")
+    if "games" in result:
+        result["games"] = sorted(set().union(*map(game_folder, touched)))
+    return result
+
+
+def site_changed(paths):
+    """Tell whether a change can move the website. An unknown change can."""
+    return not paths or any(path.startswith(SITE) for path in paths)
+
+
+def write_plan(paths, stage, agent=False):
+    quick = fast(paths) if agent and all(p.isprintable() and "\\" not in p for p in paths) else None
+    effective, candidate = (quick, None) if quick else plan(paths, stage)
     if candidate and all(effective.get(k) == v for k, v in candidate.items()):
         candidate = None
     if candidate:
@@ -349,6 +397,7 @@ def check(listed):
             errors.append(f"pattern listed twice: {pattern}")
         if not any(fnmatch.fnmatchcase(path, pattern) for path in files):
             errors.append(f"pattern matching no file: {pattern}")
+    errors.extend(f"not a pattern of the full build: {pattern}" for pattern in EVERY_JOB if pattern not in listed)
     graph()
     launchers, copied, assets, _, device = android_inputs()
     inputs = [Path(ROOT, "lionengine-showcase/src/main/java", path) for path in launchers]
@@ -376,15 +425,21 @@ def main(arguments):
     if arguments[:1] == ["--plan"] and (len(arguments) == 3 or len(arguments) == 4 and arguments[3] == "--push"):
         write_plan(changed_files(arguments[1], arguments[2], len(arguments) == 4), stage)
         return 0
+    if arguments[:1] == ["--fast"] and len(arguments) == 3:
+        write_plan(changed_files(arguments[1], arguments[2]), stage, agent=True)
+        return 0
+    if arguments[:1] == ["--site"] and len(arguments) == 3:
+        print(str(site_changed(changed_files(arguments[1], arguments[2], push=True))).lower())
+        return 0
     if arguments[:1] == ["--benchmark"] and len(arguments) == 3:
         print(str(benchmark_needed(changed_files(arguments[1], arguments[2], push=True))).lower())
         return 0
-    if arguments and arguments != ["--plan"]:
+    if arguments and arguments not in (["--plan"], ["--fast"]):
         print(__doc__, file=sys.stderr)
         return 2
     paths = [line.strip() for line in sys.stdin if line.strip()]
     if arguments:
-        write_plan(paths, stage)
+        write_plan(paths, stage, agent=arguments == ["--fast"])
     else:
         result, _ = plan(paths, stage)
         print(result["reason"], file=sys.stderr)
