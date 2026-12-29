@@ -31,7 +31,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Tests that the demo allocates nothing per step and per frame: a round is the whole length of the walk at the largest
- * speed, {@value #LAP} steps of the scene each with the drawing of its frame into the command buffer, so that every
+ * speed, {@value #LAP} steps of the scene each with the commands of its frame and of its reflection, so that every
  * object comes back ahead of the walker in each round, measured in steady state by {@link AllocationMeasure} of the
  * core tests (REQ-RT-006, ADR-0304).
  */
@@ -79,7 +79,7 @@ final class AllocationTest
                 {
                     scene.update(STEP);
                     commands.clear();
-                    scene.render(1.0, STEP);
+                    scene.compose(1.0);
                 }
             };
 

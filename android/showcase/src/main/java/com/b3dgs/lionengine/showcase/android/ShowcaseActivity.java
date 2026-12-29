@@ -119,7 +119,18 @@ public abstract class ShowcaseActivity extends GameActivity
         return LaunchOptions.of(folder, width, height)
                             .withDisplay(DisplayOptions.initialRequest(ScreenMode.FULL_WINDOW, width, height))
                             .withStorage(ShowcaseSetup.STORAGE)
+                            .withShaders(createResources())
                             .withLog(new Log(new AndroidLogSink()));
+    }
+
+    /**
+     * Creates the resources serving the files of the game from the assets, then the files shared by every game.
+     *
+     * @return The resources.
+     */
+    private Resources createResources()
+    {
+        return new Resources(new AssetProvider(getAssets(), folder), new AssetProvider(getAssets(), COMMON));
     }
 
     /**
@@ -131,9 +142,7 @@ public abstract class ShowcaseActivity extends GameActivity
     @Override
     public final Scene create(GameContext context)
     {
-        final Resources resources = new Resources(new AssetProvider(getAssets(), folder),
-                                                  new AssetProvider(getAssets(), COMMON));
-        game = createGame(context, resources);
+        game = createGame(context, createResources());
         game.enableTouch();
         return ShowcaseSetup.prepare(game, context);
     }

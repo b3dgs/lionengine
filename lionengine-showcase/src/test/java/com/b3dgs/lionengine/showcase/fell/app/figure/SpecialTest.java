@@ -29,7 +29,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.showcase.fell.ArmorGrade;
 import com.b3dgs.lionengine.showcase.fell.Combo;
 import com.b3dgs.lionengine.showcase.fell.EventKind;
@@ -39,7 +38,6 @@ import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.Soldier;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
 import com.b3dgs.lionengine.showcase.fell.Zone;
-import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Tests the looks of the special blows and of the counterattacks (ADR-0516).
@@ -218,12 +216,7 @@ final class SpecialTest
         troupe.until(EventKind.SWING);
         assertTrue(fighter.getTrail().getCount() > 0);
 
-        final Art art = Art.create(Troupe.createResources(), new RecordingBackend());
-        final Image left = art.getGlow(Side.LEFT);
-        assertNotEquals(left, art.getGlow(Side.RIGHT));
-        assertFalse(left.isReleased());
-        art.release();
-        assertTrue(left.isReleased());
+        assertNotEquals(Glow.getColor(Side.LEFT), Glow.getColor(Side.RIGHT));
     }
 
     /**

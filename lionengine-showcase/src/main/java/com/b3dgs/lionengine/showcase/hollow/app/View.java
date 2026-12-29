@@ -24,6 +24,8 @@ import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.inventory.ItemDefinition;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Material;
+import com.b3dgs.lionengine.showcase.GameShader;
 import com.b3dgs.lionengine.showcase.hollow.Battle;
 import com.b3dgs.lionengine.showcase.hollow.Effects;
 import com.b3dgs.lionengine.showcase.hollow.Facing;
@@ -76,7 +78,11 @@ final class View
     /** Layer of the weather. */
     static final int SKY_LAYER = 6;
     /** Tint of a struck fighter. */
-    static final int STRUCK = 0xFFFF7068;
+    static final int STRUCK = 0xFFD8C8;
+    /** How much of the color of a hit a struck fighter takes. */
+    static final float STRUCK_AMOUNT = 0.7F;
+    /** Color of the grains of a corpse as they go. */
+    private static final int EMBER = 0xD8582A;
 
     /** Most fighters sorted in a frame. */
     private static final int CAPACITY = 64;
@@ -128,6 +134,10 @@ final class View
     private final Scenery scenery;
     /** The soldier. */
     private final Puppet puppet;
+    /** The flash of a struck fighter. */
+    private final Material flash = createStruck();
+    /** The end of a corpse, eaten grain by grain. */
+    private final Material ashes = GameShader.DISSOLVE.createMaterial(EMBER);
     /** The definitions of the items, in the order of the loot sheet. */
     private final List<ItemDefinition> definitions;
     /** The living fighters of the frame, from the farthest to the nearest. */
@@ -155,6 +165,16 @@ final class View
         scenery = new Scenery(assets, brush);
         puppet = new Puppet(assets, brush);
         definitions = assets.getWares().getCatalog().getDefinitions();
+    }
+
+    /**
+     * Creates the flash of a struck fighter.
+     *
+     * @return The material.
+     */
+    static Material createStruck()
+    {
+        return GameShader.FLASH.createMaterial(STRUCK, STRUCK_AMOUNT);
     }
 
     /**
@@ -366,26 +386,22 @@ final class View
             final Animation animation = sheet.getAnimation(fighter.getPose().getAnimation(facing));
             final double x = position.getX(brush.getAlpha());
             final double y = position.getY(brush.getAlpha());
-            final float opacity;
-            if (fighter.isDead())
-            {
-                opacity = (float) Math.clamp((Tuning.CORPSE_TIME - fighter.getPoseTime()) / FADE, 0.0, 1.0);
-            }
-            else
-            {
-                opacity = 1.0F;
-            }
             brush.draw(sheet,
                        assets.getMonsterImage(kind),
                        animation.getFrameAt(fighter.getPoseTime()),
                        x,
                        y - Tuning.BODY_HEIGHT * HALF)
                  .scale(facing.isMirrored() ? -1.0F : 1.0F, 1.0F)
-                 .alpha(opacity)
                  .layer(ACTOR_LAYER);
-            if (fighter.isStruck())
+            final double left = Tuning.CORPSE_TIME - fighter.getPoseTime();
+            if (fighter.isDead() && left < FADE)
             {
-                commands.tint(STRUCK);
+                ashes.setValue(GameShader.AMOUNT, (float) (1.0 - Math.max(0.0, left) / FADE));
+                commands.material(ashes);
+            }
+            else if (fighter.isStruck())
+            {
+                commands.material(flash);
             }
         }
     }

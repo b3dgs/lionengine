@@ -29,7 +29,6 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.FakeWorkerPool;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.input.Key;
@@ -47,8 +46,11 @@ import com.b3dgs.lionengine.showcase.bog.Order;
 import com.b3dgs.lionengine.showcase.bog.OrderType;
 import com.b3dgs.lionengine.showcase.bog.Side;
 import com.b3dgs.lionengine.showcase.bog.Skill;
+import com.b3dgs.lionengine.showcase.DrawnShaders;
+import com.b3dgs.lionengine.showcase.GameShader;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.traits.Transformable;
+import com.b3dgs.lionengine.FakeWorkerPool;
 
 /**
  * Headless tests of the whole game, through the platform, the loop, the scenes, the input state and the fake audio
@@ -270,6 +272,24 @@ final class GameTest
         harness.tap(Key.S);
         harness.frames(2);
         assertEquals(MatchProbe.IDLE, MatchProbe.mindOf(match, worker));
+    }
+
+    /**
+     * What is under the pointer has a line around it, green for the player, and nothing else has one.
+     */
+    @Test
+    void testLine()
+    {
+        harness = new Harness(false);
+        final PlayScene scene = harness.startMatch();
+        harness.point(Lens.X + 2.0, Lens.Y + 2.0);
+        assertTrue(DrawnShaders.of(harness.getRenderer().getLastFrame(), GameShader.OUTLINE).isEmpty());
+
+        final double[] at = place(scene, worker(scene.getMatch()));
+        harness.point(at[0], at[1]);
+        final List<RecordedCommand> lines = DrawnShaders.of(harness.getRenderer().getLastFrame(), GameShader.OUTLINE);
+        assertEquals(1, lines.size());
+        assertEquals((Paint.GREEN >> 8 & 0xFF) / 255.0F, lines.getFirst().getMaterial().values().get(1));
     }
 
     /**

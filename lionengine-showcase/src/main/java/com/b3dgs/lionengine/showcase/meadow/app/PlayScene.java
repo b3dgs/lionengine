@@ -92,6 +92,8 @@ final class PlayScene implements Scene
     private final CameraView cameraView = new CameraView();
     /** Drawing of the stage. */
     private final View view;
+    /** The iris between two lives. */
+    private final Iris iris;
     /** Display. */
     private final Hud hud;
     /** Height of the level, in lines of pixels. */
@@ -116,6 +118,7 @@ final class PlayScene implements Scene
         final Assets assets = game.getAssets();
         stage = new Stage(assets.getLevel());
         view = new View(game);
+        iris = new Iris(assets.getWhite());
         hud = new Hud(game);
         camera.getBounds().set(0.0, 0.0, assets.getLevel().getWidth(), assets.getLevel().getHeight());
         levelLines = assets.getLevel().getHeight() * Assets.CELL;
@@ -279,6 +282,7 @@ final class PlayScene implements Scene
         raster.resolve(levelLines - cameraView.getPixelY() - Game.HEIGHT, backdrop.getTime());
         view.render(stage, cameraView, alpha);
         raster.renderWater(game.getCommands());
+        iris.render(game.getCommands(), stage, cameraView, alpha);
         hud.render(stage, paused, game.getMyMeadow().getLost());
         if (!game.getControls().isGamepadConnected())
         {

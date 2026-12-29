@@ -253,7 +253,7 @@ final class Fighter
         posture.update(soldier, step);
         figure.pose(step);
         glow.update(soldier, posture.isStopped(), step);
-        trail.setLight(glow.getImage(side));
+        trail.setLight(glow.getLight() > 0.0, Glow.getColor(side));
         trail.update(figure, posture.isSwinging(soldier), step);
     }
 

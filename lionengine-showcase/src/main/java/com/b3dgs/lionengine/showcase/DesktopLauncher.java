@@ -75,7 +75,7 @@ public final class DesktopLauncher
     /**
      * Creates the options of a game on the desktop: a full window over the desktop
      * ({@link DisplayOptions#desktopRequest(int, int)}), its settings in the per-user data folder of the showcase
-     * ({@link ShowcaseSetup#STORAGE}).
+     * ({@link ShowcaseSetup#STORAGE}), the files of its shaders in the folder shared by the games ({@link GameShader}).
      *
      * @param title The title of the window, the name of the game.
      * @param width The logical frame width, in pixels.
@@ -88,7 +88,8 @@ public final class DesktopLauncher
         return LaunchOptions.of(title, width, height)
                             .withIcon(icon)
                             .withDisplay(DisplayOptions.desktopRequest(width, height))
-                            .withStorage(ShowcaseSetup.STORAGE);
+                            .withStorage(ShowcaseSetup.STORAGE)
+                            .withShaders(PackagedResources.create(DesktopLauncher.class));
     }
 
     /**

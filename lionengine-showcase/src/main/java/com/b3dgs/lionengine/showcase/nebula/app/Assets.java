@@ -37,9 +37,8 @@ import com.b3dgs.lionengine.showcase.PackagedResources;
  * The files are packaged with the classes, next to this one ({@link PackagedResources}). The moth, the foes, the
  * rocks, and the effects are sheets described by definition files of the engine ({@code sheets/*.json}, read
  * by a {@link SheetLoader}): the grid of each image, its named animations, and for the foes the template {@code wasp},
- * which maps the three shell colors of the drone. From them the image cache bakes the variants the game draws
- * without any other file: the wasp, a drone in the colors of its template, and the white silhouettes of the foes and
- * of the rocks, shown for a moment when a bolt hits. The font is the proportional file {@code fonts/proportional.fnt}
+ * which maps the three shell colors of the drone. From it the image cache bakes the wasp, a drone in the colors of its
+ * template, without any other file. The font is the proportional file {@code fonts/proportional.fnt}
  * (ADR-0195); the nebula and the two layers of stars are the background.
  * </p>
  *
@@ -101,8 +100,6 @@ final class Assets
 
     /** Template of the foes sheet mapping the colors of the drone to those of the wasp. */
     private static final String WASP = "wasp";
-    /** Color of the silhouette of a foe hit. */
-    private static final int SILHOUETTE = 0xFFFFFF;
 
     /**
      * Creates the resources of the game: every packaged file, served under its key.
@@ -122,10 +119,6 @@ final class Assets
     private final Image[] layers;
     /** The foes in the colors of the wasp, baked by the image cache. */
     private final Image waspImage;
-    /** White silhouette of the foes, baked by the image cache. */
-    private final Image foeFlash;
-    /** White silhouette of the rocks, baked by the image cache. */
-    private final Image rockFlash;
     /** Flash of the screen. */
     private final ScreenFlash flash;
     /** White. */
@@ -156,10 +149,7 @@ final class Assets
         foeSheet = loader.load(sheets, FOES);
         rockSheet = loader.load(sheets, ROCKS);
         effectSheet = loader.load(sheets, EFFECTS);
-        final ColorTransform silhouette = ColorTransform.NONE.withMask(SILHOUETTE, 1.0);
         waspImage = cache.bake(foeSheet.getImage(), ColorTransform.NONE.withMapping(foeSheet.getTemplate(WASP)));
-        foeFlash = cache.bake(foeSheet.getImage(), silhouette);
-        rockFlash = cache.bake(rockSheet.getImage(), silhouette);
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
         layers = new Image[]
         {
@@ -175,8 +165,6 @@ final class Assets
     void release()
     {
         waspImage.release();
-        foeFlash.release();
-        rockFlash.release();
         sheets.release();
         for (final Image layer : layers)
         {
@@ -235,26 +223,6 @@ final class Assets
     Image getWasp()
     {
         return waspImage;
-    }
-
-    /**
-     * Returns the white silhouette of the foes.
-     *
-     * @return The image, laid out as the foes sheet.
-     */
-    Image getFoeFlash()
-    {
-        return foeFlash;
-    }
-
-    /**
-     * Returns the white silhouette of the rocks.
-     *
-     * @return The image, laid out as the rocks sheet.
-     */
-    Image getRockFlash()
-    {
-        return rockFlash;
     }
 
     /**

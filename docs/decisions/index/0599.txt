@@ -1,0 +1,1 @@
+index: - [`ADR-0599`](0599-shaders-meshes-and-textures-in-the-showcase-games.md) — Shaders, meshes and textures drawn into in the showcase games (owner's request): `GameShader` (flash, outline, dissolve) shared by the games; ribbons, flags, sea, roadster and iris as meshes; the wet floor of the colonnade as a texture drawn into (ACCEPTED, 2026-12-29).

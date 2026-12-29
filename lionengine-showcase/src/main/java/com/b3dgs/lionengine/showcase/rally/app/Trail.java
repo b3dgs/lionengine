@@ -16,26 +16,39 @@
  */
 package com.b3dgs.lionengine.showcase.rally.app;
 
-import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.render.BlendMode;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Mesh;
+import com.b3dgs.lionengine.render.WrapMode;
 import com.b3dgs.lionengine.showcase.rally.Tuning;
 
 /**
- * The trail behind the moving ball: the positions of the ball at its last update steps, drawn as fading copies of its
- * glow (ADR-0316).
+ * The trail behind the moving ball: a ribbon of light through the positions of the ball at its last update steps, as
+ * wide as the ball at its head, narrow and transparent at its end (ADR-0316, ADR-0599). It is one {@link Mesh}, a pair
+ * of vertices on each side of a position.
  *
  * <p>
  * The positions are kept in a ring of {@value #CAPACITY} entries, so nothing is allocated while the match runs. The
- * number of copies drawn grows with the speed of the ball, from none for a ball at rest to {@value #CAPACITY} at
- * {@link Tuning#MAX_SPEED}; the older a copy, the fainter. The trail is recorded by the update steps, so a pause
+ * number of positions drawn grows with the speed of the ball, from none for a ball at rest to {@value #CAPACITY} at
+ * {@link Tuning#MAX_SPEED}; the older a position, the fainter. The trail is recorded by the update steps, so a pause
  * freezes it. Runtime thread only.
  * </p>
  */
 final class Trail
 {
-    /** Positions kept, and copies drawn at most. */
-    static final int CAPACITY = 10;
-    /** Opacity of the newest copy. */
-    static final double OPACITY = 0.3;
+    /** Positions kept, and drawn at most. */
+    static final int CAPACITY = 24;
+    /** Opacity of the ribbon at the ball. */
+    static final double OPACITY = 0.9;
+    /** Half the width of the ribbon at the ball, in pixels. */
+    private static final double HALF_WIDTH = 6.0;
+    /** Place of the opacity in a color. */
+    private static final int ALPHA_SHIFT = 24;
+    /** Most of the opacity of a color. */
+    private static final double CHANNEL = 255.0;
+    /** Red, green and blue of a color. */
+    private static final int RGB = 0xFFFFFF;
 
     /** Positions along the court, the newest at {@link #head}. */
     private final double[] xs = new double[CAPACITY];
@@ -45,6 +58,8 @@ final class Trail
     private int head;
     /** Positions recorded, up to {@value #CAPACITY}. */
     private int count;
+    /** The ribbon of the frame drawn. */
+    private final Mesh ribbon = new Mesh(2 * CAPACITY, 2 * CAPACITY);
 
     /**
      * Creates an empty trail.
@@ -120,31 +135,81 @@ final class Trail
     }
 
     /**
-     * Returns the opacity of a copy.
+     * Returns the opacity of the ribbon at a position.
      *
-     * @param age The age of the copy in steps, from {@code 1}.
-     * @param length The number of copies drawn.
-     * @return The opacity, fainter for an older copy.
+     * @param age The age of the position in steps, {@code 0} for the ball itself.
+     * @param length The number of positions drawn behind the ball.
+     * @return The opacity, fainter for an older position, none at the last one.
      */
     static double getOpacity(int age, int length)
     {
-        return OPACITY * (length + 1 - age) / (length + 1);
+        return OPACITY * (length - age) / length;
     }
 
     /**
-     * Draws the copies of the ball, the oldest first so that the newest lies over it.
+     * Draws the ribbon.
      *
-     * @param court The arena.
-     * @param sheet The frames of the ball.
+     * @param commands The render commands of the frame.
+     * @param court The arena, which places it.
+     * @param white The white image it is filled with.
+     * @param x The position of the ball drawn along the court.
+     * @param y The position of the ball drawn across the court.
      * @param speed The speed of the ball, in court units per second.
      * @param layer The layer.
      */
-    void render(Court court, SpriteSheet sheet, double speed, int layer)
+    void render(CommandBuffer commands, Court court, Image white, double x, double y, double speed, int layer)
     {
         final int length = getLength(speed);
-        for (int age = length; age >= 1; age--)
+        if (length > 0)
         {
-            court.drawGhost(sheet, getX(age), getY(age), getOpacity(age, length), layer);
+            ribbon.clear();
+            double nextX = court.toFrameX(x, y);
+            double nextY = court.toFrameY(x, y);
+            double aheadX = nextX;
+            double aheadY = nextY;
+            for (int age = 0; age <= length; age++)
+            {
+                final double hereX = nextX;
+                final double hereY = nextY;
+                if (age < length)
+                {
+                    nextX = court.toFrameX(getX(age + 1), getY(age + 1));
+                    nextY = court.toFrameY(getX(age + 1), getY(age + 1));
+                }
+                cut(white, hereX, hereY, aheadX - nextX, aheadY - nextY, age, length);
+                aheadX = hereX;
+                aheadY = hereY;
+            }
+            white.draw(commands).mesh(ribbon, WrapMode.CLAMP).blend(BlendMode.ADDITIVE).layer(layer);
+        }
+    }
+
+    /**
+     * Adds the two vertices of a position, on each side of the way of the ball, and joins them to the previous ones.
+     *
+     * @param white The white image the ribbon is filled with.
+     * @param x The position in the frame, in pixels from the left.
+     * @param y The position in the frame, in pixels from the top.
+     * @param wayX The way of the ball there, to the right.
+     * @param wayY The way of the ball there, down.
+     * @param age The age of the position in steps.
+     * @param length The number of positions drawn behind the ball.
+     */
+    private void cut(Image white, double x, double y, double wayX, double wayY, int age, int length)
+    {
+        final double way = Math.hypot(wayX, wayY);
+        final double half = way > 0.0 ? HALF_WIDTH * (length - age) / length / way : 0.0;
+        final double middleX = white.getWidth() / 2.0;
+        final double middleY = white.getHeight() / 2.0;
+        final int color = (int) Math.rint(getOpacity(age, length) * CHANNEL) << ALPHA_SHIFT | Palette.LAVENDER & RGB;
+        final int left = ribbon.addVertex(x - wayY * half, y + wayX * half, middleX, middleY);
+        final int right = ribbon.addVertex(x + wayY * half, y - wayX * half, middleX, middleY);
+        ribbon.setColor(left, color);
+        ribbon.setColor(right, color);
+        if (age > 0)
+        {
+            ribbon.addTriangle(left - 2, right - 2, right);
+            ribbon.addTriangle(left - 2, right, left);
         }
     }
 

@@ -384,7 +384,7 @@ final class GameTest
 
     /**
      * {@code ENTER} on {@code PLAY} starts a match where player 1 holds the ball; the serve key launches it toward the
-     * computer, which plays; {@code ESCAPE} goes back to the menu.
+     * computer, which plays, a ribbon of light behind the ball; {@code ESCAPE} goes back to the menu.
      */
     @Test
     void testMatch()
@@ -399,6 +399,7 @@ final class GameTest
         final double x = match.getBall().getX();
         frames(10);
         assertTrue(match.getBall().getX() > x);
+        assertEquals(1L, renderer.getLastFrame().stream().filter(command -> command.getMesh() != null).count());
         assertTrue(match.getTime() > 0.0);
 
         frames(600);

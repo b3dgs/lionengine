@@ -18,28 +18,54 @@ package com.b3dgs.lionengine.showcase.fell.app.figure;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Angles;
 import com.b3dgs.lionengine.graphics.Image;
-import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.graphics.skeleton.Skeleton;
 import com.b3dgs.lionengine.graphics.skeleton.SkeletonPicture;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Mesh;
+import com.b3dgs.lionengine.render.WrapMode;
 
 /**
- * The trail of a weapon that swings: pale images of it at the places it was, several for each step so that a fast blow
- * leaves an arc, which fade at once.
+ * The trail of a weapon that swings: the shape its blade swept, several places for each step so that a fast blow leaves
+ * an arc, which fades at once (ADR-0599). It is one {@link Mesh}, a pair of vertices for each place: the foot of the
+ * edge, faint, and the point, bright.
  */
 final class Trail
 {
-    /** Images left by a step. */
+    /** Places left by a step. */
     private static final int BETWEEN = 4;
-    /** Images kept. */
+    /** Places kept. */
     private static final int CAPACITY = 32;
-    /** Time an image takes to fade, in seconds. */
+    /** Time a place takes to fade, in seconds. */
     private static final double LIFE = 0.085;
-    /** Opacity of a new image. */
-    private static final double OPACITY = 0.26;
-    /** Opacity of the freshest copy of a special blow. */
-    private static final double BRIGHT = 0.5;
+    /** Opacity of a new place at the point of the blade. */
+    private static final double OPACITY = 0.6;
+    /** The same for a special blow. */
+    private static final double BRIGHT = 0.9;
+    /** Part of the opacity at the foot of the edge. */
+    private static final double INNER = 0.25;
+    /** Color of the trail of a plain blow. */
+    private static final int WHITE = 0xFFFFFF;
+    /** Most of the opacity of a color. */
+    private static final double ALPHA_MOST = 255.0;
+    /** Place of the opacity in a color. */
+    private static final int ALPHA_SHIFT = 24;
+    /** Distance from the hand to the point of each weapon of the sheet, in pixels of the sheet. */
+    private static final double[] POINTS =
+    {
+        56.0, 46.0, 84.0, 74.0
+    };
+    /** Distance from the hand to the foot of the edge of each weapon. */
+    private static final double[] FEET =
+    {
+        12.0, 22.0, 12.0, 42.0
+    };
+    /** Distance from the grip to the edge of each weapon. */
+    private static final double[] EDGES =
+    {
+        0.0, 12.0, 0.0, 16.0
+    };
     /** Half a turn, in degrees. */
     private static final double HALF_TURN = 180.0;
     /** A turn, in degrees. */
@@ -49,22 +75,30 @@ final class Trail
 
     /** Files. */
     private final Art art;
-    /** Places of the images along the ground, in meters. */
+    /** Places of the hand along the ground, in meters. */
     private final double[] x = new double[CAPACITY];
-    /** Their heights. */
+    /** Its heights. */
     private final double[] height = new double[CAPACITY];
-    /** Their angles, in degrees. */
+    /** The angles of the weapon, in degrees. */
     private final double[] angle = new double[CAPACITY];
     /** Their ages, in seconds. */
     private final double[] age = new double[CAPACITY];
-    /** Next image to write. */
+    /** {@code true} for a place that follows the previous one in the same swing. */
+    private final boolean[] joined = new boolean[CAPACITY];
+    /** The shape of the frame drawn. */
+    private final Mesh sweep = new Mesh(2 * CAPACITY, 2 * CAPACITY);
+    /** Next place to write. */
     private int next;
     /** Weapon. */
     private SkeletonPicture weapon;
-    /** Weapons in the light of a special blow, {@code null} for a plain one. */
-    private Image light;
+    /** {@code true} during a special blow. */
+    private boolean lit;
+    /** Color of the light of a special blow. */
+    private int light;
     /** {@code true} for a soldier that faces left. */
     private boolean mirrored;
+    /** {@code true} once the swing left a place, which the next one follows. */
+    private boolean continued;
     /** {@code true} if the weapon was already swinging at the last step. */
     private boolean swinging;
     /** Last place of the hand along the ground. */
@@ -86,7 +120,7 @@ final class Trail
     }
 
     /**
-     * Forgets every image.
+     * Forgets every place.
      */
     void clear()
     {
@@ -97,10 +131,12 @@ final class Trail
     /**
      * Sets the light of the weapon.
      *
-     * @param newLight The weapons in the light of a special blow, {@code null} for a plain one.
+     * @param special {@code true} during a special blow, {@code false} for a plain one.
+     * @param newLight The color of the light of a special blow, packed {@code 0xRRGGBB}.
      */
-    void setLight(Image newLight)
+    void setLight(boolean special, int newLight)
     {
+        lit = special;
         light = newLight;
     }
 
@@ -137,15 +173,16 @@ final class Trail
             }
         }
         swinging = swings;
+        continued = continued && swings;
         lastX = newX;
         lastHeight = newHeight;
         lastAngle = newAngle;
     }
 
     /**
-     * Leaves an image.
+     * Leaves a place.
      *
-     * @param newX Its place along the ground, in meters.
+     * @param newX The hand along the ground, in meters.
      * @param newHeight Its height, in meters.
      * @param newAngle Its angle, in degrees.
      * @param newAge Its age, in seconds.
@@ -156,6 +193,8 @@ final class Trail
         height[next] = newHeight;
         angle[next] = newAngle;
         age[next] = newAge;
+        joined[next] = continued;
+        continued = true;
         next = (next + 1) % CAPACITY;
     }
 
@@ -168,23 +207,79 @@ final class Trail
      */
     void render(CommandBuffer commands, View view, int layer)
     {
-        for (int i = 0; i < CAPACITY; i++)
+        if (getCount() > 1)
         {
-            if (age[i] < LIFE)
+            final Image fill = art.getFill();
+            sweep.clear();
+            boolean before = false;
+            // From the oldest place to the freshest
+            for (int i = 0; i < CAPACITY; i++)
             {
-                final SpriteSheet sheet = art.getSheet(weapon.sheet());
-                final Image image = light == null ? art.getWhite(weapon.sheet()) : light;
-                view.stamp(commands, sheet, weapon.frame(), image, x[i], height[i])
-                    .scale((float) (mirrored ? -view.getFactor() : view.getFactor()), (float) view.getFactor())
-                    .rotation((float) angle[i])
-                    .alpha((float) ((light == null ? OPACITY : BRIGHT) * (1.0 - age[i] / LIFE)))
-                    .layer(layer);
+                final int place = (next + i) % CAPACITY;
+                final boolean alive = age[place] < LIFE;
+                if (alive)
+                {
+                    cut(fill, view, place, before && joined[place]);
+                }
+                before = alive;
             }
+            fill.draw(commands).mesh(sweep, WrapMode.CLAMP).tint(view.getTint()).layer(layer);
         }
     }
 
     /**
-     * Returns the number of images drawn.
+     * Adds the blade at a place to the shape, from the foot of its edge to its point.
+     *
+     * @param fill The white image the shape is filled with.
+     * @param view The view.
+     * @param place The rank of the place.
+     * @param join {@code true} to fill the shape from the previous place.
+     */
+    private void cut(Image fill, View view, int place, boolean join)
+    {
+        final double factor = view.getFactor();
+        final double cos = Angles.cos(angle[place]) * factor;
+        final double sin = Angles.sin(angle[place]) * factor;
+        final double column = view.getColumn(x[place]);
+        final double line = view.getLine(height[place]);
+        final double edge = mirrored ? -EDGES[weapon.frame()] : EDGES[weapon.frame()];
+        final double foot = FEET[weapon.frame()];
+        final double point = POINTS[weapon.frame()];
+        final double middleX = fill.getWidth() / 2.0;
+        final double middleY = fill.getHeight() / 2.0;
+        final int low = sweep.addVertex(column + edge * cos - foot * sin,
+                                        line - edge * sin - foot * cos,
+                                        middleX,
+                                        middleY);
+        final int high = sweep.addVertex(column + edge * cos - point * sin,
+                                         line - edge * sin - point * cos,
+                                         middleX,
+                                         middleY);
+        final double shown = (lit ? BRIGHT : OPACITY) * (1.0 - age[place] / LIFE);
+        final int color = lit ? light : WHITE;
+        sweep.setColor(low, fade(color, shown * INNER));
+        sweep.setColor(high, fade(color, shown));
+        if (join)
+        {
+            sweep.addTriangle(low - 2, high - 2, high);
+            sweep.addTriangle(low - 2, high, low);
+        }
+    }
+
+    /**
+     * Gives an opacity to a color.
+     *
+     * @param color The color, packed {@code 0xRRGGBB}.
+     * @param opacity The opacity, from 0 to 1.
+     * @return The color, packed {@code 0xAARRGGBB}.
+     */
+    private static int fade(int color, double opacity)
+    {
+        return (int) (opacity * ALPHA_MOST) << ALPHA_SHIFT | color;
+    }
+
+    /**
+     * Returns the number of places drawn.
      *
      * @return The number.
      */

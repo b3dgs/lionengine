@@ -31,22 +31,23 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.ScreenMode;
-import com.b3dgs.lionengine.showcase.DisplayOptions;
-import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.reef.MazeLayouts;
 import com.b3dgs.lionengine.showcase.reef.Round;
 import com.b3dgs.lionengine.showcase.reef.RoundState;
 import com.b3dgs.lionengine.showcase.reef.Side;
 import com.b3dgs.lionengine.showcase.reef.Tuning;
+import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
+import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.lionengine.Log;
 
 /**
  * Plays Pearl Puff on the headless platform, with the recording renderer and the fake audio backend: the real game
@@ -192,6 +193,29 @@ final class GameTest
         tap(Key.DOWN);
 
         assertEquals(played + 1, audio.getPlayed().size());
+    }
+
+    /**
+     * The sea sways behind the maze: the picture of the background moves in its mesh from one frame to another, while
+     * its vertices and its sea bed stay in place.
+     */
+    @Test
+    void testSway()
+    {
+        final RecordedCommand first = renderer.getLastFrame().getFirst();
+        frames(20);
+        final RecordedCommand second = renderer.getLastFrame().getFirst();
+        boolean moved = false;
+        for (int vertex = 0; vertex < first.getMesh().getVertexCount(); vertex++)
+        {
+            assertEquals(first.getMesh().getX(vertex), second.getMesh().getX(vertex));
+            moved |= first.getMesh().getU(vertex) != second.getMesh().getU(vertex);
+        }
+
+        assertTrue(moved);
+        final int last = second.getMesh().getVertexCount() - 1;
+        assertEquals(Game.WIDTH, second.getMesh().getU(last));
+        assertEquals(Game.HEIGHT, second.getMesh().getV(last));
     }
 
     /**

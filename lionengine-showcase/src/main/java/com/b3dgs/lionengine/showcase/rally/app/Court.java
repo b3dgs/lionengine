@@ -261,46 +261,9 @@ final class Court
      */
     void drawNeon(SpriteSheet sheet, double x, double y, double stretch, int color, int layer)
     {
-        drawNeon(sheet, x, y, stretch, color, 1.0, layer);
-    }
-
-    /**
-     * Draws the breathing frame of a neon sheet as a faint copy, as the trail of the ball.
-     *
-     * @param sheet The sheet of glow frames.
-     * @param x The position along the court.
-     * @param y The position across the court.
-     * @param opacity The opacity, from {@code 0} to {@code 1}.
-     * @param layer The layer.
-     */
-    void drawGhost(SpriteSheet sheet, double x, double y, double opacity, int layer)
-    {
-        drawNeon(sheet, x, y, 1.0, Palette.WHITE, opacity, layer);
-    }
-
-    /**
-     * Draws the breathing frame of a neon sheet of the horizontal view, centered on a court position.
-     *
-     * @param sheet The sheet of glow frames.
-     * @param x The position along the court.
-     * @param y The position across the court.
-     * @param stretch The scale across the court, {@code 1} for none.
-     * @param color The tint, packed {@code 0xAARRGGBB}.
-     * @param opacity The opacity, from {@code 0} to {@code 1}.
-     * @param layer The layer.
-     */
-    private void drawNeon(SpriteSheet sheet,
-                          double x,
-                          double y,
-                          double stretch,
-                          int color,
-                          double opacity,
-                          int layer)
-    {
         sheet.draw(commands, glow.getFrame());
         place(sheet.getCellWidth(), sheet.getCellHeight(), x, y).scale(1.0F, (float) stretch)
                                                                 .tint(color)
-                                                                .alpha((float) opacity)
                                                                 .layer(layer);
     }
 

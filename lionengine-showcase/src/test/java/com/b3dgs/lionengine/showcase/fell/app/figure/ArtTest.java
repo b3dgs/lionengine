@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.showcase.fell.app.figure;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNotSame;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -144,7 +143,6 @@ final class ArtTest
             }
         }
         assertTrue(changed > 100);
-        assertNotNull(art.getWhite(torsos));
     }
 
     /**
@@ -178,12 +176,12 @@ final class ArtTest
     void testRelease()
     {
         final Image image = art.getImage(Art.SHIELDS, Side.RIGHT);
-        final Image white = art.getWhite(Art.SHIELDS);
+        final Image fill = art.getFill();
         assertFalse(image.isReleased());
 
         art.release();
 
         assertTrue(image.isReleased());
-        assertTrue(white.isReleased());
+        assertTrue(fill.isReleased());
     }
 }

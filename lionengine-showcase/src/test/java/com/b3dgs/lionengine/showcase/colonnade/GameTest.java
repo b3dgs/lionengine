@@ -178,6 +178,61 @@ final class GameTest
     }
 
     /**
+     * The wet ground shows, between the scenery and the objects, a texture of the world seen from under the ground: its
+     * mountains stand as high above the horizon as they stand under it in the frame, and the grid turns it over.
+     */
+    @Test
+    void testReflection()
+    {
+        final Reflection reflection = game.getScene().getReflection();
+        RecordedCommand water = null;
+        for (final RecordedCommand command : renderer.getLastFrame())
+        {
+            if (command.getLayer() == Reflection.LAYER)
+            {
+                water = command;
+            }
+        }
+        final List<RecordedCommand> drawing = renderer.getDrawing(reflection.getTexture());
+        final RecordedCommand backdrop = drawing.get(0);
+
+        assertEquals(1, count(Reflection.LAYER));
+        assertEquals(reflection.getTexture(), water.getTexture());
+        assertTrue(drawing.size() > Colonnade.PILLARS);
+        assertEquals(renderer.getLastFrame().get(0).getTexture(), backdrop.getTexture());
+
+        final float horizon = Game.HEIGHT / 2.0f;
+        final int last = 2 * Reflection.ROWS;
+        assertEquals(horizon, water.getMesh().getY(0));
+        assertEquals(horizon, water.getMesh().getV(0));
+        assertEquals(Game.HEIGHT, water.getMesh().getY(last));
+        assertEquals(0.0f, water.getMesh().getV(last));
+        assertTrue(water.getMesh().getColor(0) >>> 24 > water.getMesh().getColor(last) >>> 24);
+        final float foot = foot(renderer.getLastFrame(), Scenery.HILLS_LAYER) - horizon;
+        assertEquals(foot, horizon - foot(drawing, Scenery.HILLS_LAYER), 1.0f);
+        assertTrue(foot > 0.0f, () -> "Foot of the hills " + foot);
+    }
+
+    /**
+     * Returns the row the picture of a layer ends at.
+     *
+     * @param commands The commands drawn.
+     * @param layer The layer.
+     * @return The row, in pixels from the top.
+     */
+    private static float foot(List<RecordedCommand> commands, int layer)
+    {
+        for (final RecordedCommand command : commands)
+        {
+            if (command.getLayer() == layer)
+            {
+                return command.getY() - command.getPivotY() + command.getSourceHeight();
+            }
+        }
+        throw new AssertionError("Nothing on layer " + layer);
+    }
+
+    /**
      * With no key the walk goes on by itself, and the camera of the projection is where the walker is, between the
      * start and the end of its last step.
      */

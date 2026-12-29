@@ -65,6 +65,8 @@ final class CartsView
 
     /** The pictures. */
     private final Pictures pictures;
+    /** The flags. */
+    private final Flags flags;
     /** Distance rolled by each cart, in meters. */
     private final double[] rolled = new double[Tuning.CARTS];
     /** Place of each cart at the last step, in meters. */
@@ -88,6 +90,7 @@ final class CartsView
         super();
 
         this.pictures = pictures;
+        flags = new Flags(pictures.getWhite());
     }
 
     /**
@@ -136,6 +139,7 @@ final class CartsView
     void update(Match match, double stepSeconds)
     {
         time += stepSeconds;
+        flags.update(match.getWind(), stepSeconds);
         for (int i = 0; i < Tuning.CARTS; i++)
         {
             final Cart cart = match.getCart(i);
@@ -189,6 +193,10 @@ final class CartsView
             final double x = cart.getX(alpha);
             final double foot = cart.getY(alpha) - Tuning.CART_HEIGHT / 2.0;
             final double hop = frame == CHEER ? Math.abs(Math.sin(Math.PI * CHEER_RATE * time + i)) / 4.0 : 0.0;
+            if (cart.isAlive())
+            {
+                flags.render(commands, lens, i, cart.getCrew(), x, foot + hop, leans[i], cart.isFacingLeft());
+            }
             final Sprite sprite = pictures.getCart(cart.getCrew());
             sprite.setFrame(frame);
             sprite.setScale(cart.isFacingLeft() ? -1.0 : 1.0, 1.0);
@@ -255,6 +263,16 @@ final class CartsView
             frame = (int) (rolled[index] / SPOKE) % RECOIL;
         }
         return frame;
+    }
+
+    /**
+     * Returns the flags, for the tests.
+     *
+     * @return The flags.
+     */
+    Flags getFlags()
+    {
+        return flags;
     }
 
     /**

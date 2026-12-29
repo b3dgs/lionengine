@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.showcase.reef.app;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Mesh;
+import com.b3dgs.lionengine.render.WrapMode;
 
 /**
  * The animated underwater background of every scene: the deep water and its reef, light beams swaying from the
@@ -37,6 +39,20 @@ final class Backdrop
     {
         60, 190, 330, 470, 600
     };
+    /** Cells across the background that sways. */
+    private static final int COLUMNS = 16;
+    /** Cells down the background that sways. */
+    private static final int ROWS = 18;
+    /** Rows of cells of the sea bed at the bottom of the background, which stays still. */
+    private static final int BED = 2;
+    /** Reach of the sway at the top of the sea, in pixels. */
+    private static final double SWELL = 5.0;
+    /** Speed of the sway, in radians per second. */
+    private static final double SWELL_SPEED = 1.1;
+    /** Phase of the sway from one row to the next, in radians. */
+    private static final double SWELL_ROW = 0.55;
+    /** Phase of the sway from one column to the next, in radians. */
+    private static final double SWELL_COLUMN = 0.35;
     /** Tint of the beams. */
     private static final int RAY_TINT = 0xFFC8F0FF;
     /** Mean opacity of the beams. */
@@ -86,6 +102,8 @@ final class Backdrop
     private final Assets assets;
     /** The render commands of the frame. */
     private final CommandBuffer commands;
+    /** The background, a grid which shows a picture that sways. */
+    private final Mesh sea = Mesh.grid(COLUMNS, ROWS, Game.WIDTH, Game.HEIGHT);
     /** Time, in seconds. */
     private double time;
 
@@ -122,6 +140,25 @@ final class Backdrop
     }
 
     /**
+     * Sways the picture of the background as weeds in the current: each vertex shows a point a little aside, more
+     * toward the surface, none on the sea bed. The vertices stay in place, so that the background covers the frame.
+     */
+    private void swell()
+    {
+        for (int row = 0; row <= ROWS; row++)
+        {
+            final double reach = SWELL * Math.max(0, ROWS - BED - row) / (ROWS - BED);
+            final double y = (double) Game.HEIGHT * row / ROWS;
+            for (int column = 0; column <= COLUMNS; column++)
+            {
+                final double phase = time * SWELL_SPEED + row * SWELL_ROW + column * SWELL_COLUMN;
+                final double x = (double) Game.WIDTH * column / COLUMNS + Math.sin(phase) * reach;
+                sea.setPicture(row * (COLUMNS + 1) + column, x, y);
+            }
+        }
+    }
+
+    /**
      * Returns the frame of a looping animation of four frames.
      *
      * @param offset An offset, so that animations of several objects differ.
@@ -138,7 +175,8 @@ final class Backdrop
     void render()
     {
         final Image background = assets.getBackground();
-        background.draw(commands).layer(Layers.BACKGROUND);
+        swell();
+        background.draw(commands).mesh(sea, WrapMode.CLAMP).layer(Layers.BACKGROUND);
         final SpriteSheet bubbles = assets.getBubbles();
         for (int i = 0; i < BUBBLES; i++)
         {

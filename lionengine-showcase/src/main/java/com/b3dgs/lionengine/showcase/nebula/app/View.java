@@ -26,6 +26,8 @@ import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Material;
+import com.b3dgs.lionengine.showcase.GameShader;
 import com.b3dgs.lionengine.showcase.nebula.Foe;
 import com.b3dgs.lionengine.showcase.nebula.Kind;
 import com.b3dgs.lionengine.showcase.nebula.Marks;
@@ -44,9 +46,10 @@ import com.b3dgs.lionengine.traits.Transformable;
  * steps, so they slow down with the game in the slow motion of a hit and stop in a pause; the foes of a row show the
  * same animation one frame apart. A stone turns by the angle of its spin, a bolt points where it flies, and the moth
  * leans up and down as it climbs and dives: the rotation of the render commands. A foe just hit shows for a moment its
- * white silhouette, a wasp with the image baked from the template of the drone. An explosion plays once, scaled to
- * the size of what burst, from a fixed pool, so the game allocates nothing while it plays. Every sprite is scaled by
- * the zoom of the camera.
+ * white silhouette ({@link GameShader#FLASH}), the moth a line of light around it while nothing can hurt it
+ * ({@link GameShader#OUTLINE}, ADR-0599). A wasp has the image baked from the template of the drone. An explosion plays
+ * once, scaled to the size of what burst, from a fixed pool, so the game allocates nothing while it plays. Every sprite
+ * is scaled by the zoom of the camera.
  * </p>
  */
 final class View
@@ -55,8 +58,16 @@ final class View
     private static final int POOL = 24;
     /** Lean of the moth, in degrees per meter per second of climb. */
     private static final double LEAN = 1.6;
-    /** Blinks per second of the moth while safe. */
-    private static final double BLINK = 12.0;
+    /** Pulses per second of the light around the moth while safe. */
+    private static final double PULSE_RATE = 4.0;
+    /** Color of the light around the moth while safe. */
+    private static final int SHIELD_COLOR = 0x7CF6FF;
+    /** Faintest light around the moth while safe. */
+    private static final double FAINT = 0.35;
+    /** Time over which the light around the moth goes, in seconds. */
+    private static final double FADE = 0.5;
+    /** Color of a foe just hit. */
+    private static final int HIT = 0xFFFFFF;
     /** Degrees per radian. */
     private static final double DEGREES = 180.0 / Math.PI;
 
@@ -89,12 +100,12 @@ final class View
     private final Sprite drone;
     /** The wasps. */
     private final Sprite wasp;
-    /** The drones and the wasps just hit. */
-    private final Sprite foeFlash;
     /** The rocks and the pebbles. */
     private final Sprite stone;
-    /** The rocks and the pebbles just hit. */
-    private final Sprite stoneFlash;
+    /** The silhouette of a foe just hit. */
+    private final Material silhouette = GameShader.FLASH.createMaterial(HIT);
+    /** The light around the moth while safe. */
+    private final Material shield = GameShader.OUTLINE.createMaterial(SHIELD_COLOR);
     /** Wings of the moth. */
     private final Animator wings = new Animator();
     /** Fins of the drones and the wasps. */
@@ -139,9 +150,7 @@ final class View
         explosion = sprite(effects, effects.getImage(), Layers.BURSTS);
         drone = sprite(foes, foes.getImage(), Layers.FOES);
         wasp = sprite(foes, assets.getWasp(), Layers.FOES);
-        foeFlash = sprite(foes, assets.getFoeFlash(), Layers.FOES);
         stone = sprite(rocks, rocks.getImage(), Layers.FOES);
-        stoneFlash = sprite(rocks, assets.getRockFlash(), Layers.FOES);
         wings.play(moths.getAnimation(Assets.FLY));
         fins.play(foes.getAnimation(Assets.DRONE));
         pulse.play(effects.getAnimation(Assets.ORB));
@@ -218,15 +227,33 @@ final class View
         final Sky sky = stage.getSky();
         renderShots(sky, alpha);
         renderFoes(sky, alpha);
-        final boolean blink = stage.getSafe() > 0.0 && (int) (stage.getSafe() * BLINK) % 2 == 0;
-        if (stage.getPhase() != Phase.LOST && !blink)
+        if (stage.getPhase() != Phase.LOST)
         {
+            moth.setMaterial(getShield(stage.getSafe()));
             moth.setFrame(wings.getFrame());
             moth.setRotation(sky.getMotion(sky.getMoth()).getVelocityY() * LEAN);
             draw(moth, sky.getMothPosition(), alpha);
         }
         renderBursts();
         particles.render(commands, shown, alpha);
+    }
+
+    /**
+     * Returns the light around the moth: it pulses while nothing can hurt it, and goes over the last moments.
+     *
+     * @param safe The time left during which nothing can hurt it, in seconds.
+     * @return The material, {@code null} once it can be hurt.
+     */
+    private Material getShield(double safe)
+    {
+        if (safe <= 0.0)
+        {
+            return null;
+        }
+        final double wave = (1.0 + Math.cos(2.0 * Math.PI * PULSE_RATE * safe)) / 2.0;
+        final double light = FAINT + (1.0 - FAINT) * wave;
+        shield.setValue(GameShader.AMOUNT, (float) (light * Math.min(1.0, safe / FADE)));
+        return shield;
     }
 
     /**
@@ -291,10 +318,10 @@ final class View
      */
     private Sprite showStone(Foe foe)
     {
-        final Sprite sprite = foe.isFlashing() ? stoneFlash : stone;
-        sprite.setFrame(foe.getKind() == Kind.ROCK ? Cells.ROCK : Cells.PEBBLE);
-        sprite.setRotation(foe.getAngle());
-        return sprite;
+        stone.setFrame(foe.getKind() == Kind.ROCK ? Cells.ROCK : Cells.PEBBLE);
+        stone.setRotation(foe.getAngle());
+        stone.setMaterial(foe.isFlashing() ? silhouette : null);
+        return stone;
     }
 
     /**
@@ -306,8 +333,8 @@ final class View
      */
     private Sprite showFlyer(Foe foe, int rank)
     {
-        final Sprite plain = foe.getKind() == Kind.WASP ? wasp : drone;
-        final Sprite sprite = foe.isFlashing() ? foeFlash : plain;
+        final Sprite sprite = foe.getKind() == Kind.WASP ? wasp : drone;
+        sprite.setMaterial(foe.isFlashing() ? silhouette : null);
         final Animation beat = fins.getAnimation();
         sprite.setFrame(beat.getFrame((fins.getFrameIndex() + rank) % beat.getFrameCount()));
         return sprite;
