@@ -44,18 +44,18 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * {@link #create(Level, SheetGroup, Resources)} reads the tileset file of each tile layer once, without its image, and
  * checks the whole level against them before any sheet enters the group: the cell sizes of the tilesets are one, on a
  * square grid, each tile is a tile of its tileset, a tile flipped on its diagonal has square tiles, the image of each
- * tileset exists, the extent of the level is finite. It then puts the sheet of each tileset once into the group, under the key of its file
- * ({@link TilesetLoader#load(SheetGroup, ResourceKey, TilesetDefinition)}): the layers of one tileset share its sheet,
- * and a sheet the group already holds under that key is used as is, so that several levels share it. Each map is
- * created over the sheet of its layer with the size of the level, given the properties of its tileset file
- * ({@link TilesetDefinition#apply(com.b3dgs.lionengine.tilemap.Tileset)}), placed at the origin with the tile size of
- * the level ({@link TileMap#setPlacement(double, double, double)}, {@code (0, 0)} the bottom-left corner of the level),
- * and filled with the cells and orientations of its layer; the {@link TileMarks} of each map hold the own marks of the
- * cells of its layer and see the marks of its tiles, which come from the tileset file ({@link #getMarks(String)},
- * REQ-MAP-023, ADR-0424). A failed creation leaves the group unchanged and creates no
- * map (ADR-0499): the sheets the group does not hold are made in another group over the same image cache first
- * ({@link SheetGroup#createEmpty()}), where an image that cannot be read or decoded, does not hold its grid or exceeds
- * the limit of the cache fails.
+ * tileset exists, the extent of the level is finite. It then puts the sheet of each tileset once into the group, under
+ * the key of its file ({@link TilesetLoader#load(SheetGroup, ResourceKey, TilesetDefinition)}): the layers of one
+ * tileset share its sheet, and a sheet the group already holds under that key is used as is, so that several levels
+ * share it. Each map is created over the sheet of its layer with the size of the level, given the properties of its
+ * tileset file ({@link TilesetDefinition#apply(com.b3dgs.lionengine.tilemap.Tileset)}), placed at the origin with the
+ * tile size of the level ({@link TileMap#setPlacement(double, double, double)}, {@code (0, 0)} the bottom-left corner
+ * of the level), and filled with the cells and orientations of its layer; the {@link TileMarks} of each map hold the
+ * own marks of the cells of its layer and see the marks of its tiles, which come from the tileset file ({@link
+ * #getMarks(String)}, REQ-MAP-023, ADR-0424). A failed creation leaves the group unchanged and creates no map
+ * (ADR-0499): the sheets the group does not hold are made in another group over the same image cache first ({@link
+ * SheetGroup#createEmpty()}), where an image that cannot be read or decoded, does not hold its grid or exceeds the
+ * limit of the cache fails.
  * </p>
  *
  * <p>
