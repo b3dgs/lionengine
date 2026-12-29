@@ -3,9 +3,9 @@
 Two families of sounds with their own lifecycles: short sounds, cached effects played at once, and long sounds, streamed music and ambience, with playlists.
 
 - State: Available
-- Modules: `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android`, `audio-codec-ogg`
+- Modules: `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android`, `audio-codec-ogg`, `audio-codec-mp3`
 - Requirements: `REQ-AUDIO-001` to `REQ-AUDIO-013`, `REQ-AUDIO-017`, `REQ-RES-004`, `REQ-RES-005`
-- Decision records (the reasons, opened by number): ADR-0004, ADR-0005, ADR-0007, ADR-0018, ADR-0027, ADR-0033, ADR-0065, ADR-0066, ADR-0067, ADR-0068, ADR-0069, ADR-0070, ADR-0071, ADR-0072, ADR-0073, ADR-0117, ADR-0126, ADR-0147, ADR-0160, ADR-0359, ADR-0453, ADR-0464, ADR-0473, ADR-0537
+- Decision records (the reasons, opened by number): ADR-0004, ADR-0005, ADR-0007, ADR-0018, ADR-0027, ADR-0033, ADR-0065, ADR-0066, ADR-0067, ADR-0068, ADR-0069, ADR-0070, ADR-0071, ADR-0072, ADR-0073, ADR-0117, ADR-0126, ADR-0147, ADR-0160, ADR-0359, ADR-0453, ADR-0464, ADR-0473, ADR-0537, ADR-0596
 
 ## What it does
 
@@ -74,11 +74,14 @@ Gains are in `[0, 1]`, durations in seconds, rates in Hz, lengths in frames (one
 
 ### Decoders
 
-- `AudioDecoders`, given to the cache and to the loader, maps an extension to an `AudioStreamDecoder`. `wav` is built in; the game sets the others: `ogg`, and the music of [`audio-codec-sc68.md`](audio-codec-sc68.md), [`audio-codec-adplug.md`](audio-codec-adplug.md) and [`audio-codec-adlmidi.md`](audio-codec-adlmidi.md). An extension without a decoder is an `AudioDecodingException`.
+- `AudioDecoders`, given to the cache and to the loader, maps an extension to an `AudioStreamDecoder`. `wav` is built in; the game sets the others: `ogg`, `mp3`, and the music of [`audio-codec-sc68.md`](audio-codec-sc68.md), [`audio-codec-adplug.md`](audio-codec-adplug.md) and [`audio-codec-adlmidi.md`](audio-codec-adlmidi.md). An extension without a decoder is an `AudioDecodingException`.
 - A `PcmBuffer` holds 16-bit signed samples, interleaved by frame, and is read by copy. A `PcmSource` is closed by the stream buffer that reads it: at its end or stop, at each loop that opens the file again, and after a preparation that failed. Its `close()` does nothing by default.
 - A decoder is thread-safe, does not close its stream, and refuses what it cannot play with an `AudioDecodingException`. `decode` keeps to a frame limit, 1,920,000 by default (10 s at 192 kHz); `open` has none.
 - WAV: integer PCM (tag `1`, or the extensible form of it), mono or stereo, 8, 16, 24 or 32 bits, brought to 16. Other chunks are skipped; another encoding, inconsistent sizes and a truncated file are refused.
 - OGG Vorbis (`OggVorbisDecoder` of `audio-codec-ogg`, on JOrbis): mono or stereo at any rate, scaled by 32,768, rounded and clipped to 16 bits: the samples of `libvorbisfile` within one step and its exact lengths. Chained links of one format play as one sound. Refused: a link of another format, multiplexed streams, more than two channels, a page missing or corrupted, a stream that ends before its last page. The sizes of the headers are checked before JOrbis allocates, at most 1,048,576 codebook entries and as many values.
+- MP3 (`Mp3Decoder` of `audio-codec-mp3`, code of the engine without any library): Layer III of MPEG-1, MPEG-2 and MPEG-2.5, mono or stereo, from 8,000 to 48,000 Hz, at a constant or a variable bitrate, rounded and clipped to 16 bits: the samples of ffmpeg within one step and its exact lengths. The tags at both ends (ID3, APE, Lyrics3) are skipped.
+- An MP3 file whose encoder wrote its delay and its padding (LAME, ffmpeg) has the exact length of the sound encoded and loops without gap. Without them, the silence the format adds at both ends is heard, 25 ms or more: use OGG Vorbis or encode again for a loop.
+- MP3 refused: free bitrate, Layer I and Layer II, a frame of another format, data missing, corrupted, or shorter than the length the file tells.
 - The seams for a decoder that emulates a chip: `DecoderSettings` (rate and frame limit) and `PcmDecoding`, which the OGG decoder uses too: it decodes a whole source by blocks of 16,384 frames, then closes it.
 
 ### Backends
@@ -94,7 +97,7 @@ Gains are in `[0, 1]`, durations in seconds, rates in Hz, lengths in frames (one
 
 ## API
 
-Signatures: [`lionengine-audio-api.txt`](../agent-pack/api/lionengine-audio-api.txt), [`lionengine-audio-mixer.txt`](../agent-pack/api/lionengine-audio-mixer.txt), [`lionengine-audio-javasound.txt`](../agent-pack/api/lionengine-audio-javasound.txt), [`lionengine-audio-codec-ogg.txt`](../agent-pack/api/lionengine-audio-codec-ogg.txt).
+Signatures: [`lionengine-audio-api.txt`](../agent-pack/api/lionengine-audio-api.txt), [`lionengine-audio-mixer.txt`](../agent-pack/api/lionengine-audio-mixer.txt), [`lionengine-audio-javasound.txt`](../agent-pack/api/lionengine-audio-javasound.txt), [`lionengine-audio-codec-ogg.txt`](../agent-pack/api/lionengine-audio-codec-ogg.txt), [`lionengine-audio-codec-mp3.txt`](../agent-pack/api/lionengine-audio-codec-mp3.txt).
 
 | Type | Module | Example |
 |---|---|---|
@@ -104,6 +107,7 @@ Signatures: [`lionengine-audio-api.txt`](../agent-pack/api/lionengine-audio-api.
 | `MixerGroup` | `audio-api` | `MixerGroupExample` |
 | `AudioBackend`, `PcmBuffer`, `PcmStream`, `SilentAudioBackend` | `audio-api` | `BeepExample` |
 | `AudioDecoders`, `AudioStreamDecoder`, `PcmSource`, `WavDecoder` | `audio-api` | `OggVorbisExample` |
+| `Mp3Decoder` | `audio-codec-mp3` | `Mp3Example` |
 | `SoftwareMixer`, `MixedBackend`, `MixLoop`, `MixOutput` | `audio-mixer` | `MixdownExample` |
 | `JavaSoundBackend` | `audio-javasound` | `JavaSoundExample`, `SoundCheckDesktop` |
 
@@ -118,7 +122,8 @@ Signatures: [`lionengine-audio-api.txt`](../agent-pack/api/lionengine-audio-api.
 
 ## Platforms
 
-- `audio-javasound` is desktop only, the one module that uses `javax.sound.sampled`. `audio-api`, `audio-mixer` and `audio-codec-ogg` are shared and dexed.
+- `audio-javasound` is desktop only, the one module that uses `javax.sound.sampled`. `audio-api`, `audio-mixer`, `audio-codec-ogg` and `audio-codec-mp3` are shared: the same code on the desktop, on Android, on iOS and in a web page.
+- MP3 needs no license of a third party, in the App Store neither; OGG Vorbis brings JOrbis, under the LGPL ([`ios-frontend.md`](ios-frontend.md)).
 - Android: at most 100 ms of latency, best effort.
 
 ## Editor impact
@@ -131,13 +136,15 @@ None: a sound is a resource the editor lists by its key; no data file and no par
 - `audio-api`: voices and policies (`AudioTest`), variants, controls, groups, fades, the cache, the stream buffer and its thread, playlists, WAV, failures of a decoder, allocation.
 - `audio-mixer`: gains, clipping, loops, resampling, fades, effects, failing and slow streams, allocation, and the contract at 44,100 and 48,000 Hz.
 - `audio-codec-ogg`: files against `libvorbisfile`, corrupted streams, header bounds, allocation.
-- On Android: `AudioTest`, `AndroidAudioTest`, `OggVorbisTest` of `android/verification`.
+- `audio-codec-mp3`: files against ffmpeg (every version, mono, joint and intensity stereo, short and mixed blocks), tags, truncated and corrupted streams, allocation. The pages of `web/verification` and the application of `ios/verification` decode one of them.
+- On Android: `AudioTest`, `AndroidAudioTest`, `OggVorbisTest`, `Mp3Test` of `android/verification`.
 - With a sound device, tag `audio-device`, `mvn -B verify -Paudio-device-tests`: `JavaSoundBackendDeviceContractTest`, `JavaSoundLatencyTest`, `JavaSoundExampleDeviceTest`.
 
 ## Not done
 
-- MP3; an offset between the layers of a composed set; a crossfade inside a playlist (two long sounds and two fades do it).
+- An offset between the layers of a composed set; a crossfade inside a playlist (two long sounds and two fades do it).
 - Nothing tells the game that the audio line failed while playing.
+- MP3: free bitrate, and playing on after a damaged frame.
 - OGG: holes are refused, not skipped; a stream cut from a live broadcast is not trimmed at its start; JOrbis decodes one packet at a time across its decoders.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

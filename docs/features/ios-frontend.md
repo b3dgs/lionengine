@@ -3,7 +3,7 @@
 The front-end that runs a game on an iPhone, an iPad or the iOS simulator, from iOS 15: the platform over a view, the OpenGL ES 2.0 renderer, the image decoder, the input, the sound and the launcher.
 
 - State: Available
-- Modules: `platform-ios`, `input-ios`, `audio-ios`, `graphics-ios`, `launcher-ios`, with the shared `render-opengl`, `audio-mixer` and `audio-codec-ogg`; the applications `ios/examples`, `ios/verification`
+- Modules: `platform-ios`, `input-ios`, `audio-ios`, `graphics-ios`, `launcher-ios`, with the shared `render-opengl`, `audio-mixer`, `audio-codec-ogg` and `audio-codec-mp3`; the applications `ios/examples`, `ios/verification`
 - Requirements: `REQ-PLATFORM-008`, `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-002`, `REQ-PLATFORM-005` to `REQ-PLATFORM-007`, `REQ-SPRITE-009`, `REQ-IN-002`, `REQ-IN-004`, `REQ-IN-005`, `REQ-IN-008`, `REQ-AUDIO-001` to `REQ-AUDIO-003`
 - Decision records (the reasons, opened by number): ADR-0543, ADR-0114, ADR-0487, ADR-0566
 
@@ -12,7 +12,7 @@ The front-end that runs a game on an iPhone, an iPad or the iOS simulator, from 
 - Runs the same game code as the desktop and Android: the game gives its options and its first scene to `GameApplication`, which does the rest.
 - Draws through OpenGL ES 2.0 with the output filters of the other OpenGL front-ends.
 - Plays with touch, a hardware keyboard and gamepads.
-- Plays sounds and OGG or WAV music, held in the background and during a call.
+- Plays sounds and OGG, MP3 or WAV music, held in the background and during a call.
 - Reads the files packaged with the classes of the game, and decodes every image format iOS knows.
 
 ## Rules
@@ -20,7 +20,7 @@ The front-end that runs a game on an iPhone, an iPad or the iOS simulator, from 
 ### The license of an application on the App Store
 
 - [`LICENSE-EXCEPTION.md`](../../LICENSE-EXCEPTION.md) allows a game on an application store when its source is public under the GPL. A game that keeps its source closed is not allowed.
-- The permission covers the engine only. A game that adds `audio-codec-ogg` meets the LGPL of JOrbis by itself; WAV needs no third-party code.
+- The permission covers the engine only. A game that adds `audio-codec-ogg` meets the LGPL of JOrbis by itself; WAV and MP3 (`audio-codec-mp3`) are covered: they hold no code of another author.
 - `audio-codec-sc68` and `audio-codec-adlmidi` hold GPL code of other authors, and `audio-codec-adplug` LGPL code of other authors: none of them goes into an application of the App Store.
 
 ### Building an application
@@ -103,7 +103,7 @@ cd ios && ./gradlew check iosCheck                                # any system
 ```
 
 - JVM, in the `android` job of `build.yml`: the plain-Java parts of `input-ios` (keys, touches, gamepads, routing, the `InputDeviceContract` suite), of `audio-ios` (the hold of the output), of `graphics-ios` (the straight alpha) and of `platform-ios` (the text of the log), and `iosCheck` on both applications.
-- Simulator, in the workflow `ios.yml`: `ios/verification` draws a frame, with a shader, a mesh and a texture drawn into, and reads it back, checks the saves, the class path, the image decoder, a UDP datagram, the sound and the start of the game after its end; each scene of `ios/examples` is drawn, its screen kept in the artifact `ios-simulator-<runner>`.
+- Simulator, in the workflow `ios.yml`: `ios/verification` draws a frame, with a shader, a mesh and a texture drawn into, and reads it back, checks the saves, the class path, the image decoder, an MP3 file, a UDP datagram, the sound and the start of the game after its end; each scene of `ios/examples` is drawn, its screen kept in the artifact `ios-simulator-<runner>`.
 
 ## Not done
 

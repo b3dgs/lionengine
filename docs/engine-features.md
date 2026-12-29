@@ -156,7 +156,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - Music and ambient sounds are streamed with little memory, or decoded whole; playlists chain tracks, stop or loop, and skip a broken track (example `LongSoundExample`).
 - Volume, loop, pause and resume of a sound, a playlist or everything (example `AudioControlsExample`); a volume and fades per group: music, effects, interface and those of the game (example `MixerGroupExample`).
 - Sounds placed in the world: panned, and quieter with the distance; a pitch per sound; a low-pass filter per group, as under a pause menu (example `SpatialSoundExample`).
-- WAV and OGG Vorbis on the desktop, on Android, on iOS and in a browser (example `OggVorbisExample`). Desktop sound goes through Java Sound (example `JavaSoundExample`), Android sound respects the other applications (examples `SoundCheckDesktop`, `SoundCheckAndroid`).
+- WAV, OGG Vorbis and MP3 on the desktop, on Android, on iOS and in a browser (examples `OggVorbisExample`, `Mp3Example`). Desktop sound goes through Java Sound (example `JavaSoundExample`), Android sound respects the other applications (examples `SoundCheckDesktop`, `SoundCheckAndroid`).
 - On Android, a game takes the sound of the phone at its first sound: one that plays nothing leaves the music of another application alone.
 - Without a sound device the same game runs in silence, and a broken sound ends alone, reported to the game. A fake backend tests audio code (example `BeepExample`).
 - Atari ST and Amiga music as on those machines: SC68, SNDH and Sonic Arranger modules, at the replay rate of the game (example `Sc68Example`).
