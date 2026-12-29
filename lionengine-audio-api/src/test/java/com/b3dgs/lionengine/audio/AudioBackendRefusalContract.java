@@ -183,6 +183,49 @@ public abstract class AudioBackendRefusalContract
         backend.close();
     }
     /**
+     * An invalid reverb send is refused at the play and later, whatever the voice, and no reverberation too; valid ones
+     * are accepted, also for an unknown voice.
+     */
+    @Test
+    void testReverbRefused()
+    {
+        final AudioBackend backend = createBackend(new InboxSpy());
+        final PcmBuffer buffer = sound(FRAMES);
+        final CountingStream stream = new CountingStream(FRAMES);
+        final int voice = backend.play(buffer, 1.0, false);
+        backend.setReverbSend(voice, Audio.MAX_REVERB_SEND);
+        backend.setReverbSend(Integer.MAX_VALUE, Audio.MAX_REVERB_SEND);
+        backend.setReverb(Reverb.CAVE);
+        assertThrows(IllegalArgumentException.class, () -> backend.setReverb(null));
+        final double[] sends =
+        {
+            -0.5, 1.5, Double.NaN
+        };
+        for (final double send : sends)
+        {
+            assertThrows(IllegalArgumentException.class,
+                         () -> backend.play(buffer,
+                                            1.0,
+                                            Audio.CENTER_PAN,
+                                            Audio.NORMAL_PITCH,
+                                            Audio.NO_LOW_PASS,
+                                            send,
+                                            false));
+            assertThrows(IllegalArgumentException.class,
+                         () -> backend.play(stream,
+                                            1.0,
+                                            Audio.CENTER_PAN,
+                                            Audio.NORMAL_PITCH,
+                                            Audio.NO_LOW_PASS,
+                                            send));
+            assertThrows(IllegalArgumentException.class, () -> backend.setReverbSend(voice, send));
+            assertThrows(IllegalArgumentException.class, () -> backend.setReverbSend(Integer.MAX_VALUE, send));
+        }
+        assertEquals(0, stream.getCalls());
+        backend.close();
+    }
+
+    /**
      * Pans in {@code [-1, 1]}, pitches in {@code [0.5, 2]} and positive cutoffs are accepted at the play and later,
      * also for an ended or unknown voice, without effect; NaN and out of range values are refused at the play and
      * later, whatever the voice, and nothing is played then.

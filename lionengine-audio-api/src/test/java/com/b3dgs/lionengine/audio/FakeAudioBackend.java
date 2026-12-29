@@ -23,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Inbox;
 
 /**
@@ -78,6 +79,8 @@ public final class FakeAudioBackend implements AudioBackend
     private boolean closed;
     /** {@code true} while the output is paused. */
     private boolean outputPaused;
+    /** The reverberation set. */
+    private Reverb reverb = Reverb.ROOM;
 
     /**
      * Creates a backend of {@link #DEFAULT_MAX_VOICES} voices.
@@ -364,6 +367,70 @@ public final class FakeAudioBackend implements AudioBackend
     {
         final Voice playingVoice = playing.get(Integer.valueOf(voice));
         return playingVoice == null ? Double.NaN : playingVoice.lowPass;
+    }
+
+    /**
+     * Returns the reverb send of a playing voice.
+     *
+     * @param voice The voice.
+     * @return The send, {@code NaN} if the voice is not playing.
+     */
+    public double getReverbSend(int voice)
+    {
+        final Voice playingVoice = playing.get(Integer.valueOf(voice));
+        return playingVoice == null ? Double.NaN : playingVoice.reverbSend;
+    }
+
+    /**
+     * Returns the reverberation set.
+     *
+     * @return The reverberation, {@link Reverb#ROOM} at first.
+     */
+    public Reverb getReverb()
+    {
+        return reverb;
+    }
+
+    @Override
+    public void setReverb(Reverb reverb)
+    {
+        Checks.notNull(reverb, "Reverb");
+        this.reverb = reverb;
+    }
+
+    @Override
+    public void setReverbSend(int voice, double send)
+    {
+        VoiceChecks.checkReverbSend(send);
+        final Voice playingVoice = playing.get(Integer.valueOf(voice));
+        if (playingVoice != null)
+        {
+            playingVoice.reverbSend = send;
+        }
+    }
+
+    @Override
+    public int play(PcmBuffer buffer,
+                    double gain,
+                    double pan,
+                    double pitch,
+                    double lowPass,
+                    double reverbSend,
+                    boolean looping)
+    {
+        VoiceChecks.checkReverbSend(reverbSend);
+        final int voice = play(buffer, gain, pan, pitch, lowPass, looping);
+        setReverbSend(voice, reverbSend);
+        return voice;
+    }
+
+    @Override
+    public int play(PcmStream stream, double gain, double pan, double pitch, double lowPass, double reverbSend)
+    {
+        VoiceChecks.checkReverbSend(reverbSend);
+        final int voice = play(stream, gain, pan, pitch, lowPass);
+        setReverbSend(voice, reverbSend);
+        return voice;
     }
 
     @Override
@@ -669,6 +736,8 @@ public final class FakeAudioBackend implements AudioBackend
         private double pitch = Audio.NORMAL_PITCH;
         /** The low-pass cutoff, in Hz. */
         private double lowPass = Audio.NO_LOW_PASS;
+        /** The part sent to the reverberation. */
+        private double reverbSend = Audio.MIN_REVERB_SEND;
         /** The part of a frame of the sound moved by the previous advances, in {@code [0, 1)}. */
         private double remainder;
 

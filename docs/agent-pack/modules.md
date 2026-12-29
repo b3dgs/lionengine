@@ -9,6 +9,7 @@ Maven coordinates: `com.b3dgs.lionengine:<module>:11.0.0-SNAPSHOT`. Import `lion
 | `lionengine-audio-api` | Backend-independent audio contracts | `lionengine-core`, `lionengine-resources` | compile |
 | `lionengine-audio-codec-adlmidi` | MIDI music decoder on an emulated OPL3 chip (libADLMIDI), desktop and Android | `lionengine-audio-api` | compile |
 | `lionengine-audio-codec-adplug` | AdLib (OPL2/OPL3) music decoder on AdPlug, desktop and Android | `lionengine-audio-api` | compile |
+| `lionengine-audio-codec-mp3` | MP3 decoder in Java, every platform | `lionengine-audio-api` | compile |
 | `lionengine-audio-codec-ogg` | OGG Vorbis decoder on JOrbis, desktop and Android | `lionengine-audio-api` | compile |
 | `lionengine-audio-codec-sc68` | SC68 and Sonic Arranger music decoder on sc68, desktop and Android | `lionengine-audio-api` | compile |
 | `lionengine-audio-javasound` | Desktop audio backend on Java Sound | `lionengine-audio-api`, `lionengine-audio-mixer` | compile |

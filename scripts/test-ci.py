@@ -283,6 +283,7 @@ class ScopeTest(unittest.TestCase):
                      "lionengine-ecs/src/test/java/com/b3dgs/lionengine/ecs/PrivateTest.java",
                      "lionengine-editor/src/main/java/Window.java", "scripts/check-modules.py"):
             self.assertEqual("omit", planned(path)["android"], path)
+        self.assertIn(("audio-codec-mp3", "test/resources/"), TIER["android_inputs"]()[4])
         fixture = "lionengine-test-support/src/main/java/RecordingBackend.java"
         self.assertEqual("compatibility", planned(fixture)["android"])
         self.assertEqual("complete", planned(fixture, GAME + "bog/Map.java")["android"])

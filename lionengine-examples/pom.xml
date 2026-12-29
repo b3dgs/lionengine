@@ -81,6 +81,11 @@
         </dependency>
         <dependency>
             <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-audio-codec-mp3</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-audio-codec-sc68</artifactId>
             <version>${project.version}</version>
         </dependency>

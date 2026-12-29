@@ -17,6 +17,8 @@ final class Audio
   static final double NORMAL_PITCH
   static final double MAX_PITCH
   static final double NO_LOW_PASS
+  static final double MIN_REVERB_SEND
+  static final double MAX_REVERB_SEND
   static final double DEFAULT_NEAR_DISTANCE
   static final double DEFAULT_FAR_DISTANCE
   Audio(AudioBackend backend)
@@ -42,6 +44,8 @@ final class Audio
   boolean isMasterPaused()
   void setMasterGain(double gain)
   double getMasterGain()
+  void setReverb(Reverb reverb)
+  Reverb getReverb()
   void setListener(double x, double y)
   double getListenerX()
   double getListenerY()
@@ -63,12 +67,16 @@ interface AudioBackend extends AutoCloseable
   void setFadeListener(FadeListener listener)
   default int play(PcmBuffer buffer, double gain, boolean looping)
   int play(PcmBuffer buffer, double gain, double pan, double pitch, double lowPass, boolean looping)
+  default int play(PcmBuffer buffer, double gain, double pan, double pitch, double lowPass, double reverbSend, boolean looping)
   default int play(PcmStream stream, double gain)
   int play(PcmStream stream, double gain, double pan, double pitch, double lowPass)
+  default int play(PcmStream stream, double gain, double pan, double pitch, double lowPass, double reverbSend)
   void setGain(int voice, double gain)
   void setPan(int voice, double pan)
   void setPitch(int voice, double pitch)
   void setLowPass(int voice, double cutoff)
+  default void setReverbSend(int voice, double send)
+  default void setReverb(Reverb reverb)
   void fade(int voice, double gain, double seconds)
   void pause(int voice)
   void resume(int voice)
@@ -145,6 +153,8 @@ final class MixerGroup
   double getGain()
   void setLowPass(double cutoff)
   double getLowPass()
+  void setReverbSend(double send)
+  double getReverbSend()
 final class PcmBuffer
   PcmBuffer(PcmFormat format, short[] samples)
   void readFrames(int fromFrame, short[] target, int offset, int count)
@@ -189,6 +199,11 @@ final class Playlist
   LongSound getSound(int index)
 interface PlaylistListener
   void onTrackFailed(Playlist playlist, int track, RuntimeException exception)
+record Reverb(double decay, double damping)
+  static final double MAX_DECAY
+  static final Reverb ROOM
+  static final Reverb HALL
+  static final Reverb CAVE
 final class ShortSound
   ResourceKey getKey()
   boolean isLoaded()
@@ -266,6 +281,7 @@ final class VoiceChecks
   static void checkPan(double pan)
   static void checkPitch(double pitch)
   static void checkLowPass(double cutoff)
+  static void checkReverbSend(double send)
 interface VoiceListener
   void onVoiceEnded(int voice)
 enum VoicePolicy

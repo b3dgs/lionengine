@@ -3,7 +3,7 @@
 The front-end that runs a game in a web page: the platform over a canvas, the WebGL renderer, the files and the saves, the image decoder, the input, the sound and the launcher.
 
 - State: Available
-- Modules: `platform-web`, `input-web`, `audio-web`, `graphics-web`, `resources-web`, `launcher-web`, `network-web` ([`web-requests.md`](web-requests.md)), `classlib-web`, with the shared `render-opengl`, `audio-mixer` and `audio-codec-ogg`; the applications `web/examples`, `web/showcase`, `web/verification`
+- Modules: `platform-web`, `input-web`, `audio-web`, `graphics-web`, `resources-web`, `launcher-web`, `network-web` ([`web-requests.md`](web-requests.md)), `classlib-web`, with the shared `render-opengl`, `audio-mixer`, `audio-codec-ogg` and `audio-codec-mp3`; the applications `web/examples`, `web/showcase`, `web/verification`
 - Requirements: `REQ-PLATFORM-009`, `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-002` to `REQ-PLATFORM-004`, `REQ-PLATFORM-006`, `REQ-SPRITE-009`, `REQ-IN-002`, `REQ-IN-004`, `REQ-IN-005`, `REQ-IN-008`, `REQ-AUDIO-001` to `REQ-AUDIO-003`, `REQ-RES-001`
 - Decision records (the reasons, opened by number): ADR-0545, ADR-0554, ADR-0114, ADR-0487
 
@@ -13,7 +13,7 @@ The front-end that runs a game in a web page: the platform over a canvas, the We
 - Compiles it to WebAssembly and to JavaScript; the page takes the one its browser runs.
 - Draws through WebGL with the output filters of the other OpenGL front-ends.
 - Plays with a keyboard, a mouse, touch and gamepads, with their vibration.
-- Plays sounds and OGG or WAV music, held while the page is hidden.
+- Plays sounds and OGG, MP3 or WAV music, held while the page is hidden.
 - Reads the files beside the page, keeps the saves in the browser, and decodes every image format the browser knows.
 
 ## Rules
@@ -120,7 +120,7 @@ python3 -I ../scripts/verify-web.py [--browser <executable>]               # the
 ```
 
 - JVM, in the `android` job of `build.yml`: `platform-web` over a page of the test (`PlatformContract`, `PointerCaptureContract`, `SystemCursorContract`, `WindowAppearanceContract`), `input-web` (`InputDeviceContract`, `WheelDeviceContract`, touches, gamepads), `resources-web` (`ResourceProviderContract`, `WritableProviderContract`), the pace of `audio-web`, and `classlib-web` against the classes of the JDK.
-- Browser, in the same job: `web/verification` draws a frame, with a shader, a mesh and a texture drawn into, and reads it back, checks the files, the images, the saves, the replaced classes, a key and a touch, the sound, an HTTP request, a WebSocket connection, a game session over WebSocket, and a second launch.
+- Browser, in the same job: `web/verification` draws a frame, with a shader, a mesh and a texture drawn into, and reads it back, checks the files, the images, an MP3 file, the saves, the replaced classes, a key and a touch, the sound, an HTTP request, a WebSocket connection, a game session over WebSocket, and a second launch.
 - Showcase games: the `android` job compiles them; the smoke test of the website (`website/tests/smoke.mjs`) starts each one in Chromium from its link.
 - To look at an example: serve `web/examples/build/web` (`python3 -m http.server`) and open it, with `?arg=desert`, `?arg=rectangle`, `?arg=sound` or `?arg=text` for another one.
 

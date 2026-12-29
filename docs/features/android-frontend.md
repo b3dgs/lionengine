@@ -3,7 +3,7 @@
 The front-end that runs a game on Android from API 26: the platform over an activity, the OpenGL ES 2.0 renderer, the assets, the image decoder, the input, the sound, the launcher, and the showcase games on a phone.
 
 - State: Available
-- Modules: `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android`, `launcher-android`, with the shared `render-opengl`, `audio-mixer` and `audio-codec-ogg`; the applications `android/examples`, `android/showcase`, `android/verification`
+- Modules: `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android`, `launcher-android`, with the shared `render-opengl`, `audio-mixer`, `audio-codec-ogg` and `audio-codec-mp3`; the applications `android/examples`, `android/showcase`, `android/verification`
 - Requirements: `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-002`, `REQ-PLATFORM-005`, `REQ-PLATFORM-006`, `REQ-PLATFORM-007`, `REQ-RT-008`, `REQ-RT-010`, `REQ-SPRITE-004`, `REQ-SPRITE-009`, `REQ-SPRITE-010`, `REQ-FILTER-002`, `REQ-FILTER-003`, `REQ-DISPLAY-001` to `REQ-DISPLAY-008`, `REQ-RES-002`, `REQ-IN-002`, `REQ-IN-007`, `REQ-AUDIO-001` to `REQ-AUDIO-003`, `REQ-NET-013`, `REQ-SAVE-004`, `REQ-PERF-002` and `REQ-ECS-009` on Android
 - Decision records (the reasons, opened by number): ADR-0044, ADR-0110, ADR-0114, ADR-0116, ADR-0117, ADR-0119, ADR-0120, ADR-0122, ADR-0126, ADR-0144, ADR-0145, ADR-0146, ADR-0147, ADR-0162, ADR-0187, ADR-0189, ADR-0293, ADR-0310, ADR-0317, ADR-0460, ADR-0464, ADR-0465, ADR-0471, ADR-0472, ADR-0487, ADR-0490, ADR-0533, ADR-0536, ADR-0537, ADR-0538
 
@@ -13,7 +13,7 @@ The front-end that runs a game on Android from API 26: the platform over an acti
 - Draws through OpenGL ES 2.0 with the output filters of the desktop OpenGL renderer.
 - Reads the files of the game from the assets of the application, and decodes every image format the device knows.
 - Plays with touch, keys, a hardware keyboard and gamepads, with their rumble and that of the phone.
-- Plays sounds and OGG or WAV music, silent in the background or without the audio focus.
+- Plays sounds and OGG, MP3 or WAV music, silent in the background or without the audio focus.
 - Runs nine showcase games.
 
 ## Rules
@@ -102,7 +102,7 @@ The front-end that runs a game on Android from API 26: the platform over an acti
 - `getSampleRate()`, `getMixedFrames()` and `getPlayedFrames()` (the head of the track in 64 bits) serve a game that follows its sound.
 - Audio focus: asked for when the first sound or stream is played, never by a game that plays nothing. A first voice played while the output is paused leaves the request to `resumeOutput()`. Once a voice was played, each `resumeOutput()` asks again when the focus is not held, even with no voice left; another voice asks nothing, so after a refusal the voices wait for the next `resumeOutput()`. The focus is given up at each `pauseOutput()` and at the close (ADR-0537). While the engine pauses the output or the focus is lost, for good, for a while or with ducking allowed, the voices are kept and the track is paused. After a loss for good, they are held until the next `resumeOutput()`.
 - Three failed writes in a row end the mixing thread.
-- OGG Vorbis is `OggVorbisDecoder` of `audio-codec-ogg`, the decoder and the samples of the desktop, registered by the game for `ogg` (ADR-0126).
+- OGG Vorbis is `OggVorbisDecoder` of `audio-codec-ogg`, the decoder and the samples of the desktop, registered by the game for `ogg` (ADR-0126); MP3 is `Mp3Decoder` of `audio-codec-mp3`, for `mp3` (ADR-0596).
 - In the background the sound pauses through `BackgroundAudioPause` of [`composition.md`](composition.md), told before `onPause` returns; the game writes no `onPause` nor `onResume`.
 
 ### Showcase games (`android/showcase`)
@@ -156,7 +156,7 @@ Dependencies: `platform-android` on `platform-api` and `render-opengl`; `input-a
 ## Platforms
 
 - The minimum is API 26 (ADR-0162). What is newer runs behind a version check: the display cutout (API 28), the insets of the system gestures (API 29), `WindowInsetsController` and the typed insets (API 30), the combined vibration (API 31), `OnBackInvokedDispatcher` (API 33).
-- `render-opengl`, `audio-mixer` and `audio-codec-ogg` are shared modules, dexed and checked by lint. The lint `NewApi` is an error everywhere. A `java.nio` buffer is flipped or cleared through a `Buffer` reference (ADR-0044).
+- `render-opengl`, `audio-mixer`, `audio-codec-ogg` and `audio-codec-mp3` are shared modules, dexed and checked by lint. The lint `NewApi` is an error everywhere. A `java.nio` buffer is flipped or cleared through a `Buffer` reference (ADR-0044).
 
 ## Editor impact
 
@@ -169,7 +169,7 @@ Commands: [`android-compatibility.md`](../android-compatibility.md), "Android ve
 - JVM, Maven: the suites of `render-opengl` over `FakeGl` and `FakeGlContext` (its test JAR), with the contract of `RenderBackend` as a GPU backend, the textures, the context loss, the failures and the allocation; the mixer suites of `audio-mixer`; the decoder tests of `audio-codec-ogg`; the touch tests of the showcase (`TouchButtonsTest`, `SwipeTest`, a `TouchGameTest` for each game but Star Moth).
 - `DesktopRendererParityTest` compares the renderer with `render-awt` on a real desktop OpenGL ([`platform-lwjgl.md`](platform-lwjgl.md)).
 - JVM, Gradle: the plain Java parts of `platform-android` (modes, insets, display, keyboard, the safe area with its suite `SafeAreaContract`, the warning of a background event not delivered), of `input-android` (codes, touches, gamepads, routing, rumble, the `InputDeviceContract` suite) and of `audio-android` over a fake device (the `AudioBackendContract` suite at 44,100 and 48,000 Hz, the focus from the first voice on, pause, close).
-- Device, API 26 emulator, `android/verification`: `AndroidPlatformTest`, `AndroidScreenTest`, `AndroidInputTest`, `AndroidAudioTest`, `OggVorbisTest`, `AssetProviderTest`, `StorageProviderTest`, `BitmapFactoryDecoderTest`, `AndroidFilterTest`, and the parity tests of the GPU against the CPU, such as `AndroidRenderParityTest`.
+- Device, API 26 emulator, `android/verification`: `AndroidPlatformTest`, `AndroidScreenTest`, `AndroidInputTest`, `AndroidAudioTest`, `OggVorbisTest`, `Mp3Test`, `AssetProviderTest`, `StorageProviderTest`, `BitmapFactoryDecoderTest`, `AndroidFilterTest`, and the parity tests of the GPU against the CPU, such as `AndroidRenderParityTest`.
 - Device, `android/showcase`: `ShowcaseActivityTest` launches each game, plays its game scene and finishes the activity.
 - By the owner on a physical phone, never in the CI: `AndroidAudioLatencyTest` (`audioLatency=true`), `AndroidStepBenchmarkTest` and `ShowcaseActivityTest.testFrameBenchmark` (`benchmark=true`).
 

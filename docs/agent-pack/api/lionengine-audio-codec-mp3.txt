@@ -1,0 +1,12 @@
+# lionengine-audio-codec-mp3: public types and members. Generated from the engine sources by scripts/generate-agent-pack.py: never edit, regenerate.
+# A nested line is a member of the type above it; 'public' is left out; interface members are listed as declared.
+
+package com.b3dgs.lionengine.audio.codec.mp3
+
+final class Mp3Decoder implements AudioStreamDecoder
+  static final int DEFAULT_MAX_FRAMES
+  Mp3Decoder()
+  Mp3Decoder(int maxFrames)
+  int getMaxFrames()
+  PcmBuffer decode(InputStream input)throws IOException
+  PcmSource open(InputStream input)throws IOException

@@ -31,6 +31,9 @@ import java.util.concurrent.FutureTask;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.audio.PcmBuffer;
+import com.b3dgs.lionengine.audio.WavDecoder;
+import com.b3dgs.lionengine.audio.codec.mp3.Mp3Decoder;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.PngDecoder;
@@ -64,6 +67,7 @@ final class BrowserChecks
         final Resources resources = new Resources(files);
         list.run("PNG decoded by the engine", () -> decodePng(resources));
         list.run("JPEG decoded by the browser", () -> decodeJpeg(resources));
+        list.run("MP3 decoded by the engine", () -> decodeMp3(resources));
         list.run("invalid image refused", BrowserChecks::refuseImage);
         list.run("absent file refused", () -> refuseFile(files));
         list.run("save written and read again", BrowserChecks::save);
@@ -122,6 +126,34 @@ final class BrowserChecks
             require(top >>> 24 == 0xFF, "not opaque");
             require(top != pixels.getPixel(0, pixels.getHeight() - 1), "same sky and ground");
             return pixels.getWidth() + " x " + pixels.getHeight() + ", first pixel " + Integer.toHexString(top);
+        }
+    }
+
+    /**
+     * Decodes an MP3 file and compares it with its decoding by ffmpeg.
+     *
+     * @param resources The resources.
+     * @return Its format and its number of frames.
+     * @throws Exception If it fails.
+     */
+    private static Object decodeMp3(Resources resources) throws Exception
+    {
+        try (InputStream input = resources.open(new ResourceKey("stereo-44100.mp3"));
+             InputStream reference = resources.open(new ResourceKey("stereo-44100.reference.wav")))
+        {
+            final PcmBuffer sound = new Mp3Decoder().decode(input);
+            final PcmBuffer expected = new WavDecoder().decode(reference);
+            require(sound.getFormat().equals(expected.getFormat()), "other format");
+            require(sound.getFrames() == expected.getFrames(), sound.getFrames() + " frames");
+            final short[] samples = new short[sound.getFrames() * sound.getFormat().channels()];
+            final short[] others = new short[samples.length];
+            sound.readFrames(0, samples, 0, sound.getFrames());
+            expected.readFrames(0, others, 0, expected.getFrames());
+            for (int i = 0; i < samples.length; i++)
+            {
+                require(Math.abs(samples[i] - others[i]) <= 1, "sample " + i + ": " + samples[i] + ", " + others[i]);
+            }
+            return sound.getFormat() + ", " + sound.getFrames() + " frames";
         }
     }
 

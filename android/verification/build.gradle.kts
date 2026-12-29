@@ -24,6 +24,8 @@
  * - the shaders, the meshes and the textures drawn into run on the driver of the device with the panel of
  *   lionengine-examples, whose sources and shader the tasks sharedMaterials and sharedShaders copy
  *   (AndroidMaterialTest, ADR-0581).
+ * - the decoder of audio-codec-mp3 runs on the files of its JVM tests, assets of the test application (Mp3Test,
+ *   ADR-0596).
  */
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuiltArtifactsLoader
@@ -66,6 +68,11 @@ android {
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
+    }
+
+    // The files of the tests of audio-codec-mp3, decoded on the device too (Mp3Test, ADR-0596).
+    sourceSets.getByName("androidTest") {
+        assets.srcDir(repositoryRoot.resolve("lionengine-audio-codec-mp3/src/test/resources"))
     }
 
     lint {

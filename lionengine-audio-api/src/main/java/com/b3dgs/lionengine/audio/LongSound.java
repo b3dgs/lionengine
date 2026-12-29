@@ -601,19 +601,21 @@ public final class LongSound
      * @param effectiveGain The gain of the voice.
      * @param pan The pan of the voice.
      * @param pitch The pitch of the voice.
-     * @param lowPass The low-pass cutoff of the voice, in Hz.
+     * @param group The mixer group of the voice, for its low-pass cutoff and its reverb send.
      * @param loop {@code true} to loop the voice.
      * @return The voice, or {@link AudioBackend#NO_VOICE}; the sound stays prepared then.
      * @throws IllegalStateException If the sound is released, or for the errors of {@link #prepare()}.
      */
-    int start(AudioBackend backend, double effectiveGain, double pan, double pitch, double lowPass, boolean loop)
+    int start(AudioBackend backend, double effectiveGain, double pan, double pitch, MixerGroup group, boolean loop)
     {
         prepare();
+        final double lowPass = group.getLowPass();
+        final double reverbSend = group.getReverbSend();
         final int started;
         if (stream != null)
         {
             stream.setLooping(loop);
-            started = backend.play(stream, effectiveGain, pan, pitch, lowPass);
+            started = backend.play(stream, effectiveGain, pan, pitch, lowPass, reverbSend);
             if (started != AudioBackend.NO_VOICE)
             {
                 stream.start();
@@ -621,7 +623,7 @@ public final class LongSound
         }
         else
         {
-            started = backend.play(buffer, effectiveGain, pan, pitch, lowPass, loop);
+            started = backend.play(buffer, effectiveGain, pan, pitch, lowPass, reverbSend, loop);
         }
         return started;
     }
