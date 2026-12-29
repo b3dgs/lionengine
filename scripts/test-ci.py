@@ -496,6 +496,23 @@ class TimingTest(unittest.TestCase):
             self.assertNotIn("private-", artifact)
             self.assertEqual(17, json.loads(artifact)["exit_code"])
 
+    def test_sonar_alone_fails_no_build(self):
+        scanner = "[ERROR] Failed to execute goal org.sonarsource.scanner.maven:sonar-maven-plugin:5:sonar: QUALITY GATE"
+        other = "[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3:test"
+        for lines, code, status, sonar in [((scanner,), 1, 0, "sonar=failed\n"), ((), 0, 0, "sonar=passed\n"),
+                                           ((other,), 1, 1, ""), ((other, scanner), 1, 1, ""), ((), 1, 1, "")]:
+            with tempfile.TemporaryDirectory() as tmp:
+                executable = Path(tmp, "mvn")
+                executable.write_text("#!/bin/sh\n" + "".join(f"echo '{line}'\n" for line in lines) + f"exit {code}\n",
+                                      encoding="utf-8")
+                executable.chmod(0o700)
+                output = Path(tmp, "output")
+                output.touch()
+                env = dict(os.environ, PATH=tmp, RUNNER_TEMP=tmp, CI_PLAN='{"tier":"full"}', GITHUB_OUTPUT=str(output))
+                result = subprocess.run([sys.executable, "-I", "scripts/ci-maven.py", "verify", "-Pci-editor,sonar"],
+                                        cwd=ROOT, env=env, capture_output=True)
+                self.assertEqual((status, sonar), (result.returncode, output.read_text()), (lines, code, result.stderr))
+
     def test_serial_and_parallel(self):
         events = [(1, "[INFO] --- compiler:3:compile (run) @ lionengine-ui ---"),
                   (3, "[INFO] --- surefire:3:test (first) @ lionengine-ui ---"),
@@ -855,9 +872,25 @@ class FastTierTest(unittest.TestCase):
         self.assertIn("github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'gate' ||", group)
         self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", group)
 
+    def test_sonar_has_an_issue_of_its_own(self):
+        body = BUILD.split("      - name: Open, update or close the issue of the Sonar analysis", 1)[1]
+        script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n  merge:", 1)[0])
+        stub = 'gh() { case "$*" in *"-X "*) echo "$*" ;; *) echo "$NUMBER" ;; esac; }\n'
+        for sonar, number, expected in [("passed", "", ""), ("passed", "7", "PATCH repos/sample/test/issues/7 -f state"),
+                                        ("failed", "", "POST repos/sample/test/issues -f title=Sonar"),
+                                        ("failed", "7", "PATCH repos/sample/test/issues/7 -f body")]:
+            env = dict(os.environ, GITHUB_REPOSITORY="sample/test", GITHUB_RUN_ID="1", GITHUB_SHA="new", SONAR=sonar,
+                       GITHUB_SERVER_URL="https://github.com", TITLE="Sonar quality gate failed on main", NUMBER=number)
+            result = subprocess.run(["bash", "-ec", stub + script], env=env, capture_output=True, text=True)
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertIn(expected, result.stdout)
+            self.assertEqual(bool(expected), bool(result.stdout))
+        red = BUILD.split("red_gate() {", 1)[1].split("}", 1)[0]
+        self.assertNotIn("Sonar", red, "a Sonar finding leaves the fast tier")
+
     def test_red_gate_names_the_merges(self):
         body = BUILD.split("      - name: Open, update or close the issue of the gate", 1)[1]
-        script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n  merge:", 1)[0])
+        script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n      - name:", 1)[0])
         stub = ('gh() { case "$*" in *"-X POST"*) printf "%s\\n" "$@" ;; *compare/*) echo "- 12345678 feat: a (#1)" ;;'
                 ' *jobs*) echo "- linux: failure" ;; esac; }\n')
         env = dict(os.environ, GITHUB_REPOSITORY="sample/test", GITHUB_RUN_ID="1", GITHUB_RUN_ATTEMPT="1",

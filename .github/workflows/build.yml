@@ -313,12 +313,15 @@ jobs:
   linux:
     # Blocking reference job (REQ-SUPPORT-001), with the SonarCloud analysis of the master project settings when the
     # token is available (not for pull requests from forks): the scanner of the sonar profile runs in the verify phase
-    # of the same build, and a failed quality gate fails this job. In every tier; in the fast one (ADR-0602), without
+    # of the same build. A failed quality gate is a warning of this job, never a failure (ADR-0602): the gate of main
+    # reports it in an issue of its own (gate-report). In every tier; in the fast one (ADR-0602), without
     # the analysis, the Javadoc and the platform tests, the modules in parallel, and the tests of the plan only.
     needs: changes
     if: needs.changes.outputs.tier != 'none'
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      sonar: ${{ steps.build.outputs.sonar }}
     env:
       CI_PLAN: ${{ needs.changes.outputs.plan }}
       PULL_REQUEST: ${{ inputs.pull_request }}
@@ -356,6 +359,7 @@ jobs:
         run: python3 -I scripts/ci-maven.py -B -ntp -T 1C verify -Pci-editor -Dmaven.javadoc.skip=true
 
       - name: Build, checkstyle, package rule, tests including the platform tests (Xvfb display), Javadoc, Sonar
+        id: build
         if: needs.changes.outputs.tier != 'fast'
         env:
           CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
@@ -972,7 +976,9 @@ jobs:
     # jobs that failed and the commits since the last green gate, or updates the open one, never a second one; a green
     # gate closes it. While the issue is open, no pull request has the fast tier (ADR-0602). A green gate also deploys
     # the website when what it shows changed since its last deployment. Runs no code of the repository.
-    needs: [changes, required]
+    # A Sonar analysis that did not pass opens "Sonar quality gate failed on main", and a clean one closes it: it leaves
+    # the gate green, the fast tier and the website as they are, and only a release waits for it.
+    needs: [changes, linux, required]
     if: >-
       ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.gate == 'true' &&
           needs.changes.outputs.tier == 'full' }}
@@ -1037,11 +1043,38 @@ jobs:
               -f body="The gate is still red on $GITHUB_SHA: $run"
           fi
 
+      - name: Open, update or close the issue of the Sonar analysis
+        if: "!cancelled() && needs.linux.outputs.sonar != ''"
+        env:
+          TITLE: Sonar quality gate failed on main
+          SONAR: ${{ needs.linux.outputs.sonar }}
+        run: |
+          run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+          number=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
+            --jq '.[] | select(.pull_request == null and .title == env.TITLE) | .number' | head -n 1)
+          if [ "$SONAR" = passed ]; then
+            if [ -n "$number" ]; then
+              gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$number" -f state=closed -f state_reason=completed \
+                --jq '"Issue \(.number) closed."'
+            fi
+            exit 0
+          fi
+          body=$(printf '%s\n\n' \
+            "The Sonar analysis of \`main\` did not pass on \`$GITHUB_SHA\` (ADR-0602): $run" \
+            "Findings: https://sonarcloud.io/dashboard?id=b3dgs_lionengine&branch=main" \
+            "Fix them in the next pull request. No merge waits for it; a release does. The next clean analysis closes this issue.")
+          if [ -z "$number" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="$TITLE" -f body="$body" \
+              --jq '"Issue \(.number) opened."'
+          else
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$number" -f body="$body" --jq '"Issue \(.number) updated."'
+          fi
+
   merge:
     # Squash-merge of an agent pull request (branches packet/*, claude/*, codex/* and ccr-*, authors in the allow-list) once
     # the required job passed on its merge result: in the fast tier (ADR-0602) the linux job on the modules changed, and
-    # the front-ends compiled when they changed; in the standard tier the linux job (build, tests, Sonar quality
-    # gate, documentation and structural checks), Android as planned and the Windows desktop job; in the full tier also
+    # the front-ends compiled when they changed; in the standard tier the linux job (build, tests,
+    # documentation and structural checks), Android as planned and the Windows desktop job; in the full tier also
     # the macOS desktop job (ADR-0152), the jdk25 job (ADR-0393) and the architectures jobs (Windows x86,
     # Windows ARM64, Linux ARM64, ADR-0394; Linux x86, ADR-0395; macOS x64, ADR-0552). A pull request of documentation
     # only starts no build: auto-merge-agent-prs.yml merges it, as it merges the local/* pull requests on their label

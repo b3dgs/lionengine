@@ -2,7 +2,7 @@
 
 - Status: ACCEPTED
 - Date: 2026-12-29
-- Decision makers: owner (request of 2026-12-29: a fast build on the fastest platform and without Sonar, to raise the capacity of the merge queue, a full gate once a set of pull requests is done, the website with the gate, at the end of the day or on demand; "do best depending of what is done and what is gonna be implemented") and agent (the form of each rule, left to the review of the pull request)
+- Decision makers: owner (request of 2026-12-29: a fast build on the fastest platform and without Sonar, to raise the capacity of the merge queue, a full gate once a set of pull requests is done, the website with the gate, at the end of the day or on demand; "do best depending of what is done and what is gonna be implemented"; then: "The sonar issue is not a major issue, simply fix in the next PR") and agent (the form of each rule, left to the review of the pull request)
 - Related requirements: `REQ-SUPPORT-001`, `REQ-TEST-001`
 - Open questions resolved: none
 - Supersedes / superseded by: supersedes in part [ADR-0395](0395-ci-standard-and-full-build-tiers-the-daily-gate-and-linux-x86.md) decisions 1, 2 and 5, [ADR-0397](0397-ci-test-selection-and-build-timings.md) decisions 2 and 4, [ADR-0530](0530-one-architecture-in-a-pull-request-and-no-build-made-twice.md) decision 1, and [ADR-0350](0350-tutorial-website.md) decision 3 (when the website is built)
@@ -20,9 +20,10 @@ The agent has already run the complete build, its tests and the Sonar analysis o
 3. **What every job builds with keeps the full tier**: the root `pom.xml` (the versions of the natives), `.mvn/`, `build.yml`, the local actions and the scripts that run Maven in every job (`EVERY_JOB` of `scripts/build-tier.py`), and a change of unknown scope. So do the label `full-build` and, with their ordinary tier, the pull requests of a person, a fork or a local agent.
 4. **The gate runs after each merge that changes more than documentation**, beside the daily one and the one started by hand. One gate runs at a time, never cancelled half way; the merges made meanwhile share the next one. The gate thus follows a set of pull requests without anyone declaring the set, and the last merge of a set always has one. It replaces the tier `after-merge`.
 5. **A red gate suspends the fast tier.** While the issue `Full build gate failed on main` is open, every pull request has its ordinary tier, so nothing more lands on `main` without the systems that fail. The issue lists the merges since the last green gate, each with its pull request. The cause is fixed in a pull request with the label `full-build`, or the commit is reverted; the next green gate closes the issue.
-6. **A release, and the engine revision a game pins, come from a commit whose gate is green.**
-7. **The website is built and deployed by a green gate, when what it shows changed since its last deployment**, or by hand. No pull request and no merge starts it. `scripts/check-website.py` stays in the `linux` job, and `auto-merge-agent-prs.yml` still builds the pages of a pull request that changes them.
-8. **On its turn, a branch does not repeat the complete local build.** It ran when the branch was finished; after the merge of `main`, the structural checks and the tests of what the merge brought together are enough, the fast check building the merge result. Branches whose files are disjoint may take their turn together.
+6. **A Sonar analysis that does not pass fails no build**, in any tier: it holds back no merge, no fast tier and no deployment of the website. The gate reports it in an issue of its own, `Sonar quality gate failed on main`, and the next pull request fixes it.
+7. **A release, and the engine revision a game pins, come from a commit whose gate is green**; a release needs a clean Sonar analysis too.
+8. **The website is built and deployed by a green gate, when what it shows changed since its last deployment**, or by hand. No pull request and no merge starts it. `scripts/check-website.py` stays in the `linux` job, and `auto-merge-agent-prs.yml` still builds the pages of a pull request that changes them.
+9. **On its turn, a branch does not repeat the complete local build.** It ran when the branch was finished; after the merge of `main`, the structural checks and the tests of what the merge brought together are enough, the fast check building the merge result. Branches whose files are disjoint may take their turn together.
 
 ## Options considered
 

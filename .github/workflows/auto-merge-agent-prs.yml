@@ -9,7 +9,7 @@
 #   documentation, once the "required" job of that same run passes on its merge result: every job of the tier of
 #   the build (ADR-0395, ADR-0397, ADR-0602). Fast runs Linux on the modules changed. Standard runs Linux, Windows and Android as planned. Full adds macOS,
 #   "jdk25" and the "architectures" jobs and requires complete Android. "linux" fails with
-#   the build, the tests, the Sonar quality gate (its build runs the analysis), the documentation check or a
+#   the build, the tests, the documentation check or a
 #   structural check, "android" when the shared modules fail lint NewApi, D8, R8 or the API 26 emulator tests
 #   (ADR-0044). Nothing is built twice and no job waits for another workflow.
 # - this workflow: a pull request of documentation only (docs/, .claude/, .agents/, local-agents/, website/, presentation/, root Markdown files and the
