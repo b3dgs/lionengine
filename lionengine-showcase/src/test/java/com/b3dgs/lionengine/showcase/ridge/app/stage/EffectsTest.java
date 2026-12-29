@@ -139,7 +139,19 @@ final class EffectsTest
     {
         commands.clear();
         stage.render(commands, text, 1.0);
+        stage.renderNumbers(text);
         stage.renderMinimap(commands, MAP);
+        return read(layer);
+    }
+
+    /**
+     * Reads the commands of a layer.
+     *
+     * @param layer A layer.
+     * @return A copy of the commands of the layer.
+     */
+    private List<RenderCommand> read(int layer)
+    {
         final List<RenderCommand> found = new ArrayList<>();
         for (int rank = 0; rank < commands.size(); rank++)
         {
@@ -270,6 +282,10 @@ final class EffectsTest
         // Two digits and their shadow, twice as large
         assertEquals(others + 4, frame(TEXT).size());
         assertEquals(4L, frame(TEXT).stream().filter(c -> c.getScaleX() == 2.0F).count());
+        // The match alone, as it is drawn under the menu and under the pause, writes none
+        commands.clear();
+        stage.render(commands, text, 1.0);
+        assertEquals(others, read(TEXT).size());
         show(EventKind.LAND, cart.getX(1.0), cart.getY(1.0), 7.0, null, 0);
         assertEquals(2, numbers.getShown());
         pass(Numbers.TIME - 0.1);
@@ -304,7 +320,7 @@ final class EffectsTest
         pass(0.2);
         assertNotEquals(before, stage.getExtras().minimap().getTexture());
         assertTrue(Stage.isOnMinimap(Minimap.X, Minimap.Y));
-        assertEquals(false, Stage.isOnMinimap(0.0, Minimap.Y));
+        assertEquals(false, Stage.isOnMinimap(Minimap.X + 400.0, Minimap.Y));
     }
 
     /**

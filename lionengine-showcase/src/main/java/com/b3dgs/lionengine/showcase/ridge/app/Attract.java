@@ -80,7 +80,7 @@ final class Attract
     }
 
     /**
-     * Draws the match, without its display.
+     * Draws the match, without its display and without the numbers of the damages, which would cover the menu.
      *
      * @param alpha The part of the step drawn, from {@code 0} to {@code 1}.
      */

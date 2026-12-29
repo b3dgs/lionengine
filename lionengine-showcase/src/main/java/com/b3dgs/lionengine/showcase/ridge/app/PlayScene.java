@@ -239,6 +239,7 @@ final class PlayScene implements Scene
         }
         else
         {
+            game.getStage().renderNumbers(text);
             game.getStage().renderMinimap(game.getCommands(), Layers.HUD);
             game.getControls()
                 .renderTouch(game.getCommands(),

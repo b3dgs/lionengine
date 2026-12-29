@@ -161,7 +161,7 @@ public final class Stage
     }
 
     /**
-     * Draws the match, on the layers from {@code 0} to {@link #LAYERS}, excluded.
+     * Draws the match, on the layers from {@code 0} to {@link #LAYERS}, excluded, without the numbers of the damages.
      *
      * @param commands The render commands.
      * @param text The text drawer.
@@ -185,6 +185,16 @@ public final class Stage
         views.marks().renderPlayer(commands, text, lens, match, alpha);
         extras.preview().render(commands, lens);
         views.flight().renderMarks(commands, lens, match, alpha);
+    }
+
+    /**
+     * Writes the numbers of the damages where they rise. A text is drawn over every layer: a scene that shows a panel
+     * over the match does not call it.
+     *
+     * @param text The text drawer.
+     */
+    public void renderNumbers(GameText text)
+    {
         extras.numbers().render(text, lens);
     }
 
@@ -213,7 +223,7 @@ public final class Stage
     }
 
     /**
-     * Draws the whole ridge in the bottom right corner of the frame.
+     * Draws the whole ridge in the top left corner of the frame.
      *
      * @param commands The render commands.
      * @param layer The layer.

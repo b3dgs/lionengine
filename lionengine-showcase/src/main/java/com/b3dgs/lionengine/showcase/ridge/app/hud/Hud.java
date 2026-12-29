@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.showcase.GameText;
 /**
  * The heads-up display of a match, from the numbers and the texts given to it: the crews at the top corners, the clock
  * and the wind at the top, the crops at the bottom, the power and the fuel at the bottom left, the banners and the
- * panel of the pause. The bottom right corner is left free.
+ * panel of the pause. The top left corner under the first crew is left free for the small map.
  *
  * <p>
  * The pictures are loaded once, on the thread that creates the game; the methods run on the runtime thread and allocate

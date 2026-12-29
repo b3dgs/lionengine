@@ -31,15 +31,16 @@ import com.b3dgs.lionengine.showcase.ridge.Tuning;
 import com.b3dgs.lionengine.tilemap.TileMapOverview;
 
 /**
- * The whole ridge in the corner of the frame, a pixel for a tile: its ground as it is dug, its water, a dot for each
+ * The whole ridge in the top left corner of the frame, under the health of the first crew, where the sky is when the
+ * camera shows the whole ridge: a pixel for a tile, its ground as it is dug, its water, a dot for each
  * living cart in the color of its crew, one for each crate and each shot, and the edges of what the camera shows.
  */
 final class Minimap
 {
     /** Horizontal place of the map, in pixels. */
-    static final int X = 474;
+    static final int X = 8;
     /** Vertical place of the map, in pixels. */
-    static final int Y = 264;
+    static final int Y = 30;
     /** Colors of the crews. */
     static final int[] CREWS =
     {
@@ -82,7 +83,7 @@ final class Minimap
      */
     static boolean isOn(double x, double y)
     {
-        return x >= X - BORDER && y >= Y - BORDER;
+        return x >= X - BORDER && x < X + Tuning.COLUMNS + BORDER && y >= Y - BORDER && y < Y + Tuning.ROWS + BORDER;
     }
 
     /** The ground of each landscape. */
