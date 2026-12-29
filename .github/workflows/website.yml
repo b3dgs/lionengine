@@ -7,9 +7,17 @@
 # Deployment needs GitHub Pages enabled with the source "GitHub Actions" (repository settings, done by the owner).
 # Actions are pinned to commits (docs/dependencies.md).
 name: website
+# The deployed commit: the gate reads it back from this name (build.yml, job changes).
+run-name: website ${{ inputs.commit || github.sha }}
 
 on:
   workflow_dispatch:
+    inputs:
+      commit:
+        description: Commit of main to build, as the gate gives the one it proved; empty for the head of the branch
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -27,6 +35,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ inputs.commit || github.sha }}
           fetch-depth: 1
           persist-credentials: false
 
@@ -69,6 +78,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
+          ref: ${{ inputs.commit || github.sha }}
           fetch-depth: 1
           persist-credentials: false
 
