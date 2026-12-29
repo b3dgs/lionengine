@@ -1,0 +1,57 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The smoke of a big blast: puffs that slow down, rise and drift with the wind.",
+  "area": {
+    "shape": "CIRCLE",
+    "width": 2.7,
+    "height": 2.7
+  },
+  "direction": {
+    "angle": 90,
+    "spread": 360
+  },
+  "speed": [
+    0.6,
+    5.0
+  ],
+  "life": [
+    0.4,
+    1.1099999999999999
+  ],
+  "gravity": [
+    0,
+    2.0
+  ],
+  "drag": 3.5,
+  "size": {
+    "start": [
+      1.0,
+      1.45
+    ],
+    "end": 1.7499999999999998
+  },
+  "color": {
+    "start": "#FFF0D8",
+    "end": "#8C7E88"
+  },
+  "opacity": {
+    "start": 0.85,
+    "end": 0.15
+  },
+  "rotation": {
+    "start": [
+      -20,
+      20
+    ],
+    "spin": [
+      -40,
+      40
+    ]
+  },
+  "frames": {
+    "first": 0,
+    "last": 3,
+    "choice": "LIFE"
+  }
+}

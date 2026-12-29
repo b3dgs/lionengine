@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.background",
+  "version": 1,
+  "comment": "The backdrop of the isles of the evening, scrolled by the center of the view from the center of the map: the sky stays, the clouds drift with the wind the game gives them, the far line and the near one follow the camera a little, the near one always over the foot of the far one.",
+  "parallax": [
+    { "name": "sky", "image": "images/sky-isles.png", "factor": { "x": 0.0, "y": 0.0 }, "layer": 0 },
+    { "name": "clouds", "image": "images/clouds-isles.png", "factor": { "x": 0.05, "y": 0.02 }, "y": 44, "layer": 1 },
+    { "name": "far", "image": "images/far-isles.png", "factor": { "x": 0.1, "y": 0.05 }, "y": 100, "layer": 2 },
+    { "name": "near", "image": "images/near-isles.png", "factor": { "x": 0.25, "y": 0.1 }, "y": 200, "layer": 3 }
+  ]
+}

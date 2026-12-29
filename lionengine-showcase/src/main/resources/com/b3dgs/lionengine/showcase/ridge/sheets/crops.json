@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The crops in cells of 24 by 24 pixels, in the order of the catalog, each at its size in flight: apple, grapes, chestnut, carrot, pumpkin, clod, bean, then one berry of the grapes.",
+  "image": "images/crops.png",
+  "cellWidth": 24,
+  "cellHeight": 24
+}

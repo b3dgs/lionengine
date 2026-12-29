@@ -1,0 +1,56 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The seeds of a pumpkin: they bounce and lie on the ground for a moment.",
+  "area": {
+    "shape": "CIRCLE",
+    "width": 0.6,
+    "height": 0.6
+  },
+  "direction": {
+    "angle": 90,
+    "spread": 170
+  },
+  "speed": [
+    3.0,
+    9.0
+  ],
+  "life": [
+    1.0,
+    1.7
+  ],
+  "gravity": [
+    0,
+    -15
+  ],
+  "drag": 0.2,
+  "ground": {
+    "contact": "STAY",
+    "bounces": 2,
+    "restitution": 0.4,
+    "friction": 0.4
+  },
+  "size": {
+    "start": 0.5,
+    "end": 0.4
+  },
+  "color": {
+    "start": "#FFF2C8",
+    "end": "#E8CC90"
+  },
+  "rotation": {
+    "start": [
+      0,
+      360
+    ],
+    "spin": [
+      -500,
+      500
+    ]
+  },
+  "frames": {
+    "first": 9,
+    "last": 9,
+    "choice": "RANDOM"
+  }
+}

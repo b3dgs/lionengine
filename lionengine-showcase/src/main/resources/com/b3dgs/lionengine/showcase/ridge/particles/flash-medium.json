@@ -1,0 +1,23 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The flash of a medium blast: one white disc, gone at once.",
+  "life": 0.075,
+  "size": {
+    "start": 1.35,
+    "end": 2.4000000000000004
+  },
+  "color": {
+    "start": "#FFFFFF",
+    "end": "#FFE48A"
+  },
+  "opacity": {
+    "start": 1,
+    "end": 0.35
+  },
+  "frames": {
+    "first": 0,
+    "last": 0,
+    "choice": "RANDOM"
+  }
+}

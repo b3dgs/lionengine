@@ -1,0 +1,36 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The cart of a crew and its gunner, facing right, in cells of 40 by 32 pixels, the pivot between the wheels on the ground: 0 to 3 the wheels turning a quarter of a spoke, 4 thrown back by the shot, 5 hurt, 6 the wreck, 7 cheering. The barrel turns about (20, 13.6) of the cell. The templates give the colors of each crew.",
+  "image": "images/carts.png",
+  "cellWidth": 40,
+  "cellHeight": 32,
+  "pivotX": 20,
+  "pivotY": 32,
+  "animations": {
+    "roll": {
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "frameDuration": 0.1,
+      "loop": "loop"
+    }
+  },
+  "templates": {
+    "russets": {
+      "#7A1A26": "#7A1A26",
+      "#C42E2A": "#C42E2A",
+      "#EC623E": "#EC623E",
+      "#FFA470": "#FFA470"
+    },
+    "damsons": {
+      "#7A1A26": "#382A8A",
+      "#C42E2A": "#5C56D6",
+      "#EC623E": "#8E94F6",
+      "#FFA470": "#CED6FF"
+    }
+  }
+}

@@ -69,6 +69,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 | Bog and Bone ([`features/real-time-strategy.md`](features/real-time-strategy.md)) | a real-time strategy game | A* paths, group moves, fog and minimap, command panels, network play |
 | Copper Coast (ADR-0455) | an arcade road racer | line tables for the road, positional sounds, a pitch that follows the speed, a muffled music |
 | Crimson Fell (ADR-0504) | a medieval duel, sword or axe, one against one, for one player, two or none | skeleton figures with a chosen gear and limbs that come off, a camera that frames two soldiers and moves back, the hours of a day in a loop with raster palettes on the scenery, a projected ground, particles tinted by the hour that land on it, a weather of rain, storm, snow, fog and dust in the wind, a slow motion on each cut (ADR-0515), the keyboard or a gamepad chosen by each player (ADR-0521), the keys and the buttons of a gamepad chosen by each (ADR-0522) |
+| Windfall Ridge (ADR-0575) | a turn-based artillery game, two crews of three carts, for one player, two or none | a tile map dug and built during play and re-tiled by its rules, drawn in cached chunks, with a small map of it; shots that fall in a wind, a bouncing rigid body and crates beside kinematic carts, an inventory counted as ammunition, a framing camera, particle effects carried by the wind that fall on the tiles, a computer player that plays through the commands of a person |
 
 - They speak English, French, Spanish, German, Portuguese and Italian, their texts in strings files, the language chosen in the options (ADR-0204).
 - The settings that change the play are on the main page of the menu, above `PLAY`; the options page holds the technical ones (ADR-0305).
@@ -77,7 +78,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - At the end of a match of Crimson Fell, `ESCAPE`, the back key of Android and the back button of a gamepad go back to the menu at once; the button `B`, which blocks, only once a new match is offered.
 - In Crimson Fell, a player who chose nothing has its keys and the gamepad of its rank, or any gamepad when its opponent chose the keyboard (ADR-0521, ADR-0535).
 - The computer player of Crimson Fell keeps nothing from one round or match to the next: the same seed and the same inputs give the same match.
-- Fox Hop, Star Moth, Copper Coast and Crimson Fell rumble the gamepad, and the phone, with an option to turn it off (ADR-0202).
+- Fox Hop, Star Moth, Copper Coast, Crimson Fell and Windfall Ridge rumble the gamepad, and the phone, with an option to turn it off (ADR-0202).
 - Moonlit Colonnade (ADR-0304) is a demo of the depth of 2D sprites, on the desktop, with no menu and no text.
 
 ## Game loop and timing
@@ -251,7 +252,7 @@ No physical gamepad was ever tried on macOS: an accepted limit (ADR-0572).
 - The Steam Deck runs the Linux package of a game: what to do for its screen and its controls is in [`features/platform-lwjgl.md`](features/platform-lwjgl.md#steam-deck). It is not verified on the device.
 - Android from API 26: the game runs in its activity, drawn with OpenGL ES 2.0, full screen or with the system bars, and survives the loss of its graphics context (examples `MovingRectangleAndroid`, `DesertRunAndroid`, `DisplayModesAndroid`).
 - iOS from iOS 15, on an iPhone, an iPad and the simulator: the game runs full screen, drawn with OpenGL ES 2.0, by touch, with a hardware keyboard or a gamepad, with its sound and its saves (`GameApplication`, example `IosExamples`). It is checked in the simulator, not on a device yet.
-- A web page, in a browser with WebGL: the game runs in a canvas or full screen, compiled to WebAssembly, or to JavaScript for an older browser, with the keyboard, the mouse, touch and gamepads, its sound and its saves (`WebLauncher`, example `WebExamples`). A game reaches a web server from there, but one that plays between machines runs without that play. The eight showcase games are played from the website (`web/showcase`).
+- A web page, in a browser with WebGL: the game runs in a canvas or full screen, compiled to WebAssembly, or to JavaScript for an older browser, with the keyboard, the mouse, touch and gamepads, its sound and its saves (`WebLauncher`, example `WebExamples`). A game reaches a web server from there, but one that plays between machines runs without that play. The nine showcase games are played from the website (`web/showcase`).
 - A headless platform for tests and servers, with a recording renderer (example `HeadlessGameTest`).
 - The renderers give the same pixels.
 - A game hides the system cursor to draw its own (example `CursorExample`), captures the mouse to read its relative motion (example `PointerCaptureExample`), and knows whether a hardware keyboard is attached.

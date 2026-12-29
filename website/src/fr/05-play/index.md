@@ -1,7 +1,7 @@
 ---
 title: Jouer aux jeux
-description: Huit petits jeux faits avec LionEngine, à jouer dans le navigateur.
-source: d580e6dc0e20
+description: Neuf petits jeux faits avec LionEngine, à jouer dans le navigateur.
+source: b676ba45733c
 ---
 
 <script setup>
@@ -10,7 +10,7 @@ import { withBase } from 'vitepress'
 
 # Jouer aux jeux
 
-Ces huit jeux sont fournis avec le moteur. Ils tournent ici, dans votre navigateur, à partir du même code Java que les versions pour le bureau et Android. Cliquez pour jouer : il n'y a rien à installer.
+Ces neuf jeux sont fournis avec le moteur. Ils tournent ici, dans votre navigateur, à partir du même code Java que les versions pour le bureau et Android. Cliquez pour jouer : il n'y a rien à installer.
 
 <div class="games">
 <a :href="withBase('/play/?arg=fox-hop')" target="_self">
@@ -22,6 +22,11 @@ Ces huit jeux sont fournis avec le moteur. Ils tournent ici, dans votre navigate
   <img src="../../../../docs/images/showcase-crimson-fell.png" width="640" height="360" alt="Crimson Fell : deux soldats croisent le fer">
   <strong>Crimson Fell</strong>
   <span>Un duel médiéval, à un ou deux joueurs, par tous les temps.</span>
+</a>
+<a :href="withBase('/play/?arg=windfall-ridge')" target="_self">
+  <img src="../../../../docs/images/showcase-windfall-ridge.png" width="640" height="360" alt="Windfall Ridge : des chariots se lancent des légumes d'une colline à l'autre">
+  <strong>Windfall Ridge</strong>
+  <span>Un jeu d'artillerie au tour par tour, sur un sol que chaque tir creuse.</span>
 </a>
 <a :href="withBase('/play/?arg=grim-hollow')" target="_self">
   <img src="../../../../docs/images/showcase-grim-hollow.png" width="640" height="360" alt="Grim Hollow : un héros parmi les squelettes, la nuit">

@@ -1,0 +1,40 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The crest of the water in cells of 64 by 12 pixels that repeat sideways: four frames for the fields, four for the isles, four for the bluffs.",
+  "image": "images/water.png",
+  "cellWidth": 64,
+  "cellHeight": 12,
+  "animations": {
+    "fields": {
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "frameDuration": 0.16,
+      "loop": "loop"
+    },
+    "isles": {
+      "frames": [
+        4,
+        5,
+        6,
+        7
+      ],
+      "frameDuration": 0.16,
+      "loop": "loop"
+    },
+    "bluffs": {
+      "frames": [
+        8,
+        9,
+        10,
+        11
+      ],
+      "frameDuration": 0.16,
+      "loop": "loop"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-ridge-assets.py, deterministic (fixed seeds)",
+  "model": "none: drawn and written by the script, no generative model, no third-party material; the script itself was written with an AI coding agent",
+  "date": "2026-12-28",
+  "comment": "The ground of the three landscapes of the Windfall Ridge showcase game: the fields at midday, the isles in a golden evening and the bluffs by night, each 32 tiles of 8 by 8 pixels, the 16 shapes of the soil then those of the rock, with its tileset file (every tile solid), and the auto-tiling rules they share. Run the script again to regenerate everything."
+}

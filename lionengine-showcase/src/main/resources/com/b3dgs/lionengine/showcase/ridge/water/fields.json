@@ -1,0 +1,12 @@
+{
+  "format": "lionengine.water",
+  "version": 1,
+  "comment": "The water of the fields of the day: the frame under the surface ripples and takes the color of the water. The line is a mark only: the game places the surface at the level of the water seen by the camera, and draws the crests over it.",
+  "line": 360,
+  "band": 6,
+  "tide": { "lines": 1, "seconds": 5.0 },
+  "ripple": { "amplitude": 1.5, "length": 22.0, "speed": 12.0, "strip": 2 },
+  "tint": { "color": "#2E7CCC", "opacity": 0.80 },
+  "surface": { "color": "#BFEFFF", "opacity": 0.0 },
+  "layer": 10
+}

@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The ribbon of the banners in cells of 16 by 16 pixels: the left end, the middle that repeats, the right end; the first row in gold, then a row in the color of each crew.",
+  "image": "images/banner.png",
+  "cellWidth": 16,
+  "cellHeight": 16
+}

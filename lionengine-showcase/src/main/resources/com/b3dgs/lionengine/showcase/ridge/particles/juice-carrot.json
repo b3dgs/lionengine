@@ -1,0 +1,63 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The bits of the crop carrot, that stay a moment where they fall.",
+  "area": {
+    "shape": "CIRCLE",
+    "width": 0.5,
+    "height": 0.5
+  },
+  "direction": {
+    "angle": 90,
+    "spread": 200
+  },
+  "speed": [
+    2.0,
+    7.0
+  ],
+  "life": [
+    0.7,
+    1.2
+  ],
+  "gravity": [
+    0,
+    -15
+  ],
+  "drag": 0.3,
+  "ground": {
+    "contact": "STAY",
+    "bounces": 0,
+    "restitution": 0,
+    "friction": 1
+  },
+  "size": {
+    "start": [
+      0.4,
+      0.6
+    ],
+    "end": 0.3
+  },
+  "color": {
+    "start": "#FF9A34",
+    "end": "#C85C1E"
+  },
+  "opacity": {
+    "start": 1,
+    "end": 0.6
+  },
+  "rotation": {
+    "start": [
+      0,
+      360
+    ],
+    "spin": [
+      -200,
+      200
+    ]
+  },
+  "frames": {
+    "first": 5,
+    "last": 7,
+    "choice": "RANDOM"
+  }
+}

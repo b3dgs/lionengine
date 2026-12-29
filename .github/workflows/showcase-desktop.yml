@@ -29,6 +29,7 @@ on:
           - moonlit-colonnade
           - copper-coast
           - crimson-fell
+          - windfall-ridge
       system:
         description: Desktop system of the package
         required: true

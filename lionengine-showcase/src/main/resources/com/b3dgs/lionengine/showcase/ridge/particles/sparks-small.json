@@ -1,0 +1,51 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The sparks of a small blast, thrown all around, that fall.",
+  "area": {
+    "shape": "CIRCLE",
+    "width": 0.30000000000000004,
+    "height": 0.30000000000000004
+  },
+  "direction": {
+    "angle": 90,
+    "spread": 300
+  },
+  "speed": [
+    4.125,
+    9.25
+  ],
+  "life": [
+    0.25,
+    0.55
+  ],
+  "gravity": [
+    0,
+    -14
+  ],
+  "drag": 1.2,
+  "size": {
+    "start": [
+      0.45,
+      0.6
+    ],
+    "end": 0.2
+  },
+  "color": {
+    "start": "#FFF2B0",
+    "end": "#FF7A2A"
+  },
+  "opacity": {
+    "start": 1,
+    "end": 0.2
+  },
+  "rotation": {
+    "aligned": true
+  },
+  "frames": {
+    "first": 14,
+    "last": 14,
+    "choice": "RANDOM"
+  },
+  "blend": "ADDITIVE"
+}

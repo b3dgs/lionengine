@@ -130,20 +130,21 @@ final class ShowcaseRoundTripTest
             roundTrip(files, games.get(folder), counts);
         }
 
-        assertEquals(Map.ofEntries(Map.entry("lionengine.autotile", Integer.valueOf(6)),
-                                   Map.entry("lionengine.background", Integer.valueOf(2)),
-                                   Map.entry("lionengine.items", Integer.valueOf(1)),
+        assertEquals(Map.ofEntries(Map.entry("lionengine.autotile", Integer.valueOf(7)),
+                                   Map.entry("lionengine.background", Integer.valueOf(5)),
+                                   Map.entry("lionengine.items", Integer.valueOf(2)),
                                    Map.entry("lionengine.level", Integer.valueOf(1)),
                                    Map.entry("lionengine.object", Integer.valueOf(2)),
                                    Map.entry("lionengine.panel", Integer.valueOf(3)),
-                                   Map.entry("lionengine.particles", Integer.valueOf(54)),
+                                   Map.entry("lionengine.particle-effect", Integer.valueOf(3)),
+                                   Map.entry("lionengine.particles", Integer.valueOf(80)),
                                    Map.entry("lionengine.playtest", Integer.valueOf(2)),
-                                   Map.entry("lionengine.sheet", Integer.valueOf(73)),
+                                   Map.entry("lionengine.sheet", Integer.valueOf(83)),
                                    Map.entry("lionengine.skeleton", Integer.valueOf(1)),
-                                   Map.entry("lionengine.strings", Integer.valueOf(54)),
+                                   Map.entry("lionengine.strings", Integer.valueOf(60)),
                                    Map.entry("lionengine.theme", Integer.valueOf(4)),
-                                   Map.entry("lionengine.tileset", Integer.valueOf(1)),
-                                   Map.entry("lionengine.water", Integer.valueOf(1))),
+                                   Map.entry("lionengine.tileset", Integer.valueOf(4)),
+                                   Map.entry("lionengine.water", Integer.valueOf(4))),
                      counts);
     }
 }

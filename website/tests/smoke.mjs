@@ -16,7 +16,7 @@ const BASE = process.env.SITE_BASE ?? '/lionengine/'
 const GAMES = join(DIST, 'play')
 /** The page that links the games, and the number of games. */
 const GAMES_PAGE = '05-play/'
-const GAMES_COUNT = 8
+const GAMES_COUNT = 9
 /** Longest load of a game, in milliseconds. */
 const GAME_TIMEOUT = 60_000
 /** The page whose screenshot is clicked to open the viewer. */

@@ -32,3 +32,6 @@
 + REQ-PART-010 | Tests | `PrecipitationSpreadTest`, `PrecipitationTest.testWithoutSpread` and `ParticleSizeVelocityTest` (the fall and the density by size, the same particles without a spread, ADR-0531)
 + REQ-PART-010 | ADR | ADR-0539
 + REQ-PART-010 | Tests | `RainTest` of Grim Hollow (the density in pixels, the wind, the showers, the pause, the seed; ADR-0539)
++ REQ-PART-007 | Tests | `EffectsTest.testWind` of the showcase package `ridge.app.stage` (the leaves, the clods and the blast of Windfall Ridge carried by the wind of the match, ADR-0575)
++ REQ-PART-012 | Tests | `EffectsTest.testFloor` of the showcase package `ridge.app.stage` (the clods of Windfall Ridge land on the tiles of the match, where they are, ADR-0575)
++ REQ-PART-015 | Tests | `EffectsTest.testBlast` of the showcase package `ridge.app.stage` (the effect of a blast of Windfall Ridge, its size chosen by the radius, played then ended, ADR-0575)

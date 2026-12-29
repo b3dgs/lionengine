@@ -1,0 +1,50 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The dust under wheels that turn, tinted as the soil of the landscape.",
+  "rate": 22,
+  "area": {
+    "shape": "RECTANGLE",
+    "width": 0.9,
+    "height": 0.08
+  },
+  "direction": {
+    "angle": 90,
+    "spread": 120
+  },
+  "speed": [
+    0.2,
+    0.9
+  ],
+  "life": [
+    0.3,
+    0.6
+  ],
+  "gravity": [
+    0,
+    0.6
+  ],
+  "drag": 2.5,
+  "size": {
+    "start": [
+      0.2,
+      0.32
+    ],
+    "end": 0.5
+  },
+  "opacity": {
+    "start": 0.65,
+    "end": 0
+  },
+  "rotation": {
+    "spin": [
+      -50,
+      50
+    ]
+  },
+  "frames": {
+    "first": 0,
+    "last": 3,
+    "choice": "LIFE"
+  }
+}

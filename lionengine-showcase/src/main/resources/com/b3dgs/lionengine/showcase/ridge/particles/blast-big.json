@@ -1,0 +1,32 @@
+{
+  "format": "lionengine.particle-effect",
+  "version": 1,
+  "comment": "A blast of about 3.0 m of radius: its smoke, its sparks, its ring and its flash.",
+  "parts": [
+    {
+      "particles": "particles/smoke-big.json",
+      "sheet": "sheets/bits.json",
+      "capacity": 64,
+      "burst": 16,
+      "delay": 0.04
+    },
+    {
+      "particles": "particles/sparks-big.json",
+      "sheet": "sheets/bits.json",
+      "capacity": 136,
+      "burst": 34
+    },
+    {
+      "particles": "particles/ring-big.json",
+      "sheet": "sheets/lights.json",
+      "capacity": 8,
+      "burst": 1
+    },
+    {
+      "particles": "particles/flash-big.json",
+      "sheet": "sheets/lights.json",
+      "capacity": 8,
+      "burst": 1
+    }
+  ]
+}

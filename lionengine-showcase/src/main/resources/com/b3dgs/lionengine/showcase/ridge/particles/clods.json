@@ -1,0 +1,58 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The clods a dig throws, tinted as the soil of the landscape: they fall, bounce once and break on the ground.",
+  "area": {
+    "shape": "CIRCLE",
+    "width": 1.2,
+    "height": 1.2
+  },
+  "direction": {
+    "angle": 90,
+    "spread": 130
+  },
+  "speed": [
+    2.5,
+    8.0
+  ],
+  "life": [
+    0.9,
+    1.6
+  ],
+  "gravity": [
+    0,
+    -16
+  ],
+  "drag": 0.2,
+  "ground": {
+    "contact": "DIE",
+    "bounces": 1,
+    "restitution": 0.25,
+    "friction": 0.5
+  },
+  "size": {
+    "start": [
+      0.4,
+      0.55
+    ],
+    "end": [
+      0.35,
+      0.45
+    ]
+  },
+  "rotation": {
+    "start": [
+      0,
+      360
+    ],
+    "spin": [
+      -360,
+      360
+    ]
+  },
+  "frames": {
+    "first": 4,
+    "last": 6,
+    "choice": "RANDOM"
+  }
+}

@@ -68,3 +68,4 @@
 + REQ-STD-024 | Tests | `TraitsTest.testSlopingRope` (device test: a rope of 45 degrees followed until the end margin, a climb cancelled, with the values of `HangSurfaceTest`, `HangEndTest` and `HangCancelTest`)
 + REQ-STD-001 | ADR | ADR-0529
 + REQ-STD-001 | Tests | `TransformableTest.testSizeRefused` (a size negative or not finite refused, nothing changed; ADR-0529)
++ REQ-STD-025 | Tests | `ShotTest`, `CropTest` and `BallisticsTest` of the showcase package `ridge` (the shots of Windfall Ridge falling in the wind, ending on the ground, a cart or the water, and their prediction, ADR-0575)

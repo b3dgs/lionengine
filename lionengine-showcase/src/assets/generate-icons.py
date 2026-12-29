@@ -16,9 +16,10 @@ so that its pixels stay sharp: the fox of Fox Hop, the moth of Star Moth, the pu
 of Grim Hollow in its leather armor with its sword and shield, the paddles and ball of Neon Rally, a goblin raider
 of Bog and Bone in the crimson of side 1 before the azure banner of a crypt, the roadster of Copper Coast from
 behind, on the road toward the copper sun of the dusk (its asset script draws the car small for it, 144 by 96 being
-too large for the tile), and the plumed helm of Crimson Fell before two crossed swords, over the colors of its two
-armies. Nothing third-party: the sprites come from the asset scripts of the same folder, so the icons
-share the license of the repository.
+too large for the tile), the plumed helm of Crimson Fell before two crossed swords, over the colors of its two armies,
+and a cart of Windfall Ridge with its scarecrow on a hill, an apple in flight and a windmill behind. Nothing
+third-party: the sprites come from the asset scripts of the same folder, so the icons share the license of the
+repository.
 """
 import importlib.util
 import json
@@ -341,6 +342,38 @@ def fell(size):
     return tile, (186, 142, 62)
 
 
+def ridge(size):
+    """Windfall Ridge: a cart and its scarecrow on the grass of a hill at midday, its barrel raised, the apple it just
+    threw at the end of a trail of air, and a small windmill on the next hill."""
+    tile = gradient(size, (64, 140, 226), (196, 230, 250))
+    glow(tile, 10, 11, ((17, 40), (12, 70), (7, 255)), (255, 250, 214))
+    dark, cream, shade, felt = (46, 26, 40, 255), (252, 242, 218, 255), (206, 188, 170, 255), (130, 82, 60, 255)
+    veil(tile, [("ellipse", (-24, 38, 40, 90), (134, 190, 190, 255)), ("ellipse", (26, 39, 90, 95), (116, 180, 140, 255)),
+                ("polygon", [(48, 25), (56, 25), (59, 44), (45, 44)], dark),
+                ("polygon", [(49, 26), (55, 26), (57.6, 44), (46.4, 44)], cream),
+                ("polygon", [(53, 26), (55, 26), (57.6, 44), (54, 44)], shade),
+                ("polygon", [(46, 26), (52, 17), (58, 26)], dark), ("polygon", [(48, 25), (52, 19), (56, 25)], felt)])
+    for side in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+        # A sail: its edge, then its canvas, on the side of its beam that turns.
+        for near, far, first, wide, color in ((0, 12, 0.0, 4.4, dark), (3, 11, 1.0, 3.4, cream)):
+            along = side[0] * 0.94 - side[1] * 0.34, side[1] * 0.94 + side[0] * 0.34
+            normal = -along[1], along[0]
+            veil(tile, [("polygon", [(52 + along[0] * reach + normal[0] * out, 25 + along[1] * reach + normal[1] * out)
+                                     for reach, out in ((near, first), (far, first), (far, wide),
+                                                        (near, wide if near else 1.0))], color)])
+    veil(tile, [("ellipse", (50, 23, 54, 27), dark), ("ellipse", (51, 24, 53, 26), (252, 218, 116, 255)),
+                ("ellipse", (-18, 47, 82, 104), (24, 78, 52, 255)), ("ellipse", (-18, 48, 82, 105), (170, 230, 88, 255)),
+                ("ellipse", (-18, 50, 82, 107), (92, 184, 62, 255)), ("ellipse", (-18, 54, 82, 111), (150, 98, 60, 255))])
+    paste(tile, sprite("ridge", "carts.png", (0, 0, 40, 32)), 1, 3, 20)
+    wide = Image.new("RGBA", (40, 40), (0, 0, 0, 0))
+    wide.paste(sprite("ridge", "barrel.png", (0, 0, 24, 8)), (16, 16))
+    turned(tile, wide, 52, 23, 34)
+    for x, y, radius, alpha in ((37, 14, 1.6, 230), (34.5, 17, 1.1, 180)):
+        glow(tile, x, y, ((radius, alpha),), (255, 255, 255))
+    paste(tile, sprite("ridge", "crops.png", (5, 4, 19, 20)), 1, 37, 1)
+    return tile, (196, 60, 44)
+
+
 GAMES = {
     "meadow": meadow,
     "nebula": nebula,
@@ -350,6 +383,7 @@ GAMES = {
     "bog": bog,
     "coast": coast,
     "fell": fell,
+    "ridge": ridge,
 }
 
 

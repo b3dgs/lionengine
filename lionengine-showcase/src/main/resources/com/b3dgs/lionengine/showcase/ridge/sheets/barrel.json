@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The barrel of a cart, pointing right, its breech about the pivot.",
+  "image": "images/barrel.png",
+  "cellWidth": 24,
+  "cellHeight": 8,
+  "pivotX": 4,
+  "pivotY": 4
+}

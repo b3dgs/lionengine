@@ -23,3 +23,4 @@
 + REQ-SAVE-005 | Tests | `SaveStoreFolderTest.testReadLimit` and `testReadLimitArguments` (the read limit of a store opened, off or not; ADR-0532)
 + REQ-SAVE-005 | ADR | ADR-0536
 + REQ-SAVE-005 | Tests | `GameLaunchTest.testStorageReadLimit` (the read limit of a launch, in a folder and in memory; ADR-0536)
++ REQ-SAVE-007 | Tests | `SettingsSaveTest` of the showcase game Windfall Ridge (the options and the wins come back, a corrupt file and values no longer offered give the defaults, ADR-0575)

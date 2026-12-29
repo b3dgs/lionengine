@@ -27,3 +27,4 @@
 + REQ-DYN-001 | Tests | `DynamicsRayCastTest` (every shape at its angle, the mask and the triggers, an origin inside and a tie, the bodies where the last step left them, a pile against every body, refusals), `PlankCoverExampleTest` (a guard who sees an intruder once the plank fell, ADR-0476)
 + REQ-DYN-001 | Tests | `DynamicsDeterminismTest.testSameBitsEverywhere` (the expected hash of three scenes) and `RadiansTest` (ADR-0476)
 + REQ-RT-006 | Tests | `DynamicsAllocationTest.testRaysAllocateNothing` (ADR-0476)
++ REQ-DYN-001 | Tests | `CropTest.testBouncer`, `CratesTest.testParachute` and `testSettle` of the showcase package `ridge` (the chestnut of Windfall Ridge bouncing until it bursts, its supply crates falling and coming to rest beside kinematic carts, ADR-0575)

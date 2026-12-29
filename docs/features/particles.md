@@ -177,7 +177,7 @@ Signatures: [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.tx
 | `Precipitation` (`scenery`), `setFallSpread` | a rain or a snow that fills a view, the fall by size | `PrecipitationExample` |
 | `ParticleLoader` | the definition from a file | `ParticleLoaderExample` |
 
-In the showcase, the blood, the splinters and the dust of Crimson Fell take the light of the hour, and the blood and the splinters fall on a ground with a depth, the drops leaving a spot where they land. Its rain, its snow and the grains of its gales are a precipitation at each of three depths, in the gusts of its weather. The rain of Grim Hollow, seen from above, is a precipitation without ground, in pixels of the frame, so that its density is the same at every zoom of the camera.
+In the showcase, the blood, the splinters and the dust of Crimson Fell take the light of the hour, and the blood and the splinters fall on a ground with a depth, the drops leaving a spot where they land. Its rain, its snow and the grains of its gales are a precipitation at each of three depths, in the gusts of its weather. The rain of Grim Hollow, seen from above, is a precipitation without ground, in pixels of the frame, so that its density is the same at every zoom of the camera. In Windfall Ridge, the wind of the match blows on every emitter, a blast plays an effect of several emitters, and what falls lands on the tiles through a floor.
 
 ## Files and formats
 

@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The bits of the particles in cells of 16 by 16 pixels, in shades of grey that their colors tint: 0 to 3 a puff that dissolves, 4 to 6 clods, 7 a drop, 8 a splinter, 9 a seed, 10 to 12 a leaf that turns, 13 a small disc, 14 a dash.",
+  "image": "images/bits.png",
+  "cellWidth": 16,
+  "cellHeight": 16
+}

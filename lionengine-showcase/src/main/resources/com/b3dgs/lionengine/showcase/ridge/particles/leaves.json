@@ -1,0 +1,64 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Leaves carried over the whole ridge: the wind drives them, their rate and their speed with it; they fade before they end.",
+  "rate": 15,
+  "area": {
+    "shape": "RECTANGLE",
+    "width": 56,
+    "height": 22
+  },
+  "direction": {
+    "angle": 270,
+    "spread": 60
+  },
+  "speed": [
+    0.2,
+    0.8
+  ],
+  "life": [
+    4.0,
+    7.0
+  ],
+  "gravity": [
+    0,
+    -0.9
+  ],
+  "drag": 1.6,
+  "size": {
+    "start": [
+      0.35,
+      0.55
+    ],
+    "end": [
+      0.35,
+      0.5
+    ]
+  },
+  "opacity": {
+    "start": 0.95,
+    "end": 0
+  },
+  "easing": "QUAD_IN",
+  "rotation": {
+    "start": [
+      0,
+      360
+    ],
+    "spin": [
+      -160,
+      160
+    ]
+  },
+  "ground": {
+    "contact": "STAY",
+    "bounces": 0,
+    "restitution": 0,
+    "friction": 1
+  },
+  "frames": {
+    "first": 10,
+    "last": 12,
+    "choice": "RANDOM"
+  }
+}

@@ -7,7 +7,7 @@
 #
 # GAME: meadow (Fox Hop), hollow (Grim Hollow), bog (Bog and Bone), nebula (Star Moth), rally (Neon Rally),
 #       reef (Pearl Puff), colonnade (Moonlit Colonnade), coast (Copper Coast), fell (Crimson Fell),
-#       or a fully qualified main class.
+#       ridge (Windfall Ridge), or a fully qualified main class.
 # STEP, played in order once the window is up and focused:
 #     wait:SECONDS      wait (decimals allowed)
 #     key:KEY           press and release a key (xdotool key names: Return, Escape, Right, space, a...)
@@ -41,6 +41,7 @@ case "$GAME" in
     colonnade) MAIN=com.b3dgs.lionengine.showcase.colonnade.MoonlitColonnade ;;
     coast) MAIN=com.b3dgs.lionengine.showcase.coast.app.CopperCoast ;;
     fell) MAIN=com.b3dgs.lionengine.showcase.fell.app.CrimsonFell ;;
+    ridge) MAIN=com.b3dgs.lionengine.showcase.ridge.app.WindfallRidge ;;
     *.*) MAIN=$GAME ;;
     *) echo "Unknown game: $GAME" >&2; exit 2 ;;
 esac

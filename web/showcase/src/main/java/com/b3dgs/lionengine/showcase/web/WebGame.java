@@ -52,7 +52,9 @@ enum WebGame
     /** Copper Coast. */
     COPPER_COAST("Copper Coast", "coast", com.b3dgs.lionengine.showcase.coast.app.Game::create),
     /** Crimson Fell. */
-    CRIMSON_FELL("Crimson Fell", "fell", com.b3dgs.lionengine.showcase.fell.app.Game::create);
+    CRIMSON_FELL("Crimson Fell", "fell", com.b3dgs.lionengine.showcase.fell.app.Game::create),
+    /** Windfall Ridge. */
+    WINDFALL_RIDGE("Windfall Ridge", "ridge", com.b3dgs.lionengine.showcase.ridge.app.Game::create);
 
     /** Logical width of every game, in pixels. */
     static final int WIDTH = 640;

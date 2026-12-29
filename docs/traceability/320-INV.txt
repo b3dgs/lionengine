@@ -22,3 +22,4 @@
 + REQ-INV-013 | ADR | ADR-0477
 + REQ-INV-014 | ADR | ADR-0477
 + REQ-INV-013 | Tests | `InventoryUiTest.testClose` (ADR-0477)
++ REQ-INV-004 | Tests | `RidgeDataTest.testPouch` and `CropTest.testStock` of the showcase package `ridge` (the pouch of a crew of Windfall Ridge: stacks counted, added to and used up, the apple never, ADR-0575)

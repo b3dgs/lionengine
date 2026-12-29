@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The gauges in cells of 96 by 12 pixels, a frame then its fill, which has the place of its frame for a part of it to be drawn: 0 and 1 the wind (96 by 10, filled from its middle), 2 and 3 the power (64 by 10), 4 and 5 the fuel (64 by 10).",
+  "image": "images/gauges.png",
+  "cellWidth": 96,
+  "cellHeight": 12
+}

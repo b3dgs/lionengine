@@ -58,6 +58,7 @@ val sharedShowcase = tasks.register<Sync>("sharedShowcase") {
             "com/b3dgs/lionengine/showcase/bog/app/BogAndBone.java",
             "com/b3dgs/lionengine/showcase/coast/app/CopperCoast.java",
             "com/b3dgs/lionengine/showcase/fell/app/CrimsonFell.java",
+            "com/b3dgs/lionengine/showcase/ridge/app/WindfallRidge.java",
             // The depth demonstration is no game of the page.
             "com/b3dgs/lionengine/showcase/colonnade/**",
         )

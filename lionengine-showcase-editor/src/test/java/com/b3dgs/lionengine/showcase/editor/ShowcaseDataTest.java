@@ -85,7 +85,8 @@ final class ShowcaseDataTest
                          Arguments.of("hollow", new GrimHollowEditor()),
                          Arguments.of("bog", new BogAndBoneEditor()),
                          Arguments.of("coast", new CopperCoastEditor()),
-                         Arguments.of("fell", new CrimsonFellEditor()));
+                         Arguments.of("fell", new CrimsonFellEditor()),
+                         Arguments.of("ridge", new WindfallRidgeEditor()));
     }
 
     /**
@@ -188,7 +189,7 @@ final class ShowcaseDataTest
     }
 
     /**
-     * Test the auto-tiling rules files of Bog and Bone and Grim Hollow, named on the command line, with the tile counts
+     * Test the auto-tiling rules files of Bog and Bone, Grim Hollow and Windfall Ridge, named on the command line, with the tile counts
      * of their games.
      */
     @Test
@@ -202,11 +203,15 @@ final class ShowcaseDataTest
         }
         final File hollow = new File(GAMES, "hollow/levels/hollow.autotile");
 
+        final File ridge = new File(GAMES, "ridge/tiles/ground.autotile");
+
         final String bogResult = launch(bog, new BogAndBoneEditor());
         final String hollowResult = launch(validate(hollow.getPath()), new GrimHollowEditor());
+        final String ridgeResult = launch(validate(ridge.getPath()), new WindfallRidgeEditor());
 
         assertEquals("Checked 5 files: 5 validated, 0 with errors, 0 skipped.\n0", bogResult);
         assertEquals("Checked 1 files: 1 validated, 0 with errors, 0 skipped.\n0", hollowResult);
+        assertEquals("Checked 1 files: 1 validated, 0 with errors, 0 skipped.\n0", ridgeResult);
     }
 
     /**

@@ -1,0 +1,225 @@
+{
+  "format": "lionengine.autotile",
+  "version": 2,
+  "comment": "The ground of Windfall Ridge by terrains: the soil, dug by the blasts, and the rock, each counting the other as its own; the 16 shapes of each by its neighbors to the north (1), the east (2), the south (4) and the west (8).",
+  "terrains": [
+    {
+      "name": "soil",
+      "tiles": [
+        {
+          "first": 0,
+          "last": 15
+        }
+      ],
+      "joins": [
+        "rock"
+      ]
+    },
+    {
+      "name": "rock",
+      "tiles": [
+        {
+          "first": 16,
+          "last": 31
+        }
+      ],
+      "joins": [
+        "soil"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "terrain": "soil",
+      "neighbors": 0,
+      "care": 85,
+      "tile": 0
+    },
+    {
+      "terrain": "soil",
+      "neighbors": 1,
+      "care": 85,
+      "tile": 1
+    },
+    {
+      "terrain": "soil",
+      "neighbors": 4,
+      "care": 85,
+      "tile": 2
+    },
+    {
+      "terrain": "soil",
+      "neighbors": 5,
+      "care": 85,
+      "tile": 3
+    },
+    {
+      "terrain": "soil",
+      "neighbors": 16,
+      "care": 85,
+      "tile": 4
+    },
+    {
+      "terrain": "soil",
+      "neighbors": 17,
+      "care": 85,
+      "tile": 5
+    },
+    {
+      "terrain": "soil",
+      "neighbors": 20,
+      "care": 85,
+      "tile": 6
+    },
+    {
+      "terrain": "soil",
+      "neighbors": 21,
+      "care": 85,
+      "tile": 7
+    },
+    {
+      "terrain": "soil",
+      "neighbors": 64,
+      "care": 85,
+      "tile": 8
+    },
+    {
+      "terrain": "soil",
+      "neighbors": 65,
+      "care": 85,
+      "tile": 9
+    },
+    {
+      "terrain": "soil",
+      "neighbors": 68,
+      "care": 85,
+      "tile": 10
+    },
+    {
+      "terrain": "soil",
+      "neighbors": 69,
+      "care": 85,
+      "tile": 11
+    },
+    {
+      "terrain": "soil",
+      "neighbors": 80,
+      "care": 85,
+      "tile": 12
+    },
+    {
+      "terrain": "soil",
+      "neighbors": 81,
+      "care": 85,
+      "tile": 13
+    },
+    {
+      "terrain": "soil",
+      "neighbors": 84,
+      "care": 85,
+      "tile": 14
+    },
+    {
+      "terrain": "soil",
+      "neighbors": 85,
+      "care": 85,
+      "tile": 15
+    },
+    {
+      "terrain": "rock",
+      "neighbors": 0,
+      "care": 85,
+      "tile": 16
+    },
+    {
+      "terrain": "rock",
+      "neighbors": 1,
+      "care": 85,
+      "tile": 17
+    },
+    {
+      "terrain": "rock",
+      "neighbors": 4,
+      "care": 85,
+      "tile": 18
+    },
+    {
+      "terrain": "rock",
+      "neighbors": 5,
+      "care": 85,
+      "tile": 19
+    },
+    {
+      "terrain": "rock",
+      "neighbors": 16,
+      "care": 85,
+      "tile": 20
+    },
+    {
+      "terrain": "rock",
+      "neighbors": 17,
+      "care": 85,
+      "tile": 21
+    },
+    {
+      "terrain": "rock",
+      "neighbors": 20,
+      "care": 85,
+      "tile": 22
+    },
+    {
+      "terrain": "rock",
+      "neighbors": 21,
+      "care": 85,
+      "tile": 23
+    },
+    {
+      "terrain": "rock",
+      "neighbors": 64,
+      "care": 85,
+      "tile": 24
+    },
+    {
+      "terrain": "rock",
+      "neighbors": 65,
+      "care": 85,
+      "tile": 25
+    },
+    {
+      "terrain": "rock",
+      "neighbors": 68,
+      "care": 85,
+      "tile": 26
+    },
+    {
+      "terrain": "rock",
+      "neighbors": 69,
+      "care": 85,
+      "tile": 27
+    },
+    {
+      "terrain": "rock",
+      "neighbors": 80,
+      "care": 85,
+      "tile": 28
+    },
+    {
+      "terrain": "rock",
+      "neighbors": 81,
+      "care": 85,
+      "tile": 29
+    },
+    {
+      "terrain": "rock",
+      "neighbors": 84,
+      "care": 85,
+      "tile": 30
+    },
+    {
+      "terrain": "rock",
+      "neighbors": 85,
+      "care": 85,
+      "tile": 31
+    }
+  ]
+}

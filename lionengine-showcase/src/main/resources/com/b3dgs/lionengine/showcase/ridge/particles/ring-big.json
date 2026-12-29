@@ -1,0 +1,25 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The ring a big blast pushes out to its whole radius.",
+  "life": 0.22,
+  "size": {
+    "start": 2.4000000000000004,
+    "end": 7.5
+  },
+  "color": {
+    "start": "#FFF6D0",
+    "end": "#FFB04A"
+  },
+  "opacity": {
+    "start": 0.85,
+    "end": 0
+  },
+  "easing": "QUAD_OUT",
+  "frames": {
+    "first": 1,
+    "last": 1,
+    "choice": "RANDOM"
+  },
+  "blend": "ADDITIVE"
+}
