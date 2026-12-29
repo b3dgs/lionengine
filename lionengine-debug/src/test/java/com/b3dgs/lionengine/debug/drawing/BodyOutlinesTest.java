@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.Circle;
+import com.b3dgs.lionengine.physics.CompoundShape;
 import com.b3dgs.lionengine.physics.ConvexPolygon;
 import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.render.CommandBuffer;
@@ -235,6 +236,65 @@ final class BodyOutlinesTest
 
         assertEquals(ANGLE, body.getConvexShape().getAngle(), 1.0E-9);
         assertVertices(draw(1.0), vertices, 5.0, 5.0, ANGLE);
+    }
+
+    /**
+     * Each box of a compound is outlined at its place around the center of mass, turned with the body, before and
+     * after the first step.
+     */
+    @Test
+    void testCompound()
+    {
+        final RigidBody body = object(5.0, 5.0, 5.0);
+        final CompoundShape compound = new CompoundShape();
+        compound.add(new OrientedBox(1.0, 1.0, 0.5, 0.5, 0.0));
+        compound.add(new OrientedBox(5.0, 1.0, 0.5, 0.5, 0.0));
+        body.setShape(compound);
+        body.setAngle(ANGLE);
+        body.setGravityScale(0.0);
+        world.addSystem(new DynamicsSystem(world));
+        world.flush();
+        final double[] vertices =
+        {
+            -2.5, -0.5, -1.5, -0.5, -1.5, 0.5, -2.5, 0.5, 1.5, -0.5, 2.5, -0.5, 2.5, 0.5, 1.5, 0.5
+        };
+        assertVertices(draw(1.0), vertices, 5.0, 5.0, ANGLE);
+
+        world.update(STEP);
+
+        assertVertices(draw(1.0), vertices, 5.0, 5.0, ANGLE);
+    }
+
+    /**
+     * Each circle of a compound is outlined at its place around the center of mass, turned with the body.
+     */
+    @Test
+    void testCompoundOfCircles()
+    {
+        final RigidBody body = object(5.0, 5.0, 5.0);
+        final CompoundShape compound = new CompoundShape();
+        compound.add(new Circle(0.0, 0.0, 1.0));
+        compound.add(new Circle(4.0, 0.0, 1.0));
+        body.setShape(compound);
+        body.setAngle(90.0);
+        world.flush();
+        final List<RecordedCommand> frame = draw(1.0);
+
+        final RecordingBackend backend = new RecordingBackend();
+        final CommandBuffer expected = new CommandBuffer(WIDTH, HEIGHT, 1);
+        try (Shapes shapes = new Shapes(backend))
+        {
+            shapes.circle(expected, (float) VIEW.toScreenX(5.0), (float) VIEW.toScreenY(3.0), 10.0F);
+            shapes.circle(expected, (float) VIEW.toScreenX(5.0), (float) VIEW.toScreenY(7.0), 10.0F);
+        }
+        backend.present(expected);
+        final List<RecordedCommand> reference = backend.getLastFrame();
+        assertEquals(reference.size(), frame.size());
+        for (int i = 0; i < frame.size(); i++)
+        {
+            assertEquals(reference.get(i).getX(), frame.get(i).getX(), EPSILON);
+            assertEquals(reference.get(i).getY(), frame.get(i).getY(), EPSILON);
+        }
     }
 
     /**

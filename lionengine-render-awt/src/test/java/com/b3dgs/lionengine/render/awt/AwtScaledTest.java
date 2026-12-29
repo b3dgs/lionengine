@@ -99,9 +99,9 @@ final class AwtScaledTest
     /** Textures. */
     private final AwtTextures textures = new AwtTextures();
     /** Frame drawing the scaled entries by the loop. */
-    private final AwtFrame looped = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT));
+    private final AwtFrame looped = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT), new AwtShapes());
     /** Frame drawing the scaled entries by Java2D. */
-    private final AwtFrame java2d = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT));
+    private final AwtFrame java2d = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT), new AwtShapes());
     /** Commands. */
     private final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 16);
     /** Entry read. */

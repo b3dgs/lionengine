@@ -19,9 +19,24 @@ dependencies {
     "implementation"(project(":network-web"))
 }
 
+/** The panel of lionengine-examples that shows the shaders, the meshes and the textures drawn into. */
+val sharedExamples = tasks.register<Sync>("sharedExamples") {
+    from(repositoryRoot.resolve("lionengine-examples/src/main/java")) {
+        include("com/b3dgs/lionengine/examples/material/*.java")
+    }
+    into(layout.buildDirectory.dir("generated/sharedExamples"))
+}
+
+extensions.configure<SourceSetContainer> {
+    named("main") {
+        java.srcDir(sharedExamples)
+    }
+}
+
 tasks.named<Sync>("webAssets") {
     val resources = repositoryRoot.resolve("lionengine-examples/src/main/resources/com/b3dgs/lionengine/examples")
     from(resources.resolve("graphics/desert"))
     from(resources.resolve("audio/sounds"))
+    from(resources.resolve("material"))
     exclude("**/*provenance.json")
 }

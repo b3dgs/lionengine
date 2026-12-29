@@ -98,11 +98,14 @@ final class GlSprites implements GlStrips, GlScroller
      * @param gl The binding.
      * @param mode The blend mode.
      */
-    private static void blendFunction(Gl gl, BlendMode mode)
+    private void blendFunction(Gl gl, BlendMode mode)
     {
         switch (mode)
         {
-            case ADDITIVE -> gl.glBlendFuncSeparate(GlValues.ONE, GlValues.ONE, GlValues.ZERO, GlValues.ONE);
+            case ADDITIVE -> gl.glBlendFuncSeparate(GlValues.ONE,
+                                                     GlValues.ONE,
+                                                     transparent ? GlValues.ONE : GlValues.ZERO,
+                                                     GlValues.ONE);
             case MULTIPLY -> gl.glBlendFuncSeparate(GlValues.DST_COLOR,
                                                     GlValues.ONE_MINUS_SRC_ALPHA,
                                                     GlValues.ZERO,
@@ -119,7 +122,7 @@ final class GlSprites implements GlStrips, GlScroller
     /** Entry being drawn, read from the render commands with one check per entry. */
     private final RenderCommand command = new RenderCommand();
     /** Logical frame. */
-    private final GlTarget frame = new GlTarget();
+    private GlTarget frame = new GlTarget();
     /** Program of the batches whose raster applies. */
     private final GlRasterProgram raster;
     /** Vertex words of a batch sent to the vertex buffer, in the byte order of {@link GlQuads}. */
@@ -136,18 +139,8 @@ final class GlSprites implements GlStrips, GlScroller
     private int width;
     /** Logical frame height in pixels. */
     private int height;
-    /** Source of the vertex shader, with its header. */
-    private final String vertex;
-    /** Source of the fragment shader, with its header. */
-    private final String fragment;
-    /** Generation of the context the objects were made in, {@code 0} before. */
-    private int generation;
-    /** Sprite program. */
-    private int program;
-    /** Location of the frame uniform. */
-    private int frameLocation;
-    /** Location of the texture uniform. */
-    private int textureLocation;
+    /** Program of the sprites. */
+    private final GlSpriteProgram program;
     /** Quads written in the vertex buffer since it was last orphaned. */
     private int written;
     /** Texture handle of the batch, {@link #NO_TEXTURE} at the start of a frame. */
@@ -162,6 +155,16 @@ final class GlSprites implements GlStrips, GlScroller
     private final GlScissor scissor = new GlScissor();
     /** Cutter of the entries given a line table and of the line-scroll stages into strips. */
     private final GlLines lines = new GlLines();
+    /** Programs of the shaders and the meshes. */
+    private final GlShapePrograms programs;
+    /** Whether the frame is a transparent picture. */
+    private final boolean transparent;
+    /** Whether the next draw keeps what the frame holds. */
+    private boolean kept;
+    /** Triangles of the entries with a mesh or a material. */
+    private final GlTriangles triangles = new GlTriangles();
+    /** Whether the state of the binding is the one of the triangles. */
+    private boolean shaped;
     /** Binding of the frame being drawn, for the strips; {@code null} between two frames. */
     private Gl binding;
     /** Columns of the guard band of the frame being drawn on each side, {@code 0} for none (ADR-0452). */
@@ -172,16 +175,20 @@ final class GlSprites implements GlStrips, GlScroller
      *
      * @param width The logical frame width in pixels.
      * @param height The logical frame height in pixels.
-     * @param version The shading language version of the contexts, {@value GlShaders#ES_100} or
-     *            {@value GlShaders#DESKTOP_120}.
+     * @param programs The programs of the shaders and the meshes.
+     * @param context The context, for its shading language version.
+     * @param transparent {@code true} to draw on a transparent picture whose opacity the entries build (ADR-0583),
+     *            {@code false} for the frame, which stays opaque.
      */
-    GlSprites(int width, int height, int version)
+    GlSprites(int width, int height, GlShapePrograms programs, GlContext context, boolean transparent)
     {
         this.width = width;
         this.height = height;
+        this.programs = programs;
+        this.transparent = transparent;
+        final int version = context.getShadingLanguageVersion();
         raster = new GlRasterProgram(width, height, version);
-        vertex = GlShaders.vertexHeader(version) + GlShaders.SPRITE_VERTEX;
-        fragment = GlShaders.fragmentHeader(version) + GlShaders.SPRITE_FRAGMENT;
+        program = GlSpriteProgram.of(version);
     }
 
     /**
@@ -196,6 +203,29 @@ final class GlSprites implements GlStrips, GlScroller
         width = frameWidth;
         height = frameHeight;
         raster.resize(frameWidth, frameHeight);
+    }
+
+    /**
+     * Chooses the picture the next draws are made on.
+     *
+     * @param target The picture.
+     * @param targetWidth Its width in pixels.
+     * @param targetHeight Its height in pixels.
+     */
+    void setTarget(GlTarget target, int targetWidth, int targetHeight)
+    {
+        frame = target;
+        resize(targetWidth, targetHeight);
+    }
+
+    /**
+     * Chooses whether the next draws are made over what the picture holds.
+     *
+     * @param keep {@code true} to keep it, {@code false} to clear it first.
+     */
+    void setKept(boolean keep)
+    {
+        kept = keep;
     }
 
     /**
@@ -227,16 +257,16 @@ final class GlSprites implements GlStrips, GlScroller
             commands.read(rank, command);
             if (stages.isDue(command.getLayer()))
             {
+                change(gl, false, textures, current);
                 flush(gl);
                 if (stages.run(gl, commands, frame, command.getLayer(), rank, this))
                 {
-                    restore(gl);
-                    raster.reset();
-                    textures.getRasters().forget();
+                    restore(gl, textures);
                 }
             }
             add(gl, textures, current);
         }
+        change(gl, false, textures, current);
         flush(gl);
         stages.run(gl, commands, frame, GlStages.LAST, size, this);
         gl.glDisable(GlValues.SCISSOR_TEST);
@@ -256,7 +286,7 @@ final class GlSprites implements GlStrips, GlScroller
     {
         final int calls = drawCalls;
         frame.bind(gl);
-        gl.glUseProgram(program);
+        program.use(gl);
         bindBuffers(gl);
         GlPresenter.bind(gl, GlValues.TEXTURE0, copy, GlValues.NEAREST);
         quads.strips(width, height, true, CommandBuffer.NO_TINT, 1.0F);
@@ -283,19 +313,22 @@ final class GlSprites implements GlStrips, GlScroller
      * the program, the buffers and the texture unit; the next entry binds its texture and its viewport again.
      *
      * @param gl The binding.
+     * @param textures The textures.
      */
-    private void restore(Gl gl)
+    private void restore(Gl gl, GlTextures textures)
     {
         frame.bind(gl);
         gl.glDisable(GlValues.SCISSOR_TEST);
         gl.glEnable(GlValues.BLEND);
         blendFunction(gl, blend);
-        gl.glUseProgram(program);
+        program.use(gl);
         gl.glActiveTexture(GlValues.TEXTURE0);
         bindBuffers(gl);
         texture = NO_TEXTURE;
         drawable = false;
         scissor.forget();
+        raster.reset();
+        textures.getRasters().forget();
     }
 
     /**
@@ -309,14 +342,15 @@ final class GlSprites implements GlStrips, GlScroller
         gl.glDisable(GlValues.SCISSOR_TEST);
         gl.glDisable(GlValues.DEPTH_TEST);
         gl.glDisable(GlValues.CULL_FACE);
-        gl.glClearColor(0.0F, 0.0F, 0.0F, 1.0F);
-        gl.glClear(GlValues.COLOR_BUFFER_BIT);
+        if (!kept)
+        {
+            gl.glClearColor(0.0F, 0.0F, 0.0F, transparent ? 0.0F : 1.0F);
+            gl.glClear(GlValues.COLOR_BUFFER_BIT);
+        }
         gl.glEnable(GlValues.BLEND);
         blend = BlendMode.NORMAL;
         blendFunction(gl, blend);
-        gl.glUseProgram(program);
-        gl.glUniform2f(frameLocation, (float) (2.0 / width), (float) (2.0 / height));
-        gl.glUniform1i(textureLocation, 0);
+        program.begin(gl, width, height);
         gl.glActiveTexture(GlValues.TEXTURE0);
         bindBuffers(gl);
         orphan(gl);
@@ -335,8 +369,8 @@ final class GlSprites implements GlStrips, GlScroller
     }
 
     /**
-     * Adds the entry read to the batch, drawing the batch first when the entry needs another blend mode, texture,
-     * raster or viewport, or when it is full.
+     * Adds the entry read to its batch: the triangles of a mesh or of a material that can draw, or quads; draws the
+     * batch first when the entry needs the other one or another blend mode.
      *
      * @param gl The binding.
      * @param textures The textures.
@@ -344,6 +378,9 @@ final class GlSprites implements GlStrips, GlScroller
      */
     private void add(Gl gl, GlTextures textures, int current)
     {
+        final boolean lined = command.getLineTable() != null;
+        final boolean shaded = !lined && programs.prepare(gl, command.getShader(), current);
+        change(gl, shaded || !lined && command.getMesh() != null, textures, current);
         final BlendMode mode = command.getBlend();
         if (mode != blend)
         {
@@ -351,7 +388,72 @@ final class GlSprites implements GlStrips, GlScroller
             blend = mode;
             blendFunction(gl, mode);
         }
-        final boolean lined = command.getLineTable() != null;
+        if (shaped)
+        {
+            addTriangles(gl, textures, current, shaded);
+        }
+        else
+        {
+            addQuads(gl, textures, current, lined);
+        }
+    }
+
+    /**
+     * Sets the state of the triangles or the one of the quads, drawing the batch of the other first.
+     *
+     * @param gl The binding.
+     * @param triangle {@code true} for the triangles.
+     * @param textures The textures.
+     * @param current The generation of the current context.
+     */
+    private void change(Gl gl, boolean triangle, GlTextures textures, int current)
+    {
+        if (triangle != shaped)
+        {
+            flush(gl);
+            shaped = triangle;
+            if (triangle)
+            {
+                triangles.begin(gl, width, height, current);
+            }
+            else
+            {
+                GlTriangles.end(gl);
+                restore(gl, textures);
+            }
+        }
+    }
+
+    /**
+     * Adds the entry read to the batch of triangles (ADR-0581, ADR-0582).
+     *
+     * @param gl The binding.
+     * @param textures The textures.
+     * @param current The generation of the current context.
+     * @param shaded {@code true} to draw it with the shader of its material.
+     */
+    private void addTriangles(Gl gl, GlTextures textures, int current, boolean shaded)
+    {
+        final GlShapeProgram chosen = shaded ? programs.get(command.getShader()) : programs.getPlain(gl, current);
+        drawCalls += triangles.select(gl, command, chosen, textures, current);
+        if (triangles.isDrawable())
+        {
+            clip(gl);
+            drawCalls += triangles.add(gl, command, textures);
+        }
+    }
+
+    /**
+     * Adds the entry read to the batch of quads, drawing the batch first when the entry needs another texture, raster
+     * or viewport, or when it is full.
+     *
+     * @param gl The binding.
+     * @param textures The textures.
+     * @param current The generation of the current context.
+     * @param lined {@code true} if the entry is given a line table.
+     */
+    private void addQuads(Gl gl, GlTextures textures, int current, boolean lined)
+    {
         final int handle = command.getTexture();
         final int map = lined ? CommandBuffer.NO_RASTER : command.getIndexMap();
         final int palette = lined ? CommandBuffer.NO_RASTER : command.getLinePalette();
@@ -362,7 +464,7 @@ final class GlSprites implements GlStrips, GlScroller
             drawable = textures.bind(gl, handle, current);
             if (raster.select(gl, textures, drawable, handle, map, palette, current))
             {
-                gl.glUseProgram(program);
+                program.use(gl);
             }
         }
         if (drawable)
@@ -416,6 +518,10 @@ final class GlSprites implements GlStrips, GlScroller
      */
     private void flush(Gl gl)
     {
+        if (shaped)
+        {
+            drawCalls += triangles.flush(gl);
+        }
         final int size = quads.size();
         if (size > 0)
         {
@@ -470,12 +576,8 @@ final class GlSprites implements GlStrips, GlScroller
     private void prepare(Gl gl, int current)
     {
         frame.ensure(gl, width, height, current);
-        if (generation != current)
+        if (program.make(gl, current))
         {
-            program = GlPrograms.link(gl, vertex, fragment, GlShaders.SPRITE_ATTRIBUTES);
-            generation = current;
-            frameLocation = gl.glGetUniformLocation(program, GlShaders.FRAME);
-            textureLocation = gl.glGetUniformLocation(program, GlShaders.TEXTURE);
             gl.glGenBuffers(BUFFER_COUNT, buffers, 0);
             gl.glBindBuffer(GlValues.ELEMENT_ARRAY_BUFFER, buffers[INDEX_BUFFER]);
             gl.glBufferData(GlValues.ELEMENT_ARRAY_BUFFER,

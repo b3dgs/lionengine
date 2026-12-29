@@ -21,7 +21,8 @@ import com.b3dgs.lionengine.Checks;
 /**
  * Render commands of one frame, in preallocated parallel primitive arrays (ADR-0026, ADR-0031, ADR-0033, ADR-0196,
  * ADR-0209, ADR-0245, ADR-0256, ADR-0351, REQ-SPRITE-008, REQ-SPRITE-010, REQ-SPRITE-014, REQ-SPRITE-016,
- * REQ-SPRITE-017, REQ-SPRITE-018, REQ-FILTER-009, REQ-RASTER-001, REQ-RASTER-002, REQ-FLOOR-002).
+ * REQ-SPRITE-017, REQ-SPRITE-018, REQ-SPRITE-020, REQ-SPRITE-021, REQ-FILTER-009, REQ-RASTER-001, REQ-RASTER-002,
+ * REQ-FLOOR-002).
  *
  * <p>
  * Each frame, the render code clears the buffer, then adds one entry per draw with
@@ -31,7 +32,7 @@ import com.b3dgs.lionengine.Checks;
  * value, and no setter applies to the entries added later. Unset fields keep their defaults: position
  * {@code (0, 0)}, scale {@code 1}, rotation {@code 0}, pivot {@code (0, 0)}, no tint ({@link #NO_TINT}), alpha
  * {@code 1}, layer {@code 0}, blend mode {@link BlendMode#NORMAL}, no normal map ({@link #NO_NORMAL_MAP}), no raster
- * ({@link #NO_RASTER}).
+ * ({@link #NO_RASTER}), no material, no mesh.
  * Positions are logical-frame pixels relative to the viewport, and give where the pivot is drawn; the pivot is in
  * pixels from the top-left of the source rectangle; rotations are degrees, counter-clockwise on screen. An entry is
  * scaled, then rotated, then translated to its position, all about its pivot (ADR-0026). The render backend then
@@ -89,6 +90,13 @@ import com.b3dgs.lionengine.Checks;
  * </p>
  *
  * <p>
+ * Materials and meshes: an entry given a {@link Material} by {@link #material(Material)} has the color of its pixels
+ * computed by a shader of the game (ADR-0581, REQ-SPRITE-020); an entry given a {@link Mesh} by
+ * {@link #mesh(Mesh, WrapMode)} is drawn through triangles instead of its rectangle (ADR-0582, REQ-SPRITE-021). An
+ * entry can have both.
+ * </p>
+ *
+ * <p>
  * Raster effects (ADR-0245): an entry given a raster by {@link #raster(int, int)} takes, line by line of the logical
  * frame, the colors of a line palette in place of the few colors of its texture (REQ-RASTER-001). A line is a row of
  * pixels of the logical frame, {@code 0} at the top, whatever the viewport.
@@ -119,6 +127,8 @@ public final class CommandBuffer
     private static final int RGB = 0xFFFFFF;
     /** Name of a line table, for the message of a refusal. */
     private static final String NAME_TABLE = "Line table";
+    /** Name of a wrap mode, for the message of a refusal. */
+    private static final String NAME_WRAP = "Wrap mode";
     /** Name of the holder of a read, for the message of a refusal. */
     private static final String NAME_TARGET = "Target";
 
@@ -128,8 +138,6 @@ public final class CommandBuffer
     private int size;
     /** Viewports: the whole logical frame, those set since the last clear, and the one of the next entries. */
     private final CommandViewports viewports;
-    /** Line tables of the entries drawn through one. */
-    private final CommandLines lines = new CommandLines();
     /** Entries in presentation order, computed at the first read after a change. */
     private final EntryOrder order = new EntryOrder();
     /** Stages run between the entries of two layers. */
@@ -150,7 +158,6 @@ public final class CommandBuffer
         viewports = new CommandViewports(logicalWidth, logicalHeight);
         Checks.positive(capacity, "Capacity");
         entries.allocate(capacity);
-        lines.allocate(capacity);
         order.allocate(capacity);
     }
 
@@ -163,7 +170,7 @@ public final class CommandBuffer
         stages.clear();
         size = 0;
         viewports.clear();
-        lines.clear();
+        entries.clear();
         order.invalidate();
     }
 
@@ -309,7 +316,6 @@ public final class CommandBuffer
         if (size == entries.textures.length)
         {
             entries.allocate(size * GROWTH);
-            lines.allocate(size * GROWTH);
             order.allocate(size * GROWTH);
         }
         final int entry = size;
@@ -318,21 +324,8 @@ public final class CommandBuffer
         entries.sourceY[entry] = y;
         entries.sourceWidth[entry] = width;
         entries.sourceHeight[entry] = height;
-        entries.positionX[entry] = 0.0F;
-        entries.positionY[entry] = 0.0F;
-        entries.scaleX[entry] = 1.0F;
-        entries.scaleY[entry] = 1.0F;
-        entries.rotations[entry] = 0.0F;
-        entries.pivotX[entry] = 0.0F;
-        entries.pivotY[entry] = 0.0F;
-        entries.tints[entry] = NO_TINT;
-        entries.alphas[entry] = 1.0F;
-        entries.layers[entry] = 0;
-        entries.blends[entry] = (byte) BlendMode.NORMAL.ordinal();
-        entries.normalMaps[entry] = NO_NORMAL_MAP;
-        entries.rasters[entry] = NO_RASTER;
+        entries.reset(entry);
         entries.entryViewports[entry] = viewports.getCurrent();
-        lines.reset(entry);
         size++;
         order.invalidate();
         return this;
@@ -532,9 +525,60 @@ public final class CommandBuffer
     public CommandBuffer lines(LineTable table, int width, WrapMode wrap)
     {
         Checks.notNull(table, NAME_TABLE);
-        Checks.notNull(wrap, "Wrap mode");
+        Checks.notNull(wrap, NAME_WRAP);
         Checks.positive(width, "Line width");
-        lines.set(CommandChecks.last(size), table, width, wrap);
+        entries.lines.set(CommandChecks.last(size), table, width, wrap);
+        return this;
+    }
+
+    /**
+     * Draws the last entry through the triangles of a mesh instead of its rectangle (ADR-0582, REQ-SPRITE-021). The
+     * places of the vertices are pixels from the top-left corner of the source rectangle: the pivot, the scale, the
+     * rotation, the position, the viewport, the tint, the opacity, the layer, the blend mode and the material of the
+     * entry apply as for its rectangle. A line table given to the same entry is used instead of the mesh.
+     *
+     * <p>
+     * The normal map and the raster of the entry are not used: under a lighting stage, a pixel covered by a mesh has no
+     * normal and is lit evenly. The buffer refers to the mesh until the next {@link #clear()}: its owner changes it
+     * before the present and not between the entries of a frame.
+     * </p>
+     *
+     * @param mesh The mesh (never {@code null}).
+     * @param wrap What a vertex shows beyond the source rectangle: the picture repeated on both axes
+     *            ({@link WrapMode#REPEAT}), or its edge ({@link WrapMode#CLAMP}); never {@code null}.
+     * @return This buffer.
+     * @throws IllegalArgumentException If an argument is {@code null}; the entry is left unchanged.
+     * @throws IllegalStateException If no entry was added since the last {@link #clear()}.
+     */
+    public CommandBuffer mesh(Mesh mesh, WrapMode wrap)
+    {
+        Checks.notNull(mesh, "Mesh");
+        Checks.notNull(wrap, NAME_WRAP);
+        entries.meshes.set(CommandChecks.last(size), mesh, wrap);
+        return this;
+    }
+
+    /**
+     * Computes the color of the pixels of the last entry with a shader of the game (ADR-0581, REQ-SPRITE-020). The
+     * shader, the values and the second texture are copied now: the material can be changed for the next entry. The
+     * tint, the opacity and the blend mode apply to the color the shader returns.
+     *
+     * <p>
+     * An entry whose shader this backend cannot run ({@link RenderBackend#prepareShader(CustomShader)}) is drawn as if
+     * it had no material. The raster of the entry is not used with a material that runs; its normal map is, the shader
+     * changing neither the normals nor the pixels that have one. The material of an entry with a line table is not
+     * used.
+     * </p>
+     *
+     * @param material The material (never {@code null}).
+     * @return This buffer.
+     * @throws IllegalArgumentException If {@code material} is {@code null}; the entry is left unchanged.
+     * @throws IllegalStateException If no entry was added since the last {@link #clear()}.
+     */
+    public CommandBuffer material(Material material)
+    {
+        Checks.notNull(material, "Material");
+        entries.materials.set(CommandChecks.last(size), material);
         return this;
     }
 
@@ -726,7 +770,7 @@ public final class CommandBuffer
     {
         Checks.notNull(target, NAME_TARGET);
         CommandChecks.entry(entry, size);
-        copy(entry, target);
+        entries.read(entry, viewports, guard, target);
     }
 
     /**
@@ -744,37 +788,6 @@ public final class CommandBuffer
     {
         Checks.notNull(target, NAME_TARGET);
         CommandChecks.entry(rank, size);
-        copy(order.get(entries.layers, size, rank), target);
-    }
-
-    /**
-     * Copies every value of an entry into a holder.
-     *
-     * @param entry The entry index, in submission order, checked by the caller.
-     * @param target The holder to fill.
-     */
-    private void copy(int entry, RenderCommand target)
-    {
-        target.texture = entries.textures[entry];
-        target.sourceX = entries.sourceX[entry];
-        target.sourceY = entries.sourceY[entry];
-        target.sourceWidth = entries.sourceWidth[entry];
-        target.sourceHeight = entries.sourceHeight[entry];
-        target.x = entries.positionX[entry];
-        target.y = entries.positionY[entry];
-        target.scaleX = entries.scaleX[entry];
-        target.scaleY = entries.scaleY[entry];
-        target.rotation = entries.rotations[entry];
-        target.pivotX = entries.pivotX[entry];
-        target.pivotY = entries.pivotY[entry];
-        target.tint = entries.tints[entry];
-        target.alpha = entries.alphas[entry];
-        target.layer = entries.layers[entry];
-        target.blend = BlendMode.of(entries.blends[entry]);
-        target.normalMap = entries.normalMaps[entry];
-        target.raster = entries.rasters[entry];
-        final int viewport = entries.entryViewports[entry];
-        target.viewport.read(viewports, viewport, guard);
-        lines.read(entry, target);
+        entries.read(order.get(entries.layers, size, rank), viewports, guard, target);
     }
 }

@@ -115,19 +115,27 @@ final class GlNormals implements GlStrips
     private boolean mapped;
     /** Cutter of the entries given a line table into strips. */
     private final GlLines lines = new GlLines();
+    /** Programs of the meshes. */
+    private final GlShapePrograms programs;
+    /** Triangles of the entries with a mesh, which have no normal (ADR-0582). */
+    private final GlTriangles triangles = new GlTriangles();
+    /** Whether the state of the binding is the one of the triangles. */
+    private boolean shaped;
     /** Binding of the update being run, for the strips; {@code null} between two updates. */
     private Gl binding;
 
     /**
      * Creates the pass.
      *
+     * @param programs The programs of the meshes.
      * @param width The logical frame width in pixels.
      * @param height The logical frame height in pixels.
      * @param version The shading language version of the contexts, {@value GlShaders#ES_100} or
      *            {@value GlShaders#DESKTOP_120}.
      */
-    GlNormals(int width, int height, int version)
+    GlNormals(GlShapePrograms programs, int width, int height, int version)
     {
+        this.programs = programs;
         this.width = width;
         this.height = height;
         vertex = GlShaders.vertexHeader(version) + GlShaders.NORMAL_VERTEX;
@@ -197,6 +205,7 @@ final class GlNormals implements GlStrips
                 add(gl, textures, current);
             }
         }
+        change(gl, false, current);
         flush(gl);
         binding = null;
         gl.glDisableVertexAttribArray(NORMAL_COORD_ATTRIBUTE);
@@ -247,8 +256,7 @@ final class GlNormals implements GlStrips
     }
 
     /**
-     * Adds the entry read to the batch, drawing the batch first when the entry needs another texture, normal map or
-     * viewport, or when it is full.
+     * Adds the entry read to its batch: the triangles of a mesh, or a rectangle.
      *
      * @param gl The binding.
      * @param textures The textures.
@@ -257,6 +265,58 @@ final class GlNormals implements GlStrips
     private void add(Gl gl, GlTextures textures, int current)
     {
         final boolean lined = command.getLineTable() != null;
+        change(gl, !lined && command.getMesh() != null, current);
+        if (shaped)
+        {
+            triangles.select(gl, command, programs.getHoles(gl, current), textures, current);
+            if (triangles.isDrawable())
+            {
+                clip(gl);
+                triangles.add(gl, command, textures);
+            }
+        }
+        else
+        {
+            addRectangle(gl, textures, current, lined);
+        }
+    }
+
+    /**
+     * Sets the state of the triangles or the one of the rectangles, drawing the batch of the other first.
+     *
+     * @param gl The binding.
+     * @param triangle {@code true} for the triangles.
+     * @param current The generation of the current context.
+     */
+    private void change(Gl gl, boolean triangle, int current)
+    {
+        if (triangle != shaped)
+        {
+            flush(gl);
+            shaped = triangle;
+            if (triangle)
+            {
+                gl.glDisableVertexAttribArray(BASIS_ATTRIBUTE);
+                triangles.begin(gl, width, height, current);
+            }
+            else
+            {
+                begin(gl);
+            }
+        }
+    }
+
+    /**
+     * Adds the entry read, drawn as a rectangle or as lines, to the batch, drawing the batch first when the entry needs
+     * another texture, normal map or viewport, or when it is full.
+     *
+     * @param gl The binding.
+     * @param textures The textures.
+     * @param current The generation of the current context.
+     * @param lined {@code true} if the entry is given a line table.
+     */
+    private void addRectangle(Gl gl, GlTextures textures, int current, boolean lined)
+    {
         final int handle = command.getTexture();
         final int map = lined ? CommandBuffer.NO_NORMAL_MAP : command.getNormalMap();
         if (handle != texture || map != normalMap)
@@ -340,6 +400,10 @@ final class GlNormals implements GlStrips
      */
     private void flush(Gl gl)
     {
+        if (shaped)
+        {
+            triangles.flush(gl);
+        }
         final int size = quads.size();
         if (size > 0)
         {

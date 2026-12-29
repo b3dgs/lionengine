@@ -71,7 +71,8 @@ public final class LitEntries
                 reached = command.getLayer() <= last;
                 lit = reached
                       && command.getNormalMap() != CommandBuffer.NO_NORMAL_MAP
-                      && command.getLineTable() == null;
+                      && command.getLineTable() == null
+                      && command.getMesh() == null;
             }
         }
     }

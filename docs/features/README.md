@@ -21,6 +21,7 @@ The table and the list below are generated from the head and the `batch-status` 
 | [`sprite.md`](sprite.md) | Available | `graphics`, `scenery` (`ParallaxLayer`), `render-api`, `examples` | `REQ-SPRITE-001` to `REQ-SPRITE-013`, `REQ-SPR-001` |
 | [`animated-sprite.md`](animated-sprite.md) | Available | `graphics` | `REQ-ANIM-001` to `REQ-ANIM-003`, `REQ-SPR-002` |
 | [`skeleton.md`](skeleton.md) | Available | `graphics` (package `graphics.skeleton`), `examples` | `REQ-SKEL-001` to `REQ-SKEL-007` |
+| [`materials-and-meshes.md`](materials-and-meshes.md) | Available | `render-api`, `render-awt`, `render-opengl`, `graphics`, `test-support`, `examples` | `REQ-SPRITE-020`, `REQ-SPRITE-021`, `REQ-SPRITE-022` |
 | [`display-modes.md`](display-modes.md) | Available | `platform-api`, `render-api`, `platform-awt`, `platform-lwjgl`, `platform-android` | `REQ-DISPLAY-001` to `REQ-DISPLAY-013`, `REQ-PLATFORM-001`, `REQ-PLATFORM-002` |
 | [`output-filtering.md`](output-filtering.md) | Available | `render-api`, `render-awt`, `render-opengl`, `render-libretro`, `render-hqx` (optional), with `platform-api` (chain of a display request) | `REQ-FILTER-001` to `REQ-FILTER-008`, `REQ-DISPLAY-004`, `REQ-DISPLAY-005`, `REQ-DISPLAY-008` |
 | [`audio-short-and-long-sounds.md`](audio-short-and-long-sounds.md) | Available | `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android`, `audio-codec-ogg` | `REQ-AUDIO-001` to `REQ-AUDIO-013`, `REQ-AUDIO-017`, `REQ-RES-004`, `REQ-RES-005` |
@@ -50,7 +51,7 @@ The table and the list below are generated from the head and the `batch-status` 
 | [`localization.md`](localization.md) | Available | `core` (the table, the plural rules), `resources` (the loader) | `REQ-L10N-001` to `REQ-L10N-003` |
 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | Available | `render-api`, `render-awt`, `render-opengl`, `graphics` and `tilemap` (the helpers), `test-support` (the recording) | `REQ-FILTER-009`, `REQ-SPRITE-016`, `REQ-SPRITE-017` |
 | [`collision.md`](collision.md) | Available | `physics`, `traits`, `multiplayer` | `REQ-PHYS-001`, `REQ-PHYS-002`, `REQ-STD-005`, `REQ-STD-009` to `REQ-STD-012`, `REQ-STD-014` to `REQ-STD-017`, `REQ-STD-022`, `REQ-MAP-008`, `REQ-MAP-009`, `REQ-DET-001`, `REQ-PERF-001` |
-| [`rigid-bodies.md`](rigid-bodies.md) | Available | `physics` (shapes, mass, manifolds), `dynamics` (optional), `traits`, `multiplayer` (the codec), `examples`; `showcase` (Fox Hop, Windfall Ridge) | `REQ-PHYS-003`, `REQ-DYN-001` to `REQ-DYN-005` |
+| [`rigid-bodies.md`](rigid-bodies.md) | Available | `physics` (shapes, mass, manifolds), `dynamics` (optional), `traits`, `multiplayer` (the codec), `examples`; `showcase` (Fox Hop, Windfall Ridge) | `REQ-PHYS-003`, `REQ-PHYS-004`, `REQ-DYN-001` to `REQ-DYN-007` |
 | [`particles.md`](particles.md) | Available | `graphics`, `scenery` | `REQ-PART-001` to `REQ-PART-015` |
 | [`texture-atlas.md`](texture-atlas.md) | Available | `graphics`; the command `pack` in `editor`; its drawers in `tilemap`, `scenery`, `ui`, `inventory-ui` | `REQ-ATLAS-001` to `REQ-ATLAS-006` |
 | [`audio-pan-pitch-and-filters.md`](audio-pan-pitch-and-filters.md) | Available | `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android` | `REQ-AUDIO-009`, `REQ-AUDIO-012`, `REQ-AUDIO-014` to `REQ-AUDIO-016` |

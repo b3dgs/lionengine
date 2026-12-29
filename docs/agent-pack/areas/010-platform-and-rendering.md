@@ -65,6 +65,33 @@ In the render callback, after `present` and before the next one: `backend.captur
 
 After `add(...)` and its other setters, `blend(BlendMode.ADDITIVE)` adds the color of the entry times its opacity to the frame (`d' = min(255, d + s × a)`: it brightens, never darkens, and overlapping glows add up); `blend(BlendMode.MULTIPLY)` darkens the frame by it (`d' = d × (1 − a + a × s / 255)`: white leaves the frame unchanged, black at full opacity makes it black); an entry without `blend` is `BlendMode.NORMAL`, drawn over the frame; `s` is the texel times the tint, `a` the texel alpha times the tint alpha times `alpha`; the frame stays opaque; tint the glow image for the color of the light and use `alpha` to fade it; the mode never changes the drawing order (layer, then the order added); every backend draws every mode with the same pixels (2 units per channel at most between the CPU and the GPU); for backend authors, `RenderCommand.getBlend()` reads it; `null` is an `IllegalArgumentException`, `blend` before any entry an `IllegalStateException`; nothing allocated (REQ-SPRITE-014, ADR-0196)
 
+## Draw one sprite with a shader of the game: a hit flash, a dissolve, an outline, a distortion
+
+- Module: `render-api`, `graphics` (`render-awt`, `render-opengl`; tests: `test-support`)
+- Types: `CustomShader`, `CpuShader`, `ShaderInput`, `Material`, `FilterParameter`, `Sprite`, `Skeleton`, `RenderBackend`
+- Example: `DissolveExample`
+- Since: 11.0.0
+
+Implement `CustomShader`: `getFragmentShader()` the key of a file with one function `vec4 shade(vec2 pixel, vec4 color)` (straight alpha; it may call `texel(pixel)`, `pictureSize()` and `detail(coord)`, and read each parameter by its name; neither `#version`, `main` nor precision line), `getCpuShader()` the same in Java for `render-awt`, `getParameters()`. Give the files with `LaunchOptions.withShaders(resources)`, then once `context.getRenderer().registerShader(shader)`; `prepareShader(shader)` compiles it while loading and is `false` when the entries are drawn without it. `Material material = new Material(shader)`; each frame `material.setValue(name, value)`, then `sprite.setMaterial(material)`, `skeleton.setMaterial(material)` or `commands.add(...).material(material)`, which copies the values; `setDetail(texture)` a second texture (a noise, a mask). The tint, the opacity and the blend mode apply after the shader; the raster of the entry is not used; the time is a parameter of the game. An outline needs an empty border in the picture (ADR-0581, REQ-SPRITE-020)
+
+## Bend a picture: a flag, a cape, water, a rope, a road
+
+- Module: `render-api`
+- Types: `Mesh`, `CommandBuffer`, `WrapMode`
+- Example: `FlagExample`
+- Since: 11.0.0
+
+`Mesh mesh = Mesh.grid(columns, rows, width, height)`, or `new Mesh(vertices, triangles)` with `addVertex(x, y, u, v)` and `addTriangle(a, b, c)`: places and points of the picture in pixels from the top left corner of the source rectangle. Each frame, before the entries, `mesh.setPosition(vertex, x, y)`, `setPicture(vertex, u, v)`, `setColor(vertex, argb)`; then `commands.add(...).position(x, y).mesh(mesh, WrapMode.CLAMP)` (`REPEAT` to repeat the picture), with the pivot, the scale, the rotation, the tint and a material as any entry. The buffer keeps the reference until `clear()`: one mesh for each shape of a frame. No normal map nor raster on a mesh (ADR-0582, REQ-SPRITE-021)
+
+## Draw into a texture and show it: a minimap, a baked background, a mirror, tracks on the ground
+
+- Module: `render-api`
+- Types: `TextureStore`, `RenderBackend`, `CommandBuffer`, `TargetCommands`
+- Example: `MinimapExample`
+- Since: 11.0.0
+
+`int target = renderer.getTextureStore().createTarget(width, height)`, transparent; a `CommandBuffer` of that logical size; in the render callback before the present, `renderer.draw(target, drawing)` when the content changed or `renderer.isDrawn(target)` is `false` (`isDrawn` is `false` again after a phone took the graphics context away), `drawOver` to add to what it holds; then `commands.add(target, 0, 0, width, height)` as any texture; `release(target)` at the end. Refused in the drawing: stages, guard band, rasters, line tables (ADR-0583, REQ-SPRITE-022)
+
 ## Draw lines, rectangles, circles and polygons: debug boxes, ranges, paths, frames, bars, a field of view
 
 - Module: `render-api`

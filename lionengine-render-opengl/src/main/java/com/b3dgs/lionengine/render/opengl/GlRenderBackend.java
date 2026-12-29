@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
+import com.b3dgs.lionengine.render.CustomShader;
 import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.HqxRules;
@@ -102,6 +103,8 @@ public final class GlRenderBackend implements RenderBackend
     private final GlChain chain;
     /** Effect stages, run through the chain. */
     private final GlStages stages;
+    /** Shaders of the entries, meshes and drawing into a texture. */
+    private final GlShapes shapes;
     /** Capture of the presented frames. */
     private final GlCapture capture = new GlCapture();
     /** Draw calls of the last present. */
@@ -112,8 +115,6 @@ public final class GlRenderBackend implements RenderBackend
     private int logicalHeight;
     /** Columns of the guard band the passes are sized for, on each side of the logical frame (ADR-0452). */
     private int guard;
-    /** Target of the logical frame copied out of the frame drawn with a guard band (ADR-0452). */
-    private final GlTarget logical = new GlTarget();
     /** Target of the logical frame of the last present, presented and captured. */
     private GlTarget shown;
 
@@ -156,10 +157,12 @@ public final class GlRenderBackend implements RenderBackend
         this.platform = platform;
         context = glContext;
         textures = new GlTextures(glContext);
-        sprites = new GlSprites(platform.getLogicalWidth(), platform.getLogicalHeight(), version);
+        shapes = new GlShapes(resources, glContext, textures);
+        final GlShapePrograms programs = shapes.getPrograms();
+        sprites = new GlSprites(platform.getLogicalWidth(), platform.getLogicalHeight(), programs, glContext, false);
         filters = new GlFilters(resources, version, platform.getLogicalWidth(), platform.getLogicalHeight());
         chain = new GlChain(filters, version);
-        stages = new GlStages(chain, platform.getLogicalWidth(), platform.getLogicalHeight(), version);
+        stages = new GlStages(chain, programs, platform.getLogicalWidth(), platform.getLogicalHeight(), version);
         logicalWidth = platform.getLogicalWidth();
         logicalHeight = platform.getLogicalHeight();
     }
@@ -285,6 +288,36 @@ public final class GlRenderBackend implements RenderBackend
     }
 
     @Override
+    public void registerShader(CustomShader shader)
+    {
+        shapes.getPrograms().register(shader);
+    }
+
+    @Override
+    public boolean prepareShader(CustomShader shader)
+    {
+        return shapes.prepare(shader);
+    }
+
+    @Override
+    public void draw(int target, CommandBuffer commands)
+    {
+        shapes.draw(target, commands, stages, false);
+    }
+
+    @Override
+    public void drawOver(int target, CommandBuffer commands)
+    {
+        shapes.draw(target, commands, stages, true);
+    }
+
+    @Override
+    public boolean isDrawn(int target)
+    {
+        return textures.isDrawn(target);
+    }
+
+    @Override
     public void present(CommandBuffer commands)
     {
         Checks.notNull(commands, "Commands");
@@ -301,8 +334,7 @@ public final class GlRenderBackend implements RenderBackend
             shown = sprites.getFrame();
             if (guard > 0)
             {
-                chain.crop(gl, shown, guard, logical, current);
-                shown = logical;
+                shown = chain.crop(gl, shown, guard, current);
             }
             chain.present(gl,
                           shown,

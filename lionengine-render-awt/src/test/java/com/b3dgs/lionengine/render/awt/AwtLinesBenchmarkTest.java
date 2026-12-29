@@ -218,7 +218,7 @@ final class AwtLinesBenchmarkTest
     private static boolean measureOthers(StringBuilder report)
     {
         final AwtTextures textures = new AwtTextures();
-        final AwtFrame frame = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT));
+        final AwtFrame frame = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT), new AwtShapes());
         final LineTable table = new LineTable(ROWS);
         final LineTable reversed = new LineTable(ROWS);
         final int texture = textures.create(IMAGE_WIDTH, ROWS, image(0));
@@ -388,8 +388,8 @@ final class AwtLinesBenchmarkTest
     private static boolean measurePlanes(StringBuilder report)
     {
         final AwtTextures textures = new AwtTextures();
-        final AwtFrame frame = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT));
-        final AwtFrame java2d = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT));
+        final AwtFrame frame = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT), new AwtShapes());
+        final AwtFrame java2d = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT), new AwtShapes());
         // The reference of the budget is the image drawn by Java2D (ADR-0256), not by the loop of AwtScaled (ADR-0300).
         java2d.setEntryLoop(false);
         final LineTable table = new LineTable(ROWS);

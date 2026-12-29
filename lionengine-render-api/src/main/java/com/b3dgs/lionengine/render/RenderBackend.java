@@ -18,6 +18,8 @@ package com.b3dgs.lionengine.render;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Render backend: presents the render commands of a frame on the logical frame, then the logical frame on the output
  * surface (ADR-0006, ADR-0026, ADR-0033, ADR-0040, ADR-0046, ADR-0047, ADR-0056, ADR-0131, ADR-0479, REQ-SPRITE-004,
@@ -159,6 +161,106 @@ public interface RenderBackend
      *             on this backend.
      */
     float getParameter(OutputFilter filter, String name);
+
+    /**
+     * Registers a shader for the materials of the entries (ADR-0581, REQ-SPRITE-020), on the runtime thread, once, at
+     * startup. It stays registered while the backend lives. A GPU backend reads its file here, and compiles it at its
+     * first use or at {@link #prepareShader(CustomShader)}.
+     *
+     * <p>
+     * Implemented by {@code render-awt}, {@code render-opengl} and the recording backend of {@code test-support}. This
+     * default, kept by a backend that runs no shader, only checks its argument: the entries are drawn without it.
+     * </p>
+     *
+     * @param shader The shader (never {@code null}).
+     * @throws IllegalArgumentException If the shader is refused ({@link ShaderRegistry#check(CustomShader)}), or, on a
+     *             GPU backend, its file is larger than 1 MiB; nothing is registered.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If the file of the shader cannot be read, on a GPU
+     *             backend; nothing is registered.
+     */
+    default void registerShader(CustomShader shader)
+    {
+        Checks.notNull(shader, ShaderRegistry.NAME);
+    }
+
+    /**
+     * Makes a shader ready to draw and tells whether the entries are drawn with it, on the runtime thread (ADR-0581,
+     * REQ-SPRITE-020). A GPU backend compiles it now unless it already is, so that the first entry that uses it has
+     * nothing left to compile; without a current context nothing is compiled, and the answer is whether the shader is
+     * registered with a fragment shader. The error of a driver that refuses it is written once to the log of the
+     * platform.
+     *
+     * @param shader The shader (never {@code null}).
+     * @return {@code true} if the entries are drawn with the shader; {@code false}, this default, if they are drawn
+     *         without it: not registered, no implementation for this backend, or refused by the graphics driver.
+     * @throws IllegalArgumentException If {@code shader} is {@code null}.
+     */
+    default boolean prepareShader(CustomShader shader)
+    {
+        Checks.notNull(shader, ShaderRegistry.NAME);
+        return false;
+    }
+
+    /**
+     * Draws commands into a texture made by {@link TextureStore#createTarget(int, int)}, in place of what it held
+     * (ADR-0583, REQ-SPRITE-022): the texture starts transparent, then takes the entries by ascending layer, then
+     * submission order. Done at once, on the runtime thread, while loading or before {@link #present(CommandBuffer)}
+     * in the same render callback; the texture then keeps its pixels, and is drawn as any other: a scene drawn once
+     * and shown many times, a mirror, a minimap, the shape of a shadow.
+     *
+     * <p>
+     * The entries are drawn as in a frame, but on a transparent picture whose opacity they build: a
+     * {@link BlendMode#NORMAL} entry covers, an {@link BlendMode#ADDITIVE} entry adds its color and its opacity, a
+     * {@link BlendMode#MULTIPLY} entry darkens what is there and keeps its opacity. Their normal maps are not used. An
+     * entry may draw the texture itself: it reads what it held before the call.
+     * </p>
+     *
+     * <p>
+     * A GPU backend draws nothing without a current context or into a texture larger than the context can hold, and the
+     * pixels are lost with the context: {@link #isDrawn(int)} tells when to draw again. Implemented by
+     * {@code render-awt}, {@code render-opengl} and the recording backend of {@code test-support}; this default
+     * refuses. The draw calls are not in {@link #getDrawCalls()}.
+     * </p>
+     *
+     * @param target The handle of the texture.
+     * @param commands The commands, read and not modified: a buffer whose logical size is the size of the texture, with
+     *            neither stage, guard band, raster nor line table (never {@code null}).
+     * @throws IllegalArgumentException If {@code target} is not the handle of a living texture made to be drawn into,
+     *             or the commands are refused ({@link TargetCommands#check(CommandBuffer, int, int)}); nothing is
+     *             drawn.
+     * @throws UnsupportedOperationException If the backend draws into no texture (this default).
+     */
+    default void draw(int target, CommandBuffer commands)
+    {
+        throw new UnsupportedOperationException(TargetCommands.ERROR_UNSUPPORTED + this);
+    }
+
+    /**
+     * Draws commands into a texture over what it holds, as {@link #draw(int, CommandBuffer)} otherwise: tracks left on
+     * the ground, a trail, a wall that keeps its marks. A texture never drawn is transparent.
+     *
+     * @param target The handle of the texture.
+     * @param commands The commands, as for {@link #draw(int, CommandBuffer)}.
+     * @throws IllegalArgumentException As {@link #draw(int, CommandBuffer)}.
+     * @throws UnsupportedOperationException If the backend draws into no texture (this default).
+     */
+    default void drawOver(int target, CommandBuffer commands)
+    {
+        throw new UnsupportedOperationException(TargetCommands.ERROR_UNSUPPORTED + this);
+    }
+
+    /**
+     * Tells whether a texture holds what was drawn into it. A game that draws a texture once asks it at each frame and
+     * draws it again when the answer is {@code false}, as after a phone took the graphics context away.
+     *
+     * @param target The handle of the texture.
+     * @return {@code true} if the texture was drawn since it was created and since the graphics context was last lost;
+     *         {@code false} otherwise, and for any other handle.
+     */
+    default boolean isDrawn(int target)
+    {
+        return false;
+    }
 
     /**
      * Presents a frame: draws the entries of the buffer on a cleared logical frame by ascending layer, then submission

@@ -17,6 +17,6 @@
 
 /**
  * Rendering contracts: texture store over primitive ARGB data, command buffer, viewport, scaling policy, output filters
- * and the custom filter contract; no frontend type.
+ * and the custom filter contract, shaders, meshes and textures drawn into; no frontend type.
  */
 package com.b3dgs.lionengine.render;

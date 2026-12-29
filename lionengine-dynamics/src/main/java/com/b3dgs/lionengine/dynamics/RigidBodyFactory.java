@@ -31,12 +31,14 @@ import com.b3dgs.lionengine.traits.Collidable;
 
 /**
  * Factory of {@link RigidBody}: its parameters, declared in its schema (REQ-RT-007, REQ-DEF-002, REQ-EDIT-002,
- * REQ-DYN-005, ADR-0137, ADR-0257, ADR-0331, ADR-0338).
+ * REQ-DYN-005, REQ-DYN-006, ADR-0137, ADR-0257, ADR-0331, ADR-0338,
+ * ADR-0590).
  *
  * <p>
  * Declares its parameters in its schema, once: each is read, checked and documented through its declaration. Every
  * range is a check the factory made in code before its schema. The shape is one alternative at most (a circle, an
- * oriented box or a convex polygon of 3 to 8 vertices); the checks that stay in {@link RigidBodyDefinition} are a
+ * oriented box, a convex polygon of 3 to 8 vertices, an outline cut into convex parts or a list of parts declared by
+ * {@link BodyPartSchema}); the checks that stay in {@link RigidBodyDefinition} are a
  * dynamic body of zero density (it crosses two parameters) and the polygon being strictly convex in counter-clockwise
  * order with an even number of coordinates (it crosses the elements of a list).
  * </p>
@@ -79,13 +81,32 @@ final class RigidBodyFactory implements TraitFactory<RigidBody>
                                                           .minCount(ConvexPolygon.MIN_VERTICES * 2)
                                                           .maxCount(ConvexPolygon.MAX_VERTICES * 2)
                                                           .required();
+    /** The outline of a compound. */
+    static final Parameter<List<Double>> OUTLINE = SCHEMA.real("outline")
+                                                         .unit(Unit.METERS)
+                                                         .description("Coordinates x0, y0, x1, y1, ... of 3 "
+                                                                      + "vertices or more, counter-clockwise, convex "
+                                                                      + "or not, cut into convex parts.")
+                                                         .list()
+                                                         .minCount(ConvexPolygon.MIN_VERTICES * 2)
+                                                         .required();
+    /** The parts of a compound. */
+    static final Parameter<List<Configuration>> PARTS = SCHEMA.object("parts", BodyPartSchema.SCHEMA)
+                                                              .description("Shapes that move as one body, each a "
+                                                                           + "circle, a box or a polygon at its place.")
+                                                              .list()
+                                                              .minCount(1)
+                                                              .required();
     /** The shape, a circle, a box or a polygon. */
     static final Alternatives SHAPE = SCHEMA.alternatives("shape")
-                                            .description("Shape of the body: a circle, a box or a polygon, none "
+                                            .description("Shape of the body: a circle, a box, a polygon, "
+                                                         + "a concave outline or several parts, none "
                                                          + "leaving the body without shape.")
                                             .alternative("circle", RADIUS)
                                             .alternative("box", HALF_WIDTH, HALF_HEIGHT)
                                             .alternative("polygon", VERTICES)
+                                            .alternative("concave", OUTLINE)
+                                            .alternative("compound", PARTS)
                                             .optional();
     /** The density. */
     static final Parameter<Double> DENSITY = SCHEMA.real("density")

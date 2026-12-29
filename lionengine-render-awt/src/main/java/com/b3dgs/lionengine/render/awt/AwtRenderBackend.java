@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.awt.AwtSurface;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
+import com.b3dgs.lionengine.render.CustomShader;
 import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.HqxRules;
@@ -88,6 +89,8 @@ public final class AwtRenderBackend implements RenderBackend
     private final Canvas canvas;
     /** Textures. */
     private final AwtTextures textures = new AwtTextures();
+    /** Shaders of the entries, meshes and drawing into a texture. */
+    private final AwtShapes shapes = new AwtShapes();
     /** Logical frame, replaced when the logical frame size of the platform changes (ADR-0451). */
     private AwtFrame frame;
     /** Output filters and the presentation of the logical frame with the effective chain. */
@@ -120,7 +123,7 @@ public final class AwtRenderBackend implements RenderBackend
         this.platform = platform;
         canvas = surface.getCanvas();
         filters = new AwtFilters(platform.getLogicalWidth(), platform.getLogicalHeight());
-        frame = new AwtFrame(platform.getLogicalWidth(), platform.getLogicalHeight(), filters);
+        frame = new AwtFrame(platform.getLogicalWidth(), platform.getLogicalHeight(), filters, shapes);
         capture = new AwtCapture(canvas, filters, BARS);
     }
 
@@ -235,6 +238,36 @@ public final class AwtRenderBackend implements RenderBackend
     }
 
     @Override
+    public void registerShader(CustomShader shader)
+    {
+        shapes.register(shader);
+    }
+
+    @Override
+    public boolean prepareShader(CustomShader shader)
+    {
+        return shapes.prepare(shader);
+    }
+
+    @Override
+    public void draw(int target, CommandBuffer commands)
+    {
+        shapes.draw(target, commands, textures, false);
+    }
+
+    @Override
+    public void drawOver(int target, CommandBuffer commands)
+    {
+        shapes.draw(target, commands, textures, true);
+    }
+
+    @Override
+    public boolean isDrawn(int target)
+    {
+        return textures.isDrawn(target);
+    }
+
+    @Override
     public void present(CommandBuffer commands)
     {
         Checks.notNull(commands, "Commands");
@@ -249,7 +282,7 @@ public final class AwtRenderBackend implements RenderBackend
             {
                 filters.resize(width, height);
             }
-            frame = new AwtFrame(width, height, guard, filters);
+            frame = new AwtFrame(width, height, guard, filters, shapes);
         }
         frame.draw(commands, textures);
         final PresentationGeometry geometry = platform.getPresentationGeometry();

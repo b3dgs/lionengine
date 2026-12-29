@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.graphics;
 
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Material;
 
 /**
  * Second textures of the entries of a {@link Sprite}: its normal map (ADR-0226) and its raster, an index map with a
@@ -36,9 +37,11 @@ final class SpriteMaps
     private IndexMap indexMap;
     /** The line palette of the raster, {@code null} for none. */
     private LinePalette linePalette;
+    /** Material, {@code null} for none. */
+    private Material material;
 
     /**
-     * Creates the second textures of a sprite: none.
+     * Creates the second textures and the material of a sprite: none.
      */
     SpriteMaps()
     {
@@ -63,6 +66,26 @@ final class SpriteMaps
     void setNormalMap(Image normalMap)
     {
         this.normalMap = normalMap;
+    }
+
+    /**
+     * Returns the material.
+     *
+     * @return The material, {@code null} for none.
+     */
+    Material getMaterial()
+    {
+        return material;
+    }
+
+    /**
+     * Sets the material.
+     *
+     * @param material The material, {@code null} for none.
+     */
+    void setMaterial(Material material)
+    {
+        this.material = material;
     }
 
     /**
@@ -98,35 +121,41 @@ final class SpriteMaps
     }
 
     /**
-     * Returns the normal map of an entry.
+     * Checks that the normal map and the raster can be drawn, before an entry is added.
      *
-     * @return The texture of the normal map, {@link CommandBuffer#NO_NORMAL_MAP} for none.
-     * @throws IllegalStateException If the normal map is released.
+     * @throws IllegalStateException If one of them is released.
      */
-    int normal()
+    void check()
     {
-        return normalMap == null ? CommandBuffer.NO_NORMAL_MAP : normalMap.getTexture();
+        if (normalMap != null)
+        {
+            normalMap.getTexture();
+        }
+        if (indexMap != null)
+        {
+            indexMap.getHandle();
+            linePalette.getHandle();
+        }
     }
 
     /**
-     * Returns the index map of an entry.
+     * Gives the normal map, the raster and the material to the entry just added.
      *
-     * @return The handle of the index map, {@link CommandBuffer#NO_RASTER} for none.
-     * @throws IllegalStateException If the index map is released.
+     * @param commands The command buffer.
      */
-    int slots()
+    void apply(CommandBuffer commands)
     {
-        return indexMap == null ? CommandBuffer.NO_RASTER : indexMap.getHandle();
-    }
-
-    /**
-     * Returns the line palette of an entry.
-     *
-     * @return The handle of the line palette, {@link CommandBuffer#NO_RASTER} for none.
-     * @throws IllegalStateException If the line palette is closed.
-     */
-    int colors()
-    {
-        return linePalette == null ? CommandBuffer.NO_RASTER : linePalette.getHandle();
+        if (normalMap != null)
+        {
+            commands.normalMap(normalMap.getTexture());
+        }
+        if (indexMap != null)
+        {
+            commands.raster(indexMap.getHandle(), linePalette.getHandle());
+        }
+        if (material != null)
+        {
+            commands.material(material);
+        }
     }
 }

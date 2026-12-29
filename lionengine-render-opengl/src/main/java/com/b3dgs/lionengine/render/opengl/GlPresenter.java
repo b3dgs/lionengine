@@ -175,6 +175,18 @@ final class GlPresenter
     {
         gl.glUseProgram(program);
         gl.glUniform1i(textureLocation, 0);
+        drawQuadFlipped(gl, texture, filter);
+    }
+
+    /**
+     * Draws a texture on the whole viewport, its first row at the bottom, with the program in use.
+     *
+     * @param gl The binding.
+     * @param texture The GL texture.
+     * @param filter The sampling of the texture.
+     */
+    void drawQuadFlipped(Gl gl, int texture, int filter)
+    {
         bind(gl, GlValues.TEXTURE0, texture, filter);
         quad(gl, VERTICES);
     }

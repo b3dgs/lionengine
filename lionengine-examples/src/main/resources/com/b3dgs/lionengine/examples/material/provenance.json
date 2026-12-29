@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2026-12-29",
+  "comment": "Shader of the material examples, written for the project: the dissolve of DissolveExample (ADR-0581)."
+}

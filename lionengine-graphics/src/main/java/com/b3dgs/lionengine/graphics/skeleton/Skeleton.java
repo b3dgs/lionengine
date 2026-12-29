@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Material;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
@@ -105,6 +106,8 @@ public final class Skeleton
     private double alpha = 1.0;
     /** Layer of the entries. */
     private int layer;
+    /** Material of every attachment, {@code null} for none. */
+    private Material material;
 
     /**
      * Creates a figure at rest, its origin at {@code (0, 0)}, each slot showing its first attachment unless it is
@@ -336,6 +339,29 @@ public final class Skeleton
     }
 
     /**
+     * Returns the material every attachment is drawn with.
+     *
+     * @return The material, {@code null} for none.
+     */
+    public Material getMaterial()
+    {
+        return material;
+    }
+
+    /**
+     * Sets the material every attachment is drawn with: a shader of the game computes their colors, for example a
+     * flash or a dissolve of the whole character (ADR-0581, REQ-SPRITE-020). The skeleton keeps the material and
+     * gives it to each entry it draws, with the values it has then ({@link CommandBuffer#material(Material)}). Each
+     * attachment is its own entry: the shader reads the pixels of one attachment.
+     *
+     * @param value The material, {@code null} for none.
+     */
+    public void setMaterial(Material value)
+    {
+        material = value;
+    }
+
+    /**
      * Draws the pictures of a sheet from another image laid out as its own, such as a variant baked by the cache: the
      * colors of a team, or a white figure during a hit. Allocates nothing.
      *
@@ -562,6 +588,7 @@ public final class Skeleton
         sprite.setTint(tint);
         sprite.setAlpha(alpha);
         sprite.setLayer(layer);
+        sprite.setMaterial(material);
         return sprite;
     }
 
@@ -634,6 +661,10 @@ public final class Skeleton
                      .tint(tint)
                      .alpha((float) alpha)
                      .layer(layer);
+                if (material != null)
+                {
+                    commands.material(material);
+                }
             }
         }
     }

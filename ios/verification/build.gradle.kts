@@ -16,10 +16,20 @@ dependencies {
     "implementation"("com.b3dgs.lionengine:lionengine-audio-codec-ogg:$engineVersion")
 }
 
+/** The panel of lionengine-examples that shows the shaders, the meshes and the textures drawn into. */
+val sharedExamples = tasks.register<Sync>("sharedExamples") {
+    from(repositoryRoot.resolve("lionengine-examples/src/main/java")) {
+        include("com/b3dgs/lionengine/examples/material/*.java")
+    }
+    into(layout.buildDirectory.dir("generated/sharedExamples"))
+}
+
 extensions.configure<SourceSetContainer> {
     named("main") {
+        java.srcDir(sharedExamples)
         // An image of the examples, for the decoder.
         resources.srcDir(repositoryRoot.resolve("lionengine-examples/src/main/resources"))
         resources.include("com/b3dgs/lionengine/examples/graphics/desert/**")
+        resources.include("com/b3dgs/lionengine/examples/material/**")
     }
 }

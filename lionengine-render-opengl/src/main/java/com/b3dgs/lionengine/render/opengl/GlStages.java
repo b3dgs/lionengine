@@ -58,15 +58,16 @@ final class GlStages
      * Creates the stages.
      *
      * @param chain The chain running the effects.
+     * @param programs The programs of the meshes.
      * @param width The logical frame width in pixels.
      * @param height The logical frame height in pixels.
      * @param version The shading language version of the contexts, {@value GlShaders#ES_100} or
      *            {@value GlShaders#DESKTOP_120}.
      */
-    GlStages(GlChain chain, int width, int height, int version)
+    GlStages(GlChain chain, GlShapePrograms programs, int width, int height, int version)
     {
         this.chain = chain;
-        normals = new GlNormals(width, height, version);
+        normals = new GlNormals(programs, width, height, version);
     }
 
     /**

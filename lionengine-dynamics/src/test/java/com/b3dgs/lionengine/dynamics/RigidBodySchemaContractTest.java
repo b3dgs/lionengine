@@ -50,7 +50,8 @@ final class RigidBodySchemaContractTest extends TraitSchemaContract
     }
 
     /**
-     * The factory of the rigid body, without the refusal of a polygon that is not strictly convex.
+     * The factory of the rigid body, without the refusal of a polygon that is not strictly convex and of an outline that
+     * crosses itself.
      */
     private static final class PolygonTolerant implements TraitFactory<RigidBody>
     {
@@ -63,14 +64,16 @@ final class RigidBodySchemaContractTest extends TraitSchemaContract
             }
             catch (final DefinitionException exception)
             {
-                final String vertices = RigidBodyFactory.VERTICES.getName();
-                if (exception.getCause() == null || !vertices.equals(exception.getParameter()))
+                final String name = exception.getParameter();
+                final boolean corners = name.endsWith(RigidBodyFactory.VERTICES.getName())
+                                        || name.equals(RigidBodyFactory.OUTLINE.getName());
+                if (exception.getCause() == null || !corners)
                 {
                     throw exception;
                 }
                 return trait ->
                 {
-                    // Nothing to initialize: the polygon was refused after every parameter was read
+                    // Nothing to initialize: the shape was refused after every parameter was read
                 };
             }
         }
