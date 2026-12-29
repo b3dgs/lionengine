@@ -124,7 +124,7 @@ public final class Profiler implements SystemListener
         }
         this.clock = clock;
         window = frames;
-        root = new ProfilerSection(null, "", null, 1);
+        root = new ProfilerSection();
         open = root;
     }
 
@@ -307,7 +307,7 @@ public final class Profiler implements SystemListener
         {
             throw new IllegalStateException(ERROR_OPEN + open.getName());
         }
-        root = new ProfilerSection(null, "", null, 1);
+        root = new ProfilerSection();
         open = root;
         sections.clear();
         frames = 0;

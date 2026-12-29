@@ -48,11 +48,25 @@ final class ProfilerSection
     private int calls;
 
     /**
+     * Creates the root, which holds the sections that are in no other.
+     */
+    ProfilerSection()
+    {
+        super();
+
+        key = null;
+        name = "";
+        parent = this;
+        depth = -1;
+        nanos = new long[1];
+    }
+
+    /**
      * Creates a section never called.
      *
      * @param key What it measures.
      * @param name The name shown.
-     * @param parent The section it is in, {@code null} for the root.
+     * @param parent The section it is in.
      * @param frames The number of frames of the window.
      */
     ProfilerSection(Object key, String name, ProfilerSection parent, int frames)
@@ -61,8 +75,8 @@ final class ProfilerSection
 
         this.key = key;
         this.name = name;
-        this.parent = parent == null ? this : parent;
-        depth = parent == null ? -1 : parent.depth + 1;
+        this.parent = parent;
+        depth = parent.depth + 1;
         nanos = new long[frames];
     }
 
