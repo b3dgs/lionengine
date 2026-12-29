@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitFactory;
 import com.b3dgs.lionengine.ecs.TraitType;
 import com.b3dgs.lionengine.physics.Circle;
+import com.b3dgs.lionengine.physics.CompoundShape;
 import com.b3dgs.lionengine.physics.ConvexShape;
 import com.b3dgs.lionengine.traits.Collidable;
 
@@ -37,9 +38,11 @@ import com.b3dgs.lionengine.traits.Collidable;
  * <li>the shape, in body coordinates around the center of mass: a circle ({@link #setShape(Circle)}) of positive
  * radius, or an oriented box or a convex polygon ({@link #setShape(ConvexShape)}); the shape given is copied and its
  * pose ignored: a circle and a box are centered on the center of mass, at the angle of the body, and a polygon keeps
- * its vertices relative to its pose, shifted so that their centroid is the center of mass (ADR-0227). The copy is
- * placed at the pose of the body at each step ({@link #getCircle()}, {@link #getConvexShape()}). A new body has no
- * shape, and the system does not step it until it has one;</li>
+ * its vertices relative to its pose, shifted so that their centroid is the center of mass (ADR-0227). A body of
+ * several shapes, or of a concave outline, has a compound ({@link #setShape(CompoundShape)}), shifted so that its
+ * center of mass is the one of the body (REQ-DYN-006, ADR-0590). The copy is placed at the pose of the body at each
+ * step ({@link #getCircle()}, {@link #getConvexShape()}, {@link #getCompoundShape()}). A new body has no shape, and the
+ * system does not step it until it has one;</li>
  * <li>the density ({@link #getDensity()}), in kilograms per square meter, {@value #DEFAULT_DENSITY} by default, from
  * which the mass ({@link #getMass()}, kilograms) and the moment of inertia about the center of mass
  * ({@link #getInertia()}, kilogram square meters) follow; a dynamic body of zero density is refused;</li>
@@ -128,10 +131,14 @@ public final class RigidBody
      * <p>
      * Parameters, each optional: {@code type} ({@code "static"}, {@code "kinematic"} or {@code "dynamic"}, the
      * default); one shape at most: {@code radius} (m, positive) for a circle, {@code halfWidth} and {@code halfHeight}
-     * (m, positive, both required) for an oriented box, or {@code vertices} (an array of the coordinates {@code x0,
-     * y0, x1, y1, ...} in meters of 3 to 8 vertices in counter-clockwise order, convex) for a polygon, none leaving
-     * the body without shape; {@code density} (kg/m², positive or zero, {@value #DEFAULT_DENSITY} by default,
-     * positive for a dynamic body); {@code friction} ({@value #DEFAULT_FRICTION}) and {@code restitution}
+     * (m, positive, both required) for an oriented box, {@code vertices} (an array of the coordinates {@code x0,
+     * y0, x1, y1, ...} in meters of 3 to 8 vertices in counter-clockwise order, convex) for a polygon, {@code outline}
+     * (such an array of any number of vertices, convex or not, edges not crossing) for a compound cut into convex
+     * parts, or {@code parts} (an array of objects, each with one shape among {@code radius}, {@code halfWidth} and
+     * {@code halfHeight} or {@code vertices}, and its place {@code x} and {@code y} in meters and {@code angle} in
+     * degrees, {@code 0} by default) for a compound, none leaving the body without shape; {@code density} (kg/m²,
+     * positive or zero, {@value #DEFAULT_DENSITY} by default, positive for a dynamic body);
+     * {@code friction} ({@value #DEFAULT_FRICTION}) and {@code restitution}
      * ({@value #DEFAULT_RESTITUTION}), positive or zero; {@code linearDamping} and {@code angularDamping} (1/s,
      * positive or zero, {@code 0}); {@code gravityScale} ({@value #DEFAULT_GRAVITY_SCALE}); {@code fixedRotation},
      * {@code trigger}, {@code swept} and {@code sleeping} (booleans, {@code false}); {@code layer} and {@code mask}
@@ -162,14 +169,8 @@ public final class RigidBody
     private BodyType bodyType = BodyType.DYNAMIC;
     /** Density, in kilograms per square meter. */
     private double density = DEFAULT_DENSITY;
-    /** Angle, in degrees. */
-    private double angle;
-    /** Horizontal velocity, in meters per second. */
-    private double velocityX;
-    /** Vertical velocity, in meters per second. */
-    private double velocityY;
-    /** Angular velocity, in degrees per second. */
-    private double angularVelocity;
+    /** Angle, velocities and sleep. */
+    final BodyMotion motion = new BodyMotion();
     /** Linear damping, per second. */
     private double linearDamping;
     /** Angular damping, per second. */
@@ -190,14 +191,8 @@ public final class RigidBody
     private boolean trigger;
     /** Swept flag. */
     private boolean swept;
-    /** Sleep state. */
-    private boolean sleeping;
-    /** Time spent under the sleep speeds, in seconds, counted by the step (ADR-0233). */
-    double sleepTime;
-    /** Whether a step wrote the body back since its creation (ADR-0233). */
-    boolean stepped;
     /** Pending forces and impulses. */
-    private final Loads loads = new Loads();
+    final Loads loads = new Loads();
 
     /**
      * Creates a body in its reset state: dynamic, without shape, of density {@value #DEFAULT_DENSITY}, at rest.
@@ -229,7 +224,7 @@ public final class RigidBody
         Checks.notNull(type, "Body type");
         BodyShape.checkDensity(type, density);
         bodyType = type;
-        wake();
+        motion.wake();
     }
 
     /**
@@ -267,6 +262,26 @@ public final class RigidBody
     }
 
     /**
+     * Sets the shape to several circles, boxes and polygons that move as one (REQ-DYN-006, ADR-0590).
+     *
+     * <p>
+     * The parts keep their places relative to the pose of the compound, shifted so that the center of mass of the whole
+     * is the one of the body; {@link com.b3dgs.lionengine.physics.MassData#compute(CompoundShape, double)} gives this
+     * center in the coordinates of the parts. The parts share the density, the friction and the restitution of the
+     * body, and an area that two parts cover counts twice in its mass. The body reports one contact per other body or
+     * tile, whatever the number of its parts that touch.
+     * </p>
+     *
+     * @param shape The compound, of one part or more; copied, its pose ignored.
+     * @throws IllegalArgumentException If the compound is {@code null} or has no part; the shape is left unchanged.
+     */
+    public void setShape(CompoundShape shape)
+    {
+        geometry.setCompound(shape);
+        geometry.compute(density);
+    }
+
+    /**
      * Tells whether the body has a shape.
      *
      * @return {@code true} once a shape was set.
@@ -279,7 +294,7 @@ public final class RigidBody
     /**
      * Tells whether the shape is a circle.
      *
-     * @return {@code true} if the shape is a circle, {@code false} for a box, a polygon or no shape.
+     * @return {@code true} if the shape is a circle, {@code false} for a box, a polygon, a compound or no shape.
      */
     public boolean isCircle()
     {
@@ -306,6 +321,27 @@ public final class RigidBody
     public ConvexShape getConvexShape()
     {
         return geometry.getConvex();
+    }
+
+    /**
+     * Tells whether the shape is a compound.
+     *
+     * @return {@code true} if the shape was set by {@link #setShape(CompoundShape)}.
+     */
+    public boolean isCompound()
+    {
+        return geometry.isCompound();
+    }
+
+    /**
+     * Returns the compound of the body, placed by the last step: its pose is the center of mass and the angle.
+     *
+     * @return The compound, owned by the body: read only.
+     * @throws IllegalStateException If the shape is not a compound.
+     */
+    public CompoundShape getCompoundShape()
+    {
+        return geometry.getCompound();
     }
 
     /**
@@ -360,7 +396,7 @@ public final class RigidBody
      */
     public double getAngle()
     {
-        return angle;
+        return motion.angle;
     }
 
     /**
@@ -371,7 +407,7 @@ public final class RigidBody
      */
     public void setAngle(double angle)
     {
-        this.angle = Checks.finite(angle, "Angle");
+        motion.angle = Checks.finite(angle, "Angle");
     }
 
     /**
@@ -381,7 +417,7 @@ public final class RigidBody
      */
     public double getVelocityX()
     {
-        return velocityX;
+        return motion.velocityX;
     }
 
     /**
@@ -391,7 +427,7 @@ public final class RigidBody
      */
     public double getVelocityY()
     {
-        return velocityY;
+        return motion.velocityY;
     }
 
     /**
@@ -405,12 +441,13 @@ public final class RigidBody
     {
         Checks.finite(x, "Velocity X");
         Checks.finite(y, "Velocity Y");
-        final boolean changed = Double.compare(x, velocityX) != 0 || Double.compare(y, velocityY) != 0;
-        velocityX = x;
-        velocityY = y;
+        final boolean changed = Double.compare(x, motion.velocityX) != 0
+                                || Double.compare(y, motion.velocityY) != 0;
+        motion.velocityX = x;
+        motion.velocityY = y;
         if (changed)
         {
-            wake();
+            motion.wake();
         }
     }
 
@@ -421,7 +458,7 @@ public final class RigidBody
      */
     public double getAngularVelocity()
     {
-        return angularVelocity;
+        return motion.angularVelocity;
     }
 
     /**
@@ -433,10 +470,10 @@ public final class RigidBody
     public void setAngularVelocity(double velocity)
     {
         Checks.finite(velocity, "Angular velocity");
-        if (Double.compare(velocity, angularVelocity) != 0)
+        if (Double.compare(velocity, motion.angularVelocity) != 0)
         {
-            angularVelocity = velocity;
-            wake();
+            motion.angularVelocity = velocity;
+            motion.wake();
         }
     }
 
@@ -608,7 +645,7 @@ public final class RigidBody
     public void applyForce(double x, double y)
     {
         loads.addForce(Checks.finite(x, FORCE_X), Checks.finite(y, FORCE_Y));
-        wake();
+        motion.wake();
     }
 
     /**
@@ -627,7 +664,7 @@ public final class RigidBody
                          Checks.finite(y, FORCE_Y),
                          Checks.finite(pointX, POINT_X),
                          Checks.finite(pointY, POINT_Y));
-        wake();
+        motion.wake();
     }
 
     /**
@@ -639,7 +676,7 @@ public final class RigidBody
     public void applyTorque(double torque)
     {
         loads.addTorque(Checks.finite(torque, "Torque"));
-        wake();
+        motion.wake();
     }
 
     /**
@@ -652,7 +689,7 @@ public final class RigidBody
     public void applyImpulse(double x, double y)
     {
         loads.addImpulse(Checks.finite(x, IMPULSE_X), Checks.finite(y, IMPULSE_Y));
-        wake();
+        motion.wake();
     }
 
     /**
@@ -671,7 +708,7 @@ public final class RigidBody
                            Checks.finite(y, IMPULSE_Y),
                            Checks.finite(pointX, POINT_X),
                            Checks.finite(pointY, POINT_Y));
-        wake();
+        motion.wake();
     }
 
     /**
@@ -725,7 +762,7 @@ public final class RigidBody
      */
     public boolean isSleeping()
     {
-        return sleeping;
+        return motion.sleeping;
     }
 
     /**
@@ -744,43 +781,14 @@ public final class RigidBody
     {
         if (!sleeping)
         {
-            wake();
+            motion.wake();
         }
         else if (bodyType == BodyType.DYNAMIC)
         {
-            this.sleeping = true;
-            velocityX = 0.0;
-            velocityY = 0.0;
-            angularVelocity = 0.0;
+            motion.sleeping = true;
+            motion.stop();
             loads.clear();
         }
-    }
-
-    /**
-     * Returns the pending forces and impulses.
-     *
-     * @return The loads, owned by the body.
-     */
-    Loads getLoads()
-    {
-        return loads;
-    }
-
-    /**
-     * Writes the angle and the velocities computed by a step.
-     *
-     * @param angle The angle, in degrees, normalized.
-     * @param velocityX The horizontal velocity, in meters per second.
-     * @param velocityY The vertical velocity, in meters per second.
-     * @param angularVelocity The angular velocity, in degrees per second.
-     */
-    void setState(double angle, double velocityX, double velocityY, double angularVelocity)
-    {
-        this.angle = angle;
-        this.velocityX = velocityX;
-        this.velocityY = velocityY;
-        this.angularVelocity = angularVelocity;
-        stepped = true;
     }
 
     /**
@@ -791,10 +799,7 @@ public final class RigidBody
         geometry.clear();
         bodyType = BodyType.DYNAMIC;
         density = DEFAULT_DENSITY;
-        angle = 0.0;
-        velocityX = 0.0;
-        velocityY = 0.0;
-        angularVelocity = 0.0;
+        motion.clear();
         linearDamping = 0.0;
         angularDamping = 0.0;
         gravityScale = DEFAULT_GRAVITY_SCALE;
@@ -805,18 +810,6 @@ public final class RigidBody
         mask = Collidable.ALL_LAYERS;
         trigger = false;
         swept = false;
-        sleeping = false;
-        sleepTime = 0.0;
-        stepped = false;
         loads.clear();
-    }
-
-    /**
-     * Wakes the body: awake, the time it has spent still reset.
-     */
-    private void wake()
-    {
-        sleeping = false;
-        sleepTime = 0.0;
     }
 }

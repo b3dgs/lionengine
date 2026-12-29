@@ -23,6 +23,8 @@ import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.ecs.TraitReader;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.physics.Circle;
+import com.b3dgs.lionengine.physics.CompoundShape;
 import com.b3dgs.lionengine.physics.ConvexShape;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
@@ -36,12 +38,12 @@ import com.b3dgs.lionengine.traits.Transformable;
  * shape, around its center of mass: the position of the object interpolated with the {@code alpha} of the render
  * callback. A circle is outlined as a circle of its radius through the scale of the view; an oriented box or a convex
  * polygon as one line per edge between its vertices, in body coordinates, turned by the current angle of the body
- * ({@link RigidBody#getAngle()}, degrees counter-clockwise, not interpolated). The vertices are taken from the shape
- * whatever its last pose, so a body that no {@code DynamicsSystem} stepped yet is drawn at its position and angle too.
- * A body without a shape draws nothing. The outlines are in the color of {@link #SOLIDS} for a body that is not a
- * trigger, of {@link #TRIGGERS} for a trigger, by default the colors of {@link CollisionBoxes}. The meters of the
- * world, Y up, become pixels of the logical frame, Y down, through the {@link CameraView} of a camera. The objects
- * are those of the query as of the last flush of the world.
+ * ({@link RigidBody#getAngle()}, degrees counter-clockwise, not interpolated); a compound as each of its shapes
+ * (REQ-DYN-006). The vertices are taken from the shape whatever its last pose, so a body that no {@code DynamicsSystem}
+ * stepped yet is drawn at its position and angle too. A body without a shape draws nothing. The outlines are in the
+ * color of {@link #SOLIDS} for a body that is not a trigger, of {@link #TRIGGERS} for a trigger, by default the colors
+ * of {@link CollisionBoxes}. The meters of the world, Y up, become pixels of the logical frame, Y down, through the
+ * {@link CameraView} of a camera. The objects are those of the query as of the last flush of the world.
  * </p>
  *
  * <p>
@@ -76,6 +78,19 @@ public final class BodyOutlines implements WorldDrawing
     private final Shapes shapes;
     /** The families drawn and their colors. */
     private final Families families = new Families(DEFAULT_SOLID, DEFAULT_TRIGGER);
+
+    /** The cosine of the turn from the pose of a shape to its body. */
+    private double cos;
+    /** The sine of this turn. */
+    private double sin;
+    /** The horizontal position of the shape, in meters. */
+    private double originX;
+    /** The vertical position of the shape, in meters. */
+    private double originY;
+    /** The horizontal position of the body, in meters. */
+    private double centerX;
+    /** The vertical position of the body, in meters. */
+    private double centerY;
 
     /**
      * Creates the outlines of the rigid bodies of a world.
@@ -167,34 +182,84 @@ public final class BodyOutlines implements WorldDrawing
             final double radius = body.getCircle().getRadius() * view.getScale();
             shapes.circle(commands, (float) view.toScreenX(x), (float) view.toScreenY(y), (float) radius);
         }
+        else if (body.isCompound())
+        {
+            drawParts(commands, view, body, x, y);
+        }
         else
         {
-            outline(commands, view, body, x, y);
+            final ConvexShape shape = body.getConvexShape();
+            turn(body.getAngle() - shape.getAngle(), shape.getX(), shape.getY(), x, y);
+            outline(commands, view, shape);
         }
     }
 
     /**
-     * Draws the edges of the box or the polygon of a body, at its center of mass and angle.
+     * Draws each circle, box or polygon of a compound, at its center of mass and angle.
      *
      * @param commands The command buffer of the frame.
      * @param view The view of the camera.
-     * @param body The rigid body, with a box or a polygon.
+     * @param body The rigid body, with a compound.
      * @param x The horizontal position of the center of mass, in meters.
      * @param y The vertical position of the center of mass, in meters, Y up.
      */
-    private void outline(CommandBuffer commands, CameraView view, RigidBody body, double x, double y)
+    private void drawParts(CommandBuffer commands, CameraView view, RigidBody body, double x, double y)
     {
-        final ConvexShape shape = body.getConvexShape();
-        final double turn = Math.toRadians(body.getAngle() - shape.getAngle());
-        final double cos = Math.cos(turn);
-        final double sin = Math.sin(turn);
-        final int count = shape.getVertexCount();
-        double previousX = vertexX(shape, count - 1, cos, sin, x);
-        double previousY = vertexY(shape, count - 1, cos, sin, y);
-        for (int i = 0; i < count; i++)
+        final CompoundShape compound = body.getCompoundShape();
+        turn(body.getAngle() - compound.getAngle(), compound.getX(), compound.getY(), x, y);
+        for (int part = 0; part < compound.getPartCount(); part++)
         {
-            final double vertexX = vertexX(shape, i, cos, sin, x);
-            final double vertexY = vertexY(shape, i, cos, sin, y);
+            if (compound.isCircle(part))
+            {
+                final Circle circle = compound.getCircle(part);
+                shapes.circle(commands,
+                              (float) view.toScreenX(toWorldX(circle.getX(), circle.getY())),
+                              (float) view.toScreenY(toWorldY(circle.getX(), circle.getY())),
+                              (float) (circle.getRadius() * view.getScale()));
+            }
+            else
+            {
+                outline(commands, view, compound.getPolygon(part));
+            }
+        }
+    }
+
+    /**
+     * Sets the turn from the pose of a shape to the pose of its body.
+     *
+     * @param degrees The angle of the turn, in degrees.
+     * @param fromX The horizontal position of the shape, in meters.
+     * @param fromY The vertical position of the shape, in meters.
+     * @param toX The horizontal position of the center of mass, in meters.
+     * @param toY The vertical position of the center of mass, in meters, Y up.
+     */
+    private void turn(double degrees, double fromX, double fromY, double toX, double toY)
+    {
+        final double turn = Math.toRadians(degrees);
+        cos = Math.cos(turn);
+        sin = Math.sin(turn);
+        originX = fromX;
+        originY = fromY;
+        centerX = toX;
+        centerY = toY;
+    }
+
+    /**
+     * Draws the edges of a box or a polygon through the turn.
+     *
+     * @param commands The command buffer of the frame.
+     * @param view The view of the camera.
+     * @param shape The box or the polygon.
+     */
+    private void outline(CommandBuffer commands, CameraView view, ConvexShape shape)
+    {
+        final int last = shape.getVertexCount() - 1;
+        double previousX = toWorldX(shape.getVertexX(last), shape.getVertexY(last));
+        double previousY = toWorldY(shape.getVertexX(last), shape.getVertexY(last));
+        for (int i = 0; i <= last; i++)
+        {
+            final double vertexX = toWorldX(shape.getVertexX(i), shape.getVertexY(i));
+            final double vertexY = toWorldY(shape.getVertexX(i), shape.getVertexY(i));
             shapes.line(commands,
                         (float) view.toScreenX(previousX),
                         (float) view.toScreenY(previousY),
@@ -206,38 +271,26 @@ public final class BodyOutlines implements WorldDrawing
     }
 
     /**
-     * Returns the horizontal world coordinate of a vertex, turned from the pose of the shape to the angle of the body
-     * and moved to its position.
+     * Returns the horizontal world coordinate of a point of the shape, turned and moved with its body.
      *
-     * @param shape The shape.
-     * @param index The vertex index.
-     * @param cos The cosine of the turn from the angle of the shape to the angle of the body.
-     * @param sin The sine of the turn.
-     * @param x The horizontal position of the center of mass, in meters.
+     * @param pointX The horizontal coordinate of the point where the shape is, in meters.
+     * @param pointY The vertical coordinate of the point where the shape is, in meters.
      * @return The coordinate, in meters.
      */
-    private static double vertexX(ConvexShape shape, int index, double cos, double sin, double x)
+    private double toWorldX(double pointX, double pointY)
     {
-        final double dx = shape.getVertexX(index) - shape.getX();
-        final double dy = shape.getVertexY(index) - shape.getY();
-        return x + dx * cos - dy * sin;
+        return centerX + (pointX - originX) * cos - (pointY - originY) * sin;
     }
 
     /**
-     * Returns the vertical world coordinate of a vertex, turned from the pose of the shape to the angle of the body
-     * and moved to its position.
+     * Returns the vertical world coordinate of a point of the shape, turned and moved with its body.
      *
-     * @param shape The shape.
-     * @param index The vertex index.
-     * @param cos The cosine of the turn from the angle of the shape to the angle of the body.
-     * @param sin The sine of the turn.
-     * @param y The vertical position of the center of mass, in meters, Y up.
-     * @return The coordinate, in meters.
+     * @param pointX The horizontal coordinate of the point where the shape is, in meters.
+     * @param pointY The vertical coordinate of the point where the shape is, in meters.
+     * @return The coordinate, in meters, Y up.
      */
-    private static double vertexY(ConvexShape shape, int index, double cos, double sin, double y)
+    private double toWorldY(double pointX, double pointY)
     {
-        final double dx = shape.getVertexX(index) - shape.getX();
-        final double dy = shape.getVertexY(index) - shape.getY();
-        return y + dx * sin + dy * cos;
+        return centerY + (pointX - originX) * sin + (pointY - originY) * cos;
     }
 }

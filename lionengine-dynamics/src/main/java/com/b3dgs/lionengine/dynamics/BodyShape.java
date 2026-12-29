@@ -17,20 +17,28 @@
 package com.b3dgs.lionengine.dynamics;
 
 import com.b3dgs.lionengine.Angles;
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.physics.Circle;
+import com.b3dgs.lionengine.physics.CompoundShape;
 import com.b3dgs.lionengine.physics.ConvexPolygon;
 import com.b3dgs.lionengine.physics.ConvexShape;
 import com.b3dgs.lionengine.physics.MassData;
 import com.b3dgs.lionengine.physics.OrientedBox;
 
 /**
- * The shape of a {@link RigidBody} and its mass properties (REQ-DYN-001, ADR-0227).
+ * The shape of a {@link RigidBody} and its mass properties (REQ-DYN-001, REQ-DYN-006, ADR-0227, ADR-0590).
  *
  * <p>
  * A circle, an oriented box or a convex polygon in body coordinates around the center of mass: a circle and a box are
  * centered on it, a polygon keeps its vertices relative to its pose, turned back by its angle and shifted so that their
  * centroid is the center of mass. Each step places the shape at the pose of the body. The circle and the box are kept
  * for the life of the body, the polygon from the first polygon set; a cleared shape keeps them. Runtime thread only.
+ * </p>
+ *
+ * <p>
+ * A compound keeps its parts in the same way, all shifted together. The system reads every shape by its parts
+ * ({@link #getPartCount()}, {@link #isRound(int)}, {@link #getRound(int)}, {@link #getHull(int)}): one for a circle, a
+ * box or a polygon, those of the compound otherwise.
  * </p>
  */
 final class BodyShape
@@ -60,6 +68,8 @@ final class BodyShape
     private ConvexPolygon polygon;
     /** The box or the polygon in use, {@code null} for a circle or no shape. */
     private ConvexShape convex;
+    /** The compound, placed at the pose of the body, {@code null} for another shape or none. */
+    private CompoundShape compound;
     /** Whether the shape is the circle. */
     private boolean round;
     /** Whether the shape is at the pose of the body, placed since it was set. */
@@ -87,6 +97,7 @@ final class BodyShape
         circle.set(0.0, 0.0, radius);
         round = true;
         convex = null;
+        compound = null;
         placed = false;
     }
 
@@ -113,7 +124,84 @@ final class BodyShape
             case null, default -> throw new IllegalArgumentException("Convex shape is null");
         }
         round = false;
+        compound = null;
         placed = false;
+    }
+
+    /**
+     * Sets a compound, its parts shifted together so that their center of mass is the one of the body.
+     *
+     * @param shape The compound, copied, its pose ignored.
+     * @throws IllegalArgumentException If the compound is {@code null} or has no part; the shape is left unchanged.
+     */
+    void setCompound(CompoundShape shape)
+    {
+        Checks.notNull(shape, "Compound shape");
+        final CompoundShape local = shift(shape, shape.getX(), shape.getY(), shape.getAngle());
+        massData.compute(local, 0.0);
+        compound = shift(local, massData.getCenterX(), massData.getCenterY(), 0.0);
+        round = false;
+        convex = null;
+        placed = false;
+    }
+
+    /**
+     * Copies a compound, turned back and moved to another origin.
+     *
+     * @param shape The compound, as placed.
+     * @param originX The horizontal coordinate of the origin.
+     * @param originY The vertical coordinate of the origin.
+     * @param degrees The angle turned back, in degrees.
+     * @return The copy, at a pose of {@code 0}.
+     */
+    private static CompoundShape shift(CompoundShape shape, double originX, double originY, double degrees)
+    {
+        final CompoundShape shifted = new CompoundShape();
+        for (int part = 0; part < shape.getPartCount(); part++)
+        {
+            if (shape.isCircle(part))
+            {
+                final Circle source = shape.getCircle(part);
+                final double[] center =
+                {
+                    source.getX() - originX, source.getY() - originY
+                };
+                turnBack(center, degrees);
+                shifted.add(new Circle(center[0], center[1], source.getRadius()));
+            }
+            else
+            {
+                final ConvexPolygon source = shape.getPolygon(part);
+                final double[] coordinates = new double[source.getVertexCount() * 2];
+                for (int i = 0; i < source.getVertexCount(); i++)
+                {
+                    coordinates[i * 2] = source.getVertexX(i) - originX;
+                    coordinates[i * 2 + 1] = source.getVertexY(i) - originY;
+                }
+                turnBack(coordinates, degrees);
+                shifted.add(new ConvexPolygon(coordinates));
+            }
+        }
+        return shifted;
+    }
+
+    /**
+     * Turns points back about the origin.
+     *
+     * @param coordinates The points, {@code x0, y0, x1, y1, ...}, changed.
+     * @param degrees The angle turned back, in degrees.
+     */
+    private static void turnBack(double[] coordinates, double degrees)
+    {
+        final double cos = Angles.cos(degrees);
+        final double sin = Angles.sin(degrees);
+        for (int i = 0; i < coordinates.length; i += 2)
+        {
+            final double dx = coordinates[i];
+            final double dy = coordinates[i + 1];
+            coordinates[i] = cos * dx + sin * dy;
+            coordinates[i + 1] = cos * dy - sin * dx;
+        }
     }
 
     /**
@@ -123,6 +211,7 @@ final class BodyShape
     {
         round = false;
         convex = null;
+        compound = null;
         placed = false;
         mass = 0.0;
         inertia = 0.0;
@@ -135,7 +224,7 @@ final class BodyShape
      */
     boolean isSet()
     {
-        return round || convex != null;
+        return round || convex != null || compound != null;
     }
 
     /**
@@ -189,6 +278,202 @@ final class BodyShape
     }
 
     /**
+     * Tells whether the shape is a compound.
+     *
+     * @return {@code true} for a compound.
+     */
+    boolean isCompound()
+    {
+        return compound != null;
+    }
+
+    /**
+     * Returns the compound.
+     *
+     * @return The compound, placed.
+     * @throws IllegalStateException If the shape is not a compound.
+     */
+    CompoundShape getCompound()
+    {
+        if (compound == null)
+        {
+            throw new IllegalStateException("Body shape is not a compound");
+        }
+        return compound;
+    }
+
+    /**
+     * Returns the number of parts of a shape that is set.
+     *
+     * @return The number of parts, {@code 1} but for a compound.
+     */
+    int getPartCount()
+    {
+        return compound == null ? 1 : compound.getPartCount();
+    }
+
+    /**
+     * Tells whether a part is a circle.
+     *
+     * @param part The part index.
+     * @return {@code true} for a circle, {@code false} for a hull.
+     */
+    boolean isRound(int part)
+    {
+        return compound == null ? round : compound.isCircle(part);
+    }
+
+    /**
+     * Returns a part that is a circle.
+     *
+     * @param part The part index.
+     * @return The circle, placed.
+     */
+    Circle getRound(int part)
+    {
+        return compound == null ? circle : compound.getCircle(part);
+    }
+
+    /**
+     * Returns a part that is a box or a polygon.
+     *
+     * @param part The part index.
+     * @return The box or the polygon, placed, its position the center of mass of the body.
+     */
+    ConvexShape getHull(int part)
+    {
+        return compound == null ? convex : compound.getPolygon(part);
+    }
+
+    /**
+     * Returns the left bound of a part.
+     *
+     * @param part The part index.
+     * @return The left bound, in meters.
+     */
+    double getMinX(int part)
+    {
+        return isRound(part) ? getRound(part).getX() - getRound(part).getRadius() : getHull(part).getMinX();
+    }
+
+    /**
+     * Returns the right bound of a part.
+     *
+     * @param part The part index.
+     * @return The right bound, in meters.
+     */
+    double getMaxX(int part)
+    {
+        return isRound(part) ? getRound(part).getX() + getRound(part).getRadius() : getHull(part).getMaxX();
+    }
+
+    /**
+     * Returns the bottom bound of a part.
+     *
+     * @param part The part index.
+     * @return The bottom bound, in meters.
+     */
+    double getMinY(int part)
+    {
+        return isRound(part) ? getRound(part).getY() - getRound(part).getRadius() : getHull(part).getMinY();
+    }
+
+    /**
+     * Returns the top bound of a part.
+     *
+     * @param part The part index.
+     * @return The top bound, in meters.
+     */
+    double getMaxY(int part)
+    {
+        return isRound(part) ? getRound(part).getY() + getRound(part).getRadius() : getHull(part).getMaxY();
+    }
+
+    /**
+     * Returns the left bound of the shape.
+     *
+     * @return The left bound, in meters.
+     */
+    double getMinX()
+    {
+        return compound == null ? getMinX(0) : compound.getMinX();
+    }
+
+    /**
+     * Returns the right bound of the shape.
+     *
+     * @return The right bound, in meters.
+     */
+    double getMaxX()
+    {
+        return compound == null ? getMaxX(0) : compound.getMaxX();
+    }
+
+    /**
+     * Returns the bottom bound of the shape.
+     *
+     * @return The bottom bound, in meters.
+     */
+    double getMinY()
+    {
+        return compound == null ? getMinY(0) : compound.getMinY();
+    }
+
+    /**
+     * Returns the top bound of the shape.
+     *
+     * @return The top bound, in meters.
+     */
+    double getMaxY()
+    {
+        return compound == null ? getMaxY(0) : compound.getMaxY();
+    }
+
+    /**
+     * Returns the farthest a point of the shape moves for a turn of one radian.
+     *
+     * @return The largest distance from the center of mass, in meters; {@code 0} for a circle centered on it.
+     */
+    double getReach()
+    {
+        double reach = 0.0;
+        for (int part = 0; part < getPartCount() && !round; part++)
+        {
+            if (isRound(part))
+            {
+                final Circle source = getRound(part);
+                final double dx = source.getX() - compound.getX();
+                final double dy = source.getY() - compound.getY();
+                final double far = Math.sqrt(dx * dx + dy * dy) + source.getRadius();
+                reach = Math.max(reach, far * far);
+            }
+            else
+            {
+                reach = Math.max(reach, squaredReach(getHull(part)));
+            }
+        }
+        return Math.sqrt(reach);
+    }
+
+    /**
+     * Returns the squared distance of the farthest vertex of a hull from its position.
+     *
+     * @param hull The hull.
+     * @return The squared distance.
+     */
+    private static double squaredReach(ConvexShape hull)
+    {
+        double reach = 0.0;
+        for (int k = 0; k < hull.getVertexCount(); k++)
+        {
+            final double dx = hull.getVertexX(k) - hull.getX();
+            final double dy = hull.getVertexY(k) - hull.getY();
+            reach = Math.max(reach, dx * dx + dy * dy);
+        }
+        return reach;
+    }
+
+    /**
      * Returns the mass computed by the last {@link #compute(double)}.
      *
      * @return The mass, in kilograms, {@code 0} without shape.
@@ -232,6 +517,15 @@ final class BodyShape
             computeConvex(density);
             convex.setPose(x, y, degrees);
         }
+        else if (compound != null)
+        {
+            final double x = compound.getX();
+            final double y = compound.getY();
+            final double degrees = compound.getAngle();
+            compound.setPose(0.0, 0.0, 0.0);
+            massData.compute(compound, density);
+            compound.setPose(x, y, degrees);
+        }
         mass = isSet() ? massData.getMass() : 0.0;
         inertia = isSet() ? massData.getInertia() : 0.0;
     }
@@ -266,9 +560,13 @@ final class BodyShape
         {
             circle.set(x, y, circle.getRadius());
         }
-        else
+        else if (compound == null)
         {
             convex.setPose(x, y, degrees);
+        }
+        else
+        {
+            compound.setPose(x, y, degrees);
         }
         placed = true;
     }
