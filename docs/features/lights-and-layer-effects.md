@@ -51,7 +51,7 @@ Positions, radii and heights are in pixels of the logical frame; colors are `0xR
 - `lightShadows(false)` keeps the last light from casting any shadow.
 - At a pixel, the source is a segment of twice this size, centered on the light, across the line from the light to the pixel. What the light adds is multiplied by `1 - h`, with `h` the sum of the parts of the segment that the edges hide, each rounded to `1 / 255`, `1` at most. The ambient color stays, and the normal map applies too.
 - A buffer refers to a shape until its next `clear()`: two shapes in a frame are two instances, while one shape is placed many times.
-- `TileShadows` gives a lighting the borders of the solid tiles (`TileCollision.SOLID`) of a visible rectangle of a `TileMap` and of a margin around it, at the place `TileMap.render` draws them, read again at each call. The margin is how far a wall out of view still casts a shadow into it. One instance serves one view of the frame.
+- `TileShadows` gives a lighting the borders of the solid tiles (`TileCollision.SOLID`) of a visible rectangle of a `TileMap` and of a margin around it, at the place `TileMap.render` draws them, read again at each call. The margin is how far a wall out of view still casts a shadow into it. One instance serves one view of the frame. It knows only the rectangles of `TileMap.render`: a map does not know the `TileLayoutView` which draws it on an isometric or hexagonal layout ([map-shapes.md](map-shapes.md)), so do not use it there, and give the walls of such a map as `Occluder` faces.
 - A lighting without occluder is drawn as if shadows did not exist, at the same cost.
 
 ### Normal maps

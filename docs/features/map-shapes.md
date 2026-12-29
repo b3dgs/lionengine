@@ -98,6 +98,7 @@ The editor imports, shows and edits these levels, above. `imageOffsetX` and `ima
 ## Not done
 
 - The collision, slopes and bodies of the engine on cells that are not square.
+- The shadows of the solid tiles (`TileShadows`), which take the borders of rectangles: a game gives the walls as faces of an `Occluder`.
 - The cached chunks of a map (`TileMapChunks`) and the shape of the cells in its overview (`TileMapOverview`), which stays a pixel per cell.
 - The auto-tiling, the learnt tiling and the brush over six neighbors: their neighbors are those of the rows and columns.
 - The heights of the ground in a Tiled map or in a level file: a game sets them in code. The front of a cliff and a building belong, under the pointer, to the cells behind them.

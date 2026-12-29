@@ -28,7 +28,9 @@ import com.b3dgs.lionengine.render.Occluder;
  * A cell is solid when its tile is {@link TileCollision#SOLID}; one-way platforms and slopes stop no light. A solid
  * cell is lit itself, and so are the solid cells behind it: the shadow starts where the light leaves the solid. Two
  * solid cells side by side have no border between them, and the borders in line are one edge. The outside of the map is
- * not solid.
+ * not solid. The cells are the rectangles {@link TileMap#render(CommandBuffer, int, int, int, int)} draws: a map drawn
+ * by a {@link TileLayoutView} on isometric or hexagonal cells has other borders, which the game gives as faces of an
+ * {@link Occluder}.
  * </p>
  *
  * <p>
