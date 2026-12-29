@@ -45,7 +45,8 @@ The table and the list below are generated from the head and the `batch-status` 
 | [`save-data.md`](save-data.md) | Available | `core` (JSON writer, parameters that write), `resources`, `resources-android`, `composition`, `showcase` | `REQ-SAVE-001` to `REQ-SAVE-008` |
 | [`timing-and-tweens.md`](timing-and-tweens.md) | Available | `core` | `REQ-TWEEN-001` to `REQ-TWEEN-003` |
 | [`text.md`](text.md) | Available | `graphics` | `REQ-TEXT-001` to `REQ-TEXT-003`, `REQ-SPRITE-011` |
-| [`ui-widgets.md`](ui-widgets.md) | Available | `ui` | `REQ-UI-001` to `REQ-UI-009` |
+| [`ui-widgets.md`](ui-widgets.md) | Available | `ui`; the package `ui.file` in [`interface-pages.md`](interface-pages.md) | `REQ-UI-001` to `REQ-UI-009` |
+| [`interface-pages.md`](interface-pages.md) | Available | `ui` (package `ui.file`), `editor` (view and changes), `editor-swing` (tab) | `REQ-UI-010`, `REQ-EDIT-017`, `REQ-EDIT-006`, `REQ-EDIT-012` |
 | [`frame-capture.md`](frame-capture.md) | Available | `render-api`, `render-awt`, `render-opengl`, `graphics` | `REQ-FE-004`, `REQ-FE-003`, `REQ-DISPLAY-006`, `REQ-DISPLAY-010`, `REQ-SAVE-002`, `REQ-PERF-001` |
 | [`localization.md`](localization.md) | Available | `core` (the table, the plural rules), `resources` (the loader) | `REQ-L10N-001` to `REQ-L10N-003` |
 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | Available | `render-api`, `render-awt`, `render-opengl`, `graphics` and `tilemap` (the helpers), `test-support` (the recording) | `REQ-FILTER-009`, `REQ-SPRITE-016`, `REQ-SPRITE-017` |
@@ -65,7 +66,7 @@ The table and the list below are generated from the head and the `batch-status` 
 | [`two-and-a-half-d.md`](two-and-a-half-d.md) | Available | `camera`, `scenery`, `traits`, `composition` | `REQ-DEPTH-001` to `REQ-DEPTH-006` |
 | [`perspective-floor.md`](perspective-floor.md) | Available | `scenery`, `render-api`, `render-awt`, `render-opengl`, `test-support` | `REQ-FLOOR-001` to `REQ-FLOOR-004`, `REQ-RASTER-002` |
 | [`real-time-strategy.md`](real-time-strategy.md) | Available | `showcase` (package `bog`), `android/showcase`; the game uses `network` and `multiplayer` | `REQ-PATH-003` to `REQ-PATH-005`, `REQ-STD-021`, `REQ-MAP-004`, `REQ-MAP-011`, `REQ-MAP-016`, `REQ-MAP-017`, `REQ-UI-007`, `REQ-UI-008`, `REQ-PLATFORM-004`, `REQ-PLATFORM-005` |
-| [`editor.md`](editor.md) | Available | `level`, `edit`, `edit-live`, `edit-session`, `editor`, `editor-swing`, `showcase-editor` | `REQ-EDIT-001` to `REQ-EDIT-016` |
+| [`editor.md`](editor.md) | Available | `level`, `edit`, `edit-live`, `edit-session`, `editor`, `editor-swing`, `showcase-editor` | `REQ-EDIT-001` to `REQ-EDIT-017` |
 | [`parameter-schemas.md`](parameter-schemas.md) | Available | `core`, with the schemas of `ecs`, `traits`, `dynamics`, `graphics`, `tilemap`, `scenery`, `level`, `inventory`, `inventory-ui`, `input-api`, `edit` | `REQ-EDIT-002`, `REQ-DEF-001`, `REQ-DEF-002`, `REQ-DEF-003`, `REQ-RT-007` |
 | [`editor-command-line.md`](editor-command-line.md) | Available | `editor`, `showcase-editor`, `examples`; the format readers of the engine modules publish their schema | `REQ-EDIT-010`, `REQ-EDIT-001`, `REQ-EDIT-012` |
 | [`edit-documents.md`](edit-documents.md) | Available | `edit`; the round trip and the command `apply` in `editor`, `showcase-editor` | `REQ-EDIT-007`, `REQ-EDIT-003`, `REQ-EDIT-001`, `REQ-EDIT-010` |

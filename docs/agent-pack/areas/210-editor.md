@@ -253,3 +253,12 @@ A launcher gives its hook with `registry.setPlaytest(game)`: `PlaytestGame.getUp
 - Since: 11.0.0
 
 `new ThemeGenerator(skyTop, skyHorizon, light, shade)` (contrast `0.5`, 8 bits) or `new ThemeGenerator(skyTop, skyHorizon, light, shade, contrast, colorDepth)` (colors `0xRRGGBB`, a contrast outside [0, 1] or a depth other than `8` or `4` is an `IllegalArgumentException`); `generate(palette, sources, skyLines, levelLines)` gives the UTF-8 bytes of a `lionengine.theme` file (ADR-0439) with `colorDepth`, `sky` (two stops, lines `0` and `skyLines`), `gradation` (two stops per source color, level lines `0` and `levelLines`, the source colors moved at most half way, `MAX_SHIFT_PERCENT`) and no tints; written to a file, read by `ThemeLoader`, or merged into a document by the theme tab of the editor as one undoable change ; on Android a game ships the generated file (REQ-RASTER-007, ADR-0441, ADR-0483)
+
+## Lay out the interface pages of a file in the desktop editor, with the theme and the strings of the game
+
+- Module: `editor` (desktop only)
+- Types: `PagesPreview`, `PageEdits`, `PageArea`, `PageHandle`, `PageArrangement`, `PageWidgetKind`, `PagesData`, `PagesTheme`, `EditorRegistry`, `InspectorModel`
+- Example: `PagesPreviewExample`
+- Since: 11.0.0
+
+In the extension of a launcher: `registry.getPages().setTheme((sheets, resources) -> theme)` and `setStrings(key)`; a file `lionengine.pages` then opens in a tab that shows its pages in the look of the game. Without a window: `new PagesPreview(document, registry, resources, textures, width, height)` is the `ViewScene` of a view (`selectPage`, `getWidgets`, `getWidgetAt`, `reload` after each change), `PageEdits.of(document, page)` gives each change as a group for `Workspace.apply` (`place`, `add`, `remove`, `reorder`, `arrange`, `removePage`, and `PageEdits.addPage(document)`), `PageArea.drag(handle, dx, dy, grid)` the rectangle of a drag, `InspectorModel.ofElement(workspace, file, pointer)` the inspector of one page or widget. The tab is in `features/interface-pages.md` (REQ-EDIT-017, ADR-0594)

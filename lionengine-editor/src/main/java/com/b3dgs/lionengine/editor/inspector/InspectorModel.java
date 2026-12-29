@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.Alternatives;
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Parameter;
@@ -263,6 +264,25 @@ public final class InspectorModel
     public static InspectorModel ofObject(Workspace workspace, File file, int layer, int object)
     {
         return new InspectorModel(workspace, file, new ObjectRows(workspace, file, layer, object));
+    }
+
+    /**
+     * Creates the inspector of one object of the lists of a document, by the schema of its format: a page or a widget
+     * of a file of interface pages (ADR-0594).
+     *
+     * @param workspace The workspace (never {@code null}).
+     * @param file The file of the document, opened as long as the model is used.
+     * @param pointer The pointer of the object, the name of a list then an index, once or more (never {@code null}); it
+     *            stays the one shown, without rows once the document has no such object.
+     * @return The inspector.
+     * @throws IllegalArgumentException If an argument is {@code null}, the file is not opened, or the format has no
+     *             such list of objects.
+     * @since 11.0.0
+     */
+    public static InspectorModel ofElement(Workspace workspace, File file, JsonPointer pointer)
+    {
+        Checks.notNull(pointer, "Pointer");
+        return new InspectorModel(workspace, file, new ElementRows(workspace, file, pointer));
     }
 
     /**

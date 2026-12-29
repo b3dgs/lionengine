@@ -212,6 +212,8 @@ public final class EditorRegistry
     private final Map<ResourceKey, ObjectSprite> objectSprites = new HashMap<>();
     /** The game data of the levels. */
     private final LevelData levels = LevelData.create();
+    /** What the game gives for its interface pages. */
+    private final PagesData pages = PagesData.create();
     /** The pictures of the documents, {@code null} until a launcher gives them. */
     private EditorPictures pictures;
     /** The playtest hook of the game, {@code null} until its launcher gives one. */
@@ -761,6 +763,16 @@ public final class EditorRegistry
     public LevelData getLevels()
     {
         return levels;
+    }
+
+    /**
+     * Returns what the game gives for its interface pages: their theme and their strings.
+     *
+     * @return The data, empty at first (never {@code null}), always the same object.
+     */
+    public PagesData getPages()
+    {
+        return pages;
     }
 
     /**

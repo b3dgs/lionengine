@@ -1,0 +1,91 @@
+{
+  "format": "lionengine.pages",
+  "version": 1,
+  "pages": [
+    {
+      "id": "title",
+      "widgets": [
+        {
+          "id": "heading",
+          "label": "@title.heading",
+          "bounds": {"x": 96, "y": 24, "width": 128, "height": 16}
+        },
+        {
+          "id": "play",
+          "label": "@title.play",
+          "bounds": {"x": 96, "y": 56, "width": 128, "height": 20},
+          "button": {}
+        },
+        {
+          "id": "options",
+          "label": "@title.options",
+          "bounds": {"x": 96, "y": 80, "width": 128, "height": 20},
+          "button": {
+            "page": "settings"
+          }
+        },
+        {
+          "id": "quit",
+          "label": "@title.quit",
+          "bounds": {"x": 96, "y": 104, "width": 128, "height": 20},
+          "tooltip": "@title.quit.help",
+          "shortcut": "KEY_Q",
+          "button": {}
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "column": {
+        "x": 48,
+        "y": 24,
+        "width": 224,
+        "height": 18,
+        "spacing": 4
+      },
+      "widgets": [
+        {
+          "id": "music",
+          "label": "@settings.music",
+          "slider": {
+            "min": 0,
+            "max": 100,
+            "step": 10
+          }
+        },
+        {
+          "id": "subtitles",
+          "label": "@settings.subtitles",
+          "toggle": {
+            "off": "@settings.off",
+            "on": "@settings.on"
+          }
+        },
+        {
+          "id": "level",
+          "label": "@settings.level",
+          "choice": {
+            "values": [
+              "@settings.level.easy",
+              "@settings.level.normal",
+              "@settings.level.hard"
+            ]
+          }
+        },
+        {
+          "id": "name",
+          "label": "@settings.name",
+          "textField": {
+            "maxLength": 12
+          }
+        },
+        {
+          "id": "best",
+          "list": {
+            "rowHeight": 12
+          }
+        }
+      ]
+    }
+  ]
+}

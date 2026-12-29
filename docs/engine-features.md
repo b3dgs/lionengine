@@ -337,6 +337,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - Command panels: buttons with an icon and their key, tooltips, shortcut keys, gauges, and a grid (example `CommandPanelExample`).
 - Text fields with a caret, a selection and the clipboard, typed with a keyboard, an input method or the keyboard of a phone (`TextField`, example `TextFieldExample`).
 - A game writes widgets of its own (`CustomWidget`, example `CustomWidgetExample`).
+- The pages may be written in a file the desktop editor lays out with the mouse ([`features/interface-pages.md`](features/interface-pages.md), example `PagesExample`).
 
 ## Particles
 <!-- area-state: Available | phase: 5–6 -->
@@ -496,9 +497,10 @@ Desktop window, on Windows, macOS and Linux:
 - Sprite sheets with their cells and animations, and object definitions with their traits, sprite and collision shapes ([`features/object-editors.md`](features/object-editors.md), examples `SheetPreviewExample`, `ObjectPreviewExample`); a format of a game in a view of its own (example `GamePreviewExample`).
 - Levels in the format of the engine: layers painted and auto-tiled, objects, shapes, marks, entries, checkpoints and exits placed; Tiled and LDtk levels imported once ([`features/level-format.md`](features/level-format.md), examples `LevelFileExample`, `LevelPreviewExample`, `LevelImportExample`).
 - A brush that chooses the tiles, blocks of tiles, an assistant, a stage map of every level and exit, the import of a picture, and the game started at the cell under the pointer ([`features/level-editor-blocks-stage-map-and-picture-import.md`](features/level-editor-blocks-stage-map-and-picture-import.md), example `LevelToolsExample`).
+- Interface pages, their widgets moved, resized, added and ordered in the view ([`features/interface-pages.md`](features/interface-pages.md), example `PagesPreviewExample`).
 - Themes, with a grid of their colors, a preview over a level, a fade and a generator ([`features/themes.md`](features/themes.md)).
 - An image per system with its own Java runtime, those of Windows and macOS not checked ([`features/editor-distribution.md`](features/editor-distribution.md)).
-- Not built: the tabs for the lights and layer effects, the interface pages, the scene flows and state machines, the input bindings and the strings files.
+- Not built: the tabs for the lights and layer effects, the scene flows and state machines, the input bindings and the strings files.
 
 In the running game:
 

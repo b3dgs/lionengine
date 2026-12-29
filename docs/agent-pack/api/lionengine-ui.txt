@@ -299,3 +299,28 @@ final class WidgetCanvas
   void acquire(Icon icon)
 enum WidgetState
   NORMAL, FOCUSED, PRESSED, DISABLED
+
+package com.b3dgs.lionengine.ui.file
+
+final class Pages
+  Set<String> getPageIds()
+  Page getPage(String id)
+  <T extends Widget> T getWidget(String id, Class<T> type)
+final class PagesContent
+  static final String KEY_PREFIX
+  static PagesContent createDraft()
+  PagesContent()
+  PagesContent setStrings(StringTable strings)
+  PagesContent setRows(String id, ListRows source)
+  PagesContent setValues(String id, ChoiceValues source)
+  PagesContent setWidget(CustomWidget widget)
+final class PagesDefinition
+  static final String FORMAT
+  static final int VERSION
+  static Schema getSchema()
+  static PagesDefinition read(JsonValue root)
+  List<String> getPageIds()
+  Pages create(UiScreen screen, PagesContent content)
+final class PagesLoader
+  PagesLoader(Resources resources)
+  PagesDefinition load(ResourceKey key)

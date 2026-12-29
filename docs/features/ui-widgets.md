@@ -3,7 +3,7 @@
 Menus, option pages, lists, dialogs and command panels, played with the keys, a gamepad, a mouse or a finger, the same game code on the desktop and on Android.
 
 - State: Available
-- Modules: `ui`
+- Modules: `ui`; the package `ui.file` in [`interface-pages.md`](interface-pages.md)
 - Requirements: `REQ-UI-001` to `REQ-UI-009`
 - Decision records (the reasons, opened by number): ADR-0171, ADR-0197, ADR-0198, ADR-0201, ADR-0203, ADR-0207, ADR-0216, ADR-0222, ADR-0225, ADR-0272, ADR-0276, ADR-0281, ADR-0347, ADR-0454, ADR-0467, ADR-0477, ADR-0551, ADR-0593
 
@@ -155,7 +155,7 @@ The same on the desktop and on Android, where a finger is the pointer `0` withou
 
 ## Editor impact
 
-None: a menu is made by code and has no data file. The in-game editor is itself drawn with these widgets ([`in-game-editor.md`](in-game-editor.md)).
+The pages of a menu may be written in a file the desktop editor lays out ([`interface-pages.md`](interface-pages.md)). The in-game editor is itself drawn with these widgets ([`in-game-editor.md`](in-game-editor.md)).
 
 ## Tests
 
@@ -169,7 +169,7 @@ None: a menu is made by code and has no data file. The in-game editor is itself 
 ## Not done
 
 - In a text field: several lines, undo, a word or the line selected by several clicks, a menu to copy and paste by touch, a hidden text for a password, the text around the caret given to the input method. A letter written with a separate accent counts for two characters. No clipboard was tried by hand on Windows, macOS or a phone.
-- A layout that follows the size of the texts, pages described by a file, scrolling by pixels, drag and drop between widgets, right-to-left layouts, screen readers.
+- A layout that follows the size of the texts, scrolling by pixels, drag and drop between widgets, right-to-left layouts, screen readers.
 - Animations and sounds: the game makes them, from what the listener tells.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

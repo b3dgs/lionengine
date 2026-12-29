@@ -39,6 +39,7 @@ import com.b3dgs.lionengine.scenery.WaterLoader;
 import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 import com.b3dgs.lionengine.traits.StandardTraits;
+import com.b3dgs.lionengine.ui.file.PagesDefinition;
 
 /**
  * The extension of the engine modules, which the default launcher of the editor gives first (ADR-0334 decision 5).
@@ -56,7 +57,8 @@ import com.b3dgs.lionengine.traits.StandardTraits;
  * factories of the registry, a game adding its own), {@value ParticleLoader#FORMAT},
  * {@value ParticleEffectLoader#FORMAT} (its particle files read from the resource root of the file, a missing one an
  * error at the member that names it, its sheets not loaded), {@value ItemCatalog#FORMAT},
- * {@value PanelLayout#FORMAT}, {@value StringTable#FORMAT}, {@value SheetLoader#FORMAT} (its image loaded from the
+ * {@value PanelLayout#FORMAT}, {@value PagesDefinition#FORMAT} (its images not loaded),
+ * {@value StringTable#FORMAT}, {@value SheetLoader#FORMAT} (its image loaded from the
  * resource root of the file, {@link EditorRegistry#addRoot(String)}), {@value SkeletonLoader#FORMAT} (its sheets not
  * loaded, ADR-0501), {@value BackgroundLoader#FORMAT} (its images not loaded), {@value WaterLoader#FORMAT},
  * {@value ThemeLoader#FORMAT} (its palette image, background file and water file read from the resource root of the
@@ -118,6 +120,9 @@ public final class EngineExtension implements EditorExtension
                            SceneryReaders::readParticleEffect);
         registry.addFormat(ItemCatalog.FORMAT, ItemCatalog.getSchema(), file -> ItemCatalog.read(file.root()));
         registry.addFormat(PanelLayout.FORMAT, PanelLayout.getSchema(), file -> PanelLayout.read(file.root()));
+        registry.addFormat(PagesDefinition.FORMAT,
+                           PagesDefinition.getSchema(),
+                           file -> PagesDefinition.read(file.root()));
         registry.addFormat(StringTable.FORMAT, file -> StringTable.read(file.root()));
         registry.addFormat(SheetLoader.FORMAT, SheetLoader.getSchema(), SheetReader.sheets());
         registry.addFormat(SkeletonLoader.FORMAT,
