@@ -80,6 +80,10 @@ final class LwjglGlfw implements Glfw
     private Receiver receiver;
     /** Error callback, {@code null} while GLFW is not initialized by this instance. */
     private GLFWErrorCallback errors;
+    /** Desktop mode in points, {@code null} unless the primary monitor is a Retina display of macOS. */
+    private DisplayMode retina;
+    /** Device pixels per point of {@link #retina}. */
+    private double retinaScale = 1.0;
     /** Description of the last error reported by GLFW, empty if none. */
     private String error = "";
 
@@ -143,6 +147,8 @@ final class LwjglGlfw implements Glfw
             throw new IllegalStateException("GLFW not initialized: " + error);
         }
         errors = callback;
+        retinaScale = getPointScale();
+        retina = retinaScale > 1.0 ? readVideoMode() : null;
     }
 
     @Override
@@ -161,7 +167,7 @@ final class LwjglGlfw implements Glfw
      * Converts a video mode of GLFW.
      *
      * @param mode The video mode.
-     * @return The display mode: the size in screen coordinates, the refresh rate in Hz and the bit depth as the sum of
+     * @return The display mode: the size as GLFW gives it, the refresh rate in Hz and the bit depth as the sum of
      *         the red, green and blue bits, {@code 0} for a value the system does not report.
      */
     private static DisplayMode convert(GLFWVidMode mode)
@@ -172,8 +178,30 @@ final class LwjglGlfw implements Glfw
                                Math.max(DisplayMode.UNKNOWN, mode.redBits() + mode.greenBits() + mode.blueBits()));
     }
 
-    @Override
-    public DisplayMode getVideoMode()
+    /**
+     * Returns the device pixels per unit of the current video mode of the primary monitor.
+     *
+     * @return The scale of the monitor on macOS, {@code 1} on a system that gives its modes in device pixels.
+     */
+    private static double getPointScale()
+    {
+        final long monitor = GLFW.glfwGetPrimaryMonitor();
+        if (monitor == MemoryUtil.NULL || GLFW.glfwGetPlatform() != GLFW.GLFW_PLATFORM_COCOA)
+        {
+            return 1.0;
+        }
+        final float[] scaleX = new float[1];
+        GLFW.glfwGetMonitorContentScale(monitor, scaleX, null);
+        return scaleX[0];
+    }
+
+    /**
+     * Reads the current video mode of the primary monitor.
+     *
+     * @return The video mode, its size as GLFW gives it.
+     * @throws IllegalStateException If the system has no monitor.
+     */
+    private DisplayMode readVideoMode()
     {
         final GLFWVidMode mode = GLFW.glfwGetVideoMode(GLFW.glfwGetPrimaryMonitor());
         if (mode == null)
@@ -181,6 +209,12 @@ final class LwjglGlfw implements Glfw
             throw new IllegalStateException(ERROR_MONITOR + error);
         }
         return convert(mode);
+    }
+
+    @Override
+    public DisplayMode getVideoMode()
+    {
+        return LwjglModes.scale(readVideoMode(), getPointScale());
     }
 
     @Override
@@ -196,7 +230,7 @@ final class LwjglGlfw implements Glfw
         {
             converted.add(convert(modes.get(i)));
         }
-        return converted;
+        return retina == null ? converted : LwjglModes.toPixels(converted, retina, retinaScale);
     }
 
     @Override
@@ -386,7 +420,17 @@ final class LwjglGlfw implements Glfw
     public void setFullScreen(long window, DisplayMode mode)
     {
         final int rate = mode.isRefreshRateKnown() ? mode.refreshRate() : GLFW.GLFW_DONT_CARE;
-        GLFW.glfwSetWindowMonitor(window, GLFW.glfwGetPrimaryMonitor(), 0, 0, mode.width(), mode.height(), rate);
+        DisplayMode set = mode;
+        if (retina != null && LwjglModes.isSameSize(mode, LwjglModes.scale(retina, retinaScale)))
+        {
+            set = retina;
+            if (GLFW.glfwGetWindowMonitor(window) != MemoryUtil.NULL)
+            {
+                // From another mode, GLFW would set the desktop size at a scale of 1: the desktop mode comes back first
+                setWindowed(window, 0, 0, set.width(), set.height());
+            }
+        }
+        GLFW.glfwSetWindowMonitor(window, GLFW.glfwGetPrimaryMonitor(), 0, 0, set.width(), set.height(), rate);
     }
 
     @Override

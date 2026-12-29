@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -118,11 +119,36 @@ final class LwjglPlatformWindowTest extends PlatformContract
     }
 
     /**
+     * Skips the test when a window does not fit in the work area of the primary monitor.
+     *
+     * @param window The window.
+     * @param width The content width, in screen coordinates.
+     * @param height The content height, in screen coordinates.
+     */
+    private static void requireFit(long window, int width, int height)
+    {
+        final int[] left = new int[1];
+        final int[] top = new int[1];
+        final int[] right = new int[1];
+        final int[] bottom = new int[1];
+        GLFW.glfwGetWindowFrameSize(window, left, top, right, bottom);
+        final int outerWidth = width + left[0] + right[0];
+        final int outerHeight = height + top[0] + bottom[0];
+        final int[] workWidth = new int[1];
+        final int[] workHeight = new int[1];
+        GLFW.glfwGetMonitorWorkarea(GLFW.glfwGetPrimaryMonitor(), left, top, workWidth, workHeight);
+        Assumptions.assumeTrue(outerWidth <= workWidth[0] && outerHeight <= workHeight[0],
+                               () -> "A window of " + outerWidth + "x" + outerHeight + " does not fit in the work area "
+                                     + workWidth[0] + "x" + workHeight[0] + " of the screen (ADR-0167)");
+    }
+
+    /**
      * {@inheritDoc}
      *
      * <p>
      * The window system applies a size asynchronously: the events are handled until the framebuffer has the size, so
-     * that the last resize posted to the platform carries it.
+     * that the last resize posted to the platform carries it. The test is skipped when the window, decorations
+     * included, does not fit in the work area of the screen, where macOS keeps it (ADR-0167).
      * </p>
      */
     @Override
@@ -132,7 +158,14 @@ final class LwjglPlatformWindowTest extends PlatformContract
         final int[] width = new int[1];
         final int[] height = new int[1];
         final long deadline = System.nanoTime() + RESIZE_TIMEOUT_NANOS;
-        GLFW.glfwSetWindowSize(window, surfaceWidth, surfaceHeight);
+        GLFW.glfwGetWindowSize(window, width, height);
+        final double unitsX = width[0];
+        final double unitsY = height[0];
+        GLFW.glfwGetFramebufferSize(window, width, height);
+        final int unitsWidth = (int) Math.round(surfaceWidth * unitsX / width[0]);
+        final int unitsHeight = (int) Math.round(surfaceHeight * unitsY / height[0]);
+        requireFit(window, unitsWidth, unitsHeight);
+        GLFW.glfwSetWindowSize(window, unitsWidth, unitsHeight);
         do
         {
             if (System.nanoTime() > deadline)

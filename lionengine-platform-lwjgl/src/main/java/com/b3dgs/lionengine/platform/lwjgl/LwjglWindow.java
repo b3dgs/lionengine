@@ -33,15 +33,17 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  *
  * <p>
  * GLFW places windows in screen coordinates and gives the framebuffer in device pixels; their ratio, measured when the
- * window opens, is the scale of each axis ({@code 2} on a Retina screen of macOS, {@code 1} elsewhere). A content size
- * in device pixels is divided by it, rounded. {@code WINDOWED}: a decorated window of the effective window size,
- * centered in the work area of the primary monitor. {@code FULL_WINDOW}: an undecorated window covering the primary
- * monitor. {@code FULL_SCREEN}: the window made full screen on the primary monitor at the target video mode, which GLFW
- * sets on the monitor; leaving it, and closing the window while in it, takes the window back from the monitor, which
- * GLFW gives its previous video mode back. The largest content of a {@code WINDOWED} window is the work area less the
- * decorations, in device pixels. After each realization the video mode of the monitor is read back, so that the result
- * reports the mode in effect. It holds the input of the window ({@link LwjglInput}), whose cursor positions it scales.
- * Runtime thread only.
+ * window opens at the desktop mode and again once it is shown, is the scale of each axis ({@code 2} on a Retina screen
+ * of macOS, {@code 1} elsewhere). A size in device pixels is divided by it, rounded. The scale of the cursor is
+ * measured again at each realization: macOS sets another video mode than the desktop one at a scale of {@code 1}
+ * (ADR-0572). {@code WINDOWED}:
+ * a decorated window of the effective window size, centered in the work area of the primary monitor.
+ * {@code FULL_WINDOW}: an undecorated window covering the primary monitor. {@code FULL_SCREEN}: the window made full
+ * screen on the primary monitor at the target video mode, which GLFW sets on the monitor; leaving it, and closing the
+ * window while in it, takes the window back from the monitor, which GLFW gives its previous video mode back. The
+ * largest content of a {@code WINDOWED} window is the work area less the decorations, in device pixels. After each
+ * realization the video mode of the monitor is read back, so that the result reports the mode in effect. It holds the
+ * input of the window ({@link LwjglInput}), whose cursor positions it scales. Runtime thread only.
  * </p>
  */
 final class LwjglWindow
@@ -126,7 +128,7 @@ final class LwjglWindow
     private final LwjglTextEntry textEntry = new LwjglTextEntry();
     /** Monitor position and work area, in screen coordinates. */
     private final int[] area;
-    /** Video mode of the primary monitor when the platform was created, its size in screen coordinates. */
+    /** Video mode of the primary monitor when the platform was created, its size in device pixels. */
     private final DisplayMode monitor;
     /** Decorations of the window, in screen coordinates. */
     private final int[] frame = new int[FRAME_LENGTH];
@@ -144,6 +146,10 @@ final class LwjglWindow
     private double scaleX = 1.0;
     /** Device pixels per screen coordinate, vertically. */
     private double scaleY = 1.0;
+    /** Device pixels per screen coordinate in the video mode in effect, horizontally. */
+    private double currentScaleX = 1.0;
+    /** Device pixels per screen coordinate in the video mode in effect, vertically. */
+    private double currentScaleY = 1.0;
     /** Screen mode realized. */
     private ScreenMode screenMode = ScreenMode.WINDOWED;
     /** Content size of the {@code WINDOWED} window, in device pixels. */
@@ -194,13 +200,9 @@ final class LwjglWindow
         content = windowSize;
         handle = glfw.createWindow(windowSize.width(), windowSize.height(), receiver);
         context.setThread(Thread.currentThread());
-        glfw.getWindowSize(handle, size);
-        final int width = size[0];
-        final int height = size[1];
-        glfw.getFramebufferSize(handle, size);
-        scaleX = scale(size[0], width);
-        scaleY = scale(size[1], height);
-        input.setScale(scaleX, scaleY);
+        measure();
+        scaleX = currentScaleX;
+        scaleY = currentScaleY;
         glfw.getFrameSize(handle, frame);
         if (mode == ScreenMode.WINDOWED)
         {
@@ -209,8 +211,23 @@ final class LwjglWindow
         else
         {
             change(mode, target);
+            measure();
         }
         return glfw.getVideoMode();
+    }
+
+    /**
+     * Measures the scale of the window in the video mode in effect, and gives it to the input.
+     */
+    private void measure()
+    {
+        glfw.getWindowSize(handle, size);
+        final int width = size[0];
+        final int height = size[1];
+        glfw.getFramebufferSize(handle, size);
+        currentScaleX = scale(size[0], width);
+        currentScaleY = scale(size[1], height);
+        input.setScale(currentScaleX, currentScaleY);
     }
 
     /**
@@ -237,18 +254,36 @@ final class LwjglWindow
      */
     void applyText(PresentationGeometry geometry)
     {
-        if (textEntry.apply(glfw, handle, geometry, scaleX, scaleY))
+        if (textEntry.apply(glfw, handle, geometry, currentScaleX, currentScaleY))
         {
             input.preedit("", 0);
         }
     }
 
     /**
-     * Shows the window and gives it the focus.
+     * Shows the window and gives it the focus, then measures its scale again and sizes it for a scale that changed:
+     * macOS gives a hidden window a scale of {@code 1} on a Retina display when another window was opened before in the
+     * process, and the one of the display once it is shown (ADR-0572).
+     *
+     * @return {@code true} if the scale changed, the largest content too then.
      */
-    void show()
+    boolean show()
     {
         glfw.showWindow(handle);
+        if (screenMode == ScreenMode.FULL_SCREEN)
+        {
+            return false;
+        }
+        measure();
+        final boolean changed = Double.compare(currentScaleX, scaleX) != 0
+                                || Double.compare(currentScaleY, scaleY) != 0;
+        if (changed)
+        {
+            scaleX = currentScaleX;
+            scaleY = currentScaleY;
+            change(screenMode, null);
+        }
+        return changed;
     }
 
     /**
@@ -277,6 +312,7 @@ final class LwjglWindow
         {
             place();
         }
+        measure();
         return glfw.getVideoMode();
     }
 
@@ -291,11 +327,7 @@ final class LwjglWindow
         switch (mode)
         {
             case FULL_SCREEN -> enter(target);
-            case FULL_WINDOW ->
-            {
-                glfw.setDecorated(handle, false);
-                bounds(area[MONITOR_X], area[MONITOR_Y], monitor.width(), monitor.height());
-            }
+            case FULL_WINDOW -> cover();
             default ->
             {
                 glfw.setDecorated(handle, true);
@@ -303,6 +335,18 @@ final class LwjglWindow
             }
         }
         screenMode = mode;
+    }
+
+    /**
+     * Covers the primary monitor with the window, undecorated.
+     */
+    private void cover()
+    {
+        glfw.setDecorated(handle, false);
+        bounds(area[MONITOR_X],
+               area[MONITOR_Y],
+               toUnits(monitor.width(), scaleX),
+               toUnits(monitor.height(), scaleY));
     }
 
     /**

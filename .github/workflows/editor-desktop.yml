@@ -24,6 +24,7 @@ on:
           - linux
           - windows
           - macos
+          - macos-x64
           - windows-x86
           - windows-arm64
           - linux-arm64
@@ -48,6 +49,7 @@ jobs:
           linux='{"name":"linux","runner":"ubuntu-latest","distribution":"temurin","architecture":""}'
           windows='{"name":"windows","runner":"windows-latest","distribution":"temurin","architecture":""}'
           macos='{"name":"macos","runner":"macos-latest","distribution":"liberica","architecture":""}'
+          macos_x64='{"name":"macos-x64","runner":"macos-15-intel","distribution":"liberica","architecture":""}'
           windows_x86='{"name":"windows-x86","runner":"windows-latest","distribution":"liberica","architecture":"x86"}'
           windows_arm64='{"name":"windows-arm64","runner":"windows-11-arm","distribution":"liberica","architecture":""}'
           linux_arm64='{"name":"linux-arm64","runner":"ubuntu-24.04-arm","distribution":"liberica","architecture":""}'
@@ -55,10 +57,11 @@ jobs:
             linux) systems="[$linux]" ;;
             windows) systems="[$windows]" ;;
             macos) systems="[$macos]" ;;
+            macos-x64) systems="[$macos_x64]" ;;
             windows-x86) systems="[$windows_x86]" ;;
             windows-arm64) systems="[$windows_arm64]" ;;
             linux-arm64) systems="[$linux_arm64]" ;;
-            *) systems="[$linux,$windows,$macos,$windows_x86,$windows_arm64,$linux_arm64]" ;;
+            *) systems="[$linux,$windows,$macos,$macos_x64,$windows_x86,$windows_arm64,$linux_arm64]" ;;
           esac
           echo "systems=$systems" >> "$GITHUB_OUTPUT"
 

@@ -18,11 +18,9 @@ package com.b3dgs.lionengine.platform.lwjgl;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.awt.AWTException;
-import java.awt.GraphicsEnvironment;
-import java.awt.Robot;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BooleanSupplier;
@@ -31,8 +29,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.condition.DisabledOnOs;
-import org.junit.jupiter.api.condition.OS;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.system.MemoryUtil;
 
@@ -47,9 +43,6 @@ import com.b3dgs.lionengine.PlatformRequirement;
  * test thread, which created the platform.
  */
 @Tag(LwjglFixtures.PLATFORM)
-@DisabledOnOs(value = OS.MAC,
-              disabledReason = "The AWT robot and a GLFW window cannot share a JVM on macOS: "
-                               + "GLFW hangs once AWT started (ADR-0167)")
 final class LwjglInputWindowTest
 {
     /** Longest wait of an event, in nanoseconds. */
@@ -69,20 +62,25 @@ final class LwjglInputWindowTest
     {
         final String failure = LwjglFixtures.getDisplayFailure();
         PlatformRequirement.require(failure.isEmpty(), failure);
-        PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display for the robot");
     }
 
     /** Calls received by the listener. */
     private final List<String> calls = new ArrayList<>();
+    /** Robot of the test, {@code null} before its start. */
+    private DisplayRobot robot;
     /** Platform of the test. */
     private LwjglPlatform platform;
 
     /**
-     * Closes the platform, its window and GLFW.
+     * Ends the robot, and closes the platform, its window and GLFW.
      */
     @AfterEach
     void closePlatform()
     {
+        if (robot != null)
+        {
+            robot.close();
+        }
         if (platform != null)
         {
             platform.close();
@@ -144,18 +142,17 @@ final class LwjglInputWindowTest
      * Keys, mouse buttons, cursor moves, the cursor exit and the focus taken by another window reach the listener, the
      * cursor in device pixels from the window content.
      *
-     * @throws AWTException If the robot cannot be created.
+     * @throws IOException If the robot cannot be started.
      */
     @Test
-    void testRobot() throws AWTException
+    void testRobot() throws IOException
     {
         platform = new LwjglPlatform(320, 240, LwjglFixtures.WINDOWED, LwjglFixtures.SINK, new LwjglGlfw(), true);
         platform.addInputListener(new Recorder(calls));
         platform.start(new ManualLoopDriver(), new InboxSpy());
         final long window = platform.getWindow().getHandle();
         await(() -> GLFW.glfwGetWindowAttrib(window, GLFW.GLFW_FOCUSED) == GLFW.GLFW_TRUE, "focus");
-        final Robot robot = new Robot();
-        robot.setAutoDelay(10);
+        robot = DisplayRobot.start();
 
         robot.keyPress(KeyEvent.VK_SPACE);
         await("key " + GLFW.GLFW_KEY_SPACE + " true");

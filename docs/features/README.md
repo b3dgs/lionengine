@@ -101,7 +101,7 @@ None: every page is *Available*.
 
 <!-- generated:end remaining-work -->
 
-No phase is left ([`../roadmap.md`](../roadmap.md)). Waiting for the owner: the device measures ([`review-follow-ups.md`](review-follow-ups.md), the Android benchmark of [`ecs.md`](ecs.md)), the images of the editor for Windows and macOS ([`editor-distribution.md`](editor-distribution.md)) and the runs on a Mac (`OQ-174`, `OQ-189`, `OQ-190`).
+No phase is left ([`../roadmap.md`](../roadmap.md)). Waiting for the owner: the device measures ([`review-follow-ups.md`](review-follow-ups.md), the Android benchmark of [`ecs.md`](ecs.md)) and the images of the editor for Windows and macOS ([`editor-distribution.md`](editor-distribution.md)).
 
 Every page here is summarized for readers in [`../engine-features.md`](../engine-features.md); a batch that changes a capability updates that summary too (checked by `scripts/check-docs.py` for links).
 

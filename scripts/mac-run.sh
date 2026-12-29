@@ -2,12 +2,13 @@
 # Mac run checklist as a script: docs/roadmap.md, section "Mac run checklist" (ADR-0164, ADR-0166, ADR-0167).
 #
 # It runs every automated step of the checklist and records everything into one folder, which is attached to the ADR
-# of the run. It answers no open question by itself: it records the measures, and says which of them a question needs.
+# of a change that needs it.
 #
 #   scripts/mac-run.sh                  automated steps only (what the macOS job of mac-run.yml runs)
 #   scripts/mac-run.sh --interactive    also the steps that need a person: it launches each game, then asks yes/no
-#   scripts/mac-run.sh --gamepad        also the physical gamepad tests (OQ-189); plug a gamepad in first
-#   scripts/mac-run.sh --opengl         only the steps of OpenGL (OQ-190): builds without the tests of step 1, no step 2
+#   scripts/mac-run.sh --gamepad        also the physical gamepad tests; plug a gamepad in first
+#   scripts/mac-run.sh --opengl         only the steps of OpenGL: builds without the tests of step 1, no step 2
+#   scripts/mac-run.sh --simulate       also step 6, on a hosted Mac only: a virtual Retina display and a French keyboard
 #   scripts/mac-run.sh --output DIR     results folder (default target/mac-run/<date>)
 #
 # Written for the bash 3.2 of macOS. On Linux it runs too, under xvfb-run, without -XstartOnFirstThread and without
@@ -18,14 +19,16 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 INTERACTIVE=0
 GAMEPAD=0
 OPENGL=0
+SIMULATE=0
 OUT=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --interactive) INTERACTIVE=1 ;;
         --gamepad) GAMEPAD=1 ;;
         --opengl) OPENGL=1 ;;
+        --simulate) SIMULATE=1 ;;
         --output) shift; OUT="$1" ;;
-        -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+        -h|--help) sed -n '2,17p' "$0"; exit 0 ;;
         *) echo "Unknown option: $1 (see --help)" >&2; exit 2 ;;
     esac
     shift
@@ -232,11 +235,11 @@ public class AwtProbe
         final String reading;
         if (scale <= 1.0)
         {
-            reading = "scale 1: this display cannot answer OQ-174 (a Retina display is needed)";
+            reading = "scale 1: a Retina display is needed to tell points from pixels";
         }
         else if (mode.getWidth() == bounds.width)
         {
-            reading = "current mode = bounds at a scale above 1: AWT gives points (the proposal of OQ-174 applies)";
+            reading = "current mode = bounds at a scale above 1: AWT gives the desktop mode in points, as expected (ADR-0572)";
         }
         else if (mode.getWidth() == (int) Math.round(bounds.width * scale))
         {
@@ -246,7 +249,7 @@ public class AwtProbe
         {
             reading = "current mode matches neither: TO BE DEFINED (keep the whole output for the ADR)";
         }
-        System.out.println("reading for OQ-174 (AWT): " + reading);
+        System.out.println("reading of the display modes (AWT): " + reading);
     }
 }
 JAVA
@@ -341,11 +344,11 @@ public class GlfwProbe
             System.out.println("window: " + w[0] + "x" + h[0] + ", framebuffer: " + fw[0] + "x" + fh[0] + ", ratio "
                                + ratio);
             describe(window);
-            System.out.println("reading for OQ-174 (GLFW): "
-                               + (ratio <= 1.0 ? "ratio 1: this display cannot answer OQ-174"
+            System.out.println("reading of the display modes (GLFW): "
+                               + (ratio <= 1.0 ? "ratio 1: a Retina display is needed to tell points from pixels"
                                                : "video mode width x ratio = " + Math.round(current.width() * ratio)
                                                  + ": equal to the panel width of system_profiler means the modes are"
-                                                 + " in screen coordinates (the GLFW proposal of OQ-174 applies)"));
+                                                 + " in screen coordinates, as expected (ADR-0572)"));
             GLFW.glfwDestroyWindow(window);
         }
         // Two other requests, to tell a refused OpenGL 2.1 context from a machine without OpenGL renderer.
@@ -361,12 +364,12 @@ public class GlfwProbe
             describe(core);
             GLFW.glfwDestroyWindow(core);
         }
-        System.out.println("reading for OQ-190 (GLFW): "
+        System.out.println("reading of OpenGL (GLFW): "
                            + (window != MemoryUtil.NULL ? "the OpenGL 2.1 context of the platform opens"
                                                        : other == MemoryUtil.NULL && core == MemoryUtil.NULL
                                                          ? "no OpenGL context at all: this machine has no OpenGL"
-                                                           + " renderer for GLFW, it cannot answer OQ-190"
-                                                         : "only the OpenGL 2.1 request fails: a finding of OQ-190"));
+                                                           + " renderer for GLFW"
+                                                         : "only the OpenGL 2.1 request fails: a defect"));
         GLFW.glfwTerminate();
     }
 }
@@ -435,10 +438,15 @@ else
     say "Step 1: install the reactor with its tests (the baseline of the macOS CI job)"
     maven "1 install" 3600 install
 fi
+# Without the tests, a failure is a build that does not compile: no other step would tell anything.
+if [ "$?" -ne 0 ] && [ "$OPENGL" -eq 1 ]; then
+    { cat "$STEPS"; grep -E '^\[ERROR\]' "$OUT/logs/1 install.log" | head -n 40; } | tee "$OUT/summary.md" > "$OUT/report.md"
+    exit 1
+fi
 
 write_probes
 if [ "$OPENGL" -eq 0 ]; then
-    say "Step 2: OQ-174 on AWT"
+    say "Step 2: the display modes of AWT"
     probe "2 awt-probe" "" AwtProbe.java -Djava.awt.headless=false
     if [ "$INTERACTIVE" -eq 1 ]; then
         printf 'Change System Settings, Displays, to another scaled setting (Larger Text or More Space), then press Enter. '
@@ -448,7 +456,7 @@ if [ "$OPENGL" -eq 0 ]; then
     maven "2 platform-awt" 1200 -pl lionengine-platform-awt verify -Pplatform-tests
 fi
 
-say "Step 3: OQ-190, LwjglPlatform and input-glfw"
+say "Step 3: LwjglPlatform and input-glfw"
 TEST_AGENT="-Dlwjgl.firstThread=$FIRST_THREAD"
 LWJGL_CP="$(classpath lionengine-platform-lwjgl "$OUT/logs/cp-lwjgl.txt")"
 probe "3b glfw-probe" "$LWJGL_CP" GlfwProbe.java $JOPTS $FIRST_THREAD
@@ -492,7 +500,7 @@ else
 fi
 ask "3f monitors" "Optional: window dragged to a monitor of another scale: frame and cursor right?"
 
-say "Step 4: OQ-189, physical gamepads"
+say "Step 4: physical gamepads"
 if [ "$GAMEPAD" -eq 1 ]; then
     maven "4a input-sdl gamepad" 1200 -pl lionengine-input-sdl verify -Pgamepad-device-tests
     launch "4b GamepadDesktop" 20 $JOPTS -cp "$EXAMPLES_CP" $EX.input.GamepadDesktop
@@ -520,6 +528,41 @@ for module in lionengine-examples lionengine-showcase; do
     record "5 $module lwjgl JVM" "${count} class(es)" "reports in $module/target/surefire-reports-lwjgl (copied to reports/)"
 done
 # An AWT game is never launched with -XstartOnFirstThread: AWT deadlocks there (ADR-0167).
+
+if [ "$SIMULATE" -eq 1 ] && [ "$MAC" -eq 1 ]; then
+    say "Step 6: a virtual Retina display and a French keyboard (ADR-0572)"
+    for tool in retina-display keyboard-layout; do
+        clang -fobjc-arc -framework AppKit -framework Carbon -o "$OUT/$tool" "scripts/mac-simulate/$tool.m" \
+            > "$OUT/logs/6 $tool build.log" 2>&1 || record "6 $tool build" "FAIL" "logs/6 $tool build.log"
+    done
+    "$OUT/retina-display" > "$OUT/logs/6 retina-display.log" 2>&1 &
+    DISPLAY_TOOL=$!
+    sleep 10
+    if grep -q READY "$OUT/logs/6 retina-display.log"; then
+        record "6 retina-display" "RECORDED" "1440x900 points, 2880x1800 pixels, the main display"
+        probe "6 awt-probe-retina" "" AwtProbe.java -Djava.awt.headless=false
+        probe "6 glfw-probe-retina" "$LWJGL_CP" GlfwProbe.java $JOPTS $FIRST_THREAD
+        maven "6 retina platform-awt" 900 -pl lionengine-platform-awt verify -Pplatform-tests
+        maven "6 retina platform-lwjgl" 900 -pl lionengine-platform-lwjgl verify -Pplatform-tests "$TEST_AGENT" \
+            -Dlionengine.platform.displayModes=true
+        maven "6 retina input-glfw" 600 -pl lionengine-input-glfw verify -Pplatform-tests "$TEST_AGENT"
+        launch "6 retina MovingRectangleLwjgl" 12 $JOPTS $FIRST_THREAD -cp "$EXAMPLES_CP" $EX.render.MovingRectangleLwjgl
+        launch "6 retina MovingRectangleDesktop" 12 $JOPTS -cp "$EXAMPLES_CP" $EX.render.MovingRectangleDesktop
+    else
+        record "6 retina-display" "FAIL" "logs/6 retina-display.log"
+    fi
+    kill "$DISPLAY_TOOL" 2>/dev/null
+    wait "$DISPLAY_TOOL" 2>/dev/null
+    if "$OUT/keyboard-layout" com.apple.keylayout.French > "$OUT/logs/6 keyboard-layout.log" 2>&1; then
+        maven "6 french input-glfw" 600 -pl lionengine-input-glfw verify -Pplatform-tests "$TEST_AGENT" \
+            -Dtest=GlfwInputWindowTest -Dlionengine.platform.keyW=Z
+        "$OUT/keyboard-layout" com.apple.keylayout.US >> "$OUT/logs/6 keyboard-layout.log" 2>&1
+    else
+        record "6 keyboard-layout" "FAIL" "logs/6 keyboard-layout.log"
+    fi
+else
+    record "6 simulated display and keyboard" "NOT RUN" "a hosted Mac only: --simulate"
+fi
 
 say "Collecting the results"
 for module in lionengine-platform-awt lionengine-platform-lwjgl lionengine-input-glfw lionengine-input-sdl \

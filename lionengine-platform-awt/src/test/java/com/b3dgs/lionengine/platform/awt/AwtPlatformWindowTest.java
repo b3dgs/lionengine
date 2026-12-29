@@ -462,9 +462,8 @@ final class AwtPlatformWindowTest
         platform.start(new StoppingDriver(inbox, Integer.MAX_VALUE, null), inbox);
         AwtFixtures.flush();
         platform.iterate();
-        final DisplayMode desktop = AwtDisplay.convert(GraphicsEnvironment.getLocalGraphicsEnvironment()
-                                                                          .getDefaultScreenDevice()
-                                                                          .getDisplayMode());
+        final DisplayMode desktop = AwtDisplay.read(GraphicsEnvironment.getLocalGraphicsEnvironment()
+                                                                       .getDefaultScreenDevice());
         final List<DisplayMode> modes = platform.getDisplayModes();
         assertFalse(modes.isEmpty());
         assertThrows(UnsupportedOperationException.class, () -> modes.add(desktop));

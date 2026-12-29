@@ -69,7 +69,8 @@ import com.b3dgs.lionengine.platform.WindowAppearance;
  * Display (ADR-0060, ADR-0061): {@code WINDOWED} and {@code FULL_WINDOW} are supported, and {@code FULL_SCREEN} when
  * the default monitor supports exclusive full screen. The display modes are those of the default monitor; a display
  * mode is changed only in {@code FULL_SCREEN} and when the monitor allows it, to the offered mode nearest to the
- * request, and the desktop mode is set back when the window leaves full screen or closes. Requests are applied at the
+ * request, and the desktop mode is set back when the window leaves full screen or closes. A Retina display of macOS
+ * keeps its desktop mode, the only one offered there (ADR-0572). Requests are applied at the
  * next frame boundary; what could not be applied is reported in the effective result. The worker pool has 2 daemon
  * workers and is closed with the loop.
  * </p>

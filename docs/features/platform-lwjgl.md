@@ -28,10 +28,10 @@ A desktop platform beside the AWT one: a GLFW window with an OpenGL context, thr
 
 ### Window and display modes
 
-- Sizes are in device pixels: the framebuffer of GLFW. A size asked is divided by the ratio of the framebuffer to the window, `2` on a Retina screen.
+- Sizes are in device pixels: the framebuffer of GLFW. A size asked is divided by the ratio of the framebuffer to the window, `2` on a Retina screen, measured when the window opens and again once it is shown: macOS gives the second window of a process its ratio only then.
 - `WINDOWED`: a resizable window with decorations, centered in the work area of the primary monitor, its content at most as large as this area less the decorations. `FULL_WINDOW`: without decorations, over the whole monitor.
 - `FULL_SCREEN` is exclusive, at the listed video mode nearest to the request, else at the mode in effect. It is entered again only when the target changes. Leaving it, or closing the window, gives the monitor its mode back. GLFW iconifies the window when it loses the focus, which is a background until it is restored.
-- The display modes are the video modes of the primary monitor, in the order of GLFW, or the desktop mode alone when GLFW lists none. The mode changes in `FULL_SCREEN` only. The mode reported is the one the monitor has after the change; the reasons are those of [`display-modes.md`](display-modes.md).
+- The display modes are the video modes of the primary monitor, in the order of GLFW, or the desktop mode alone when GLFW lists none. Their sizes are device pixels, on a Retina display of macOS too, where GLFW gives the mode of the desktop in points. The mode changes in `FULL_SCREEN` only. The mode reported is the one the monitor has after the change; the reasons are those of [`display-modes.md`](display-modes.md).
 
 ### Renderer
 
@@ -64,6 +64,7 @@ The launch options are in [`composition.md`](composition.md). The showcase games
 
 ## Lifecycle and threads
 
+- On macOS the thread of the platform is the first one of the process, and GLFW hangs once AWT has started: a game on this platform reads the screen from the platform (`getEffectiveResult().effective().displayMode()`, known in its factory), never from `java.awt`.
 - One thread creates the platform, starts it and runs the loop, GLFW, the context, the events and the renderer. Other threads use the inbox, the control of the loop and the 2 workers only.
 - The platform owns its window, its context and its workers, closed when `start` returns. A game that fails before the start leaves GLFW started until the process ends.
 - Nothing is allocated per frame nor per input event.
@@ -73,7 +74,7 @@ The launch options are in [`composition.md`](composition.md). The showcase games
 
 - Desktop only, left out of the Android builds; the version, the natives and the license of LWJGL are in [`../dependencies.md`](../dependencies.md).
 - From JDK 24, LWJGL needs `-Djdk.util.jar.version=21 --enable-native-access=ALL-UNNAMED --sun-misc-unsafe-memory-access=allow`; the build sets them for its tests, and `scripts/package-showcase.sh` writes them into the launchers of a package whose runtime is that recent, so that a player sees no warning of the JDK. JDK 21 needs no option.
-- On Wayland the compositor places the window, and GLFW cannot change the video mode: another target is reported as refused. GLFW ignores the icon on Wayland and macOS. These are limits of GLFW that no test checks: the CI of a pull request opens no window on Wayland nor on macOS, where `scripts/mac-run.sh` is run by hand. Only the report of a refused mode is tested, over the fake GLFW.
+- On Wayland the compositor places the window, and GLFW cannot change the video mode: another target is reported as refused. GLFW ignores the icon on Wayland and macOS. These are limits of GLFW that no test checks: the CI of a pull request opens no window on Wayland nor on macOS, where the workflow `mac-run` does it every week. Only the report of a refused mode is tested, over the fake GLFW.
 
 ### Steam Deck
 
@@ -93,13 +94,13 @@ None: no data file and no parameter.
 
 - Without natives, over a fake GLFW: `LwjglPlatformContractTest` (the `PlatformContract` suite), `LwjglPlatformTest`, `LwjglFullScreenTest`, `LwjglInputTest`, `LwjglAppearanceTest`, `LwjglCursorTest`, `LwjglPointerCaptureTest`, `LwjglFrameAllocationTest`; `GlfwInputContractTest`, `GlfwInputTest`, `GlfwInputWheelTest` and `GlfwCodesTest` in `input-glfw`.
 - In a window (`xvfb-run -a mvn -B verify -Pplatform-tests`, Mesa llvmpipe in the CI): `LwjglPlatformWindowTest`, `LwjglRenderWindowTest`, `LwjglFullScreenWindowTest`, `LwjglInputWindowTest`, `GlfwInputWindowTest`, the contract suites of the renderer on desktop OpenGL, `LwjglLauncherTest`, and in the examples `DesktopRendererParityTest`, `DisplayExamplesLwjglTest` and `InputLwjglTest`.
-- A video mode other than the desktop one is changed over the fake only, so that a machine keeps its mode.
+- A video mode other than the desktop one is changed over the fake only, so that a machine keeps its mode, unless `-Dlionengine.platform.displayModes=true` asks `LwjglFullScreenWindowTest.testChangeModes` for it.
+- The robot of the input window tests runs in its own JVM (`DisplayRobot`), since AWT and GLFW cannot share one on macOS.
 
 ## Not done
 
 - No Steam Deck runs a test. A packaged showcase game is started by hand on an output of 1280 x 800, through Xwayland and through Wayland, and on the libraries of the Steam Linux Runtime 3.0 (sniper, glibc 2.31), with software OpenGL; gamescope, the container of Steam itself, the controls, the sound, the suspension and the performance of the device are not checked.
-- The CI of a pull request opens no window on macOS nor on Windows. On macOS the window tests pass on Intel through `scripts/mac-run.sh`, with the software OpenGL renderer of macOS (ADR-0552); on Apple silicon the games run and the window tests are not run, and no graphics card is checked (`OQ-190`).
-- The sizes of the video modes on a scaled macOS screen are in points and not checked (`OQ-174`); a physical gamepad on macOS is not checked either (`OQ-189`).
+- The CI of a pull request opens no window on macOS nor on Windows. On macOS the window tests run through `mac-run`, on Intel and on Apple silicon, with the software OpenGL renderer of macOS (ADR-0552) and on a virtual Retina display. A real graphics card and a physical gamepad were never tried on a Mac: accepted limits (ADR-0572); a report of a player reopens the point.
 - The choice of a monitor: the primary one is used.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

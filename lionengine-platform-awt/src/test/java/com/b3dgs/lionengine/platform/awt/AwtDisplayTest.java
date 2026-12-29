@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.awt.Insets;
 import java.awt.Rectangle;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -60,5 +61,27 @@ final class AwtDisplayTest
                                                                  java.awt.DisplayMode.BIT_DEPTH_MULTI,
                                                                  java.awt.DisplayMode.REFRESH_RATE_UNKNOWN)));
         assertEquals(MODE, AwtDisplay.convert(new java.awt.DisplayMode(1920, 1080, 32, 60)));
+    }
+
+    /**
+     * The modes of the monitor are offered as they are; a Retina display of macOS, whose current mode is in points,
+     * offers its desktop mode only, in device pixels (ADR-0572).
+     */
+    @Test
+    void testModes()
+    {
+        final java.awt.DisplayMode[] listed =
+        {
+            new java.awt.DisplayMode(800, 600, 32, 60), new java.awt.DisplayMode(1440, 900, 32, 60)
+        };
+        final DisplayMode points = AwtDisplay.convert(listed[1]);
+        assertEquals(List.of(AwtDisplay.convert(listed[0]), points), AwtDisplay.getModes(listed, points, 1.0));
+        assertEquals(List.of(points), AwtDisplay.getModes(new java.awt.DisplayMode[0], points, 1.0));
+
+        final double scale = AwtDisplay.getPointScale("Mac OS X", 2.0);
+        final DisplayMode desktop = AwtDisplay.scale(points, scale);
+        assertEquals(new DisplayMode(2880, 1800, 60, 32), desktop);
+        assertEquals(List.of(desktop), AwtDisplay.getModes(listed, desktop, scale));
+        assertEquals(1.0, AwtDisplay.getPointScale("Windows 11", 2.0));
     }
 }

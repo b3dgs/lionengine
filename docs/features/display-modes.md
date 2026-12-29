@@ -91,6 +91,7 @@ The reasons, in their order:
 
 - A headless platform supports every mode and has one display mode of the logical size; a test fakes others with `setScreenModeSupported`, `setDisplayModes`, `setWindowBounds` and `setFixedVerticalSync`.
 - On Windows, `AwtPlatform` sets the property `sun.java2d.d3d` to `false`, unless the application set it: the window may stay black after a full screen with the Direct3D pipeline of Java2D (ADR-0165). An application that starts AWT before the platform sets it itself.
+- On a Retina display of macOS, the sizes are device pixels too. AWT offers only the mode of the desktop there and never changes it: a mode it sets ends the scale of the display, which AWT cannot restore. LWJGL offers every mode, and gives the desktop its mode and its scale back.
 - Android: [`android-frontend.md`](android-frontend.md). LWJGL: [`platform-lwjgl.md`](platform-lwjgl.md).
 
 ## API
@@ -122,13 +123,13 @@ None: no data file and no parameter schema. The view of the editor refuses a swi
 - `DisplayStateTest`, `DisplayModesTest`, `DisplayRequestTest`, `PresentationGeometryTest`: fallbacks, choices, reasons, scales.
 - `PlatformContract`, on the headless platform, and with a display (`-Pplatform-tests`) on AWT and LWJGL: capabilities, fallback, events, resize, logical frame.
 - `AwtDisplayTest`, `AwtPlatformTest`, `AwtWindowEventsTest` (scales of 1.0 to 2.0); `AwtPlatformWindowTest` with a display.
+- On a virtual Retina display, by `scripts/mac-run.sh --simulate`: the window tests of both desktop platforms, and `LwjglFullScreenWindowTest.testChangeModes`, which sets the modes of the monitor (`-Dlionengine.platform.displayModes=true`).
 - One test per example. On Android: `PlatformTest` and `AndroidScreenTest` of `android/verification`.
 
 ## Not done
 
 - The choice of a monitor: the default one is used (`REQ-DISPLAY-010`).
-- The unit of the AWT and GLFW display modes on a scaled macOS display is not verified (`OQ-174`); the sizes are taken as reported.
-- No automatic test changes the mode of a real monitor.
+- No automatic test of a pull request changes the mode of a monitor. `mac-run` does it on a virtual display.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 110

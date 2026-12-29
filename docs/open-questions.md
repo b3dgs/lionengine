@@ -17,14 +17,9 @@ Rules:
 | ID | Subject | State | Needed by |
 |---|---|---|---|
 | `OQ-170` | Local model benchmark results | Postponed by the owner: no local agent in use yet | The first use of local agents |
-| `OQ-174` | Unit of the AWT and GLFW display modes on a scaled macOS display | Postponed by the owner: unverified on a Retina Mac | Before a macOS release of a game using display modes |
-| `OQ-189` | Physical gamepads on macOS beside AWT | Postponed by the owner: macOS unverified | Before a macOS release of a game played with gamepads |
-| `OQ-190` | `LwjglPlatform` and `input-glfw` on macOS | Postponed by the owner: run with the software renderer only, no Mac with a graphics card at hand | Before a macOS release of a game on the LWJGL platform |
 | `OQ-278` | Linux ARM32: how it is verified and what is claimed for it; Linux x86 (32-bit): its package | Open, answered by the owner before the batch that adds the Linux ARM32 job or one of the two packages | Before a game is distributed for Linux ARM32, or packaged for Linux x86 |
 
 <!-- generated:end open-now -->
-
-`OQ-174`, `OQ-189` and `OQ-190` are gates of a macOS release: [`roadmap.md`](roadmap.md) lists them under "Release gate", and the runs that answer them under "Mac run checklist" (ADR-0164).
 
 ## OQ-170: Local model benchmark results
 
@@ -32,41 +27,6 @@ Which local model runs on which machine? The profiles of [`local-agents.md`](loc
 
 - Postponed by the owner: no local agent is in use. The benchmark runs when the owner starts using them, by [`../local-agents/README.md`](../local-agents/README.md), and its results go to [`local-agents.md`](local-agents.md) section 8.
 - Until then: no work is delegated to a local model.
-
-## OQ-174: Unit of the AWT and GLFW display modes on a scaled macOS display
-
-Display modes are in device pixels (ADR-0043). `AwtDisplay` takes the sizes of `GraphicsDevice.getDisplayModes()` as they are, and `LwjglPlatform` those of `glfwGetVideoModes`. Windows and X11 report physical pixels. macOS may report a scaled (Retina) display in points, and GLFW gives screen coordinates, which are points there: the sizes would be half the device pixels at a scale of 2.
-
-- To check on a Retina Mac: the width of `getDisplayMode()` against the width of `getDefaultConfiguration().getBounds()` times the scale of its default transform; for GLFW, the video mode against the ratio of the framebuffer to the window size.
-- Recommended when they differ: multiply each mode by that scale (`AwtDisplay.convert`, the conversion of `LwjglGlfw`), and convert back when a mode is set.
-- Postponed by the owner: no Retina Mac is available, and the display of the GitHub-hosted macOS runner has the scale 1 (ADR-0166). Answered by `scripts/mac-run.sh`, steps 2 and 3b of the checklist.
-- Assumption until then: the sizes as AWT and GLFW report them, which is right on Windows and Linux.
-
-## OQ-189: Physical gamepads on macOS beside AWT
-
-Do physical gamepads work on macOS when SDL pumps its events on the thread `lionengine-gamepad`, beside AWT, which runs the AppKit loop on the main thread? SDL documents event pumping on the main thread. The virtual gamepads of the tests run on macOS too, but they do not use its drivers (IOKit HID, GameController).
-
-- To check on a Mac with a gamepad plugged in: `scripts/mac-run.sh --interactive --gamepad`, step 4 of the checklist.
-- Options if the gamepads stay unseen, or if SDL complains about the thread: (A) SDL pumped on the main thread through the platform, a capability of `platform-awt` that runs a task on the AppKit thread (a new public API); (B) desktop gamepads beside AWT documented as unsupported on macOS. The owner chooses with the results.
-- Postponed by the owner: no Mac with a gamepad is available, and the GitHub-hosted macOS runner has no USB device (ADR-0166).
-- Assumption until then: the adapter is documented for Linux, macOS and Windows, physical gamepads on macOS being called unverified.
-
-## OQ-190: `LwjglPlatform` and `input-glfw` on macOS
-
-Does a game on the LWJGL platform work on a Mac with a graphics card? On the hosted Macs it does with the software OpenGL renderer of macOS (ADR-0552). On Intel the platform tests pass: the window on the first thread, the OpenGL 2.1 context, the framebuffer objects and the shaders, read back pixel by pixel. On Apple silicon the games open their window and run. The points left:
-
-- the same platform tests on Apple silicon: the workflow `mac-run` with `runner` at `macos-26` and `opengl`, when GitHub gives a runner;
-- both with the driver of a graphics card, and its speed;
-- the sizes on a Retina screen, and the list of the video modes (`OQ-174`);
-- the exclusive full screen at another mode than the one of the desktop, with the desktop mode back when the window leaves it or closes;
-- `input-glfw` with a person at the keyboard: the key tokens by position on a non-US layout, the cursor in points times the Retina scale, the keys released when the focus leaves;
-- `SdlGamepads` beside it, SDL pumping its events on the gamepad thread while GLFW owns the main thread (`OQ-189`).
-
-The answer:
-
-- To check on a Mac with a graphics card: `scripts/mac-run.sh --interactive`, step 3 of the checklist.
-- Postponed by the owner: no such Mac is available. The platform tests on Apple silicon need no person.
-- Assumption until then: it works as on Linux. A failure is fixed inside `platform-lwjgl` or `input-glfw`, without a change of their contracts.
 
 ## OQ-278: Linux ARM32, and the package of Linux x86
 
