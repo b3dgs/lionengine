@@ -16,12 +16,14 @@
  */
 package com.b3dgs.lionengine.showcase.bog.app;
 
+import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.network.UdpTransport;
 import com.b3dgs.lionengine.showcase.DesktopLauncher;
 import com.b3dgs.lionengine.showcase.GameIcon;
 
 /**
  * Bog and Bone on the desktop: a window, the keyboard and the mouse, and Java Sound, through the
- * {@link DesktopLauncher} of the showcase (REQ-DOC-001).
+ * {@link DesktopLauncher} of the showcase (REQ-DOC-001); its host is joined from a web page too (ADR-0580).
  *
  * @since 11.0.0
  */
@@ -39,6 +41,19 @@ public final class BogAndBone
     }
 
     /**
+     * Creates the game, its host reached by the players in a web page too.
+     *
+     * @param context What the launcher gives.
+     * @return The game.
+     */
+    private static Game create(GameContext context)
+    {
+        final Game game = Game.create(context);
+        game.setLan(new WebHostLan(game.getLog(), game.getTime(), UdpTransport.DEFAULT_PORT));
+        return game;
+    }
+
+    /**
      * Opens the window and runs the game, on the LWJGL platform or, where OpenGL is not available or with
      * {@value DesktopLauncher#AWT_ARGUMENT}, on the AWT platform (ADR-0138, ADR-0523).
      *
@@ -52,6 +67,6 @@ public final class BogAndBone
     {
         DesktopLauncher.launch(arguments,
                                DesktopLauncher.createOptions(TITLE, Game.WIDTH, Game.HEIGHT, GameIcon.load(Game.class)),
-                               Game::create);
+                               BogAndBone::create);
     }
 }

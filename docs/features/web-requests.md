@@ -1,6 +1,6 @@
 # Requests to web servers: HTTP and WebSocket
 
-A game asks a web server for a table of scores, a message of the day or a level, sends it a score, or keeps a connection open with it for a chat or a lobby. The sessions of the engine between players are in [`network.md`](network.md).
+A game asks a web server for a table of scores, a message of the day or a level, sends it a score, or keeps a connection open with it for a chat or a lobby. The sessions of the engine between players, over WebSocket too, are in [`network.md`](network.md).
 
 - State: Available
 - Modules: `network` (`com.b3dgs.lionengine.network.http`, `com.b3dgs.lionengine.network.websocket`), `network-web`
@@ -68,7 +68,6 @@ None: no file format, no parameter schema and no view.
 
 ## Not done
 
-- No session of the engine over WebSocket: `NetworkServer` and `NetworkClient` have no transport in a page.
 - No proxy, no compression of the messages, no cookie, no download to a file and no progress of a long answer.
 - Not verified on iOS.
 

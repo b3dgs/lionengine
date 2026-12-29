@@ -21,7 +21,8 @@ import java.nio.ByteBuffer;
 import java.security.SecureRandom;
 
 /**
- * Bytes to send to the server: the request, then each message as one masked frame (RFC 6455, section 5).
+ * Bytes to send to the other side: the request or its answer, then each message as one frame (RFC 6455, section 5),
+ * masked by a client, as it is by a server.
  */
 final class FrameWriter
 {
@@ -48,7 +49,7 @@ final class FrameWriter
     /** Size of the buffer at the creation. */
     private static final int CAPACITY = 8192;
 
-    /** The source of the masks. */
+    /** The source of the masks, {@code null} for a server. */
     private final SecureRandom random;
     /** The bytes, in write mode. */
     private ByteBuffer output = ByteBuffer.allocate(CAPACITY);
@@ -56,7 +57,7 @@ final class FrameWriter
     /**
      * Creates an empty writer.
      *
-     * @param random The source of the masks.
+     * @param random The source of the masks, {@code null} for a server, which masks nothing.
      */
     FrameWriter(SecureRandom random)
     {
@@ -94,22 +95,42 @@ final class FrameWriter
      */
     void write(int opcode, byte[] data, int offset, int length)
     {
+        final int flag = random == null ? 0 : MASKED;
         reserve(HEADER + length);
         output.put((byte) (LAST | opcode));
         if (length <= SMALL)
         {
-            output.put((byte) (MASKED | length));
+            output.put((byte) (flag | length));
         }
         else if (length <= MAX_MEDIUM)
         {
-            output.put((byte) (MASKED | MEDIUM));
+            output.put((byte) (flag | MEDIUM));
             output.putShort((short) length);
         }
         else
         {
-            output.put((byte) (MASKED | LARGE));
+            output.put((byte) (flag | LARGE));
             output.putLong(length);
         }
+        if (random == null)
+        {
+            output.put(data, offset, length);
+        }
+        else
+        {
+            writeMasked(data, offset, length);
+        }
+    }
+
+    /**
+     * Adds a mask, then a content under it.
+     *
+     * @param data The array that holds the content.
+     * @param offset The index of the first byte.
+     * @param length The number of bytes.
+     */
+    private void writeMasked(byte[] data, int offset, int length)
+    {
         final int mask = random.nextInt();
         output.putInt(mask);
         for (int i = 0; i < length; i++)

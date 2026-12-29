@@ -96,7 +96,7 @@ final class SocketWebSocket implements WebSocket
         this.clock = clock;
         final SecureRandom random = new SecureRandom();
         writer = new FrameWriter(random);
-        reader = new FrameReader(config.getMaxMessage());
+        reader = new FrameReader(config.getMaxMessage(), false);
         since = clock.nanoTime();
         opening = new Opening(config, workers, context, random);
     }

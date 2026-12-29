@@ -31,6 +31,18 @@ import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.InboxEvent;
 import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.WorkerTask;
+import com.b3dgs.lionengine.network.ClientConfig;
+import com.b3dgs.lionengine.network.ConnectionState;
+import com.b3dgs.lionengine.network.Delivery;
+import com.b3dgs.lionengine.network.MessageCodec;
+import com.b3dgs.lionengine.network.MessageType;
+import com.b3dgs.lionengine.network.NetReader;
+import com.b3dgs.lionengine.network.NetWriter;
+import com.b3dgs.lionengine.network.NetworkClient;
+import com.b3dgs.lionengine.network.NetworkServer;
+import com.b3dgs.lionengine.network.ServerConfig;
+import com.b3dgs.lionengine.network.Transport;
+import com.b3dgs.lionengine.network.UdpTransport;
 import com.b3dgs.lionengine.network.http.HttpClient;
 import com.b3dgs.lionengine.network.http.HttpMethod;
 import com.b3dgs.lionengine.network.http.HttpRequest;
@@ -40,10 +52,11 @@ import com.b3dgs.lionengine.network.websocket.WebSocket;
 import com.b3dgs.lionengine.network.websocket.WebSocketConfig;
 import com.b3dgs.lionengine.network.websocket.WebSocketListener;
 import com.b3dgs.lionengine.network.websocket.WebSocketState;
+import com.b3dgs.lionengine.network.websocket.WebSocketTransport;
 
 /**
  * Checks of the requests and of the WebSocket connections, with the server of the page, which sends back what it gets
- * (REQ-NET-019, REQ-NET-020, ADR-0561).
+ * (REQ-NET-019 to REQ-NET-021, ADR-0561, ADR-0580).
  */
 final class NetworkChecks
 {
@@ -53,6 +66,30 @@ final class NetworkChecks
     private static final String HEADER = "X-Kind";
     /** Longest wait, in milliseconds. */
     private static final long WAIT = 10_000L;
+    /** Id of the game of the session. */
+    private static final String GAME = "check:web";
+    /** Longest word of the session. */
+    private static final int MAX_WORD = 16;
+    /** A word of the session. */
+    private static final MessageType<String> WORD = new MessageType<>("check:word", Delivery.RELIABLE, new WordCodec());
+
+    /**
+     * Codec of a word.
+     */
+    private static final class WordCodec implements MessageCodec<String>
+    {
+        @Override
+        public void write(NetWriter writer, String message)
+        {
+            writer.writeString(message, MAX_WORD);
+        }
+
+        @Override
+        public String read(NetReader reader)
+        {
+            return reader.readString(MAX_WORD);
+        }
+    }
 
     /**
      * Pool that starts a thread per task.
@@ -164,6 +201,7 @@ final class NetworkChecks
         list.run("absent server told", NetworkChecks::lost);
         list.run("WebSocket messages sent back", NetworkChecks::echo);
         list.run("WebSocket refused", NetworkChecks::refused);
+        list.run("game session over WebSocket", NetworkChecks::session);
     }
 
     /**
@@ -287,6 +325,68 @@ final class NetworkChecks
         final String heard = connect("ws://127.0.0.1:1/");
         require(heard.startsWith(" 1006"), heard);
         return heard;
+    }
+
+    /**
+     * Opens an end of a session, which the server of the page gives the messages of the other end.
+     *
+     * @return The transport.
+     */
+    private static WebSocketTransport relay()
+    {
+        return new WebSocketTransport(new BrowserWebSockets(),
+                                      new WebSocketConfig(getOrigin().replaceFirst("http", "ws") + "/relay"),
+                                      UdpTransport.DEFAULT_MAX_PAYLOAD,
+                                      System::nanoTime);
+    }
+
+    /**
+     * Plays a session: a client joins, says something, is answered, leaves.
+     *
+     * @return What both heard.
+     * @throws Exception If it fails.
+     */
+    private static Object session() throws Exception
+    {
+        final Transport serverSide = relay();
+        final NetWriter first = new NetWriter(1);
+        first.writeByte((byte) 0);
+        // A server only answers: this datagram, which no session reads, opens its connection.
+        serverSide.send(first, WebSocketTransport.SERVER);
+        final StringBuilder heard = new StringBuilder();
+        final ClientConfig join = new ClientConfig(WebSocketTransport.SERVER, "Ann", GAME, 1);
+        try (NetworkServer server = new NetworkServer(new ServerConfig("Page", GAME, 1).withMessageTypes(WORD),
+                                                      serverSide,
+                                                      System::nanoTime);
+             NetworkClient client = new NetworkClient(join.withMessageTypes(WORD),
+                                                      relay(),
+                                                      System::nanoTime))
+        {
+            server.addMessageListener(WORD, (sender, text) -> server.send(sender, WORD, text + "!"));
+            client.addMessageListener(WORD, (sender, text) -> heard.append(text));
+            client.connect();
+            await(() -> update(server, client) && client.getState() == ConnectionState.CONNECTED);
+            client.send(WORD, TEXT);
+            await(() -> update(server, client) && heard.length() > 0);
+            client.disconnect();
+            await(() -> update(server, client) && server.getConnectionCount() == 0);
+        }
+        require((TEXT + "!").equals(heard.toString()), heard.toString());
+        return heard;
+    }
+
+    /**
+     * Updates both ends of a session.
+     *
+     * @param server The server.
+     * @param client The client.
+     * @return {@code true}.
+     */
+    private static boolean update(NetworkServer server, NetworkClient client)
+    {
+        server.update();
+        client.update();
+        return true;
     }
 
     /**

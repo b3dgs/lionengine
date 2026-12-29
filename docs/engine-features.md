@@ -252,7 +252,7 @@ No physical gamepad was ever tried on macOS: an accepted limit (ADR-0572).
 - The Steam Deck runs the Linux package of a game: what to do for its screen and its controls is in [`features/platform-lwjgl.md`](features/platform-lwjgl.md#steam-deck). It is not verified on the device.
 - Android from API 26: the game runs in its activity, drawn with OpenGL ES 2.0, full screen or with the system bars, and survives the loss of its graphics context (examples `MovingRectangleAndroid`, `DesertRunAndroid`, `DisplayModesAndroid`).
 - iOS from iOS 15, on an iPhone, an iPad and the simulator: the game runs full screen, drawn with OpenGL ES 2.0, by touch, with a hardware keyboard or a gamepad, with its sound and its saves (`GameApplication`, example `IosExamples`). It is checked in the simulator, not on a device yet.
-- A web page, in a browser with WebGL: the game runs in a canvas or full screen, compiled to WebAssembly, or to JavaScript for an older browser, with the keyboard, the mouse, touch and gamepads, its sound and its saves (`WebLauncher`, example `WebExamples`). A game reaches a web server from there, but one that plays between machines runs without that play. The nine showcase games are played from the website (`web/showcase`).
+- A web page, in a browser with WebGL: the game runs in a canvas or full screen, compiled to WebAssembly, or to JavaScript for an older browser, with the keyboard, the mouse, touch and gamepads, its sound and its saves (`WebLauncher`, example `WebExamples`). A game reaches a web server from there, and joins the match of a computer over WebSocket; it cannot host one. The nine showcase games are played from the website (`web/showcase`).
 - A headless platform for tests and servers, with a recording renderer (example `HeadlessGameTest`).
 - The renderers give the same pixels.
 - A game hides the system cursor to draw its own (example `CursorExample`), captures the mouse to read its relative motion (example `PointerCaptureExample`), and knows whether a hardware keyboard is attached.
@@ -277,9 +277,10 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - It fits platform games and shooters, whose inputs are sent at every step (example `PlatformerExample`), and strategy games, whose orders are sent as commands (example `OrdersExample`).
 - A match may run in lockstep instead: every machine runs the same world from the inputs of all, whatever its number of units, and a machine that differs is found at its step (example `LockstepExample`).
 - The standard traits and the rigid bodies are shared without writing any encoding.
+- A player in a web page joins the others over WebSocket, encrypted or not, on a server of the desktop or of Android (example `WebSocketSessionExample`).
 - Transports over UDP, over TCP and inside one process, and a simulated link with delay, loss and reordering, the same for the same seed (example `PingExample`).
 - A game asks a web server over HTTP (example `LeaderboardExample`) and keeps a WebSocket connection with it (example `WebSocketChatExample`), encrypted or not, on the desktop, on Android and in a page.
-- Not provided: rollback, encryption between players, matchmaking and NAT traversal on the internet, a host that hands over when it leaves.
+- Not provided: rollback, encryption over another transport than WebSocket, matchmaking and NAT traversal on the internet, a host that hands over when it leaves.
 
 ## Inventory
 <!-- area-state: Available | phase: 5 -->

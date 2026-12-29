@@ -5,7 +5,7 @@ A real-time strategy game of the showcase: goblins against skeletons on a drowne
 - State: Available
 - Modules: `showcase` (package `bog`), `android/showcase`; the game uses `network` and `multiplayer`
 - Requirements: `REQ-PATH-003` to `REQ-PATH-005`, `REQ-STD-021`, `REQ-MAP-004`, `REQ-MAP-011`, `REQ-MAP-016`, `REQ-MAP-017`, `REQ-UI-007`, `REQ-UI-008`, `REQ-PLATFORM-004`, `REQ-PLATFORM-005`
-- Decision records (the reasons, opened by number): ADR-0272, ADR-0283, ADR-0284, ADR-0285, ADR-0286, ADR-0287, ADR-0288, ADR-0290, ADR-0291, ADR-0296, ADR-0305, ADR-0308, ADR-0314
+- Decision records (the reasons, opened by number): ADR-0272, ADR-0283, ADR-0284, ADR-0285, ADR-0286, ADR-0287, ADR-0288, ADR-0290, ADR-0291, ADR-0296, ADR-0305, ADR-0308, ADR-0314, ADR-0580
 
 ## What it does
 
@@ -172,6 +172,8 @@ It gives orders through the same queue, reads only what its side sees and has ex
 ### Network play
 
 - `HOST` runs the server and the client of the host in one process on `UdpTransport.DEFAULT_PORT`, two players at most, game id `showcase:bog`. `JOIN` lists the games of the local network every 2 s, at most 4; `JOIN BY ADDRESS` takes an IP address, with a port or not. A game of another version or content is refused with its message. A name taken joins again with ` 2` after it.
+- The host on the desktop listens on WebSocket too, on the TCP port of the same number; when it is in use, the log tells it and the match is hosted without. In a web page, which cannot host nor search, `JOIN BY ADDRESS` takes the name or the address of the host, or its URL, shown under the options. `JOIN` joins the last one, or the one of the link that opened the page: `?arg=bog-and-bone&arg=wss://<host>`. A page played by touch joins by such a link only, and has no `NETWORK` without one.
+- Without scheme, a page read over `http://` joins `ws://` on the port 19880 and one read over `https://` joins `wss://`, which its browser requires: the host then stands behind a proxy or a tunnel that has a certificate and forwards to its port. `localhost` is `ws://` on the port 19880 from both.
 - In the lobby each player chooses its faction and its ready flag, checked by the server; the host, side 1, chooses the map (a random one draws a new seed at each choice) and the fog. `START` opens when both are ready; the rules start 30 ticks later.
 - The host runs the rules. Units, buildings, mines, shots, bodies and sides are replicated; they are shown 0.1 s behind the server and never predicted. Each view, the host's included, reads its client world with its own fog and selection. Every client receives every unit: the fog does not protect against a modified client.
 - Messages: `bog:order` (reliable, applied with the side of its sender), `bog:tile` (reliable: a tree felled, a stump, a rubble), `bog:events` (unreliable: sounds and particles, at most 64 a step), `bog:setup` and `bog:start`.
@@ -200,7 +202,7 @@ The game adds no engine API. Its entries are `bog.app.Game` and the desktop laun
 
 ## Platforms
 
-Desktop (AWT and LWJGL) and Android, from the same shared code. Desktop and Android players play together.
+Desktop (AWT and LWJGL), Android and a web page, from the same shared code. Desktop and Android players play together, and a player in a page joins a host on the desktop.
 
 ## Editor impact
 
@@ -211,7 +213,7 @@ None: the game adds no parameter and no format. Its maps are Tiled maps.
 In `lionengine-showcase`, headless, by package:
 
 - `bog`: the maps and 200 random ones (`MapTest`, `MarshTest`), the moves, the economy, the construction, the training, the orders, the combat, the posts, the balance, the sight, the end, the computer player (a hard one beats an easy one in at least 8 of 10 matches), the codecs.
-- `bog.app`: the whole game with its menus, the selection, the panel, the minimap, the pointer, the fog, the music, the settings, the texts, the demo twice with one seed, no allocation in a demo, touch play, and network matches over a loopback network with delay and loss (`NetworkTest`, `LobbyTest`).
+- `bog.app`: the whole game with its menus, the selection, the panel, the minimap, the pointer, the fog, the music, the settings, the texts, the demo twice with one seed, no allocation in a demo, touch play, and network matches over a loopback network with delay and loss (`NetworkTest`, `LobbyTest`), and a page that joins a computer over WebSocket (`WebLanTest`).
 - `LaunchTest` opens the game on both desktop platforms (`-Pplatform-tests`). `MusicDeviceTest` needs a sound device (`-Paudio-device-tests`). `StepBenchmarkTest` (tag `benchmark`) records the time of a step of a hard demo.
 - On an Android device or emulator: `ShowcaseActivityTest` of `android/showcase`, commands in [`android-compatibility.md`](../android-compatibility.md), "Android verification job".
 
@@ -220,7 +222,8 @@ In `lionengine-showcase`, headless, by package:
 - Saving a match, replays, a campaign, more than two sides, a map editor, upgrades, spells, heroes, flying or naval units, walls.
 - A gamepad in play, the camera moved by the mouse wheel or a mouse drag.
 - Host migration, reconnection, a dedicated server, and a match against the computer over the network.
-- An on-screen keyboard for the typed lines on Android.
+- An on-screen keyboard for the typed lines on Android and in a page.
+- A host on Android joined from a page.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 395
