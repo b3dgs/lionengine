@@ -21,6 +21,8 @@ import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Material;
+import com.b3dgs.lionengine.showcase.GameShader;
 import com.b3dgs.lionengine.showcase.bog.Board;
 import com.b3dgs.lionengine.showcase.bog.Body;
 import com.b3dgs.lionengine.showcase.bog.Building;
@@ -41,7 +43,8 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <p>
  * A unit is drawn from its sheet in the colors of its side baked once, the three facings to the left mirrored. A body
  * shows its death first ({@code die}, 4 frames facing down) then {@code body} until it vanishes. A shot flies half a
- * meter above its shadow, the arrow turned to its flight.
+ * meter above its shadow, the arrow turned to its flight. What is under the pointer has a line around it, green for the
+ * player, red for the other side, gold for a mine (ADR-0599).
  * </p>
  */
 final class Actors
@@ -84,6 +87,13 @@ final class Actors
     private final Animation[] deaths;
     /** The bodies of the units, by the ordinal of the kind. */
     private final Animation[] bodies;
+    /** The line around what is under the pointer, by what it is: own, of the other side, a mine. */
+    private final Material[] lines =
+    {
+        GameShader.OUTLINE.createMaterial(Paint.GREEN),
+        GameShader.OUTLINE.createMaterial(Paint.RED),
+        GameShader.OUTLINE.createMaterial(Minimap.GOLD)
+    };
     /** The objects of the frame, sorted from the farthest to the nearest. */
     private long[] sortedIds = new long[Board.CAPACITY];
     /** The height of the base of each sorted object, in meters. */
@@ -143,9 +153,10 @@ final class Actors
      * Draws the objects of a frame, then the shots.
      *
      * @param match The match.
+     * @param hovered The object under the pointer, {@link Board#NONE} for none.
      * @param alpha The presentation factor of the frame.
      */
-    void render(Match match, double alpha)
+    void render(Match match, long hovered, double alpha)
     {
         final Board board = match.getBoard();
         count = 0;
@@ -156,8 +167,34 @@ final class Actors
         for (int i = 0; i < count; i++)
         {
             render(board, sortedIds[i], alpha);
+            if (sortedIds[i] == hovered && !board.isBody(hovered))
+            {
+                commands.material(getLine(board, match.getPlayer(), hovered));
+            }
         }
         renderShots(match, alpha);
+    }
+
+    /**
+     * Returns the line around an object under the pointer.
+     *
+     * @param board The objects.
+     * @param player The side of the player.
+     * @param id The object.
+     * @return The material.
+     */
+    private Material getLine(Board board, int player, long id)
+    {
+        final int line;
+        if (board.isMine(id))
+        {
+            line = 2;
+        }
+        else
+        {
+            line = board.getSideOf(id) == player ? 0 : 1;
+        }
+        return lines[line];
     }
 
     /**

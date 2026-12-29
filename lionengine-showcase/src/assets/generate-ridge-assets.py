@@ -1103,11 +1103,11 @@ def scarecrow(cart, x, y, pose):
 
 
 def cart_cell(turn=0.0, pose="idle"):
-    """A cell of the carts, 40 by 32: the pennant, the gunner, the box, the cheek of the barrel, the wheels."""
+    """A cell of the carts, 40 by 32: the pole of the flag, which the game draws, the gunner, the box, the cheek of the
+    barrel, the wheels."""
     cell = blank(40, 32)
     back = -1 if pose == "back" else 0
     lay(cell, stamp(("v",) * 15), 6 + back, 2)
-    lay(cell, stamp(("...cC", ".cccC", "ccCCC", ".CCCD", "...CD")), 1 + back, 2)
     scarecrow(cell, 8 + back, 1, pose)
     lay(cell, chassis(), 4 + back, 17)
     lay(cell, mount(), 16 + back, 12)

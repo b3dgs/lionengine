@@ -41,6 +41,8 @@ import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.Soldier;
 import com.b3dgs.lionengine.showcase.fell.Weapon;
 import com.b3dgs.lionengine.showcase.fell.Zone;
+import com.b3dgs.lionengine.showcase.DrawnShaders;
+import com.b3dgs.lionengine.showcase.GameShader;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 
 /**
@@ -124,6 +126,8 @@ final class FiguresTest
         assertTrue(effects.getSprays().getCount(SprayKind.BLOOD) > 5);
         assertEquals(sparks, effects.getSprays().getCount(SprayKind.SPARKS) > 0);
         assertTrue(figures.getFighter(Side.RIGHT).isWhite());
+        assertTrue(DrawnShaders.of(troupe.draw(), GameShader.FLASH).size() > 5);
+        assertEquals(1L, troupe.draw().stream().filter(command -> command.getMesh() != null).count());
         assertFalse(figures.getFighter(Side.LEFT).isWhite());
         assertTrue(figures.getFighter(Side.LEFT).getTrail().getCount() > 0);
         troupe.steps(5);

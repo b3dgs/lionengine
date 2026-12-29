@@ -19,11 +19,13 @@ package com.b3dgs.lionengine.showcase.colonnade;
 import com.b3dgs.lionengine.camera.Projection;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.runtime.Scene;
 
 /**
  * The one scene of the demo: each step reads the keys and advances the walker and the walk; each frame sets the camera
- * of the projection where the walker is, then draws the scenery and the objects (ADR-0304).
+ * of the projection where the walker is, then draws the scenery and the objects (ADR-0304), after a first drawing from
+ * under the ground, whose picture is the reflection of the night on the wet stones (ADR-0599).
  *
  * <p>
  * The frame is {@link Game#WIDTH} by {@link Game#HEIGHT} pixels and the view {@link #VIEW_WIDTH} m wide at the
@@ -43,6 +45,8 @@ final class WalkScene implements Scene
     private final Scenery scenery;
     /** The walk. */
     private final Colonnade colonnade;
+    /** The wet ground. */
+    private final Reflection reflection;
     /** The input of the demo. */
     private final InputState input;
     /** The render commands of the frame. */
@@ -54,11 +58,12 @@ final class WalkScene implements Scene
      * Creates the scene.
      *
      * @param art The images of the demo.
+     * @param renderer The renderer of the demo.
      * @param input The input of the demo, advanced before each step.
      * @param commands The render commands of the frame.
      * @param quit Called when the player ends the demo.
      */
-    WalkScene(Art art, InputState input, CommandBuffer commands, Runnable quit)
+    WalkScene(Art art, RenderBackend renderer, InputState input, CommandBuffer commands, Runnable quit)
     {
         super();
 
@@ -67,6 +72,7 @@ final class WalkScene implements Scene
         this.quit = quit;
         scenery = new Scenery(art, projection);
         colonnade = new Colonnade(art, projection);
+        reflection = new Reflection(renderer);
     }
 
     /**
@@ -100,6 +106,16 @@ final class WalkScene implements Scene
     }
 
     /**
+     * Returns the wet ground.
+     *
+     * @return The reflection.
+     */
+    Reflection getReflection()
+    {
+        return reflection;
+    }
+
+    /**
      * Returns the render commands of the frame.
      *
      * @return The commands the scene draws into.
@@ -107,6 +123,35 @@ final class WalkScene implements Scene
     CommandBuffer getCommands()
     {
         return commands;
+    }
+
+    /**
+     * Writes the commands of the reflection, seen from under the ground, then those of the frame.
+     *
+     * @param alpha The interpolation factor.
+     */
+    void compose(double alpha)
+    {
+        final double x = walk.getX(alpha);
+        final double y = walk.getY(alpha);
+        final double z = walk.getZ(alpha);
+        final CommandBuffer mirror = reflection.getCommands();
+        mirror.clear();
+        projection.setCamera(x, -y, z);
+        scenery.render(mirror, projection);
+        colonnade.render(mirror, alpha);
+        projection.setCamera(x, y, z);
+        scenery.render(commands, projection);
+        reflection.render(commands, projection);
+        colonnade.render(commands, alpha);
+    }
+
+    /**
+     * Releases the texture of the reflection.
+     */
+    void release()
+    {
+        reflection.release();
     }
 
     @Override
@@ -129,9 +174,8 @@ final class WalkScene implements Scene
     @Override
     public void render(double alpha, double unscaledDeltaSeconds)
     {
-        projection.setCamera(walk.getX(alpha), walk.getY(alpha), walk.getZ(alpha));
-        scenery.render(commands, projection);
-        colonnade.render(commands, alpha);
+        compose(alpha);
+        reflection.draw();
     }
 
     @Override

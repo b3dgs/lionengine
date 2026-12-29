@@ -98,7 +98,7 @@ final class TrailTest
         assertTrue(trail.getLength(Tuning.SERVE_SPEED) < trail.getLength(Tuning.MAX_SPEED));
         assertEquals(Trail.CAPACITY - 1, trail.getLength(Tuning.MAX_SPEED));
         assertEquals(Trail.CAPACITY - 1, trail.getLength(Tuning.MAX_SPEED * 2.0));
-        assertEquals(4, trail.getLength(Tuning.MAX_SPEED * 0.4));
+        assertEquals(Trail.CAPACITY / 4, trail.getLength(Tuning.MAX_SPEED / 4.0));
     }
 
     /**
@@ -128,13 +128,13 @@ final class TrailTest
     }
 
     /**
-     * The older the copy, the fainter, and none is as bright as the ball.
+     * The older the position, the fainter, down to nothing at the last one.
      */
     @Test
     void testOpacity()
     {
         assertTrue(Trail.getOpacity(1, 5) > Trail.getOpacity(2, 5));
-        assertTrue(Trail.getOpacity(5, 5) > 0.0);
-        assertTrue(Trail.getOpacity(1, 5) < Trail.OPACITY);
+        assertEquals(Trail.OPACITY, Trail.getOpacity(0, 5));
+        assertEquals(0.0, Trail.getOpacity(5, 5));
     }
 }

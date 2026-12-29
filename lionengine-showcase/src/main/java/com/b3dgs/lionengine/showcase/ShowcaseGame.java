@@ -39,7 +39,8 @@ import com.b3dgs.lionengine.runtime.SceneManager;
 
 /**
  * The frame of a game of the showcase on any platform: its render commands, its display options, its scenes (a menu
- * and a game) and its loop, wired by the {@link GameWiring} of {@code composition} (ADR-0104, ADR-0112, ADR-0153).
+ * and a game), its shaders ({@link GameShader}) and its loop, wired by the {@link GameWiring} of {@code composition}
+ * (ADR-0104, ADR-0112, ADR-0153).
  *
  * <p>
  * Each update step first measures the frame and runs the input of the game (it advances its input state), through the
@@ -96,6 +97,7 @@ public abstract class ShowcaseGame implements Showcase
         display = new DisplayOptions(platform, platform.getLogicalWidth(), platform.getLogicalHeight());
         strings = new GameStrings(resources);
         renderer = context.getRenderer();
+        GameShader.register(renderer);
         frames = new FrameTimes(context.getClock(), FrameTimes.DEFAULT_CAPACITY);
     }
 
@@ -238,6 +240,16 @@ public abstract class ShowcaseGame implements Showcase
     public final TextureStore getTextures()
     {
         return renderer.getTextureStore();
+    }
+
+    /**
+     * Returns the renderer, for a game that draws into a texture.
+     *
+     * @return The renderer.
+     */
+    public final RenderBackend getRenderer()
+    {
+        return renderer;
     }
 
     /**

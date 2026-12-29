@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.inventory.Equipment;
 import com.b3dgs.lionengine.inventory.Item;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Material;
 import com.b3dgs.lionengine.showcase.hollow.Bag;
 import com.b3dgs.lionengine.showcase.hollow.Facing;
 import com.b3dgs.lionengine.showcase.hollow.Fighter;
@@ -91,6 +92,8 @@ final class Puppet
     private final Assets assets;
     /** The brush. */
     private final Brush brush;
+    /** The flash of a struck soldier. */
+    private final Material struck = View.createStruck();
     /** The image of each layer for the frame, {@code null} for a layer not worn. */
     private final Image[] images = new Image[WEAPON + 1];
 
@@ -141,7 +144,7 @@ final class Puppet
                         .layer(View.ACTOR_LAYER);
                 if (fighter.isStruck())
                 {
-                    commands.tint(View.STRUCK);
+                    commands.material(struck);
                 }
             }
         }

@@ -93,6 +93,7 @@ public final class WebShowcase
 
         final LaunchOptions options = LaunchOptions.of(game.getTitle(), WebGame.WIDTH, WebGame.HEIGHT)
                                                    .withStorage(ShowcaseSetup.STORAGE)
+                                                   .withShaders(new Resources(common))
                                                    .withLog(new Log(new WebLogSink()));
         WebLauncher.launch(options, context ->
         {

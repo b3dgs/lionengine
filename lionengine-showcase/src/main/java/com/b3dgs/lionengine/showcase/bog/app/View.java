@@ -249,7 +249,7 @@ final class View
         {
             renderMark(match, selection.get(i), alpha);
         }
-        actors.render(match, alpha);
+        actors.render(match, selection.getHovered(), alpha);
         effects.render(commands, lens, alpha);
         renderFog(x, y);
         renderPlacing(match);

@@ -17,11 +17,12 @@
 package com.b3dgs.lionengine.showcase.fell.app.figure;
 
 import com.b3dgs.lionengine.Angles;
-import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.graphics.skeleton.Skeleton;
 import com.b3dgs.lionengine.graphics.skeleton.SkeletonPicture;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Material;
+import com.b3dgs.lionengine.showcase.GameShader;
 import com.b3dgs.lionengine.showcase.fell.Combo;
 import com.b3dgs.lionengine.showcase.fell.Move;
 import com.b3dgs.lionengine.showcase.fell.Side;
@@ -34,8 +35,8 @@ import com.b3dgs.lionengine.showcase.fell.Technique;
  * the weapon, while a counterattack is open.
  *
  * <p>
- * The light is the picture of the weapon in another color, drawn around the weapon then over it: a few plain entries,
- * which every renderer draws fast.
+ * The light is the picture of the weapon turned toward its color by {@link GameShader#FLASH}, drawn around the weapon
+ * then over it (ADR-0599).
  * </p>
  */
 final class Glow
@@ -63,8 +64,22 @@ final class Glow
     /** Frame of the open star. */
     private static final int OPEN = 1;
 
+    /** Lights of a special blow, by army. */
+    private static final int[] LIGHTS =
+    {
+        0xFF5A1E, 0x46D2FF
+    };
+    /** Light of a counterattack. */
+    private static final int WHITE = 0xFFFFFF;
+    /** How much of its colors the weapon loses in a light. */
+    private static final float SHARE = 0.75F;
+
     /** Files. */
     private final Art art;
+    /** The weapon in the light of its army. */
+    private final Material lit = GameShader.FLASH.createMaterial(WHITE, SHARE);
+    /** The weapon in the light of a counterattack. */
+    private final Material flash = GameShader.FLASH.createMaterial(WHITE, SHARE);
     /** Light of a special blow, from 0 to 1. */
     private double light;
     /** Time left to the flash of a counterattack. */
@@ -157,13 +172,13 @@ final class Glow
     {
         if (light > 0.0)
         {
-            final Image image = art.getGlow(figure.getSide());
+            GameShader.setColor(lit, getColor(figure.getSide()));
             final double spread = SPREAD * light;
             for (int i = -1; i <= 1; i += 2)
             {
-                stamp(commands, view, figure, image, alpha, i * spread, 0.0).alpha((float) (AROUND * light))
+                stamp(commands, view, figure, lit, alpha, i * spread, 0.0).alpha((float) (AROUND * light))
                                                                             .layer(layer);
-                stamp(commands, view, figure, image, alpha, 0.0, i * spread).alpha((float) (AROUND * light))
+                stamp(commands, view, figure, lit, alpha, 0.0, i * spread).alpha((float) (AROUND * light))
                                                                             .layer(layer);
             }
         }
@@ -182,13 +197,13 @@ final class Glow
     {
         if (light > 0.0)
         {
-            stamp(commands, view, figure, art.getGlow(figure.getSide()), alpha, 0.0, 0.0).alpha((float) (OVER * light))
-                                                                                         .layer(layer);
+            GameShader.setColor(lit, getColor(figure.getSide()));
+            stamp(commands, view, figure, lit, alpha, 0.0, 0.0).alpha((float) (OVER * light)).layer(layer);
         }
         if (flick > 0.0)
         {
             final float shown = (float) (flick / FLICK_TIME);
-            stamp(commands, view, figure, art.getWhite(Art.WEAPONS), alpha, 0.0, 0.0).alpha(shown).layer(layer);
+            stamp(commands, view, figure, flash, alpha, 0.0, 0.0).alpha(shown).layer(layer);
         }
         if (star > 0.0)
         {
@@ -202,7 +217,7 @@ final class Glow
      * @param commands The render commands.
      * @param view The view.
      * @param figure The soldier.
-     * @param image The weapons in this light.
+     * @param material The light.
      * @param alpha The position of the frame between two steps.
      * @param x The move to the right, in meters.
      * @param height The move up, in meters.
@@ -211,24 +226,26 @@ final class Glow
     private CommandBuffer stamp(CommandBuffer commands,
                                 View view,
                                 Figure figure,
-                                Image image,
+                                Material material,
                                 double alpha,
                                 double x,
                                 double height)
     {
         final Skeleton skeleton = figure.getSkeleton();
         final SkeletonPicture weapon = art.getPicture(Dress.WEAPON, skeleton.getAttachment(Dress.WEAPON));
+        final SpriteSheet sheet = art.getSheet(Art.WEAPONS);
         final double factor = view.getFactor();
         return view.stamp(commands,
-                          art.getSheet(Art.WEAPONS),
+                          sheet,
                           weapon.frame(),
-                          image,
+                          sheet.getImage(),
                           figure.getBoneX(Bones.WEAPON_HAND) + figure.getX(alpha) - figure.getX() + x,
                           figure.getBoneHeight(Bones.WEAPON_HAND) + figure.getHeight(alpha) - figure.getHeight()
                                                                                                   + height)
                    .scale((float) (skeleton.isMirrored() ? -factor : factor), (float) factor)
                    .rotation((float) skeleton.getBoneRotation(Bones.WEAPON_HAND))
-                   .tint(CommandBuffer.NO_TINT);
+                   .tint(CommandBuffer.NO_TINT)
+                   .material(material);
     }
 
     /**
@@ -293,14 +310,14 @@ final class Glow
     }
 
     /**
-     * Returns the weapons in the light of a special blow, for the trail.
+     * Returns the color of the light of a special blow.
      *
      * @param side The army.
-     * @return The image, {@code null} without a special blow.
+     * @return The color, packed {@code 0xRRGGBB}.
      */
-    Image getImage(Side side)
+    static int getColor(Side side)
     {
-        return light > 0.0 ? art.getGlow(side) : null;
+        return LIGHTS[side.ordinal()];
     }
 
     /**

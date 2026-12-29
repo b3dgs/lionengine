@@ -30,21 +30,23 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.ScreenMode;
-import com.b3dgs.lionengine.showcase.DisplayOptions;
-import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.meadow.Actors;
 import com.b3dgs.lionengine.showcase.meadow.Stage;
 import com.b3dgs.lionengine.showcase.meadow.StageState;
 import com.b3dgs.lionengine.showcase.meadow.Tuning;
+import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
+import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
+import com.b3dgs.lionengine.traits.Transformable;
+import com.b3dgs.lionengine.Log;
 
 /**
  * Headless tests of the whole game, through the platform, the loop, the scenes, the input state and the fake audio
@@ -246,6 +248,52 @@ final class GameTest
 
         assertEquals(Tuning.DEFAULT_HEALTH - 1, stage.getHealth());
         assertTrue(scene.getCamera().getShake().isRunning());
+    }
+
+    /**
+     * The iris closes on the fox at the end of a life that is not the last one, then opens on the next one, and is not
+     * drawn while the fox is played.
+     */
+    @Test
+    void testIris()
+    {
+        final Stage stage = play();
+        assertEquals(0.0F, hole());
+
+        final Actors actors = stage.getActors();
+        final Transformable fox = actors.getTransformables().get(actors.getHero());
+        fox.setPosition(fox.getX(), -10.0);
+        boolean closed = false;
+        for (int i = 0; i < SECOND * 5 && stage.getState() != StageState.READY; i++)
+        {
+            frames(1);
+            closed |= stage.getState() == StageState.DYING && hole() > 0.0F && hole() < 20.0F;
+        }
+        assertTrue(closed);
+        frames(10);
+        final float opening = hole();
+        frames(10);
+        assertTrue(hole() > opening);
+        frames(SECOND);
+        assertEquals(0.0F, hole());
+    }
+
+    /**
+     * Returns the width of the hole of the iris in the last frame.
+     *
+     * @return The width, in pixels, {@code 0} without an iris.
+     */
+    private float hole()
+    {
+        for (final RecordedCommand command : renderer.getLastFrame())
+        {
+            if (command.getLayer() == Iris.LAYER && command.getMesh() != null)
+            {
+                final int opposite = command.getMesh().getVertexCount() / 2;
+                return command.getMesh().getX(0) - command.getMesh().getX(opposite);
+            }
+        }
+        return 0.0F;
     }
 
     /**

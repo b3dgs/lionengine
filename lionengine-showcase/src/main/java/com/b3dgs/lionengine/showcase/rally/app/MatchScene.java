@@ -212,8 +212,10 @@ final class MatchScene implements Scene
         }
         renderPaddle(match.getPaddle(Match.FIRST), Palette.CYAN, alpha);
         final Ball ball = match.getBall();
-        trail.render(court, assets.getBall(), ball.getSpeed(), BALL_LAYER);
-        court.drawNeon(assets.getBall(), ball.getX(alpha), ball.getY(alpha), 1.0, Palette.WHITE, BALL_LAYER);
+        final double ballX = ball.getX(alpha);
+        final double ballY = ball.getY(alpha);
+        trail.render(game.getCommands(), court, assets.getWhite(), ballX, ballY, ball.getSpeed(), BALL_LAYER);
+        court.drawNeon(assets.getBall(), ballX, ballY, 1.0, Palette.WHITE, BALL_LAYER);
         sparks.render(game.getCommands(), alpha);
         court.drawFlash(unscaledDeltaSeconds);
         hud.render(match, settings.getView());
