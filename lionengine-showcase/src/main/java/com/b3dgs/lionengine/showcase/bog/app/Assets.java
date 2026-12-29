@@ -30,6 +30,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.showcase.bog.Maps;
+import com.b3dgs.lionengine.ui.file.PagesDefinition;
+import com.b3dgs.lionengine.ui.file.PagesLoader;
 
 /**
  * The images, the sheets and the maps of the game, loaded once when the game is created and released with it
@@ -76,6 +78,18 @@ final class Assets
     }
 
     /**
+     * Loads the font of the game.
+     *
+     * @param sheets The sheets to load it into.
+     * @param resources The resources of the game.
+     * @return The font.
+     */
+    static BitmapFont loadFont(SheetGroup sheets, Resources resources)
+    {
+        return new FontLoader(resources).load(sheets, FONT_KEY);
+    }
+
+    /**
      * Lists the images of the game, in the order they are packed: every image it loads.
      *
      * @return The keys of the images.
@@ -115,7 +129,7 @@ final class Assets
     private final Veil veil;
     /** The particles of the world. */
     private final Effects effects;
-    /** The resources, for the cache of the panel. */
+    /** The resources, for the cache of the panel and the page files. */
     private final Resources resources;
     /** The texture store of the renderer, for the cache of the panel. */
     private final TextureStore textures;
@@ -138,7 +152,7 @@ final class Assets
         atlas = cache.pack(listPacked());
         sheets = new SheetGroup(cache);
         sprites = new Sprites(resources, sheets, cache);
-        font = new FontLoader(resources).load(sheets, FONT_KEY);
+        font = loadFont(sheets, resources);
         titleImage = cache.load(TITLE);
         backdropImage = cache.load(BACKDROP);
         hudImage = cache.load(HUD);
@@ -166,6 +180,17 @@ final class Assets
         backdropImage.release();
         hudImage.release();
         atlas.release();
+    }
+
+    /**
+     * Loads a page file of the game.
+     *
+     * @param key The key of the file.
+     * @return The pages.
+     */
+    PagesDefinition loadPages(ResourceKey key)
+    {
+        return new PagesLoader(resources).load(key);
     }
 
     /**

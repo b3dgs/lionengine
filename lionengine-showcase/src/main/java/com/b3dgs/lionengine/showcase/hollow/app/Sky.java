@@ -20,10 +20,11 @@ import com.b3dgs.lionengine.graphics.Animation;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.Draw;
+import com.b3dgs.lionengine.showcase.hollow.Stage;
 
 /**
  * Draws the weather over the hollow: the gloom of the rain, its drops, the leaves the wind carries and the light of
- * a lightning (ADR-0188).
+ * a lightning (ADR-0188), and the {@link Night} under it (ADR-0619).
  *
  * <p>
  * The drops are those of the {@link Rain}. The leaves of the {@link Weather} live in a square that wraps around: the
@@ -57,6 +58,12 @@ final class Sky
     private final Assets assets;
     /** The drops of the rain. */
     private final Rain rain;
+    /** The options of the game, which tell the day from the night. */
+    private final Settings settings;
+    /** The brush of the view, which gives the place of the camera. */
+    private final Brush brush;
+    /** The night. */
+    private final Night night;
     /** The command buffer. */
     private final CommandBuffer commands;
 
@@ -64,22 +71,30 @@ final class Sky
      * Creates the sky.
      *
      * @param game The game.
+     * @param brush The brush of the view.
      */
-    Sky(Game game)
+    Sky(Game game, Brush brush)
     {
+        this.brush = brush;
+        settings = game.getSettings();
+        night = new Night(game.getCommands(), brush);
         assets = game.getAssets();
         rain = game.getParticles().getRain();
         commands = game.getCommands();
     }
 
     /**
-     * Draws the weather.
+     * Draws the night, if the hunt takes place then, and the weather over the world drawn by the view.
      *
+     * @param stage The rules.
      * @param weather The weather.
-     * @param brush The brush of the frame, which gives the place of the camera.
      */
-    void render(Weather weather, Brush brush)
+    void render(Stage stage, Weather weather)
     {
+        if (settings.isNight())
+        {
+            night.render(stage, weather.getFlash());
+        }
         final int pixelX = brush.getFrameX();
         final int pixelY = brush.getFrameY();
         final double strength = weather.getRain();

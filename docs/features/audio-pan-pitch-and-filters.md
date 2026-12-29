@@ -61,7 +61,7 @@ The families of sounds, the groups and the fades are in [`audio-short-and-long-s
 
 ## API
 
-`SoundEmitter`, `Audio`, `MixerGroup`, `Reverb`, `AudioBackend` and `VoiceChecks` of `audio-api`; signatures: [`lionengine-audio-api.txt`](../agent-pack/api/lionengine-audio-api.txt); examples: `SpatialSoundExample`, `ReverbExample`.
+`SoundEmitter`, `Audio`, `MixerGroup`, `Reverb`, `AudioBackend` and `VoiceChecks` of `audio-api`; signatures: [`lionengine-audio-api.txt`](../agent-pack/api/lionengine-audio-api.txt); examples: `SpatialSoundExample`, `ReverbExample`. The showcase game Grim Hollow echoes in its chapel and its houses.
 
 ## Lifecycle and threads
 

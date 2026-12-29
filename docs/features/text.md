@@ -108,6 +108,8 @@ Module `graphics`; signatures: [`lionengine-graphics.txt`](../agent-pack/api/lio
 | `BidiLevels`, `TextClusters` (`core`) | the order of a text; the edges of its characters with their marks | |
 | `TextBox`, `VerticalAlign` | text in a box | `TextBoxExample` |
 
+The large messages of the showcase game Grim Hollow are written in a TrueType font, its other texts in its bitmap font.
+
 ## Files and formats
 
 `new FontLoader(resources).load(group, key)` reads the text form of BMFont, in UTF-8, at most 1 MiB.

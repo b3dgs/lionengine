@@ -30,7 +30,6 @@ import com.b3dgs.lionengine.showcase.hollow.Pose;
 import com.b3dgs.lionengine.showcase.hollow.Realm;
 import com.b3dgs.lionengine.showcase.hollow.Soldier;
 import com.b3dgs.lionengine.showcase.hollow.Stage;
-import com.b3dgs.lionengine.showcase.hollow.Tuning;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
@@ -81,8 +80,6 @@ final class Puppet
     private static final double BLINK = 14.0;
     /** Opacity of a safe soldier when dimmed. */
     private static final float DIMMED = 0.45F;
-    /** Half of a size. */
-    private static final double HALF = 0.5;
     /** Lift of a raised shield, in meters. */
     private static final double GUARD_LIFT = 0.12;
     /** Shift of a raised shield toward the side it is raised toward, in meters. */
@@ -126,7 +123,7 @@ final class Puppet
         final int cell = cell(animation, fighter, soldier);
         dress(stage.getBag().getEquipment(), sheet);
         final double x = position.getX(brush.getAlpha());
-        final double feet = position.getY(brush.getAlpha()) - Tuning.BODY_HEIGHT * HALF;
+        final double feet = View.getFeet(position, brush.getAlpha());
         final boolean dimmed = isDimmed(fighter);
         for (final int layer : layers(facing))
         {

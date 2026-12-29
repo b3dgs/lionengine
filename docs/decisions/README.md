@@ -588,6 +588,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0616`](0616-auto-tiling-over-the-six-neighbors-of-a-hexagon.md) — The auto-tiling rules join the six neighbors of a hexagon when the tileset has the stagger of the layout; an isometric map uses the rules of a square one (ACCEPTED, 2026-12-29).
 - [`ADR-0617`](0617-the-heights-of-the-ground-are-stored-with-the-level.md) — The heights of the ground are whole steps, in the member `heights` of a level file, in a tile layer of Tiled with `heightStep`, and under a tool of the editor (ACCEPTED, 2026-12-29).
 - [`ADR-0618`](0618-line-palettes-with-shaders-and-meshes.md) — Line palettes with shaders and meshes: the raster of an entry replaces the colors first, then its shader and its mesh apply; two programs per shader on a GPU; a ground in perspective is a mesh of one strip per line; example `GroundExample` (ACCEPTED, 2026-12-29).
+- [`ADR-0619`](0619-shadows-echoes-and-interface-files-in-the-showcase-games.md) — Cast shadows, echoes, a TrueType font, a text field and a page file in the showcase games (owner's request): Grim Hollow is hunted at night under a lantern and fires, its chapel and houses echo, its messages are in a TrueType font; the chat of Bog and Bone is a text field and its pause page a file (ACCEPTED, 2026-12-29).
 
 <!-- generated:end accepted-decisions -->
 

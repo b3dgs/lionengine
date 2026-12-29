@@ -145,7 +145,7 @@ final class GamepadTest
         frames(HELD);
         pad.release(GamepadButton.DPAD_DOWN);
         frames(1);
-        assertEquals("DISPLAY", menu.getChosen());
+        assertEquals("TIME OF DAY", menu.getChosen());
 
         tap(GamepadButton.B);
         assertEquals(MenuScene.MAIN, menu.getPage());

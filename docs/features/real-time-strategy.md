@@ -4,8 +4,8 @@ A real-time strategy game of the showcase: goblins against skeletons on a drowne
 
 - State: Available
 - Modules: `showcase` (package `bog`), `android/showcase`; the game uses `network` and `multiplayer`
-- Requirements: `REQ-PATH-003` to `REQ-PATH-005`, `REQ-STD-021`, `REQ-MAP-004`, `REQ-MAP-011`, `REQ-MAP-016`, `REQ-MAP-017`, `REQ-UI-007`, `REQ-UI-008`, `REQ-PLATFORM-004`, `REQ-PLATFORM-005`
-- Decision records (the reasons, opened by number): ADR-0272, ADR-0283, ADR-0284, ADR-0285, ADR-0286, ADR-0287, ADR-0288, ADR-0290, ADR-0291, ADR-0296, ADR-0305, ADR-0308, ADR-0314, ADR-0580
+- Requirements: `REQ-PATH-003` to `REQ-PATH-005`, `REQ-STD-021`, `REQ-MAP-004`, `REQ-MAP-011`, `REQ-MAP-016`, `REQ-MAP-017`, `REQ-UI-007`, `REQ-UI-008`, `REQ-UI-009`, `REQ-UI-010`, `REQ-PLATFORM-004`, `REQ-PLATFORM-005`
+- Decision records (the reasons, opened by number): ADR-0272, ADR-0283, ADR-0284, ADR-0285, ADR-0286, ADR-0287, ADR-0288, ADR-0290, ADR-0291, ADR-0296, ADR-0305, ADR-0308, ADR-0314, ADR-0580, ADR-0619
 
 ## What it does
 
@@ -18,7 +18,8 @@ Workers cut wood, mine gold and build; barracks train soldiers; the side that lo
 | Paths of many units: goal areas, closest reachable cell, a budget per step, cost fields, group destinations | `pathfinding` ([`game-ai.md`](game-ai.md)) |
 | Following and separation over a neighbour grid, one state machine for every unit | `traits`, `core` ([`game-ai.md`](game-ai.md)) |
 | Four layers with a tileset each, auto-tiled at load and after a change, animated water, cached chunks, the minimap | `tilemap` ([`tile-map-extensions.md`](tile-map-extensions.md)) |
-| Image buttons, tooltips, shortcut keys, gauges, a grid | `ui` ([`ui-widgets.md`](ui-widgets.md)) |
+| Image buttons, tooltips, shortcut keys, gauges, a grid, a text field | `ui` ([`ui-widgets.md`](ui-widgets.md)) |
+| The pause page read from a page file, laid out in the editor | `ui`, `editor` ([`interface-pages.md`](interface-pages.md)) |
 | The hidden system cursor, the hardware keyboard told by the platform | the platforms ([`platform-and-rendering.md`](platform-and-rendering.md)) |
 | Replicated objects, reliable orders, a lobby, the discovery on the local network, a chat | `network`, `multiplayer` |
 | Team colors baked from templates, packed images, particle files, positional sounds, streamed music | `graphics`, the audio modules |
@@ -166,7 +167,7 @@ It gives orders through the same queue, reads only what its side sees and has ex
 ### Menus and settings
 
 - The main page holds the faction, the computer, the map, then `PLAY`, `DEMO`, `NETWORK`, `OPTIONS` and `QUIT`, and opens on `PLAY`. The options hold the fog, then the standard options of the showcase games. The first gamepad plays the menus only.
-- The player is side 1, the computer side 2 with the other faction. The pause page offers to resume, to surrender or to quit.
+- The player is side 1, the computer side 2 with the other faction. The pause page offers to resume, to surrender or to quit; in network play, to leave instead of to quit. Its options, their places and the keys of their texts are in `pages/pause.json`; the code says what each one does, by its id.
 - The settings file of the folder `bog` keeps the faction, the computer, the map, the fog, the name (at most 12 characters, `PLAYER` by default), the keys, the volumes and the display. Defaults: goblins, normal, Mire Crossing, full fog, music `6` and effects `8` of `10`.
 
 ### Network play
@@ -177,7 +178,7 @@ It gives orders through the same queue, reads only what its side sees and has ex
 - In the lobby each player chooses its faction and its ready flag, checked by the server; the host, side 1, chooses the map (a random one draws a new seed at each choice) and the fog. `START` opens when both are ready; the rules start 30 ticks later.
 - The host runs the rules. Units, buildings, mines, shots, bodies and sides are replicated; they are shown 0.1 s behind the server and never predicted. Each view, the host's included, reads its client world with its own fog and selection. Every client receives every unit: the fog does not protect against a modified client.
 - Messages: `bog:order` (reliable, applied with the side of its sender), `bog:tile` (reliable: a tree felled, a stump, a rubble), `bog:events` (unreliable: sounds and particles, at most 64 a step), `bog:setup` and `bog:start`.
-- The chat opens with `ENTER`, at most 60 characters; the last 4 lines show for 8 s; in the lobby, `CHAT` or the first character typed opens it too. There is no pause: the match runs on under the pause page. A player who leaves loses, the host too.
+- The chat opens with `ENTER`, at most 60 characters; the last 4 lines show for 8 s; in the lobby, `CHAT` or the first character typed opens it too. The line is a text field: the caret moves, a part is selected, copied and pasted, a line longer than its room scrolls, and the clipboard and the keyboard are those of the platform. It takes the characters of the font, in capitals; one of spaces only is not sent, and a click elsewhere leaves it open. There is no pause: the match runs on under the pause page. A player who leaves loses, the host too.
 
 ### Touch play
 
@@ -190,8 +191,8 @@ The game adds no engine API. Its entries are `bog.app.Game` and the desktop laun
 
 ## Files and formats
 
-- The assets are under `lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase/bog/`, with a `provenance.json` per folder: the Tiled maps, tilesets and auto-tiling rules, the sheets, the particle files, the sounds, the font and the strings.
-- One script writes them, without third-party material and without a generative model: `lionengine-showcase/src/assets/generate-bog-assets.py` (Pillow, ffmpeg with libvorbis). A change of an asset is a change of the script.
+- The assets are under `lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase/bog/`, with a `provenance.json` per folder: the Tiled maps, tilesets and auto-tiling rules, the sheets, the particle files, the sounds, the font, the strings and the pause page.
+- One script writes them, but the strings and the pause page, without third-party material and without a generative model: `lionengine-showcase/src/assets/generate-bog-assets.py` (Pillow, ffmpeg with libvorbis). A change of an asset is a change of the script.
 - Every text of the player is in the six files `strings/<language>.json`; the name of the game stays in English.
 
 ## Lifecycle and threads
@@ -206,14 +207,15 @@ Desktop (AWT and LWJGL), Android and a web page, from the same shared code. Desk
 
 ## Editor impact
 
-None: the game adds no parameter and no format. Its maps are Tiled maps.
+The game adds no parameter and no format. Its maps are Tiled maps. The launcher of the editor gives the theme and the English texts of the pause page, which the editor shows as the game draws it.
 
 ## Tests
 
 In `lionengine-showcase`, headless, by package:
 
 - `bog`: the maps and 200 random ones (`MapTest`, `MarshTest`), the moves, the economy, the construction, the training, the orders, the combat, the posts, the balance, the sight, the end, the computer player (a hard one beats an easy one in at least 8 of 10 matches), the codecs.
-- `bog.app`: the whole game with its menus, the selection, the panel, the minimap, the pointer, the fog, the music, the settings, the texts, the demo twice with one seed, no allocation in a demo, touch play, and network matches over a loopback network with delay and loss (`NetworkTest`, `LobbyTest`), and a page that joins a computer over WebSocket (`WebLanTest`).
+- `bog.app`: the whole game with its menus, the selection, the panel, the minimap, the pointer, the fog, the music, the settings, the texts, the demo twice with one seed, no allocation in a demo, touch play, and network matches over a loopback network with delay and loss (`NetworkTest`, `LobbyTest`), and a page that joins a computer over WebSocket (`WebLanTest`). `LobbyTest.testChatLine` types, corrects, pastes and sends a line of the chat.
+- `ShowcasePagesTest` of `lionengine-showcase-editor`: the pause page shown by the editor.
 - `LaunchTest` opens the game on both desktop platforms (`-Pplatform-tests`). `MusicDeviceTest` needs a sound device (`-Paudio-device-tests`). `StepBenchmarkTest` (tag `benchmark`) records the time of a step of a hard demo.
 - On an Android device or emulator: `ShowcaseActivityTest` of `android/showcase`, commands in [`android-compatibility.md`](../android-compatibility.md), "Android verification job".
 
@@ -222,7 +224,7 @@ In `lionengine-showcase`, headless, by package:
 - Saving a match, replays, a campaign, more than two sides, a map editor, upgrades, spells, heroes, flying or naval units, walls.
 - A gamepad in play, the camera moved by the mouse wheel or a mouse drag.
 - Host migration, reconnection, a dedicated server, and a match against the computer over the network.
-- An on-screen keyboard for the typed lines on Android and in a page.
+- An on-screen keyboard for the name and the address on Android and in a page; the line of the chat asks for it, but the chat is offered only with a hardware keyboard.
 - A host on Android joined from a page.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

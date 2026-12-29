@@ -136,7 +136,7 @@ Module `ui`; signatures: [`lionengine-ui.txt`](../agent-pack/api/lionengine-ui.t
 | `TextField`, `TextFilter`, `UiScreen.setPlatform` | `TextFieldExample`, in a window `TextFieldDesktop`, in a page `web/examples` with `?arg=text` |
 | `UiActions`, `NineSlice` | `MenuDesktop`, a demonstrator in a window ([a frame](../images/example-menu-desktop.png)) |
 
-The recipe "menus" is in [`../game-development-guide.md`](../game-development-guide.md). The menus of the showcase games share one scene over this module, `ShowcaseMenu`; the inventory screens are built on it ([`inventory-ui.md`](inventory-ui.md)).
+The recipe "menus" is in [`../game-development-guide.md`](../game-development-guide.md). The menus of the showcase games share one scene over this module, `ShowcaseMenu`; the inventory screens are built on it ([`inventory-ui.md`](inventory-ui.md)). The line of the chat of Bog and Bone is a `TextField`.
 
 ### Controls of a touch screen
 

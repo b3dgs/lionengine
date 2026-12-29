@@ -184,6 +184,30 @@ public final class Tiles
     }
 
     /**
+     * Returns the shelter whose floor a ground tile is.
+     *
+     * @param tile The tile.
+     * @return The house for boards, the chapel for an old paving, none for the other grounds.
+     */
+    static Shelter getShelter(int tile)
+    {
+        final Shelter shelter;
+        if (tile >= PLANKS && tile < COBBLE || tile == PLANKS_VARIANT)
+        {
+            shelter = Shelter.HOUSE;
+        }
+        else if (tile >= COBBLE && tile < DIRT || tile >= COBBLE_VARIANTS && tile < PLANKS_VARIANT)
+        {
+            shelter = Shelter.CHAPEL;
+        }
+        else
+        {
+            shelter = Shelter.NONE;
+        }
+        return shelter;
+    }
+
+    /**
      * Tells whether a tile is tall enough to stop an arrow: the walls, the pillars, the cliffs and the rocks. The
      * other solid tiles, water, fences and graves, stop the walkers only.
      *
@@ -192,9 +216,19 @@ public final class Tiles
      */
     static boolean isTall(int tile)
     {
+        return isWall(tile) || tile == ROCK;
+    }
+
+    /**
+     * Tells whether a tile stops the light: a wall, a pillar or a cliff.
+     *
+     * @param tile The tile.
+     * @return {@code true} if a shadow starts behind it.
+     */
+    static boolean isWall(int tile)
+    {
         final boolean wall = tile == WALL || tile == WALL_TOP || tile == PILLAR;
-        final boolean cliff = tile == CLIFF || tile == CLIFF_TOP;
-        return wall || cliff || tile == ROCK;
+        return wall || tile == CLIFF || tile == CLIFF_TOP;
     }
 
     /**

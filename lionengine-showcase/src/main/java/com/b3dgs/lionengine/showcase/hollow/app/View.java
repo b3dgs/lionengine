@@ -178,6 +178,18 @@ final class View
     }
 
     /**
+     * Returns the height of the feet of a walker, where its picture stands.
+     *
+     * @param position The place of the walker.
+     * @param factor The presentation factor of the frame.
+     * @return The vertical coordinate, in meters.
+     */
+    static double getFeet(Transformable position, double factor)
+    {
+        return position.getY(factor) - Tuning.BODY_HEIGHT * HALF;
+    }
+
+    /**
      * Draws a frame: the world under the zoomed viewport of the brush, then the whole frame without zoom again, for
      * what is drawn over the world at its own size (ADR-0352).
      *
@@ -385,12 +397,11 @@ final class View
             final Facing facing = fighter.getFacing();
             final Animation animation = sheet.getAnimation(fighter.getPose().getAnimation(facing));
             final double x = position.getX(brush.getAlpha());
-            final double y = position.getY(brush.getAlpha());
             brush.draw(sheet,
                        assets.getMonsterImage(kind),
                        animation.getFrameAt(fighter.getPoseTime()),
                        x,
-                       y - Tuning.BODY_HEIGHT * HALF)
+                       getFeet(position, brush.getAlpha()))
                  .scale(facing.isMirrored() ? -1.0F : 1.0F, 1.0F)
                  .layer(ACTOR_LAYER);
             final double left = Tuning.CORPSE_TIME - fighter.getPoseTime();

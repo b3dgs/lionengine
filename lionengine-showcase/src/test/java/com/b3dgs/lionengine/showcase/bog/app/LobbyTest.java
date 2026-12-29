@@ -33,9 +33,14 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.input.TextEdit;
 import com.b3dgs.lionengine.network.UdpTransport;
+import com.b3dgs.lionengine.platform.Clipboard;
+import com.b3dgs.lionengine.platform.FakeClipboard;
 import com.b3dgs.lionengine.platform.FakeHardwareKeyboard;
+import com.b3dgs.lionengine.platform.FakeTextEntry;
 import com.b3dgs.lionengine.platform.HardwareKeyboard;
+import com.b3dgs.lionengine.platform.TextEntry;
 import com.b3dgs.lionengine.showcase.bog.Mirror;
 import com.b3dgs.lionengine.showcase.bog.NetworkProbe;
 import com.b3dgs.lionengine.traits.Transformable;
@@ -360,7 +365,7 @@ final class LobbyTest
         until(() -> host.getGame().getSession().isConnected());
         assertFalse(labels(host).contains(CHAT));
         host.type("A");
-        assertFalse(host.getGame().getSession().getChat().getTypist().isOpen());
+        assertFalse(host.getGame().getChatLine().isOpen());
         keyboard.setAttached(true);
         host.frames(1);
         assertTrue(labels(host).contains(CHAT));
@@ -375,17 +380,78 @@ final class LobbyTest
     {
         final FakeHardwareKeyboard keyboard = new FakeHardwareKeyboard(false);
         meet(keyboard);
-        final Chat chat = host.getGame().getSession().getChat();
+        final ChatLine chat = host.getGame().getChatLine();
         host.tap(Key.ENTER);
-        assertFalse(chat.getTypist().isOpen());
+        assertFalse(chat.isOpen());
         keyboard.setAttached(true);
         host.tap(Key.ENTER);
-        assertTrue(chat.getTypist().isOpen());
+        assertTrue(chat.isOpen());
         keyboard.setAttached(false);
         host.type("HI");
-        assertEquals("HI", chat.getTypist().getText());
+        assertEquals("HI", chat.getText());
         host.tap(Key.ESCAPE);
-        assertFalse(chat.getTypist().isOpen());
+        assertFalse(chat.isOpen());
+    }
+
+    /**
+     * The line of the chat is a text field: typed in the lobby from its first character, in capitals, corrected in its
+     * middle, copied and pasted, left open by a click elsewhere, and sent; one of spaces is not. The keyboard of the
+     * platform is asked for while it is open. It closes with the session.
+     */
+    @Test
+    void testChatLine()
+    {
+        host = new Harness(false);
+        guest = new Harness(false);
+        final FakeTextEntry entry = new FakeTextEntry();
+        final FakeClipboard clipboard = new FakeClipboard();
+        host.getPlatform().setCapability(TextEntry.class, entry);
+        host.getPlatform().setCapability(Clipboard.class, clipboard);
+        host.getGame().setLan(new Loopback(Loopback.LAN, host.getTime()));
+        host.tap(Key.DOWN, 2);
+        host.tap(Key.ENTER, 2);
+        until(() -> host.getGame().getSession().isConnected());
+        final ChatLine line = host.getGame().getChatLine();
+        final Chat chat = host.getGame().getSession().getChat();
+
+        host.type("helo~");
+        assertTrue(line.isOpen());
+        assertTrue(entry.isStarted());
+        assertEquals("HELO", line.getText());
+        host.tap(Key.LEFT);
+        host.type("l");
+        assertEquals("HELLO", line.getText());
+        host.click(PointerButton.LEFT, 1.0, 1.0);
+        assertTrue(line.isOpen());
+        assertEquals(MenuScene.ROOM, host.menu().getPage());
+        host.getGame().getInput().edit(TextEdit.SELECT_ALL);
+        host.getGame().getInput().edit(TextEdit.CUT);
+        host.frames(1);
+        assertEquals("HELLO", clipboard.getText());
+        assertEquals("", line.getText());
+        host.getGame().getInput().paste("well met, hello");
+        host.frames(1);
+        host.tap(Key.ENTER);
+        assertFalse(line.isOpen());
+        assertFalse(entry.isStarted());
+        until(() -> chat.getCount() == 1);
+        assertEquals("WELL MET, HELLO", chat.getText(0));
+
+        host.type(" ");
+        assertTrue(line.isOpen());
+        host.tap(Key.ENTER);
+        assertFalse(line.isOpen());
+        host.type("bye");
+        host.tap(Key.ESCAPE);
+        assertFalse(line.isOpen());
+        assertEquals(MenuScene.ROOM, host.menu().getPage());
+        host.frames(Harness.SECOND);
+        assertEquals(1, chat.getReceived());
+
+        host.type("later");
+        host.getGame().closeSession();
+        assertFalse(line.isOpen());
+        assertFalse(entry.isStarted());
     }
 
     /**

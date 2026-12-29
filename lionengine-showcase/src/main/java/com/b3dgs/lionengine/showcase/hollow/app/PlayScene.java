@@ -30,6 +30,7 @@ import com.b3dgs.lionengine.showcase.hollow.Orders;
 import com.b3dgs.lionengine.showcase.hollow.Realm;
 import com.b3dgs.lionengine.showcase.hollow.Stage;
 import com.b3dgs.lionengine.showcase.hollow.Tuning;
+import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The hunt: turns the keys and the pointer into the orders of the soldier and the actions of its bag, runs the rules,
@@ -110,8 +111,10 @@ final class PlayScene implements Scene
     private final BagScreen screen;
     /** The weather. */
     private final Weather weather = new Weather();
-    /** The weather, drawn. */
+    /** The night and the weather, drawn. */
     private final Sky sky;
+    /** The echoes of the sounds. */
+    private final Echo echo;
     /** The seed of the game. */
     private final long seed;
     /** Hunts entered: each one has its own random hollow and its own weather. */
@@ -131,15 +134,16 @@ final class PlayScene implements Scene
     {
         this.game = game;
         this.seed = seed;
-        sky = new Sky(game);
         controls = game.getControls();
         sounds = game.getSounds();
+        echo = Echo.create(sounds);
         particles = game.getParticles();
         final Assets assets = game.getAssets();
         flash = assets.getFlash();
         final Level level = assets.getLevel();
         stage = new Stage(level, assets.getWares().getCatalog(), seed);
         view = new View(game);
+        sky = new Sky(game, view.getBrush());
         hud = new Hud(game);
         screen = new BagScreen(assets.getWares(), game.getStrings());
         camera.getBounds().set(0.0, 0.0, level.getWidth(), level.getHeight());
@@ -234,6 +238,9 @@ final class PlayScene implements Scene
         stage.update(stepSeconds);
         ambience |= weather.update(stepSeconds);
         hearAmbience(true);
+        final Realm realm = stage.getRealm();
+        final Transformable soldier = realm.getPosition(realm.getSoldier());
+        echo.update(stage.getLevel().getShelter(soldier.getX(), soldier.getY()), stepSeconds);
         particles.update(stage, weather.getRain(), camera.getX(), camera.getY(), stepSeconds);
     }
 
@@ -324,7 +331,7 @@ final class PlayScene implements Scene
     public void render(double alpha, double unscaledDeltaSeconds)
     {
         view.render(stage, camera, paused ? 1.0 : alpha);
-        sky.render(weather, view.getBrush());
+        sky.render(stage, weather);
         hud.render(stage, paused);
         screen.render(game.getCommands());
         controls.getTouch()
@@ -361,6 +368,7 @@ final class PlayScene implements Scene
     {
         controls.getTouch().setPinchable(false);
         hearAmbience(false);
+        echo.stop();
         screen.close();
         screen.takeEvents();
     }

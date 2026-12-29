@@ -22,6 +22,8 @@ import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.showcase.GameStrings;
+import com.b3dgs.lionengine.showcase.Language;
 import com.b3dgs.lionengine.showcase.PackagedResources;
 import com.b3dgs.lionengine.showcase.bog.app.Game;
 
@@ -29,9 +31,10 @@ import com.b3dgs.lionengine.showcase.bog.app.Game;
  * The editor launcher of Bog and Bone (ADR-0342, ADR-0367, REQ-EDIT-012): the window and the command line of the editor
  * with the extension of the engine and this one, which gives the resource root of the game, the folder of its {@link
  * Game}, its actions ({@link Game#getActions()}), its scale ({@link #PIXELS_PER_METER}) and the tile counts of its
- * auto-tiling rules, those the game reads them with ({@link
- * Game#getTileCounts(com.b3dgs.lionengine.resources.Resources, com.b3dgs.lionengine.render.TextureStore)}, from its
- * packaged files: its code gives the rules to the tilesets, no file names them). The folder holds sprite sheets but no
+ * auto-tiling rules, those the game reads them with
+ * ({@link Game#getTileCounts(com.b3dgs.lionengine.resources.Resources, com.b3dgs.lionengine.render.TextureStore)}, from
+ * its packaged files: its code gives the rules to the tilesets, no file names them), and the theme and the English
+ * texts its page files are shown with ({@link Game#createPagesTheme}, ADR-0619). The folder holds sprite sheets but no
  * object file, so no object file is paired with a sheet here.
  *
  * @since 11.0.0
@@ -70,6 +73,8 @@ public final class BogAndBoneEditor implements EditorExtension
     public void register(EditorRegistry registry)
     {
         GameRegistration.register(registry, Game.class, Game.getActions(), PIXELS_PER_METER);
+        registry.getPages().setTheme(Game::createPagesTheme);
+        registry.getPages().setStrings(GameStrings.gameKey(Language.ENGLISH));
         final Map<ResourceKey, Integer> counts = Game.getTileCounts(PackagedResources.create(Game.class),
                                                                     new TilesetTextures());
         for (final Map.Entry<ResourceKey, Integer> entry : counts.entrySet())

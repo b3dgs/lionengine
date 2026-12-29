@@ -16,32 +16,42 @@
  */
 package com.b3dgs.lionengine.showcase.bog.app;
 
-import java.util.List;
-
+import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.showcase.GameText;
-import com.b3dgs.lionengine.showcase.MenuLayout;
-import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.MenuUi;
-import com.b3dgs.lionengine.showcase.MenuWidgets;
 import com.b3dgs.lionengine.ui.Page;
 import com.b3dgs.lionengine.ui.UiActions;
 import com.b3dgs.lionengine.ui.UiListener;
 import com.b3dgs.lionengine.ui.UiScreen;
+import com.b3dgs.lionengine.ui.UiTheme;
 import com.b3dgs.lionengine.ui.Widget;
+import com.b3dgs.lionengine.ui.file.Pages;
+import com.b3dgs.lionengine.ui.file.PagesContent;
+import com.b3dgs.lionengine.ui.file.PagesDefinition;
 
 /**
  * The pause page of a match (real-time-strategy.md, "Menus and settings"; ADR-0283): {@code RESUME} and {@code QUIT},
  * which goes back to the main menu, over the world dimmed, and between them {@code SURRENDER} (ADR-0286), which
- * defeats the side of the player at the next step. The page is a
- * {@code ui} screen of the menu helpers of the showcase (ADR-0225), created each time the match pauses, on the runtime
- * thread, its first option chosen, and closed when it resumes; {@code ESC} or the key of the pause resumes.
+ * defeats the side of the player at the next step. The options, their places and the keys of their texts are in the
+ * page file {@code pages/pause.json} (ADR-0619), which the editor opens; its page is created each time the match
+ * pauses, in the language of the player, on the runtime thread, its first option chosen, and closed when it resumes;
+ * {@code ESC} or the key of the pause resumes.
  */
 final class Pause implements UiListener
 {
-    /** Where the options are put. */
-    private static final MenuLayout LAYOUT = new MenuLayout(2, 168, 19, 330, 450);
+    /** The file of the page: its options, their places and their texts. */
+    private static final ResourceKey PAGES = new ResourceKey("pages/pause.json");
+    /** Id of the page in its file. */
+    private static final String PAGE = "pause";
+    /** Id of the option that leaves a match alone. */
+    private static final String QUIT = "quit";
+    /** Id of the option that leaves a network match. */
+    private static final String LEAVE = "leave";
+    /** Scale of the options. */
+    private static final int SCALE = 2;
     /** Key of the text of the heading. */
     private static final String HEADING = "page.pause";
     /** Height of the heading, in pixels. */
@@ -57,12 +67,21 @@ final class Pause implements UiListener
     private final Game game;
     /** The input of the screen. */
     private final MenuUi pad;
-    /** The options of the page. */
-    private final List<List<MenuOption<Game>>> rows;
+    /** The page, read from its file. */
+    private final PagesDefinition definition;
     /** The screen, while a match is shown. */
     private UiScreen screen;
-    /** The widgets of the page. */
-    private MenuWidgets<Game, MenuOption<Game>> pages;
+
+    /**
+     * Creates the theme of the options, that the editor shows the page with too.
+     *
+     * @param font The font of the game.
+     * @return The theme.
+     */
+    static UiTheme theme(BitmapFont font)
+    {
+        return MenuUi.theme(font, SCALE, Paint.BONE, Paint.DIM, Paint.EMBER);
+    }
 
     /**
      * Creates the pause page.
@@ -80,10 +99,7 @@ final class Pause implements UiListener
                                        Controls.CONFIRM,
                                        Controls.BACK,
                                        Controls.CLICK));
-        final MenuOption<Game> resume = MenuOption.action("option.resume", g -> g.getPlay().resume());
-        final MenuOption<Game> surrender = MenuOption.action("option.surrender", g -> g.getPlay().surrender());
-        rows = List.of(List.of(resume, surrender, MenuOption.action("option.quit", Game::showMenu)),
-                       List.of(resume, surrender, MenuOption.action("option.leave", Game::showMenu)));
+        definition = game.getAssets().loadPages(PAGES);
     }
 
     /**
@@ -95,17 +111,14 @@ final class Pause implements UiListener
     void show(boolean network)
     {
         close();
-        screen = new UiScreen(MenuUi.theme(game.getAssets().getFont(),
-                                           LAYOUT.scale(),
-                                           Paint.BONE,
-                                           Paint.DIM,
-                                           Paint.EMBER),
-                              game.getAssets().getCache(),
-                              game.getTextures());
-        pages = new MenuWidgets<>(game, screen, LAYOUT, LAYOUT.getTop(game.getAssets().getFont()), rows,
-                                  option -> false);
+        screen = new UiScreen(theme(game.getAssets().getFont()), game.getAssets().getCache(), game.getTextures());
+        final Pages pages = definition.create(screen, new PagesContent().setStrings(game.getStrings().getTable()));
+        pages.getWidget(QUIT, Widget.class).setVisible(!network);
+        pages.getWidget(LEAVE, Widget.class).setVisible(network);
+        final Page page = pages.getPage(PAGE);
+        page.layout();
         screen.setListener(this);
-        screen.open(pages.get(network ? 1 : 0));
+        screen.open(page);
     }
 
     /**
@@ -115,7 +128,6 @@ final class Pause implements UiListener
      */
     void update(double stepSeconds)
     {
-        pages.refresh();
         pad.update(screen, stepSeconds);
     }
 
@@ -142,7 +154,7 @@ final class Pause implements UiListener
     String getChosen()
     {
         final Page page = screen.getPage();
-        return page == null ? "" : pages.getOption(page.getFocus()).getLabel(game);
+        return page == null ? "" : page.getFocus().getLabel().toString();
     }
 
     /**
@@ -167,7 +179,13 @@ final class Pause implements UiListener
     public void onActivated(Widget widget)
     {
         game.getSounds().play(Soundboard.MENU_CHOICE);
-        pages.getOption(widget).action().accept(game, game.getMenu());
+        switch (widget.getId())
+        {
+            case "resume" -> game.getPlay().resume();
+            case "surrender" -> game.getPlay().surrender();
+            case QUIT, LEAVE -> game.showMenu();
+            default -> throw new IllegalStateException("Option without action: " + widget.getId());
+        }
     }
 
     @Override
