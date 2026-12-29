@@ -418,7 +418,30 @@ interface WebSocketListener
   void onText(String text)
   void onBinary(byte[] data)
   void onClosed(int code, String reason)
+final class WebSocketServerTransport implements Transport
+  static final int MAX_CONNECTIONS
+  static WebSocketServerTransport open(int port, int maxPayload, Clock clock)
+  static WebSocketServerTransport open(NetAddress local, int maxPayload, Clock clock)
+  static WebSocketServerTransport openSecure(NetAddress local, int maxPayload, Clock clock, SSLContext context, WorkerPool workers)
+  void send(NetWriter datagram, NetAddress target)
+  NetAddress poll(NetReader into)
+  NetAddress getLocalAddress()
+  int getMaxPayload()
+  int getOversizedDrops()
+  int getSendFailures()
+  void close()
 enum WebSocketState
   CONNECTING, OPEN, CLOSING, CLOSED
+final class WebSocketTransport implements Transport
+  static final NetAddress SERVER
+  static final int MAX_WAITING
+  WebSocketTransport(WebSockets sockets, WebSocketConfig config, int maxPayload, Clock clock)
+  void send(NetWriter datagram, NetAddress target)
+  NetAddress poll(NetReader into)
+  NetAddress getLocalAddress()
+  int getMaxPayload()
+  int getOversizedDrops()
+  int getSendFailures()
+  void close()
 interface WebSockets
   WebSocket open(WebSocketConfig config, WebSocketListener listener)

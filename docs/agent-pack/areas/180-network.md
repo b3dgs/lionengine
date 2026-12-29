@@ -82,3 +82,12 @@ Declare each type once, `new MessageType<>("game:emote", Delivery.RELIABLE, code
 - Since: 11.0.0
 
 The game takes a `WebSockets` from its launcher: `new SocketWebSockets(workers)` on the desktop and on Android, `new BrowserWebSockets()` in a page; `WebSocket socket = sockets.open(new WebSocketConfig("wss://..."), listener)`; `socket.update()` once per step calls the listener and sends what waits; `send(text)` or `send(bytes, offset, length)` gives `false` when the connection is not open or too much waits; `close(WebSocket.NORMAL, reason)` says goodbye, `close()` ends at once, and `onClosed(code, reason)` tells the end, `WebSocket.LOST` for a connection lost or never opened (REQ-NET-020, ADR-0561)
+
+## Run a session over WebSocket: a player in a web page, or an encrypted link
+
+- Module: `network`, `network-web` (in a page)
+- Types: `WebSocketServerTransport`, `WebSocketTransport`, `NetworkServer`, `NetworkClient`
+- Example: `WebSocketSessionExample`
+- Since: 11.0.0
+
+Server, on the desktop or on Android: `server.addTransport(WebSocketServerTransport.open(port, UdpTransport.DEFAULT_MAX_PAYLOAD, clock))` beside its UDP transport, or `openSecure(address, maxPayload, clock, sslContext, workers)`; client: `new NetworkClient(new ClientConfig(WebSocketTransport.SERVER, name, gameId, version), new WebSocketTransport(sockets, new WebSocketConfig("wss://..."), UdpTransport.DEFAULT_MAX_PAYLOAD, clock), clock)`, `sockets` being `new BrowserWebSockets()` in a page, else `new SocketWebSockets(workers)`; a page read over `https://` joins `wss://` only; at most 64 connections; a page cannot listen (REQ-NET-021, ADR-0580)

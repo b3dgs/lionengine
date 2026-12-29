@@ -16,6 +16,7 @@
  */
 
 /**
- * Connections to WebSocket servers: messages both ways over HTTP and HTTPS ports, on the desktop, Android and the web.
+ * Connections to WebSocket servers: messages both ways over HTTP and HTTPS ports, on the desktop, Android and the web,
+ * and the sessions of the engine over them.
  */
 package com.b3dgs.lionengine.network.websocket;

@@ -44,7 +44,10 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def do_GET(self):
         if self.headers.get("Upgrade", "").lower() == "websocket":
             self.close_connection = True
-            self.echo_messages()
+            if self.path == "/relay":
+                self.relay_messages()
+            else:
+                self.echo_messages()
         else:
             super().do_GET()
 
@@ -61,19 +64,51 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(content)
 
-    def echo_messages(self):
-        """Accepts a WebSocket (RFC 6455) and sends its short messages back until the goodbye of the page."""
+    def accept_socket(self, protocol=""):
+        """Accepts a WebSocket (RFC 6455)."""
         key = self.headers["Sec-WebSocket-Key"] + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
         self.wfile.write(("HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-                          "Sec-WebSocket-Protocol: echo\r\nSec-WebSocket-Accept: %s\r\n\r\n"
-                          % base64.b64encode(hashlib.sha1(key.encode()).digest()).decode()).encode())
+                          "%sSec-WebSocket-Accept: %s\r\n\r\n"
+                          % (protocol, base64.b64encode(hashlib.sha1(key.encode()).digest()).decode())).encode())
+
+    def read_frame(self):
+        """Reads a frame of 65,535 bytes at most; returns its kind and the same frame without its mask."""
+        first, length = self.rfile.read(2)
+        size = length & 127
+        extended = self.rfile.read(2) if size == 126 else b""
+        size = int.from_bytes(extended, "big") if extended else size
+        mask = self.rfile.read(4)
+        content = bytes(byte ^ mask[index % 4] for index, byte in enumerate(self.rfile.read(size)))
+        return first & 15, bytes((first, length & 127)) + extended + content
+
+    def echo_messages(self):
+        """Sends the messages back until the goodbye of the page."""
+        self.accept_socket("Sec-WebSocket-Protocol: echo\r\n")
         kind = 0
         while kind != 8:
-            first, length = self.rfile.read(2)
-            kind = first & 15
-            mask = self.rfile.read(4)
-            content = bytes(byte ^ mask[index % 4] for index, byte in enumerate(self.rfile.read(length & 127)))
-            self.wfile.write(bytes((first, len(content))) + content)
+            kind, frame = self.read_frame()
+            self.wfile.write(frame)
+
+    def relay_messages(self):
+        """Gives the messages of each connection to the other one: the two ends of a session, in the same page."""
+        self.accept_socket()
+        with self.server.lock:
+            first = self.server.waiting is None
+            if first:
+                self.server.waiting = self.wfile, queue.Queue()
+            other, answer = self.server.waiting
+            if not first:
+                self.server.waiting = None
+                answer.put(self.wfile)
+        if first:
+            other = answer.get(timeout=TIMEOUT)
+        kind = 0
+        while kind != 8:
+            try:
+                kind, frame = self.read_frame()
+                (self.wfile if kind == 8 else other).write(frame)
+            except (ValueError, OSError):
+                return
 
     def log_message(self, *arguments):
         pass
@@ -89,6 +124,7 @@ def command(browser, profile, address):
 
 def verify(browser, server, build):
     """Runs one build of the page; returns whether every check passed."""
+    server.waiting = None
     address = "http://127.0.0.1:%d/?build=%s" % (server.server_address[1], build)
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile, tempfile.TemporaryFile("w+") as output:
         process = subprocess.Popen(command(browser, profile, address), stdout=output, stderr=subprocess.STDOUT)
@@ -126,6 +162,7 @@ def main():
     handler = functools.partial(Handler, directory=options.page)
     with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
         server.results = queue.Queue()
+        server.lock = threading.Lock()
         threading.Thread(target=server.serve_forever, daemon=True).start()
         results = [verify(browser, server, build) for build in ([options.build] if options.build else ["wasm", "js"])]
         server.shutdown()
