@@ -36,6 +36,9 @@
 #   website.yml on the target branch the same way, which builds and deploys the site (ADR-0350).
 #   After a merge that changes presentation/, it starts presentation.yml the same way, which
 #   exports the decks to PDF and HTML.
+# - The changes of the pull request are read through the files API, page by page, up to 3,000 files: gh pr diff refuses
+#   a pull request of more than 300 (HTTP 406). A failed reading is a warning in the run log and never stops the job:
+#   the website is then deployed anyway, which changes nothing when it is the same, and the decks are not exported.
 # - Pull requests that accept an ADR or validate a requirement are merged too (owner decision of 2026-11-22): an
 #   agent opens such a pull request only on the owner's explicit request. They are flagged with a notice in the run
 #   log, so they stay easy to find and revert.
@@ -139,7 +142,9 @@ jobs:
     steps:
       - name: Flag pull requests that validate a decision
         run: |
-          if gh pr diff "$URL" | grep -qE '^\+(- Status: ACCEPTED|\*\*Status: VALIDATED|\|.*\| VALIDATED)'; then
+          if ! patches=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/${URL##*/}/files?per_page=100" --jq '.[].patch // empty'); then
+            echo "::warning::The changes of the pull request could not be read: a decision it validates is not flagged."
+          elif grep -qE '^\+(- Status: ACCEPTED|\*\*Status: VALIDATED|\|.*\| VALIDATED)' <<< "$patches"; then
             echo "::notice::This pull request accepts an ADR or validates a requirement (owner request); merging it."
           fi
 
@@ -195,7 +200,10 @@ jobs:
         run: |
           paths='^(website/|web/|lionengine-examples/src/main/java/|lionengine-showcase/src/main/'
           paths="$paths|scripts/check-website\\.py\$|\\.github/workflows/website\\.yml\$)"
-          if gh pr diff "$URL" --name-only | grep -qE "$paths"; then
+          if ! files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/${URL##*/}/files?per_page=100" --jq '.[].filename'); then
+            echo "::warning::The paths of the pull request could not be read: website deployed without knowing whether it changed."
+            gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/website.yml/dispatches" -f ref="$BASE"
+          elif grep -qE "$paths" <<< "$files"; then
             gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/website.yml/dispatches" -f ref="$BASE"
           else
             echo "The pull request changes neither the website, the examples nor the games: no website deployment."
@@ -208,7 +216,9 @@ jobs:
         if: steps.state.outputs.open == 'true'
         run: |
           paths='^(presentation/|\.github/workflows/presentation\.yml$)'
-          if gh pr diff "$URL" --name-only | grep -qE "$paths"; then
+          if ! files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/${URL##*/}/files?per_page=100" --jq '.[].filename'); then
+            echo "::warning::The paths of the pull request could not be read: no export; start presentation.yml by hand if it changed."
+          elif grep -qE "$paths" <<< "$files"; then
             gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/presentation.yml/dispatches" -f ref="$BASE"
           else
             echo "The pull request does not change the presentation: no export."
