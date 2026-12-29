@@ -1,0 +1,16 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Embers of an explosion: small additive points that drift out slowly, carried back by the flight, and die last.",
+  "area": {"shape": "CIRCLE", "width": 1.2, "height": 1.2},
+  "direction": {"angle": 0, "spread": 360},
+  "speed": [0.6, 2.4],
+  "life": [0.7, 1.4],
+  "gravity": [-1.6, 0],
+  "drag": 0.8,
+  "size": {"start": [0.06, 0.12], "end": 0.03},
+  "color": {"start": "#FFD070", "end": "#D02858"},
+  "opacity": {"start": 1, "end": 0},
+  "easing": "QUAD_OUT",
+  "blend": "ADDITIVE"
+}

@@ -10,3 +10,4 @@
 + REQ-DET-003 | Tests | `AnglesTest.testBitsOfEdges` and `testRefusalOfNotFinite` (the bits of the sine, the cosine and the reduced angle at the edges of a turn, the angles that are not finite refused, ADR-0488)
 + REQ-DET-003 | ADR | ADR-0534
 + REQ-DET-003 | Tests | `RandomSourceTest.testMix64` (the numbers of the public mixing function, ADR-0534)
++ REQ-DET-004 | Tests | `ReplaySceneTest` of the showcase package `ridge.app` (a match of Windfall Ridge kept in the saves and watched to the same end after a new start of the game, a damaged file left out, a step that differs told, ADR-0576), `CommandTest` of `ridge` (the bytes of a command, the hash of a match)

@@ -1,0 +1,25 @@
+{
+  "format": "lionengine.particle-effect",
+  "version": 1,
+  "comment": "The burst of a small object: its shards, the light of the explosion, then its embers.",
+  "parts": [
+    {
+      "particles": "particles/debris.json",
+      "capacity": 160,
+      "burst": 10
+    },
+    {
+      "particles": "particles/glow.json",
+      "capacity": 64,
+      "burst": 4,
+      "layer": 1
+    },
+    {
+      "particles": "particles/embers.json",
+      "capacity": 96,
+      "burst": 6,
+      "delay": 0.12,
+      "layer": 1
+    }
+  ]
+}

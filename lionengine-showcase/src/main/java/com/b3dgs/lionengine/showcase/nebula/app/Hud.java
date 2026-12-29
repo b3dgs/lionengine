@@ -16,12 +16,15 @@
  */
 package com.b3dgs.lionengine.showcase.nebula.app;
 
+import java.util.Objects;
+
+import com.b3dgs.lionengine.Easing;
+import com.b3dgs.lionengine.Tween;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
-import com.b3dgs.lionengine.showcase.nebula.Phase;
 import com.b3dgs.lionengine.showcase.nebula.Stage;
 import com.b3dgs.lionengine.showcase.nebula.Weapon;
 
@@ -31,7 +34,8 @@ import com.b3dgs.lionengine.showcase.nebula.Weapon;
  *
  * <p>
  * The bar is the white image scaled to its size and tinted; the numbers are written into a reused buffer, so drawing
- * them each frame allocates nothing.
+ * them each frame allocates nothing. The message falls into its place and the score counts up, each by a
+ * {@link Tween} on the time of the frames.
  * </p>
  */
 final class Hud
@@ -72,6 +76,14 @@ final class Hud
     private static final int SCORE_Y = 6;
     /** Top of the message, in pixels. */
     private static final int MESSAGE_Y = 140;
+    /** Height the message falls from, in pixels. */
+    private static final int FALL_HEIGHT = 36;
+    /** Seconds the message falls. */
+    private static final double FALL_TIME = 0.45;
+    /** Seconds the score takes to reach its value. */
+    private static final double COUNT_TIME = 0.35;
+    /** Curve of the count of the score. */
+    private static final Easing COUNT_EASING = Easing.QUAD_OUT;
     /** Top of the line under the message, in pixels. */
     private static final int DETAIL_Y = 184;
     /** Top of the prompt, in pixels. */
@@ -111,6 +123,14 @@ final class Hud
     private final Sprite icon;
     /** Buffer of the labels with a number. */
     private final StringBuilder buffer = new StringBuilder(CAPACITY);
+    /** Top of the message, in pixels, as it falls into its place. */
+    private final Tween fall = new Tween(MESSAGE_Y, MESSAGE_Y, FALL_TIME, Easing.BACK_OUT);
+    /** The score shown, counted up. */
+    private final Tween count = new Tween(0.0, 0.0, COUNT_TIME, COUNT_EASING);
+    /** The score the count goes to. */
+    private int target;
+    /** Key of the message shown, {@code null} without. */
+    private String message;
 
     /**
      * Creates the display.
@@ -131,12 +151,56 @@ final class Hud
     }
 
     /**
-     * Draws the display of a flight.
+     * Prepares the display of a flight that starts.
+     */
+    void start()
+    {
+        message = null;
+        target = 0;
+        count.restart(0.0, 0.0, COUNT_TIME, COUNT_EASING);
+    }
+
+    /**
+     * Counts the score up to its value and lets the message fall, once a frame: the time of the frames, so that neither
+     * slows down with the game.
      *
      * @param stage The flight.
      * @param paused {@code true} while paused.
+     * @param seconds The time of the frame, in seconds.
      */
-    void render(Stage stage, boolean paused)
+    void update(Stage stage, boolean paused, double seconds)
+    {
+        final String wanted = getMessage(stage, paused);
+        if (!Objects.equals(wanted, message))
+        {
+            message = wanted;
+            fall.restart((double) MESSAGE_Y - FALL_HEIGHT, MESSAGE_Y, FALL_TIME, Easing.BACK_OUT);
+        }
+        if (stage.getScore() != target)
+        {
+            target = stage.getScore();
+            count.restart(count.getValue(), target, COUNT_TIME, COUNT_EASING);
+        }
+        fall.update(seconds);
+        count.update(seconds);
+    }
+
+    /**
+     * Returns the score shown, on its way to the one of the flight.
+     *
+     * @return The score.
+     */
+    int getShownScore()
+    {
+        return (int) Math.round(count.getValue());
+    }
+
+    /**
+     * Draws the display of a flight.
+     *
+     * @param stage The flight.
+     */
+    void render(Stage stage)
     {
         for (int i = 0; i < stage.getMaxShields(); i++)
         {
@@ -145,10 +209,10 @@ final class Hud
         }
         text.draw(label(POWER, stage.getPower()), POWER_X, POWER_Y, 1, Palette.LILAC);
         renderWeapon(stage.getWeapon());
-        text.drawRight(label(SCORE, stage.getScore()), SCORE_X, SCORE_Y, 2, Palette.WHITE);
+        text.drawRight(label(SCORE, getShownScore()), SCORE_X, SCORE_Y, 2, Palette.WHITE);
         bar(BAR_WIDTH, TRACK, TRACK_ALPHA);
         bar(BAR_WIDTH * stage.getProgress(), Palette.GOLD, 1.0F);
-        renderMessage(stage, paused);
+        renderMessage(stage);
     }
 
     /**
@@ -164,34 +228,59 @@ final class Hud
     }
 
     /**
-     * Draws the message of the phase.
+     * Draws the message of the phase, which falls into its place.
      *
      * @param stage The flight.
-     * @param paused {@code true} while paused.
      */
-    private void renderMessage(Stage stage, boolean paused)
+    private void renderMessage(Stage stage)
     {
-        final double center = Game.WIDTH / 2.0;
-        final Phase phase = stage.getPhase();
-        if (phase == Phase.CROSSED || phase == Phase.LOST)
+        if (message != null)
         {
-            final boolean crossed = phase == Phase.CROSSED;
-            text.drawCentered(strings.get(crossed ? CROSSED : LOST), center, MESSAGE_Y, MESSAGE_SCALE,
-                              crossed ? Palette.GOLD : Palette.PINK);
-            text.drawCentered(label(SCORE, stage.getScore()), center, DETAIL_Y, 2, Palette.WHITE);
+            final double center = Game.WIDTH / 2.0;
+            final double top = Math.rint(fall.getValue());
+            text.drawCentered(strings.get(message), center, top, MESSAGE_SCALE, getColor());
+            if (CROSSED.equals(message) || LOST.equals(message))
+            {
+                text.drawCentered(label(SCORE, stage.getScore()), center, DETAIL_Y, 2, Palette.WHITE);
+            }
             if (stage.isOver())
             {
                 text.drawCentered(strings.get(PROMPT), center, PROMPT_Y, 1, Palette.LILAC);
             }
         }
-        else if (paused)
+    }
+
+    /**
+     * Returns the color of the message.
+     *
+     * @return The color.
+     */
+    private int getColor()
+    {
+        return switch (message)
         {
-            text.drawCentered(strings.get(PAUSED), center, MESSAGE_Y, MESSAGE_SCALE, Palette.WHITE);
-        }
-        else if (phase == Phase.READY)
+            case LOST -> Palette.PINK;
+            case PAUSED -> Palette.WHITE;
+            default -> Palette.GOLD;
+        };
+    }
+
+    /**
+     * Returns the key of the message to show.
+     *
+     * @param stage The flight.
+     * @param paused {@code true} while paused.
+     * @return The key, {@code null} without message.
+     */
+    private static String getMessage(Stage stage, boolean paused)
+    {
+        return switch (stage.getPhase())
         {
-            text.drawCentered(strings.get(READY), center, MESSAGE_Y, MESSAGE_SCALE, Palette.GOLD);
-        }
+            case CROSSED -> CROSSED;
+            case LOST -> LOST;
+            case READY -> paused ? PAUSED : READY;
+            default -> paused ? PAUSED : null;
+        };
     }
 
     /**

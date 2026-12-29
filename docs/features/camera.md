@@ -157,7 +157,7 @@ Module `camera`; signatures: [`lionengine-camera.txt`](../agent-pack/api/lioneng
 | `CameraBounds` (`getBounds()`) | bounds of the view | `CameraBoundsExample` |
 | `CameraShake` (`getShake()`) | shake | `CameraShakeExample` |
 
-In the showcase, Crimson Fell frames its two soldiers. Windfall Ridge frames the cart that plays and where it aims, then the shots, then what was hit, and shows the whole ridge on a key.
+In the showcase, Crimson Fell frames its two soldiers. Windfall Ridge frames the cart that plays and where it aims, then the shots, then what was hit, and shows the whole ridge on a key. The view of Star Moth is knocked to one side by a hit and turns with the last one, its display drawn straight over it.
 
 The adapter of `FollowLookup` over a `World` is `WorldFollowLookup` of `composition` (ADR-0150). `Projection`, the perspective of the depth, is in [`two-and-a-half-d.md`](two-and-a-half-d.md).
 

@@ -18,7 +18,10 @@ package com.b3dgs.lionengine.showcase.nebula.app;
 
 import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.camera.Camera;
+import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.graphics.ScreenFlash;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.showcase.nebula.Phase;
@@ -33,10 +36,11 @@ import com.b3dgs.lionengine.traits.Transformable;
  * <p>
  * The camera shows the whole world, {@value Tuning#WIDTH} meters across, 32 pixels a meter. A shield lost shakes it,
  * flashes the screen and slows the time of the game down for a moment (the time scale of the loop: fewer update steps
- * for the same real time, the frames keeping their rate); the last one slows it more, flashes longer and zooms the
- * camera on the moth. {@code P} or {@code START} pauses and resumes: a paused flight is drawn where its last step
- * left it, without interpolation, since no step follows. {@code ESCAPE} goes back to the menu, as does {@code ENTER},
- * a click or a tap once the flight is over.
+ * for the same real time, the frames keeping their rate) and knocks the view askew until it comes back; the last one
+ * slows it more, flashes longer, zooms the camera on the moth and turns it. The nebula and the flight turn with the
+ * camera, the display never does. {@code P} or {@code START} pauses and resumes: a paused flight is drawn where its
+ * last step left it, without interpolation, since no step follows. {@code ESCAPE} goes back to the menu, as does
+ * {@code ENTER}, a click or a tap once the flight is over.
  * </p>
  */
 final class PlayScene implements Scene
@@ -46,6 +50,13 @@ final class PlayScene implements Scene
     /** Zoom of the camera on the last hit. */
     static final double OVER_ZOOM = 1.5;
 
+    /** Angle the view is knocked to by a hit, in degrees. */
+    static final double KNOCK = 5.0;
+    /** Angle the view turns to on the last hit, in degrees. */
+    static final double OVER_TURN = -9.0;
+
+    /** Seconds the view takes to come back from a hit, in the slowed time of the game. */
+    private static final double KNOCK_TIME = 0.6;
     /** Time scale of the slow motion of a hit. */
     private static final double HURT_SLOW = 0.35;
     /** Time scale of the slow motion of the last hit. */
@@ -81,6 +92,8 @@ final class PlayScene implements Scene
     private final Stage stage;
     /** Camera over the world. */
     private final Camera camera = new Camera(Game.WIDTH, Game.HEIGHT, Tuning.WIDTH);
+    /** The whole frame, turned with the camera. */
+    private final Viewport frame = new Viewport(0, 0, Game.WIDTH, Game.HEIGHT);
     /** Drawing of the flight. */
     private final View view;
     /** Display. */
@@ -114,7 +127,9 @@ final class PlayScene implements Scene
         paused = false;
         slow = 0.0;
         game.getAssets().getFlash().clear();
+        hud.start();
         camera.getZoom().set(1.0);
+        camera.getRotation().set(0.0);
         camera.setPosition(Tuning.WIDTH / 2.0, Tuning.HEIGHT / 2.0);
         camera.capture();
     }
@@ -163,12 +178,14 @@ final class PlayScene implements Scene
         {
             final Transformable moth = stage.getSky().getMothPosition();
             camera.getZoom().animate(OVER_ZOOM, OVER_SLOW_TIME, Easing.QUAD_OUT, moth.getX(), moth.getY());
+            camera.getRotation().animate(OVER_TURN, OVER_SLOW_TIME, Easing.QUAD_OUT);
             flash.flash(WHITE, OVER_SLOW_TIME, 1.0);
             slowDown(OVER_SLOW, OVER_SLOW_TIME);
             game.getPlayer().rumble(LOST_LOW, LOST_HIGH, LOST_SECONDS);
         }
         else if ((events & Stage.EVENT_HURT) != 0)
         {
+            knock();
             flash.flash(WHITE, SHAKE_TIME, FLASH_ALPHA);
             slowDown(HURT_SLOW, HURT_SLOW_TIME);
             game.getPlayer().rumble(HURT_LOW, HURT_HIGH, HURT_SECONDS);
@@ -181,6 +198,16 @@ final class PlayScene implements Scene
         {
             game.keepBest(stage.getScore());
         }
+    }
+
+    /**
+     * Knocks the view to one side, by the half of the sky the moth is in, and lets it come back.
+     */
+    private void knock()
+    {
+        final boolean above = stage.getSky().getMothPosition().getY() > Tuning.HEIGHT / 2.0;
+        camera.getRotation().set(above ? KNOCK : -KNOCK);
+        camera.getRotation().animate(0.0, KNOCK_TIME, Easing.QUAD_OUT);
     }
 
     /**
@@ -208,12 +235,18 @@ final class PlayScene implements Scene
         }
         final Backdrop backdrop = game.getBackdrop();
         backdrop.advance(unscaledDeltaSeconds);
-        backdrop.render();
-        view.render(stage, camera, paused ? 1.0 : alpha);
-        hud.render(stage, paused);
+        final double part = paused ? 1.0 : alpha;
+        final CameraView shown = view.look(camera, part);
+        final CommandBuffer commands = game.getCommands();
+        commands.setViewport(frame, shown.getRotation());
+        backdrop.render(shown.getMarginX(), shown.getMarginY());
+        view.render(stage, part);
+        commands.resetViewport();
+        hud.update(stage, paused, unscaledDeltaSeconds);
+        hud.render(stage);
         final ScreenFlash flash = game.getAssets().getFlash();
         flash.update(unscaledDeltaSeconds);
-        flash.render(game.getCommands(), Game.WIDTH, Game.HEIGHT, Layers.FLASH);
+        flash.render(commands, Game.WIDTH, Game.HEIGHT, Layers.FLASH);
     }
 
     @Override

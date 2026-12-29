@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.ridge;
 
+import com.b3dgs.lionengine.StateHash;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
@@ -42,6 +43,8 @@ public final class Match
 
     /** The data of the game. */
     private final RidgeData data;
+    /** The hash of the state. */
+    private final StateHash hash = new StateHash();
     /** The events of the step. */
     private final Events events = new Events();
     /** The crops of each crew. */
@@ -98,6 +101,17 @@ public final class Match
     public void start(long seed, Landscape newLandscape, Seat first, Seat second, Skill skill)
     {
         start(seed, newLandscape, Seats.create(first, second, skill));
+    }
+
+    /**
+     * Starts a match, on the thread that loaded the data.
+     *
+     * @param seed The seed of everything drawn.
+     * @param setup What the match starts from.
+     */
+    public void start(long seed, Setup setup)
+    {
+        start(seed, setup.landscape(), setup.first(), setup.second(), setup.skill());
     }
 
     /**
@@ -665,5 +679,38 @@ public final class Match
     public double getFloor(double x, double y)
     {
         return field.getSite().ground().getFloor(x, y);
+    }
+
+    /**
+     * Computes the hash of the state, which tells whether two machines, or a match and its replay, still play the same
+     * match: the turn, its clocks, the wind and the water, every cart, and what flies. The ground is not read, the
+     * carts and the shots that meet it are.
+     *
+     * @return The hash, the same for the same states only.
+     */
+    public long getHash()
+    {
+        hash.clear();
+        hash.add(phase.ordinal());
+        hash.add(turns.getNumber());
+        hash.add(time);
+        hash.add(clock);
+        hash.add(getWind());
+        hash.add(getWater());
+        hash.add(aiming.getPower());
+        for (int i = 0; i < Tuning.CARTS; i++)
+        {
+            final Cart cart = getCart(i);
+            hash.add(cart.getHealth());
+            hash.add(cart.getX());
+            hash.add(cart.getY());
+            hash.add(cart.getAngle());
+        }
+        for (int i = 0; i < getFlyingCount(); i++)
+        {
+            hash.add(getFlying(i).getX());
+            hash.add(getFlying(i).getY());
+        }
+        return hash.get();
     }
 }

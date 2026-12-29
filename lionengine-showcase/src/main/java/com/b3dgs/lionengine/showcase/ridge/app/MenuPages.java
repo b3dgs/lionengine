@@ -16,14 +16,16 @@
  */
 package com.b3dgs.lionengine.showcase.ridge.app;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.StandardOptions;
+import com.b3dgs.lionengine.showcase.ridge.app.net.Search;
 import com.b3dgs.lionengine.showcase.ridge.app.save.Mode;
 
 /**
- * The two pages of the menu and their options, in their order on screen.
+ * The pages of the menu and their options, in their order on screen.
  */
 final class MenuPages
 {
@@ -31,6 +33,8 @@ final class MenuPages
     static final int MAIN = 0;
     /** Options page. */
     static final int OPTIONS = MAIN + 1;
+    /** Page of the matches between two machines. */
+    static final int NETWORK = OPTIONS + 1;
     /** Rank of the play option on the main page, the one chosen when the menu is entered. */
     static final int PLAY_ROW = 3;
 
@@ -41,7 +45,7 @@ final class MenuPages
      */
     static List<List<MenuOption<Game>>> create()
     {
-        return List.of(createMain(), createOptions());
+        return List.of(createMain(), createOptions(), createNetwork());
     }
 
     /**
@@ -54,6 +58,8 @@ final class MenuPages
         final MenuOption<Game> skill = MenuOption.value("option.skill",
                                                         g -> g.getStrings().getChoice(g.getSettings().getSkill()),
                                                         (g, step) -> g.getSettings().cycleSkill(step));
+        final MenuOption<Game> network = MenuOption.page("option.network", NETWORK);
+        final MenuOption<Game> replay = MenuOption.action("option.replay", Game::showReplay);
         final MenuOption<Game> play = MenuOption.action("option.play", Game::showMatch);
         return List.of(MenuOption.value("option.mode",
                                         g -> g.getStrings().getChoice(g.getSettings().getMode()),
@@ -67,6 +73,8 @@ final class MenuPages
                                             g.getAttract().start();
                                         }),
                        play.withGap(),
+                       network.offeredWhen(g -> g.getDuels().isOffered()),
+                       replay.offeredWhen(g -> g.getShelf().hasLast()),
                        MenuOption.page("option.options", OPTIONS),
                        MenuOption.action("option.quit", Game::quit));
     }
@@ -105,6 +113,27 @@ final class MenuPages
                                         }),
                        StandardOptions.language(),
                        StandardOptions.back());
+    }
+
+    /**
+     * Lists the options of the page of the matches between two machines: wait for an opponent, or join a game found.
+     *
+     * @return The options.
+     */
+    private static List<MenuOption<Game>> createNetwork()
+    {
+        final List<MenuOption<Game>> rows = new ArrayList<>(Search.SHOWN + 2);
+        rows.add(MenuOption.action("option.host", g -> g.getDuels().host()));
+        for (int i = 0; i < Search.SHOWN; i++)
+        {
+            final int index = i;
+            final MenuOption<Game> found = MenuOption.text("option.join",
+                                                           g -> g.getDuels().getName(index),
+                                                           g -> g.getDuels().join(index));
+            rows.add(found.offeredWhen(g -> g.getDuels().getCount() > index));
+        }
+        rows.add(StandardOptions.back());
+        return rows;
     }
 
     /**
