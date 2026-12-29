@@ -306,6 +306,7 @@ final class Pages
   Set<String> getPageIds()
   Page getPage(String id)
   <T extends Widget> T getWidget(String id, Class<T> type)
+  void follow(PagesDefinition definition)
 final class PagesContent
   static final String KEY_PREFIX
   static PagesContent createDraft()

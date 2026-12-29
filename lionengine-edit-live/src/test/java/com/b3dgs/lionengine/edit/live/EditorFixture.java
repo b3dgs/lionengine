@@ -46,13 +46,16 @@ import com.b3dgs.lionengine.ui.UiInput;
 import com.b3dgs.lionengine.ui.UiScreen;
 import com.b3dgs.lionengine.ui.UiTheme;
 import com.b3dgs.lionengine.ui.Widget;
+import com.b3dgs.lionengine.ui.file.Pages;
+import com.b3dgs.lionengine.ui.file.PagesContent;
+import com.b3dgs.lionengine.ui.file.PagesDefinition;
 
 /**
  * An editor with its interface for the tests: the files of {@link LiveTesting}, a file of every parameter type, the
  * file of {@link GroupLists} and the level of {@link LevelFiles} (not listed: a test lists them), a font of 8 by 8
  * glyphs in memory, the recording backend, an inbox delivered by the test, and the entries the game exposes: the file
  * of every type (a box of 2 by 2 m at (2, 1)), the crate (a box of 1 by 1 m at (2, 1), listed after it) and the dust
- * (an effect at (5, 1)).
+ * (an effect at (5, 1)). A test may add the menu of {@link #addMenu()}.
  *
  * <p>
  * The view is {@value #SCALE} pixels per meter times the zoom, the world origin at ({@value #ORIGIN_X},
@@ -148,6 +151,38 @@ final class EditorFixture implements AutoCloseable
     /** Height of the frame. */
     static final int FRAME_HEIGHT = 360;
 
+    /** Key of the file of the menu. */
+    static final ResourceKey MENU = new ResourceKey("data/menu.json");
+    /** The menu: a page whose widgets have their bounds, one hidden, and a page in a column. */
+    static final String MENU_FILE = """
+        {
+          "format": "lionengine.pages",
+          "version": 1,
+          "pages": [
+            {
+              "id": "title",
+              "widgets": [
+                {"id": "play", "label": "PLAY", "bounds": {"x": 200, "y": 100, "width": 80, "height": 20}, "button": {}},
+                {"id": "ghost", "bounds": {"x": 200, "y": 100, "width": 80, "height": 20}, "visible": false},
+                {"id": "quit", "label": "QUIT", "bounds": {"x": 200, "y": 10, "width": 80, "height": 20}, "button": {}}
+              ]
+            },
+            {
+              "id": "options",
+              "column": {"x": 300, "y": 120, "width": 90, "height": 20, "spacing": 4},
+              "widgets": [
+                {"id": "sound", "label": "SOUND", "button": {}},
+                {"id": "back", "label": "BACK", "button": {}}
+              ]
+            }
+          ]
+        }
+        """;
+    /** The format of the menu. */
+    static final EditFormat MENU_FORMAT = new EditFormat(PagesDefinition.FORMAT,
+                                                         PagesDefinition.getSchema(),
+                                                         (root, resources, key) -> PagesDefinition.read(root));
+
     /** Characters of the font. */
     private static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<>";
     /** Size of a glyph, in pixels. */
@@ -208,6 +243,8 @@ final class EditorFixture implements AutoCloseable
     private final SheetGroup sheets;
     /** The theme. */
     private final UiTheme theme;
+    /** The screen of the menu of the game, {@code null} if none. */
+    private UiScreen menu;
     /** The view. */
     private CameraView view = view(SCALE, ORIGIN_X, ORIGIN_Y);
 
@@ -229,6 +266,7 @@ final class EditorFixture implements AutoCloseable
     {
         files.put(ALL, LiveTesting.bytes(ALL_FILE));
         files.put(GroupLists.KEY, LiveTesting.bytes(GroupLists.FILE));
+        files.put(MENU, LiveTesting.bytes(MENU_FILE));
         files.put(LevelFiles.KEY, LiveTesting.bytes(LevelFiles.FILE));
         final int width = GLYPH * CHARACTERS.length();
         files.put(FONT_IMAGE, PngWriter.rgba(width, GLYPH, new int[width * GLYPH]).write());
@@ -242,6 +280,7 @@ final class EditorFixture implements AutoCloseable
                                                  LiveTesting.objects(traits.registry),
                                                  ALL_FORMAT,
                                                  GroupLists.EDIT_FORMAT,
+                                                 MENU_FORMAT,
                                                  LevelFiles.FORMAT);
         if (scope == null)
         {
@@ -260,6 +299,23 @@ final class EditorFixture implements AutoCloseable
         objects.addObject(ALL, ALL_ID, 2.0, 1.0, 2.0, 2.0);
         objects.addObject(LiveTesting.CRATE, CRATE_ID, 2.0, 1.0, 1.0, 1.0);
         objects.addEffect(LiveTesting.DUST, DUST_ID, 5.0, 1.0);
+    }
+
+    /**
+     * Creates the menu on a screen of the game, its title opened, followed by a reloader and exposed to the editor.
+     *
+     * @return The pages.
+     */
+    Pages addMenu()
+    {
+        menu = new UiScreen(theme, cache, backend);
+        final Pages pages = PagesDefinition.read(editor.getDocument(MENU).getRoot()).create(menu, new PagesContent());
+        menu.open(pages.getPage("title"));
+        final PagesReloader reloader = new PagesReloader();
+        reloader.add(MENU, pages);
+        editor.register(PagesDefinition.FORMAT, reloader);
+        objects.setPages(MENU, pages);
+        return pages;
     }
 
     /**
@@ -494,6 +550,10 @@ final class EditorFixture implements AutoCloseable
     public void close()
     {
         editor.close();
+        if (menu != null)
+        {
+            menu.close();
+        }
         sheets.release();
     }
 }

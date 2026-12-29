@@ -55,10 +55,7 @@ record PageEntry(String id,
         page.setAxis(axis);
         page.setWrap(wrap);
         page.setOverlay(overlay);
-        if (frame != null)
-        {
-            page.setFrame(frame.x(), frame.y(), frame.width(), frame.height());
-        }
+        frame(page);
         for (final WidgetEntry entry : widgets)
         {
             final Widget widget = entry.create(pages);
@@ -75,6 +72,23 @@ record PageEntry(String id,
             {
                 page.link(pages.getWidget(entry.id()), link.getKey(), pages.getWidget(link.getValue()));
             }
+        }
+    }
+
+    /**
+     * Gives a page the panel under its widgets, or removes it.
+     *
+     * @param page The page.
+     */
+    void frame(Page page)
+    {
+        if (frame == null)
+        {
+            page.removeFrame();
+        }
+        else
+        {
+            page.setFrame(frame.x(), frame.y(), frame.width(), frame.height());
         }
     }
 }

@@ -21,6 +21,8 @@ import java.util.Collections;
 import java.util.List;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.JsonArray;
+import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.ui.UiScreen;
@@ -108,9 +110,11 @@ public final class PagesDefinition
     public static PagesDefinition read(JsonValue root)
     {
         Checks.notNull(root, "Root");
-        return new PagesDefinition(PagesReader.read(root));
+        return new PagesDefinition(root, PagesReader.read(root));
     }
 
+    /** The file. */
+    private final JsonValue root;
     /** The pages. */
     private final List<PageEntry> entries;
     /** The ids of the pages. */
@@ -119,11 +123,13 @@ public final class PagesDefinition
     /**
      * Creates a definition.
      *
+     * @param root The file, read.
      * @param entries The pages, in order.
      */
-    private PagesDefinition(List<PageEntry> entries)
+    private PagesDefinition(JsonValue root, List<PageEntry> entries)
     {
         super();
+        this.root = root;
         this.entries = entries;
         final List<String> names = new ArrayList<>();
         entries.forEach(entry -> names.add(entry.id()));
@@ -155,6 +161,30 @@ public final class PagesDefinition
     {
         Checks.notNull(screen, "Screen");
         Checks.notNull(content, "Content");
-        return new PagesBuilder(content).create(screen, entries);
+        return new PagesBuilder(content).create(screen, this);
+    }
+
+    /**
+     * Returns a page.
+     *
+     * @param index The index of the page, in the order of the file.
+     * @return The page.
+     */
+    PageEntry getEntry(int index)
+    {
+        return entries.get(index);
+    }
+
+    /**
+     * Returns the widgets of a page as the file has them.
+     *
+     * @param index The index of the page, in the order of the file.
+     * @return The widgets, {@code null} if the page has none.
+     */
+    JsonArray getWidgets(int index)
+    {
+        final JsonObject page = root.asObject().get(PagesSchema.PAGES.getName()).asArray().get(index).asObject();
+        final JsonValue widgets = page.get(PagesSchema.WIDGETS.getName());
+        return widgets == null ? null : widgets.asArray();
     }
 }

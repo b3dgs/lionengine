@@ -1,16 +1,17 @@
 # Interface pages in a file
 
-The pages of a menu written in a file, which a game loads and the desktop editor lays out with the mouse.
+The pages of a menu written in a file, which a game loads, and which the desktop editor and the in-game editor lay out with the mouse.
 
 - State: Available
-- Modules: `ui` (package `ui.file`), `edit` (changes, package `edit.page`), `editor` (view), `editor-swing` (tab)
-- Requirements: `REQ-UI-010`, `REQ-EDIT-017`, `REQ-EDIT-006`, `REQ-EDIT-012`
-- Decision records (the reasons, opened by number): ADR-0594, ADR-0198, ADR-0334
+- Modules: `ui` (package `ui.file`), `edit` (changes, package `edit.page`), `edit-live` (in the running game), `editor` (view), `editor-swing` (tab)
+- Requirements: `REQ-UI-010`, `REQ-EDIT-017`, `REQ-EDIT-018`, `REQ-EDIT-006`, `REQ-EDIT-012`
+- Decision records (the reasons, opened by number): ADR-0594, ADR-0595, ADR-0198, ADR-0334
 
 ## What it does
 
 - A file holds the pages, their widgets, their places and the page each button opens. The game loads it, gives its strings and its lists, and hears the widgets as for pages written in code.
 - The desktop editor shows a page as the engine draws it: a widget is selected, moved, resized, added, removed and ordered there, beside the inspector of its values.
+- In a development build, the in-game editor moves and resizes the widgets of the page the game shows, over the game, and the menu follows its file.
 
 The widgets, the focus and the look are those of [`ui-widgets.md`](ui-widgets.md).
 
@@ -51,6 +52,22 @@ Each error gives its line and its path: a page or a widget id given twice in the
 - A drag, or a series of moves by the arrows, is undone in one step.
 - The grid is 1, 2, 4, 8 or 16 pixels. The outlines may be hidden. The background is chosen for the view and is not written in the file.
 
+### In the running game
+
+The game registers a `PagesReloader` for `PagesDefinition.FORMAT`, adds its `Pages` to it by the key of their file, and gives them to `LiveObjects.setPages(key, pages)` before `openInterface` ([`in-game-editor.md`](in-game-editor.md)). While the interface is open it draws its menu below the editor and does not update its screen, so that a press selects a button and does not activate it.
+
+- The mode is on while the page open on its screen is one of these pages, in the development profile only. A press on a widget selects it, on the last one of the page that is visible when several hold the point; the widgets come before the objects of the world. A press elsewhere drops the selection and goes on to the objects.
+- A drag moves the widget; from an edge or a corner, held within 3 pixels with a mouse and 8 by touch, it resizes it. The outline moves; the change is posted at the release, by whole pixels, and the menu follows at the next turn.
+- While the inspector shows nothing, confirm selects the next widget, back drops the selection, and a press of a direction moves the widget by one pixel; the moves of one widget in a row are undone at once.
+- In a column, a row or a grid, one widget carries the others, as in the desktop editor.
+- The line of the bar shows the id, the place and the size of the widget. Undo and redo act on the file of the pages. The bar goes to the bottom of the frame when it hides more widgets at the top, the selected one counting more than the others.
+
+`Pages.follow(definition)` gives a menu a new content of its file, on the same pages and widgets:
+
+- followed: the axis, the wrap, the overlay, the frame and the placing of a page; the bounds, the space before, the label and the tooltip of a widget. Only what differs from the content before is set, so that a label set by the game stays;
+- not applied: `enabled` and `visible`, the first state of a widget;
+- refused, with nothing changed: pages or widgets added, removed or in another order, another kind or member of a kind, other links, another shortcut, a page that begins or ceases to place its widgets, a text that is not in the strings, a widget too narrow. The menu is then to be created again.
+
 ## API
 
 Signatures: [`lionengine-ui.txt`](../agent-pack/api/lionengine-ui.txt), [`lionengine-edit.txt`](../agent-pack/api/lionengine-edit.txt), [`lionengine-editor.txt`](../agent-pack/api/lionengine-editor.txt). The types of `editor-swing` are package-private.
@@ -58,6 +75,7 @@ Signatures: [`lionengine-ui.txt`](../agent-pack/api/lionengine-ui.txt), [`lionen
 | Type | Module | Role | Example |
 |---|---|---|---|
 | `PagesLoader`, `PagesDefinition`, `PagesContent`, `Pages` | `ui`, package `file` | load a file and create its pages | `PagesExample` |
+| `PagesReloader`, `LiveObjects.setPages` | `edit-live` | a menu that follows its file, laid out in the running game | `PagesEditExample` |
 | `PagesPreview` | `editor`, package `view` | view of a file | `PagesPreviewExample` |
 | `PageEdits`, `PageArea`, `PageHandle`, `PageArrangement`, `PageWidgetKind` | `edit`, package `page` | the changes of a page | `PagesPreviewExample` |
 | `PagesData`, `PagesTheme` | `editor` | theme and strings of the game | `PagesPreviewExample` |
@@ -87,27 +105,28 @@ Signatures: [`lionengine-ui.txt`](../agent-pack/api/lionengine-ui.txt), [`lionen
 
 ## Lifecycle and threads
 
-A definition is immutable and creates its pages on several screens. `create` runs on the runtime thread, as the screen does; it allocates, and a frame does not. The view of the editor runs on the Swing event thread and releases its textures at `close()`.
+A definition is immutable and creates its pages on several screens. `create` runs on the runtime thread, as the screen does; it allocates, and a frame does not. The view of the editor runs on the Swing event thread and releases its textures at `close()`. In the running game the menu is changed at the start of a turn, never during a step; the mode allocates while a drag moves, and nothing per step and frame otherwise.
 
 ## Platforms
 
-`ui.file` and `edit.page` are shared code: desktop, Android, iOS and web. `editor` and `editor-swing` are desktop only.
+`ui.file`, `edit.page` and `edit-live` are shared code: desktop, Android, iOS and web. `editor` and `editor-swing` are desktop only.
 
 ## Editor impact
 
-The format is registered by `EngineExtension`: `validate`, `schema`, `render` and the agent server read it, and the tab above lays it out.
+The format is registered by `EngineExtension`: `validate`, `schema`, `render` and the agent server read it, and the tab above lays it out. The in-game editor lays it out in the game.
 
 ## Tests
 
 - `PagesDefinitionTest` (`ui`): each kind and member, the texts, the content missing, the draft, each refusal at its path.
 - `PagesPreviewTest`, `PageAreaTest`, `PageEditsTest`, `InspectorElementTest` (`edit`, `editor`): the view with its render parity and refusals, the drags, each change undone and redone, the inspector of a widget.
 - `PagesTabTest` (`editor-swing`), without a window: the mouse, the keys, the lists and the controls.
-- `PagesExampleTest` and `PagesPreviewExampleTest` (`examples`).
+- `PagesFollowTest` (`ui`): what a menu follows and each content refused whole. `PageModeTest` (`edit-live`): the gestures with a mouse, by touch and with the keys, undo, the bar, nothing allocated.
+- `PagesExampleTest`, `PagesPreviewExampleTest` and `PagesEditExampleTest` (`examples`).
 
 ## Not done
 
 - The theme is written in code: no file describes it.
-- The pages are not edited in the running game, and a file saved is not reloaded in it.
+- In the running game, no widget is added, removed nor ordered, and its texts are not changed; a file saved by another tool is not reloaded in it.
 - Several widgets are not selected together, copied nor aligned to each other.
 - No place follows the size of the texts or of the frame.
 - Renaming a page or a widget does not rename the links and the buttons that name it: the change is refused until they are removed.

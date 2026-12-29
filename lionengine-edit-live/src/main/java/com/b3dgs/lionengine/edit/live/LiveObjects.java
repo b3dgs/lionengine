@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.ui.file.Pages;
 
 /**
  * What a game exposes to the selection of its in-game editor: its objects, each with its box, and its effects, each
@@ -61,6 +62,14 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * selection is kept.
  * </p>
  *
+ * <p>
+ * <b>Interface pages</b> (ADR-0595). A game that creates its menu from a file of pages and follows it with a
+ * {@link PagesReloader} sets them before it opens the interface ({@link #setPages(ResourceKey, Pages)}). While one of
+ * these pages is the one open on its screen, the interface selects its widgets, moves and resizes them where they are
+ * drawn. The game keeps drawing its screen, below the editor, and does not update it while the interface is open, so
+ * that a press selects a button instead of activating it. For the development profile: a player lays out no page.
+ * </p>
+ *
  * @since 11.0.0
  */
 public final class LiveObjects
@@ -74,11 +83,17 @@ public final class LiveObjects
     private static final int CAPACITY = 16;
     /** Name of the argument in the message of a check. */
     private static final String POSITION_NAME = "Position";
+    /** Name of the argument in the message of a check. */
+    private static final String KEY_NAME = "Key";
 
     /** The registry of the traits, {@code null} if none. */
     private final TraitFactoryRegistry traits;
     /** The key of the level, {@code null} if none. */
     private ResourceKey level;
+    /** The key of the file of the pages, {@code null} if none. */
+    private ResourceKey pagesKey;
+    /** The pages, {@code null} if none. */
+    private Pages pages;
     /** The definitions offered to place in the level. */
     private List<LevelObject> definitions = List.of();
     /** The files of the entries. */
@@ -139,7 +154,7 @@ public final class LiveObjects
      */
     public void setLevel(ResourceKey key, List<LevelObject> definitions)
     {
-        Checks.notNull(key, "Key");
+        Checks.notNull(key, KEY_NAME);
         Checks.notNull(definitions, "Definitions");
         for (int i = 0; i < definitions.size(); i++)
         {
@@ -170,6 +185,42 @@ public final class LiveObjects
     public List<LevelObject> getDefinitions()
     {
         return definitions;
+    }
+
+    /**
+     * Sets the interface pages the editor lays out: the page mode of the interface opened after it, as described in the
+     * class documentation.
+     *
+     * @param key The key of the file the pages were created from (never {@code null}).
+     * @param pages The pages (never {@code null}).
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     */
+    public void setPages(ResourceKey key, Pages pages)
+    {
+        Checks.notNull(key, KEY_NAME);
+        Checks.notNull(pages, "Pages");
+        pagesKey = key;
+        this.pages = pages;
+    }
+
+    /**
+     * Returns the file of the interface pages.
+     *
+     * @return The key set with the pages, {@code null} if none.
+     */
+    public ResourceKey getPagesKey()
+    {
+        return pagesKey;
+    }
+
+    /**
+     * Returns the interface pages the editor lays out.
+     *
+     * @return The pages set, {@code null} if none.
+     */
+    public Pages getPages()
+    {
+        return pages;
     }
 
     /**

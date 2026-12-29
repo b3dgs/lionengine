@@ -4,16 +4,16 @@ An editor inside a running game: a developer selects an object or an effect, cha
 
 - State: Available
 - Modules: `edit-live`; its engine parts in `ui`, `graphics`, `ecs`, `scenery`, `level`; Fox Hop in `showcase`, `showcase-editor`, `android/showcase`
-- Requirements: `REQ-EDIT-004`, `REQ-EDIT-005`, `REQ-EDIT-007`
-- Decision records (the reasons, opened by number): ADR-0330, ADR-0331, ADR-0332, ADR-0335, ADR-0347, ADR-0349, ADR-0354, ADR-0356, ADR-0360, ADR-0385, ADR-0401, ADR-0468, ADR-0478, ADR-0483, ADR-0484
+- Requirements: `REQ-EDIT-004`, `REQ-EDIT-005`, `REQ-EDIT-007`, `REQ-EDIT-018`
+- Decision records (the reasons, opened by number): ADR-0330, ADR-0331, ADR-0332, ADR-0335, ADR-0347, ADR-0349, ADR-0354, ADR-0356, ADR-0360, ADR-0385, ADR-0401, ADR-0468, ADR-0478, ADR-0483, ADR-0484, ADR-0595
 
 ## What it does
 
 - Opens the files of a running game as documents ([`edit-documents.md`](edit-documents.md)) and applies each change between two steps.
-- Updates what was built from a file with live reloaders: particles, object definitions, sprite sheets, backgrounds, water, levels, and those of the game.
+- Updates what was built from a file with live reloaders: particles, object definitions, sprite sheets, backgrounds, water, levels, interface pages, and those of the game.
 - Draws a bar of controls and an inspector built from the schemas, with the widgets of `ui`, for a mouse or for fingers.
 - Keeps the changes as a journal, which the command `apply` brings into the project.
-- Serves the players too, within what the game allows: [`player-editor.md`](player-editor.md). The level mode is in [`level-format.md`](level-format.md), the session with the desktop editor in [`editor-attachment.md`](editor-attachment.md).
+- Serves the players too, within what the game allows: [`player-editor.md`](player-editor.md). The level mode is in [`level-format.md`](level-format.md), the layout of the menus in [`interface-pages.md`](interface-pages.md), the session with the desktop editor in [`editor-attachment.md`](editor-attachment.md).
 
 ## Rules
 
@@ -46,7 +46,7 @@ A reloader reads the new content with the engine reader, over `document.over(res
 - `ParticleReloader`: the emitters take the new `ParticleDefinition` at once; the living particles keep what was drawn for them (speed, life, sizes, frame), and follow the rest, such as the gravity, the drag and the colors ([`particles.md`](particles.md)). A file whose frames differ from those of an emitter is refused for all.
 - `ObjectReloader`: on each alive object of the file, the traits whose parameter object changed are replaced at the next flush of the world, in the state of a new object; the others stay the same instances. A trait added to the file is added to them; no trait is removed. An object added after a change gets the changes made before it; one still pending gets them with the next object added or the next change of the file.
 - `SheetReloader`: the sheet takes the new animations, and each sprite that plays an animation of the sheet goes on in the one of the same name, its frame, time and state kept. The cells and the image never change in a live reload: another grid is refused, as is a file without an animation that a sprite plays. A file has one sheet.
-- `BackgroundReloader` and `WaterReloader`: [`background-file.md`](background-file.md). `LevelReloader`: [`level-format.md`](level-format.md).
+- `BackgroundReloader` and `WaterReloader`: [`background-file.md`](background-file.md). `LevelReloader`: [`level-format.md`](level-format.md). `PagesReloader`: [`interface-pages.md`](interface-pages.md).
 
 ### Pause, step and slow time
 
@@ -56,7 +56,7 @@ A reloader reads the new content with the engine reader, over `document.over(res
 ### Selection
 
 - The game lists at each step, in `LiveObjects`, its objects (file, id, center and size in meters) and its effects (file, id, position), selected within a square of 16 pixels.
-- A press selects the last entry of the list that holds the point, read through the view, zoom and shake included; a press elsewhere clears the selection. The selected entry is outlined.
+- A press selects the last entry of the list that holds the point, read through the view, zoom and shake included; a press elsewhere clears the selection. The selected entry is outlined. The widgets of an interface page come first when the game gives its pages ([`interface-pages.md`](interface-pages.md), "In the running game").
 - `update` answers `true` when the pointer belongs to the editor: every press, hold and release in the frame while the interface is open, on the scene too, and the release of a finger that left it. The game then ignores it.
 
 ### Inspector
@@ -83,7 +83,7 @@ A reloader reads the new content with the engine reader, over `document.over(res
 
 ### Controls and layout
 
-- The bar holds pause or resume, step, `1X`, `HALF`, `QUARTER`, undo and redo of the file shown, save and close. The line below shows the last refusal, or the notice of `setNotice`. The bar reads the pointer only; the keys go to the inspector.
+- The bar holds pause or resume, step, `1X`, `HALF`, `QUARTER`, undo and redo of the file shown, save and close. The line below shows the last refusal, the notice of `setNotice`, or the widget selected in an interface page, whichever came last. The bar reads the pointer only; the keys go to the inspector, or to the widget selected in an interface page.
 - A row is 16 pixels high with a mouse and 32 by touch (`MOUSE_ROW`, `TOUCH_ROW`), a button 64 wide, the panel 256, with 2 between them.
 - The interface fits its frame: the buttons in one row when it is 592 pixels wide or more, else in two rows of five and four with narrower buttons if needed; a panel no wider than the frame; lower rows when the bar, its line and three rows would not fit. In 640 by 360, a page has 18 rows with a mouse and 8 by touch, its first one, the key of the file or `BACK`, included; at least three in any frame. It is made for a frame from 320 by 180, and the size is read at the opening.
 - The bar has an opaque background over the whole width, the panel one in the tooltip color of the theme (none for `UiTheme.NO_FILL`).
@@ -116,6 +116,7 @@ Module `edit-live`; signatures: [`lionengine-edit-live.txt`](../agent-pack/api/l
 | `SheetReloader`, `BackgroundReloader`, `WaterReloader` | live reload | `SheetReloadExample`, `BackgroundReloadExample` |
 | `LiveListener` | groups applied and remote refusals | `LiveListenerExample` |
 | `LevelReloader`, `LevelGame` | levels | `LevelEditExample` |
+| `PagesReloader`, `LiveObjects.setPages` | interface pages | `PagesEditExample` |
 | `PlayerPatches`, `PlayerScope`, `LevelOperation` | changes of the players | `PlayerEditExample` |
 
 ## Files and formats
@@ -140,7 +141,7 @@ This is the editor. It adds no parameter to a schema; it reads those of the form
 ## Tests
 
 - `LiveEditorTest`, `SimulationTest`, `ListenerFailureTest`, `EditedFilesTest`: changes between the steps and never during one, undo, refusals, the journal.
-- `ReloaderTest`, `SheetReloaderTest`, `BackgroundReloaderTest`, `WaterReloaderTest`, `LevelReloaderTest`: what follows a change.
+- `ReloaderTest`, `SheetReloaderTest`, `BackgroundReloaderTest`, `WaterReloaderTest`, `LevelReloaderTest`, `PageModeTest`: what follows a change.
 - `ObjectPickerTest`, `InspectorTest`, `NestedRowsTest`, `GroupListTest`, `PageBuilderTest`, `PageRowsTest`, `LiveInterfaceTest`, `LiveLayoutTest`: selection, pages, widgets, bar and frame sizes, nothing allocated.
 - `LiveEditTest` and `TouchEditTest` of `showcase`, `FoxHopApplyTest` of `showcase-editor`: Fox Hop, and no editor outside a development build.
 - On an Android device or emulator: `ShowcaseActivityTest.testFoxHopEditor` with `-Pshowcase.develop=true`, `testFoxHopWithoutEditor` without it ([`android-compatibility.md`](../android-compatibility.md)).

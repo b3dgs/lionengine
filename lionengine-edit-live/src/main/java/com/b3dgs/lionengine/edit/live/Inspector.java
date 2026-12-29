@@ -21,11 +21,9 @@ import java.util.Map;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
-import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
-import com.b3dgs.lionengine.ui.Direction;
 import com.b3dgs.lionengine.ui.Page;
 import com.b3dgs.lionengine.ui.UiInput;
 import com.b3dgs.lionengine.ui.UiListener;
@@ -47,12 +45,6 @@ import com.b3dgs.lionengine.ui.Widget;
  */
 final class Inspector implements UiListener
 {
-    /** The directions of the input. */
-    private static final Direction[] DIRECTIONS =
-    {
-        Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT
-    };
-
     /** The editor. */
     private final LiveEditor editor;
     /** The screen of the pages. */
@@ -61,12 +53,14 @@ final class Inspector implements UiListener
     private final PageBuilder builder;
     /** The level mode, which builds the page of the level. */
     private final LevelMode level;
+    /** The page mode, whose selection shows no page of the inspector. */
+    private final PageMode pages;
     /** The empty page under the page of the file. */
     private final Page base;
     /** The pages of the files built, by key. */
     private final Map<ResourceKey, FilePage> files = new HashMap<>();
     /** The directions held at the last update. */
-    private final boolean[] held = new boolean[DIRECTIONS.length];
+    private final boolean[] held = new boolean[LiveInterface.DIRECTIONS.size()];
     /** The file shown, {@code null} if none. */
     private FilePage shown;
     /** The widget changed in the current gesture, {@code null} if none. */
@@ -79,16 +73,17 @@ final class Inspector implements UiListener
      *
      * @param editor The editor.
      * @param screen The screen of the pages, the inspector's own.
-     * @param traits The registry of the traits, {@code null} if none.
+     * @param objects What the game exposes: the registry of its traits and its pages.
      * @param layout The places of the interface.
      * @param level The level mode.
      */
-    Inspector(LiveEditor editor, UiScreen screen, TraitFactoryRegistry traits, LiveLayout layout, LevelMode level)
+    Inspector(LiveEditor editor, UiScreen screen, LiveObjects objects, LiveLayout layout, LevelMode level)
     {
         this.editor = editor;
         this.screen = screen;
         this.level = level;
-        builder = new PageBuilder(editor, screen, traits, layout);
+        builder = new PageBuilder(editor, screen, objects.getTraits(), layout);
+        pages = new PageMode(editor, objects, layout);
         refusals = editor.getRefusalCount();
         base = new Page(screen);
         screen.open(base);
@@ -130,6 +125,26 @@ final class Inspector implements UiListener
             key = shown.getKey();
         }
         return key;
+    }
+
+    /**
+     * Returns the file the undo and the redo act on.
+     *
+     * @return The file shown, or the file of the interface page whose widget is selected, {@code null} if none.
+     */
+    ResourceKey getEdited()
+    {
+        return shown == null ? pages.getShown() : shown.getKey();
+    }
+
+    /**
+     * Returns the page mode.
+     *
+     * @return The page mode.
+     */
+    PageMode getPageMode()
+    {
+        return pages;
     }
 
     /**
@@ -241,9 +256,9 @@ final class Inspector implements UiListener
     private boolean trackDirections(UiInput input)
     {
         boolean pressed = false;
-        for (int i = 0; i < DIRECTIONS.length; i++)
+        for (int i = 0; i < LiveInterface.DIRECTIONS.size(); i++)
         {
-            final boolean down = input.isHeld(DIRECTIONS[i]);
+            final boolean down = input.isHeld(LiveInterface.DIRECTIONS.get(i));
             pressed |= down && !held[i];
             held[i] = down;
         }

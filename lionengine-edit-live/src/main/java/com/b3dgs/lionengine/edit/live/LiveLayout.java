@@ -16,14 +16,17 @@
  */
 package com.b3dgs.lionengine.edit.live;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ui.Label;
 import com.b3dgs.lionengine.ui.Page;
+import com.b3dgs.lionengine.ui.Widget;
 
 /**
  * The places of the interface of the in-game editor in the frame of the game (ADR-0354, ADR-0478): the controls bar at
  * the top left corner, its line of the last refusal below it, then the panel of the inspector down to the bottom of
- * the frame.
+ * the frame. In the page mode the bar and its line may be at the bottom of the frame instead (ADR-0595).
  *
  * <p>
  * The buttons of the bar are in one row, {@link LiveEditor#BUTTON_WIDTH} pixels wide, in a frame wide enough for all
@@ -54,6 +57,8 @@ final class LiveLayout
     private final boolean touch;
     /** The width of the frame, in pixels. */
     private final int width;
+    /** The height of the frame, in pixels. */
+    private final int height;
     /** The height of a row, in pixels. */
     private final int row;
     /** The number of buttons in a row of the bar. */
@@ -79,6 +84,7 @@ final class LiveLayout
         Checks.positive(width, height, "Frame size");
         touch = frontEnd == LiveFrontEnd.TOUCH;
         this.width = width;
+        this.height = height;
         final int lines = lineOf(buttons, LiveEditor.BUTTON_WIDTH) <= width ? 1 : 2;
         columns = (buttons + lines - 1) / lines;
         header = lines + 1;
@@ -110,6 +116,44 @@ final class LiveLayout
         page.grid(0, 0, columns, buttonWidth, row, LiveEditor.SPACING);
         status.setBounds(0, (header - 1) * getPitch(), lineOf(columns, buttonWidth), row);
         page.add(status);
+    }
+
+    /**
+     * Moves the bar and its line up or down, together.
+     *
+     * @param page The page of the bar.
+     * @param below {@code true} for the bottom of the frame, {@code false} for its top.
+     */
+    void moveBar(Page page, boolean below)
+    {
+        final List<Widget> widgets = page.getWidgets();
+        final int top = below ? getBottom() : 0;
+        final int move = top - widgets.get(0).getY();
+        for (int i = 0; i < widgets.size(); i++)
+        {
+            final Widget widget = widgets.get(i);
+            widget.setBounds(widget.getX(), widget.getY() + move, widget.getWidth(), widget.getHeight());
+        }
+    }
+
+    /**
+     * Returns the height of the bar and its line, with the space around them.
+     *
+     * @return The height of their background, in pixels.
+     */
+    int getBarHeight()
+    {
+        return header * getPitch();
+    }
+
+    /**
+     * Returns the top of a bar at the bottom of the frame.
+     *
+     * @return The vertical position of its buttons, in pixels, {@code 0} at least.
+     */
+    int getBottom()
+    {
+        return Math.max(0, height - getBarHeight() + LiveEditor.SPACING);
     }
 
     /**
