@@ -84,3 +84,5 @@ most often.
   `interfaces.md`, `testing.md`, `android-compatibility.md`, the API index source `docs/api-index/NNN-<part>.txt`, the
   glossary and the root `README.md`; the Android Gradle build reads its shared modules from the aggregator by itself. To
   find every place that names an existing module, grep it (`grep -rln "<module>" --exclude-dir=target .`).
+- A test that compares with the character data of Java (`Character.getDirectionality`, `getType`) compares letters only:
+  the class of a few marks and signs changes with the Unicode version, so with the JDK. Run such a test on JDK 25 too.

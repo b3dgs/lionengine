@@ -242,7 +242,8 @@ final class BidiLevelsTest
     }
 
     /**
-     * The classes of the letters are those of the Java library, whatever its version of Unicode for the others.
+     * The classes of the letters are those of the Java library. The other characters are not compared: the class of a few
+     * of them changes with the version of Unicode, so with the version of Java.
      */
     @Test
     void testClasses()
@@ -255,11 +256,11 @@ final class BidiLevelsTest
                 assertEquals(expected == Character.DIRECTIONALITY_RIGHT_TO_LEFT,
                              BidiClasses.get(character) == BidiClasses.R);
             }
-            if (expected == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC)
+            if (Character.isLetter(character) && expected == Character.DIRECTIONALITY_RIGHT_TO_LEFT_ARABIC)
             {
-                assertEquals(BidiClasses.AL, BidiClasses.get(character));
+                assertEquals(BidiClasses.AL, BidiClasses.get(character), Integer.toHexString(character));
             }
-            else if (expected == Character.DIRECTIONALITY_LEFT_TO_RIGHT)
+            else if (Character.isLetter(character) && expected == Character.DIRECTIONALITY_LEFT_TO_RIGHT)
             {
                 assertEquals(BidiClasses.L, BidiClasses.get(character), Integer.toHexString(character));
             }
