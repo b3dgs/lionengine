@@ -143,45 +143,15 @@ final class Handshake
 
     /**
      * What a server gets from a handshake.
+     *
+     * @param session The session.
+     * @param message The message to send, shared.
      */
-    static final class Answer
+    // Never compared nor printed: the equality of the array does not matter (S6218)
+    @SuppressWarnings("java:S6218")
+    record Answer(SecureSession session, byte[] message)
     {
-        /** The session. */
-        private final SecureSession session;
-        /** The message to send. */
-        private final byte[] message;
-
-        /**
-         * Creates the result.
-         *
-         * @param session The session.
-         * @param message The message to send, owned by the result.
-         */
-        Answer(SecureSession session, byte[] message)
-        {
-            this.session = session;
-            this.message = message;
-        }
-
-        /**
-         * Returns the session.
-         *
-         * @return The session.
-         */
-        SecureSession session()
-        {
-            return session;
-        }
-
-        /**
-         * Returns the message.
-         *
-         * @return The message to send, shared.
-         */
-        byte[] message()
-        {
-            return message;
-        }
+        // Values only.
     }
 
     /**
