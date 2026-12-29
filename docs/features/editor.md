@@ -4,7 +4,7 @@ The overview of the editor: what its parts are, the rules they share, and the ch
 
 - State: Available
 - Modules: `level`, `edit`, `edit-live`, `edit-session`, `editor`, `editor-swing`, `showcase-editor`
-- Requirements: `REQ-EDIT-001` to `REQ-EDIT-017`
+- Requirements: `REQ-EDIT-001` to `REQ-EDIT-018`
 - Decision records (the reasons, opened by number): ADR-0330, ADR-0331, ADR-0332, ADR-0333, ADR-0334, ADR-0335, ADR-0336, ADR-0337, ADR-0468, ADR-0469, ADR-0478, ADR-0480, ADR-0491, ADR-0493, ADR-0495, ADR-0496
 
 ## What it does
@@ -22,7 +22,7 @@ An editor of the data the engine reads: a desktop window, an in-game editor for 
 | Object definitions, sprite sheets, collision preview | [`object-editors.md`](object-editors.md) | `editor`, `editor-swing` |
 | Level format, level tab, import of Tiled and LDtk | [`level-format.md`](level-format.md) | `level`, `edit`, `editor`, `editor-swing` |
 | Brush, blocks, stage map, import of a picture | [`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md) | `editor`, `editor-swing` |
-| Interface pages: file, tab | [`interface-pages.md`](interface-pages.md) | `ui`, `editor`, `editor-swing` |
+| Interface pages: file, tab | [`interface-pages.md`](interface-pages.md) | `ui`, `editor`, `editor-swing`, `edit-live` |
 | Themes: tab, preview, generator | [`themes.md`](themes.md) | `scenery`, `editor`, `editor-swing` |
 | Desktop editor attached to a running game | [`editor-attachment.md`](editor-attachment.md) | `edit-session`, `editor`, `editor-swing` |
 | Changes of the players | [`player-editor.md`](player-editor.md) | `edit-live` |

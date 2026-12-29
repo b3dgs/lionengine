@@ -510,6 +510,7 @@ Desktop window, on Windows, macOS and Linux:
 In the running game:
 
 - In a development build, on the desktop or on a phone, a developer selects an object, changes its values, places and removes the objects of a level and paints its cells, pauses, steps, slows and undoes; the game follows between two steps ([`features/in-game-editor.md`](features/in-game-editor.md), examples `LiveEditExample`, `SheetReloadExample`, `LevelEditExample`). Backgrounds and waters follow too ([`features/background-file.md`](features/background-file.md), example `BackgroundReloadExample`). Fox Hop shows it: `F4` with `--debug` on the desktop, two fingers held on Android in a build with `showcase.develop=true`.
+- In a development build, the menu a game shows is laid out over the game: its widgets are dragged, resized and undone where they are drawn, and the menu follows its file ([`features/interface-pages.md`](features/interface-pages.md), example `PagesEditExample`).
 - The desktop window attaches to the running game, on the same machine, over the local network or USB, and each side follows the changes of the other ([`features/editor-attachment.md`](features/editor-attachment.md), examples `EditSessionExample`, `GameAttachmentExample`). A release build holds none of it.
 - A game lets its players change what it allows; their changes stay in the storage of the player and survive an update of the game where they still apply ([`features/player-editor.md`](features/player-editor.md), example `PlayerEditExample`).
 

@@ -33,8 +33,8 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * of the document; a document of a file it knows nothing of is left alone. What the game builds later reads the edited
  * file through {@link LiveEditor#getProvider()}. A game registers the reloaders of its own formats;
  * {@link ParticleReloader}, {@link ObjectReloader}, {@link SheetReloader}, {@link BackgroundReloader},
- * {@link WaterReloader} and {@link LevelReloader} are those of the particles, of the object definitions, of the sprite
- * sheets, of the backgrounds, of the waters and of the levels.
+ * {@link WaterReloader}, {@link LevelReloader} and {@link PagesReloader} are those of the particles, of the object
+ * definitions, of the sprite sheets, of the backgrounds, of the waters, of the levels and of the interface pages.
  * </p>
  *
  * @since 11.0.0

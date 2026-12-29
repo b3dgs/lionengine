@@ -567,7 +567,8 @@ public final class LiveEditor
      * Opens the interface over the game and pauses the world: a controls bar, the inspector of the file selected and
      * the outline of the selection. A press on an entry of the objects selects it and shows its file; in the level set
      * by {@link LiveObjects#setLevel(ResourceKey, List)} before the opening, objects are also moved, placed and
-     * removed (ADR-0385). Its screens acquire the images of the theme; {@link #closeInterface()} and {@link #close()}
+     * removed (ADR-0385); the widgets of the pages set by {@link LiveObjects#setPages} are moved and resized where they
+     * are drawn (ADR-0595). Its screens acquire the images of the theme; {@link #closeInterface()} and {@link #close()}
      * release them.
      *
      * <p>
@@ -695,7 +696,7 @@ public final class LiveEditor
     }
 
     /**
-     * Returns the file whose page the inspector shows.
+     * Returns the file whose page the inspector shows, or the file of the interface page whose widget is selected.
      *
      * @return The key of the file of the selection, {@code null} if nothing is selected or the interface is closed.
      */

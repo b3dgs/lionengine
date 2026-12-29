@@ -75,6 +75,8 @@ final class ControlsBar implements Bar
     private final LiveEditor editor;
     /** The inspector, which tells the file shown. */
     private final Inspector inspector;
+    /** The places of the interface. */
+    private final LiveLayout layout;
     /** The pause and resume button. */
     private final Button pauseButton;
     /** The step button. */
@@ -97,6 +99,10 @@ final class ControlsBar implements Bar
     private int refusals;
     /** The notices shown. */
     private int notices;
+    /** The text of the widget selected in the page mode, shown last. */
+    private String selection = "";
+    /** {@code true} while the bar is at the bottom of the frame. */
+    private boolean below;
 
     /**
      * Creates the bar and opens its page on its screen.
@@ -110,6 +116,7 @@ final class ControlsBar implements Bar
     {
         this.editor = editor;
         this.inspector = inspector;
+        this.layout = layout;
         pauseButton = new Button(PAUSE, PAUSE_TEXT);
         stepButton = new Button(STEP, "STEP");
         normalButton = new Button(NORMAL, "1X");
@@ -137,16 +144,17 @@ final class ControlsBar implements Bar
 
     /**
      * Shows the state of the editor: the label of the pause button, undo and redo enabled when the file shown can,
-     * the message of a new refusal or the new notice of the editor.
+     * the widget selected in the page mode, the message of a new refusal or the new notice of the editor.
      */
     @Override
     public void refresh()
     {
         pauseButton.setLabel(editor.isPaused() ? RESUME_TEXT : PAUSE_TEXT);
-        final ResourceKey key = inspector.getShown();
+        final ResourceKey key = inspector.getEdited();
         final EditDocument document = key != null && editor.isOpened(key) ? editor.getDocument(key) : null;
         undoButton.setEnabled(document != null && document.canUndo());
         redoButton.setEnabled(document != null && document.canRedo());
+        followPages();
         if (editor.getRefusalCount() != refusals)
         {
             refusals = editor.getRefusalCount();
@@ -156,6 +164,24 @@ final class ControlsBar implements Bar
         {
             notices = editor.getNoticeCount();
             statusLabel.setLabel(editor.getNotice());
+        }
+    }
+
+    /**
+     * Follows the page mode: the place of the bar and the text of the widget selected.
+     */
+    private void followPages()
+    {
+        final PageMode pages = inspector.getPageMode();
+        if (pages.isBarBelow() != below)
+        {
+            below = pages.isBarBelow();
+            layout.moveBar(statusLabel.getPage(), below);
+        }
+        if (!pages.getText().equals(selection))
+        {
+            selection = pages.getText();
+            statusLabel.setLabel(selection);
         }
     }
 
@@ -233,7 +259,7 @@ final class ControlsBar implements Bar
      */
     private void history(boolean undo)
     {
-        final ResourceKey key = inspector.getShown();
+        final ResourceKey key = inspector.getEdited();
         if (key != null && undo)
         {
             editor.postUndo(key);

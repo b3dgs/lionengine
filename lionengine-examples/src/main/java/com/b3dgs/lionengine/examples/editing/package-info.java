@@ -19,6 +19,7 @@
  * edit document, changed by a group of operations and saved in its canonical form; a particle file changed between
  * two steps of a running game by its in-game editor; a sprite sheet file changed between two steps, its sprites
  * following the new animation; a background file changed between two steps, the background following at the next
- * render; the workspace of the desktop editor attached to a running game.
+ * render; a menu laid out where the running game draws it; the workspace of the desktop editor attached to a running
+ * game.
  */
 package com.b3dgs.lionengine.examples.editing;
