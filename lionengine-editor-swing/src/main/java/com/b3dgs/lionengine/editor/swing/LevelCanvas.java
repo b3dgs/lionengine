@@ -445,10 +445,7 @@ final class LevelCanvas
         {
             final double mx = toMetersX(x);
             final double my = toMetersY(y);
-            final double tx = Math.floor(mx / level.tileSize());
-            final double ty = Math.floor(my / level.tileSize());
-            final TileCell cell = new TileCell((int) Math.clamp(tx, -level.width(), 2.0 * level.width()),
-                                               (int) Math.clamp(ty, -level.height(), 2.0 * level.height()));
+            final TileCell cell = CellPointer.find(level, mx, my);
             press = new LevelPress(controls.getTool(), layer.getAsInt(), cell, mx, my, getTolerance(x), clicks, free);
         }
         return press;

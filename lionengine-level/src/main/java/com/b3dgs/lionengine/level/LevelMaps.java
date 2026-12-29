@@ -43,9 +43,8 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * <p>
  * {@link #create(Level, SheetGroup, Resources)} reads the tileset file of each tile layer once, without its image, and
  * checks the whole level against them before any sheet enters the group: the cell sizes of the tilesets are one, on a
- * square grid, each
- * tile is a tile of its tileset, a tile flipped on its diagonal has square tiles, the image of each tileset exists, the
- * extent of the level is finite. It then puts the sheet of each tileset once into the group, under the key of its file
+ * square grid, each tile is a tile of its tileset, a tile flipped on its diagonal has square tiles, the image of each
+ * tileset exists, the extent of the level is finite. It then puts the sheet of each tileset once into the group, under the key of its file
  * ({@link TilesetLoader#load(SheetGroup, ResourceKey, TilesetDefinition)}): the layers of one tileset share its sheet,
  * and a sheet the group already holds under that key is used as is, so that several levels share it. Each map is
  * created over the sheet of its layer with the size of the level, given the properties of its tileset file

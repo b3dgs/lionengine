@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.editor;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.tilemap.TileLayout;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
@@ -27,9 +28,10 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  *
  * @param names The name of each tile map, in the order of the maps.
  * @param maps The tile maps, from the bottom one; owned by the importer, closed by {@link #close()}.
+ * @param layout The layout of the maps, {@code null} for square cells.
  * @param objects The objects, in the order the loader gives them.
  */
-record SourceLevel(List<String> names, List<TileMap> maps, List<SourceObject> objects)
+record SourceLevel(List<String> names, List<TileMap> maps, TileLayout layout, List<SourceObject> objects)
 {
     /**
      * Closes every tile map.

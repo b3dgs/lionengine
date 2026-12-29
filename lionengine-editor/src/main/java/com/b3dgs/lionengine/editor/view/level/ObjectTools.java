@@ -51,8 +51,6 @@ public final class ObjectTools implements LevelGesture
 {
     /** The question of the name of a new shape. */
     public static final String SHAPE_NAME = "Name of the shape";
-    /** Half. */
-    private static final double HALF = 0.5;
     /** The fewest points of a polygon. */
     private static final int POLYGON_POINTS = 3;
     /** The fewest points of a polyline. */
@@ -272,7 +270,7 @@ public final class ObjectTools implements LevelGesture
         {
             moved = new double[]
             {
-                snap(object.x() + pointerX - startX), snap(object.y() + pointerY - startY)
+                snapX(object.x() + pointerX - startX), snapY(object.y() + pointerY - startY)
             };
         }
         return moved;
@@ -298,8 +296,8 @@ public final class ObjectTools implements LevelGesture
         else if (tool != null && !pending.isEmpty())
         {
             final List<Double> points = new ArrayList<>(pending);
-            points.add(Double.valueOf(snap(pointerX)));
-            points.add(Double.valueOf(snap(pointerY)));
+            points.add(Double.valueOf(snapX(pointerX)));
+            points.add(Double.valueOf(snapY(pointerY)));
             shape = new LevelShape(tool.name(), LevelShape.Kind.POLYLINE, points);
         }
         return shape;
@@ -349,8 +347,8 @@ public final class ObjectTools implements LevelGesture
         boolean placed = false;
         if (chosen != null && objects != null)
         {
-            final double x = snap(pointerX);
-            final double y = snap(pointerY);
+            final double x = snapX(pointerX);
+            final double y = snapY(pointerY);
             final int index = objects.objects().size();
             placed = post.test(edits -> edits.addObject(objectLayer,
                                                         new LevelObject(chosen.file(), chosen.id(), null, x, y, null)));
@@ -377,7 +375,7 @@ public final class ObjectTools implements LevelGesture
         boolean done = true;
         if (kind == LevelShape.Kind.POINT)
         {
-            done = add(kind, List.of(Double.valueOf(snap(pointerX)), Double.valueOf(snap(pointerY))));
+            done = add(kind, List.of(Double.valueOf(snapX(pointerX)), Double.valueOf(snapY(pointerY))));
         }
         else if (kind == LevelShape.Kind.RECTANGLE)
         {
@@ -395,8 +393,8 @@ public final class ObjectTools implements LevelGesture
         else
         {
             tool = pressed;
-            pending.add(Double.valueOf(snap(pointerX)));
-            pending.add(Double.valueOf(snap(pointerY)));
+            pending.add(Double.valueOf(snapX(pointerX)));
+            pending.add(Double.valueOf(snapY(pointerY)));
         }
         return done;
     }
@@ -459,10 +457,10 @@ public final class ObjectTools implements LevelGesture
         else if (shape != null && !shape.equals(moved.getShape(level)))
         {
             final int index = point;
-            final double x = snap(pointerX);
-            final double y = snap(pointerY);
-            final double dx = snap(pointerX - startX);
-            final double dy = snap(pointerY - startY);
+            final double x = snapX(pointerX);
+            final double y = snapY(pointerY);
+            final double dx = snapDx(pointerX - startX);
+            final double dy = snapDy(pointerY - startY);
             edit = edits -> index == LevelHits.NO_POINT
                             ? edits.moveShape(moved.layer(), moved.index(), dx, dy)
                             : edits.movePoint(moved.layer(), moved.index(), index, x, y);
@@ -484,8 +482,8 @@ public final class ObjectTools implements LevelGesture
             final double[] points = LevelHits.getPoints(shape);
             if (point == LevelHits.NO_POINT)
             {
-                final double dx = snap(pointerX - startX);
-                final double dy = snap(pointerY - startY);
+                final double dx = snapDx(pointerX - startX);
+                final double dy = snapDy(pointerY - startY);
                 for (int i = 0; i < points.length; i += 2)
                 {
                     points[i] += dx;
@@ -494,8 +492,8 @@ public final class ObjectTools implements LevelGesture
             }
             else
             {
-                points[2 * point] = snap(pointerX);
-                points[2 * point + 1] = snap(pointerY);
+                points[2 * point] = snapX(pointerX);
+                points[2 * point + 1] = snapY(pointerY);
             }
             moved = toShape(shape, points);
         }
@@ -509,10 +507,10 @@ public final class ObjectTools implements LevelGesture
      */
     private LevelShape toRectangle()
     {
-        final double x0 = snap(startX);
-        final double y0 = snap(startY);
-        final double x1 = snap(pointerX);
-        final double y1 = snap(pointerY);
+        final double x0 = snapX(startX);
+        final double y0 = snapY(startY);
+        final double x1 = snapX(pointerX);
+        final double y1 = snapY(pointerY);
         final double width = Math.abs(x1 - x0);
         final double height = Math.abs(y1 - y0);
         LevelShape rectangle = null;
@@ -557,21 +555,51 @@ public final class ObjectTools implements LevelGesture
     }
 
     /**
-     * Returns a position snapped to half a tile of the level shown, unless the pointer moves freely.
+     * Returns a horizontal position snapped to the grid of the level shown, unless the pointer moves freely.
      *
-     * @param meters The position, in meters.
-     * @return The position snapped, in meters.
+     * @param meters The horizontal position, in meters.
+     * @return The horizontal position snapped, in meters.
      */
-    private double snap(double meters)
+    private double snapX(double meters)
     {
         final Level level = preview.getLevel();
-        double snapped = meters;
-        if (!free && level != null)
-        {
-            final double half = level.tileSize() * HALF;
-            snapped = Math.rint(meters / half) * half;
-        }
-        return snapped;
+        return free || level == null ? meters : new CellSnap(level).toX(meters);
+    }
+
+    /**
+     * Returns a vertical position snapped to the grid of the level shown, unless the pointer moves freely.
+     *
+     * @param meters The vertical position, in meters.
+     * @return The vertical position snapped, in meters.
+     */
+    private double snapY(double meters)
+    {
+        final Level level = preview.getLevel();
+        return free || level == null ? meters : new CellSnap(level).toY(meters);
+    }
+
+    /**
+     * Returns a horizontal distance snapped to the grid of the level shown, unless the pointer moves freely.
+     *
+     * @param meters The horizontal distance, in meters.
+     * @return The horizontal distance snapped, in meters.
+     */
+    private double snapDx(double meters)
+    {
+        final Level level = preview.getLevel();
+        return free || level == null ? meters : new CellSnap(level).toDistanceX(meters);
+    }
+
+    /**
+     * Returns a vertical distance snapped to the grid of the level shown, unless the pointer moves freely.
+     *
+     * @param meters The vertical distance, in meters.
+     * @return The vertical distance snapped, in meters.
+     */
+    private double snapDy(double meters)
+    {
+        final Level level = preview.getLevel();
+        return free || level == null ? meters : new CellSnap(level).toDistanceY(meters);
     }
 
     /**

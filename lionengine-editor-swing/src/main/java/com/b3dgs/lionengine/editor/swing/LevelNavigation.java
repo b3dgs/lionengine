@@ -25,7 +25,7 @@ import javax.swing.JPanel;
 import javax.swing.JScrollBar;
 
 import com.b3dgs.lionengine.editor.view.LevelPreview;
-import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelCells;
 
 /**
  * The navigation of the view of a level (level-format.md, "Level tab", ADR-0389): the scroll bars
@@ -117,12 +117,10 @@ final class LevelNavigation
      */
     void moveTo(double x, double y)
     {
-        final Level level = preview.getLevel();
-        if (level != null)
+        final LevelCells cells = preview.getCells();
+        if (cells != null)
         {
-            final double width = level.width() * level.tileSize();
-            final double height = level.height() * level.tileSize();
-            preview.setPosition(Math.clamp(x, 0.0, width), Math.clamp(y, 0.0, height));
+            preview.setPosition(Math.clamp(x, 0.0, cells.getWidth()), Math.clamp(y, 0.0, cells.getHeight()));
             update();
         }
     }
@@ -170,17 +168,17 @@ final class LevelNavigation
      */
     void update()
     {
-        final Level level = preview.getLevel();
+        final LevelCells cells = preview.getCells();
         updating = true;
-        horizontal.setEnabled(level != null);
-        vertical.setEnabled(level != null);
-        if (level != null)
+        horizontal.setEnabled(cells != null);
+        vertical.setEnabled(cells != null);
+        if (cells != null)
         {
             final double scale = preview.getScale();
-            final double height = level.height() * level.tileSize();
+            final double height = cells.getHeight();
             final int width = view.getFrame().getWidth();
             final int frameHeight = view.getFrame().getHeight();
-            final int levelWidth = (int) Math.ceil(level.width() * level.tileSize() * scale);
+            final int levelWidth = (int) Math.ceil(cells.getWidth() * scale);
             final int levelHeight = (int) Math.ceil(height * scale);
             final int left = (int) Math.round(preview.getX() * scale) - width / 2;
             final int top = (int) Math.round((height - preview.getY()) * scale) - frameHeight / 2;
@@ -215,11 +213,11 @@ final class LevelNavigation
      */
     private void scrolled()
     {
-        final Level level = preview.getLevel();
-        if (!updating && level != null)
+        final LevelCells cells = preview.getCells();
+        if (!updating && cells != null)
         {
             final double scale = preview.getScale();
-            final double height = level.height() * level.tileSize();
+            final double height = cells.getHeight();
             final int width = view.getFrame().getWidth();
             final int frameHeight = view.getFrame().getHeight();
             final int centerX = horizontal.getValue() + width / 2;

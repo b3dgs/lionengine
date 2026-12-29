@@ -32,14 +32,15 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 /**
  * The tile maps of a {@link LevelPreview} (level-format.md, "Level view", ADR-0387): one {@link TileMap} per tile
  * layer of the level, created by {@link LevelMaps#create(Level, SheetGroup, Resources)} in a {@link SheetGroup} of
- * their own over the image cache of the view, and drawn by the engine's culled rendering.
+ * their own over the image cache of the view, and drawn by the engine's culled rendering, through the views of the maps
+ * when the grid of the level is not square (REQ-MAP-028).
  *
  * <p>
- * The maps follow a level of the same size, tile size, and names and tilesets of the tile layers in the same order,
- * whatever its object layers: the cells that changed are set in their maps ({@link #follow(Level)}), which reload
- * nothing. Any other level needs maps of its own ({@link #fits(Level)}). Closed with the view, or when maps of another
- * level replace them: the maps closed, then the group released, the images of the tilesets staying cached while another
- * group holds them.
+ * The maps follow a level of the same size, tile size, grid, and names and tilesets of the tile layers in the same
+ * order, whatever its object layers: the cells that changed are set in their maps ({@link #follow(Level)}), which
+ * reload nothing. Any other level needs maps of its own ({@link #fits(Level)}). Closed with the view, or when maps of
+ * another level replace them: the maps closed, then the group released, the images of the tilesets staying cached while
+ * another group holds them.
  * </p>
  */
 final class LevelTiles
@@ -152,14 +153,15 @@ final class LevelTiles
      * Tells whether the maps can show a level by setting their cells.
      *
      * @param next The level.
-     * @return {@code true} if it has the size, the tile size, and the names and the tilesets of the tile layers of the
-     *         level shown, in the same order.
+     * @return {@code true} if it has the size, the tile size, the grid, and the names and the tilesets of the tile
+     *         layers of the level shown, in the same order.
      */
     boolean fits(Level next)
     {
-        return next.width() == level.width()
-               && next.height() == level.height()
+        final boolean sized = next.width() == level.width() && next.height() == level.height();
+        return sized
                && Double.compare(next.tileSize(), level.tileSize()) == 0
+               && next.grid().equals(level.grid())
                && layout.equals(layout(next));
     }
 
@@ -222,7 +224,19 @@ final class LevelTiles
      */
     void render(CommandBuffer buffer, int layer, LevelFrame frame)
     {
-        byLayer[layer].render(buffer, frame.getLeft(), frame.getBottom(), frame.getWidth(), frame.getHeight());
+        final int left = frame.getLeft();
+        final int bottom = frame.getBottom();
+        final int width = frame.getWidth();
+        final int height = frame.getHeight();
+        if (maps.getViews().isEmpty())
+        {
+            byLayer[layer].render(buffer, left, bottom, width, height);
+        }
+        else
+        {
+            final int map = maps.getLayers().getMaps().indexOf(byLayer[layer]);
+            maps.getViews().get(map).render(buffer, left, bottom, width, height);
+        }
     }
 
     /**

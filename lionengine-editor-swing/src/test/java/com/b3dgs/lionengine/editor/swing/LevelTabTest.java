@@ -344,8 +344,10 @@ final class LevelTabTest
         final LevelTab tab = open(temp);
         final LevelPreview preview = tab.getPreview();
         final Point point = center(tab, 3, 1);
-        assertEquals(3, preview.getColumn(tab.getView().toFrameX(point.x)));
-        assertEquals(1, preview.getRow(tab.getView().toFrameY(point.y)));
+        final double frameX = tab.getView().toFrameX(point.x);
+        final double frameY = tab.getView().toFrameY(point.y);
+        assertEquals(3, preview.getColumn(frameX, frameY));
+        assertEquals(1, preview.getRow(frameX, frameY));
 
         tab.getCanvas().hover(point.x, point.y);
         assertEquals(new TileCell(3, 1), tab.getCanvas().getOverlay().getHover());

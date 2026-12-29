@@ -83,6 +83,34 @@ public record LevelGrid(GridShape shape, int cellWidth, int cellHeight, int side
     }
 
     /**
+     * Returns the grid of a layout, such as that of a map read by {@code TiledMapLoader}.
+     *
+     * @param layout The layout, {@code null} for square cells.
+     * @return The grid that creates such a layout.
+     * @since 11.0.0
+     */
+    public static LevelGrid of(TileLayout layout)
+    {
+        final LevelGrid grid;
+        if (layout == null)
+        {
+            grid = SQUARE;
+        }
+        else if (layout instanceof final HexagonalLayout hexagons)
+        {
+            grid = hexagonal(layout.getCellWidth(),
+                             layout.getCellHeight(),
+                             hexagons.getSideLength(),
+                             hexagons.getStagger());
+        }
+        else
+        {
+            grid = isometric(layout.getCellWidth(), layout.getCellHeight());
+        }
+        return grid;
+    }
+
+    /**
      * Creates a grid.
      *
      * @param shape The shape of the cells (never {@code null}).
