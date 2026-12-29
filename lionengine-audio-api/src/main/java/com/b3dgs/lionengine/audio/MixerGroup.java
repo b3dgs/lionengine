@@ -17,8 +17,9 @@
 package com.b3dgs.lionengine.audio;
 
 /**
- * Mixer group of an {@link Audio}: a gain shared by every sound of the group, changed at once or faded, and a low-pass
- * filter (ADR-0033, ADR-0071, ADR-0213, REQ-AUDIO-012, REQ-AUDIO-016).
+ * Mixer group of an {@link Audio}: a gain shared by every sound of the group, changed at once or faded, a low-pass
+ * filter and a part sent to the reverberation (ADR-0033, ADR-0071, ADR-0213, ADR-0597, REQ-AUDIO-012, REQ-AUDIO-016,
+ * REQ-AUDIO-018).
  *
  * <p>
  * The groups {@link #MUSIC}, {@link #EFFECTS} and {@link #UI} exist in every {@link Audio}; a game adds its own with
@@ -44,8 +45,15 @@ package com.b3dgs.lionengine.audio;
  * </p>
  *
  * <p>
- * Threads: runtime thread only, as its {@link Audio}. Changing the gain, fading or changing the filter allocates
- * nothing.
+ * {@link #setReverbSend(double)} sends a part of every voice of the group to the reverberation of the place, given by
+ * {@link Audio#setReverb(Reverb)}, which adds its echoes to the voices: the steps and the shots in a cave, for example,
+ * while the music and the interface, in other groups, stay without echoes. {@link Audio#MIN_REVERB_SEND}, the default,
+ * sends nothing.
+ * </p>
+ *
+ * <p>
+ * Threads: runtime thread only, as its {@link Audio}. Changing the gain, fading, changing the filter or the reverb send
+ * allocates nothing.
  * </p>
  *
  * @since 11.0.0
@@ -83,6 +91,8 @@ public final class MixerGroup
     private double gain = Audio.MAX_GAIN;
     /** The cutoff of the low-pass filter, in Hz. */
     private double lowPass = Audio.NO_LOW_PASS;
+    /** The part sent to the reverberation. */
+    private double reverbSend = Audio.MIN_REVERB_SEND;
 
     /**
      * Creates a group of full gain.
@@ -174,5 +184,30 @@ public final class MixerGroup
     public double getLowPass()
     {
         return lowPass;
+    }
+
+    /**
+     * Sets the part of the group sent to the reverberation; every voice of the group gets it at once, from its next
+     * audio buffer, and a voice played later from its first frame. The echoes already heard go on (ADR-0597).
+     *
+     * @param send The part, from {@link Audio#MIN_REVERB_SEND} to {@link Audio#MAX_REVERB_SEND}, where the echoes of a
+     *            sustained sound are about as loud as the sound itself.
+     * @throws IllegalArgumentException If the send is NaN or outside its range; nothing changes then.
+     */
+    public void setReverbSend(double send)
+    {
+        VoiceChecks.checkReverbSend(send);
+        reverbSend = send;
+        audio.getVoices().updateReverbSend(this);
+    }
+
+    /**
+     * Returns the part of the group sent to the reverberation.
+     *
+     * @return The part, {@link Audio#MIN_REVERB_SEND} by default.
+     */
+    public double getReverbSend()
+    {
+        return reverbSend;
     }
 }

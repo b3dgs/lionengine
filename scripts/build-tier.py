@@ -149,12 +149,14 @@ def android_inputs():
     harness = re.findall(r'"lionengine-([\w-]+)" to "(com/[^"]+\.java)"', gradle)
     music = re.findall(r'val path = "(com/[^"]+\.java)"\s+sources\.from\(repositoryRoot\.resolve\('
                        r'"lionengine-([\w-]+)/src/test/java/\$path"', gradle)
+    resources = re.findall(r'assets\.srcDir\(repositoryRoot\.resolve\("lionengine-([\w-]+)/src/test/resources"\)\)', gradle)
     if (not assets or len(assets) != examples.count("folders.put(") or not test_jars or not harness
-            or gradle.count("/src/test/") != 1 + len(music)
+            or gradle.count("/src/test/") != 1 + len(music) + len(resources)
             or 'val testKit = "lionengine-test-support"' not in (android / "settings.gradle.kts").read_text(encoding="utf-8")):
         raise ValueError("unrecognized Android sources or test dependencies")
     device = {(module, "test/java/" + path) for module, path in harness}
     device.update((module, "test/java/" + path) for path, module in music)
+    device.update((module, "test/resources/") for module in resources)
     return launchers, copied, tuple(folder + "/" for folder in assets), test_jars, device
 
 
@@ -178,7 +180,7 @@ def android_level(module, source, desktop, inputs):
     launchers, copied, assets, test_jars, device = inputs
     if source.startswith("test/"):
         # Android verification copies specific benchmark and codec fixtures into device tests.
-        if (module, source) in device:
+        if (module, source) in device or source.startswith("test/resources/") and (module, "test/resources/") in device:
             return 2
         return int(module in test_jars)
     if module == "test-support":

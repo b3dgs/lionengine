@@ -20,18 +20,21 @@ import java.util.Arrays;
 import java.util.concurrent.locks.Condition;
 import java.util.concurrent.locks.ReentrantLock;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Inbox;
+import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.FadeListener;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmFormat;
 import com.b3dgs.lionengine.audio.PcmStream;
+import com.b3dgs.lionengine.audio.Reverb;
 import com.b3dgs.lionengine.audio.VoiceChecks;
 import com.b3dgs.lionengine.audio.VoiceListener;
 
 /**
  * Software mixer of the audio backends: the voices, their controls, and the mixing of one audio buffer at a time into
- * 16-bit signed little-endian stereo (ADR-0018, ADR-0069, ADR-0070, ADR-0071, ADR-0126, ADR-0213).
+ * 16-bit signed little-endian stereo (ADR-0018, ADR-0069, ADR-0070, ADR-0071, ADR-0126, ADR-0213, ADR-0597).
  *
  * <p>
  * It implements the backend SPI without thread or output, so that its mixing is tested headless: {@link #mix(byte[])}
@@ -50,6 +53,12 @@ import com.b3dgs.lionengine.audio.VoiceListener;
  * multiplies its resampling step; each frame goes through the one-pole low-pass filter of the voice, then is scaled by
  * its gain and the balance of its pan (ADR-0213). The pan, the pitch and the cutoff, as the gain, are read once per
  * buffer, when the voice is claimed.
+ * </p>
+ *
+ * <p>
+ * Reverberation: each voice adds its part, its reverb send, to one channel of the size of a buffer, from which one
+ * {@link Reverberator} adds the echoes of the place to the sum of the voices, before the clipping. The echoes of a
+ * voice that ended or was stopped go on; the pause of the output holds them (ADR-0597).
  * </p>
  *
  * <p>
@@ -94,6 +103,10 @@ public final class SoftwareMixer implements AudioBackend
     private final MixVoice[] voices;
     /** The accumulator of one buffer, interleaved stereo. */
     private final double[] accumulator;
+    /** The reverberation, mixing thread only. */
+    private final Reverberator reverberator;
+    /** The place whose echoes are heard. */
+    private Reverb reverb = Reverb.ROOM;
     /** The frames of one buffer. */
     private final int bufferFrames;
     /** The sample rate of the output, in Hz. */
@@ -150,10 +163,11 @@ public final class SoftwareMixer implements AudioBackend
         this.inbox = inbox;
         this.bufferFrames = bufferFrames;
         this.outputRate = outputRate;
+        reverberator = new Reverberator(outputRate, bufferFrames);
         voices = new MixVoice[maxVoices];
         for (int i = 0; i < maxVoices; i++)
         {
-            voices[i] = new MixVoice(outputRate);
+            voices[i] = new MixVoice(outputRate, reverberator.getInput());
         }
         accumulator = new double[bufferFrames * PcmFormat.STEREO];
         ends = new VoiceEnd[maxVoices];
@@ -208,12 +222,14 @@ public final class SoftwareMixer implements AudioBackend
             throw new IllegalArgumentException("Mix target null or shorter than " + getBufferBytes() + " bytes");
         }
         final boolean silent;
+        final Reverb place;
         boolean open;
         lock.lock();
         try
         {
             open = !closed;
             silent = outputPaused;
+            place = reverb;
         }
         finally
         {
@@ -224,10 +240,7 @@ public final class SoftwareMixer implements AudioBackend
             Arrays.fill(accumulator, 0.0);
             if (!silent)
             {
-                for (final MixVoice voice : voices)
-                {
-                    mixVoice(voice);
-                }
+                mixVoices(place);
             }
             lock.lock();
             try
@@ -248,6 +261,22 @@ public final class SoftwareMixer implements AudioBackend
             }
         }
         return open;
+    }
+
+    /**
+     * Mixes every voice into the accumulator, then the echoes of what they sent to the reverberation.
+     *
+     * @param place The place whose echoes are heard.
+     */
+    private void mixVoices(Reverb place)
+    {
+        reverberator.clearInput();
+        for (final MixVoice voice : voices)
+        {
+            mixVoice(voice);
+        }
+        reverberator.set(place);
+        reverberator.mix(accumulator);
     }
 
     /**
@@ -326,15 +355,67 @@ public final class SoftwareMixer implements AudioBackend
     @Override
     public int play(PcmBuffer buffer, double gain, double pan, double pitch, double lowPass, boolean looping)
     {
+        return play(buffer, gain, pan, pitch, lowPass, Audio.MIN_REVERB_SEND, looping);
+    }
+
+    @Override
+    public int play(PcmBuffer buffer,
+                    double gain,
+                    double pan,
+                    double pitch,
+                    double lowPass,
+                    double reverbSend,
+                    boolean looping)
+    {
         VoiceChecks.checkPlay(buffer, gain, pan, pitch, lowPass);
-        return start(buffer, null, gain, pan, pitch, lowPass, looping);
+        VoiceChecks.checkReverbSend(reverbSend);
+        lock.lock();
+        try
+        {
+            final MixVoice voice = take();
+            int number = NO_VOICE;
+            if (voice != null)
+            {
+                number = nextVoice;
+                voice.start(number, buffer, gain, looping);
+                started(voice, pan, pitch, lowPass, reverbSend);
+            }
+            return number;
+        }
+        finally
+        {
+            lock.unlock();
+        }
     }
 
     @Override
     public int play(PcmStream stream, double gain, double pan, double pitch, double lowPass)
     {
+        return play(stream, gain, pan, pitch, lowPass, Audio.MIN_REVERB_SEND);
+    }
+
+    @Override
+    public int play(PcmStream stream, double gain, double pan, double pitch, double lowPass, double reverbSend)
+    {
         VoiceChecks.checkPlay(stream, gain, pan, pitch, lowPass);
-        return start(null, stream, gain, pan, pitch, lowPass, false);
+        VoiceChecks.checkReverbSend(reverbSend);
+        lock.lock();
+        try
+        {
+            final MixVoice voice = take();
+            int number = NO_VOICE;
+            if (voice != null)
+            {
+                number = nextVoice;
+                voice.start(number, stream, gain);
+                started(voice, pan, pitch, lowPass, reverbSend);
+            }
+            return number;
+        }
+        finally
+        {
+            lock.unlock();
+        }
     }
 
     @Override
@@ -432,6 +513,40 @@ public final class SoftwareMixer implements AudioBackend
             {
                 found.setLowPass(cutoff);
             }
+        }
+        finally
+        {
+            lock.unlock();
+        }
+    }
+
+    @Override
+    public void setReverbSend(int voice, double send)
+    {
+        VoiceChecks.checkReverbSend(send);
+        lock.lock();
+        try
+        {
+            final MixVoice found = find(voice);
+            if (found != null)
+            {
+                found.setReverbSend(send);
+            }
+        }
+        finally
+        {
+            lock.unlock();
+        }
+    }
+
+    @Override
+    public void setReverb(Reverb reverb)
+    {
+        Checks.notNull(reverb, "Reverb");
+        lock.lock();
+        try
+        {
+            this.reverb = reverb;
         }
         finally
         {
@@ -542,54 +657,22 @@ public final class SoftwareMixer implements AudioBackend
     }
 
     /**
-     * Starts a sound on a free voice, with its controls from its first buffer.
+     * Gives a voice that starts its controls, in force from its first buffer, and moves to the next voice number.
      *
-     * @param buffer The buffer to play, {@code null} for a stream.
-     * @param stream The stream to play, {@code null} for a buffer.
-     * @param gain The gain, checked.
+     * @param voice The voice, started.
      * @param pan The pan, checked.
      * @param pitch The pitch, checked.
      * @param lowPass The cutoff, checked.
-     * @param looping {@code true} to loop a buffer.
-     * @return The voice number, {@link #NO_VOICE} if every voice is busy.
-     * @throws IllegalStateException If closed.
+     * @param reverbSend The reverb send, checked.
      */
-    private int start(PcmBuffer buffer,
-                      PcmStream stream,
-                      double gain,
-                      double pan,
-                      double pitch,
-                      double lowPass,
-                      boolean looping)
+    private void started(MixVoice voice, double pan, double pitch, double lowPass, double reverbSend)
     {
-        lock.lock();
-        try
-        {
-            final MixVoice voice = take();
-            int number = NO_VOICE;
-            if (voice != null)
-            {
-                number = nextVoice;
-                nextVoice++;
-                if (stream == null)
-                {
-                    voice.start(number, buffer, gain, looping);
-                }
-                else
-                {
-                    voice.start(number, stream, gain);
-                }
-                voice.setPan(pan);
-                voice.setPitch(pitch);
-                voice.setLowPass(lowPass);
-                voice.latch();
-            }
-            return number;
-        }
-        finally
-        {
-            lock.unlock();
-        }
+        nextVoice++;
+        voice.setPan(pan);
+        voice.setPitch(pitch);
+        voice.setLowPass(lowPass);
+        voice.setReverbSend(reverbSend);
+        voice.latch();
     }
 
     /**

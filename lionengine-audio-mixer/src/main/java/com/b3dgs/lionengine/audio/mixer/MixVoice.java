@@ -42,13 +42,18 @@ import com.b3dgs.lionengine.audio.PcmStream;
  * </p>
  *
  * <p>
+ * The part of the voice sent to the reverberation is the mean of its two channels, as it is heard, times its reverb
+ * send: a farther or quieter sound sends less (ADR-0597).
+ * </p>
+ *
+ * <p>
  * A fade ramps the gain once per mixed buffer, by {@link #step()}, as {@link FadedGain} tells.
  * </p>
  *
  * <p>
- * Not thread-safe: the mixer calls it under its lock, except {@link #mix(double[], int, double)}. The pan, the pitch
- * and the cutoff set by the runtime thread are copied to the values the mixing reads by {@link #latch()}, under the
- * lock, when the voice is claimed for a buffer.
+ * Not thread-safe: the mixer calls it under its lock, except {@link #mix(double[], int, double)}. The pan, the pitch,
+ * the cutoff and the reverb send set by the runtime thread are copied to the values the mixing reads by
+ * {@link #latch()}, under the lock, when the voice is claimed for a buffer.
  * </p>
  */
 final class MixVoice
@@ -94,16 +99,20 @@ final class MixVoice
     private boolean exhausted;
     /** The gain and its fade, stepped once per mixed buffer. */
     private final FadedGain gain = new FadedGain();
-    /** The first left sample of a looping buffer, the neighbor of its last frame. */
-    private short firstLeft;
-    /** The first right sample of a looping buffer. */
-    private short firstRight;
+    /** The first frame of a looping buffer, left then right, the neighbor of its last frame. */
+    private final short[] firstFrame = new short[PcmFormat.STEREO];
     /** The step of the position per output frame at the normal pitch, with its fractional bits. */
     private double baseStep;
     /** The pan, set under the lock. */
     private double pan;
     /** The pitch, set under the lock. */
     private double pitch;
+    /** What the voices send to the reverberation, one sample for each frame of the buffer being mixed. */
+    private final double[] sends;
+    /** The reverb send, set under the lock. */
+    private double reverbSend;
+    /** The scale of the sum of the two channels sent to the reverberation, latched from the send. */
+    private double sendScale;
     /** The scale of the left channel for the buffer being mixed, latched from the pan. */
     private double leftScale;
     /** The scale of the right channel for the buffer being mixed, latched from the pan. */
@@ -115,10 +124,12 @@ final class MixVoice
      * Creates a free voice.
      *
      * @param outputRate The sample rate of the output, in Hz.
+     * @param sends The samples sent to the reverberation, shared by the voices, one for each frame of a buffer.
      */
-    MixVoice(int outputRate)
+    MixVoice(int outputRate, double[] sends)
     {
         this.outputRate = outputRate;
+        this.sends = sends;
     }
 
     /**
@@ -138,8 +149,8 @@ final class MixVoice
         if (looping)
         {
             sound.readFrames(0, window, 0, 1);
-            firstLeft = window[0];
-            firstRight = window[channels - 1];
+            firstFrame[0] = window[0];
+            firstFrame[1] = window[channels - 1];
         }
     }
 
@@ -189,14 +200,25 @@ final class MixVoice
     }
 
     /**
-     * Copies the pan, the pitch and the cutoff set so far to the values read while mixing the next buffer; called
-     * under the lock, when the voice is claimed.
+     * Sets the part of the voice sent to the reverberation, applied from the next mixed buffer.
+     *
+     * @param send The send, in {@code [0, 1]}.
+     */
+    void setReverbSend(double send)
+    {
+        reverbSend = send;
+    }
+
+    /**
+     * Copies the pan, the pitch, the cutoff and the reverb send set so far to the values read while mixing the next
+     * buffer; called under the lock, when the voice is claimed.
      */
     void latch()
     {
         leftScale = Math.min(1.0, 1.0 - pan);
         rightScale = Math.min(1.0, 1.0 + pan);
         step = Math.max(1L, Math.round(baseStep * pitch));
+        sendScale = reverbSend / PcmFormat.STEREO;
         filter.latch();
     }
 
@@ -358,8 +380,8 @@ final class MixVoice
     }
 
     /**
-     * Starts the voice: number, gain, step, centered at the normal pitch, unfiltered, the filter at rest, and an empty
-     * window.
+     * Starts the voice: number, gain, step, centered at the normal pitch, unfiltered, not reverberated, the
+     * filter at rest, and an empty window.
      *
      * @param number The voice number.
      * @param format The format of the sound.
@@ -373,6 +395,7 @@ final class MixVoice
         baseStep = (double) format.sampleRate() * (1L << FRACTION_BITS) / outputRate;
         pan = Audio.CENTER_PAN;
         pitch = Audio.NORMAL_PITCH;
+        reverbSend = Audio.MIN_REVERB_SEND;
         filter.reset();
         latch();
         position = 0L;
@@ -446,7 +469,7 @@ final class MixVoice
     }
 
     /**
-     * Adds one frame, interpolated at the position and filtered, to the mix.
+     * Adds one frame, interpolated at the position and filtered, to the mix, and its part to the reverberation.
      *
      * @param mix The mix.
      * @param target The index of the left sample in the mix.
@@ -465,11 +488,17 @@ final class MixVoice
             final double weight = fraction * FRACTION_SCALE;
             final boolean inWindow = index + 1L < windowFirst + windowFrames;
             final int next = sample + channels;
-            left += (neighbor(inWindow, next, firstLeft, left) - left) * weight;
-            right += (neighbor(inWindow, next + channels - 1, firstRight, right) - right) * weight;
+            left += (neighbor(inWindow, next, firstFrame[0], left) - left) * weight;
+            right += (neighbor(inWindow, next + channels - 1, firstFrame[1], right) - right) * weight;
         }
-        mix[target] += filter.left(left) * leftGain;
-        mix[target + 1] += filter.right(right) * rightGain;
+        left = filter.left(left) * leftGain;
+        right = filter.right(right) * rightGain;
+        mix[target] += left;
+        mix[target + 1] += right;
+        if (sendScale > 0.0)
+        {
+            sends[target / PcmFormat.STEREO] += (left + right) * sendScale;
+        }
     }
 
     /**

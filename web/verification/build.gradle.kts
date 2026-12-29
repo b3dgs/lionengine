@@ -6,6 +6,7 @@ plugins {
     id("org.teavm")
 }
 
+val engineVersion = gradle.extra["lionengine.version"] as String
 val repositoryRoot = gradle.extra["lionengine.repositoryRoot"] as File
 
 extra["webMainClass"] = "com.b3dgs.lionengine.verification.web.Verification"
@@ -17,6 +18,7 @@ dependencies {
     "implementation"(project(":graphics-web"))
     "implementation"(project(":audio-web"))
     "implementation"(project(":network-web"))
+    "implementation"("com.b3dgs.lionengine:lionengine-audio-codec-mp3:$engineVersion")
 }
 
 /** The panel of lionengine-examples that shows the shaders, the meshes and the textures drawn into. */
@@ -38,5 +40,9 @@ tasks.named<Sync>("webAssets") {
     from(resources.resolve("graphics/desert"))
     from(resources.resolve("audio/sounds"))
     from(resources.resolve("material"))
+    // An MP3 file and its decoding by ffmpeg.
+    from(repositoryRoot.resolve("lionengine-audio-codec-mp3/src/test/resources/com/b3dgs/lionengine/audio/codec/mp3")) {
+        include("stereo-44100.*")
+    }
     exclude("**/*provenance.json")
 }

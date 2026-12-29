@@ -57,6 +57,7 @@
         <module>lionengine-launcher-lwjgl</module>
         <module>lionengine-launcher-desktop</module>
         <module>lionengine-audio-codec-ogg</module>
+        <module>lionengine-audio-codec-mp3</module>
         <module>lionengine-audio-codec-sc68</module>
         <module>lionengine-audio-codec-adplug</module>
         <module>lionengine-audio-codec-adlmidi</module>

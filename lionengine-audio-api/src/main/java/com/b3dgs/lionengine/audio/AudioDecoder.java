@@ -24,9 +24,10 @@ import java.io.InputStream;
  * ADR-0065, REQ-AUDIO-009).
  *
  * <p>
- * PCM WAV is decoded by project code on every backend; OGG Vorbis by {@code audio-codec-ogg} on the desktop and on
- * Android (ADR-0126). Decoders are registered explicitly, never discovered (ADR-0020). Every implementation passes the
- * contract suite {@code AudioDecoderContract} of the {@code audio-api} test JAR (ADR-0045).
+ * PCM WAV is decoded by project code on every backend; OGG Vorbis by {@code audio-codec-ogg} and MP3 by
+ * {@code audio-codec-mp3} on every platform (ADR-0126, ADR-0596). Decoders are registered explicitly, never
+ * discovered (ADR-0020). Every implementation passes the contract suite {@code AudioDecoderContract} of the
+ * {@code audio-api} test JAR (ADR-0045).
  * </p>
  *
  * <p>

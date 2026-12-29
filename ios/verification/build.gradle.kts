@@ -14,6 +14,7 @@ dependencies {
     "implementation"(project(":graphics-ios"))
     "implementation"("com.b3dgs.lionengine:lionengine-network:$engineVersion")
     "implementation"("com.b3dgs.lionengine:lionengine-audio-codec-ogg:$engineVersion")
+    "implementation"("com.b3dgs.lionengine:lionengine-audio-codec-mp3:$engineVersion")
 }
 
 /** The panel of lionengine-examples that shows the shaders, the meshes and the textures drawn into. */
@@ -31,5 +32,8 @@ extensions.configure<SourceSetContainer> {
         resources.srcDir(repositoryRoot.resolve("lionengine-examples/src/main/resources"))
         resources.include("com/b3dgs/lionengine/examples/graphics/desert/**")
         resources.include("com/b3dgs/lionengine/examples/material/**")
+        // An MP3 file and its decoding by ffmpeg.
+        resources.srcDir(repositoryRoot.resolve("lionengine-audio-codec-mp3/src/test/resources"))
+        resources.include("com/b3dgs/lionengine/audio/codec/mp3/stereo-44100.*")
     }
 }

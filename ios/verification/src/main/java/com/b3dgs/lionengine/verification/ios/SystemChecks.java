@@ -21,6 +21,9 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.audio.PcmBuffer;
+import com.b3dgs.lionengine.audio.WavDecoder;
+import com.b3dgs.lionengine.audio.codec.mp3.Mp3Decoder;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.graphics.ios.CoreGraphicsDecoder;
@@ -40,6 +43,8 @@ final class SystemChecks
 {
     /** Folder of the images of the example {@code DesertRun}. */
     private static final String IMAGES = "com/b3dgs/lionengine/examples/graphics/desert";
+    /** Folder of the MP3 file, of the tests of its decoder. */
+    private static final String SOUNDS = "com/b3dgs/lionengine/audio/codec/mp3";
     /** Rounds of the wait for a datagram. */
     private static final int ROUNDS = 200;
     /** Wait between two rounds in milliseconds. */
@@ -57,6 +62,7 @@ final class SystemChecks
     {
         list.run("save written and read again", () -> save(saves));
         list.run("JPEG of the class path decoded", SystemChecks::decode);
+        list.run("MP3 of the class path decoded", SystemChecks::decodeMp3);
         list.run("invalid image refused", SystemChecks::refuse);
         list.run("datagram over the loopback", SystemChecks::exchange);
     }
@@ -95,6 +101,34 @@ final class SystemChecks
             require(top >>> 24 == 0xFF, "not opaque");
             require(top != pixels.getPixel(0, pixels.getHeight() - 1), "same sky and ground");
             return pixels.getWidth() + " x " + pixels.getHeight() + ", first pixel " + Integer.toHexString(top);
+        }
+    }
+
+    /**
+     * Decodes an MP3 file and compares it with its decoding by ffmpeg.
+     *
+     * @return Its format and its number of frames.
+     * @throws Exception If it fails.
+     */
+    private static Object decodeMp3() throws Exception
+    {
+        final Resources resources = new Resources(new ClassPathProvider(SystemChecks.class.getClassLoader(), SOUNDS));
+        try (InputStream input = resources.open(new ResourceKey("stereo-44100.mp3"));
+             InputStream reference = resources.open(new ResourceKey("stereo-44100.reference.wav")))
+        {
+            final PcmBuffer sound = new Mp3Decoder().decode(input);
+            final PcmBuffer expected = new WavDecoder().decode(reference);
+            require(sound.getFormat().equals(expected.getFormat()), "other format");
+            require(sound.getFrames() == expected.getFrames(), sound.getFrames() + " frames");
+            final short[] samples = new short[sound.getFrames() * sound.getFormat().channels()];
+            final short[] others = new short[samples.length];
+            sound.readFrames(0, samples, 0, sound.getFrames());
+            expected.readFrames(0, others, 0, expected.getFrames());
+            for (int i = 0; i < samples.length; i++)
+            {
+                require(Math.abs(samples[i] - others[i]) <= 1, "sample " + i + ": " + samples[i] + ", " + others[i]);
+            }
+            return sound.getFormat() + ", " + sound.getFrames() + " frames";
         }
     }
 

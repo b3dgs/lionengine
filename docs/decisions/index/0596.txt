@@ -1,0 +1,1 @@
+index: - [`ADR-0596`](0596-mp3-decoded-by-the-engine-in-java.md) — MP3 decoded by the engine in Java: the shared, optional module `audio-codec-mp3` reads MPEG-1, 2 and 2.5 Layer III without any library, the same on every platform and inside the application store permission, and loops without gap a file that tells its length (ACCEPTED, 2026-12-29).

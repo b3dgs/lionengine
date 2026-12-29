@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "ffmpeg 6.1.1 with LAME 3.100: lavfi tones and seeded noise bursts encoded to MP3, two of them changed by src/test/patch-mp3.py, and their decodings by ffmpeg (*.reference.wav), by src/test/generate-mp3.sh",
+  "model": "none: deterministic signal synthesis, no AI model",
+  "date": "2026-12-29",
+  "comment": "Test files of Mp3Decoder (ADR-0596): MPEG-1, MPEG-2 and MPEG-2.5, mono and stereo, constant and variable bitrate, short, mixed and intensity blocks, 5 s of mono, a file without the header of the encoder, and a Layer II file (refused)."
+}

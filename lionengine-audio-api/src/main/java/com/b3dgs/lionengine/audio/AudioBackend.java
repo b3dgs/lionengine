@@ -16,11 +16,13 @@
  */
 package com.b3dgs.lionengine.audio;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Audio backend SPI: plays fully decoded sounds and streamed sounds on voices, with their gain, looping, pause and
  * fades, pan, pitch and low-pass filter (ADR-0004, ADR-0018, ADR-0027, ADR-0031, ADR-0033, ADR-0065, ADR-0068,
- * ADR-0069, ADR-0071, ADR-0213, REQ-AUDIO-001, REQ-AUDIO-007, REQ-AUDIO-009, REQ-AUDIO-011, REQ-AUDIO-012,
- * REQ-AUDIO-014, REQ-AUDIO-016).
+ * ADR-0069, ADR-0071, ADR-0213, ADR-0597, REQ-AUDIO-001, REQ-AUDIO-007, REQ-AUDIO-009, REQ-AUDIO-011,
+ * REQ-AUDIO-012, REQ-AUDIO-014, REQ-AUDIO-016, REQ-AUDIO-018).
  *
  * <p>
  * Implementations: {@code audio-javasound} on desktop, {@code audio-android}, {@link SilentAudioBackend} for a machine
@@ -71,6 +73,12 @@ package com.b3dgs.lionengine.audio;
  * voice before its gain and pan, for a muffled sound; {@link Audio#NO_LOW_PASS} (positive infinity), or any cutoff at
  * or above half the output rate, lets every frequency pass. The filter starts at rest with the voice and keeps its
  * state when its cutoff changes, so that a change makes no click.</li>
+ * <li>Reverberation (ADR-0597): {@link #setReverb(Reverb)} gives the place whose echoes are heard, {@link Reverb#ROOM}
+ * at first, and the reverb send of a voice, a {@code double} in {@code [0, 1]}, {@code 0} by default, the part of it
+ * that goes there: the mean of its two channels as they are heard, after its filter, its gain and its pan. The voice
+ * itself is not changed, the echoes are added to it. They go on after the voice ended or was stopped, and are held with
+ * the output. A backend may have no reverberation: it then plays every voice without echoes, as the default methods
+ * do.</li>
  * <li>The pan, the pitch and the cutoff are given at the play, so that the first frame already has them, and changed
  * with {@link #setPan(int, double)}, {@link #setPitch(int, double)} and {@link #setLowPass(int, double)}; as the gain,
  * the backend reads them once per audio buffer it fills, so a change reaches a playing voice at its next buffer.</li>
@@ -166,6 +174,34 @@ public interface AudioBackend extends AutoCloseable
     int play(PcmBuffer buffer, double gain, double pan, double pitch, double lowPass, boolean looping);
 
     /**
+     * Starts playing a sound as {@link #play(PcmBuffer, double, double, double, double, boolean)} does, a part of it
+     * sent to the reverberation from its first frame (ADR-0597). A backend without reverberation plays it without
+     * echoes.
+     *
+     * @param buffer The sound (never {@code null}).
+     * @param gain The gain of the voice, in {@code [0, 1]}.
+     * @param pan The pan of the voice, in {@code [-1, 1]}.
+     * @param pitch The pitch of the voice, in {@code [0.5, 2]}.
+     * @param lowPass The cutoff of the low-pass filter of the voice, in Hz, positive.
+     * @param reverbSend The part of the voice sent to the reverberation, in {@code [0, 1]}.
+     * @param looping {@code true} to start again from the first frame after the last one.
+     * @return The voice playing it, positive; {@link #NO_VOICE} if every voice is busy.
+     * @throws IllegalArgumentException If {@code buffer} is {@code null}, or a value is NaN or outside its range.
+     * @throws IllegalStateException If the backend is closed.
+     */
+    default int play(PcmBuffer buffer,
+                     double gain,
+                     double pan,
+                     double pitch,
+                     double lowPass,
+                     double reverbSend,
+                     boolean looping)
+    {
+        VoiceChecks.checkReverbSend(reverbSend);
+        return play(buffer, gain, pan, pitch, lowPass, looping);
+    }
+
+    /**
      * Starts playing a stream at once, from its next frame, centered, at the rate of its sound and unfiltered. The
      * same as {@link #play(PcmStream, double, double, double, double)} with {@link Audio#CENTER_PAN},
      * {@link Audio#NORMAL_PITCH} and {@link Audio#NO_LOW_PASS}.
@@ -201,6 +237,26 @@ public interface AudioBackend extends AutoCloseable
      * @throws IllegalStateException If the backend is closed.
      */
     int play(PcmStream stream, double gain, double pan, double pitch, double lowPass);
+
+    /**
+     * Starts playing a stream as {@link #play(PcmStream, double, double, double, double)} does, a part of it sent to
+     * the reverberation from its first frame (ADR-0597). A backend without reverberation plays it without echoes.
+     *
+     * @param stream The stream, read by this voice only (never {@code null}).
+     * @param gain The gain of the voice, in {@code [0, 1]}.
+     * @param pan The pan of the voice, in {@code [-1, 1]}.
+     * @param pitch The pitch of the voice, in {@code [0.5, 2]}.
+     * @param lowPass The cutoff of the low-pass filter of the voice, in Hz, positive.
+     * @param reverbSend The part of the voice sent to the reverberation, in {@code [0, 1]}.
+     * @return The voice playing it, positive; {@link #NO_VOICE} if every voice is busy, and the stream is not read.
+     * @throws IllegalArgumentException If {@code stream} is {@code null}, or a value is NaN or outside its range.
+     * @throws IllegalStateException If the backend is closed.
+     */
+    default int play(PcmStream stream, double gain, double pan, double pitch, double lowPass, double reverbSend)
+    {
+        VoiceChecks.checkReverbSend(reverbSend);
+        return play(stream, gain, pan, pitch, lowPass);
+    }
 
     /**
      * Changes the gain of a voice, from its next audio buffer; no effect on a voice that ended, was stopped or does
@@ -243,6 +299,32 @@ public interface AudioBackend extends AutoCloseable
      * @throws IllegalArgumentException If the cutoff is NaN, zero or negative, whatever the voice.
      */
     void setLowPass(int voice, double cutoff);
+
+    /**
+     * Changes the part of a voice sent to the reverberation, from its next audio buffer; the echoes already heard go
+     * on. No effect on a voice that ended, was stopped or does not exist, nor on a backend without reverberation
+     * (ADR-0597).
+     *
+     * @param voice The voice.
+     * @param send The part sent, in {@code [0, 1]}; {@code 0} for none.
+     * @throws IllegalArgumentException If the send is NaN or outside {@code [0, 1]}, whatever the voice.
+     */
+    default void setReverbSend(int voice, double send)
+    {
+        VoiceChecks.checkReverbSend(send);
+    }
+
+    /**
+     * Sets the reverberation heard by the voices that send to it, {@link Reverb#ROOM} at first, from the next audio
+     * buffer; the echoes already heard go on in it. No effect on a backend without reverberation (ADR-0597).
+     *
+     * @param reverb The reverberation (never {@code null}).
+     * @throws IllegalArgumentException If {@code reverb} is {@code null}.
+     */
+    default void setReverb(Reverb reverb)
+    {
+        Checks.notNull(reverb, "Reverb");
+    }
 
     /**
      * Ramps the gain of a voice linearly from its current gain to a target gain, over a duration rounded up to whole

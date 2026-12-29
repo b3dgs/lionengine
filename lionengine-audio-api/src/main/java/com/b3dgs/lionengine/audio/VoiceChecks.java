@@ -20,8 +20,8 @@ import com.b3dgs.lionengine.Checks;
 
 /**
  * Checks of the parameters of a voice that every {@link AudioBackend} refuses the same way, for the implementations of
- * the SPI and the handles of the sounds (ADR-0069, ADR-0071, ADR-0213, ADR-0464). Thread-safe, stateless; a check that
- * passes allocates nothing.
+ * the SPI and the handles of the sounds (ADR-0069, ADR-0071, ADR-0213, ADR-0464, ADR-0597). Thread-safe, stateless; a
+ * check that passes allocates nothing.
  *
  * @since 11.0.0
  */
@@ -110,6 +110,21 @@ public final class VoiceChecks
         if (Double.isNaN(cutoff) || cutoff <= 0.0)
         {
             throw new IllegalArgumentException("Low-pass cutoff not positive: " + cutoff);
+        }
+    }
+
+    /**
+     * Checks the part of a voice sent to the reverberation (ADR-0597).
+     *
+     * @param send The send.
+     * @throws IllegalArgumentException If it is NaN or outside {@link Audio#MIN_REVERB_SEND} to
+     *             {@link Audio#MAX_REVERB_SEND}.
+     */
+    public static void checkReverbSend(double send)
+    {
+        if (!(send >= Audio.MIN_REVERB_SEND && send <= Audio.MAX_REVERB_SEND))
+        {
+            throw new IllegalArgumentException("Reverb send outside 0 to 1: " + send);
         }
     }
 

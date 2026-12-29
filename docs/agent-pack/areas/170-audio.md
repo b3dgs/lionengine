@@ -65,6 +65,15 @@ Every `Audio` has `MixerGroup.MUSIC`, `EFFECTS` and `UI`; `audio.addGroup(id)` a
 
 `new SoundEmitter()` per object that makes sounds; `emitter.setPan(pan)` (`Audio.MIN_PAN` -1 to `MAX_PAN` 1, a balance: `CENTER_PAN` 0 leaves both channels at full gain), `emitter.setPitch(pitch)` (`MIN_PITCH` 0.5 to `MAX_PITCH` 2, the playback rate, `NORMAL_PITCH` 1); `audio.play(shortSound, priority, emitter)`, `play(variantSet, priority, emitter)`, `playAll(variantSet, priority, emitter, voices)`, `play(longSound, emitter)` start with its values and the voices follow its changes while they play (`null` emitter: centered, normal pitch); `emitter.setPosition(x, y)` in meters, Y up, makes it positional until `clearPosition()`: pan = horizontal offset from `audio.setListener(x, y)` (the camera center, each update) over the far distance, clamped; gain × a distance factor, 1 within the near distance, linear to 0 at the far one (`audio.setSpatialRange(near, far)`, `DEFAULT_NEAR_DISTANCE` 5, `DEFAULT_FAR_DISTANCE` 20); `group.setLowPass(hertz)` muffles every voice of a group with a one-pole filter (`Audio.NO_LOW_PASS` removes it), with `group.fade(gain, seconds)` to duck; out of range and NaN values refused with `IllegalArgumentException`; runtime thread; no allocation; backends implement `play(buffer, gain, pan, pitch, lowPass, looping)`, `play(stream, gain, pan, pitch, lowPass)`, `setPan`, `setPitch`, `setLowPass`; tests: `FakeAudioBackend` `getPan(voice)`, `getPitch(voice)`, `getLowPass(voice)`, a voice moving by its pitch (REQ-AUDIO-014 to REQ-AUDIO-016, ADR-0213)
 
+## Make sounds echo: a room, a hall, a cave
+
+- Module: `audio-api` (tests: its test JAR)
+- Types: `Reverb`, `Audio`, `MixerGroup`
+- Example: `ReverbExample`
+- Since: 11.0.0
+
+`audio.setReverb(Reverb.CAVE)` (`ROOM` at first, `HALL`, `CAVE`, or `new Reverb(decaySeconds, dampingHertz)`, decay at most `Reverb.MAX_DECAY` 20) when the player enters a place, then `audio.getGroup(MixerGroup.EFFECTS).setReverbSend(send)`, 0 to 1, 0 by default (no echo until a game asks for it), 0.2 to 0.5 for most sounds: the group echoes, the other groups (music, interface) do not; the echoes go on after their sound; `setReverbSend(Audio.MIN_REVERB_SEND)` outside; one place at a time; the same on every platform; runtime thread; no allocation; out of range and NaN values refused with `IllegalArgumentException`; tests: `FakeAudioBackend` `getReverb()`, `getReverbSend(voice)` (REQ-AUDIO-018, ADR-0597)
+
 ## Play sounds on the desktop speakers
 
 - Module: `audio-javasound` (desktop only)
@@ -82,6 +91,15 @@ A desktop launcher opens it and gives `context.getAudio()` (ADR-0487). Without o
 - Since: 11.0.0
 
 `OggVorbisDecoder ogg = new OggVorbisDecoder()` (frame limit `DEFAULT_MAX_FRAMES` 1,920,000 for `decode`, or `new OggVorbisDecoder(maxFrames)`), registered once for both families: `decoders.set("ogg", ogg)`, the `AudioDecoders` given to the cache and to the loader; then `cache.load(key)`, `loader.stream(key)`, `loader.decode(key)` and the rows above unchanged; mono or stereo Vorbis at any rate, chained files of one format played as one sound; a non-Vorbis, multiplexed, more than stereo, corrupted or truncated file is an `AudioDecodingException` (at the load or `prepare()`, or reported at the end of a streamed sound, as a playlist reports a failing track); the same decoder and samples on Android, JOrbis shipped in the APK (LGPL-2.0-or-later, `dependencies.md`) (REQ-AUDIO-002, ADR-0073, ADR-0126)
+
+## Play MP3 music and effects on every platform
+
+- Module: `audio-codec-mp3` (shared; tests: the `audio-api` test JAR)
+- Types: `Mp3Decoder`, `AudioDecoders`, `AudioStreamDecoder`, `AudioDecodingException`
+- Example: `Mp3Example`
+- Since: 11.0.0
+
+`Mp3Decoder mp3 = new Mp3Decoder()` (or `new Mp3Decoder(maxFrames)`, the frame limit of `decode`), registered once for both families: `decoders.set("mp3", mp3)`; then the rows above unchanged. MPEG-1, 2 and 2.5 Layer III, mono or stereo, constant or variable bitrate; free bitrate, Layer I and II, a corrupted or truncated file are an `AudioDecodingException`. A file encoded by LAME or ffmpeg loops without gap; without their header, the silence of the format is heard at both ends. No third-party license, App Store included (REQ-AUDIO-002, ADR-0596)
 
 ## Play Atari ST and Amiga music: SC68, SNDH and Sonic Arranger modules
 

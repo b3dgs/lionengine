@@ -17,10 +17,12 @@
 package com.b3dgs.lionengine.audio.mixer;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.FadeListener;
 import com.b3dgs.lionengine.audio.PcmBuffer;
 import com.b3dgs.lionengine.audio.PcmStream;
+import com.b3dgs.lionengine.audio.Reverb;
 import com.b3dgs.lionengine.audio.VoiceChecks;
 import com.b3dgs.lionengine.audio.VoiceListener;
 
@@ -169,17 +171,37 @@ public abstract class MixedBackend implements AudioBackend
     @Override
     public final int play(PcmBuffer buffer, double gain, double pan, double pitch, double lowPass, boolean looping)
     {
+        return play(buffer, gain, pan, pitch, lowPass, Audio.MIN_REVERB_SEND, looping);
+    }
+
+    @Override
+    public final int play(PcmBuffer buffer,
+                          double gain,
+                          double pan,
+                          double pitch,
+                          double lowPass,
+                          double reverbSend,
+                          boolean looping)
+    {
         VoiceChecks.checkPlay(buffer, gain, pan, pitch, lowPass);
+        VoiceChecks.checkReverbSend(reverbSend);
         prepareIfOpen();
-        return mixer.play(buffer, gain, pan, pitch, lowPass, looping);
+        return mixer.play(buffer, gain, pan, pitch, lowPass, reverbSend, looping);
     }
 
     @Override
     public final int play(PcmStream stream, double gain, double pan, double pitch, double lowPass)
     {
+        return play(stream, gain, pan, pitch, lowPass, Audio.MIN_REVERB_SEND);
+    }
+
+    @Override
+    public final int play(PcmStream stream, double gain, double pan, double pitch, double lowPass, double reverbSend)
+    {
         VoiceChecks.checkPlay(stream, gain, pan, pitch, lowPass);
+        VoiceChecks.checkReverbSend(reverbSend);
         prepareIfOpen();
-        return mixer.play(stream, gain, pan, pitch, lowPass);
+        return mixer.play(stream, gain, pan, pitch, lowPass, reverbSend);
     }
 
     @Override
@@ -204,6 +226,18 @@ public abstract class MixedBackend implements AudioBackend
     public final void setLowPass(int voice, double cutoff)
     {
         mixer.setLowPass(voice, cutoff);
+    }
+
+    @Override
+    public final void setReverbSend(int voice, double send)
+    {
+        mixer.setReverbSend(voice, send);
+    }
+
+    @Override
+    public final void setReverb(Reverb reverb)
+    {
+        mixer.setReverb(reverb);
     }
 
     @Override

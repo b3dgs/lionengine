@@ -110,6 +110,7 @@ Every shared module is compiled against `android.jar`, linted and dexed with D8 
 | Audio core | one daemon decoder thread, `LockSupport.park` and `unpark`, atomics | `AudioTest` |
 | Mixer (`audio-mixer`) | arrays, `synchronized`, `Math.clamp`, `Math.exp`; `Math.TAU` is a compile-time constant | `AndroidAudioTest`: the cases of `AudioBackendContract` but `testPanAndLowPassInTime` and `testPitchInTime`, run by the JVM tests of `audio-android` |
 | OGG Vorbis (ADR-0126) | JOrbis: Java 6 class files, `java.io` and `java.lang` only | `OggVorbisTest` |
+| MP3 (ADR-0596) | Code of the engine: `java.io` and `java.util` only | `Mp3Test` |
 | sc68, AdPlug and libADLMIDI (ADR-0358, ADR-0368, ADR-0369) | the binding and the native library of the AAR `android` of each, added by the game in place of the plain JAR (arm64-v8a, armeabi-v7a, x86_64, 16 KB pages); a source frees its native decoder at its end or at `close`, without `Cleaner` | `Sc68Test`, `AdPlugTest`, `AdlMidiTest`: the samples of Linux x64, entire and streamed |
 | Network (ADR-0039, ADR-0101, ADR-0400) | `DatagramChannel` and `SocketChannel` opened then bound through `socket()`, `setBroadcast`, `InetAddress.getByAddress` (no lookup); `new SecureRandom()`, never `setSeed` nor `getInstanceStrong()`; `Mac` with `HmacSHA256` for the challenge of a join | `NetworkTest`; the stream transport through `AttachDeviceTest` of `android/showcase` |
 | Multiplayer | `Math.floorMod`, `Math.clamp`, UTF-8 | `MultiplayerTest` |
