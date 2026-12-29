@@ -362,6 +362,7 @@ public final class FieldPath
      * @return The parameter, an element for an item.
      * @since 11.0.0
      */
+    @SuppressWarnings("java:S1452")
     public Parameter<?> getParameter()
     {
         return parameters[parameters.length - 1];

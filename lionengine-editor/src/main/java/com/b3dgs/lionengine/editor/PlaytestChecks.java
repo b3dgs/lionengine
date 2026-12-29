@@ -108,32 +108,13 @@ final class PlaytestChecks
      */
     private static Boolean decide(PlaytestScript.Expectation expectation, int step, boolean holds)
     {
-        Boolean result = null;
-        switch (expectation.moment())
+        final boolean settled = switch (expectation.moment())
         {
-            case AT ->
-            {
-                if (step == expectation.step())
-                {
-                    result = Boolean.valueOf(holds);
-                }
-            }
-            case BY ->
-            {
-                if (holds || step >= expectation.step())
-                {
-                    result = Boolean.valueOf(holds);
-                }
-            }
-            default ->
-            {
-                if (!holds)
-                {
-                    result = Boolean.FALSE;
-                }
-            }
-        }
-        return result;
+            case AT -> step == expectation.step();
+            case BY -> holds || step >= expectation.step();
+            default -> !holds;
+        };
+        return settled ? Boolean.valueOf(holds) : null;
     }
 
     /**

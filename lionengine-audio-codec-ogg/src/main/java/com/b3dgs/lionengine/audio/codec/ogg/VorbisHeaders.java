@@ -419,11 +419,11 @@ final class VorbisHeaders
             points += classDimensions[partitionClass];
         }
         bits.skip(MULTIPLIER);
-        final int rangeBits = (int) bits.read(BITS_4);
         if (points > MAX_FLOOR_POINTS)
         {
             throw new AudioDecodingException(OggPackets.ERROR_CORRUPT + "floor 1 of " + points + " points");
         }
+        final int rangeBits = (int) bits.read(BITS_4);
         bits.skip((long) points * rangeBits);
     }
 
