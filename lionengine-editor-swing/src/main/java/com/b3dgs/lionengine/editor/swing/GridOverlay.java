@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.editor.swing;
 
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.Shape;
 import java.util.List;
 
 import com.b3dgs.lionengine.editor.LevelBrush;
@@ -67,19 +68,30 @@ final class GridOverlay
      */
     void paint(Graphics2D g, ViewPanel view, Level level, Rectangle bounds)
     {
-        final Rectangle cell = shapes.getCell(view, 0, 0).getBounds();
-        if (cell.width >= MIN_GRID_CELL && cell.height >= MIN_GRID_CELL)
+        final Shape cell = shapes.getCell(view, 0, 0);
+        if (cell != null && isLarge(cell.getBounds()))
         {
-            g.setColor(LevelOverlay.GRID);
+            g.setColor(LevelOverlay.LINES);
             if (shapes.isSquare())
             {
                 paintLines(g, view, level, bounds);
             }
             else
             {
-                shapes.draw(g, shapes.getArea(view, new TileArea(0, 0, level.width(), level.height())));
+                CellShapes.draw(g, shapes.getArea(view, new TileArea(0, 0, level.width(), level.height())));
             }
         }
+    }
+
+    /**
+     * Tells whether a cell is large enough for the lines around it.
+     *
+     * @param cell The bounds of the cell.
+     * @return {@code true} to paint the lines.
+     */
+    private static boolean isLarge(Rectangle cell)
+    {
+        return cell.width >= MIN_GRID_CELL && cell.height >= MIN_GRID_CELL;
     }
 
     /**

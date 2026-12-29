@@ -1222,35 +1222,6 @@ public final class TileMap implements TileShapes
     }
 
     /**
-     * Adds the render command of a non-empty cell at a place, for a {@link TileLayoutView}: the entry
-     * {@link #renderRow} adds, in a given layer.
-     *
-     * @param commands The command buffer of the frame.
-     * @param index The index of the cell, not empty.
-     * @param screenX The horizontal position of the left edge of the tile, relative to the viewport.
-     * @param screenY The vertical position of the top edge of the tile, relative to the viewport, Y down.
-     * @param entryLayer The layer of the entry.
-     */
-    void renderCell(CommandBuffer commands, int index, long screenX, long screenY, int entryLayer)
-    {
-        final SpriteSheet sheet = tileset.getSheet();
-        final int cell = cells[index];
-        final int tile = tileset.getFrames()[cell & TileCells.TILE_MASK];
-        final int normal = normalMap == null ? CommandBuffer.NO_NORMAL_MAP : normalMap.getTexture();
-        final int slots = indexMap == null ? CommandBuffer.NO_RASTER : indexMap.getHandle();
-        final int colors = linePalette == null ? CommandBuffer.NO_RASTER : linePalette.getHandle();
-        commands.add(sheet.getImage().getTexture(), sheet.getCellX(tile), sheet.getCellY(tile), tileWidth, tileHeight)
-                .position((float) screenX, (float) screenY)
-                .layer(entryLayer)
-                .normalMap(normal)
-                .raster(slots, colors);
-        if (cell > TileCells.TILE_MASK)
-        {
-            TileCells.orient(commands, cell >>> TileCells.ORIENTATION_SHIFT, screenX, screenY, tileWidth, tileHeight);
-        }
-    }
-
-    /**
      * Returns the index of a cell in the cell array.
      *
      * @param tx The horizontal tile coordinate.

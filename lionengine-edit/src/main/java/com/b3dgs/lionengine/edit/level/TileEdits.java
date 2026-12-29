@@ -122,7 +122,7 @@ final class TileEdits
                 resizeMarks(builder, layer, resized);
             }
             final double shift = PlaceShift.getShift(level, width);
-            if (shift != 0.0)
+            if (Math.abs(shift) > 0.0)
             {
                 new PlaceShift(builder, shift).move(level);
             }

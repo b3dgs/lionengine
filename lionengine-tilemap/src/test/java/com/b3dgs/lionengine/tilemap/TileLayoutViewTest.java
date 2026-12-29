@@ -315,9 +315,9 @@ final class TileLayoutViewTest
         view.setHeight(2, 0, 11);
         view.setHeight(1, 1, 20);
         view.setHeight(3, 2, 3);
-        for (double py = -1.77; py < layout.getPixelHeight() + 25.0; py++)
+        for (double py = -1.77; py < layout.getPixelHeight() + 25.0; py += 1.0)
         {
-            for (double px = -1.77; px < layout.getPixelWidth() + 2.0; px++)
+            for (double px = -1.77; px < layout.getPixelWidth() + 2.0; px += 1.0)
             {
                 assertEquals(nearest(view, px, py), view.getCellAt(px, py), px + ", " + py);
             }

@@ -323,11 +323,7 @@ public final class TiledMapLoader
     {
         final List<TiledTileset> tilesets = readTilesets(key, map);
         final TiledRanges ranges = TiledRanges.of(map.getTilesets(), tilesets);
-        boolean square = true;
-        for (final TiledTileset tileset : tilesets)
-        {
-            square = square && tileset.isSquare();
-        }
+        final boolean square = tilesets.stream().allMatch(TiledTileset::isSquare);
         final List<TiledLayer> layers = TiledLayer.read(map, ranges, square);
         final List<TilesetSheet> sheets = new ArrayList<>();
         for (final TiledTileset tileset : tilesets)

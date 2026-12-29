@@ -55,7 +55,7 @@ import com.b3dgs.lionengine.level.LevelArea;
 final class LevelOverlay extends LayerUI<ViewPanel>
 {
     /** The color of the lines of the grid. */
-    static final Color GRID = new Color(0xFF, 0xFF, 0xFF, 0x50);
+    static final Color LINES = new Color(0xFF, 0xFF, 0xFF, 0x50);
     /** The color of the bounds of the level and of the cell under the pointer. */
     static final Color MARK = SheetOverlay.MARK;
     /** The color filling the cells of the gesture in progress. */
@@ -178,12 +178,12 @@ final class LevelOverlay extends LayerUI<ViewPanel>
         super.paint(graphics, component);
         final ViewPanel view = (ViewPanel) ((JLayer<?>) component).getView();
         final Level level = preview.getLevel();
-        if (level != null)
+        final Rectangle bounds = shapes.getBounds(view);
+        if (level != null && bounds != null)
         {
             final Graphics2D g = (Graphics2D) graphics.create();
             try
             {
-                final Rectangle bounds = shapes.getBounds(view);
                 if (controls.isGrid())
                 {
                     grid.paint(g, view, level, bounds);
@@ -199,7 +199,7 @@ final class LevelOverlay extends LayerUI<ViewPanel>
                 if (cell != null)
                 {
                     g.setColor(MARK);
-                    shapes.draw(g, shapes.getCell(view, cell.tx(), cell.ty()));
+                    CellShapes.draw(g, shapes.getCell(view, cell.tx(), cell.ty()));
                 }
             }
             finally

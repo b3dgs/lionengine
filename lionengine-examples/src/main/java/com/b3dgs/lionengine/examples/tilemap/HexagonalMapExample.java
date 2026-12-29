@@ -54,11 +54,11 @@ public final class HexagonalMapExample
     /** Tile of the water. */
     private static final int WATER = 2;
     /** Tile of the way. */
-    private static final int WAY = 3;
+    private static final int WAY_TILE = 3;
     /** Cost of the forest, the grass costing {@code 1}. */
     private static final double FOREST_COST = 2.0;
     /** The map, its top row first. */
-    private static final String[] LAND =
+    private static final String[] ROWS_OF_TILES =
     {
         "....f....", "..~~~~...", ".f...~ff.", "...~.~...", ".~~~...f.", "........."
     };
@@ -94,7 +94,7 @@ public final class HexagonalMapExample
         {
             for (int tx = 0; tx < COLUMNS; tx++)
             {
-                land.set(tx, ty, switch (LAND[ROWS - 1 - ty].charAt(tx))
+                land.set(tx, ty, switch (ROWS_OF_TILES[ROWS - 1 - ty].charAt(tx))
                 {
                     case 'f' -> FOREST;
                     case '~' -> WATER;
@@ -141,7 +141,7 @@ public final class HexagonalMapExample
         }
         for (int i = 0; i < path.getLength(); i++)
         {
-            way.set(path.getX(i), path.getY(i), WAY);
+            way.set(path.getX(i), path.getY(i), WAY_TILE);
         }
         return path;
     }

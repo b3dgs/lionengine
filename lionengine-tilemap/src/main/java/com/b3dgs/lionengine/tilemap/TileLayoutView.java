@@ -17,6 +17,10 @@
 package com.b3dgs.lionengine.tilemap;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.graphics.IndexMap;
+import com.b3dgs.lionengine.graphics.LinePalette;
+import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
@@ -173,7 +177,7 @@ public final class TileLayoutView
     {
         final int count = layout.getLineCount();
         final double line = Math.ceil((py - layout.getCellHeight() * HALF) / layout.getLineSpacing());
-        final int nearer = (int) Math.max(0.0, Math.min(count, line));
+        final int nearer = (int) Math.clamp(line, 0.0, count);
         return map.getLayer() + 2 * (count - nearer);
     }
 
@@ -339,8 +343,41 @@ public final class TileLayoutView
             final long cellTop = top - heightOf(index);
             if (cells[index] != TileMap.EMPTY && cellTop < viewBottom)
             {
-                map.renderCell(commands, index, left + i * advance, cellTop, layer);
+                renderCell(commands, index, left + i * advance, cellTop, layer);
             }
+        }
+    }
+
+    /**
+     * Adds the render command of a non-empty cell at a place: the entry {@link TileMap#renderRow} adds, in a given
+     * layer.
+     *
+     * @param commands The command buffer of the frame.
+     * @param index The index of the cell, not empty.
+     * @param screenX The horizontal position of the left edge of the tile, relative to the viewport.
+     * @param screenY The vertical position of the top edge of the tile, relative to the viewport, Y down.
+     * @param entryLayer The layer of the entry.
+     */
+    private void renderCell(CommandBuffer commands, int index, long screenX, long screenY, int entryLayer)
+    {
+        final Tileset tileset = map.getTileset();
+        final SpriteSheet sheet = tileset.getSheet();
+        final int cell = map.getCells()[index];
+        final int tile = tileset.getFrames()[cell & TileCells.TILE_MASK];
+        final Image normals = map.getNormalMap();
+        final IndexMap slots = map.getIndexMap();
+        final LinePalette colors = map.getLinePalette();
+        final int width = map.getTileWidth();
+        final int height = map.getTileHeight();
+        commands.add(sheet.getImage().getTexture(), sheet.getCellX(tile), sheet.getCellY(tile), width, height)
+                .position((float) screenX, (float) screenY)
+                .layer(entryLayer)
+                .normalMap(normals == null ? CommandBuffer.NO_NORMAL_MAP : normals.getTexture())
+                .raster(slots == null ? CommandBuffer.NO_RASTER : slots.getHandle(),
+                        colors == null ? CommandBuffer.NO_RASTER : colors.getHandle());
+        if (cell > TileCells.TILE_MASK)
+        {
+            TileCells.orient(commands, cell >>> TileCells.ORIENTATION_SHIFT, screenX, screenY, width, height);
         }
     }
 
@@ -386,6 +423,6 @@ public final class TileLayoutView
      */
     private int clampLine(double line)
     {
-        return (int) Math.max(0.0, Math.min(layout.getLineCount() - 1.0, line));
+        return (int) Math.clamp(line, 0.0, layout.getLineCount() - 1.0);
     }
 }

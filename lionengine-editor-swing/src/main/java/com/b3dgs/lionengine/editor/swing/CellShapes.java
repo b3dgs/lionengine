@@ -138,18 +138,31 @@ final class CellShapes
             final Path2D path = new Path2D.Double();
             for (int ty = area.ty(); ty < area.ty() + area.height(); ty++)
             {
-                for (int tx = area.tx(); tx < area.tx() + area.width(); tx++)
-                {
-                    final Shape cell = getCell(view, tx, ty);
-                    if (cell.intersects(0.0, 0.0, view.getWidth(), view.getHeight()))
-                    {
-                        path.append(cell, false);
-                    }
-                }
+                appendRow(path, view, area, ty);
             }
             shape = path;
         }
         return shape;
+    }
+
+    /**
+     * Adds the outlines of the cells shown of a row of a rectangle.
+     *
+     * @param path The outlines, completed.
+     * @param view The view.
+     * @param area The rectangle of cells.
+     * @param ty The row.
+     */
+    private void appendRow(Path2D path, ViewPanel view, TileArea area, int ty)
+    {
+        for (int tx = area.tx(); tx < area.tx() + area.width(); tx++)
+        {
+            final Shape cell = getCell(view, tx, ty);
+            if (cell.intersects(0.0, 0.0, view.getWidth(), view.getHeight()))
+            {
+                path.append(cell, false);
+            }
+        }
     }
 
     /**
@@ -158,7 +171,7 @@ final class CellShapes
      * @param g The graphics.
      * @param shape The outline, from this object.
      */
-    void draw(Graphics2D g, Shape shape)
+    static void draw(Graphics2D g, Shape shape)
     {
         if (shape instanceof final Rectangle area)
         {

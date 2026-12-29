@@ -294,13 +294,12 @@ public final class HexagonalLayout extends TileLayout
         final int size = stagger.isRows() ? getCellWidth() : getCellHeight();
         final int length = stagger.isRows() ? getCellHeight() : getCellWidth();
         final int middle = side + size / 2;
-        int index = 0;
-        set(along, across, index++, start, middle);
-        set(along, across, index++, start + slant, side + size);
-        set(along, across, index++, start + slant + sideLength, side + size);
-        set(along, across, index++, start + length, middle);
-        set(along, across, index++, start + slant + sideLength, side);
-        set(along, across, index, start + slant, side);
+        set(along, across, 0, start, middle);
+        set(along, across, 1, start + slant, side + size);
+        set(along, across, 2, start + slant + sideLength, side + size);
+        set(along, across, MAX_OUTLINE / 2, start + length, middle);
+        set(along, across, MAX_OUTLINE - 2, start + slant + sideLength, side);
+        set(along, across, MAX_OUTLINE - 1, start + slant, side);
     }
 
     /**

@@ -197,6 +197,7 @@ final class TileLayoutContractTest
         final int[] corners = new int[TileLayout.MAX_OUTLINE];
         final int[] few = new int[TileLayout.MAX_OUTLINE - 1];
         final int width = layout.getWidth();
+        final int cells = width * layout.getHeight();
         assertAll(() -> assertEquals(TileLayout.NONE, layout.getCellAt(Double.NaN, 1.0)),
                   () -> assertEquals(TileLayout.NONE, layout.getCellAt(1.0, Double.NaN)),
                   () -> assertEquals(TileLayout.NONE, layout.getCellAt(Double.POSITIVE_INFINITY, 1.0)),
@@ -210,7 +211,7 @@ final class TileLayoutContractTest
                   () -> assertThrows(IllegalArgumentException.class, () -> layout.getOutline(0, 0, corners, null)),
                   () -> assertThrows(IndexOutOfBoundsException.class, () -> layout.getColumn(TileLayout.NONE)),
                   () -> assertThrows(IndexOutOfBoundsException.class,
-                                     () -> layout.getRow(width * layout.getHeight())));
+                                     () -> layout.getRow(cells)));
     }
 
     /**

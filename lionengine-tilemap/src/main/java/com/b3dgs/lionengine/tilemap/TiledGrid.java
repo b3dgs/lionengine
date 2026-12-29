@@ -43,7 +43,7 @@ final class TiledGrid
     /** Orientation of a map of diamonds in shifted rows or columns. */
     private static final String STAGGERED = "staggered";
     /** Orientation of a map of hexagons. */
-    private static final String HEXAGONAL = "hexagonal";
+    private static final String HEXAGONS = "hexagonal";
     /** Field of the axis of the stagger. */
     private static final String STAGGER_AXIS = "staggeraxis";
     /** Shifted columns. */
@@ -85,7 +85,7 @@ final class TiledGrid
         {
             throw root.createError(ORIENTATION, "Unsupported orientation: " + orientation);
         }
-        return new TiledGrid(layout, HEXAGONAL.equals(orientation));
+        return new TiledGrid(layout, HEXAGONS.equals(orientation));
     }
 
     /**
@@ -96,7 +96,7 @@ final class TiledGrid
      */
     private static boolean isShape(String orientation)
     {
-        return ISOMETRIC.equals(orientation) || STAGGERED.equals(orientation) || HEXAGONAL.equals(orientation);
+        return ISOMETRIC.equals(orientation) || STAGGERED.equals(orientation) || HEXAGONS.equals(orientation);
     }
 
     /**
@@ -126,7 +126,7 @@ final class TiledGrid
                                              height,
                                              tileWidth & ~1,
                                              tileHeight & ~1,
-                                             HEXAGONAL.equals(orientation) ? root.getInt(SIDE_LENGTH, 0) : 0,
+                                             HEXAGONS.equals(orientation) ? root.getInt(SIDE_LENGTH, 0) : 0,
                                              readStagger(root, height));
             }
             return layout;
