@@ -55,6 +55,25 @@ final class Circle
   double getMinY()
   double getMaxY()
   String toString()
+final class CompoundShape
+  CompoundShape()
+  void add(Circle circle)
+  void add(ConvexShape shape)
+  void addOutline(double[] coordinates)
+  void clear()
+  void setPose(double x, double y, double angle)
+  double getX()
+  double getY()
+  double getAngle()
+  int getPartCount()
+  boolean isCircle(int part)
+  Circle getCircle(int part)
+  ConvexPolygon getPolygon(int part)
+  double getMinX()
+  double getMaxX()
+  double getMinY()
+  double getMaxY()
+  String toString()
 final class ContactManifold
   static final int MAX_POINTS
   static final double FACE_TOLERANCE
@@ -100,6 +119,7 @@ final class MassData
   void compute(Circle circle, double density)
   void compute(OrientedBox box, double density)
   void compute(ConvexPolygon polygon, double density)
+  void compute(CompoundShape compound, double density)
   double getMass()
   double getCenterX()
   double getCenterY()

@@ -93,6 +93,8 @@ final class Coupling implements SolidBodies, TraitListener
     private double[] endOutline = new double[0];
     /** The number of corners of their outlines, {@code 0} for a circle. */
     private int[] corners = new int[0];
+    /** The part of the body of each solid. */
+    private int[] parts = new int[0];
     /** The number of bodies given to the push-out. */
     private int count;
     /** The last step, in seconds. */
@@ -189,16 +191,31 @@ final class Coupling implements SolidBodies, TraitListener
         {
             if (!state.proxy[i] && !state.traits[i].isTrigger() && !isObject(state.ids[i]))
             {
-                if (count == ids.length)
-                {
-                    grow(Math.max(1, count * 2));
-                }
-                ids[count] = state.ids[i];
-                traits[count] = state.traits[i];
-                bounds(state.traits[i], start, count);
-                corners[count] = outline(state.traits[i], startOutline, count);
-                count++;
+                add(state.ids[i], state.traits[i]);
             }
+        }
+    }
+
+    /**
+     * Adds a solid per part of a body.
+     *
+     * @param id The object identifier.
+     * @param body The body.
+     */
+    private void add(long id, RigidBody body)
+    {
+        for (int part = 0; part < body.geometry.getPartCount(); part++)
+        {
+            if (count == ids.length)
+            {
+                grow(Math.max(1, count * 2));
+            }
+            ids[count] = id;
+            traits[count] = body;
+            parts[count] = part;
+            bounds(body.geometry, part, start, count);
+            corners[count] = outline(body.geometry, part, startOutline, count);
+            count++;
         }
     }
 
@@ -211,8 +228,8 @@ final class Coupling implements SolidBodies, TraitListener
     {
         for (int k = 0; k < count; k++)
         {
-            bounds(traits[k], end, k);
-            outline(traits[k], endOutline, k);
+            bounds(traits[k].geometry, parts[k], end, k);
+            outline(traits[k].geometry, parts[k], endOutline, k);
             if (isStill(traits[k]))
             {
                 System.arraycopy(end, k * BOX, start, k * BOX, BOX);
@@ -365,53 +382,44 @@ final class Coupling implements SolidBodies, TraitListener
     }
 
     /**
-     * Writes the bounding box of a body, its shape placed.
+     * Writes the bounding box of a part of a body, its shape placed.
      *
-     * @param body The body.
+     * @param shape The shape of the body.
+     * @param part The part.
      * @param boxes The boxes, four values each.
      * @param index The box index.
      */
-    private static void bounds(RigidBody body, double[] boxes, int index)
+    private static void bounds(BodyShape shape, int part, double[] boxes, int index)
     {
         final int at = index * BOX;
-        if (body.isCircle())
-        {
-            final double radius = body.getCircle().getRadius();
-            boxes[at] = body.getCircle().getX() - radius;
-            boxes[at + MIN_Y] = body.getCircle().getY() - radius;
-            boxes[at + MAX_X] = body.getCircle().getX() + radius;
-            boxes[at + MAX_Y] = body.getCircle().getY() + radius;
-        }
-        else
-        {
-            boxes[at] = body.getConvexShape().getMinX();
-            boxes[at + MIN_Y] = body.getConvexShape().getMinY();
-            boxes[at + MAX_X] = body.getConvexShape().getMaxX();
-            boxes[at + MAX_Y] = body.getConvexShape().getMaxY();
-        }
+        boxes[at] = shape.getMinX(part);
+        boxes[at + MIN_Y] = shape.getMinY(part);
+        boxes[at + MAX_X] = shape.getMaxX(part);
+        boxes[at + MAX_Y] = shape.getMaxY(part);
     }
 
     /**
-     * Writes the outline of a body: the corners of its placed convex shape, none for a circle.
+     * Writes the corners of a part of a body, its shape placed.
      *
-     * @param body The body, its shape placed.
+     * @param shape The shape of the body.
+     * @param part The part.
      * @param outlines The outlines, {@link #OUTLINE} values each.
      * @param index The outline index.
      * @return The number of corners, {@code 0} for a circle.
      */
-    private static int outline(RigidBody body, double[] outlines, int index)
+    private static int outline(BodyShape shape, int part, double[] outlines, int index)
     {
-        if (body.isCircle())
+        if (shape.isRound(part))
         {
             return 0;
         }
-        final ConvexShape shape = body.getConvexShape();
-        final int count = shape.getVertexCount();
+        final ConvexShape hull = shape.getHull(part);
+        final int count = hull.getVertexCount();
         final int at = index * OUTLINE;
         for (int i = 0; i < count; i++)
         {
-            outlines[at + 2 * i] = shape.getVertexX(i);
-            outlines[at + 2 * i + 1] = shape.getVertexY(i);
+            outlines[at + 2 * i] = hull.getVertexX(i);
+            outlines[at + 2 * i + 1] = hull.getVertexY(i);
         }
         return count;
     }
@@ -443,5 +451,6 @@ final class Coupling implements SolidBodies, TraitListener
         startOutline = Arrays.copyOf(startOutline, capacity * OUTLINE);
         endOutline = Arrays.copyOf(endOutline, capacity * OUTLINE);
         corners = Arrays.copyOf(corners, capacity);
+        parts = Arrays.copyOf(parts, capacity);
     }
 }

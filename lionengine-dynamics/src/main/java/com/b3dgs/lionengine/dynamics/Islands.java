@@ -176,8 +176,8 @@ final class Islands
             if (isAwakeDynamic(bodies, i))
             {
                 final boolean still = enabled && isStill(bodies, i, speed, spin);
-                final double time = still ? bodies.traits[i].sleepTime + step : 0.0;
-                bodies.traits[i].sleepTime = time;
+                final double time = still ? bodies.traits[i].motion.sleepTime + step : 0.0;
+                bodies.traits[i].motion.sleepTime = time;
                 final int root = find(bodies.island, i);
                 bodies.islandTime[root] = Math.min(bodies.islandTime[root], time);
             }

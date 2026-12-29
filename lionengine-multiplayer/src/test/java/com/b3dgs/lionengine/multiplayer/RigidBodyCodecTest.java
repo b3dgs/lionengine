@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
 import com.b3dgs.lionengine.physics.Circle;
+import com.b3dgs.lionengine.physics.CompoundShape;
 import com.b3dgs.lionengine.physics.ConvexPolygon;
 import com.b3dgs.lionengine.physics.OrientedBox;
 
@@ -176,6 +177,33 @@ final class RigidBodyCodecTest extends TraitCodecContract<RigidBody>
         assertFalse(box.isCircle());
         assertTrue(box.getConvexShape() instanceof OrientedBox);
         assertEquals(polygon.getDensity(), box.getDensity());
+    }
+
+    /**
+     * A compound is written without its shapes, and a body that has one keeps it or takes the box it reads.
+     */
+    @Test
+    void testCompound()
+    {
+        final CompoundShape shape = new CompoundShape();
+        shape.add(new Circle(0.0, 0.0, 1.0));
+        shape.add(new Circle(3.0, 0.0, 1.0));
+        final RigidBody compound = RigidBody.TYPE.create();
+        compound.setShape(shape);
+        assertEquals(91, size(compound));
+
+        final NetWriter writer = new NetWriter(256);
+        DynamicsCodecs.RIGID_BODY.codec().write(compound, writer);
+        final RigidBody box = RigidBody.TYPE.create();
+        setSample(box, 0);
+        DynamicsCodecs.RIGID_BODY.codec().write(box, writer);
+        final NetReader reader = new NetReader(256);
+        reader.load(writer);
+        DynamicsCodecs.RIGID_BODY.codec().read(reader, compound);
+        assertTrue(compound.isCompound());
+        DynamicsCodecs.RIGID_BODY.codec().read(reader, compound);
+        assertFalse(reader.hasFailed());
+        assertTrue(compound.getConvexShape() instanceof OrientedBox);
     }
 
     /**

@@ -108,7 +108,7 @@ The sides, the marks and the slope heights are members of the schemas of `lionen
 
 ## Not done
 
-- Rays and rigid bodies of `dynamics` do not meet slopes, sides nor marks.
+- Rays do not meet slopes, sides nor marks; the rigid bodies of `dynamics` do not meet the marks.
 - A slope that is a ceiling or a wall, a curved floor, a height per column of pixels.
 - Sides and marks read from Tiled or LDtk.
 

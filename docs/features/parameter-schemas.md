@@ -128,7 +128,7 @@ The members of a format are in the page of its feature, and in its schema. Those
 | Trait | Member | Accepted, default |
 |---|---|---|
 | `lionengine:rigid-body` | `type` | `static`, `kinematic` or `dynamic`; `dynamic` |
-| | `radius`, or `halfWidth` and `halfHeight`, or `vertices` | optional group `shape`: meters, positive; `vertices` holds the coordinates of 3 to 8 vertices, `x0, y0, x1, y1`, convex and counter-clockwise |
+| | `radius`, or `halfWidth` and `halfHeight`, or `vertices`, or `outline`, or `parts` | optional group `shape`: meters, positive; `vertices` holds the coordinates of 3 to 8 vertices, `x0, y0, x1, y1`, convex and counter-clockwise; `outline` those of 3 vertices or more, concave or not, counter-clockwise; `parts` an array of 1 object or more, each with a shape among the first three and its place `x`, `y` (meters, `0`) and `angle` (degrees, `0`) |
 | | `density` | kg/m², `0` or more, positive for a dynamic body; `1` |
 | | `friction`, `restitution` | `0` or more; `0.6`, `0` |
 | | `linearDamping`, `angularDamping` | per second, `0` or more; `0` |

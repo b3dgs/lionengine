@@ -175,7 +175,7 @@ The same on the desktop and on Android; LDtk and Tiled files are read with the J
 
 ## Not done
 
-- A slope that is a ceiling or a wall, and slopes met by a ray cast or by a rigid body of `dynamics`.
+- A slope that is a ceiling or a wall, and slopes met by a ray cast.
 - An animation or a phase per cell; the rotation of tiles that are not square.
 - More than two colors on a wang tile.
 - LDtk: several levels in one call, several worlds, `IntGrid` values as collision, the fields and the background of a level.

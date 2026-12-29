@@ -1,0 +1,2 @@
+index: - [`ADR-0591`](0591-slopes-and-one-way-tiles-hold-the-rigid-bodies.md) — Slopes, one-way platforms and sided cells of a tile map hold the rigid bodies: `setTiles` reads every shape of a `TileShapes`, `map::query` keeps the solid tiles only; the seams of slopes stop nothing (ACCEPTED, 2026-12-29).
+supersession: | [`ADR-0591`](0591-slopes-and-one-way-tiles-hold-the-rigid-bodies.md) | [`ADR-0476`](0476-bodies-met-by-rays-the-same-bits-everywhere-and-a-floor-that-is-no-wall.md) decision 3 | the slopes, platforms and sided cells of a tile map hold the bodies |

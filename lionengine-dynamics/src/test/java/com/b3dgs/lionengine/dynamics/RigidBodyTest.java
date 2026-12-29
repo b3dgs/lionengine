@@ -236,12 +236,12 @@ final class RigidBodyTest
         body.setSwept(true);
         body.setType(BodyType.DYNAMIC);
         body.setSleeping(true);
-        body.sleepTime = 1.0;
+        body.motion.sleepTime = 1.0;
 
         RigidBody.TYPE.reset(body);
 
         assertDefaults(body);
-        assertEquals(0.0, body.getLoads().getForceX());
+        assertEquals(0.0, body.loads.getForceX());
         body.setShape(new OrientedBox(0.0, 0.0, 2.0, 2.0, 0.0));
         assertSame(box, body.getConvexShape());
     }
@@ -275,7 +275,7 @@ final class RigidBodyTest
         body.setVelocity(1.0, 2.0);
         body.setAngularVelocity(3.0);
         body.applyImpulse(1.0, 0.0);
-        body.sleepTime = 0.25;
+        body.motion.sleepTime = 0.25;
 
         body.setSleeping(true);
 
@@ -283,11 +283,11 @@ final class RigidBodyTest
         assertEquals(0.0, body.getVelocityX());
         assertEquals(0.0, body.getVelocityY());
         assertEquals(0.0, body.getAngularVelocity());
-        assertEquals(0.0, body.getLoads().getImpulseX());
-        assertEquals(0.25, body.sleepTime);
+        assertEquals(0.0, body.loads.getImpulseX());
+        assertEquals(0.25, body.motion.sleepTime);
         body.setSleeping(false);
         assertFalse(body.isSleeping());
-        assertEquals(0.0, body.sleepTime);
+        assertEquals(0.0, body.motion.sleepTime);
         body.setType(BodyType.KINEMATIC);
         body.setSleeping(true);
         assertFalse(body.isSleeping());
@@ -357,8 +357,8 @@ final class RigidBodyTest
         assertFalse(body.isTrigger());
         assertFalse(body.isSwept());
         assertFalse(body.isSleeping());
-        assertEquals(0.0, body.sleepTime);
-        assertFalse(body.stepped);
+        assertEquals(0.0, body.motion.sleepTime);
+        assertFalse(body.motion.stepped);
         assertThrows(IllegalStateException.class, body::getCircle);
         assertThrows(IllegalStateException.class, body::getConvexShape);
     }

@@ -45,7 +45,7 @@ final class HeapSort
 
     /**
      * Sorts the first values of an array in ascending order with their positions, in place, without allocating
-     * (heapsort).
+     * (heapsort). Equal values are in ascending position.
      *
      * @param values The values.
      * @param positions The positions, moved with their values.
@@ -78,11 +78,11 @@ final class HeapSort
         int child = 2 * root + 1;
         while (child < length)
         {
-            if (child + 1 < length && values[child] < values[child + 1])
+            if (child + 1 < length && isBefore(values, positions, child, child + 1))
             {
                 child++;
             }
-            if (values[root] >= values[child])
+            if (!isBefore(values, positions, root, child))
             {
                 return;
             }
@@ -90,6 +90,20 @@ final class HeapSort
             root = child;
             child = 2 * root + 1;
         }
+    }
+
+    /**
+     * Tells whether a value goes before another one, by the values then by the positions.
+     *
+     * @param values The values.
+     * @param positions The positions.
+     * @param a The first index.
+     * @param b The second index.
+     * @return {@code true} if the first goes before the second.
+     */
+    private static boolean isBefore(long[] values, int[] positions, int a, int b)
+    {
+        return values[a] < values[b] || values[a] == values[b] && positions[a] < positions[b];
     }
 
     /**
