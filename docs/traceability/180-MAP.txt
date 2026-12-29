@@ -76,3 +76,9 @@
 + REQ-MAP-010 | Tests | `ObjectValuesTest.testNotFinite` (`NaN`, an infinity and a number too large refused; ADR-0529)
 + REQ-MAP-004 | ADR | ADR-0534
 + REQ-MAP-004 | Tests | `TiledMapLoaderTest.testTooManyTiles` and `testMostTiles`, `LdtkMapLoaderTest.testTooManyTiles`, `TilesetLoaderTest.testTooManyTiles` (the largest number of tiles of a tileset file, ADR-0534)
++ REQ-DOC-001 | ADR | ADR-0575
++ REQ-DOC-001 | Tests | the tests of the showcase package `ridge` (the artillery game Windfall Ridge, ADR-0575): `GroundTest`, `BlastTest`, `CropTest`, `CartTest`, `ShotTest`, `CratesTest`, `MatchTest`, `RidgeDataTest`, `BallisticsTest`, `GunnerTest`, `WholeMatchTest` and `DeterminismTest` (the rules: the ground of a seed, the blasts, the crops, the carts, the phases, the prediction against the real shot, the computer player, whole matches that end and repeat), and the tests of `ridge.app`, `.stage`, `.hud`, `.input`, `.audio` and `.save` (a frame read from its render commands, the sounds on a recording backend, the settings file, the strings, matches played by keys, touch and gamepad, the launch in a window)
++ REQ-MAP-006 | Tests | `GroundTest.testShapes` and `testDigAndHeap` of the showcase package `ridge` (the soil and the rock of Windfall Ridge given their tiles by the auto-tiling rules of their two joined terrains)
++ REQ-MAP-007 | Tests | `GroundTest.testDigAndHeap`, `BlastTest.testDig` of the showcase package `ridge` and `StageTest.testDig` of `ridge.app.stage` (the soil of Windfall Ridge cleared by a blast, the rim re-tiled, the rock left, the drawn chunks following the ground)
++ REQ-MAP-016 | Tests | `GroundTest.testSeed` and `testShapes` of the showcase package `ridge` (the ground of a seed of Windfall Ridge dressed by `TileMap.autoTile`)
++ REQ-MAP-017 | Tests | `EffectsTest.testMinimap` of the showcase package `ridge.app.stage` (the small map of Windfall Ridge: a dot by living cart, its picture changed where a tile is dug)

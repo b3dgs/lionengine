@@ -1,6 +1,6 @@
 ---
 title: Play the games
-description: Eight small games made with LionEngine, played in the browser.
+description: Nine small games made with LionEngine, played in the browser.
 ---
 
 <script setup>
@@ -9,7 +9,7 @@ import { withBase } from 'vitepress'
 
 # Play the games
 
-These eight games come with the engine. They run right here, in your browser, from the same Java code as the desktop and Android versions. Click one to play: there is nothing to install.
+These nine games come with the engine. They run right here, in your browser, from the same Java code as the desktop and Android versions. Click one to play: there is nothing to install.
 
 <div class="games">
 <a :href="withBase('/play/?arg=fox-hop')" target="_self">
@@ -21,6 +21,11 @@ These eight games come with the engine. They run right here, in your browser, fr
   <img src="../../../docs/images/showcase-crimson-fell.png" width="640" height="360" alt="Crimson Fell: two soldiers cross blades">
   <strong>Crimson Fell</strong>
   <span>A medieval duel, for one or two players, in every weather.</span>
+</a>
+<a :href="withBase('/play/?arg=windfall-ridge')" target="_self">
+  <img src="../../../docs/images/showcase-windfall-ridge.png" width="640" height="360" alt="Windfall Ridge: carts throw crops across a ridge">
+  <strong>Windfall Ridge</strong>
+  <span>A turn-based artillery game on a ground that every shot digs.</span>
 </a>
 <a :href="withBase('/play/?arg=grim-hollow')" target="_self">
   <img src="../../../docs/images/showcase-grim-hollow.png" width="640" height="360" alt="Grim Hollow: a hero among skeletons at night">

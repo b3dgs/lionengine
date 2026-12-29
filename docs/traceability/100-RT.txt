@@ -18,3 +18,4 @@
 + REQ-RT-004 | Tests | `AsyncLoadingTest.testDiscardWaitingAtClose`, `testDiscardAfterClose` and `testSynchronousInboxClosed`, `GameWiringTest.testCloseInbox` (a result not delivered at the end of the loop discarded once, no completion after it; ADR-0533)
 + REQ-RT-009 | ADR | ADR-0533
 + REQ-RT-009 | Tests | `GameLoopInboxTest` (`testCloseAtStop`, `testCloseAtFailure`, `testCloseDuringDelivery`, `testCloseDiscardFailure`; ADR-0533)
++ REQ-RT-006 | Tests | `WholeMatchTest.testAllocation`, `DeterminismTest.testAllocation` of the showcase package `ridge` and `AllocationTest` of `ridge.app` (the steps of a match of Windfall Ridge and the frames of its demo: nothing allocated in steady state, ADR-0575)
