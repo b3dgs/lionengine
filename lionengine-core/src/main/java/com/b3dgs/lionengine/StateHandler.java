@@ -29,6 +29,12 @@ package com.b3dgs.lionengine;
  * leaves the update.
  * </p>
  *
+ * <p>
+ * The handler of a state that holds others ({@link StateMachineBuilder#nest(Enum, Enum)}) is entered before them, left
+ * after them and updated before them: it does what they share, and a state it returns wins over theirs, which are not
+ * updated then (ADR-0588).
+ * </p>
+ *
  * @param <S> The type of the states, an enum.
  * @param <C> The type of the context given to every call (the world, the traits of the object).
  * @since 11.0.0
@@ -50,7 +56,8 @@ public interface StateHandler<S extends Enum<S>, C>
 
     /**
      * Called by an update that applies no pending request, once the time in the state has grown by the step: returns
-     * the state to have at the end of the update. Returns the current state by default.
+     * the state to have at the end of the update. Returns the current state by default. Returning the state
+     * handled stays too, so the handler of a state that holds others may return either.
      *
      * @param track The track of the object, its time already advanced by the step.
      * @param context The context of the call.
