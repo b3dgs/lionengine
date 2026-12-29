@@ -37,6 +37,8 @@
 + REQ-RASTER-006 | Tests | `ThemeColorsTest` (the two color depths, the mix and its refusals, ADR-0483)
 + REQ-RASTER-007 | ADR | ADR-0483
 + REQ-RASTER-008 | ADR | ADR-0485
++ REQ-RASTER-001 | ADR | ADR-0618
++ REQ-RASTER-001 | Tests | `MaterialBackendContract.testMeshRaster`, `testGroundRaster` and `testShaderRaster` (the raster of an entry with a shader or a mesh, ADR-0618)
 + REQ-RASTER-005 | ADR | ADR-0498
 + REQ-RASTER-006 | ADR | ADR-0503
 + REQ-RASTER-006 | Tests | `ThemeFadeTest.testRowsInLowDepth` (a fade from a theme in 4 bits starts with the colors of that theme, a source color neither theme changes never rounded, ADR-0503)

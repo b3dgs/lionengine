@@ -19,13 +19,14 @@ package com.b3dgs.lionengine.examples.material;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * {@link DissolveExample}, {@link FlagExample} and {@link MinimapExample} side by side, and the check of the pixels a
- * renderer drew: the verification applications run it on the graphics driver of each platform (ADR-0581, ADR-0582,
- * ADR-0583).
+ * {@link DissolveExample}, {@link FlagExample} and {@link MinimapExample} side by side, {@link GroundExample} below,
+ * and the check of the pixels a renderer drew: the verification applications run it on the graphics driver of each
+ * platform (ADR-0581, ADR-0582, ADR-0583, ADR-0618).
  *
  * @since 11.0.0
  */
@@ -44,6 +45,8 @@ public final class MaterialPanel
     private static final int MAP_X = 132;
     /** Top side of the minimap in the panel. */
     private static final int MAP_Y = 8;
+    /** Top side of the ground in the panel, whose left side it shares. */
+    private static final int GROUND_Y = 34;
     /** Column of the player in the minimap. */
     private static final int COLUMN = 6;
     /** Row of the player in the minimap. */
@@ -66,6 +69,16 @@ public final class MaterialPanel
     private static final int PLAYER = 0xFFFF40;
     /** Color of the ground of the minimap over the black frame. */
     private static final int GROUND = 0x081018;
+    /** Color of a light tile of the ground on its first line, the haze. */
+    private static final int HAZE = 0x90A0C0;
+    /** Column of a light tile on the last line of the tiles. */
+    private static final int LIGHT_X = 50;
+    /** Color of this tile. */
+    private static final int LIGHT = 0xCBAE76;
+    /** Column of a dark tile on the last line of the tiles. */
+    private static final int DARK_X = 30;
+    /** Color of this tile. */
+    private static final int DARK = 0x73472C;
     /** Least number of burning pixels at the middle of the effect. */
     private static final int BURNING = 10;
     /** Largest difference of a channel. */
@@ -83,6 +96,10 @@ public final class MaterialPanel
     private final FlagExample flag;
     /** Minimap. */
     private final MinimapExample map;
+    /** Texture store of the backend. */
+    private final TextureStore textures;
+    /** Tiled ground, {@code null} before the first frame, which gives its lines. */
+    private GroundExample tiles;
 
     /**
      * Creates the panel.
@@ -92,15 +109,17 @@ public final class MaterialPanel
     public MaterialPanel(RenderBackend backend)
     {
         super();
-        orbs = new DissolveExample(backend, new ImageCache(new Resources(), backend.getTextureStore()));
-        flag = new FlagExample(backend.getTextureStore());
+        textures = backend.getTextureStore();
+        orbs = new DissolveExample(backend, new ImageCache(new Resources(), textures));
+        flag = new FlagExample(textures);
         map = new MinimapExample(backend);
         orbs.update(DissolveExample.DURATION / 2.0);
         flag.update(1.0);
     }
 
     /**
-     * Draws the panel, still: the orb is half gone.
+     * Draws the panel, still: the orb is half gone. Its top side is the same at each frame, since the colors of the
+     * ground are those of lines of the frame.
      *
      * @param commands The command buffer of the frame, whose viewport is reset.
      * @param x The left side of the panel in the frame.
@@ -108,10 +127,15 @@ public final class MaterialPanel
      */
     public void render(CommandBuffer commands, int x, int y)
     {
+        if (tiles == null)
+        {
+            tiles = new GroundExample(textures, y + GROUND_Y);
+        }
         commands.setViewport(new Viewport(x, y, WIDTH, HEIGHT));
         orbs.render(commands);
         flag.render(commands, FLAG_X, FLAG_Y);
         map.render(commands, MAP_X, MAP_Y, COLUMN, ROW);
+        tiles.render(commands, 0.0F, GROUND_Y);
         commands.resetViewport();
     }
 
@@ -147,6 +171,10 @@ public final class MaterialPanel
         check(errors, "its transparent part", GROUND, frame[minimap + width + 1]);
         check(errors, "its last row", WALL, frame[minimap + (MinimapExample.ROWS - 1) * width + 1]);
         check(errors, "entry over it", PLAYER, frame[minimap + ROW * width + COLUMN]);
+        final int bottom = corner + (GROUND_Y + GroundExample.HEIGHT - 1) * width;
+        check(errors, "palette of the first line", HAZE, frame[corner + GROUND_Y * width]);
+        check(errors, "palette on a mesh", LIGHT, frame[bottom + LIGHT_X]);
+        check(errors, "its other color", DARK, frame[bottom + DARK_X]);
         return errors.toString();
     }
 
@@ -192,5 +220,9 @@ public final class MaterialPanel
         orbs.close();
         flag.close();
         map.close();
+        if (tiles != null)
+        {
+            tiles.close();
+        }
     }
 }

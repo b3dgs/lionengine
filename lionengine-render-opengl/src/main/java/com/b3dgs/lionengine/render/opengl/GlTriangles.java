@@ -21,6 +21,7 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 
+import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.EntryTriangles;
 import com.b3dgs.lionengine.render.Material;
 import com.b3dgs.lionengine.render.Mesh;
@@ -28,9 +29,9 @@ import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.WrapMode;
 
 /**
- * Triangles of the entries with a mesh or a material, gathered by program, texture, material and wrap mode (ADR-0581,
- * ADR-0582). The pass that owns it keeps the blending and the scissor test: it flushes the triangles before it changes
- * them.
+ * Triangles of the entries with a mesh or a material, gathered by program, texture, raster, material and wrap mode
+ * (ADR-0581, ADR-0582, ADR-0618). The pass that owns it keeps the blending and the scissor test: it flushes the
+ * triangles before it changes them.
  */
 final class GlTriangles
 {
@@ -99,6 +100,10 @@ final class GlTriangles
     private int detail;
     /** Number of the material of the batch. */
     private int material;
+    /** Index map of the batch, {@link CommandBuffer#NO_RASTER} for a program without raster. */
+    private int indexMap;
+    /** Line palette of the batch, {@link CommandBuffer#NO_RASTER} for a program without raster. */
+    private int linePalette;
     /** Whether the pictures of the batch repeat. */
     private boolean repeated;
     /** Whether the texture of the batch can be drawn. */
@@ -175,10 +180,11 @@ final class GlTriangles
     int select(Gl gl, RenderCommand command, GlShapeProgram chosen, GlTextures textures, int current)
     {
         final boolean repeat = command.getMeshWrap() == WrapMode.REPEAT;
-        final boolean same = chosen == program && command.getTexture() == texture && repeat == repeated;
+        final int map = chosen.isRastered() ? command.getIndexMap() : CommandBuffer.NO_RASTER;
+        final int palette = chosen.isRastered() ? command.getLinePalette() : CommandBuffer.NO_RASTER;
+        final boolean same = isSame(command, chosen, repeat);
         int calls = 0;
-        if (!same || chosen.getParameterCount() > 0 && command.getMaterial() != material
-            || command.getDetail() != detail)
+        if (!same || map != indexMap || palette != linePalette)
         {
             calls = flush(gl);
             if (chosen != program)
@@ -189,10 +195,27 @@ final class GlTriangles
             texture = command.getTexture();
             detail = command.getDetail();
             material = command.getMaterial();
+            indexMap = map;
+            linePalette = palette;
             repeated = repeat;
             bind(gl, command, textures, current);
         }
         return calls;
+    }
+
+    /**
+     * Tells whether an entry is drawn as the batch, its raster aside.
+     *
+     * @param command The entry.
+     * @param chosen The program to draw it with.
+     * @param repeat Whether its picture repeats.
+     * @return {@code true} if its program, its material, its textures and its wrap mode are those of the batch.
+     */
+    private boolean isSame(RenderCommand command, GlShapeProgram chosen, boolean repeat)
+    {
+        final boolean valued = chosen.getParameterCount() == 0 || command.getMaterial() == material;
+        final boolean bound = command.getTexture() == texture && command.getDetail() == detail;
+        return chosen == program && valued && bound && repeat == repeated;
     }
 
     /**
@@ -205,7 +228,7 @@ final class GlTriangles
      */
     private void bind(Gl gl, RenderCommand command, GlTextures textures, int current)
     {
-        gl.glActiveTexture(GlValues.TEXTURE1);
+        gl.glActiveTexture(GlValues.TEXTURE3);
         final boolean detailed = detail != Material.NO_DETAIL && textures.bind(gl, detail, current);
         if (!detailed)
         {
@@ -214,6 +237,12 @@ final class GlTriangles
         }
         gl.glActiveTexture(GlValues.TEXTURE0);
         drawable = textures.bind(gl, texture, current);
+        if (drawable && program.isRastered())
+        {
+            final GlRasters rasters = textures.getRasters();
+            rasters.bind(gl, indexMap, linePalette, current);
+            program.setRaster(gl, rasters, indexMap, linePalette, height);
+        }
         if (drawable)
         {
             program.set(gl, textures.getWidth(texture), textures.getHeight(texture), repeated, detailed);

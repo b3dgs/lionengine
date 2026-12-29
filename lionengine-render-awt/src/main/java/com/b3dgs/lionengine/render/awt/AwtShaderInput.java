@@ -40,6 +40,8 @@ final class AwtShaderInput implements ShaderInput
 
     /** Entry drawn. */
     private RenderCommand command;
+    /** Colors of the texels on the line drawn, by the raster of the entry. */
+    private final AwtShapeColors colors = new AwtShapeColors();
     /** Shader of the entry, {@code null} for none. */
     private CpuShader shader;
     /** Pixels of the texture. */
@@ -90,6 +92,7 @@ final class AwtShaderInput implements ShaderInput
     {
         command = entry;
         shader = entryShader;
+        colors.read(entry, textures);
         final int texture = entry.getTexture();
         pixels = textures.getPixels(texture);
         textureWidth = textures.getWidth(texture);
@@ -104,6 +107,16 @@ final class AwtShaderInput implements ShaderInput
         details = detailed ? textures.getPixels(detail) : null;
         detailWidth = detailed ? textures.getWidth(detail) : 0;
         detailHeight = detailed ? textures.getHeight(detail) : 0;
+    }
+
+    /**
+     * Chooses the line of the frame drawn next, whose colors the raster of the entry takes (ADR-0618).
+     *
+     * @param line The line, from {@code 0} at the top.
+     */
+    void setLine(int line)
+    {
+        colors.setLine(line);
     }
 
     /**
@@ -207,16 +220,19 @@ final class AwtShaderInput implements ShaderInput
                              double rightY)
     {
         final int[] source = pixels;
+        final boolean rastered = colors.isActive();
         final long stepX = (long) (rightX * ONE);
         final long stepY = (long) (rightY * ONE);
         long placeX = (long) (x * ONE);
         long placeY = (long) (y * ONE);
         for (int i = 0; i < count; i++)
         {
-            final int texel = source[(int) (placeY >> BITS) * textureWidth + (int) (placeX >> BITS)];
+            final int column = (int) (placeX >> BITS);
+            final int row = (int) (placeY >> BITS);
+            final int texel = source[row * textureWidth + column];
             if (texel >>> ALPHA_SHIFT != 0)
             {
-                output.write(target, index + i, texel);
+                output.write(target, index + i, rastered ? colors.get(column, row, texel) : texel);
             }
             placeX += stepX;
             placeY += stepY;
@@ -248,7 +264,7 @@ final class AwtShaderInput implements ShaderInput
     {
         final int column = Math.clamp((long) left + x, 0, textureWidth - 1);
         final int row = Math.clamp((long) top + y, 0, textureHeight - 1);
-        return pixels[row * textureWidth + column];
+        return colors.get(column, row, pixels[row * textureWidth + column]);
     }
 
     @Override

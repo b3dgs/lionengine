@@ -283,7 +283,8 @@ val sharedAdlMidiMusic = tasks.register<SharedTestSources>("sharedAdlMidiMusic")
 /** The panels of the shaders, the meshes, the textures drawn into and the shadows, from lionengine-examples (ADR-0581,
  * ADR-0603). */
 val sharedMaterials = tasks.register<SharedTestSources>("sharedMaterials") {
-    val paths = listOf("DissolveExample", "DissolveShader", "FlagExample", "MaterialPanel", "MinimapExample")
+    val paths = listOf("DissolveExample", "DissolveShader", "FlagExample", "GroundExample", "MaterialPanel",
+                       "MinimapExample")
         .map { "com/b3dgs/lionengine/examples/material/$it.java" } +
         "com/b3dgs/lionengine/examples/shadow/ShadowPanel.java"
     sources.from(paths.map { repositoryRoot.resolve("lionengine-examples/src/main/java/$it") })

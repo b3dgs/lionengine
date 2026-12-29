@@ -241,6 +241,27 @@ final class GlRasters
     }
 
     /**
+     * Tells whether a raster applies and its textures fit the device, so that {@link #bind(Gl, int, int, int)} binds
+     * them.
+     *
+     * @param gl The OpenGL functions.
+     * @param indexMap The index-map handle of an entry.
+     * @param linePalette The line-palette handle of an entry.
+     * @param generation The context generation (positive).
+     * @return {@code true} if the entry is drawn with its raster in this context.
+     */
+    boolean isUsable(Gl gl, int indexMap, int linePalette, int generation)
+    {
+        boolean usable = applies(indexMap, linePalette);
+        if (usable)
+        {
+            limit(gl, generation);
+            usable = fits(indexMap) && fits(colors[linePalette], heights[linePalette]);
+        }
+        return usable;
+    }
+
+    /**
      * Marks a line palette as changed: it is uploaded at the next frame that draws with it.
      *
      * @param linePalette The line-palette handle.
