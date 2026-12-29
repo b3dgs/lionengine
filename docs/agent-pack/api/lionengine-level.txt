@@ -5,8 +5,9 @@ package com.b3dgs.lionengine.level
 
 enum GridShape
   SQUARE, ISOMETRIC, HEXAGONAL
-record Level(int width, int height, double tileSize, List<LevelLayer> layers, JsonObject properties, LevelReferences references, LevelGrid grid)
+record Level(int width, int height, double tileSize, List<LevelLayer> layers, JsonObject properties, LevelReferences references, LevelGrid grid, TileHeights heights)
   Level(int width, int height, double tileSize, List<LevelLayer> layers, JsonObject properties, LevelReferences references)
+  Level(int width, int height, double tileSize, List<LevelLayer> layers, JsonObject properties, LevelReferences references, LevelGrid grid)
   List<TileLayer> getTileLayers()
   List<ObjectLayer> getObjectLayers()
   TileLayer getTileLayer(String name)
@@ -57,6 +58,7 @@ final class LevelMaps
   MapLayers getLayers()
   List<TileLayoutView> getViews()
   TileLayoutView getView(String name)
+  void setHeights(TileHeights heights)
   TileMarks getMarks(String name)
 record LevelObject(ResourceKey file, String id, String name, double x, double y, JsonObject values)
   boolean equals(Object object)

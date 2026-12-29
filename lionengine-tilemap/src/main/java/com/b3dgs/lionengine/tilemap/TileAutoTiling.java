@@ -34,21 +34,12 @@ import com.b3dgs.lionengine.Checks;
  * ({@link AutoTileRules#getBaseTile(int)}), keeps it. Every change goes through the change path of the map
  * ({@link TileMap#change(TileChangedListener[], int, int, int, int)}): the chunks invalidated, the listeners told. A
  * rule never empties a cell nor changes its terrain, so a visit changes no mask and its result does not depend on the
- * order of the cells. Nothing is allocated.
+ * order of the cells. Nothing is allocated. On a hexagonal grid ({@link Tileset#setStagger(TileStagger)}) the mask and
+ * the visits are those of the six neighbors ({@link TileNeighbors}, ADR-0616).
  * </p>
  */
 final class TileAutoTiling
 {
-    /** Horizontal offset of each neighbor, by bit of the neighbor mask: north, then clockwise. */
-    private static final int[] NEIGHBOR_X =
-    {
-        0, 1, 1, 1, 0, -1, -1, -1
-    };
-    /** Vertical offset of each neighbor, by bit of the neighbor mask: north, then clockwise. */
-    private static final int[] NEIGHBOR_Y =
-    {
-        1, 1, 0, -1, -1, -1, 0, 1
-    };
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
     /** Separator of a width and a height in a message. */
@@ -60,6 +51,8 @@ final class TileAutoTiling
     private final int width;
     /** The height of the map in tiles. */
     private final int height;
+    /** The tileset of the map, which tells the neighbors of a cell. */
+    private final Tileset tileset;
 
     /**
      * Creates the auto-tiling of a map.
@@ -67,14 +60,16 @@ final class TileAutoTiling
      * @param cells The cells of the map, shared.
      * @param width The width of the map in tiles.
      * @param height The height of the map in tiles.
+     * @param tileset The tileset of the map.
      */
-    TileAutoTiling(int[] cells, int width, int height)
+    TileAutoTiling(int[] cells, int width, int height, Tileset tileset)
     {
         super();
 
         this.cells = cells;
         this.width = width;
         this.height = height;
+        this.tileset = tileset;
     }
 
     /**
@@ -87,10 +82,12 @@ final class TileAutoTiling
      */
     int getNeighbors(int tx, int ty)
     {
+        final int[] around = TileNeighbors.of(tileset.getShift(), tx, ty);
         int mask = 0;
-        for (int bit = 0; bit < NEIGHBOR_X.length; bit++)
+        for (int bit = 0; bit < TileNeighbors.COUNT; bit++)
         {
-            if (isFilled(tx + NEIGHBOR_X[bit], ty + NEIGHBOR_Y[bit]))
+            if (TileNeighbors.has(around, bit)
+                && isFilled(tx + TileNeighbors.getX(around, bit), ty + TileNeighbors.getY(around, bit)))
             {
                 mask |= 1 << bit;
             }
@@ -111,10 +108,7 @@ final class TileAutoTiling
      */
     void destroyed(TileMap map, TileChangedListener[] current, AutoTileRules rules, int tx, int ty)
     {
-        for (int bit = 0; bit < NEIGHBOR_X.length; bit++)
-        {
-            update(map, current, rules, tx + NEIGHBOR_X[bit], ty + NEIGHBOR_Y[bit], false);
-        }
+        updateAround(map, current, rules, tx, ty, false);
     }
 
     /**
@@ -205,9 +199,38 @@ final class TileAutoTiling
         final int match = match(rules, tile, tx, ty);
         final boolean given = match == AutoTileRules.NO_MATCH || isShape(rules, tile, match);
         map.change(current, tx, ty, ty * width + tx, given ? tile : match);
-        for (int bit = 0; bit < NEIGHBOR_X.length; bit++)
+        updateAround(map, current, rules, tx, ty, true);
+    }
+
+    /**
+     * Re-evaluates the neighbors of a cell, from north clockwise.
+     *
+     * @param map The map, for its change path.
+     * @param current The listeners of the call.
+     * @param rules The rules of the call.
+     * @param tx The horizontal tile coordinate of the cell.
+     * @param ty The vertical tile coordinate of the cell.
+     * @param keep As {@link #update(TileMap, TileChangedListener[], AutoTileRules, int, int, boolean)}.
+     */
+    private void updateAround(TileMap map,
+                              TileChangedListener[] current,
+                              AutoTileRules rules,
+                              int tx,
+                              int ty,
+                              boolean keep)
+    {
+        final int[] around = TileNeighbors.of(tileset.getShift(), tx, ty);
+        for (int bit = 0; bit < TileNeighbors.COUNT; bit++)
         {
-            update(map, current, rules, tx + NEIGHBOR_X[bit], ty + NEIGHBOR_Y[bit], true);
+            if (TileNeighbors.has(around, bit))
+            {
+                update(map,
+                       current,
+                       rules,
+                       tx + TileNeighbors.getX(around, bit),
+                       ty + TileNeighbors.getY(around, bit),
+                       keep);
+            }
         }
     }
 
@@ -285,11 +308,13 @@ final class TileAutoTiling
     private int getTerrainNeighbors(AutoTileRules rules, int terrain, int tx, int ty)
     {
         int mask = 0;
-        for (int bit = 0; bit < NEIGHBOR_X.length; bit++)
+        final int[] around = TileNeighbors.of(tileset.getShift(), tx, ty);
+        for (int bit = 0; bit < TileNeighbors.COUNT; bit++)
         {
-            final int x = tx + NEIGHBOR_X[bit];
-            final int y = ty + NEIGHBOR_Y[bit];
-            if (!isInside(x, y) || isJoined(rules, terrain, cells[y * width + x]))
+            final int x = tx + TileNeighbors.getX(around, bit);
+            final int y = ty + TileNeighbors.getY(around, bit);
+            if (TileNeighbors.has(around, bit)
+                && (!isInside(x, y) || isJoined(rules, terrain, cells[y * width + x])))
             {
                 mask |= 1 << bit;
             }

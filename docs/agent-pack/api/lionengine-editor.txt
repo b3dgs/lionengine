@@ -594,6 +594,13 @@ interface ClassChoices
   void show(TileClasses classes, Tileset tileset)
   int getSelected()
   void setReport(String text)
+final class HeightTools implements LevelGesture
+  boolean press(LevelPress press)
+  void drag(LevelPress press)
+  boolean release(LevelPress press)
+  void cancel()
+  boolean isActive()
+  List<TileCell> getStroke()
 record LevelChoices(TileChoices tiles, ClassChoices classes, BlockChoices blocks, IntSupplier mark, Supplier<LevelObject> definition)
 interface LevelEdit
   static LevelEdit addTiles(int index, String name, String tileset, Level level)
@@ -625,12 +632,12 @@ interface LevelPrompt
   String choose(String title, List<String> values)
   String askText(String title, String text)
 enum LevelTool
-  PAINT, ERASE, FILL, PICK, SELECT, BRUSH, BLOCK, PLACE, POINT, RECTANGLE, POLYGON, POLYLINE, MARKS, ENTRY, CHECKPOINT, EXIT
+  PAINT, ERASE, FILL, PICK, SELECT, BRUSH, BLOCK, PLACE, POINT, RECTANGLE, POLYGON, POLYLINE, MARKS, HEIGHTS, ENTRY, CHECKPOINT, EXIT
   Group getGroup()
   LevelShape.Kind getShape()
   String toString()
   enum Group
-    TILES, SELECTION, BRUSH, BLOCKS, MARKS, OBJECTS, PLACES
+    TILES, SELECTION, BRUSH, BLOCKS, MARKS, HEIGHTS, OBJECTS, PLACES
 final class LevelTools implements LevelGesture
   LevelTools(LevelPreview preview, LevelPrompt dialogs, LevelChoices choices, Workspace workspace, File file, Predicate<LevelEdit> post, Runnable selected)
   boolean press(LevelPress press)
@@ -647,6 +654,7 @@ final class LevelTools implements LevelGesture
   BrushTools getBrush()
   BlockTools getBlocks()
   CellTools getCells()
+  HeightTools getHeights()
   PlaceTools getPlaces()
 final class ObjectTools implements LevelGesture
   static final String SHAPE_NAME

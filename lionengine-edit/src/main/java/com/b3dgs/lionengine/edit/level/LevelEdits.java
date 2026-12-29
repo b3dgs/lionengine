@@ -42,9 +42,9 @@ import com.b3dgs.lionengine.level.TileLayer;
  * level document"), shared by the in-game editor and the desktop level tab: set cells of a tile layer, resize the
  * level, add, remove and move an object or a shape, set and reset a value of an object, add, remove, move and rename a
  * layer; set the marks of cells of a tile layer, add, change (a move included) and remove an entry, a checkpoint or an
- * exit (REQ-EDIT-015, ADR-0436). The groups change only the parts they name: every other part of the level (the
- * entries, the checkpoints and the exits of a layer whose objects change, the marks of a layer whose cells change) is
- * kept.
+ * exit (REQ-EDIT-015, ADR-0436); raise and lower the ground (REQ-MAP-030, ADR-0617). The groups change only the parts
+ * they name: every other part of the level (the entries, the checkpoints and the exits of a layer whose objects change,
+ * the marks of a layer whose cells change) is kept.
  *
  * <p>
  * Built over the root of a level document at one revision ({@link EditDocument#getRoot()}), whose model it reads with
@@ -102,6 +102,8 @@ public final class LevelEdits
     static final String RENAME_LAYER = "Rename layer";
     /** Label of the group of marks set. */
     static final String SET_MARKS = "Set marks";
+    /** Label of the group of heights set. */
+    static final String SET_HEIGHTS = "Set heights";
     /** Label of the group of cells set with their marks. */
     static final String SET_CELLS_AND_MARKS = "Set cells and marks";
     /** Label of the group of an entry added. */
@@ -519,6 +521,23 @@ public final class LevelEdits
     }
 
     /**
+     * Returns the group that sets the heights of the ground under cells, on a level whose grid is not square: one
+     * gesture of the heights tool (REQ-MAP-030, ADR-0617). What is placed on the level does not move with its ground.
+     *
+     * @param heights The heights of the cells (never {@code null}, at least one, no {@code null}); for one place given
+     *            twice, the later one wins.
+     * @return The group: for each row touched, from the bottom, the test of its text, then its {@code replace} when the
+     *         heights change it; for a level without heights, the test of its grid, then the {@code add} of its
+     *         {@code heights}, of steps of half the height of a cell; for heights that change nothing, tests only.
+     * @throws IllegalArgumentException If the grid is square, the heights are {@code null}, empty or hold {@code null},
+     *             a cell is outside the level, or a height is negative or too large.
+     */
+    public OperationGroup setHeights(List<Height> heights)
+    {
+        return HeightEdits.setHeights(root, level, heights, SET_HEIGHTS);
+    }
+
+    /**
      * Returns the group that adds an entry at the end of the entries of an object layer.
      *
      * @param layer The index of the object layer.
@@ -831,6 +850,18 @@ public final class LevelEdits
      * @since 11.0.0
      */
     public record Mark(int tx, int ty, int marks)
+    {
+    }
+
+    /**
+     * The height of the ground under a cell set by a gesture (REQ-MAP-030).
+     *
+     * @param tx The column, from {@code 0} on the left.
+     * @param ty The row, from {@code 0} at the bottom.
+     * @param steps The number of steps the cell is raised by, from {@code 0}.
+     * @since 11.0.0
+     */
+    public record Height(int tx, int ty, int steps)
     {
     }
 }

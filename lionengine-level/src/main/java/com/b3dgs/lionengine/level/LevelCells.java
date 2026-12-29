@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.level;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.tilemap.TileHeights;
 import com.b3dgs.lionengine.tilemap.TileLayout;
 
 /**
@@ -26,7 +27,9 @@ import com.b3dgs.lionengine.tilemap.TileLayout;
  * <p>
  * Positions are those of the objects of the level: meters from its bottom-left corner, Y up. A square cell is a square
  * of {@link Level#tileSize()} meters. On another grid the level is measured on its image: the box of a cell is
- * {@link Level#tileSize()} meters wide, and as high as its proportions make it.
+ * {@link Level#tileSize()} meters wide, and as high as its proportions make it. A cell of a raised ground ({@link
+ * Level#heights()}, REQ-MAP-030, ADR-0617) is where it is drawn: its center, its outline and the positions it holds are
+ * raised by its height; the size of the level is that of its flat ground.
  * </p>
  *
  * <p>
@@ -52,6 +55,8 @@ public final class LevelCells
     private final int rows;
     /** The layout, {@code null} for square cells. */
     private final TileLayout layout;
+    /** The heights of the ground, {@code null} for none. */
+    private final TileHeights heights;
     /** The meters of a pixel of the layout, or of a square cell. */
     private final double scale;
 
@@ -70,6 +75,7 @@ public final class LevelCells
         columns = level.width();
         rows = level.height();
         layout = level.grid().createLayout(columns, rows);
+        heights = level.heights();
         scale = layout == null ? level.tileSize() : level.tileSize() / layout.getCellWidth();
     }
 
@@ -121,7 +127,7 @@ public final class LevelCells
         final int cell;
         if (layout != null)
         {
-            cell = layout.getCellAt(px, py);
+            cell = layout.getCellAt(px, py, heights);
         }
         else if (px >= 0.0 && py >= 0.0 && px < columns && py < rows)
         {
@@ -161,8 +167,8 @@ public final class LevelCells
     /**
      * Returns the horizontal position of the center of a cell.
      *
-     * @param tx The column, possibly outside the level.
-     * @param ty The row, possibly outside the level.
+     * @param tx The column, possibly outside a level of square cells.
+     * @param ty The row, possibly outside a level of square cells.
      * @return The position, in meters from the left of the level.
      * @since 11.0.0
      */
@@ -174,21 +180,45 @@ public final class LevelCells
     /**
      * Returns the vertical position of the center of a cell.
      *
-     * @param tx The column, possibly outside the level.
-     * @param ty The row, possibly outside the level.
+     * @param tx The column, possibly outside a level of square cells.
+     * @param ty The row, possibly outside a level of square cells.
      * @return The position, in meters from the bottom of the level.
      * @since 11.0.0
      */
     public double getCenterY(int tx, int ty)
     {
-        return scale * (layout == null ? ty + HALF : layout.getCellBottom(tx, ty) + layout.getCellHeight() * HALF);
+        return scale * (layout == null ? ty + HALF : getBottom(tx, ty) + layout.getCellHeight() * HALF);
+    }
+
+    /**
+     * Returns the height of a cell.
+     *
+     * @param tx The column.
+     * @param ty The row.
+     * @return The pixels it is raised by.
+     */
+    private int getRaised(int tx, int ty)
+    {
+        return heights == null ? 0 : heights.getPixels(tx, ty);
+    }
+
+    /**
+     * Returns the bottom of the drawn box of a cell.
+     *
+     * @param tx The column.
+     * @param ty The row.
+     * @return The bottom, in pixels of the layout.
+     */
+    private int getBottom(int tx, int ty)
+    {
+        return layout.getCellBottom(tx, ty) + getRaised(tx, ty);
     }
 
     /**
      * Gives the outline of a cell, counterclockwise from a lowest corner.
      *
-     * @param tx The column, possibly outside the level.
-     * @param ty The row, possibly outside the level.
+     * @param tx The column, possibly outside a level of square cells.
+     * @param ty The row, possibly outside a level of square cells.
      * @param xs The horizontal positions of the corners, in meters, changed; of {@link #MAX_OUTLINE} values.
      * @param ys The vertical positions of the corners, in meters, changed; of {@link #MAX_OUTLINE} values.
      * @return The number of corners: {@code 4} for a square or a diamond, {@code 6} for a hexagon.
@@ -211,6 +241,11 @@ public final class LevelCells
         else
         {
             count = layout.getOutline(tx, ty, px, py);
+            final int raised = getRaised(tx, ty);
+            for (int i = 0; i < count; i++)
+            {
+                py[i] += raised;
+            }
         }
         for (int i = 0; i < count; i++)
         {

@@ -1,0 +1,1 @@
+index: - [`ADR-0616`](0616-auto-tiling-over-the-six-neighbors-of-a-hexagon.md) — The auto-tiling rules join the six neighbors of a hexagon when the tileset has the stagger of the layout; an isometric map uses the rules of a square one (ACCEPTED, 2026-12-29).

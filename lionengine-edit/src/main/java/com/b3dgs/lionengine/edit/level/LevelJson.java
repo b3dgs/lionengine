@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelCheckpoint;
 import com.b3dgs.lionengine.level.LevelEntry;
 import com.b3dgs.lionengine.level.LevelExit;
+import com.b3dgs.lionengine.level.LevelGrid;
 import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelReader;
@@ -32,13 +33,14 @@ import com.b3dgs.lionengine.level.LevelShape;
 import com.b3dgs.lionengine.level.LevelWriter;
 import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.level.TileLayer;
+import com.b3dgs.lionengine.tilemap.TileHeights;
 
 /**
  * The JSON of the parts of a level as the engine writes them (ADR-0382, ADR-0436): a layer, the rows and the marks of
- * a tile layer, a placed object, a shape, an entry, a checkpoint and an exit, each written in a level of its own by
- * {@link LevelWriter} and read back, so that a group of {@link LevelEdits} holds a part exactly as a level file of the
- * engine writes it, the cells of a row in the encoding of {@code level}; and the model of a level document, read by
- * {@link LevelReader}.
+ * a tile layer, the heights of the ground, a placed object, a shape, an entry, a checkpoint and an exit, each written
+ * in a level of its own by {@link LevelWriter} and read back, so that a group of {@link LevelEdits} holds a part
+ * exactly as a level file of the engine writes it, the cells of a row in the encoding of {@code level}; and the model
+ * of a level document, read by {@link LevelReader}.
  */
 final class LevelJson
 {
@@ -48,6 +50,8 @@ final class LevelJson
     static final String ROWS = "rows";
     /** Member of the marks of a tile layer (REQ-MAP-023). */
     static final String MARKS = "marks";
+    /** Member of the heights of the ground of a level (REQ-MAP-030). */
+    static final String HEIGHTS = "heights";
     /** Member of the objects of an object layer. */
     static final String OBJECTS = "objects";
     /** Member of the shapes of an object layer. */
@@ -137,6 +141,26 @@ final class LevelJson
             marks = written.get(MARKS).asArray();
         }
         return marks;
+    }
+
+    /**
+     * Returns the heights of the ground of a level, as written.
+     *
+     * @param grid The grid of the level, not square.
+     * @param heights The heights.
+     * @return The object of the step and of the rows, from the bottom.
+     */
+    static JsonObject writtenHeights(LevelGrid grid, TileHeights heights)
+    {
+        final Level level = new Level(heights.getWidth(),
+                                      heights.getHeight(),
+                                      TILE_SIZE,
+                                      List.of(),
+                                      null,
+                                      null,
+                                      grid,
+                                      heights);
+        return new JsonReader().read(new LevelWriter().write(level), SOURCE).asObject().get(HEIGHTS).asObject();
     }
 
     /**

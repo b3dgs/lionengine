@@ -33,7 +33,9 @@ import com.b3dgs.lionengine.JsonArray;
  * one {@code tilelayer} at the top level, or one and more for {@link TiledMapLoader#loadLayers} (ADR-0182); the {@code
  * objectgroup} layers at the top level kept for {@link TiledObjects}, read by {@link TiledMapLoader#loadLayers} only
  * (ADR-0136); {@code imagelayer} and {@code group} layers ignored with their content; any other type refused) and
- * {@code tilesets} (one or more, in the order of the file, ADR-0291). Other fields, properties included, are ignored.
+ * {@code tilesets} (one or more, in the order of the file, ADR-0291). On a map that is not orthogonal, the tile layer
+ * with the custom property {@value #HEIGHT_STEP} gives the heights of the ground and is no layer to draw (REQ-MAP-030,
+ * ADR-0617); a second one is refused. Other fields and properties are ignored.
  * </p>
  */
 final class TiledMap
@@ -48,6 +50,8 @@ final class TiledMap
     private static final String TYPE = "type";
     /** Type of a tile layer. */
     private static final String TILE_LAYER = "tilelayer";
+    /** Custom property of the tile layer that gives the heights of the ground: the pixels of a step (ADR-0617). */
+    static final String HEIGHT_STEP = "heightStep";
     /** Type of an object layer, kept for {@link TiledObjects}. */
     private static final String OBJECT_LAYER = "objectgroup";
     /** Type of an image layer, ignored. */
@@ -67,6 +71,8 @@ final class TiledMap
     private final int tileHeight;
     /** The tile layers at the top level, in their order: the first one is drawn at the bottom. */
     private final List<Configuration> tileLayers = new ArrayList<>();
+    /** The tile layer of the heights, {@code null} for none. */
+    private Configuration heightLayer;
     /** The tileset entries, in the order of the file: each an embedded tileset or a {@code source}, and a firstgid. */
     private final List<Configuration> tilesetEntries = new ArrayList<>();
     /** The object layers at the top level, in their order. */
@@ -126,11 +132,7 @@ final class TiledMap
             final String type = current.getString(TYPE);
             if (TILE_LAYER.equals(type))
             {
-                if (!several && !tileLayers.isEmpty())
-                {
-                    throw current.createError(TYPE, "Several tile layers are not supported");
-                }
-                tileLayers.add(current);
+                addTileLayer(current, several);
             }
             else if (OBJECT_LAYER.equals(type))
             {
@@ -145,6 +147,45 @@ final class TiledMap
         {
             throw root.createError(LAYERS, "No tile layer");
         }
+    }
+
+    /**
+     * Keeps a tile layer, to draw or of heights.
+     *
+     * @param layer The tile layer.
+     * @param several {@code true} to accept several tile layers.
+     * @throws DefinitionException If it is a second layer that is not accepted, or a second layer of heights.
+     */
+    private void addTileLayer(Configuration layer, boolean several)
+    {
+        if (!isHeights(layer))
+        {
+            if (!several && !tileLayers.isEmpty())
+            {
+                throw layer.createError(TYPE, "Several tile layers are not supported");
+            }
+            tileLayers.add(layer);
+        }
+        else if (heightLayer == null)
+        {
+            heightLayer = layer;
+        }
+        else
+        {
+            throw layer.createError(TYPE, "Several layers of heights: property " + HEIGHT_STEP);
+        }
+    }
+
+    /**
+     * Tells whether a tile layer gives the heights of the ground.
+     *
+     * @param layer The tile layer.
+     * @return {@code true} on a map that is not orthogonal, for a layer with the property of the heights.
+     */
+    private boolean isHeights(Configuration layer)
+    {
+        return grid.getLayout() != null
+               && TiledTileset.findProperty(layer.getArray(TiledTileset.PROPERTIES, null), HEIGHT_STEP) != null;
     }
 
     /**
@@ -230,11 +271,22 @@ final class TiledMap
     /**
      * Returns the tile layers at the top level.
      *
-     * @return The layer objects, in their order, at least one; exactly one unless several were accepted.
+     * @return The layer objects, in their order, without the one of the heights, at least one; exactly
+     *         one unless several were accepted.
      */
     List<Configuration> getTileLayers()
     {
         return tileLayers;
+    }
+
+    /**
+     * Returns the tile layer of the heights of the ground.
+     *
+     * @return The layer object, {@code null} for none.
+     */
+    Configuration getHeightLayer()
+    {
+        return heightLayer;
     }
 
     /**

@@ -87,7 +87,9 @@ public interface LevelGame
 
     /**
      * Takes the level the game now shows, after a change applied: its shapes, its entries, checkpoints and exits, its
-     * properties and references, and the IDs of its objects, built again when they changed.
+     * properties and references, the heights of its ground ({@code maps.setHeights(level.heights())} over the
+     * {@code LevelMaps} of {@code level}, REQ-MAP-030, ADR-0617), and the IDs of its objects, built again when they
+     * changed.
      *
      * @param level The level (never {@code null}).
      * @param objects The IDs of the objects of the level, in its order, as {@link #build(Level)} returned them; a copy

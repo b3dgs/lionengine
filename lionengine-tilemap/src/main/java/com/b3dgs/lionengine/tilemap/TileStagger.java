@@ -59,6 +59,17 @@ public enum TileStagger
         return stagger;
     }
 
+    /**
+     * Returns the stagger of a layout.
+     *
+     * @param layout The layout, {@code null} for square cells.
+     * @return The stagger of a {@link HexagonalLayout}, {@code null} for another layout.
+     */
+    public static TileStagger of(TileLayout layout)
+    {
+        return layout instanceof final HexagonalLayout hexagons ? hexagons.getStagger() : null;
+    }
+
     /** {@code true} if rows are shifted, {@code false} for columns. */
     private final boolean rows;
     /** The parity of the shifted ones, {@code 0} or {@code 1}. */

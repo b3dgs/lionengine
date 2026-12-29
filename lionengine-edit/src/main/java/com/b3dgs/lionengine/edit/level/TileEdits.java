@@ -98,8 +98,8 @@ final class TileEdits
      * @param width The new width, in tiles.
      * @param height The new height, in tiles.
      * @param label The label of the group.
-     * @return The group: the size and the rows of each tile layer, each tested then replaced when it changes, and on
-     *         an isometric grid of another width the vertical position of everything placed.
+     * @return The group: the size, the rows of each tile layer and those of the heights, each tested then replaced when
+     *         it changes, and on an isometric grid of another width the vertical position of everything placed.
      * @throws IllegalArgumentException If a dimension is below {@code 1}, or a layer would have more than
      *             {@link TileMap#MAX_CELLS} cells.
      */
@@ -121,6 +121,7 @@ final class TileEdits
                 builder.replace(GroupBuilder.layer(layer, LevelJson.ROWS), LevelJson.writtenRows(resized));
                 resizeMarks(builder, layer, resized);
             }
+            HeightEdits.resize(builder, level, width, height);
             final double shift = PlaceShift.getShift(level, width);
             if (Math.abs(shift) > 0.0)
             {

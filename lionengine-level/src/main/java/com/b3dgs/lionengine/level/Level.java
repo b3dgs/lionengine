@@ -19,10 +19,12 @@ package com.b3dgs.lionengine.level;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.JsonObject;
+import com.b3dgs.lionengine.tilemap.TileHeights;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
@@ -62,6 +64,8 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * @param properties The values of the level properties, an empty object if none.
  * @param references The resources the level names.
  * @param grid The shape of its cells, square by default.
+ * @param heights The heights of its ground, on a grid that is not square (REQ-MAP-030, ADR-0617); {@code null} for a
+ *            flat ground.
  * @since 11.0.0
  */
 public record Level(int width,
@@ -70,8 +74,11 @@ public record Level(int width,
                     List<LevelLayer> layers,
                     JsonObject properties,
                     LevelReferences references,
-                    LevelGrid grid)
+                    LevelGrid grid,
+                    TileHeights heights)
 {
+    /** Error: heights on a square grid. */
+    static final String ERROR_HEIGHTS = "Heights of the ground on a square grid";
     /** Multiplier of the hash of a component. */
     private static final int HASH = 31;
 
@@ -93,7 +100,30 @@ public record Level(int width,
                  JsonObject properties,
                  LevelReferences references)
     {
-        this(width, height, tileSize, layers, properties, references, LevelGrid.SQUARE);
+        this(width, height, tileSize, layers, properties, references, LevelGrid.SQUARE, null);
+    }
+
+    /**
+     * Creates a level of a flat ground.
+     *
+     * @param width The width of the level, in tiles, from {@code 1}.
+     * @param height The height of the level, in tiles, from {@code 1}.
+     * @param tileSize The side of a tile, in meters, positive and finite.
+     * @param layers The layers, in drawing order from the bottom (never {@code null}, without {@code null}); copied.
+     * @param properties The values of the level properties, kept as given; {@code null} for none, an empty object.
+     * @param references The resources the level names; {@code null} for none, {@link LevelReferences#NONE}.
+     * @param grid The shape of its cells; {@code null} for {@link LevelGrid#SQUARE}.
+     * @throws IllegalArgumentException As the constructor with heights.
+     */
+    public Level(int width,
+                 int height,
+                 double tileSize,
+                 List<LevelLayer> layers,
+                 JsonObject properties,
+                 LevelReferences references,
+                 LevelGrid grid)
+    {
+        this(width, height, tileSize, layers, properties, references, grid, null);
     }
 
     /**
@@ -107,11 +137,12 @@ public record Level(int width,
      * @param properties The values of the level properties, kept as given; {@code null} for none, an empty object.
      * @param references The resources the level names; {@code null} for none, {@link LevelReferences#NONE}.
      * @param grid The shape of its cells; {@code null} for {@link LevelGrid#SQUARE}.
+     * @param heights The heights of its ground; {@code null} for a flat ground, the only one of a square grid.
      * @throws IllegalArgumentException If a dimension is below {@code 1}, a layer would have more than
      *             {@link TileMap#MAX_CELLS} cells, the tile size is not positive and finite, the layers or one of them
      *             is {@code null}, two layers have the same name, a tile layer is not of the size of the level, two
-     *             entries have the same name or two checkpoints the same order (REQ-EDIT-014), or the
-     *             grid is refused at this size.
+     *             entries have the same name or two checkpoints the same order (REQ-EDIT-014), the grid
+     *             is refused at this size, or heights are given to a square grid or are not of the size of the level.
      */
     public Level
     {
@@ -136,6 +167,28 @@ public record Level(int width,
             grid = LevelGrid.SQUARE;
         }
         grid.createLayout(width, height);
+        checkHeights(heights, grid, width, height);
+    }
+
+    /**
+     * Checks the heights of the ground.
+     *
+     * @param heights The heights, {@code null} for a flat ground.
+     * @param grid The grid of the level.
+     * @param width The width of the level.
+     * @param height The height of the level.
+     * @throws IllegalArgumentException If heights are given to a square grid or are not of the size of the level.
+     */
+    private static void checkHeights(TileHeights heights, LevelGrid grid, int width, int height)
+    {
+        if (heights != null && grid.isSquare())
+        {
+            throw new IllegalArgumentException(ERROR_HEIGHTS);
+        }
+        if (heights != null && (heights.getWidth() != width || heights.getHeight() != height))
+        {
+            throw new IllegalArgumentException("Heights not of the size of the level: " + heights);
+        }
     }
 
     /**
@@ -384,7 +437,8 @@ public record Level(int width,
                     && layers.equals(other.layers)
                     && JsonContent.same(properties, other.properties)
                     && references.equals(other.references)
-                    && grid.equals(other.grid);
+                    && grid.equals(other.grid)
+                    && Objects.equals(heights, other.heights);
         }
         return equal;
     }
@@ -398,6 +452,7 @@ public record Level(int width,
         hash = HASH * hash + layers.hashCode();
         hash = HASH * hash + JsonContent.hash(properties);
         hash = HASH * hash + references.hashCode();
-        return HASH * hash + grid.hashCode();
+        hash = HASH * hash + grid.hashCode();
+        return HASH * hash + Objects.hashCode(heights);
     }
 }

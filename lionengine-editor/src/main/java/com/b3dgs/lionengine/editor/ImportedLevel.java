@@ -143,7 +143,14 @@ final class ImportedLevel
         }
         final TileMap first = maps.get(0);
         final LevelGrid grid = LevelGrid.of(read.layout());
-        final Level level = new Level(first.getWidth(), first.getHeight(), tileSize, layers, null, null, grid);
+        final Level level = new Level(first.getWidth(),
+                                      first.getHeight(),
+                                      tileSize,
+                                      layers,
+                                      null,
+                                      null,
+                                      grid,
+                                      read.heights());
         review.addAll(objects.getReview());
         add(name, write(level, name, objects.getComments(count)));
     }

@@ -193,10 +193,34 @@ final class LevelReloaderTest
         final EditDocument changed = LevelFiles.open(text);
 
         assertThrows(IllegalArgumentException.class, () -> reloader.reload(changed));
-        final String grid = "\"height\": 3, \"grid\": {\"shape\": \"ISOMETRIC\", \"cellWidth\": 32, \"cellHeight\": 16},";
+        final String grid = "\"height\": 3,"
+                            + "\"grid\": {\"shape\": \"ISOMETRIC\", \"cellWidth\": 32, \"cellHeight\": 16},";
         final EditDocument shaped = LevelFiles.open(LevelFiles.FILE.replace("\"height\": 3,", grid));
         assertThrows(IllegalArgumentException.class, () -> reloader.reload(shaped));
         assertNull(game.level);
+    }
+
+    /**
+     * The heights of the ground changed are given to the game with the level, the objects not built again.
+     */
+    @Test
+    void testHeights()
+    {
+        final String grid = "\"height\": 3,"
+                            + "\"grid\": {\"shape\": \"ISOMETRIC\", \"cellWidth\": 32, \"cellHeight\": 16},";
+        final EditDocument raised = LevelFiles.open(LevelFiles.FILE.replace("\"height\": 3,", grid));
+        final LevelReloader reloader = new LevelReloader(LevelFiles.KEY,
+                                                         LevelFiles.level(raised),
+                                                         new long[0],
+                                                         LevelFiles.PROPERTIES,
+                                                         world,
+                                                         game);
+        raised.apply(new LevelEdits(raised.getRoot()).setHeights(List.of(new LevelEdits.Height(1, 2, 3))));
+
+        reloader.reload(raised);
+
+        assertEquals(24, game.level.heights().getPixels(1, 2));
+        assertEquals(0, game.builds);
     }
 
     /**
