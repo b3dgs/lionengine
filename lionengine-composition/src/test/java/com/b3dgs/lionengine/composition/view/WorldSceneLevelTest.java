@@ -81,6 +81,8 @@ final class WorldSceneLevelTest
     private static final long ALLOCATION_TOLERANCE = 1_024L;
     /** The key of the level. */
     private static final ResourceKey LEVEL = new ResourceKey("levels/level.json");
+    /** The key of the level on an isometric grid. */
+    private static final ResourceKey ISOMETRIC = new ResourceKey("levels/isometric.json");
 
     /** Render backend and texture store. */
     private final RecordingBackend backend = new RecordingBackend();
@@ -118,16 +120,13 @@ final class WorldSceneLevelTest
                                  + " \"tiles\": [{\"tile\": 0, \"collision\": \"solid\"}]}");
         put(provider,
             LEVEL.path(),
-            "{\"format\": \"lionengine.level\", \"version\": 1, \"width\": 4, \"height\": 1, \"layers\": ["
-                          + layer("back", "0 . . .")
-                          + ','
-                          + layer(GROUND, ". 0 . .")
-                          + ','
-                          + layer("front", ". . 0 .")
-                          + "]}");
+            level(""));
+        put(provider,
+            ISOMETRIC.path(),
+            level("\"grid\": {\"shape\": \"ISOMETRIC\", \"cellWidth\": 16, \"cellHeight\": 8}, "));
         resources = new Resources(provider);
         group = new SheetGroup(new ImageCache(resources, backend));
-        maps = load();
+        maps = load(LEVEL);
         world.register(Transformable.TYPE);
         world.register(Collidable.TYPE);
         world.register(Movable.TYPE);
@@ -173,13 +172,31 @@ final class WorldSceneLevelTest
     }
 
     /**
-     * Creates the maps of the level.
+     * Writes a level of three layers, each with one tile in the column of its index.
      *
+     * @param grid The member of its grid, empty for square cells.
+     * @return The text.
+     */
+    private static String level(String grid)
+    {
+        return "{\"format\": \"lionengine.level\", \"version\": 1, \"width\": 4, \"height\": 1, " + grid + "\"layers\": ["
+               + layer("back", "0 . . .")
+               + ','
+               + layer(GROUND, ". 0 . .")
+               + ','
+               + layer("front", ". . 0 .")
+               + "]}";
+    }
+
+    /**
+     * Creates the maps of a level.
+     *
+     * @param key The key of the level.
      * @return The maps, new.
      */
-    private LevelMaps load()
+    private LevelMaps load(ResourceKey key)
     {
-        return LevelMaps.create(new LevelLoader(resources).load(LEVEL), group, resources);
+        return LevelMaps.create(new LevelLoader(resources).load(key), group, resources);
     }
 
     /**
@@ -260,7 +277,7 @@ final class WorldSceneLevelTest
     @Test
     void testSetLevel()
     {
-        final LevelMaps next = load();
+        final LevelMaps next = load(LEVEL);
         final TileMap nextGround = next.getLayers().getMap(GROUND);
         nextGround.set(3, 0, 0);
         final WorldScene scene = builder().level(maps, GROUND, collision).build();
@@ -316,6 +333,37 @@ final class WorldSceneLevelTest
 
         assertEquals(List.of(TILE, TILE * 2, -1, TILE * 3), frame(scene));
         assertEquals(PIXELS - TILE - TILE / 2, Math.round(backend.getLastFrame().get(0).getY()));
+    }
+
+    /**
+     * The maps of an isometric level are drawn on their diamonds, in the order of the level with the objects over the
+     * ground, where they are placed; its ground stops no object (REQ-MAP-028).
+     */
+    @Test
+    void testIsometric()
+    {
+        final LevelMaps isometric = load(ISOMETRIC);
+        final WorldScene scene = builder().level(isometric, GROUND, collision).build();
+        scene.enter();
+        assertNull(collision.getTiles());
+        assertNull(collision.getMarkQuery());
+
+        assertEquals(List.of(0, TILE / 2, -1, TILE), frame(scene));
+        final float first = backend.getLastFrame().get(0).getY();
+        assertEquals(TILE / 4, Math.round(backend.getLastFrame().get(1).getY() - first));
+
+        for (final TileMap map : isometric.getLayers().getMaps())
+        {
+            map.setPlacement(1.0, 0.5, 1.0);
+        }
+        assertEquals(List.of(TILE, TILE + TILE / 2, -1, TILE * 2), frame(scene));
+        assertEquals(-TILE / 2, Math.round(backend.getLastFrame().get(0).getY() - first));
+
+        scene.setLevel(maps, GROUND);
+        assertSame(maps.getLayers().getMap(GROUND), collision.getTiles());
+        assertEquals(List.of(0, TILE, -1, TILE * 2), frame(scene));
+        scene.exit();
+        isometric.getLayers().close();
     }
 
     /**

@@ -21,6 +21,7 @@ import java.io.File;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelCells;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.LoopConfig;
@@ -99,9 +100,10 @@ final class DocumentPicture
                                                  registry.getLevels().getProperties(),
                                                  null,
                                                  new TilesetLoader(workspace.getEditedResources(file)));
-            final double pixels = level.tileSize() * registry.getPixelsPerMeter();
-            size[0] = width > 0 ? width : clamp(level.width() * pixels);
-            size[1] = height > 0 ? height : clamp(level.height() * pixels);
+            final double pixels = registry.getPixelsPerMeter();
+            final LevelCells cells = new LevelCells(level);
+            size[0] = width > 0 ? width : clamp(cells.getWidth() * pixels);
+            size[1] = height > 0 ? height : clamp(cells.getHeight() * pixels);
         }
         return size;
     }

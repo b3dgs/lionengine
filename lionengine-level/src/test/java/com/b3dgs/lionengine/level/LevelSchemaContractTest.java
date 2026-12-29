@@ -34,7 +34,8 @@ import com.b3dgs.lionengine.SchemaContract;
  * row of a tile layer and a rectangle of a size of {@code 0}: both checks stay in code, the cells of a row and the size
  * of a rectangle, and both are the last value read, so the binding accepts exactly those refusals, with every member
  * read (the rows and the size of a rectangle of a valid file are checked by {@link LevelReaderTest}); the same for the
- * size of the area of a checkpoint or an exit (REQ-EDIT-014, ADR-0428).
+ * size of the area of a checkpoint or an exit (REQ-EDIT-014, ADR-0428), and for the members of a hexagonal grid given
+ * to diamonds (REQ-MAP-028), the grid of the level being a hexagonal one.
  * </p>
  */
 final class LevelSchemaContractTest extends SchemaContract
@@ -53,6 +54,8 @@ final class LevelSchemaContractTest extends SchemaContract
     private static final String CHECKPOINT = "checkpoint";
     /** Id of an exit. */
     private static final String EXIT = "exit";
+    /** Id of the grid. */
+    private static final String GRID = "grid";
     /** Id of a particle emitter. */
     private static final String EMITTER = "emitter";
     /** The schema of the properties: the member of the free value the suite writes. */
@@ -87,7 +90,8 @@ final class LevelSchemaContractTest extends SchemaContract
             final boolean area = parameter != null
                                  && parameter.endsWith(LevelSchema.CHECKPOINT_AREA.getName())
                                  && exception.getMessage().startsWith(LevelPlaces.ERROR_AREA);
-            if (!row && !rectangle && !area)
+            final boolean grid = exception.getMessage().startsWith(LevelGrid.ERROR_HEXAGONAL);
+            if (!row && !rectangle && !area && !grid)
             {
                 throw exception;
             }
@@ -105,7 +109,7 @@ final class LevelSchemaContractTest extends SchemaContract
     @Override
     protected List<String> getIds()
     {
-        return List.of(LEVEL, LAYER, OBJECT, SHAPE, ENTRY, CHECKPOINT, EXIT, EMITTER);
+        return List.of(LEVEL, LAYER, OBJECT, SHAPE, ENTRY, CHECKPOINT, EXIT, GRID, EMITTER);
     }
 
     @Override
@@ -120,6 +124,7 @@ final class LevelSchemaContractTest extends SchemaContract
             case ENTRY -> LevelSchema.ENTRY;
             case CHECKPOINT -> LevelSchema.CHECKPOINT;
             case EXIT -> LevelSchema.EXIT;
+            case GRID -> LevelSchema.GRID;
             default -> LevelSchema.EMITTER;
         };
     }
@@ -130,7 +135,8 @@ final class LevelSchemaContractTest extends SchemaContract
         final String values;
         if (LEVEL.equals(id))
         {
-            values = "{\"layers\": []}";
+            values = "{\"layers\": [], \"grid\": {\"shape\": \"HEXAGONAL\", \"cellWidth\": 4, \"cellHeight\": 4,"
+                     + " \"stagger\": \"ODD_ROWS\"}}";
         }
         else
         {
@@ -144,13 +150,14 @@ final class LevelSchemaContractTest extends SchemaContract
     {
         switch (id)
         {
-            case LEVEL -> LevelFile.read(parameters, PROPERTIES, null, null, null);
+            case LEVEL -> tolerant(() -> LevelFile.read(parameters, PROPERTIES, null, null, null));
             case LAYER -> tolerant(() -> LayerFile.read(parameters, 1, 1, null, null, new LevelPlaces()));
             case OBJECT -> LayerFile.readObject(parameters);
             case SHAPE -> tolerant(() -> LayerFile.readShape(parameters));
             case ENTRY -> LevelPlaces.readEntry(parameters);
             case CHECKPOINT -> tolerant(() -> LevelPlaces.readCheckpoint(parameters));
             case EXIT -> tolerant(() -> LevelPlaces.readExit(parameters));
+            case GRID -> tolerant(() -> LevelFile.readGrid(parameters, 1, 1));
             default -> LevelFile.readEmitter(parameters);
         }
         parameters.checkAllRead();

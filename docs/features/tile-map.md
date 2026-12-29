@@ -87,8 +87,8 @@ Module `tilemap`; signatures: [`lionengine-tilemap.txt`](../agent-pack/api/lione
 
 `new TiledMapLoader(resources)`: `load(group, key)` gives the one tile layer of a map, a second one being refused; `loadLayers(group, key)` gives every tile layer at the top level, in the order of the file, with the objects.
 
-- Read: JSON, an orthogonal and finite map; one or more tilesets, embedded or in a file with an image ([`tile-map-extensions.md`](tile-map-extensions.md), "Several tilesets in one Tiled map"); the cells as an array or as base64, plain, `zlib` or `gzip`. The rows are turned, the first of the file being the top one.
-- Refused: another orientation, an infinite map, an image collection, another compression, a layer of another size than the map, a map beyond the limit of cells (before its memory is asked for), an unknown layer type, a map without tile layer or without tileset, a cell of a tile outside every tileset.
+- Read: JSON, a finite map, orthogonal, or of another orientation by `loadLayers` ([`map-shapes.md`](map-shapes.md)); one or more tilesets, embedded or in a file with an image ([`tile-map-extensions.md`](tile-map-extensions.md), "Several tilesets in one Tiled map"); the cells as an array or as base64, plain, `zlib` or `gzip`. The rows are turned, the first of the file being the top one.
+- Refused: another orientation by `load`, an infinite map, an image collection, another compression, a layer of another size than the map, a map beyond the limit of cells (before its memory is asked for), an unknown layer type, a map without tile layer or without tileset, a cell of a tile outside every tileset.
 - Ignored: the image and group layers, the visibility, opacity, tint, offset, parallax and properties of a layer; other unknown fields.
 - The paths are relative to the file that names them; `..` is allowed inside the root of the resources, an absolute path is not.
 - The property `collision` of a tile, a string: `empty`, `solid`, `one-way` or `slope`. The property `autotile` of a tileset, a string or a file: the key of its rules; without it, its wang set.
@@ -138,7 +138,7 @@ The tileset file and the rules file have schemas and round trip through the edit
 
 - Several layers in one grid: a level has one map per layer.
 - Storage by chunks for a very large map.
-- Other orientations than the orthogonal one.
+- Chunks and collision of cells that are not square ([`map-shapes.md`](map-shapes.md)).
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 160

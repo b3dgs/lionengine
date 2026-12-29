@@ -63,6 +63,16 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * </p>
  *
  * <p>
+ * <b>Grid</b> (REQ-MAP-028, ADR-0612). {@code grid}, left out for square cells, is an object of the {@code shape} of
+ * the cells, {@code ISOMETRIC} or {@code HEXAGONAL} ({@link GridShape}), of the even size of the box of a cell in
+ * pixels ({@code cellWidth}, {@code cellHeight}), and for hexagonal cells of the {@code sideLength}, {@code 0} by
+ * default for staggered diamonds, and of the {@code stagger}, {@code ODD_ROWS} by default
+ * ({@link com.b3dgs.lionengine.tilemap.TileStagger}). The box of a cell is then {@code tileSize} meters wide, and
+ * positions are meters on the image of the level from the bottom-left corner of the box around its cells
+ * ({@link LevelCells}). The tilesets of such a level may have cells of any size.
+ * </p>
+ *
+ * <p>
  * <b>Layers.</b> {@code layers}, in drawing order from the bottom, each with a {@code name} unique in the level, is a
  * tile layer or an object layer. A tile layer gives the resource key of its tileset file ({@code tileset}) and its
  * cells ({@code rows}): {@code height} texts, {@code rows[ty]} the row {@code ty} from the bottom, each the

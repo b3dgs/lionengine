@@ -41,12 +41,12 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  * between two steps of the world, with a {@link AsyncState#READY} preload. In that order: the maps of the preload are
  * placed at the offset ({@link TileMap#setPlacement(double, double, double)}, the origin of the level at the offset,
  * its tile size kept); the objects of the new level are built at the offset by the {@link LevelObjects} of the game,
- * which flushes the world; the collision gets the ground map of the new level, with all its tiles
- * ({@link CollisionSystem#setTiles(com.b3dgs.lionengine.physics.TileShapes)}), and its marks, those of the layer or the
- * marks of its tiles; the objects of the old level still in the world are removed, and the world is flushed again. A
- * refusal of the builder (a value, a file) is raised before the world or the collision is touched: the old level stays
- * whole, and the new maps are back at the origin. The new objects exist before the old ones leave, for the length of
- * the call only; no step of the world runs between.
+ * which flushes the world; the collision gets the ground map of the new level, with all its tiles ({@link
+ * CollisionSystem#setTiles(com.b3dgs.lionengine.physics.TileShapes)}), and its marks, those of the layer or the marks
+ * of its tiles, or neither when the grid of the new level is not square (REQ-MAP-028); the objects of the old level
+ * still in the world are removed, and the world is flushed again. A refusal of the builder (a value, a file) is raised
+ * before the world or the collision is touched: the old level stays whole, and the new maps are back at the origin. The
+ * new objects exist before the old ones leave, for the length of the call only; no step of the world runs between.
  * </p>
  *
  * <p>
@@ -293,7 +293,8 @@ public final class LevelChange
     }
 
     /**
-     * Gives the ground map of the new level to the collision, with its marks.
+     * Gives the ground map of the new level to the collision, with its marks; none when the grid of the level is not
+     * square, since the shapes of tiles are those of squares.
      *
      * @param map The ground map.
      * @param maps The maps of the level.
@@ -301,8 +302,9 @@ public final class LevelChange
     private void useMap(TileMap map, LevelMaps maps)
     {
         final TileMarks marks = maps.getMarks(ground);
-        collision.setTiles(map);
-        collision.setMarkQuery(marks);
+        final boolean square = maps.getViews().isEmpty();
+        collision.setTiles(square ? map : null);
+        collision.setMarkQuery(square ? marks : null);
     }
 
     /**

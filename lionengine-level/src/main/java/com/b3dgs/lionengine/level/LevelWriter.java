@@ -32,12 +32,12 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <p>
  * The file is written by the {@link JsonWriter} of {@code core}, in its one layout (two spaces of indentation, one
  * member or element per line, so one row of cells per line), the members in the order of the schema of the format
- * ({@link LevelReader#getSchema()}), with only the members that differ from their default: a {@code tileSize} of
- * {@link TileMap#DEFAULT_TILE_SIZE}, an empty list of layers, of shapes, of entries, of checkpoints, of exits, of
- * emitters or of backgrounds, a transition {@link Transition#FADE}, no music, no name of an object, empty values and
- * empty properties are left out; the {@code objects} of an object layer are always
- * written, as they tell its kind. A model written then read again gives an equal model, and a file read then written
- * gives the same bytes when it was written by this writer.
+ * ({@link LevelReader#getSchema()}), with only the members that differ from their default: a {@code tileSize} of {@link
+ * TileMap#DEFAULT_TILE_SIZE}, a square grid, an empty list of layers, of shapes, of entries, of checkpoints, of exits,
+ * of emitters or of backgrounds, a transition {@link Transition#FADE}, no music, no name of an object, empty values and
+ * empty properties are left out; the {@code objects} of an object layer are always written, as they tell its kind. A
+ * model written then read again gives an equal model, and a file read then written gives the same bytes when it was
+ * written by this writer.
  * </p>
  *
  * <p>
@@ -84,6 +84,7 @@ public final class LevelWriter
         {
             writer.name(LevelSchema.TILE_SIZE.getName()).value(level.tileSize());
         }
+        writeGrid(level.grid());
         final List<LevelLayer> layers = level.layers();
         if (!layers.isEmpty())
         {
@@ -103,6 +104,31 @@ public final class LevelWriter
         writeReferences(level.references());
         writer.endObject();
         return writer.toBytes();
+    }
+
+    /**
+     * Writes the shape of the grid, nothing for square cells.
+     *
+     * @param grid The grid.
+     */
+    private void writeGrid(LevelGrid grid)
+    {
+        if (!grid.isSquare())
+        {
+            writer.name(LevelSchema.GRID_MEMBER.getName()).beginObject();
+            writer.name(LevelSchema.GRID_SHAPE.getName()).value(grid.shape().name());
+            writer.name(LevelSchema.GRID_CELL_WIDTH.getName()).value(grid.cellWidth());
+            writer.name(LevelSchema.GRID_CELL_HEIGHT.getName()).value(grid.cellHeight());
+            if (grid.sideLength() != 0)
+            {
+                writer.name(LevelSchema.GRID_SIDE_LENGTH.getName()).value(grid.sideLength());
+            }
+            if (grid.stagger() != null)
+            {
+                writer.name(LevelSchema.GRID_STAGGER.getName()).value(grid.stagger().name());
+            }
+            writer.endObject();
+        }
     }
 
     /**

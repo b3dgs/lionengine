@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.editor.LevelData;
 import com.b3dgs.lionengine.editor.ViewScene;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelCells;
 import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.LevelShape;
@@ -127,7 +128,7 @@ public final class LevelPreview implements ViewScene
     /** Largest zoom. */
     public static final int MAX_ZOOM = 8;
     /** No cell: a position outside the level, or no level shown. */
-    public static final int NO_CELL = -1;
+    public static final int NO_CELL = LevelCells.NONE;
     /** Half. */
     private static final double HALF = 0.5;
     /** Error of a use after the close. */
@@ -193,7 +194,8 @@ public final class LevelPreview implements ViewScene
         this.resources = resources;
         final Level level = read(document);
         frame = new LevelFrame(logicalWidth, logicalHeight, registry.getPixelsPerMeter());
-        frame.setPosition(level.width() * level.tileSize() * HALF, level.height() * level.tileSize() * HALF);
+        final LevelCells cells = new LevelCells(level);
+        frame.setPosition(cells.getWidth() * HALF, cells.getHeight() * HALF);
         content = new LevelContent(registry, EditorImages.createCache(resources, textures), resources, textures);
         shapes = new Shapes(textures);
         content.setShapes(shapes);
@@ -507,37 +509,39 @@ public final class LevelPreview implements ViewScene
     }
 
     /**
-     * Returns the column of the cell of the level under a horizontal position of the logical frame.
+     * Returns the cells of the level shown, in meters, whatever the shape of its grid (REQ-MAP-028).
      *
-     * @param frameX The position, in logical-frame pixels from the left.
-     * @return The column, from {@code 0} on the left, {@link #NO_CELL} outside the level or without a level shown.
+     * @return The cells, {@code null} without a level shown.
      */
-    public int getColumn(double frameX)
+    public LevelCells getCells()
     {
-        final Level level = content.getLevel();
-        int column = NO_CELL;
-        if (level != null)
-        {
-            column = toCell(frame.toMetersX(frameX) / level.tileSize(), level.width());
-        }
-        return column;
+        return content.getCells();
     }
 
     /**
-     * Returns the row of the cell of the level under a vertical position of the logical frame.
+     * Returns the column of the cell of the level under a position of the logical frame.
      *
-     * @param frameY The position, in logical-frame pixels from the top.
-     * @return The row, from {@code 0} at the bottom, {@link #NO_CELL} outside the level or without a level shown.
+     * @param frameX The horizontal position, in logical-frame pixels from the left.
+     * @param frameY The vertical position, in logical-frame pixels from the top.
+     * @return The column, from {@code 0}, {@link #NO_CELL} outside the cells or without a level shown.
      */
-    public int getRow(double frameY)
+    public int getColumn(double frameX, double frameY)
     {
-        final Level level = content.getLevel();
-        int row = NO_CELL;
-        if (level != null)
-        {
-            row = toCell(frame.toMetersY(frameY) / level.tileSize(), level.height());
-        }
-        return row;
+        final int cell = getCell(frameX, frameY);
+        return cell == NO_CELL ? NO_CELL : content.getCells().getColumn(cell);
+    }
+
+    /**
+     * Returns the row of the cell of the level under a position of the logical frame.
+     *
+     * @param frameX The horizontal position, in logical-frame pixels from the left.
+     * @param frameY The vertical position, in logical-frame pixels from the top.
+     * @return The row, from {@code 0}, {@link #NO_CELL} outside the cells or without a level shown.
+     */
+    public int getRow(double frameX, double frameY)
+    {
+        final int cell = getCell(frameX, frameY);
+        return cell == NO_CELL ? NO_CELL : content.getCells().getRow(cell);
     }
 
     /**
@@ -629,16 +633,16 @@ public final class LevelPreview implements ViewScene
     }
 
     /**
-     * Returns the cell of a coordinate in cells.
+     * Returns the cell of the level under a position of the logical frame.
      *
-     * @param cells The coordinate, in cells from the origin.
-     * @param count The cells of the level on the axis.
-     * @return The cell, {@link #NO_CELL} outside {@code [0, count)}.
+     * @param frameX The horizontal position, in logical-frame pixels from the left.
+     * @param frameY The vertical position, in logical-frame pixels from the top.
+     * @return The index of the cell, {@link #NO_CELL} outside the cells or without a level shown.
      */
-    private static int toCell(double cells, int count)
+    private int getCell(double frameX, double frameY)
     {
-        final double cell = Math.floor(cells);
-        return cell >= 0.0 && cell < count ? (int) cell : NO_CELL;
+        final LevelCells cells = content.getCells();
+        return cells == null ? NO_CELL : cells.getCellAt(frame.toMetersX(frameX), frame.toMetersY(frameY));
     }
 
     /**

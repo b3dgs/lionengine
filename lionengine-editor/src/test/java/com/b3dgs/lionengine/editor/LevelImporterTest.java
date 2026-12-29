@@ -48,6 +48,7 @@ import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.Registry;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelGrid;
 import com.b3dgs.lionengine.level.LevelLoader;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelShape;
@@ -57,6 +58,7 @@ import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TileStagger;
 
 /**
  * Test of {@link LevelImporter} (level-format.md, "Import of Tiled and LDtk"): the level and the tileset file written
@@ -620,5 +622,63 @@ final class LevelImporterTest
         assertFalse(new ImportReport(level, written, List.of()).hasReview());
         assertTrue(new ImportReport(level, List.of(), List.of("line")).hasReview());
         assertEquals(written, new ImportReport(level, new ArrayList<>(written), List.of()).written());
+    }
+
+    /**
+     * An isometric map gives a level of an isometric grid, its cells as those of a square map, a rectangle of the
+     * ground a diamond on the image and a point where it is seen (REQ-MAP-028).
+     *
+     * @param folder The temporary folder.
+     * @throws IOException If a file cannot be written.
+     */
+    @Test
+    void testIsometric(@TempDir Path folder) throws IOException
+    {
+        final Path root = ImportFixture.game(folder);
+        final String room = ImportFixture.object("room", "", new int[] {4, 0, 4, 4});
+        final String coin = ImportFixture.object("coin", "", new int[] {4, 4, 0, 0});
+        ImportFixture.map(root,
+                          "\"orientation\": \"isometric\", \"tilewidth\": 8, \"tileheight\": 4",
+                          ImportFixture.GROUND + ", " + ImportFixture.layer(room + ", " + coin));
+
+        assertEquals(List.of(), importMap(root, 1.0).review());
+
+        final Level level = read(root, LEVEL);
+        assertEquals(LevelGrid.isometric(8, 4), level.grid());
+        assertEquals(1, ((TileLayer) level.layers().get(0)).getTile(2, 1));
+        assertEquals(List.of(new LevelShape("room",
+                                            LevelShape.Kind.POLYGON,
+                                            List.of(1.0, 0.75, 1.5, 0.5, 2.0, 0.75, 1.5, 1.0))),
+                     objects(level).shapes());
+        final LevelObject placed = objects(level).objects().get(0);
+        assertEquals(1.0, placed.x());
+        assertEquals(0.75, placed.y());
+    }
+
+    /**
+     * A hexagonal map gives a level of a hexagonal grid, its rows counted from the bottom, its rectangles kept.
+     *
+     * @param folder The temporary folder.
+     * @throws IOException If a file cannot be written.
+     */
+    @Test
+    void testHexagonal(@TempDir Path folder) throws IOException
+    {
+        final Path root = ImportFixture.game(folder);
+        ImportFixture.map(root,
+                          "\"orientation\": \"hexagonal\", \"tilewidth\": 8, \"tileheight\": 8, \"hexsidelength\": 4,"
+                                + " \"staggeraxis\": \"y\", \"staggerindex\": \"odd\"",
+                          ImportFixture.GROUND + ", " + ImportFixture.layer(ImportFixture.object("room", "", POINT)));
+
+        assertEquals(List.of(), importMap(root, 1.0).review());
+
+        final Level level = read(root, LEVEL);
+        assertEquals(LevelGrid.hexagonal(8, 8, 4, TileStagger.EVEN_ROWS), level.grid());
+        assertEquals(List.of(new LevelShape("room", LevelShape.Kind.POINT, List.of(2.0, 0.25))),
+                     objects(level).shapes());
+        final ImportPlane plane = new ImportPlane(1.0, level.grid().createLayout(3, 2));
+        assertEquals(new LevelShape("zone", LevelShape.Kind.RECTANGLE, List.of(1.0, 0.5, 2.0, 1.0)),
+                     plane.toShape("zone",
+                                   new SourceObject("zone", "", 1.0, 0.5, 2.0, 1.0, Map.of(), Map.of(), Set.of())));
     }
 }

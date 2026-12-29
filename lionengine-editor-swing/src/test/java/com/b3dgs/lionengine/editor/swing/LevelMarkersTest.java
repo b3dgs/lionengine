@@ -92,7 +92,7 @@ final class LevelMarkersTest
     /** The slope tile of the tileset of the meadow. */
     private static final int SLOPE_TILE = 24;
     /** The tile with sides and a mark, added to the tileset of the meadow. */
-    private static final String SIDED = """
+    static final String SIDED = """
                                         "tiles": [{"tile": 30, "sides": ["left", "right", "top", "bottom"],
                                                    "marks": [1]},
                                         """;
@@ -460,7 +460,7 @@ final class LevelMarkersTest
      * @param second The second image.
      * @return The number of pixels.
      */
-    private static int differences(BufferedImage first, BufferedImage second)
+    static int differences(BufferedImage first, BufferedImage second)
     {
         int count = 0;
         for (int y = 0; y < first.getHeight(); y++)

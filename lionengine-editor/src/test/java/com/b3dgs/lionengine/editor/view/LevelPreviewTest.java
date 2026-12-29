@@ -36,6 +36,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.ecs.ObjectDefinition;
 import com.b3dgs.lionengine.ecs.World;
@@ -48,6 +50,7 @@ import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelObject;
+import com.b3dgs.lionengine.level.LevelCells;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
@@ -579,8 +582,8 @@ final class LevelPreviewTest
         assertEquals(0, preview.getWorld().getObjectCount());
         preview.update(1.0);
         assertEquals(0, render(preview).size());
-        assertEquals(LevelPreview.NO_CELL, preview.getColumn(0.0));
-        assertEquals(LevelPreview.NO_CELL, preview.getRow(0.0));
+        assertEquals(LevelPreview.NO_CELL, preview.getColumn(0.0, HEIGHT * HALF));
+        assertEquals(LevelPreview.NO_CELL, preview.getRow(0.0, 0.0));
         preview.close();
     }
 
@@ -656,11 +659,11 @@ final class LevelPreviewTest
         assertEquals(1.5, preview.getY(), EPSILON);
         assertEquals(0.0, preview.toMetersX(0.0), EPSILON);
         assertEquals(3.0, preview.toMetersY(0.0), EPSILON);
-        assertEquals(0, preview.getColumn(0.0));
-        assertEquals(2, preview.getRow(HALF));
-        assertEquals(0, preview.getRow(HEIGHT - HALF));
-        assertEquals(LevelPreview.NO_CELL, preview.getColumn(WIDTH));
-        assertEquals(LevelPreview.NO_CELL, preview.getRow(0.0));
+        assertEquals(0, preview.getColumn(0.0, HEIGHT * HALF));
+        assertEquals(2, preview.getRow(0.0, HALF));
+        assertEquals(0, preview.getRow(0.0, HEIGHT - HALF));
+        assertEquals(LevelPreview.NO_CELL, preview.getColumn(WIDTH, HEIGHT * HALF));
+        assertEquals(LevelPreview.NO_CELL, preview.getRow(0.0, -HALF));
 
         preview.setZoom(2);
 
@@ -671,8 +674,8 @@ final class LevelPreviewTest
         assertEquals(2.25, preview.toMetersY(0.0), EPSILON);
         assertEquals(100.0, preview.toFrameX(preview.toMetersX(100.0)), EPSILON);
         assertEquals(50.0, preview.toFrameY(preview.toMetersY(50.0)), EPSILON);
-        assertEquals(2, preview.getColumn(0.0));
-        assertEquals(5, preview.getColumn(WIDTH - 1.0));
+        assertEquals(2, preview.getColumn(0.0, HEIGHT * HALF));
+        assertEquals(5, preview.getColumn(WIDTH - 1.0, HEIGHT * HALF));
 
         final CommandBuffer buffer = render(preview);
         final RenderCommand command = new RenderCommand();
@@ -701,8 +704,8 @@ final class LevelPreviewTest
 
         assertEquals(-10.0, preview.getX(), EPSILON);
         assertEquals(20.0, preview.getY(), EPSILON);
-        assertEquals(LevelPreview.NO_CELL, preview.getColumn(0.0));
-        assertEquals(LevelPreview.NO_CELL, preview.getRow(0.0));
+        assertEquals(LevelPreview.NO_CELL, preview.getColumn(0.0, HEIGHT * HALF));
+        assertEquals(LevelPreview.NO_CELL, preview.getRow(0.0, 0.0));
         assertEquals(0, count(render(preview), 0, 0, CELL));
 
         assertThrows(IllegalArgumentException.class, () -> preview.setPosition(Double.NaN, 0.0));
@@ -788,5 +791,42 @@ final class LevelPreviewTest
         assertThrows(IllegalArgumentException.class, () -> new LevelMarker(0, 0, null, false));
         assertThrows(IllegalArgumentException.class, () -> new LevelMarker(0, 0, crate, false));
         assertEquals(coin, new LevelMarker(0, 0, coin, false).object());
+    }
+
+    /**
+     * A level given an isometric grid: its maps created again and drawn at the places of their cells, the cell under
+     * a position the diamond that holds it, its size that of its cells; undone, the level is square again
+     * (REQ-MAP-028).
+     *
+     * @throws IOException If the level cannot be read.
+     */
+    @Test
+    void testIsometric() throws IOException
+    {
+        final EditDocument document = open();
+        final LevelPreview preview = preview(document);
+        final TileMap square = preview.getMap(0);
+        final JsonValue grid = new JsonReader().read("{\"shape\": \"ISOMETRIC\", \"cellWidth\": 32, \"cellHeight\": 16}",
+                                                     "grid");
+
+        apply(document, new OperationGroup(List.of(Operation.add("/grid", grid)), "grid"));
+
+        assertTrue(preview.reload(document), preview.getRefusal());
+        assertNotSame(square, preview.getMap(0));
+        final LevelCells cells = preview.getCells();
+        assertEquals(5.5, cells.getWidth(), EPSILON);
+        assertEquals(2.75, cells.getHeight(), EPSILON);
+        preview.setPosition(WIDTH * HALF / SCALE, HEIGHT * HALF / SCALE);
+        final double x = preview.toFrameX(cells.getCenterX(3, 1));
+        final double y = preview.toFrameY(cells.getCenterY(3, 1));
+        assertEquals(3, preview.getColumn(x, y));
+        assertEquals(1, preview.getRow(x, y));
+        final int tile = preview.getMap(0).get(0, 0);
+        assertTrue(draws(render(preview), new int[] {CELL * tile, 0}, CELL, 0.0F, HEIGHT - CELL * 1.75F - CELL));
+
+        document.undo();
+        assertTrue(preview.reload(document));
+        assertNull(preview.getCells().getLayout());
+        preview.close();
     }
 }

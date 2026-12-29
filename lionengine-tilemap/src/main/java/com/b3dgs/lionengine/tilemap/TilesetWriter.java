@@ -88,6 +88,8 @@ public final class TilesetWriter
         writer.name(TilesetSchema.ROWS.getName()).value(grid.rows());
         writeNotZero(TilesetSchema.MARGIN.getName(), grid.margin());
         writeNotZero(TilesetSchema.SPACING.getName(), grid.spacing());
+        writeNotZero(TilesetSchema.IMAGE_OFFSET_X.getName(), definition.getImageOffsetX());
+        writeNotZero(TilesetSchema.IMAGE_OFFSET_Y.getName(), definition.getImageOffsetY());
         if (definition.getAutoTileRulesKey() != null)
         {
             writer.name(TilesetSchema.RULES.getName()).value(definition.getAutoTileRulesKey().path());

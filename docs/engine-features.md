@@ -184,7 +184,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 ## Tile maps
 <!-- area-state: Available | phase: 3, 5–6 -->
 
-[`features/tile-map.md`](features/tile-map.md), [`features/tile-map-extensions.md`](features/tile-map-extensions.md), [`features/tile-sides-and-steep-slopes.md`](features/tile-sides-and-steep-slopes.md), [`features/learnt-tiling-and-blocks.md`](features/learnt-tiling-and-blocks.md), [`features/level-format.md`](features/level-format.md) (the tileset file)
+[`features/tile-map.md`](features/tile-map.md), [`features/tile-map-extensions.md`](features/tile-map-extensions.md), [`features/tile-sides-and-steep-slopes.md`](features/tile-sides-and-steep-slopes.md), [`features/map-shapes.md`](features/map-shapes.md), [`features/learnt-tiling-and-blocks.md`](features/learnt-tiling-and-blocks.md), [`features/level-format.md`](features/level-format.md) (the tileset file)
 
 - A map is built in code (example `TileMapExample`), read from a level of the engine ([Scene composition](#scene-composition)), from Tiled in JSON, one map per tile layer, each layer with its tileset (examples `TileMapLoadExample`, `TiledLayersExample`), or from LDtk (example `LdtkLevelExample`). The objects of a Tiled or LDtk level come with their properties (example `TiledObjectsExample`).
 - Only the visible part is drawn, whatever the size of the map (example `TileMapRenderExample`), tile by tile or in cached pieces (`TileMapChunks`, example `TileMapChunksExample`).
@@ -197,6 +197,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - Which tiles go side by side is learnt from finished maps, and a shape drawn as ground, air or platform is filled with them; blocks of tiles are cut from a map and kept in a file (example `LearntTilingExample`).
 - An overview of a map, one pixel per cell, kept up to date: a minimap that tells which cell a click points at (`TileMapOverview`, example `MapOverviewExample`).
 - A tileset is a file of the engine: image, solid, one-way and slope tiles, animations and rules, shared by the maps drawn with it (example `TilesetFileExample`).
+- Maps are square, isometric, staggered or hexagonal: near tiles and buildings hide what is behind them, objects included, the ground may have hills, and the cell under the pointer is found (examples `IsometricMapExample`, `HexagonalMapExample`). They are read from Tiled, and drawn and edited as levels in the editor. The collision of the engine stays on square cells.
 
 ## Camera
 <!-- area-state: Available | phase: 3 -->
@@ -384,6 +385,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 
 - A filter of the game is applied to the frame drawn so far, after a chosen layer and inside a view: the world is blurred, the heads-up display stays sharp (`CommandBuffer.effect`).
 - An ambient color darkens a scene and colored lights that move light it; the layers drawn after stay unlit (`CommandBuffer.lighting`, `light`).
+- The walls of a tile map, a crate or a door stop the lights and cast shadows, sharp or soft with the size of the light (`Occluder`, `TileShadows`, example `CaveExample`).
 - A normal map on a sprite or on tiles makes a light follow the direction they face (`Sprite.setNormalMap`, `TileMap.setNormalMap`).
 - All of it in a dark room with a torch, the same pixels on every renderer: example `LightsExample`.
 

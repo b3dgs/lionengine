@@ -35,7 +35,8 @@ package com.b3dgs.lionengine.render;
  * wrote a normal {@code n} from its normal map, {@code h} the height of the light, {@code 1} elsewhere
  * (REQ-SPRITE-017); each channel of the frame becomes {@code d * L_c / 255}, rounded half up on the CPU, within 2
  * units on a GPU, and stays opaque. The lights are read from the buffer, not copied: they are valid until the buffer
- * changes. The values are meaningless before the first read. Not thread-safe: owned by the backend that
+ * changes. The occluders of the stage take a part of each light away ({@link LightShadows}, REQ-SPRITE-023). The
+ * values are meaningless before the first read. Not thread-safe: owned by the backend that
  * reads the frame.
  * </p>
  *
@@ -43,6 +44,9 @@ package com.b3dgs.lionengine.render;
  */
 public final class RenderStage
 {
+    /** Middle of the message of an index refused. */
+    private static final String OUTSIDE = " outside [0, ";
+
     /** The layer after which the stage runs. */
     int layer;
     /** The kind, {@code null} before the first read. */
@@ -59,6 +63,12 @@ public final class RenderStage
     int firstLight;
     /** The number of lights of the stage, {@code 0} unless a lighting. */
     int lightCount;
+    /** The occluders of the buffer, {@code null} before the first read. */
+    CommandOccluders occluders;
+    /** The index of the first occluder of the stage in {@link #occluders}. */
+    int firstOccluder;
+    /** The number of occluders of the stage, {@code 0} unless a lighting. */
+    int occluderCount;
     /** The viewport values, held once for the life of the instance so that a read allocates nothing. */
     final ReadViewport viewport = new ReadViewport();
 
@@ -205,6 +215,106 @@ public final class RenderStage
     }
 
     /**
+     * Returns the size of the source of a light, from which the softness of its shadows comes (ADR-0603,
+     * REQ-SPRITE-023). It is multiplied by the zoom of the viewport, as the radius.
+     *
+     * @param light The light, in {@code [0, getLightCount())}.
+     * @return The half length in pixels, in {@code [0, getLightRadius(light)]}: {@code 0} unless set by
+     *         {@link CommandBuffer#lightSize(float)}.
+     * @throws IndexOutOfBoundsException If {@code light} is outside {@code [0, getLightCount())}.
+     */
+    public float getLightSize(int light)
+    {
+        return lights.getSize(index(light));
+    }
+
+    /**
+     * Tells whether the occluders of the stage stop a light (ADR-0603, REQ-SPRITE-023).
+     *
+     * @param light The light, in {@code [0, getLightCount())}.
+     * @return {@code true} unless set otherwise by {@link CommandBuffer#lightShadows(boolean)}.
+     * @throws IndexOutOfBoundsException If {@code light} is outside {@code [0, getLightCount())}.
+     */
+    public boolean isLightShadowed(int light)
+    {
+        return lights.isShadowed(index(light));
+    }
+
+    /**
+     * Returns the number of occluders of a lighting (ADR-0603, REQ-SPRITE-023).
+     *
+     * @return The number of occluders, {@code 0} for a stage of another kind.
+     */
+    public int getOccluderCount()
+    {
+        return occluderCount;
+    }
+
+    /**
+     * Returns the shape of an occluder, not copied.
+     *
+     * @param occluder The occluder, in {@code [0, getOccluderCount())}.
+     * @return The shape.
+     * @throws IndexOutOfBoundsException If {@code occluder} is outside {@code [0, getOccluderCount())}.
+     */
+    public Occluder getOccluder(int occluder)
+    {
+        return occluders.getShape(occluderIndex(occluder));
+    }
+
+    /**
+     * Returns the horizontal position of an occluder.
+     *
+     * @param occluder The occluder, in {@code [0, getOccluderCount())}.
+     * @return The position in logical-frame pixels, relative to the viewport of the stage.
+     * @throws IndexOutOfBoundsException If {@code occluder} is outside {@code [0, getOccluderCount())}.
+     */
+    public float getOccluderX(int occluder)
+    {
+        return occluders.getX(occluderIndex(occluder));
+    }
+
+    /**
+     * Returns the vertical position of an occluder.
+     *
+     * @param occluder The occluder, in {@code [0, getOccluderCount())}.
+     * @return The position in logical-frame pixels, relative to the viewport of the stage.
+     * @throws IndexOutOfBoundsException If {@code occluder} is outside {@code [0, getOccluderCount())}.
+     */
+    public float getOccluderY(int occluder)
+    {
+        return occluders.getY(occluderIndex(occluder));
+    }
+
+    /**
+     * Returns the rotation of an occluder about its position.
+     *
+     * @param occluder The occluder, in {@code [0, getOccluderCount())}.
+     * @return The rotation in degrees, counter-clockwise.
+     * @throws IndexOutOfBoundsException If {@code occluder} is outside {@code [0, getOccluderCount())}.
+     */
+    public float getOccluderRotation(int occluder)
+    {
+        return occluders.getRotation(occluderIndex(occluder));
+    }
+
+    /**
+     * Returns the index of an occluder of the stage in the occluders of the buffer.
+     *
+     * @param occluder The occluder, in {@code [0, getOccluderCount())}.
+     * @return The index.
+     * @throws IndexOutOfBoundsException If {@code occluder} is outside {@code [0, getOccluderCount())}.
+     */
+    private int occluderIndex(int occluder)
+    {
+        if (occluder < 0 || occluder >= occluderCount)
+        {
+            throw new IndexOutOfBoundsException("Occluder " + occluder + OUTSIDE + occluderCount + ')');
+        }
+        return firstOccluder + occluder;
+    }
+
+    /**
      * Returns the left edge of the viewport the stage writes into, in pixels of the drawing target: the column of the
      * logical frame moved right by the guard of the buffer ({@link CommandBuffer#getGuard()}, ADR-0452).
      *
@@ -322,7 +432,7 @@ public final class RenderStage
     {
         if (light < 0 || light >= lightCount)
         {
-            throw new IndexOutOfBoundsException("Light " + light + " outside [0, " + lightCount + ')');
+            throw new IndexOutOfBoundsException("Light " + light + OUTSIDE + lightCount + ')');
         }
         return firstLight + light;
     }

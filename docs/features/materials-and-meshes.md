@@ -105,7 +105,7 @@ None: shaders, meshes and textures drawn into are given by code, no data file na
 - Line tables, stages, lights and normal maps in a texture drawn into.
 - A vertex shader of the game: the game moves the vertices.
 - Shaders supplied by the engine: the examples hold one to copy.
-- Shadows cast by lights, and skeletons whose pictures bend: they are not features of the engine, which gives the pieces to build them.
+- Skeletons whose pictures bend: they are not a feature of the engine, which gives the pieces to build them.
 - A cell trimmed by the asset pipeline has no empty border for an outline.
 - A check on a hardware GPU: the tests run on software OpenGL.
 

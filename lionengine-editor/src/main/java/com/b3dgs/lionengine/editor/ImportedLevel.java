@@ -26,6 +26,7 @@ import java.util.Set;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelGrid;
 import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelWriter;
 import com.b3dgs.lionengine.level.ObjectLayer;
@@ -123,7 +124,7 @@ final class ImportedLevel
     void build(SourceLevel read, String name)
     {
         final List<TileMap> maps = read.maps();
-        checkMaps(maps, read.names());
+        checkMaps(maps, read.names(), read.layout() == null);
         final int count = maps.size();
         final List<LevelLayer> layers = new ArrayList<>(count + 1);
         for (int i = 0; i < count; i++)
@@ -132,7 +133,8 @@ final class ImportedLevel
             layers.add(TileLayer.of(read.names().get(i), tileset(map.getTileset()), map));
         }
         final ImportValues values = new ImportValues(registry, output.resources(), name);
-        final ImportObjects objects = new ImportObjects(registry, values, source, tileSize);
+        final ImportPlane plane = new ImportPlane(tileSize, read.layout());
+        final ImportObjects objects = new ImportObjects(registry, values, source, plane);
         final ObjectLayer layer = objects.build(read.objects());
         if (layer != null)
         {
@@ -140,7 +142,8 @@ final class ImportedLevel
             layers.add(layer);
         }
         final TileMap first = maps.get(0);
-        final Level level = new Level(first.getWidth(), first.getHeight(), tileSize, layers, null, null);
+        final LevelGrid grid = LevelGrid.of(read.layout());
+        final Level level = new Level(first.getWidth(), first.getHeight(), tileSize, layers, null, null, grid);
         review.addAll(objects.getReview());
         add(name, write(level, name, objects.getComments(count)));
     }
@@ -160,10 +163,11 @@ final class ImportedLevel
      *
      * @param maps The tile maps.
      * @param names The name of each map.
-     * @throws DefinitionException If there is no map, two maps differ in size or in cell size, or a name is empty or
-     *             given twice.
+     * @param square {@code true} for square cells, whose tilesets have one cell size.
+     * @throws DefinitionException If there is no map, two maps differ in size, two square ones in cell size, or a name
+     *             is empty or given twice.
      */
-    private void checkMaps(List<TileMap> maps, List<String> names)
+    private void checkMaps(List<TileMap> maps, List<String> names, boolean square)
     {
         if (maps.isEmpty())
         {
@@ -180,7 +184,8 @@ final class ImportedLevel
             {
                 throw error("Tile layers of different sizes: " + name);
             }
-            if (map.getTileWidth() != first.getTileWidth() || map.getTileHeight() != first.getTileHeight())
+            if (square
+                && (map.getTileWidth() != first.getTileWidth() || map.getTileHeight() != first.getTileHeight()))
             {
                 throw error("Tilesets of different cell sizes: " + name);
             }

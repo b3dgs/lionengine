@@ -26,8 +26,8 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * The model of a level (ADR-0333, ADR-0380, REQ-EDIT-008): its size, its layers, its properties and the resources it
- * names, read whole and checked by {@link LevelReader}, written by {@link LevelWriter}.
+ * The model of a level (ADR-0333, ADR-0380, ADR-0612, REQ-EDIT-008, REQ-MAP-028): its size, its layers, its properties
+ * and the resources it names, read whole and checked by {@link LevelReader}, written by {@link LevelWriter}.
  *
  * <p>
  * A plain record of the file: no image, no tile map and no object. The level spans {@code [0, width * tileSize]} by
@@ -37,6 +37,12 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * levels, as read: the game reads them through its parameters ({@code new Configuration(level.properties())}); read
  * from a level file, they are its JSON object, located in the file. Two levels are equal when their properties have the
  * same content.
+ * </p>
+ *
+ * <p>
+ * A level whose {@link LevelGrid} is not square is measured on its image: the box of a cell is {@code tileSize} meters
+ * wide, and the positions of its objects and its shapes are where they are seen. {@link LevelCells} gives its size and
+ * its cells.
  * </p>
  *
  * <p>
@@ -51,10 +57,11 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  *
  * @param width The width of the level, in tiles: the columns of each tile layer.
  * @param height The height of the level, in tiles: the rows of each tile layer.
- * @param tileSize The side of a tile, in meters, positive.
+ * @param tileSize The side of a tile, in meters, positive; the width of a cell on a grid that is not square.
  * @param layers The layers, in drawing order from the bottom, of unique names; unmodifiable.
  * @param properties The values of the level properties, an empty object if none.
  * @param references The resources the level names.
+ * @param grid The shape of its cells, square by default.
  * @since 11.0.0
  */
 public record Level(int width,
@@ -62,10 +69,32 @@ public record Level(int width,
                     double tileSize,
                     List<LevelLayer> layers,
                     JsonObject properties,
-                    LevelReferences references)
+                    LevelReferences references,
+                    LevelGrid grid)
 {
     /** Multiplier of the hash of a component. */
     private static final int HASH = 31;
+
+    /**
+     * Creates a level of square cells.
+     *
+     * @param width The width of the level, in tiles, from {@code 1}.
+     * @param height The height of the level, in tiles, from {@code 1}.
+     * @param tileSize The side of a tile, in meters, positive and finite.
+     * @param layers The layers, in drawing order from the bottom (never {@code null}, without {@code null}); copied.
+     * @param properties The values of the level properties, kept as given; {@code null} for none, an empty object.
+     * @param references The resources the level names; {@code null} for none, {@link LevelReferences#NONE}.
+     * @throws IllegalArgumentException As the constructor with a grid.
+     */
+    public Level(int width,
+                 int height,
+                 double tileSize,
+                 List<LevelLayer> layers,
+                 JsonObject properties,
+                 LevelReferences references)
+    {
+        this(width, height, tileSize, layers, properties, references, LevelGrid.SQUARE);
+    }
 
     /**
      * Creates a level.
@@ -77,10 +106,12 @@ public record Level(int width,
      * @param layers The layers, in drawing order from the bottom (never {@code null}, without {@code null}); copied.
      * @param properties The values of the level properties, kept as given; {@code null} for none, an empty object.
      * @param references The resources the level names; {@code null} for none, {@link LevelReferences#NONE}.
+     * @param grid The shape of its cells; {@code null} for {@link LevelGrid#SQUARE}.
      * @throws IllegalArgumentException If a dimension is below {@code 1}, a layer would have more than
      *             {@link TileMap#MAX_CELLS} cells, the tile size is not positive and finite, the layers or one of them
      *             is {@code null}, two layers have the same name, a tile layer is not of the size of the level, two
-     *             entries have the same name or two checkpoints the same order (REQ-EDIT-014).
+     *             entries have the same name or two checkpoints the same order (REQ-EDIT-014), or the
+     *             grid is refused at this size.
      */
     public Level
     {
@@ -100,6 +131,11 @@ public record Level(int width,
         {
             references = LevelReferences.NONE;
         }
+        if (grid == null)
+        {
+            grid = LevelGrid.SQUARE;
+        }
+        grid.createLayout(width, height);
     }
 
     /**
@@ -347,7 +383,8 @@ public record Level(int width,
             equal = equal
                     && layers.equals(other.layers)
                     && JsonContent.same(properties, other.properties)
-                    && references.equals(other.references);
+                    && references.equals(other.references)
+                    && grid.equals(other.grid);
         }
         return equal;
     }
@@ -360,6 +397,7 @@ public record Level(int width,
         hash = HASH * hash + Double.hashCode(tileSize);
         hash = HASH * hash + layers.hashCode();
         hash = HASH * hash + JsonContent.hash(properties);
-        return HASH * hash + references.hashCode();
+        hash = HASH * hash + references.hashCode();
+        return HASH * hash + grid.hashCode();
     }
 }

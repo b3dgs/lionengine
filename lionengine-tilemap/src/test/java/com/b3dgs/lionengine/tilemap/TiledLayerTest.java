@@ -95,7 +95,7 @@ final class TiledLayerTest
         {
             "one"
         });
-        return new TiledLayer(configuration, SIZE, SIZE, ranges, square).getCells();
+        return new TiledLayer(configuration, SIZE, SIZE, ranges, square, TiledLayer.ROTATED_HEXAGONAL).getCells();
     }
 
     /**
@@ -462,8 +462,8 @@ final class TiledLayerTest
     @Test
     void testSecondTileset()
     {
-        final TiledLayer trees = new TiledLayer(layer("{\"data\": [7, 0, 10, 2147483656]}"), SIZE, SIZE, two(), true);
-        final TiledLayer empty = new TiledLayer(layer("{\"data\": [0, 0, 0, 0]}"), SIZE, SIZE, two(), true);
+        final TiledLayer trees = new TiledLayer(layer("{\"data\": [7, 0, 10, 2147483656]}"), SIZE, SIZE, two(), true, TiledLayer.ROTATED_HEXAGONAL);
+        final TiledLayer empty = new TiledLayer(layer("{\"data\": [0, 0, 0, 0]}"), SIZE, SIZE, two(), true, TiledLayer.ROTATED_HEXAGONAL);
 
         assertEquals(1, trees.getTileset());
         assertEquals(0, trees.getCells()[2]);
@@ -489,7 +489,8 @@ final class TiledLayerTest
                                                                                 SIZE,
                                                                                 SIZE,
                                                                                 ranges,
-                                                                                true));
+                                                                                true,
+                                                                                TiledLayer.ROTATED_HEXAGONAL));
 
         assertTrue(exception.getMessage()
                             .startsWith("Layer \"mixed\" uses two tilesets: \"trees\" (firstgid 7) and \"ground\" "
@@ -513,7 +514,8 @@ final class TiledLayerTest
                                                                                 SIZE,
                                                                                 SIZE,
                                                                                 ranges,
-                                                                                true));
+                                                                                true,
+                                                                                TiledLayer.ROTATED_HEXAGONAL));
 
         assertTrue(exception.getMessage().startsWith("Tile outside the tileset: gid 5 at cell 1"),
                    exception.getMessage());

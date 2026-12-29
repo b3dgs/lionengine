@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.LineTable;
+import com.b3dgs.lionengine.render.Occluder;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.RenderBackendContract;
@@ -446,6 +447,37 @@ final class RecordingBackendTest extends RenderBackendContract
                                                        new RecordedLight(-3.0F, 4.0F, 2.0F, 0x00FF00, 0.0F, 5.0F))),
                              new RecordedStage(1, StageKind.EFFECT, blur, frame, 0, List.of())),
                      backend.getStages(0));
+    }
+
+    /**
+     * Each lighting stage records its occluders in the order added, with the edges their shape has at the present, and
+     * its lights with the size of their source and whether they cast shadows (ADR-0603, REQ-SPRITE-023).
+     */
+    @Test
+    void testOccluders()
+    {
+        final RecordingBackend backend = new RecordingBackend();
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        final Occluder wall = new Occluder();
+        wall.addLine(1.0, 2.0, 3.0, 4.0);
+        commands.lighting(0, 0);
+        commands.light(1.0F, 2.0F, 8.0F, 0xFFFFFF, 1.0F).lightSize(3.0F);
+        commands.light(1.0F, 2.0F, 8.0F, 0xFFFFFF, 1.0F).lightShadows(false);
+        commands.occluder(wall, 5.0F, 6.0F, 90.0F);
+        commands.occluder(wall, 7.0F, 8.0F);
+
+        backend.present(commands);
+        wall.clear();
+
+        final RecordedStage stage = backend.getStages(0).get(0);
+        final List<Float> edges = List.of(1.0F, 2.0F, 3.0F, 4.0F);
+        assertEquals(List.of(new RecordedOccluder(5.0F, 6.0F, 90.0F, edges),
+                             new RecordedOccluder(7.0F, 8.0F, 0.0F, edges)),
+                     stage.occluders());
+        assertEquals(3.0F, stage.lights().get(0).size());
+        assertTrue(stage.lights().get(0).shadowed());
+        assertEquals(0.0F, stage.lights().get(1).size());
+        assertFalse(stage.lights().get(1).shadowed());
     }
 
     /**

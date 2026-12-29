@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
  * The tileset files of the tile layers of one level (ADR-0381): each read once, without its image, the cell sizes of
- * the tilesets of the level checked to be one, and the cells of a layer checked against its tileset.
+ * the tilesets of a level of square cells checked to be one, and the cells of a layer checked against its tileset.
  *
  * <p>
  * Used by one reading of a level or one creation of its maps, on one thread; not shared.
@@ -122,6 +122,8 @@ final class LevelTilesets
     private ResourceKey first;
     /** The grid of the first tileset read; {@code null} before. */
     private SheetGrid cell;
+    /** {@code true} if the tilesets may have cells of any size. */
+    private boolean anySize;
 
     /**
      * Creates the tilesets of a level.
@@ -134,7 +136,16 @@ final class LevelTilesets
     }
 
     /**
-     * Returns the tileset of a key, read at the first call, its cell size checked against the first tileset read.
+     * Lets the next tilesets have cells of any size: those of a level whose grid gives the size of its cells.
+     */
+    void allowSizes()
+    {
+        anySize = true;
+    }
+
+    /**
+     * Returns the tileset of a key, read at the first call, its cell size checked against the first tileset read
+     * unless any size is allowed.
      *
      * @param key The key of the tileset file.
      * @return The tileset.
@@ -155,7 +166,7 @@ final class LevelTilesets
                 first = key;
                 cell = grid;
             }
-            else if (grid.cellWidth() != cell.cellWidth() || grid.cellHeight() != cell.cellHeight())
+            else if (!anySize && (grid.cellWidth() != cell.cellWidth() || grid.cellHeight() != cell.cellHeight()))
             {
                 throw new IllegalArgumentException(ERROR_CELL_SIZE + size(grid) + PIXELS + TILESET + key
                                                    + ", another size than the cells of " + size(cell) + PIXELS

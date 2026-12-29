@@ -44,6 +44,8 @@ import com.b3dgs.lionengine.render.Viewport;
  *            unmodifiable).
  * @param lineTable The copy of the line table of a line scroll as it was at the present, {@code null} for another
  *            stage.
+ * @param occluders The occluders of a lighting in the order added, empty for another stage (never {@code null},
+ *            unmodifiable, REQ-SPRITE-023).
  * @since 11.0.0
  */
 public record RecordedStage(int layer,
@@ -52,10 +54,11 @@ public record RecordedStage(int layer,
                             Viewport viewport,
                             int ambient,
                             List<RecordedLight> lights,
-                            RecordedLineTable lineTable)
+                            RecordedLineTable lineTable,
+                            List<RecordedOccluder> occluders)
 {
     /**
-     * Creates the copy of an effect or of a lighting.
+     * Creates the copy of an effect or of a lighting without occluder.
      *
      * @param layer The layer after which the stage runs.
      * @param kind The kind of the stage (never {@code null}).
@@ -71,7 +74,7 @@ public record RecordedStage(int layer,
                          int ambient,
                          List<RecordedLight> lights)
     {
-        this(layer, kind, filter, viewport, ambient, lights, null);
+        this(layer, kind, filter, viewport, ambient, lights, null, List.of());
     }
 
     /**
@@ -93,7 +96,14 @@ public record RecordedStage(int layer,
                                          holder.getLightRadius(light),
                                          holder.getLightColor(light),
                                          holder.getLightIntensity(light),
-                                         holder.getLightHeight(light)));
+                                         holder.getLightHeight(light),
+                                         holder.getLightSize(light),
+                                         holder.isLightShadowed(light)));
+        }
+        final List<RecordedOccluder> occluders = new ArrayList<>(holder.getOccluderCount());
+        for (int occluder = 0; occluder < holder.getOccluderCount(); occluder++)
+        {
+            occluders.add(RecordedOccluder.of(holder, occluder));
         }
         return new RecordedStage(holder.getLayer(),
                                  holder.getKind(),
@@ -105,6 +115,7 @@ public record RecordedStage(int layer,
                                               holder.getViewportZoom()),
                                  holder.getAmbient(),
                                  Collections.unmodifiableList(lights),
-                                 holder.getLineTable() == null ? null : RecordedLineTable.of(holder.getLineTable()));
+                                 holder.getLineTable() == null ? null : RecordedLineTable.of(holder.getLineTable()),
+                                 Collections.unmodifiableList(occluders));
     }
 }

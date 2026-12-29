@@ -27,12 +27,12 @@ import com.b3dgs.lionengine.JsonArray;
  * The root object of a Tiled map file, checked against the subset of the loader (ADR-0032, ADR-0088).
  *
  * <p>
- * Fields read: {@code orientation} ({@code orthogonal} only), {@code infinite} ({@code false} by default, {@code true}
- * refused), {@code width} and {@code height} in tiles (positive, at most {@link TileMap#MAX_CELLS} cells) and
- * {@code tilewidth} and {@code tileheight} in pixels (positive), {@code layers} (exactly one {@code tilelayer} at the
- * top level, or one and more for {@link TiledMapLoader#loadLayers} (ADR-0182); the {@code objectgroup} layers at the
- * top level kept for {@link TiledObjects}, read by {@link TiledMapLoader#loadLayers} only (ADR-0136);
- * {@code imagelayer} and {@code group} layers ignored with their content; any other type refused) and
+ * Fields read: {@code orientation} and the shape of the grid ({@link TiledGrid}), {@code infinite} ({@code false} by
+ * default, {@code true} refused), {@code width} and {@code height} in tiles (positive, at most {@link
+ * TileMap#MAX_CELLS} cells) and {@code tilewidth} and {@code tileheight} in pixels (positive), {@code layers} (exactly
+ * one {@code tilelayer} at the top level, or one and more for {@link TiledMapLoader#loadLayers} (ADR-0182); the {@code
+ * objectgroup} layers at the top level kept for {@link TiledObjects}, read by {@link TiledMapLoader#loadLayers} only
+ * (ADR-0136); {@code imagelayer} and {@code group} layers ignored with their content; any other type refused) and
  * {@code tilesets} (one or more, in the order of the file, ADR-0291). Other fields, properties included, are ignored.
  * </p>
  */
@@ -42,14 +42,10 @@ final class TiledMap
     private static final String LAYERS = "layers";
     /** Field of the tilesets. */
     private static final String TILESETS = "tilesets";
-    /** Field of the orientation. */
-    private static final String ORIENTATION = "orientation";
     /** Field of the infinite flag. */
     private static final String INFINITE = "infinite";
     /** Field of a layer type. */
     private static final String TYPE = "type";
-    /** Supported orientation. */
-    private static final String ORTHOGONAL = "orthogonal";
     /** Type of a tile layer. */
     private static final String TILE_LAYER = "tilelayer";
     /** Type of an object layer, kept for {@link TiledObjects}. */
@@ -63,6 +59,8 @@ final class TiledMap
     private final int width;
     /** The height in tiles. */
     private final int height;
+    /** The shape of the grid. */
+    private final TiledGrid grid;
     /** The tile width in pixels. */
     private final int tileWidth;
     /** The tile height in pixels. */
@@ -89,18 +87,14 @@ final class TiledMap
      * Reads and checks the root of a map.
      *
      * @param root The root object.
-     * @param several {@code true} to accept several tile layers, {@code false} to refuse a second one.
+     * @param several {@code true} to accept several tile layers and every shape of grid, {@code false} to refuse a
+     *            second layer and any orientation but the orthogonal one.
      * @throws DefinitionException If the map is not in the subset.
      */
     TiledMap(Configuration root, boolean several)
     {
         super();
 
-        final String orientation = root.getString(ORIENTATION);
-        if (!ORTHOGONAL.equals(orientation))
-        {
-            throw root.createError(ORIENTATION, "Unsupported orientation: " + orientation);
-        }
         if (root.getBoolean(INFINITE, false))
         {
             throw root.createError(INFINITE, "Infinite maps are not supported");
@@ -108,6 +102,7 @@ final class TiledMap
         width = TiledTileset.readPositive(root, TiledLayer.WIDTH_FIELD);
         height = TiledTileset.readPositive(root, TiledLayer.HEIGHT_FIELD);
         TileCells.checkMapSize(root, TiledLayer.WIDTH_FIELD, width, height, 1);
+        grid = TiledGrid.read(root, several, width, height);
         tileWidth = TiledTileset.readPositive(root, TiledTileset.TILE_WIDTH);
         tileHeight = TiledTileset.readPositive(root, TiledTileset.TILE_HEIGHT);
         readLayers(root, several);
@@ -200,6 +195,16 @@ final class TiledMap
     int getHeight()
     {
         return height;
+    }
+
+    /**
+     * Returns the shape of the grid.
+     *
+     * @return The grid, with the layout of a map that is not orthogonal.
+     */
+    TiledGrid getGrid()
+    {
+        return grid;
     }
 
     /**

@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3, standard library only: lionengine-examples/src/assets/generate-shapes-assets.py, deterministic",
+  "model": "none: drawn by the script, no AI model, no third-party material",
+  "date": "2026-12-29",
+  "comment": "Tiles of the examples IsometricMapExample and HexagonalMapExample (ADR-0610): ground.png, a grass and a road, diamonds of 32x16 pixels over 8 pixels of earth; buildings.png, a house and a tower of 32x40 pixels; walker.png, a character of 8x14 pixels; hexagons.png, a grass, a forest, a water and the mark of a way, hexagons of 28x32 pixels."
+}

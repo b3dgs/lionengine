@@ -31,9 +31,11 @@ import com.b3dgs.lionengine.render.RenderStage;
  * sum clamped to {@code 255}; the diffuse factor {@code D} is {@code max(0, n . normalize(x - p_x, p_y - y, h))} at a
  * pixel {@code p} of the normal image ({@link AwtNormals}) with a normal {@code n}, decoded from its 8 bits per
  * component, {@code h} the height of the light, and {@code 1} at a pixel with no normal, without normal image or when
- * the light is at the pixel center; each channel of the frame then becomes {@code (d * L + 127) / 255}, its product
- * with the light map rounded half up, and the frame stays opaque. A viewport outside the frame changes nothing. The
- * arrays grow to the largest viewport once, so a frame allocates nothing afterwards. Runtime thread only.
+ * the light is at the pixel center; what a light adds, {@code 255} at most, is multiplied by the part the occluders of
+ * the stage let through ({@link AwtShadows}, REQ-SPRITE-023) before it is rounded; each channel of the frame then
+ * becomes {@code (d * L + 127) / 255}, its product with the light map rounded half up, and the frame stays opaque. A
+ * viewport outside the frame changes nothing. The arrays grow to
+ * the largest viewport once, so a frame allocates nothing afterwards. Runtime thread only.
  * </p>
  */
 final class AwtLighting
@@ -58,11 +60,12 @@ final class AwtLighting
      *
      * @param channel The channel of the light color, in {@code [0, 255]}.
      * @param intensity The intensity times the falloff.
+     * @param lit The part of the light that the occluders let through.
      * @return The value added to the light map.
      */
-    private static int channel(int channel, double intensity)
+    private static int channel(int channel, double intensity, double lit)
     {
-        return (int) Math.min(channel * intensity + HALF, MAX);
+        return (int) (Math.min(channel * intensity, MAX) * lit + HALF);
     }
 
     /**
@@ -88,6 +91,8 @@ final class AwtLighting
     private int[] pixels;
     /** Normals of the frame, {@code null} without normal image. */
     private int[] normals;
+    /** Shadows of the light being added. */
+    private final AwtShadows shadows = new AwtShadows();
     /** Left edge of the viewport clipped to the frame. */
     private int left;
     /** Top edge of the viewport clipped to the frame. */
@@ -220,6 +225,7 @@ final class AwtLighting
         final int endX = Math.min((int) Math.ceil(x + radius), left + areaWidth);
         final int startY = Math.max((int) Math.floor(y - radius), top);
         final int endY = Math.min((int) Math.ceil(y + radius), top + areaHeight);
+        shadows.run(stage, light, startX, startY, endX, endY);
         for (int j = startY; j < endY; j++)
         {
             final double dy = j + HALF - y;
@@ -230,10 +236,11 @@ final class AwtLighting
                 if (t < 1.0)
                 {
                     final double falloff = intensity * (1.0 - t) * (1.0 - t) * diffuse(i, j, x, y, lightHeight);
+                    final double lit = shadows.getLit(i, j);
                     final int base = ((j - top) * areaWidth + i - left) * CHANNELS;
-                    map[base] = Math.min(map[base] + channel(color >> RED & MASK, falloff), MAX);
-                    map[base + 1] = Math.min(map[base + 1] + channel(color >> GREEN & MASK, falloff), MAX);
-                    map[base + 2] = Math.min(map[base + 2] + channel(color & MASK, falloff), MAX);
+                    map[base] = Math.min(map[base] + channel(color >> RED & MASK, falloff, lit), MAX);
+                    map[base + 1] = Math.min(map[base + 1] + channel(color >> GREEN & MASK, falloff, lit), MAX);
+                    map[base + 2] = Math.min(map[base + 2] + channel(color & MASK, falloff, lit), MAX);
                 }
             }
         }

@@ -23,7 +23,8 @@ import com.b3dgs.lionengine.physics.TileSides;
 
 /**
  * The properties of the tiles of a {@link TilesetDefinition}, indexed by tile: the collision, the slope heights, the
- * solid sides, the marks and the animation of each tile (REQ-MAP-020, REQ-MAP-021, REQ-MAP-023, ADR-0388, ADR-0424).
+ * solid sides, the marks and the animation of each tile, and the offset of their images in a layout (REQ-MAP-020,
+ * REQ-MAP-021, REQ-MAP-023, REQ-MAP-026, ADR-0388, ADR-0424, ADR-0610).
  *
  * <p>
  * Created empty for a number of tiles and filled by its reader or by {@link TilesetDefinition#of(Tileset)}, then owned
@@ -42,6 +43,10 @@ final class TileProperties
     private final int[] marks;
     /** The animation of each tile, {@code null} for a tile without one. */
     private final Animation[] animations;
+    /** The pixels every image is moved to the right by, in a layout. */
+    private int offsetX;
+    /** The pixels every image is moved up by, in a layout. */
+    private int offsetY;
 
     /**
      * Creates the properties of tiles that are empty, without sides, marks or animation.
@@ -131,6 +136,38 @@ final class TileProperties
     }
 
     /**
+     * Sets the offset of the images of the tiles in a layout.
+     *
+     * @param x The pixels to the right.
+     * @param y The pixels up.
+     */
+    void setImageOffset(int x, int y)
+    {
+        offsetX = x;
+        offsetY = y;
+    }
+
+    /**
+     * Returns the horizontal offset of the images.
+     *
+     * @return The pixels to the right.
+     */
+    int getImageOffsetX()
+    {
+        return offsetX;
+    }
+
+    /**
+     * Returns the vertical offset of the images.
+     *
+     * @return The pixels up.
+     */
+    int getImageOffsetY()
+    {
+        return offsetY;
+    }
+
+    /**
      * Returns the collision of a tile.
      *
      * @param tile The tile.
@@ -200,6 +237,8 @@ final class TileProperties
     public boolean equals(Object object)
     {
         return object instanceof final TileProperties other
+               && offsetX == other.offsetX
+               && offsetY == other.offsetY
                && Arrays.equals(collisions, other.collisions)
                && Arrays.equals(slopes, other.slopes)
                && Arrays.equals(sides, other.sides)
@@ -210,7 +249,8 @@ final class TileProperties
     @Override
     public int hashCode()
     {
-        int hash = Arrays.hashCode(collisions);
+        int hash = TilesetDefinition.HASH * offsetX + offsetY;
+        hash = TilesetDefinition.HASH * hash + Arrays.hashCode(collisions);
         hash = TilesetDefinition.HASH * hash + Arrays.hashCode(slopes);
         hash = TilesetDefinition.HASH * hash + Arrays.hashCode(sides);
         hash = TilesetDefinition.HASH * hash + Arrays.hashCode(marks);

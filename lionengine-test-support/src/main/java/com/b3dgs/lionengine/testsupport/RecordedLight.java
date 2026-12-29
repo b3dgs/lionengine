@@ -30,9 +30,31 @@ package com.b3dgs.lionengine.testsupport;
  * @param color The color, {@code 0xRRGGBB}.
  * @param intensity The intensity.
  * @param height The height in pixels above the frame plane.
+ * @param size The half length of its source in pixels (REQ-SPRITE-023).
+ * @param shadowed Whether the occluders of the stage stop it (REQ-SPRITE-023).
  * @since 11.0.0
  */
-public record RecordedLight(float x, float y, float radius, int color, float intensity, float height)
+public record RecordedLight(float x,
+                            float y,
+                            float radius,
+                            int color,
+                            float intensity,
+                            float height,
+                            float size,
+                            boolean shadowed)
 {
-    // Values only.
+    /**
+     * Creates the copy of a light whose shadows were not set: a source without size, stopped by the occluders.
+     *
+     * @param x The horizontal position in logical-frame pixels, relative to the viewport of its stage.
+     * @param y The vertical position in logical-frame pixels, relative to the viewport of its stage.
+     * @param radius The radius in pixels.
+     * @param color The color, {@code 0xRRGGBB}.
+     * @param intensity The intensity.
+     * @param height The height in pixels above the frame plane.
+     */
+    public RecordedLight(float x, float y, float radius, int color, float intensity, float height)
+    {
+        this(x, y, radius, color, intensity, height, 0.0F, true);
+    }
 }

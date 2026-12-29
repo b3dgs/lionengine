@@ -18,15 +18,16 @@ package com.b3dgs.lionengine.pathfinding;
 
 /**
  * The goal of the current search of a {@link GridPathFinder}: which cells end it and the heuristic toward them
- * (REQ-PATH-002, REQ-PATH-003, ADR-0274).
+ * (REQ-PATH-002, REQ-PATH-003, REQ-PATH-006, ADR-0274, ADR-0611).
  *
  * <p>
  * A rectangle of cells, inside the grid, reached inside or beside. The heuristic of a cell is the distance from it to
  * the rectangle for a reach inside, or to the rectangle grown by one cell on each side for a reach beside, each axis
  * taken the short way round on an axis that wraps: the Manhattan distance for four moves, the octile distance for
- * eight. A single goal cell is a 1 by 1 rectangle reached inside, whose heuristic is the distance of
- * {@link GridPathFinder#find(CostGrid, int, int, int, int, GridPath)}, value for value. Owned by its finder, set at the
- * start of each search with the wrap-around of the search, which its moves follow too.
+ * eight, the number of moves of a {@link HexagonGuess} for the six of a hexagonal grid, whose cells beside the
+ * rectangle are those a move enters it from. A single goal cell is a 1 by 1 rectangle reached inside, whose heuristic
+ * is the distance of {@link GridPathFinder#find(CostGrid, int, int, int, int, GridPath)}, value for value. Owned by its
+ * finder, set at the start of each search with the wrap-around of the search, which its moves follow too.
  * </p>
  */
 final class GoalBounds
@@ -74,8 +75,12 @@ final class GoalBounds
     private final int width;
     /** Number of rows of the grid. */
     private final int height;
-    /** {@code true} for eight moves and the octile distance, {@code false} for four and the Manhattan distance. */
+    /** {@code true} for eight moves and the octile distance, {@code false} for the Manhattan distance of four. */
     private final boolean eight;
+    /** The steps of the moves, for the cells beside the rectangle of a hexagonal grid. */
+    private final MoveSteps steps;
+    /** The heuristic of a hexagonal grid, {@code null} for a square one. */
+    private final HexagonGuess hexagon;
     /** The first column of the rectangle. */
     private int left;
     /** The last column of the rectangle. */
@@ -113,6 +118,8 @@ final class GoalBounds
         this.width = width;
         this.height = height;
         eight = moves == GridMoves.EIGHT;
+        steps = new MoveSteps(moves);
+        hexagon = moves.isHexagonal() ? new HexagonGuess(width, height, moves) : null;
     }
 
     /**
@@ -140,6 +147,10 @@ final class GoalBounds
         spanY = rows - 1 + 2 * grow;
         this.wrapX = wrapX;
         this.wrapY = wrapY;
+        if (hexagon != null)
+        {
+            hexagon.set(x, y, columns, rows, wrapX, wrapY);
+        }
     }
 
     /**
@@ -172,6 +183,27 @@ final class GoalBounds
      */
     double guess(int x, int y)
     {
+        final double result;
+        if (hexagon == null)
+        {
+            result = guessSquare(x, y);
+        }
+        else
+        {
+            result = Math.max(0.0, hexagon.guess(x, y) - (beside ? 1.0 : 0.0));
+        }
+        return result;
+    }
+
+    /**
+     * Returns the heuristic of a cell of a square grid.
+     *
+     * @param x The column.
+     * @param y The row.
+     * @return The heuristic, {@code 0} on the cells of the heuristic.
+     */
+    private double guessSquare(int x, int y)
+    {
         final int dx = distance(x, lowX, spanX, width, wrapX);
         final int dy = distance(y, lowY, spanY, height, wrapY);
         final double result;
@@ -195,19 +227,53 @@ final class GoalBounds
      */
     boolean isGoal(int x, int y)
     {
-        final boolean column = x >= left && x <= right;
-        final boolean inside = column && y >= bottom && y <= top;
+        final boolean inside = isInside(x, y);
         final boolean result;
         if (beside)
         {
             result = !inside
                      && distance(x, lowX, spanX, width, wrapX) == 0
-                     && distance(y, lowY, spanY, height, wrapY) == 0;
+                     && distance(y, lowY, spanY, height, wrapY) == 0
+                     && isNeighbor(x, y);
         }
         else
         {
             result = inside;
         }
         return result;
+    }
+
+    /**
+     * Tells whether a cell is in the rectangle.
+     *
+     * @param x The column.
+     * @param y The row.
+     * @return {@code true} if it is.
+     */
+    private boolean isInside(int x, int y)
+    {
+        final boolean column = x >= left && x <= right;
+        return column && y >= bottom && y <= top;
+    }
+
+    /**
+     * Tells whether a cell of the ring around the rectangle is beside it: all are on a square grid, corners included,
+     * those a move enters the rectangle from on a hexagonal one.
+     *
+     * @param x The column.
+     * @param y The row.
+     * @return {@code true} if it is beside.
+     */
+    private boolean isNeighbor(int x, int y)
+    {
+        final int[] stepX = steps.getStepX(x, y);
+        final int[] stepY = steps.getStepY(x, y);
+        boolean found = hexagon == null;
+        for (int i = 0; !found && i < steps.getCount(); i++)
+        {
+            found = isInside(GridCells.wrapped(x + stepX[i], width, wrapX),
+                             GridCells.wrapped(y + stepY[i], height, wrapY));
+        }
+        return found;
     }
 }
