@@ -38,6 +38,8 @@ ASSET_EXTENSIONS = {
     ".json",
     # bitmap font files (BMFont text form, ADR-0195)
     ".fnt",
+    # TrueType font files (ADR-0606)
+    ".ttf",
     # libretro shader files and presets, often third-party (ADR-0135)
     ".glsl", ".glslp",
     # shader sources of a custom filter, e.g. the interlace filter of the examples

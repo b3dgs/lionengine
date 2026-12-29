@@ -176,6 +176,36 @@ public final class SheetGroup
     }
 
     /**
+     * Adds a sheet whose image is made of pixels of the caller instead of an image file, for example a font drawn while
+     * the game runs (REQ-TEXT-004, ADR-0606). The pivot of the cells is their center.
+     *
+     * <p>
+     * The pixels are copied into the cache under the id of the sheet and a discriminator, as
+     * {@link ImageCache#add(ResourceKey, String, PixelBuffer)} does. When an image is already cached there, by another
+     * group, the sheet shares it and the pixels given are not used: the discriminator tells everything the pixels
+     * depend on, besides the id.
+     * </p>
+     *
+     * @param id The id of the sheet, unique in the group (never {@code null}).
+     * @param discriminator The discriminator of the image (not empty).
+     * @param pixels The pixels, copied (never {@code null}).
+     * @param grid The grid of the sheet (never {@code null}).
+     * @return The sheet, also returned by {@link #get(ResourceKey)}.
+     * @throws IllegalArgumentException If an argument is {@code null}, the discriminator is empty, or the grid does not
+     *             fit in the image; nothing is added.
+     * @throws IllegalStateException If the id is already in the group, if the handle is released, if the image would
+     *             exceed the limit of the cache, or if called on another thread than the owner of the cache.
+     */
+    public SpriteSheet add(ResourceKey id, String discriminator, PixelBuffer pixels, SheetGrid grid)
+    {
+        checkUsable();
+        Checks.notNull(discriminator, "Discriminator");
+        Checks.notNull(pixels, "Pixels");
+        Checks.notNull(grid, NAME_GRID);
+        return entry.add(id, discriminator, pixels, grid);
+    }
+
+    /**
      * Adds a sheet read from a file, after a check of the image size, with the animations and templates of the file,
      * for {@link SheetLoader} and {@link FontLoader}.
      *

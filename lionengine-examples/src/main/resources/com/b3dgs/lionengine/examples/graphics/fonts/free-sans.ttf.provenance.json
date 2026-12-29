@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "third-party",
+  "author": "GNU FreeFont contributors",
+  "license": "GPL-3.0-or-later WITH Font-exception-2.0",
+  "url": "https://www.gnu.org/software/freefont/",
+  "tool": "fontTools 4 (pyftsubset): --layout-features=kern --no-hinting --name-IDs=* --unicodes of the characters below",
+  "date": "2026-12-29",
+  "comment": "Font of the example TrueTypeFontExample (ADR-0606): FreeSans.ttf, version 0412.4271, cut to the characters of TrueTypeSettings.LATIN and to its kerning, without the hints of its glyphs; the outlines are unchanged."
+}

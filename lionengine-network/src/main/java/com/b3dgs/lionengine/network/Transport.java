@@ -23,10 +23,11 @@ package com.b3dgs.lionengine.network;
  * <p>
  * Implementations: {@link UdpTransport} (one non-blocking UDP socket), {@link StreamTransport} (TCP connections, for
  * the links that carry TCP only), {@code WebSocketServerTransport} and {@code WebSocketTransport} of the package
- * {@code websocket} (for a web page), the transports of a {@link LoopbackNetwork} (in process, no socket) and
- * {@link ConditionedTransport} (a wrapper adding latency, jitter, loss, duplication and reordering to what another
- * transport receives). The abstract suite {@code TransportContract} of the {@code network} test JAR (ADR-0045) checks
- * this contract on each of those whose peers have an address of their own.
+ * {@code websocket} (for a web page), {@code SecureServerTransport} and {@code SecureTransport} of the package
+ * {@code secure} (wrappers that encrypt what another transport carries), the transports of a {@link LoopbackNetwork}
+ * (in process, no socket) and {@link ConditionedTransport} (a wrapper adding latency, jitter, loss, duplication and
+ * reordering to what another transport receives). The abstract suite {@code TransportContract} of the {@code network}
+ * test JAR (ADR-0045) checks this contract on each of those whose peers have an address of their own.
  * </p>
  *
  * <ul>
@@ -69,6 +70,22 @@ public interface Transport extends AutoCloseable
      * @throws IllegalStateException If the transport is closed.
      */
     void send(NetWriter datagram, NetAddress target);
+
+    /**
+     * Sends the answer to an information request, which is for anyone who searches for a server. A transport that
+     * encrypts its datagrams sends this one in the clear, since who asks has no encrypted link; the others send it as
+     * any datagram, which is what this method does by default (ADR-0613).
+     *
+     * @param datagram The writer holding the datagram (never {@code null}), from its first byte to its size; unchanged.
+     * @param target The destination (never {@code null}), its port not {@code 0}.
+     * @throws IllegalArgumentException If an argument is {@code null}, the target port is {@code 0}, or the datagram is
+     *             larger than {@link #getMaxPayload()}.
+     * @throws IllegalStateException If the transport is closed.
+     */
+    default void sendInformation(NetWriter datagram, NetAddress target)
+    {
+        send(datagram, target);
+    }
 
     /**
      * Loads the next received datagram into a reader, without blocking.

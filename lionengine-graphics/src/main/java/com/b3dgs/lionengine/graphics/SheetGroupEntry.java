@@ -154,6 +154,36 @@ final class SheetGroupEntry
     }
 
     /**
+     * Adds a sheet cut into a grid on pixels, cached or shared; the image is released if the sheet cannot be created.
+     *
+     * @param id The id of the sheet, and the key of its image.
+     * @param discriminator The discriminator of the image.
+     * @param pixels The pixels, not used if the image is cached.
+     * @param grid The grid.
+     * @return The sheet.
+     * @throws IllegalArgumentException If the id is {@code null}, the discriminator is empty, or the grid does not fit
+     *             in the image.
+     * @throws IllegalStateException If the id is already in the group.
+     */
+    SpriteSheet add(ResourceKey id, String discriminator, PixelBuffer pixels, SheetGrid grid)
+    {
+        final double pivotX = grid.cellWidth() / 2.0;
+        final double pivotY = grid.cellHeight() / 2.0;
+        checkNew(id, id, pivotX, pivotY);
+        final boolean cached = !discriminator.isEmpty() && cache.has(id, discriminator);
+        final Image handle = cached ? cache.acquire(id, discriminator) : cache.add(id, discriminator, pixels);
+        try
+        {
+            return store(id, handle, SheetCells.of(id, handle, grid), pivotX, pivotY, SheetCode.INSTANCE);
+        }
+        catch (final IllegalArgumentException exception)
+        {
+            handle.release();
+            throw exception;
+        }
+    }
+
+    /**
      * Checks the arguments of a new sheet.
      *
      * @param id The id of the sheet.

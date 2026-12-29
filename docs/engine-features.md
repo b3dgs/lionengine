@@ -281,9 +281,10 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - A match may run in lockstep instead: every machine runs the same world from the inputs of all, whatever its number of units, and a machine that differs is found at its step (example `LockstepExample`).
 - The standard traits and the rigid bodies are shared without writing any encoding.
 - A player in a web page joins the others over WebSocket, encrypted or not, on a server of the desktop or of Android (example `WebSocketSessionExample`).
+- A session may be encrypted, on the desktop and on Android, and a player recognizes the host by the fingerprint of its key (example `SecureSessionExample`).
 - Transports over UDP, over TCP and inside one process, and a simulated link with delay, loss and reordering, the same for the same seed (example `PingExample`).
 - A game asks a web server over HTTP (example `LeaderboardExample`) and keeps a WebSocket connection with it (example `WebSocketChatExample`), encrypted or not, on the desktop, on Android and in a page.
-- Not provided: rollback, encryption over another transport than WebSocket, matchmaking and NAT traversal on the internet, a host that hands over when it leaves.
+- Not provided: rollback, matchmaking and NAT traversal on the internet, a host that hands over when it leaves.
 
 ## Inventory
 <!-- area-state: Available | phase: 5 -->
@@ -326,6 +327,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 [`features/text.md`](features/text.md)
 
 - A monospaced font cut from the cells of a sheet (example `BitmapFontExample`), or a font whose letters have their widths and kerning, read from the text file of BMFont, Hiero or Littera (example `ProportionalFontExample`).
+- A TrueType font (`.ttf`) read while the game runs, at any size and for the characters the game chooses, with its kerning (example `TrueTypeFontExample`).
 - A text is laid out in a box: wrapped, aligned, spaced, scaled, measured before it is drawn, and paged when it is longer than its box (`TextBox`, example `TextBoxExample`).
 - The layout is the same on every platform.
 

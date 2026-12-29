@@ -61,6 +61,7 @@
 | Equipment | Named slots declared by the game (`Equipment`), each accepting a list of item categories and holding at most one item whatever its size (ADR-0170, ADR-0176). |
 | Extrapolation | Presentation-only prediction of a visual state beyond the last known simulation state; opt-in, never fed back into the simulation (ADR-0017). |
 | Filter pass | One pass of a custom filter made of several: `FilterPass` of `render-api`, with its shaders in the engine or the libretro format, its output size (`PassScale`, per axis relative to the source, to the output or absolute), its sampling, a frame-count modulo and an alias; it reads the previous pass and the original frame, the input of the filter (ADR-0135). |
+| Fingerprint (network) | The text by which players recognize the host of an encrypted session: 32 hexadecimal digits computed from the public part of its `HostKey` (ADR-0613). |
 | Flush | Single point at the end of each simulation step where the command buffer is applied and structural events are delivered (ADR-0011, ADR-0030). |
 | Focus (interface) | The one widget of a page that directions, `confirm` and the look of the `FOCUSED` state apply to (`Page.getFocus()`): the first focusable widget at each opening of the page, moved by a direction along the axis of the page or by a link, none on a page without focusable widget (ADR-0198, ADR-0201). |
 | Frame boundary | Point between two presentations, outside any simulation update; a display or filter change requested while presentations are skipped applies at the next presentation (ADR-0002). |

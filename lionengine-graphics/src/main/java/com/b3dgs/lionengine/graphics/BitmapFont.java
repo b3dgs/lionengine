@@ -239,7 +239,7 @@ public final class BitmapFont
     }
 
     /**
-     * Creates a font from the metrics of its glyphs, for {@code FontLoader} and the tests.
+     * Creates a font from the metrics of its glyphs, for {@link FontLoader} and {@link BitmapFontBuilder}.
      *
      * @param sheet The sheet whose image holds the glyphs (never {@code null}).
      * @param lineHeight The height of a line at scale {@code 1}, in pixels (positive).
@@ -503,6 +503,18 @@ public final class BitmapFont
     public int getGlyph(char character)
     {
         return character == SPACE ? NO_GLYPH : resolve(character);
+    }
+
+    /**
+     * Tells whether the font has a glyph of its own for a character, the space included: without it, the character is
+     * drawn as its upper-case form, as a {@code ?} or not at all ({@link #getGlyph(char)}).
+     *
+     * @param character The character.
+     * @return {@code true} if the font lists the character.
+     */
+    public boolean has(char character)
+    {
+        return find(character) != NO_GLYPH;
     }
 
     /**

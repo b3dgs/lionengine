@@ -78,6 +78,8 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Draw a sprite: an image or a sheet frame, moved, scaled and rotated about its pivot | `graphics`, `render-api` | `Sprite`, `Image`, `SpriteSheet`, `CommandBuffer` | `SpriteExample`
 - Draw text with a bitmap font: labels, scores and times | `graphics`, `render-api` | `BitmapFont`, `TextAlign`, `SpriteSheet`, `CommandBuffer` | `BitmapFontExample`
 - Read a proportional font from a BMFont text file: letters of their own widths, kerning | `graphics`, `core`, `resources` | `FontLoader`, `BitmapFont`, `SheetGroup`, `DefinitionException` | `ProportionalFontExample`
+- Read a TrueType font (`.ttf`) while the game runs, at any size, for any characters: no baking tool, translated texts, names typed by the player | `graphics`, `core`, `resources` | `TrueTypeLoader`, `TrueTypeSettings`, `BitmapFont`, `SheetGroup`, `DefinitionException` | `TrueTypeFontExample`
+- Build a proportional font in code, from glyphs the game drew or a format of its own | `graphics` | `BitmapFontBuilder`, `FontGlyph`, `BitmapFont`, `SheetGroup`, `PixelBuffer` | *(none; `BitmapFontBuilderTest`)*
 - Lay out text in a box: wrapped at spaces and line breaks, aligned, paged for a dialogue box | `graphics` | `TextBox`, `VerticalAlign`, `TextAlign`, `BitmapFont` | `TextBoxExample`
 - Flash the screen on a hit, or fade to a color between scenes | `graphics`, `render-api` | `ScreenFlash`, `Easing`, `CommandBuffer`, `TextureStore` | `ScreenFlashExample`
 - Draw particles: sparks, smoke, dust, rain, fire | `graphics`, `core`, `render-api` | `ParticleEmitter`, `ParticleDefinitionBuilder`, `ParticleDefinition`, `ParticleRange`, `ParticleArea`, `ParticleFrames`, `ParticleContact`, `ParticleLoader` | `ParticleExample`, `ParticleLoaderExample`, `ParticleGroundExample`, `ParticleWindExample`
@@ -335,6 +337,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Ask a web server over HTTP: a table of scores, a message of the day, a level | `network` | `HttpClient`, `HttpRequest`, `HttpResponse`, `HttpMethod` | `LeaderboardExample`
 - Keep a WebSocket connection with a server: a chat, a lobby, live scores | `network`, `network-web` (in a page) | `WebSockets`, `WebSocket`, `WebSocketConfig`, `WebSocketListener`, `WebSocketState`, `SocketWebSockets`, `BrowserWebSockets` | `WebSocketChatExample`
 - Run a session over WebSocket: a player in a web page, or an encrypted link | `network`, `network-web` (in a page) | `WebSocketServerTransport`, `WebSocketTransport`, `NetworkServer`, `NetworkClient` | `WebSocketSessionExample`
+- Encrypt a session, and let the players know the host | `network` | `SecureServerTransport`, `SecureTransport`, `SecureState`, `HostKey`, `HostVerifier` | `SecureSessionExample`
 
 ## Platform and render extensions ([`areas/190-platform-and-render-extensions.md`](areas/190-platform-and-render-extensions.md))
 

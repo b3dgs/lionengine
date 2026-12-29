@@ -175,7 +175,7 @@ final class ServerInfos
                                      connections.size(),
                                      admission.isJoinable());
             buffers.seal(version);
-            transport.send(writer, sender);
+            transport.sendInformation(writer, sender);
         }
         return cause;
     }

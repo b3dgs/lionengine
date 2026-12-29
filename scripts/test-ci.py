@@ -838,7 +838,29 @@ class FastTierTest(unittest.TestCase):
         self.assertFalse(TIER["site_changed"]([self.MODULE]))
         self.assertTrue(TIER["site_changed"]([]), "an unknown change")
         website = (ROOT / ".github/workflows/website.yml").read_text(encoding="utf-8")
-        self.assertIn("\non:\n  workflow_dispatch:\n\npermissions:", website)
+        self.assertIn("\non:\n  workflow_dispatch:\n    inputs:\n      commit:\n", website)
+        self.assertEqual("workflow_dispatch:", website.split("\non:\n", 1)[1].split("\npermissions:", 1)[0]
+                         .split("    inputs:", 1)[0].strip(), "no other event")
+
+    def test_the_gate_deploys_the_commit_it_proved(self):
+        """Not the head of main, which a merge made during the gate moves, and never an older one than the site has."""
+        website = (ROOT / ".github/workflows/website.yml").read_text(encoding="utf-8")
+        self.assertIn('website.yml/dispatches" -f ref=main -f "inputs[commit]=$GITHUB_SHA"', BUILD)
+        self.assertEqual(website.count("uses: actions/checkout@"),
+                         website.count("          ref: ${{ inputs.commit || github.sha }}\n"))
+        self.assertIn("\nrun-name: website ${{ inputs.commit || github.sha }}\n", website)
+        script = textwrap.dedent(BUILD.split("          site=false\n", 1)[1].split("          {\n", 1)[0])
+        commit = "a" * 40
+        stub = ('gh() { while [ "$1" != --jq ]; do shift; done; jq -r "$2" <<< "$REPLY"; }\n'
+                'git() { [ "$NEWER" = true ]; }\npython3() { echo "[$4]"; }\nsite=false gate=true\n')
+        for title, newer, expected in ((f"website {commit}", "false", f"[{commit}]"), ("website", "false", "[]"),
+                                       (f"website {commit}", "true", "false")):
+            with self.subTest(title=title, newer=newer):
+                reply = json.dumps({"workflow_runs": [{"display_title": title}]})
+                env = dict(os.environ, GITHUB_REPOSITORY="sample/test", GITHUB_SHA="new", REPLY=reply, NEWER=newer)
+                result = subprocess.run(["bash", "-ec", stub + script + "echo $site"], env=env, capture_output=True,
+                                        text=True)
+                self.assertEqual(expected, result.stdout.strip(), result.stderr)
 
     def tier_of(self, author="claude[bot]", ref="claude/a", repository="sample/test", red="false", labels=()):
         """Run the step of the changes job on a pull request of two commits that changes the core."""

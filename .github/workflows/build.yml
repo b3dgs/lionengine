@@ -289,12 +289,16 @@ jobs:
               '{tier:$tier,android:$android,reason:$reason}')
           fi
           # Whether the website shows something else than its last deployment: the green gate then deploys it. Unknown
-          # (no deployment found, a listing that fails): it does.
+          # (no deployment found, a listing that fails): it does. The run name of website.yml gives the deployed commit.
+          # A deployment by hand of a later commit stays: this gate would bring the site back.
           site=false
           if [ "$gate" = true ]; then
             deployed=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/website.yml/runs" -f branch=main \
-              -f status=success -F per_page=1 --jq '.workflow_runs[0].head_sha // ""') || deployed=
-            site=$(python3 -I scripts/build-tier.py --site "$deployed" "$GITHUB_SHA")
+              -f status=success -F per_page=1 \
+              --jq '.workflow_runs[0].display_title // "" | capture("^website (?<sha>[0-9a-f]{40})$").sha') || deployed=
+            if [ -z "$deployed" ] || ! git merge-base --is-ancestor "$GITHUB_SHA" "$deployed"; then
+              site=$(python3 -I scripts/build-tier.py --site "$deployed" "$GITHUB_SHA")
+            fi
           fi
           {
             echo "plan=$plan"
@@ -996,7 +1000,7 @@ jobs:
     steps:
       - name: Deploy the website that a green gate proved (ADR-0350, ADR-0602)
         if: needs.required.result == 'success' && needs.changes.outputs.site == 'true'
-        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/website.yml/dispatches" -f ref=main
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/website.yml/dispatches" -f ref=main -f "inputs[commit]=$GITHUB_SHA"
 
       - name: Open, update or close the issue of the gate
         if: "!cancelled()"
