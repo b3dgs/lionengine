@@ -28,9 +28,10 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
- * Loads the tile maps of the Tiled map editor, in its JSON format ({@code .tmj} map, {@code .tsj} tileset), within
- * the subset of the engine (REQ-MAP-004, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013, REQ-MAP-014, REQ-MAP-019, REQ-DEF-001,
- * ADR-0028, ADR-0032, ADR-0088, ADR-0090, ADR-0229, ADR-0236, ADR-0240, ADR-0291, ADR-0295, ADR-0319).
+ * Loads the tile maps of the Tiled map editor, in its JSON format ({@code .tmj} map, {@code .tsj} tileset), within the
+ * subset of the engine (REQ-MAP-004, REQ-MAP-008, REQ-MAP-012, REQ-MAP-013, REQ-MAP-014, REQ-MAP-019, REQ-MAP-027,
+ * REQ-DEF-001, ADR-0028, ADR-0032, ADR-0088, ADR-0090, ADR-0229, ADR-0236, ADR-0240, ADR-0291, ADR-0295, ADR-0319,
+ * ADR-0610).
  *
  * <p>
  * Accepted: an {@code orthogonal}, finite map with one tile layer and one or more tilesets; several tile layers through
@@ -42,18 +43,18 @@ import com.b3dgs.lionengine.resources.Resources;
  * </p>
  *
  * <p>
- * Refused with a {@link DefinitionException}: another orientation (isometric, staggered, hexagonal), an infinite map,
- * several tile layers (but through {@link #loadLayers(SheetGroup, ResourceKey)}) or none, no tileset, a
- * {@code firstgid} not above the one of the tileset before it, a tile layer whose cells use two tilesets, two embedded
- * tilesets used by the layers, a tileset without an image (an image collection), the hexagonal rotation flag of a tile
- * (bit {@code 28}), its diagonal flip flag on a map whose tiles are not square, a flip flag on an empty cell,
- * {@code zstd} and any other compression or encoding, a global tile id outside the tileset whose range holds it or
- * below every range, more than {@link TileMap#MAX_CELLS} cells or {@link TileMap#MAX_FILE_TILES} tiles, a number of
- * cells other than {@code width * height}, checked before the cells are allocated, invalid base64 or compressed data.
- * Ignored: object, image and group layers, with the layers inside a group, the properties of the map, the properties of
- * the tileset but {@code autotile} and {@code autotile.wangset}, the properties of the tiles but {@code collision} and
- * the slope heights of a slope tile, the wang sets that are not read, and every field this list does not name, so that
- * files of newer Tiled versions still load.
+ * Refused with a {@link DefinitionException}: another orientation (but isometric, staggered and hexagonal through
+ * {@link #loadLayers(SheetGroup, ResourceKey)}), an infinite map, several tile layers (but through {@link
+ * #loadLayers(SheetGroup, ResourceKey)}) or none, no tileset, a {@code firstgid} not above the one of the tileset
+ * before it, a tile layer whose cells use two tilesets, two embedded tilesets used by the layers, a tileset without an
+ * image (an image collection), the hexagonal rotation flag of a tile (bit {@code 28}), its diagonal flip flag on a map
+ * whose tiles are not square, a flip flag on an empty cell, {@code zstd} and any other compression or encoding, a
+ * global tile id outside the tileset whose range holds it or below every range, more than {@link TileMap#MAX_CELLS}
+ * cells or {@link TileMap#MAX_FILE_TILES} tiles, a number of cells other than {@code width * height}, checked before
+ * the cells are allocated, invalid base64 or compressed data. Ignored: object, image and group layers, with the layers
+ * inside a group, the properties of the map, the properties of the tileset but {@code autotile} and {@code
+ * autotile.wangset}, the properties of the tiles but {@code collision} and the slope heights of a slope tile, the wang
+ * sets that are not read, and every field this list does not name, so that files of newer Tiled versions still load.
  * </p>
  *
  * <p>
@@ -253,6 +254,16 @@ public final class TiledMapLoader
      * unchanged (see the class).
      * </p>
      *
+     * <p>
+     * An {@code isometric}, {@code staggered} or {@code hexagonal} map (REQ-MAP-027, ADR-0610) also gives the view that
+     * draws each tile map as Tiled does ({@link TiledLayers#views()}), all over one {@link TileLayout} whose cells have
+     * the tile size of the map. Its tilesets may have tiles of any size, drawn from the bottom-left corner of their
+     * cell and moved by the drawing offset of the tileset ({@code tileoffset}, {@link Tileset#setImageOffset(int,
+     * int)}). Refused there: an odd tile size on an isometric map, the rotation flags of the tiles of a hexagonal map
+     * (bits {@code 28} and {@code 29}), a {@code staggeraxis}, {@code staggerindex} or {@code hexsidelength} that is
+     * not valid.
+     * </p>
+     *
      * @param group The sheet group of the caller, receiving the tileset sheet.
      * @param key The key of the map, a {@code .tmj} file.
      * @return The tile maps of the tile layers, at least one, with their names, and the objects; the caller closes the
@@ -277,7 +288,7 @@ public final class TiledMapLoader
         final Prepared prepared = prepare(group, key, map);
         // Read before the sheets enter the group and the maps are open: a name that is not a text is refused.
         final List<String> names = TiledObjects.readNames(map.getTileLayers());
-        return TiledObjects.layers(names, build(group, prepared, map), objects);
+        return TiledObjects.layers(names, build(group, prepared, map), objects, map.getGrid());
     }
 
     /**
@@ -312,7 +323,12 @@ public final class TiledMapLoader
     {
         final List<TiledTileset> tilesets = readTilesets(key, map);
         final TiledRanges ranges = TiledRanges.of(map.getTilesets(), tilesets);
-        final List<TiledLayer> layers = TiledLayer.read(map, ranges);
+        boolean square = true;
+        for (final TiledTileset tileset : tilesets)
+        {
+            square = square && tileset.isSquare();
+        }
+        final List<TiledLayer> layers = TiledLayer.read(map, ranges, square);
         final List<TilesetSheet> sheets = new ArrayList<>();
         for (final TiledTileset tileset : tilesets)
         {
@@ -352,7 +368,10 @@ public final class TiledMapLoader
             }
             previous = firstGid;
             final TiledTileset tileset = readTileset(key, entry);
-            tileset.checkTileSize(map.getTileWidth(), map.getTileHeight());
+            if (map.getGrid().getLayout() == null)
+            {
+                tileset.checkTileSize(map.getTileWidth(), map.getTileHeight());
+            }
             tilesets.add(tileset);
         }
         return tilesets;

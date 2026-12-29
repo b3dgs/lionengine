@@ -148,6 +148,10 @@ public final class Tileset
     private final int[] marks;
     /** The animations of the tiles and their clock. */
     private final TileAnimations animations;
+    /** The pixels every image is moved to the right by, in a layout. */
+    private int offsetX;
+    /** The pixels every image is moved up by, in a layout. */
+    private int offsetY;
 
     /**
      * Creates the tileset of a map.
@@ -505,6 +509,49 @@ public final class Tileset
             }
         }
         animations.set(tile, animation);
+    }
+
+    /**
+     * Moves the image of every tile drawn by a {@link TileLayoutView} from the bottom-left corner of its cell, in the
+     * update phase: for tiles drawn with a border under their ground, the drawing offset of a Tiled tileset. A map
+     * drawn as squares ignores it.
+     *
+     * @param x The pixels to the right (any value).
+     * @param y The pixels up (any value).
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public void setImageOffset(int x, int y)
+    {
+        checkOpen();
+        offsetX = x;
+        offsetY = y;
+    }
+
+    /**
+     * Returns the horizontal offset of the images in a layout.
+     *
+     * @return The pixels to the right, {@code 0} by default.
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public int getImageOffsetX()
+    {
+        checkOpen();
+        return offsetX;
+    }
+
+    /**
+     * Returns the vertical offset of the images in a layout.
+     *
+     * @return The pixels up, {@code 0} by default.
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public int getImageOffsetY()
+    {
+        checkOpen();
+        return offsetY;
     }
 
     /**

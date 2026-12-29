@@ -33,21 +33,21 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  *
  * <p>
  * Fields read: {@code name} (for the messages, empty when absent), {@code image} (the path of the image, relative to
- * the file of the tileset; a tileset without one, an
- * image collection, is refused), {@code tilewidth}, {@code tileheight}, {@code columns} and {@code tilecount}
- * (positive, at most {@link TileMap#MAX_FILE_TILES} tiles), {@code margin} and {@code spacing} (zero or positive,
- * {@code 0} by default). The grid of the sheet has {@code columns} columns and as many rows as {@code tilecount} needs.
+ * the file of the tileset; a tileset without one, an image collection, is refused), {@code tilewidth}, {@code
+ * tileheight}, {@code columns} and {@code tilecount} (positive, at most {@link TileMap#MAX_FILE_TILES} tiles), {@code
+ * margin} and {@code spacing} (zero or positive, {@code 0} by default), {@code tileoffset} (the drawing offset, for a
+ * map with a layout). The grid of the sheet has {@code columns} columns and as many rows as {@code tilecount} needs.
  * The custom property {@code autotile} of the tileset, of type {@code string} or {@code file}, names its auto-tiling
  * rules file, relative to the file of the tileset like the image (ADR-0032, ADR-0089). Without it, the first wang set
  * of the array {@code wangsets}, or the one named by the property {@code autotile.wangset}, gives the terrain rules of
  * the tileset ({@link TiledWangSet}, REQ-MAP-019, ADR-0319); with it, the wang sets are not read and {@code
  * autotile.wangset} is refused. The optional array {@code tiles} gives per-tile data: each entry an object with its
- * {@code id}, required, below {@code tilecount} and given once, and its custom properties; the
- * property {@code collision}, of type {@code string} (the default type), is {@code "empty"}, {@code "solid"},
- * {@code "one-way"} or {@code "slope"}, and a tile without it is empty (ADR-0032, ADR-0090, ADR-0132). A slope tile
- * has the properties {@code slope-left} and {@code slope-right}, of type {@code float} or {@code int}, the heights of
- * its surface at its left and right edges in {@code [-1, 2]} (REQ-MAP-014, ADR-0229, ADR-0240); on another tile they
- * are ignored. Other fields and properties are ignored; for a property given twice, the first one is read.
+ * {@code id}, required, below {@code tilecount} and given once, and its custom properties; the property {@code
+ * collision}, of type {@code string} (the default type), is {@code "empty"}, {@code "solid"}, {@code "one-way"} or
+ * {@code "slope"}, and a tile without it is empty (ADR-0032, ADR-0090, ADR-0132). A slope tile has the properties
+ * {@code slope-left} and {@code slope-right}, of type {@code float} or {@code int}, the heights of its surface at its
+ * left and right edges in {@code [-1, 2]} (REQ-MAP-014, ADR-0229, ADR-0240); on another tile they are ignored. Other
+ * fields and properties are ignored; for a property given twice, the first one is read.
  * </p>
  */
 final class TiledTileset
@@ -70,6 +70,12 @@ final class TiledTileset
     private static final String MARGIN = "margin";
     /** Field of the spacing. */
     private static final String SPACING = "spacing";
+    /** Field of the drawing offset, read for a map that is not orthogonal. */
+    private static final String TILE_OFFSET = "tileoffset";
+    /** Field of the horizontal offset. */
+    private static final String OFFSET_X = "x";
+    /** Field of the vertical offset, Y down. */
+    private static final String OFFSET_Y = "y";
     /** Error message of a value that is not positive. */
     private static final String ERROR_POSITIVE = "Not positive: ";
     /** Error message of a negative value. */
@@ -171,6 +177,11 @@ final class TiledTileset
         rulesKey = readAutoTile(id, configuration);
         wangRules = TiledWangSet.read(configuration, rulesKey != null, tileCount);
         tileProperties = readTiles(configuration, tileCount);
+        final Configuration offset = configuration.getObject(TILE_OFFSET, null);
+        if (offset != null)
+        {
+            tileProperties.setImageOffset(offset.getInt(OFFSET_X, 0), -offset.getInt(OFFSET_Y, 0));
+        }
     }
 
     /**
@@ -527,6 +538,16 @@ final class TiledTileset
                                                         + 'x'
                                                         + tileHeight);
         }
+    }
+
+    /**
+     * Tells whether the tiles are square.
+     *
+     * @return {@code true} if they are.
+     */
+    boolean isSquare()
+    {
+        return grid.cellWidth() == grid.cellHeight();
     }
 
     /**

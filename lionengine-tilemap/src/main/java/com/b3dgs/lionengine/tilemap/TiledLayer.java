@@ -45,7 +45,8 @@ import com.b3dgs.lionengine.JsonValue;
  * tileset, the tileset of the layer; an empty layer has none, and takes the first tileset of the map (ADR-0291). The
  * flip flags give the orientation of the cell ({@link TileOrientation}): bit {@code 31} the horizontal flip, bit
  * {@code 30} the vertical one, bit {@code 29} the diagonal one; bit {@code 28}, the hexagonal rotation, is refused, and
- * so are the diagonal flag on a map whose tiles are not square and a flag on an empty cell.
+ * so are the diagonal flag on a map whose tiles are not square or, being a rotation there, on a hexagonal map, and a
+ * flag on an empty cell.
  * </p>
  */
 final class TiledLayer
@@ -81,7 +82,7 @@ final class TiledLayer
     /** Diagonal flip flag of a global tile id. */
     private static final long FLIPPED_DIAGONALLY = 0x2000_0000L;
     /** Hexagonal rotation flag of a global tile id, refused. */
-    private static final long ROTATED_HEXAGONAL = 0x1000_0000L;
+    static final long ROTATED_HEXAGONAL = 0x1000_0000L;
     /** Largest global tile id. */
     private static final long MAX_GID = 0xFFFF_FFFFL;
     /** Bytes of a global tile id. */
@@ -113,6 +114,8 @@ final class TiledLayer
     private int tileset = -1;
     /** {@code true} if the tiles are square, so that the diagonal flag is accepted. */
     private final boolean square;
+    /** The flags refused as hexagonal rotations. */
+    private final long rotations;
     /** The cells, from the bottom row. */
     private final int[] cells;
 
@@ -121,16 +124,17 @@ final class TiledLayer
      *
      * @param map The map.
      * @param ranges The ranges of global tile ids of its tilesets.
+     * @param square {@code true} if the tiles of its tilesets are square.
      * @return The layers, in the order of the file.
      * @throws DefinitionException If a layer is not valid, or its cells use two tilesets.
      */
-    static List<TiledLayer> read(TiledMap map, TiledRanges ranges)
+    static List<TiledLayer> read(TiledMap map, TiledRanges ranges, boolean square)
     {
-        final boolean square = map.getTileWidth() == map.getTileHeight();
+        final long rotations = map.getGrid().isHexagonal() ? ROTATED_HEXAGONAL | FLIPPED_DIAGONALLY : ROTATED_HEXAGONAL;
         final List<TiledLayer> layers = new ArrayList<>();
         for (final Configuration layer : map.getTileLayers())
         {
-            layers.add(new TiledLayer(layer, map.getWidth(), map.getHeight(), ranges, square));
+            layers.add(new TiledLayer(layer, map.getWidth(), map.getHeight(), ranges, square, rotations));
         }
         return layers;
     }
@@ -144,9 +148,11 @@ final class TiledLayer
      * @param ranges The ranges of global tile ids of the tilesets of the map, each of at most
      *            {@link TileMap#MAX_TILES} tiles.
      * @param square {@code true} if the tiles of the map are square, so that the diagonal flag is accepted.
+     * @param rotations The flags of the hexagonal rotations, refused: the diagonal one is a rotation on a hexagonal
+     *            map.
      * @throws DefinitionException If the layer is not valid, or its cells use two tilesets.
      */
-    TiledLayer(Configuration configuration, int width, int height, TiledRanges ranges, boolean square)
+    TiledLayer(Configuration configuration, int width, int height, TiledRanges ranges, boolean square, long rotations)
     {
         super();
 
@@ -155,6 +161,7 @@ final class TiledLayer
         this.height = height;
         this.ranges = ranges;
         this.square = square;
+        this.rotations = rotations;
         checkSize(WIDTH_FIELD, width);
         checkSize(HEIGHT_FIELD, height);
         final String encoding = configuration.getString(ENCODING, CSV);
@@ -471,12 +478,12 @@ final class TiledLayer
      * @param location The value to locate an error at, {@code null} for the data field.
      * @return The orientation: bit {@code 31} {@link TileOrientation#FLIP_HORIZONTAL}, bit {@code 30}
      *         {@link TileOrientation#FLIP_VERTICAL}, bit {@code 29} {@link TileOrientation#FLIP_DIAGONAL}.
-     * @throws DefinitionException If the hexagonal rotation flag is set, or the diagonal flag on tiles that are not
+     * @throws DefinitionException If a hexagonal rotation flag is set, or the diagonal flag on tiles that are not
      *             square.
      */
     private int readOrientation(int index, long gid, JsonValue location)
     {
-        if ((gid & ROTATED_HEXAGONAL) != 0L)
+        if ((gid & rotations) != 0L)
         {
             throw invalid("Hexagonal rotation flag is not supported: gid " + gid + AT_CELL + index, location);
         }

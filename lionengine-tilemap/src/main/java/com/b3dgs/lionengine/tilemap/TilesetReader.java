@@ -90,6 +90,7 @@ final class TilesetReader
             tiles.setAnimation(index, readAnimation(tile, count));
             tile.checkAllRead();
         }
+        tiles.setImageOffset(TilesetSchema.IMAGE_OFFSET_X.readInt(root), TilesetSchema.IMAGE_OFFSET_Y.readInt(root));
         final ResourceKey rulesKey = ResourceKey.read(root, TilesetSchema.RULES);
         final AutoTileRules rules = rulesKey == null ? AutoTileRules.NONE : rulesLoader.load(rulesKey, count);
         final ResourceKey image = ResourceKey.read(root, TilesetSchema.IMAGE);

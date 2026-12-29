@@ -38,7 +38,8 @@ import com.b3dgs.lionengine.JsonValue;
  * {@code ellipse}, {@code gid} (a tile object, whose {@code y} is its bottom edge in Tiled) and {@code properties}
  * (each {@code name}, {@code value} a string, an integer, a real number or a boolean). Polygons, polylines, texts and a
  * rotation are refused with their place in the file. Pixels become tiles of the map, Y flipped to start from the
- * bottom.
+ * bottom: cells of the grid for an orthogonal or isometric map, sizes of a cell on the drawn map for a staggered or
+ * hexagonal one (ADR-0610).
  * </p>
  */
 final class TiledObjects
@@ -117,11 +118,20 @@ final class TiledObjects
      * @param names The name of each tile layer, in their order.
      * @param maps The tile map of each tile layer, in the same order.
      * @param objects The objects.
+     * @param grid The shape of the grid, for the views of the maps.
      * @return The layers.
      */
-    static TiledLayers layers(List<String> names, List<TileMap> maps, List<TiledObject> objects)
+    static TiledLayers layers(List<String> names, List<TileMap> maps, List<TiledObject> objects, TiledGrid grid)
     {
-        return new TiledLayers(new MapLayers(names, maps), objects);
+        final List<TileLayoutView> views = new ArrayList<>();
+        if (grid.getLayout() != null)
+        {
+            for (final TileMap map : maps)
+            {
+                views.add(new TileLayoutView(map, grid.getLayout()));
+            }
+        }
+        return new TiledLayers(new MapLayers(names, maps), objects, Collections.unmodifiableList(views));
     }
 
     /**
@@ -146,17 +156,33 @@ final class TiledObjects
         {
             throw object.createError(ROTATION, "Rotated objects are not supported");
         }
-        final double tileWidth = map.getTileWidth();
-        final double tileHeight = map.getTileHeight();
-        final double width = readSize(object, TiledLayer.WIDTH_FIELD);
-        final double height = readSize(object, TiledLayer.HEIGHT_FIELD);
+        final TileLayout layout = map.getGrid().getLayout();
+        final boolean tile = object.getLong(GID, 0L) > 0L;
+        double tileWidth = map.getTileWidth();
+        double tileHeight = map.getTileHeight();
+        double rows = map.getHeight();
+        double width = readSize(object, TiledLayer.WIDTH_FIELD);
+        double height = readSize(object, TiledLayer.HEIGHT_FIELD);
+        if (layout instanceof IsometricLayout)
+        {
+            // The ground of Tiled counts the height of a tile on both axes, and a tile object is not on the ground.
+            tileWidth = tileHeight;
+            width = tile ? 0.0 : width;
+            height = tile ? 0.0 : height;
+        }
+        else if (layout != null)
+        {
+            tileWidth = layout.getCellWidth();
+            tileHeight = layout.getCellHeight();
+            rows = layout.getPixelHeight() / tileHeight;
+        }
         final double top = object.getDouble(Y);
-        final double bottom = object.getLong(GID, 0L) > 0L ? top : top + height;
+        final double bottom = tile ? top : top + height;
         final String type = object.getString(TYPE, object.getString(CLASS, NONE));
         return new TiledObject(object.getString(NAME, NONE),
                                type,
                                object.getDouble(X) / tileWidth,
-                               map.getHeight() - bottom / tileHeight,
+                               rows - bottom / tileHeight,
                                width / tileWidth,
                                height / tileHeight,
                                readProperties(object.getArray(PROPERTIES, null)));

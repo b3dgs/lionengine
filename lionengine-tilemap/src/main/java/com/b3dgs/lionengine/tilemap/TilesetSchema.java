@@ -48,6 +48,8 @@ final class TilesetSchema
     /** End of the description of a slope height. */
     private static final String HEIGHT = " of a slope tile, a fraction of the side of a cell in [-1, 2], required on a"
                                          + " slope tile only.";
+    /** End of the description of an offset of the images. */
+    private static final String CELL_CORNER = " cell, in an isometric or hexagonal level; ignored in a square one.";
     /** The highest mark. */
     private static final int MAX_MARK = Integer.SIZE - 1;
 
@@ -179,6 +181,18 @@ final class TilesetSchema
                                                     .description("Gap between two tiles.")
                                                     .min(0)
                                                     .defaultValue(Integer.valueOf(0));
+    /** The horizontal offset of the images in a layout. */
+    static final Parameter<Integer> IMAGE_OFFSET_X = SCHEMA.integer("imageOffsetX")
+                                                           .unit(Unit.PIXELS)
+                                                           .description("Offset of the images to the right of their"
+                                                                        + CELL_CORNER)
+                                                           .defaultValue(Integer.valueOf(0));
+    /** The vertical offset of the images in a layout. */
+    static final Parameter<Integer> IMAGE_OFFSET_Y = SCHEMA.integer("imageOffsetY")
+                                                           .unit(Unit.PIXELS)
+                                                           .description("Offset of the images over their"
+                                                                        + CELL_CORNER)
+                                                           .defaultValue(Integer.valueOf(0));
     /** The key of the auto-tiling rules file. */
     static final Parameter<String> RULES = SCHEMA.resourceKey("autoTileRules")
                                                  .description("Resource key of the auto-tiling rules file of the"
