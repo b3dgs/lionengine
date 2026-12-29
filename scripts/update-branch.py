@@ -16,7 +16,8 @@ Standard library only, and git. The steps:
      regenerating would lose; the script then lists the regions, regenerates nothing and exits with 1, for the edits
      to be ported to the sources;
   4. run scripts/check-docs.py, check-modules.py and check-provenance.py (check-api-index.py and the Maven build need
-     compiled classes: the script says when the merge brought code, so that "mvn -B verify" runs before the push).
+     compiled classes: the script says when the merge brought code, so that the tests of the modules
+     both sides changed run before the push; the fast check builds the merge result, ADR-0602).
 It never pushes. With --dry-run it merges in a temporary worktree, reports, and leaves the branch unchanged.
 
 Exit codes: 0 merged (or already up to date) with every check passing; 1 merged, but a source is invalid or a check
@@ -128,7 +129,7 @@ def report_code(worktree, before):
     changed = git("diff", "--name-only", before, "HEAD", cwd=worktree).stdout.split()
     code = [path for path in changed if path.endswith(CODE)]
     if code:
-        print(f"The merge brought {len(code)} code or build file(s): run mvn -B verify and "
+        print(f"The merge brought {len(code)} code or build file(s): run the tests of the modules both sides changed and "
               "python3 -I scripts/check-api-index.py before the push.")
 
 
