@@ -223,6 +223,9 @@ final class TileOrientation
   static final int COUNT
   static boolean isValid(int orientation)
   static boolean isDiagonal(int orientation)
+final class TileShadows
+  TileShadows(TileMap map)
+  void render(CommandBuffer commands, int x, int y, int width, int height, int margin)
 record TiledLayers(MapLayers layers, List<TiledObject> objects)
   List<TiledObject> getObjects(String type)
 final class TiledMapLoader

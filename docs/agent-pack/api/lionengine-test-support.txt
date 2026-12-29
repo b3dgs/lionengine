@@ -55,7 +55,8 @@ final class RecordedCommand
   Viewport getViewport()
   double getViewportRotation()
 record RecordedIndexMap(int x, int y, int width, int height, int colors)
-record RecordedLight(float x, float y, float radius, int color, float intensity, float height)
+record RecordedLight(float x, float y, float radius, int color, float intensity, float height, float size, boolean shadowed)
+  RecordedLight(float x, float y, float radius, int color, float intensity, float height)
 record RecordedLinePalette(int colors, int lines, int updates)
 final class RecordedLineTable
   static RecordedLineTable of(LineTable table)
@@ -67,7 +68,8 @@ final class RecordedLineTable
   int hashCode()
   String toString()
 record RecordedMaterial(CustomShader shader, int detail, List<Float> values)
-record RecordedStage(int layer, StageKind kind, OutputFilter filter, Viewport viewport, int ambient, List<RecordedLight> lights, RecordedLineTable lineTable)
+record RecordedOccluder(float x, float y, float rotation, List<Float> edges)
+record RecordedStage(int layer, StageKind kind, OutputFilter filter, Viewport viewport, int ambient, List<RecordedLight> lights, RecordedLineTable lineTable, List<RecordedOccluder> occluders)
   RecordedStage(int layer, StageKind kind, OutputFilter filter, Viewport viewport, int ambient, List<RecordedLight> lights)
 final class RecordingBackend extends RecordingTextures implements RenderBackend
   RecordingBackend(OutputFilter... supported)

@@ -52,6 +52,12 @@ final class CommandStages
     private int[] lightCounts = new int[CAPACITY];
     /** Lights of the lightings. */
     private final CommandLights lights = new CommandLights();
+    /** Index of the first occluder of each lighting in {@link #occluders}. */
+    private int[] firstOccluders = new int[CAPACITY];
+    /** Number of occluders of each lighting. */
+    private int[] occluderCounts = new int[CAPACITY];
+    /** Occluders of the lightings. */
+    private final CommandOccluders occluders = new CommandOccluders();
     /** Index of the last lighting added since the last clear, {@code -1} for none. */
     private int lastLighting = -1;
     /** Viewport index of each stage, in the viewports of the buffer. */
@@ -81,6 +87,7 @@ final class CommandStages
         size = 0;
         sorted = false;
         lights.clear();
+        occluders.clear();
         lastLighting = -1;
     }
 
@@ -122,6 +129,7 @@ final class CommandStages
         final int stage = add(StageKind.LIGHTING, layer, viewport);
         ambients[stage] = ambient;
         firstLights[stage] = lights.size();
+        firstOccluders[stage] = occluders.size();
         lastLighting = stage;
     }
 
@@ -137,12 +145,48 @@ final class CommandStages
      */
     void addLight(float x, float y, float radius, int color, float intensity)
     {
+        checkLighting();
+        lights.add(x, y, radius, color, intensity);
+        lightCounts[lastLighting]++;
+    }
+
+    /**
+     * Adds an occluder to the last lighting stage.
+     *
+     * @param shape The shape, checked by the buffer.
+     * @param x The horizontal position, relative to the viewport of the stage.
+     * @param y The vertical position, relative to the viewport of the stage.
+     * @param rotation The rotation in degrees, counter-clockwise.
+     * @throws IllegalStateException If no lighting stage was added since the last clear.
+     */
+    void addOccluder(Occluder shape, float x, float y, float rotation)
+    {
+        checkLighting();
+        occluders.add(shape, x, y, rotation);
+        occluderCounts[lastLighting]++;
+    }
+
+    /**
+     * Checks that a lighting stage was added.
+     *
+     * @throws IllegalStateException If no lighting stage was added since the last clear.
+     */
+    private void checkLighting()
+    {
         if (lastLighting < 0)
         {
             throw new IllegalStateException("No lighting stage added since the last clear");
         }
-        lights.add(x, y, radius, color, intensity);
-        lightCounts[lastLighting]++;
+    }
+
+    /**
+     * Returns the lights, to change the last one.
+     *
+     * @return The lights of the lightings.
+     */
+    CommandLights getLights()
+    {
+        return lights;
     }
 
     /**
@@ -176,6 +220,8 @@ final class CommandStages
             ambients = Arrays.copyOf(ambients, capacity);
             firstLights = Arrays.copyOf(firstLights, capacity);
             lightCounts = Arrays.copyOf(lightCounts, capacity);
+            firstOccluders = Arrays.copyOf(firstOccluders, capacity);
+            occluderCounts = Arrays.copyOf(occluderCounts, capacity);
             viewports = Arrays.copyOf(viewports, capacity);
             order = new int[capacity];
         }
@@ -188,6 +234,8 @@ final class CommandStages
         ambients[stage] = 0;
         firstLights[stage] = 0;
         lightCounts[stage] = 0;
+        firstOccluders[stage] = 0;
+        occluderCounts[stage] = 0;
         size++;
         sorted = false;
         return stage;
@@ -209,6 +257,9 @@ final class CommandStages
         target.lights = lights;
         target.firstLight = firstLights[stage];
         target.lightCount = lightCounts[stage];
+        target.occluders = occluders;
+        target.firstOccluder = firstOccluders[stage];
+        target.occluderCount = occluderCounts[stage];
     }
 
     /**

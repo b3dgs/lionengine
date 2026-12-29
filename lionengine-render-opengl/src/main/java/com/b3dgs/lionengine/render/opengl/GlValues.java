@@ -31,6 +31,8 @@ final class GlValues
     static final int TRIANGLE_STRIP = 0x0005;
     /** {@code GL_ONE_MINUS_SRC_ALPHA}. */
     static final int ONE_MINUS_SRC_ALPHA = 0x0303;
+    /** {@code GL_ONE_MINUS_DST_ALPHA}. */
+    static final int ONE_MINUS_DST_ALPHA = 0x0305;
     /** {@code GL_DST_COLOR}. */
     static final int DST_COLOR = 0x0306;
     /** {@code GL_CULL_FACE}. */

@@ -21,9 +21,9 @@
  * - the decoder of audio-codec-adlmidi runs with the native library of the AAR android of com.b3dgs:adlmidi
  *   (ADR-0369), in place of its plain JAR, on the test music that the task sharedAdlMidiMusic copies from the test
  *   sources of the module (AdlMidiTest);
- * - the shaders, the meshes and the textures drawn into run on the driver of the device with the panel of
+ * - the shaders, the meshes, the textures drawn into and the shadows run on the driver of the device with the panels of
  *   lionengine-examples, whose sources and shader the tasks sharedMaterials and sharedShaders copy
- *   (AndroidMaterialTest, ADR-0581).
+ *   (AndroidMaterialTest, ADR-0581, AndroidShadowTest, ADR-0603).
  * - the decoder of audio-codec-mp3 runs on the files of its JVM tests, assets of the test application (Mp3Test,
  *   ADR-0596).
  */
@@ -280,10 +280,12 @@ val sharedAdlMidiMusic = tasks.register<SharedTestSources>("sharedAdlMidiMusic")
     output.set(layout.buildDirectory.dir("generated/sharedAdlMidiMusic"))
 }
 
-/** The panel of the shaders, the meshes and the textures drawn into, from lionengine-examples (ADR-0581). */
+/** The panels of the shaders, the meshes, the textures drawn into and the shadows, from lionengine-examples (ADR-0581,
+ * ADR-0603). */
 val sharedMaterials = tasks.register<SharedTestSources>("sharedMaterials") {
     val paths = listOf("DissolveExample", "DissolveShader", "FlagExample", "MaterialPanel", "MinimapExample")
-        .map { "com/b3dgs/lionengine/examples/material/$it.java" }
+        .map { "com/b3dgs/lionengine/examples/material/$it.java" } +
+        "com/b3dgs/lionengine/examples/shadow/ShadowPanel.java"
     sources.from(paths.map { repositoryRoot.resolve("lionengine-examples/src/main/java/$it") })
     targets.set(paths)
     output.set(layout.buildDirectory.dir("generated/sharedMaterials"))
