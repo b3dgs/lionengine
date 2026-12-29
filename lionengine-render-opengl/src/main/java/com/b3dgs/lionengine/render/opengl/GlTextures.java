@@ -103,7 +103,7 @@ final class GlTextures implements TextureStore
     /** Generation of the context of each upload, {@code 0} until uploaded. */
     private int[] generations = new int[INITIAL_SLOTS];
     /** Generation of the context that holds the pixels drawn into each texture, by handle, {@code 0} for none. */
-    private int[] drawn = new int[INITIAL_SLOTS];
+    private int[] drawnIn = new int[INITIAL_SLOTS];
     /** Last handle given. */
     private int last;
     /** Bytes of the last upload, grown when needed, {@code null} until the first upload. */
@@ -202,7 +202,7 @@ final class GlTextures implements TextureStore
      */
     void setDrawn(int texture, int generation)
     {
-        drawn[texture] = generation;
+        drawnIn[texture] = generation;
     }
 
     /**
@@ -214,7 +214,7 @@ final class GlTextures implements TextureStore
     boolean isDrawn(int texture)
     {
         final int generation = context.getGeneration();
-        return generation > 0 && isTarget(texture) && drawn[texture] == generation;
+        return generation > 0 && isTarget(texture) && drawnIn[texture] == generation;
     }
 
     /**
@@ -349,7 +349,7 @@ final class GlTextures implements TextureStore
             heights = Arrays.copyOf(heights, slots);
             textures = Arrays.copyOf(textures, slots);
             generations = Arrays.copyOf(generations, slots);
-            drawn = Arrays.copyOf(drawn, slots);
+            drawnIn = Arrays.copyOf(drawnIn, slots);
         }
         return last;
     }

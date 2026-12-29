@@ -158,18 +158,18 @@ final class CommandMaterials
     void read(int entry, RenderCommand target)
     {
         final int slot = slots[entry] - 1;
-        target.material = slot + 1;
+        target.shape.material = slot + 1;
         if (slot < 0)
         {
-            target.shader = null;
+            target.shape.shader = null;
         }
         else
         {
-            target.shader = shaders[slot];
-            target.detail = details[slot];
-            target.values = values;
-            target.firstValue = firsts[slot];
-            target.valueCount = counts[slot];
+            target.shape.shader = shaders[slot];
+            target.shape.detail = details[slot];
+            target.shape.values = values;
+            target.shape.firstValue = firsts[slot];
+            target.shape.valueCount = counts[slot];
         }
     }
 }

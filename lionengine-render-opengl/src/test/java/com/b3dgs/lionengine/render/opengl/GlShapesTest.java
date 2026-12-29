@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.render.opengl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -170,7 +171,7 @@ final class GlShapesTest
         assertEquals(3, present());
         final int plain = gl.getDraws().get(0).program();
         assertEquals(plain, gl.getDraws().get(2).program());
-        assertFalse(plain == gl.getDraws().get(1).program());
+        assertNotEquals(plain, gl.getDraws().get(1).program());
     }
 
     /**
@@ -204,13 +205,14 @@ final class GlShapesTest
         gl.setCompileError(null);
         assertEquals(1, present());
         assertEquals(1, present());
-        assertTrue(running != 0);
+        assertNotEquals(0, running);
         assertEquals(List.of("WARNING: Shader " + SAME + " refused: Vertex shader not compiled: bad shader"),
                      context.getMessages().stream().filter(message -> message.contains("Shader")).toList());
 
         final CustomShader cpu = register(null);
         assertFalse(backend.prepareShader(cpu));
-        assertThrows(ResourceException.class, () -> register(new ResourceKey("shaders/absent.frag")));
+        final ResourceKey absent = new ResourceKey("shaders/absent.frag");
+        assertThrows(ResourceException.class, () -> register(absent));
         context.lose();
         assertTrue(backend.prepareShader(shader));
     }

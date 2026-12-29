@@ -34,7 +34,7 @@ final class AwtShaderInput implements ShaderInput
     /** Bits of the fraction of a point of the picture that moves along a row. */
     private static final int BITS = 32;
     /** One texel in such a point. */
-    private static final double ONE = 1L << BITS;
+    private static final double ONE = (double) (1L << BITS);
     /** Position of the alpha in a color. */
     private static final int ALPHA_SHIFT = 24;
 

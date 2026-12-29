@@ -76,12 +76,6 @@ public final class RecordedCommand
     private final int normalMap;
     /** Index-map handle. */
     private final int indexMap;
-    /** Material, {@code null} for none. */
-    private final RecordedMaterial material;
-    /** Mesh, {@code null} for none. */
-    private final Mesh mesh;
-    /** What the mesh shows beyond the source rectangle. */
-    private final WrapMode meshWrap;
     /** Line-palette handle. */
     private final int linePalette;
     /** Viewport. */
@@ -94,6 +88,8 @@ public final class RecordedCommand
     private final int lineWidth;
     /** Wrap mode of the line table. */
     private final WrapMode lineWrap;
+    /** Material and mesh. */
+    private final Shape shape;
 
     /**
      * Copies an entry of a buffer.
@@ -131,9 +127,7 @@ public final class RecordedCommand
         lineTable = read.getLineTable() == null ? null : RecordedLineTable.of(read.getLineTable());
         lineWidth = read.getLineWidth();
         lineWrap = read.getLineWrap();
-        material = material(read);
-        mesh = read.getMesh() == null ? null : copy(read.getMesh());
-        meshWrap = read.getMeshWrap();
+        shape = new Shape(material(read), read.getMesh() == null ? null : copy(read.getMesh()), read.getMeshWrap());
     }
 
     /**
@@ -404,7 +398,7 @@ public final class RecordedCommand
      */
     public RecordedMaterial getMaterial()
     {
-        return material;
+        return shape.material();
     }
 
     /**
@@ -414,7 +408,7 @@ public final class RecordedCommand
      */
     public Mesh getMesh()
     {
-        return mesh;
+        return shape.mesh();
     }
 
     /**
@@ -424,7 +418,7 @@ public final class RecordedCommand
      */
     public WrapMode getMeshWrap()
     {
-        return meshWrap;
+        return shape.wrap();
     }
 
     /**
@@ -446,5 +440,16 @@ public final class RecordedCommand
     public double getViewportRotation()
     {
         return viewportRotation;
+    }
+
+    /**
+     * Material and mesh of an entry.
+     *
+     * @param material The material, {@code null} for none.
+     * @param mesh The mesh, {@code null} for none.
+     * @param wrap What the mesh shows beyond the source rectangle.
+     */
+    private record Shape(RecordedMaterial material, Mesh mesh, WrapMode wrap)
+    {
     }
 }

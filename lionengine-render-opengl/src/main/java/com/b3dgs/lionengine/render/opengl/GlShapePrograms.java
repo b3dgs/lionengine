@@ -38,6 +38,8 @@ final class GlShapePrograms
     private final Resources resources;
     /** Shading language version. */
     private final int version;
+    /** Log of the platform. */
+    private final LogSink sink;
     /** Shaders registered. */
     private final ShaderRegistry registry = new ShaderRegistry();
     /** Programs of the shaders with a fragment shader. */
@@ -51,14 +53,15 @@ final class GlShapePrograms
      * Creates the programs of the engine.
      *
      * @param resources The resources the shaders are read from.
-     * @param version The shading language version.
+     * @param context The context, for its shading language version and its log.
      */
-    GlShapePrograms(Resources resources, int version)
+    GlShapePrograms(Resources resources, GlContext context)
     {
         super();
 
         this.resources = resources;
-        this.version = version;
+        version = context.getShadingLanguageVersion();
+        sink = context.getLogSink();
         plain = new GlShapeProgram(version, List.of(), GlShapeShaders.PLAIN, GlShapeShaders.COLORS);
         holes = new GlShapeProgram(version, List.of(), GlShapeShaders.PLAIN, GlShapeShaders.HOLES);
     }
@@ -100,12 +103,11 @@ final class GlShapePrograms
      * Makes the program of a shader, once by context, and tells whether it can draw.
      *
      * @param gl The binding.
-     * @param sink The log of the platform.
      * @param shader The shader, {@code null} for none.
      * @param current The generation of the current context.
      * @return {@code true} if it can draw.
      */
-    boolean prepare(Gl gl, LogSink sink, CustomShader shader, int current)
+    boolean prepare(Gl gl, CustomShader shader, int current)
     {
         final GlShapeProgram program = programs.get(shader);
         if (program == null)

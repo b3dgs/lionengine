@@ -22,7 +22,6 @@ import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.nio.ShortBuffer;
 
-import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
@@ -140,18 +139,8 @@ final class GlSprites implements GlStrips, GlScroller
     private int width;
     /** Logical frame height in pixels. */
     private int height;
-    /** Source of the vertex shader, with its header. */
-    private final String vertex;
-    /** Source of the fragment shader, with its header. */
-    private final String fragment;
-    /** Generation of the context the objects were made in, {@code 0} before. */
-    private int generation;
-    /** Sprite program. */
-    private int program;
-    /** Location of the frame uniform. */
-    private int frameLocation;
-    /** Location of the texture uniform. */
-    private int textureLocation;
+    /** Program of the sprites. */
+    private final GlSpriteProgram program;
     /** Quads written in the vertex buffer since it was last orphaned. */
     private int written;
     /** Texture handle of the batch, {@link #NO_TEXTURE} at the start of a frame. */
@@ -168,8 +157,6 @@ final class GlSprites implements GlStrips, GlScroller
     private final GlLines lines = new GlLines();
     /** Programs of the shaders and the meshes. */
     private final GlShapePrograms programs;
-    /** Log of the platform. */
-    private final LogSink sink;
     /** Whether the frame is a transparent picture. */
     private final boolean transparent;
     /** Whether the next draw keeps what the frame holds. */
@@ -189,7 +176,7 @@ final class GlSprites implements GlStrips, GlScroller
      * @param width The logical frame width in pixels.
      * @param height The logical frame height in pixels.
      * @param programs The programs of the shaders and the meshes.
-     * @param context The context, for its shading language version and its log.
+     * @param context The context, for its shading language version.
      * @param transparent {@code true} to draw on a transparent picture whose opacity the entries build (ADR-0583),
      *            {@code false} for the frame, which stays opaque.
      */
@@ -199,11 +186,9 @@ final class GlSprites implements GlStrips, GlScroller
         this.height = height;
         this.programs = programs;
         this.transparent = transparent;
-        sink = context.getLogSink();
         final int version = context.getShadingLanguageVersion();
         raster = new GlRasterProgram(width, height, version);
-        vertex = GlShaders.vertexHeader(version) + GlShaders.SPRITE_VERTEX;
-        fragment = GlShaders.fragmentHeader(version) + GlShaders.SPRITE_FRAGMENT;
+        program = GlSpriteProgram.of(version);
     }
 
     /**
@@ -301,7 +286,7 @@ final class GlSprites implements GlStrips, GlScroller
     {
         final int calls = drawCalls;
         frame.bind(gl);
-        gl.glUseProgram(program);
+        program.use(gl);
         bindBuffers(gl);
         GlPresenter.bind(gl, GlValues.TEXTURE0, copy, GlValues.NEAREST);
         quads.strips(width, height, true, CommandBuffer.NO_TINT, 1.0F);
@@ -336,7 +321,7 @@ final class GlSprites implements GlStrips, GlScroller
         gl.glDisable(GlValues.SCISSOR_TEST);
         gl.glEnable(GlValues.BLEND);
         blendFunction(gl, blend);
-        gl.glUseProgram(program);
+        program.use(gl);
         gl.glActiveTexture(GlValues.TEXTURE0);
         bindBuffers(gl);
         texture = NO_TEXTURE;
@@ -365,9 +350,7 @@ final class GlSprites implements GlStrips, GlScroller
         gl.glEnable(GlValues.BLEND);
         blend = BlendMode.NORMAL;
         blendFunction(gl, blend);
-        gl.glUseProgram(program);
-        gl.glUniform2f(frameLocation, (float) (2.0 / width), (float) (2.0 / height));
-        gl.glUniform1i(textureLocation, 0);
+        program.begin(gl, width, height);
         gl.glActiveTexture(GlValues.TEXTURE0);
         bindBuffers(gl);
         orphan(gl);
@@ -396,7 +379,7 @@ final class GlSprites implements GlStrips, GlScroller
     private void add(Gl gl, GlTextures textures, int current)
     {
         final boolean lined = command.getLineTable() != null;
-        final boolean shaded = !lined && programs.prepare(gl, sink, command.getShader(), current);
+        final boolean shaded = !lined && programs.prepare(gl, command.getShader(), current);
         change(gl, shaded || !lined && command.getMesh() != null, textures, current);
         final BlendMode mode = command.getBlend();
         if (mode != blend)
@@ -481,7 +464,7 @@ final class GlSprites implements GlStrips, GlScroller
             drawable = textures.bind(gl, handle, current);
             if (raster.select(gl, textures, drawable, handle, map, palette, current))
             {
-                gl.glUseProgram(program);
+                program.use(gl);
             }
         }
         if (drawable)
@@ -593,12 +576,8 @@ final class GlSprites implements GlStrips, GlScroller
     private void prepare(Gl gl, int current)
     {
         frame.ensure(gl, width, height, current);
-        if (generation != current)
+        if (program.make(gl, current))
         {
-            program = GlPrograms.link(gl, vertex, fragment, GlShaders.SPRITE_ATTRIBUTES);
-            generation = current;
-            frameLocation = gl.glGetUniformLocation(program, GlShaders.FRAME);
-            textureLocation = gl.glGetUniformLocation(program, GlShaders.TEXTURE);
             gl.glGenBuffers(BUFFER_COUNT, buffers, 0);
             gl.glBindBuffer(GlValues.ELEMENT_ARRAY_BUFFER, buffers[INDEX_BUFFER]);
             gl.glBufferData(GlValues.ELEMENT_ARRAY_BUFFER,

@@ -78,7 +78,7 @@ final class GlTriangles
     /** The same buffer, as the type whose methods Android 8 has. */
     private final Buffer uploadView = upload;
     /** Source rectangle of the entry being added, as the bits of its values. */
-    private final int[] rectangle = new int[QUADRUPLE];
+    private final int[] source = new int[QUADRUPLE];
     /** Byte order of the colors. */
     private final ByteOrder order = ByteOrder.nativeOrder();
     /** Name of the vertex buffer. */
@@ -245,10 +245,10 @@ final class GlTriangles
     int add(Gl gl, RenderCommand command, GlTextures textures)
     {
         triangles.read(command, textures.getWidth(texture), textures.getHeight(texture));
-        rectangle[0] = Float.floatToRawIntBits(command.getSourceX());
-        rectangle[1] = Float.floatToRawIntBits(command.getSourceY());
-        rectangle[PAIR] = Float.floatToRawIntBits(command.getSourceWidth());
-        rectangle[PAIR + 1] = Float.floatToRawIntBits(command.getSourceHeight());
+        source[0] = Float.floatToRawIntBits((float) command.getSourceX());
+        source[1] = Float.floatToRawIntBits((float) command.getSourceY());
+        source[PAIR] = Float.floatToRawIntBits((float) command.getSourceWidth());
+        source[PAIR + 1] = Float.floatToRawIntBits((float) command.getSourceHeight());
         final int count = triangles.getTriangleCount();
         int calls = 0;
         for (int triangle = 0; triangle < count; triangle++)
@@ -284,7 +284,7 @@ final class GlTriangles
                                              color & CHANNEL,
                                              color >>> ALPHA_SHIFT,
                                              order);
-        System.arraycopy(rectangle, 0, words, offset + RECTANGLE, QUADRUPLE);
+        System.arraycopy(source, 0, words, offset + RECTANGLE, QUADRUPLE);
     }
 
     /**

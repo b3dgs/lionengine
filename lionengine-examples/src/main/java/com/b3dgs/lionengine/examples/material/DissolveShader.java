@@ -93,11 +93,13 @@ public final class DissolveShader implements CustomShader
      */
     private static int burn(ShaderInput input)
     {
-        final float amount = input.getValue(0);
-        final int noise = input.getDetail(input.getX() / NOISE_SIDE, input.getY() / NOISE_SIDE) >> RED & CHANNEL;
-        final float left = (float) noise / CHANNEL - amount;
+        final double amount = input.getValue(0);
+        final double u = (double) input.getX() / NOISE_SIDE;
+        final double v = (double) input.getY() / NOISE_SIDE;
+        final int noise = input.getDetail((float) u, (float) v) >> RED & CHANNEL;
+        final float left = (float) ((double) noise / CHANNEL - amount);
         final int color;
-        if (amount <= 0.0F || left >= BURNING)
+        if (amount <= 0.0 || left >= BURNING)
         {
             color = input.getColor();
         }

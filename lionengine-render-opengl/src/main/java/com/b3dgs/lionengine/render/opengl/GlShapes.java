@@ -50,7 +50,7 @@ final class GlShapes
         super();
         this.context = context;
         this.textures = textures;
-        programs = new GlShapePrograms(resources, context.getShadingLanguageVersion());
+        programs = new GlShapePrograms(resources, context);
     }
 
     /**
@@ -74,7 +74,7 @@ final class GlShapes
     {
         Checks.notNull(shader, "Shader");
         final int current = context.getGeneration();
-        return current > 0 ? programs.prepare(context.getGl(), context.getLogSink(), shader, current)
+        return current > 0 ? programs.prepare(context.getGl(), shader, current)
                            : programs.contains(shader);
     }
 

@@ -83,7 +83,7 @@ final class AwtTriangles
     /** Bottom side of the area drawn, excluded. */
     private int clipBottom;
     /** Whether the vertices leave the color of the picture as it is. */
-    private boolean white;
+    private boolean untinted;
 
     /**
      * Creates the drawing.
@@ -150,7 +150,7 @@ final class AwtTriangles
             area = -area;
         }
         final int color = triangles.getColor(vertices[0]);
-        white = color == WHITE
+        untinted = color == WHITE
                 && triangles.getColor(vertices[1]) == WHITE
                 && triangles.getColor(vertices[THIRD]) == WHITE;
         return area;
@@ -268,7 +268,7 @@ final class AwtTriangles
             distance2 += step2;
             x++;
         }
-        if (white)
+        if (untinted)
         {
             int end = x;
             while (end < count && (distance0 | distance1 | distance2) >= 0)
