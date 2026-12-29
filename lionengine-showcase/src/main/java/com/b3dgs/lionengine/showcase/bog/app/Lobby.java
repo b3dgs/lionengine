@@ -38,7 +38,9 @@ import com.b3dgs.lionengine.showcase.bog.Wire;
  * {@code NAME} (typed, at most {@value Settings#NAME_LENGTH} characters of the font, kept in the settings), the two
  * typed lines offered only while the player can type (ADR-0296), {@code BACK}; the end of the last session shown
  * under them.</li>
- * <li>{@code JOIN}: the games of the local network ({@link Search}), {@code BACK}.</li>
+ * <li>{@code JOIN}: the games of the local network ({@link Search}), {@code BACK}. In a web page, which neither hosts
+ * nor searches, {@code JOIN} joins the last address, or the one the page was opened with, shown under the options
+ * (ADR-0580).</li>
  * <li>The lobby: {@code FACTION} and {@code READY} of the player, {@code MAP} and {@code FOG} of the host,
  * {@code CHAT} (while the player can type), {@code START} for the host once both players are ready, {@code BACK} that
  * leaves; the two players with their faction and ready flag, the addresses of the host, the chat. {@code ENTER}
@@ -138,10 +140,11 @@ final class Lobby
      */
     List<MenuOption<Game>> network(MenuOption<Game> back)
     {
-        final MenuOption<Game> address = MenuOption.text("option.address", g -> show(ADDRESS), g -> type(ADDRESS));
+        final MenuOption<Game> address = MenuOption.text("option.address", g -> showAddress(), g -> type(ADDRESS));
         final MenuOption<Game> name = MenuOption.text("option.name", g -> show(NAME), g -> type(NAME));
-        return List.of(MenuOption.action("option.host", g -> host()),
-                       MenuOption.action("option.join", g -> search()),
+        final MenuOption<Game> join = MenuOption.action("option.join", g -> joinOrSearch());
+        return List.of(MenuOption.<Game>action("option.host", g -> host()).offeredWhen(g -> g.getLan().isLocal()),
+                       join.offeredWhen(g -> g.getLan().isLocal() || !getLastAddress().isEmpty()),
                        address.offeredWhen(g -> canType()),
                        name.offeredWhen(g -> canType()),
                        back);
@@ -199,7 +202,7 @@ final class Lobby
      */
     private boolean canType()
     {
-        return game.getControls().canType();
+        return game.canType();
     }
 
     /**
@@ -239,6 +242,31 @@ final class Lobby
             game.closeSession();
             message = PORT;
         }
+    }
+
+    /**
+     * Searches the local network, or joins the last address where there is none to search.
+     */
+    private void joinOrSearch()
+    {
+        if (game.getLan().isLocal())
+        {
+            search();
+        }
+        else
+        {
+            join(getLastAddress());
+        }
+    }
+
+    /**
+     * Returns the last address typed.
+     *
+     * @return The address, the one the game was started with until one is typed.
+     */
+    private String getLastAddress()
+    {
+        return lastAddress.isEmpty() ? game.getLan().getLink() : lastAddress;
     }
 
     /**
@@ -313,7 +341,8 @@ final class Lobby
         }
         else
         {
-            typist.open(lastAddress, Typist.ADDRESS, Typist.ADDRESS.length() * 2);
+            final String characters = game.getLan().getCharacters();
+            typist.open(getLastAddress(), characters, characters.length() * 2);
         }
     }
 
@@ -414,15 +443,25 @@ final class Lobby
         else if (!text.isEmpty())
         {
             lastAddress = text;
-            try
-            {
-                join(parse(text));
-            }
-            catch (final IllegalArgumentException exception)
-            {
-                game.getLog().log(LogLevel.WARNING, "Not an address", exception);
-                message = INVALID;
-            }
+            join(text);
+        }
+    }
+
+    /**
+     * Joins a host by its address and opens the lobby; shows why when it is none.
+     *
+     * @param text The address.
+     */
+    private void join(String text)
+    {
+        try
+        {
+            join(game.getLan().resolve(text));
+        }
+        catch (final IllegalArgumentException exception)
+        {
+            game.getLog().log(LogLevel.WARNING, "Not an address", exception);
+            message = INVALID;
         }
     }
 
@@ -450,6 +489,16 @@ final class Lobby
     }
 
     /**
+     * Returns the address beside its option; that of a web page, a URL too long for it, is under the options.
+     *
+     * @return The address, empty in a page.
+     */
+    private String showAddress()
+    {
+        return game.getLan().isLocal() ? show(ADDRESS) : "";
+    }
+
+    /**
      * Returns the text of a line typed or kept: the name or the last address.
      *
      * @param what {@link #NAME} or {@link #ADDRESS}.
@@ -465,7 +514,7 @@ final class Lobby
         }
         else
         {
-            shown = what == NAME ? game.getSettings().getName() : lastAddress;
+            shown = what == NAME ? game.getSettings().getName() : getLastAddress();
         }
         return shown;
     }
@@ -612,9 +661,9 @@ final class Lobby
     {
         final GameStrings strings = game.getStrings();
         final double center = Game.WIDTH / 2.0;
-        if (page == MenuScene.NETWORK && message != null)
+        if (page == MenuScene.NETWORK)
         {
-            text.drawCentered(strings.get(message), center, LINES_Y, 1, Paint.EMBER);
+            renderNetwork(text, strings);
         }
         else if (page == MenuScene.JOIN && countFound() == 0)
         {
@@ -623,6 +672,25 @@ final class Lobby
         else if (page == MenuScene.ROOM && game.getSession() != null)
         {
             renderRoom(text, strings, game.getSession());
+        }
+    }
+
+    /**
+     * Draws the message of the page {@code NETWORK}, and the address of the host joined from a web page.
+     *
+     * @param text The text drawer.
+     * @param strings The texts.
+     */
+    private void renderNetwork(GameText text, GameStrings strings)
+    {
+        final double center = Game.WIDTH / 2.0;
+        if (message != null)
+        {
+            text.drawCentered(strings.get(message), center, LINES_Y, 1, Paint.EMBER);
+        }
+        if (!game.getLan().isLocal())
+        {
+            text.drawCentered(show(ADDRESS), center, LINES_Y + (double) ROW, 1, Paint.ASH);
         }
     }
 
