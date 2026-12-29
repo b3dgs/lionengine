@@ -30,7 +30,7 @@ final class Waves
     private static final double TURN = 360.0;
 
     /** The phases, in degrees. */
-    private final double[] phases = new double[PHASES];
+    private final double[] phaseDegrees = new double[PHASES];
     /** The height of each wave in meters, then its turns over the width of the map. */
     private double[] shape = new double[0];
 
@@ -53,7 +53,7 @@ final class Waves
         shape = newShape;
         for (int i = 0; i < newShape.length / 2; i++)
         {
-            phases[i] = random.nextDouble(0.0, TURN);
+            phaseDegrees[i] = random.nextDouble(0.0, TURN);
         }
     }
 
@@ -69,7 +69,7 @@ final class Waves
         double sum = 0.0;
         for (int i = 0; i < shape.length / 2; i++)
         {
-            sum += shape[i * 2] * Angles.sin(TURN * shape[i * 2 + 1] * part + phases[i]);
+            sum += shape[i * 2] * Angles.sin(TURN * shape[i * 2 + 1] * part + phaseDegrees[i]);
         }
         return sum;
     }

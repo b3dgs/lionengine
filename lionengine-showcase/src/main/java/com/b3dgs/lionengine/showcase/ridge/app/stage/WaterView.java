@@ -138,7 +138,7 @@ final class WaterView implements AutoCloseable
         final double y = line / lens.getZoom() - CREST;
         for (int x = -Math.floorMod(lens.getLeft(), width); x < lens.getWidth(); x += width)
         {
-            crests.draw(commands, cell).position(x, (float) y).layer(StageLayers.CRESTS);
+            crests.draw(commands, cell).position((float) x, (float) y).layer(StageLayers.CRESTS);
         }
         commands.resetViewport();
     }

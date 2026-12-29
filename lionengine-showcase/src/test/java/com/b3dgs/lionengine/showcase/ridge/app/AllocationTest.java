@@ -73,7 +73,7 @@ final class AllocationTest
                 }
             };
 
-            assertEquals(0.0, AllocationMeasure.steadyState(round, NOTHING), BAKED);
+            assertEquals(0.0, (double) AllocationMeasure.steadyState(round, NOTHING), BAKED);
             assertTrue(backend.getStarted() > 0);
         }
     }

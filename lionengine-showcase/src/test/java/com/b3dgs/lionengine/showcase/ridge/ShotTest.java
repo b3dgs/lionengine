@@ -170,7 +170,7 @@ final class ShotTest
         assertTrue(shot.getY(1.0) > 6.5);
         assertEquals(90.0, shot.getAngle(), 0.01);
         fixtures.await(match, EventKind.BLAST);
-        assertEquals(62, match.getCart(0).getHealth(), 1);
+        assertEquals(62.0F, (float) match.getCart(0).getHealth(), 1.0F);
     }
 
     /**
@@ -185,7 +185,7 @@ final class ShotTest
 
         assertEquals(7.4, match.getEvents().getX(blast), 0.1);
         assertEquals(1, match.getEvents().getCart(Fixtures.find(match, EventKind.HURT)));
-        assertEquals(62, match.getCart(1).getHealth(), 1);
+        assertEquals(62.0F, (float) match.getCart(1).getHealth(), 1.0F);
         assertEquals(Tuning.HEALTH, match.getCart(0).getHealth());
     }
 

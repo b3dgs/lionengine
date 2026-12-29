@@ -45,7 +45,7 @@ public final class CropData
     /** Tells whether it is used up. */
     private final boolean limited;
     /** Count of a crew at the start. */
-    private final int stock;
+    private final int startStock;
     /** Factor of the speed. */
     private final double speed;
     /** Its blast. */
@@ -78,7 +78,7 @@ public final class CropData
 
         kind = CropKind.of(definition.getText("kind"));
         limited = definition.hasAttribute(STOCK);
-        stock = (int) read(definition, STOCK);
+        startStock = (int) read(definition, STOCK);
         speed = read(definition, "speed");
         burst = new Burst(read(definition, "radius"), read(definition, "damage"), read(definition, "push"));
         wind = read(definition, "wind");
@@ -120,7 +120,7 @@ public final class CropData
      */
     int getStock()
     {
-        return stock;
+        return startStock;
     }
 
     /**

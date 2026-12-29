@@ -105,7 +105,7 @@ final class CropTest
             steps++;
         }
 
-        assertEquals(180, steps, 1);
+        assertEquals(180.0F, (float) steps, 1.0F);
         assertTrue(bounces >= 2, "Bounces " + bounces);
         assertTrue(turned);
         assertEquals(1.75, match.getEvents().getValue(Fixtures.find(match, EventKind.BLAST)));

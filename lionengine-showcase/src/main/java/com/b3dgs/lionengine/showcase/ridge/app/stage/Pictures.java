@@ -88,7 +88,7 @@ final class Pictures implements AutoCloseable
     /** The parachute of a crate. */
     private final Image parachute;
     /** The white image. */
-    private final Image white;
+    private final Image whiteImage;
 
     /**
      * Loads the pictures.
@@ -124,7 +124,7 @@ final class Pictures implements AutoCloseable
         frame = cache.load(new ResourceKey("images/map.png"));
         crate = cache.load(new ResourceKey("images/crate.png"));
         parachute = cache.load(new ResourceKey("images/parachute.png"));
-        white = cache.load(WHITE);
+        whiteImage = cache.load(WHITE);
     }
 
     /**
@@ -227,7 +227,7 @@ final class Pictures implements AutoCloseable
      */
     Image getWhite()
     {
-        return white;
+        return whiteImage;
     }
 
     /**
@@ -275,7 +275,7 @@ final class Pictures implements AutoCloseable
     {
         frame.release();
         glow.release();
-        white.release();
+        whiteImage.release();
         parachute.release();
         crate.release();
         for (final Image variant : variants)

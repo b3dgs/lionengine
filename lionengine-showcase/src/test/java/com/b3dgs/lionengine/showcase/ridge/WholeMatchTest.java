@@ -183,7 +183,7 @@ final class WholeMatchTest
         int wins = 0;
         for (long seed = 1L; seed <= 6L; seed++)
         {
-            final Marksman person = new Marksman(seed, 0.0, 0.0);
+            final Marksman person = new Marksman();
             final Match match = new Match(fixtures.getData());
             match.start(seed,
                         Landscape.values()[(int) seed % Landscape.COUNT],

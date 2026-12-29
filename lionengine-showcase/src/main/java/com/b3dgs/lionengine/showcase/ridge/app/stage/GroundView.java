@@ -36,7 +36,7 @@ final class GroundView
     private static final int CHUNKS = (Tuning.COLUMNS / CHUNK + 1) * (Tuning.ROWS / CHUNK + 1);
 
     /** The chunks of the map of each landscape. */
-    private final TileMapChunks[] chunks = new TileMapChunks[Landscape.COUNT];
+    private final TileMapChunks[] mapChunks = new TileMapChunks[Landscape.COUNT];
     /** The landscape shown. */
     private int land;
 
@@ -54,7 +54,7 @@ final class GroundView
         {
             final TileMap map = data.getMap(landscape);
             map.setLayer(StageLayers.GROUND);
-            chunks[landscape.ordinal()] = TileMapChunks.create(map, textures, CHUNK, CHUNKS);
+            mapChunks[landscape.ordinal()] = TileMapChunks.create(map, textures, CHUNK, CHUNKS);
         }
     }
 
@@ -77,6 +77,6 @@ final class GroundView
     void render(CommandBuffer commands, Lens lens)
     {
         final int height = lens.getHeight();
-        chunks[land].render(commands, lens.getLeft(), lens.getTop() - height, lens.getWidth(), height);
+        mapChunks[land].render(commands, lens.getLeft(), lens.getTop() - height, lens.getWidth(), height);
     }
 }

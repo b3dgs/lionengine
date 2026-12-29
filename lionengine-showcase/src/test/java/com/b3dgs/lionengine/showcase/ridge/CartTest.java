@@ -199,7 +199,7 @@ final class CartTest
         fixtures.play(match, 60);
 
         assertTrue(cart.isGrounded());
-        assertEquals(Tuning.HEALTH - damage, cart.getHealth(), 1);
+        assertEquals((float) (Tuning.HEALTH - damage), (float) cart.getHealth(), 1.0F);
         assertEquals(damage > 0, land >= 0);
     }
 

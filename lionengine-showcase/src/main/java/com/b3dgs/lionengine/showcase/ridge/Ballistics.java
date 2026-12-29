@@ -50,7 +50,7 @@ public final class Ballistics
     /** The vertical places of the arc, in meters. */
     private final double[] pointsY = new double[POINTS];
     /** The number of points. */
-    private int points;
+    private int pointCount;
     /** The step, in seconds. */
     private double step;
     /** The horizontal place, in meters. */
@@ -133,7 +133,7 @@ public final class Ballistics
         muzzle.set(field.getSite().ground(), cart, Math.clamp(angle, 0.0, Tuning.ANGLE_MOST));
         final double speed = data.getMuzzleSpeed() * Math.clamp(power, Tuning.POWER_LEAST, 1.0);
         step = stepSeconds;
-        points = 0;
+        pointCount = 0;
         time = 0.0;
         life = kind == CropKind.BOUNCER ? data.getFuse() : Tuning.SHOT_LIFE;
         landing = null;
@@ -183,11 +183,11 @@ public final class Ballistics
      */
     private void keep()
     {
-        if (points < POINTS)
+        if (pointCount < POINTS)
         {
-            pointsX[points] = x;
-            pointsY[points] = y;
-            points++;
+            pointsX[pointCount] = x;
+            pointsY[pointCount] = y;
+            pointCount++;
         }
     }
 
@@ -584,7 +584,7 @@ public final class Ballistics
      */
     public int getPointCount()
     {
-        return points;
+        return pointCount;
     }
 
     /**

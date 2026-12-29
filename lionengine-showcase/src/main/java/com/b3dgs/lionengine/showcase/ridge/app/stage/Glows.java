@@ -221,7 +221,7 @@ final class Glows
     {
         final float scale = (float) (width * Lens.PIXELS / glow.getWidth());
         glow.draw(commands)
-            .pivot(glow.getWidth() / 2.0F, glow.getHeight() / 2.0F)
+            .pivot((float) (glow.getWidth() / 2.0), (float) (glow.getHeight() / 2.0))
             .position((float) lens.toMapX(x), (float) lens.toMapY(y))
             .scale(scale, scale)
             .tint(color)

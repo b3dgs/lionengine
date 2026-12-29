@@ -126,7 +126,7 @@ public final class Stage
      */
     public void fire(int cart)
     {
-        views.carts().recoil(cart);
+        views.carts().startRecoil(cart);
     }
 
     /**
@@ -136,7 +136,7 @@ public final class Stage
      */
     public void hurt(int cart)
     {
-        views.carts().hurt(cart);
+        views.carts().startHurt(cart);
     }
 
     /**

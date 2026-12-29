@@ -62,7 +62,7 @@ final class Gauges
     /** {@code true} while a person plays. */
     private boolean active;
     /** Pixels the gauges are raised by. */
-    private int lift;
+    private int rise;
 
     /**
      * Creates the gauges.
@@ -119,7 +119,7 @@ final class Gauges
      */
     void setRaised(boolean raised)
     {
-        lift = raised ? LIFT : 0;
+        rise = raised ? LIFT : 0;
     }
 
     /**
@@ -134,15 +134,15 @@ final class Gauges
     {
         if (active)
         {
-            text.draw(label, LABEL_X, (double) LABEL_Y - lift, 1, LIGHT);
+            text.draw(label, LABEL_X, (double) LABEL_Y - rise, 1, LIGHT);
             text.drawNumber((int) Math.round(power * FULL),
                             (double) LABEL_X + text.width(label, 1) + SPACE,
-                            (double) LABEL_Y - lift,
+                            (double) LABEL_Y - rise,
                             1,
                             LIGHT);
-            renderGauge(commands, pictures, HudPictures.GAUGE_POWER, POWER_X, POWER_Y - lift, power, layer);
-            pictures.drawIcon(commands, HudPictures.WHEEL, WHEEL_X, WHEEL_Y - lift).layer(layer);
-            renderGauge(commands, pictures, HudPictures.GAUGE_FUEL, FUEL_X, FUEL_Y - lift, fuel, layer);
+            renderGauge(commands, pictures, HudPictures.GAUGE_POWER, POWER_X, POWER_Y - rise, power, layer);
+            pictures.drawIcon(commands, HudPictures.WHEEL, WHEEL_X, WHEEL_Y - rise).layer(layer);
+            renderGauge(commands, pictures, HudPictures.GAUGE_FUEL, FUEL_X, FUEL_Y - rise, fuel, layer);
         }
     }
 

@@ -203,31 +203,23 @@ public final class Match
     {
         switch (phase)
         {
-            case READY ->
-            {
-                if (time >= Tuning.READY_TIME)
-                {
-                    enter(Phase.AIM);
-                }
-            }
+            case READY -> endReady();
             case AIM -> endAim();
-            case FLIGHT ->
-            {
-                if (!field.isFlying() || time >= Tuning.FLIGHT_TIME)
-                {
-                    field.getPool().clear();
-                    enter(Phase.SETTLE);
-                }
-            }
+            case FLIGHT -> endFlight();
             case SETTLE -> settle(stepSeconds);
-            case SUPPLY ->
-            {
-                if (isSupplied())
-                {
-                    endTurn();
-                }
-            }
+            case SUPPLY -> endSupply();
             default -> time = 0.0;
+        }
+    }
+
+    /**
+     * Starts the aim once the crew had the time to get ready.
+     */
+    private void endReady()
+    {
+        if (time >= Tuning.READY_TIME)
+        {
+            enter(Phase.AIM);
         }
     }
 
@@ -242,6 +234,29 @@ public final class Match
             field.getCarts().park();
             aiming.stop();
             enter(fired ? Phase.FLIGHT : Phase.SETTLE);
+        }
+    }
+
+    /**
+     * Ends the flight once nothing flies, or the time is over.
+     */
+    private void endFlight()
+    {
+        if (!field.isFlying() || time >= Tuning.FLIGHT_TIME)
+        {
+            field.getPool().clear();
+            enter(Phase.SETTLE);
+        }
+    }
+
+    /**
+     * Ends the turn once the supply is over.
+     */
+    private void endSupply()
+    {
+        if (isSupplied())
+        {
+            endTurn();
         }
     }
 

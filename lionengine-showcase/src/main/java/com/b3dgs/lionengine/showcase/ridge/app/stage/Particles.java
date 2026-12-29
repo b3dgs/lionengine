@@ -125,11 +125,11 @@ final class Particles
     /** The emitters. */
     private final ParticleBank bank;
     /** The blasts, from the smallest. */
-    private final ParticleEffect[] blasts = new ParticleEffect[BLASTS.length];
+    private final ParticleEffect[] blastEffects = new ParticleEffect[BLASTS.length];
     /** Part of a particle not emitted yet by each trail. */
-    private final double[] trails = new double[TRAILS];
+    private final double[] owedTrails = new double[TRAILS];
     /** Part of a particle of dust not emitted yet. */
-    private double dust;
+    private double owedDust;
     /** Match whose ground is the floor. */
     private Match match;
 
@@ -147,10 +147,10 @@ final class Particles
 
         final RandomSource random = new RandomSource(SEED);
         final ParticleEffectLoader loader = new ParticleEffectLoader(resources);
-        for (int i = 0; i < blasts.length; i++)
+        for (int i = 0; i < blastEffects.length; i++)
         {
-            blasts[i] = new ParticleEffect(loader.load(getKey(BLASTS[i])), PLAYS, random, textures, sheets);
-            blasts[i].setLayer(StageLayers.AIR);
+            blastEffects[i] = new ParticleEffect(loader.load(getKey(BLASTS[i])), PLAYS, random, textures, sheets);
+            blastEffects[i].setLayer(StageLayers.AIR);
         }
         bank = new ParticleBank(resources, textures);
         for (int i = 0; i < FILES.length; i++)
@@ -213,7 +213,7 @@ final class Particles
     {
         match = started;
         bank.clear();
-        for (final ParticleEffect blast : blasts)
+        for (final ParticleEffect blast : blastEffects)
         {
             blast.clear();
         }
@@ -267,7 +267,7 @@ final class Particles
         {
             size++;
         }
-        blasts[size].play(x, y);
+        blastEffects[size].play(x, y);
     }
 
     /**
@@ -282,7 +282,7 @@ final class Particles
         {
             bank.get(i).setWind(wind, 0.0);
         }
-        for (final ParticleEffect blast : blasts)
+        for (final ParticleEffect blast : blastEffects)
         {
             for (int part = 0; part < 2; part++)
             {
@@ -294,7 +294,7 @@ final class Particles
         emitTrails(stepSeconds);
         emitDust(stepSeconds);
         bank.update(stepSeconds);
-        for (final ParticleEffect blast : blasts)
+        for (final ParticleEffect blast : blastEffects)
         {
             blast.update(stepSeconds);
         }
@@ -314,7 +314,7 @@ final class Particles
             final double y = match.getFlying(i).getY(1.0);
             if (!match.getFlying(i).isBoring())
             {
-                trails[i] = bank.emit(TRAIL, trails[i] + most, x, y);
+                owedTrails[i] = bank.emit(TRAIL, owedTrails[i] + most, x, y);
             }
         }
     }
@@ -329,8 +329,8 @@ final class Particles
         final Cart cart = match.getCart(match.getPlayer());
         if (cart.isRolling() && cart.isGrounded())
         {
-            final double owed = dust + bank.get(DUST).getDefinition().getRate() * stepSeconds;
-            dust = bank.emit(DUST, owed, cart.getX(1.0), cart.getY(1.0));
+            final double owed = owedDust + bank.get(DUST).getDefinition().getRate() * stepSeconds;
+            owedDust = bank.emit(DUST, owed, cart.getX(1.0), cart.getY(1.0));
         }
     }
 
@@ -344,7 +344,7 @@ final class Particles
     void render(CommandBuffer commands, Lens lens, double alpha)
     {
         bank.render(commands, Lens.PIXELS, -lens.getLeft(), lens.getTop(), alpha);
-        for (final ParticleEffect blast : blasts)
+        for (final ParticleEffect blast : blastEffects)
         {
             blast.render(commands, Lens.PIXELS, -lens.getLeft(), lens.getTop(), alpha);
         }
@@ -369,7 +369,7 @@ final class Particles
      */
     ParticleEffect getBlast(int size)
     {
-        return blasts[size];
+        return blastEffects[size];
     }
 
     /**
@@ -377,7 +377,7 @@ final class Particles
      */
     void close()
     {
-        for (final ParticleEffect blast : blasts)
+        for (final ParticleEffect blast : blastEffects)
         {
             blast.close();
         }

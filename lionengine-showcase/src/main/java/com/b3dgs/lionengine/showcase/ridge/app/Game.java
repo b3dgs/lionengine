@@ -183,6 +183,7 @@ public final class Game extends ShowcaseGame
      * Plays the game by touch (ADR-0145): a finger pulls the shot and taps the crops, two show the whole map, and
      * buttons drive and pause. Called once, before the start.
      */
+    @Override
     public void enableTouch()
     {
         controls.enableTouch();

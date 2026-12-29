@@ -128,7 +128,7 @@ final class HudPictures implements AutoCloseable
      */
     CommandBuffer drawIcon(CommandBuffer commands, int icon, int x, int y)
     {
-        return icons.draw(commands, icon).position(x, y);
+        return icons.draw(commands, icon).position((float) x, (float) y);
     }
 
     /**
@@ -142,7 +142,7 @@ final class HudPictures implements AutoCloseable
      */
     CommandBuffer drawCrop(CommandBuffer commands, int crop, int x, int y)
     {
-        return crops.draw(commands, crop).position(x, y);
+        return crops.draw(commands, crop).position((float) x, (float) y);
     }
 
     /**
@@ -156,7 +156,7 @@ final class HudPictures implements AutoCloseable
      */
     void drawGauge(CommandBuffer commands, int gauge, int x, int y, int layer)
     {
-        gauges.draw(commands, gauge).position(x, y).layer(layer);
+        gauges.draw(commands, gauge).position((float) x, (float) y).layer(layer);
     }
 
     /**
@@ -175,9 +175,10 @@ final class HudPictures implements AutoCloseable
         if (width > 0)
         {
             final int cell = gauge + 1;
+            final int left = x + from;
             gauges.getImage()
                   .draw(commands, gauges.getCellX(cell) + from, gauges.getCellY(cell), width, gauges.getCellHeight())
-                  .position((float) x + from, y)
+                  .position((float) left, (float) y)
                   .layer(layer);
         }
     }
@@ -206,8 +207,9 @@ final class HudPictures implements AutoCloseable
             {
                 column = part == parts - 1 ? 2 : 1;
             }
+            final int left = x + part * CELL;
             banner.draw(commands, style * COLUMNS + column)
-                  .position((float) x + part * CELL, y)
+                  .position((float) left, (float) y)
                   .alpha(opacity)
                   .layer(layer);
         }
@@ -229,12 +231,14 @@ final class HudPictures implements AutoCloseable
         for (int row = 0; row < COLUMNS; row++)
         {
             final int partY = getPlace(row, panel.getHeight());
-            final float scaleY = row == 1 ? (height - 2.0F * BORDER) / middle : 1.0F;
+            final float scaleY = row == 1 ? (float) ((height - 2.0 * BORDER) / middle) : 1.0F;
             for (int column = 0; column < COLUMNS; column++)
             {
-                final float scaleX = column == 1 ? (width - 2.0F * BORDER) / middle : 1.0F;
+                final float scaleX = column == 1 ? (float) ((width - 2.0 * BORDER) / middle) : 1.0F;
+                final int left = x + getPlace(column, width);
+                final int top = y + getPlace(row, height);
                 panel.draw(commands, getPlace(column, panel.getWidth()), partY, BORDER, BORDER)
-                     .position((float) x + getPlace(column, width), (float) y + getPlace(row, height))
+                     .position((float) left, (float) top)
                      .scale(scaleX, scaleY)
                      .layer(layer);
             }

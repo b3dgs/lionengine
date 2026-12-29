@@ -45,7 +45,7 @@ public final class RidgeData
     /** The catalog. */
     private final ItemCatalog catalog;
     /** The crops of the catalog. */
-    private final CropTable crops;
+    private final CropTable cropTable;
 
     /**
      * Loads the data.
@@ -68,7 +68,7 @@ public final class RidgeData
             grounds[landscape.ordinal()] = new Ground(map);
         }
         catalog = new ItemCatalogLoader(resources).load(CROPS);
-        crops = new CropTable(catalog);
+        cropTable = new CropTable(catalog);
     }
 
     /**
@@ -100,7 +100,7 @@ public final class RidgeData
      */
     public CropTable getCrops()
     {
-        return crops;
+        return cropTable;
     }
 
     /**

@@ -211,25 +211,61 @@ final class Minimap
      */
     private void renderFrame(CommandBuffer commands, int layer)
     {
-        final int inner = frame.getWidth() - 2 * BORDER;
-        final int width = Tuning.COLUMNS - 2 * COVER;
-        final int height = Tuning.ROWS - 2 * COVER;
         for (int part = 0; part < PARTS * PARTS; part++)
         {
             final int column = part % PARTS;
             final int row = part / PARTS;
             if (column != 1 || row != 1)
             {
-                frame.draw(commands,
-                           getSource(column),
-                           getSource(row),
-                           column == 1 ? inner : BORDER,
-                           row == 1 ? inner : BORDER)
-                     .position((float) X + COVER + getPlace(column, width), (float) Y + COVER + getPlace(row, height))
-                     .scale(column == 1 ? (float) width / inner : 1.0F, row == 1 ? (float) height / inner : 1.0F)
-                     .layer(layer);
+                renderPart(commands, column, row, layer);
             }
         }
+    }
+
+    /**
+     * Draws a part of the frame.
+     *
+     * @param commands The render commands.
+     * @param column The rank of its column.
+     * @param row The rank of its row.
+     * @param layer The layer.
+     */
+    private void renderPart(CommandBuffer commands, int column, int row, int layer)
+    {
+        final int inner = frame.getWidth() - 2 * BORDER;
+        final int width = Tuning.COLUMNS - 2 * COVER;
+        final int height = Tuning.ROWS - 2 * COVER;
+        final int left = X + COVER + getPlace(column, width);
+        final int top = Y + COVER + getPlace(row, height);
+        frame.draw(commands, getSource(column), getSource(row), getExtent(column, inner), getExtent(row, inner))
+             .position((float) left, (float) top)
+             .scale(getStretch(column, width, inner), getStretch(row, height, inner))
+             .layer(layer);
+    }
+
+    /**
+     * Returns the size of a part in the picture of the frame.
+     *
+     * @param rank The rank of its column or of its row.
+     * @param inner The size of the middle part, in pixels.
+     * @return The size, in pixels.
+     */
+    private static int getExtent(int rank, int inner)
+    {
+        return rank == 1 ? inner : BORDER;
+    }
+
+    /**
+     * Returns the scale of a part of the frame.
+     *
+     * @param rank The rank of its column or of its row.
+     * @param size The size of the map in this direction, in pixels.
+     * @param inner The size of the middle part, in pixels.
+     * @return The scale, the middle stretched over the map.
+     */
+    private static float getStretch(int rank, int size, int inner)
+    {
+        return rank == 1 ? (float) ((double) size / inner) : 1.0F;
     }
 
     /**

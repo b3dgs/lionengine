@@ -16,11 +16,9 @@
  */
 package com.b3dgs.lionengine.showcase.ridge;
 
-import java.util.Random;
-
 /**
  * A person of the tests: at each of its turns it asks {@link Ballistics}, by its public members only, for the arc of an
- * apple that ends the nearest to an enemy, and shoots it at once, with the hand of a person or without a tremble.
+ * apple that ends the nearest to an enemy, and shoots it at once, without a tremble.
  */
 final class Marksman
 {
@@ -29,12 +27,6 @@ final class Marksman
     /** Powers tried. */
     private static final int POWERS = 90;
 
-    /** What it draws its trembles from, apart from the match. */
-    private final Random random;
-    /** The standard deviation of its power, a part of it. */
-    private final double powerSpread;
-    /** The standard deviation of its angle, in degrees. */
-    private final double angleSpread;
     /** The best angle, in degrees. */
     private double angle;
     /** The best power. */
@@ -42,18 +34,10 @@ final class Marksman
 
     /**
      * Creates the person.
-     *
-     * @param seed The seed of its trembles.
-     * @param powerSpread The standard deviation of its power, a part of it.
-     * @param angleSpread The standard deviation of its angle, in degrees.
      */
-    Marksman(long seed, double powerSpread, double angleSpread)
+    Marksman()
     {
         super();
-
-        random = new Random(seed);
-        this.powerSpread = powerSpread;
-        this.angleSpread = angleSpread;
     }
 
     /**
@@ -69,8 +53,7 @@ final class Marksman
         {
             search(match);
             command.setCrop(Crop.APPLE);
-            command.shoot(angle + random.nextGaussian() * angleSpread,
-                          power * (1.0 + random.nextGaussian() * powerSpread));
+            command.shoot(angle, power);
         }
     }
 

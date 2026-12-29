@@ -112,7 +112,7 @@ final class CartsView
      *
      * @param cart The index of its cart.
      */
-    void recoil(int cart)
+    void startRecoil(int cart)
     {
         recoils[cart] = RECOIL_TIME;
     }
@@ -122,7 +122,7 @@ final class CartsView
      *
      * @param cart The index of its cart.
      */
-    void hurt(int cart)
+    void startHurt(int cart)
     {
         hurts[cart] = HURT_TIME;
     }

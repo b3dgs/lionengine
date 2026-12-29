@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.GamepadAxis;
 import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputState;
@@ -273,7 +274,7 @@ final class ControlsTest
     @Test
     void testActions()
     {
-        final List<Integer> ranks = Controls.getActions().stream().map(action -> action.id()).sorted().toList();
+        final List<Integer> ranks = Controls.getActions().stream().map(Action::id).sorted().toList();
         assertEquals(14, ranks.size());
         assertEquals(13, ranks.getLast());
         assertNotNull(Controls.getMenuActions().confirm());

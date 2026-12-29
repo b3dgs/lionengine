@@ -22,7 +22,7 @@ package com.b3dgs.lionengine.showcase.ridge;
 final class Seats
 {
     /** The seat of each crew. */
-    private final Seat[] seats;
+    private final Seat[] byCrew;
     /** The skill of the computer of each crew. */
     private final Skill[] skills;
     /** The computer, one for both crews: they never play together. */
@@ -38,7 +38,7 @@ final class Seats
     {
         super();
 
-        this.seats = seats;
+        byCrew = seats;
         this.skills = skills;
     }
 
@@ -91,7 +91,7 @@ final class Seats
      */
     Seat get(int crew)
     {
-        return seats[crew];
+        return byCrew[crew];
     }
 
     /**
@@ -105,6 +105,6 @@ final class Seats
      */
     Command choose(int crew, Command given, double stepSeconds, double charged)
     {
-        return seats[crew] == Seat.COMPUTER ? gunner.play(stepSeconds, charged) : given;
+        return byCrew[crew] == Seat.COMPUTER ? gunner.play(stepSeconds, charged) : given;
     }
 }

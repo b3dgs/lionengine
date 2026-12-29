@@ -86,7 +86,7 @@ final class Scenery implements AutoCloseable
     /** The landscape shown. */
     private int land;
     /** Turn of the sails, in degrees per second. */
-    private double spin;
+    private double sailSpin;
 
     /**
      * Loads the pictures.
@@ -136,11 +136,11 @@ final class Scenery implements AutoCloseable
     void update(int wind, double stepSeconds)
     {
         final double change = SPIN_GAIN * stepSeconds;
-        spin += Math.clamp(wind * SPIN - spin, -change, change);
+        sailSpin += Math.clamp(wind * SPIN - sailSpin, -change, change);
         // A wind to the right turns the sails clockwise
-        sails.setRotation((sails.getRotation() - spin * stepSeconds) % Pictures.TURN);
+        sails.setRotation((sails.getRotation() - sailSpin * stepSeconds) % Pictures.TURN);
         final Background backdrop = backdrops[land];
-        backdrop.getParallax("clouds").setDrift(spin / SPIN * DRIFT, 0.0);
+        backdrop.getParallax("clouds").setDrift(sailSpin / SPIN * DRIFT, 0.0);
         backdrop.update(stepSeconds);
     }
 

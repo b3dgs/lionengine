@@ -73,24 +73,39 @@ final class Shocks
         final Events events = match.getEvents();
         switch (events.getKind(index))
         {
-            case BLAST ->
-            {
-                if (isNear(events.getX(index), events.getY(index)))
-                {
-                    controls.rumble(BLAST_LOW, BLAST_HIGH, BLAST_TIME);
-                }
-            }
-            case LOST, SUNK ->
-            {
-                if (isHeld(match.getCart(events.getCart(index))))
-                {
-                    controls.rumble(LOST_LOW, LOST_HIGH, LOST_TIME);
-                }
-            }
+            case BLAST -> feelBlast(events.getX(index), events.getY(index));
+            case LOST, SUNK -> feelLoss(match.getCart(events.getCart(index)));
             default ->
             {
                 // The other events do not shake
             }
+        }
+    }
+
+    /**
+     * Rumbles for a blast near a cart of a person.
+     *
+     * @param x The horizontal place of the blast, in meters.
+     * @param y The vertical place of the blast, in meters.
+     */
+    private void feelBlast(double x, double y)
+    {
+        if (isNear(x, y))
+        {
+            controls.rumble(BLAST_LOW, BLAST_HIGH, BLAST_TIME);
+        }
+    }
+
+    /**
+     * Rumbles for a lost cart of a person.
+     *
+     * @param cart The cart lost.
+     */
+    private void feelLoss(Cart cart)
+    {
+        if (isHeld(cart))
+        {
+            controls.rumble(LOST_LOW, LOST_HIGH, LOST_TIME);
         }
     }
 

@@ -130,18 +130,29 @@ final class Reactions
                 final int crew = match.getCart(events.getCart(index)).getCrew();
                 numbers.show((int) Math.round(events.getValue(index)), crew, x, y);
             }
-            case PICKUP ->
-            {
-                if (events.getCrop(index) == null)
-                {
-                    numbers.show((int) Math.round(events.getValue(index)), Numbers.REPAIR, x, y);
-                }
-            }
+            case PICKUP -> showRepair(events, index);
             case CRATE_LOST -> particles.burst(Particles.SPLINTERS, CRATE, x, y);
             default ->
             {
                 // The other events throw nothing
             }
+        }
+    }
+
+    /**
+     * Shows the health a repair gave; a crop picked up shows no number.
+     *
+     * @param events The events of the step.
+     * @param index The rank of the event.
+     */
+    private void showRepair(Events events, int index)
+    {
+        if (events.getCrop(index) == null)
+        {
+            numbers.show((int) Math.round(events.getValue(index)),
+                         Numbers.REPAIR,
+                         events.getX(index),
+                         events.getY(index));
         }
     }
 

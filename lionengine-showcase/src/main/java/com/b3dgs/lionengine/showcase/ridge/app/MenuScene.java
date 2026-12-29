@@ -220,19 +220,11 @@ final class MenuScene extends ShowcaseMenu<Game>
      */
     private String getHelpLine(GameStrings strings, boolean main, Device device)
     {
-        final String line;
-        if (device == Device.GAMEPAD)
+        return switch (device)
         {
-            line = strings.get(main ? "menu.help.main.pad" : "menu.help.pad");
-        }
-        else if (device == Device.TOUCH)
-        {
-            line = strings.get("menu.help.touch");
-        }
-        else
-        {
-            line = getHelp(main ? "menu.help.main" : "menu.help");
-        }
-        return line;
+            case GAMEPAD -> strings.get(main ? "menu.help.main.pad" : "menu.help.pad");
+            case TOUCH -> strings.get("menu.help.touch");
+            default -> getHelp(main ? "menu.help.main" : "menu.help");
+        };
     }
 }

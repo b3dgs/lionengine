@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.ridge.app.stage;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -347,7 +348,7 @@ final class EffectsTest
         pass(0.2);
         assertNotEquals(before, stage.getExtras().minimap().getTexture());
         assertTrue(Stage.isOnMinimap(Minimap.X, Minimap.Y));
-        assertEquals(false, Stage.isOnMinimap(Minimap.X + 400.0, Minimap.Y));
+        assertFalse(Stage.isOnMinimap(Minimap.X + 400.0, Minimap.Y));
     }
 
     /**

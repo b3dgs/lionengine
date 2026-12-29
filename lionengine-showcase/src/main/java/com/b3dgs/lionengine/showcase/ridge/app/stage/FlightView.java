@@ -115,14 +115,14 @@ final class FlightView
             final double half = wood.getHeight() / 2.0;
             wood.draw(commands)
                 .position((float) x, (float) y)
-                .pivot(wood.getWidth() / 2.0F, (float) half)
+                .pivot((float) (wood.getWidth() / 2.0), (float) half)
                 .rotation((float) crate.getAngle())
                 .layer(StageLayers.CRATES);
             if (crate.isFalling())
             {
                 pictures.getParachute()
                         .draw(commands)
-                        .position((float) x - CORD_X, (float) (y - half - CORD_Y))
+                        .position((float) (x - CORD_X), (float) (y - half - CORD_Y))
                         .layer(StageLayers.CRATES);
             }
         }
@@ -143,7 +143,7 @@ final class FlightView
             final Flying flying = match.getFlying(i);
             if (lens.toFrameY(flying.getY(alpha)) < 0.0)
             {
-                final double x = Math.clamp(lens.toFrameX(flying.getX(alpha)), HALF, StageCamera.WIDTH - HALF);
+                final double x = Math.clamp(lens.toFrameX(flying.getX(alpha)), HALF, StageCamera.WIDTH - (double) HALF);
                 pictures.getMarks()
                         .draw(commands, MARK)
                         .pivot(HALF, HALF)

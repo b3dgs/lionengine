@@ -87,7 +87,7 @@ final class DeterminismTest
      * @param match The match, just started.
      * @return The numbers.
      */
-    private long[] record(Match match)
+    private long[] recordRun(Match match)
     {
         final long[] states = new long[STEPS];
         for (int i = 0; i < STEPS; i++)
@@ -107,10 +107,10 @@ final class DeterminismTest
     @EnumSource
     void testSame(Landscape landscape)
     {
-        final long[] first = record(fixtures.start(11L, landscape));
-        final long[] other = record(fixtures.start(12L, landscape));
+        final long[] first = recordRun(fixtures.start(11L, landscape));
+        final long[] other = recordRun(fixtures.start(12L, landscape));
 
-        assertArrayEquals(first, record(fixtures.start(11L, landscape)));
+        assertArrayEquals(first, recordRun(fixtures.start(11L, landscape)));
         assertNotEquals(first[STEPS - 1], other[STEPS - 1]);
     }
 
@@ -120,9 +120,9 @@ final class DeterminismTest
     @Test
     void testRestart()
     {
-        final long[] fresh = record(fixtures.start(21L, Landscape.FIELDS));
+        final long[] fresh = recordRun(fixtures.start(21L, Landscape.FIELDS));
         final Match match = fixtures.start(5L, Landscape.BLUFFS);
-        record(match);
+        recordRun(match);
         match.start(21L, Landscape.FIELDS, Seat.PLAYER, Seat.PLAYER, Skill.NORMAL);
 
         assertEquals(Phase.READY, match.getPhase());
@@ -131,7 +131,7 @@ final class DeterminismTest
         assertEquals(Tuning.WATER_REST, match.getWater());
         assertEquals(3, match.getPouch(0).getCount(Crop.GRAPES));
         assertEquals(Tuning.CARTS, match.getField().getSite().space().getWorld().getObjectCount());
-        assertArrayEquals(fresh, record(match));
+        assertArrayEquals(fresh, recordRun(match));
     }
 
     /**

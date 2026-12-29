@@ -197,7 +197,7 @@ final class Carts
             if (cart.isAlive() && cart.getCrew() == crew && before < Tuning.HEALTH)
             {
                 cart.repair(gain);
-                site.events().add(EventKind.PICKUP, cart, cart.getHealth() - before);
+                site.events().add(EventKind.PICKUP, cart, (double) cart.getHealth() - before);
             }
         }
     }

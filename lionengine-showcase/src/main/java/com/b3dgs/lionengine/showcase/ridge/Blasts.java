@@ -79,15 +79,8 @@ final class Blasts
      */
     boolean burstWrecks()
     {
+        loseWrecks();
         int hurt = 0;
-        for (final Cart cart : carts.getAll())
-        {
-            wrecks[cart.getIndex()] = cart.isAlive() && cart.getHealth() == 0;
-            if (wrecks[cart.getIndex()])
-            {
-                carts.lose(cart, false);
-            }
-        }
         for (final Cart cart : carts.getAll())
         {
             if (wrecks[cart.getIndex()])
@@ -97,6 +90,21 @@ final class Blasts
         }
         crates.compact();
         return hurt > 0;
+    }
+
+    /**
+     * Marks the carts left without health and loses them all, before any of their blasts.
+     */
+    private void loseWrecks()
+    {
+        for (final Cart cart : carts.getAll())
+        {
+            wrecks[cart.getIndex()] = cart.isAlive() && cart.getHealth() == 0;
+            if (wrecks[cart.getIndex()])
+            {
+                carts.lose(cart, false);
+            }
+        }
     }
 
     /**

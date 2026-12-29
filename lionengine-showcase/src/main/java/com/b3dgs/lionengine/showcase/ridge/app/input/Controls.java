@@ -142,7 +142,7 @@ public final class Controls
      *
      * @param devices The gamepad slots.
      */
-    public void attachGamepads(List<InputDevice> devices)
+    public void attachGamepads(Iterable<InputDevice> devices)
     {
         for (final InputDevice device : devices)
         {
