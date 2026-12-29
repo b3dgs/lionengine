@@ -32,6 +32,7 @@ import com.b3dgs.lionengine.ecs.TraitFactoryRegistry;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.TraitType;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.physics.CompoundShape;
 import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.traits.Collidable;
 
@@ -151,6 +152,15 @@ final class RigidBodyFactoryContractTest extends TraitFactoryContract<RigidBody>
                                              "vertices"),
                        new InvalidParameters("{\"vertices\": [0, 0, 1, 0, \"up\", 1]}", "vertices"),
                        new InvalidParameters("{\"radius\": -1}", "radius"),
+                       new InvalidParameters("{\"outline\": [0, 0, 1, 0]}", "outline"),
+                       new InvalidParameters("{\"outline\": [0, 0, 0, 1, 1, 0]}", "outline"),
+                       new InvalidParameters("{\"outline\": [0, 0, 2, 2, 2, 0, 0, 2]}", "outline"),
+                       new InvalidParameters("{\"radius\": 1, \"parts\": [{\"radius\": 1}]}", "parts"),
+                       new InvalidParameters("{\"parts\": []}", "parts"),
+                       new InvalidParameters("{\"parts\": [{\"x\": 1}]}", "shape"),
+                       new InvalidParameters("{\"parts\": [{\"radius\": 0}]}", "radius"),
+                       new InvalidParameters("{\"parts\": [{\"vertices\": [0, 0, 0, 1, 1, 0]}]}", "vertices"),
+                       new InvalidParameters("{\"parts\": [{\"radius\": 1, \"size\": 1}]}", "size"),
                        new InvalidParameters("{\"halfHeight\": 0, \"halfWidth\": 1}", "halfHeight"),
                        new InvalidParameters("{\"density\": -1}", "density"),
                        new InvalidParameters("{\"density\": 0}", "density"),
@@ -184,6 +194,29 @@ final class RigidBodyFactoryContractTest extends TraitFactoryContract<RigidBody>
         final RigidBody asleep = create("{\"halfWidth\": 1, \"halfHeight\": 1, \"velocityX\": 3, \"sleeping\": true}");
         assertTrue(asleep.isSleeping());
         assertEquals(0.0, asleep.getVelocityX());
+    }
+
+    /**
+     * An outline and a list of parts give a compound, each part at its place, around the center of mass of the whole.
+     */
+    @Test
+    void testCompounds()
+    {
+        final RigidBody corner = create("{\"outline\": [0, 0, 2, 0, 2, 1, 1, 1, 1, 2, 0, 2], \"density\": 2}");
+        assertTrue(corner.isCompound());
+        assertEquals(6.0, corner.getMass(), EPSILON);
+        assertEquals(-5.0 / 6.0, corner.getCompoundShape().getMinX(), EPSILON);
+
+        final RigidBody body = create("{\"parts\": [{\"radius\": 1, \"x\": -4},"
+                                      + " {\"halfWidth\": 2, \"halfHeight\": 1, \"x\": 4, \"angle\": 90},"
+                                      + " {\"vertices\": [-1, -1, 1, -1, 1, 1, -1, 1], \"y\": 3}]}");
+        final CompoundShape shape = body.getCompoundShape();
+        assertEquals(3, shape.getPartCount());
+        assertEquals(Math.PI + 8.0 + 4.0, body.getMass(), EPSILON);
+        final double shift = shape.getCircle(0).getX() + 4.0;
+        assertEquals(4.0 + shift + 1.0, shape.getPolygon(1).getMaxX(), EPSILON);
+        assertEquals(4.0, shape.getPolygon(1).getMaxY() - shape.getPolygon(1).getMinY(), EPSILON);
+        assertEquals(shape.getCircle(0).getY() + 3.0 + 1.0, shape.getPolygon(2).getMaxY(), EPSILON);
     }
 
     /**

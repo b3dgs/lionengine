@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.physics.Box;
  * (the bounding box of a circle; for a body, the boxes it gives), and their displacement of the step (for a body, the
  * displacement of the center of its box) and, for a body, its outline ({@link BodyOutlines}, ADR-0307). The end box
  * of a pushable follows it when the push-out moves it ({@link #update(int, Transformable, Collidable)}). The entries
- * are sorted by ID, so an entry index is the rank of its object and every loop over them runs in ascending ID.
+ * are sorted by ID, the shapes of one body in the order of the body, so every loop over them runs in ascending ID.
  * </p>
  *
  * <p>
@@ -395,7 +395,7 @@ final class SolidObjects
             ids = Arrays.copyOf(ids, capacity);
             sources = Arrays.copyOf(sources, capacity);
         }
-        ascending = ascending && (count == 0 || ids[count - 1] < id);
+        ascending = ascending && (count == 0 || ids[count - 1] <= id);
         ids[count] = id;
         sources[count] = source;
         count++;
@@ -418,7 +418,7 @@ final class SolidObjects
     }
 
     /**
-     * Sorts the entries by ID, unless they are, and makes room for their values.
+     * Sorts the entries by ID, then by the place they are read from, unless they are, and makes room for their values.
      */
     private void sort()
     {

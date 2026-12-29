@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.physics.OrientedBox;
  * <ol>
  * <li>the type, the byte of its ordinal;</li>
  * <li>the shape kind, a byte: {@code 0} none, {@code 1} a circle then its radius, {@code 2} an oriented box then its
- * half width and half height, {@code 3} a convex polygon, whose vertices are not replicated;</li>
+ * half width and half height, {@code 3} a convex polygon or a compound, whose vertices are not replicated;</li>
  * <li>the density, the friction, the restitution, the linear and the angular damping and the gravity scale;</li>
  * <li>the layer and the mask, two {@code int} values;</li>
  * <li>one byte of flags: fixed rotation ({@code 1}), sensor ({@code 2}), bullet ({@code 4}), sleeping
@@ -43,16 +43,16 @@ import com.b3dgs.lionengine.physics.OrientedBox;
  * </ol>
  *
  * <p>
- * 107 bytes for a box, 99 for a circle, 91 without shape or for a polygon. Reading sets a circle or a box only when it
- * differs from the shape of the trait, so that a steady state allocates nothing; a kind of {@code 0} read into a trait
- * that has a shape resets it first (the reset of {@link RigidBody#TYPE}, which removes the shape), its other fields
- * then read; a kind of {@code 3} leaves the shape of the trait as it is: a game whose bodies are polygons sets their
- * shape itself on both sides, for example in its {@link ReplicatedTypeFactory}. The angle is interpolated along the
- * shorter arc, normalized to {@code [0, 360)} (ADR-0016); the other fields keep the older value. A type or kind byte
- * out of range, a flag byte above {@code 15}, a radius or half extent not positive and finite, a density, friction,
- * restitution or damping negative or not finite, a density of {@code 0} for a dynamic body, or a gravity scale, an
- * angle or a velocity not finite, is refused: the reader fails at the first group of values (the shape and the type,
- * the material and the flags, the motion) that has one, the groups before it applied.
+ * 107 bytes for a box, 99 for a circle, 91 without shape, for a polygon or a compound. Reading sets a circle or a box
+ * only when it differs from the shape of the trait, so that a steady state allocates nothing; a kind of {@code 0} read
+ * into a trait that has a shape resets it first (the reset of {@link RigidBody#TYPE}, which removes the shape), its
+ * other fields then read; a kind of {@code 3} leaves the shape of the trait as it is: a game whose bodies are polygons
+ * or compounds sets their shape itself on both sides, for example in its {@link ReplicatedTypeFactory}. The angle is
+ * interpolated along the shorter arc, normalized to {@code [0, 360)} (ADR-0016); the other fields keep the older value.
+ * A type or kind byte out of range, a flag byte above {@code 15}, a radius or half extent not positive and finite, a
+ * density, friction, restitution or damping negative or not finite, a density of {@code 0} for a dynamic body, or a
+ * gravity scale, an angle or a velocity not finite, is refused: the reader fails at the first group of values (the
+ * shape and the type, the material and the flags, the motion) that has one, the groups before it applied.
  * </p>
  */
 final class RigidBodyCodec implements TraitCodec<RigidBody>
@@ -65,7 +65,7 @@ final class RigidBodyCodec implements TraitCodec<RigidBody>
     private static final int CIRCLE = 1;
     /** An oriented box. */
     private static final int BOX = 2;
-    /** A convex polygon. */
+    /** A convex polygon or a compound. */
     private static final int POLYGON = 3;
     /** Fixed rotation flag. */
     private static final int FIXED = 1;
@@ -167,7 +167,7 @@ final class RigidBodyCodec implements TraitCodec<RigidBody>
             writer.writeByte((byte) CIRCLE);
             writer.writeDouble(trait.getCircle().getRadius());
         }
-        else if (trait.getConvexShape() instanceof final OrientedBox box)
+        else if (!trait.isCompound() && trait.getConvexShape() instanceof final OrientedBox box)
         {
             writer.writeByte((byte) BOX);
             writer.writeDouble(box.getHalfWidth());
@@ -353,7 +353,8 @@ final class RigidBodyCodec implements TraitCodec<RigidBody>
      */
     private static boolean isBox(RigidBody trait, double halfWidth, double halfHeight)
     {
-        final ConvexShape shape = trait.hasShape() && !trait.isCircle() ? trait.getConvexShape() : null;
+        final boolean convex = trait.hasShape() && !trait.isCircle() && !trait.isCompound();
+        final ConvexShape shape = convex ? trait.getConvexShape() : null;
         return shape instanceof final OrientedBox box
                && same(box.getHalfWidth(), halfWidth)
                && same(box.getHalfHeight(), halfHeight);

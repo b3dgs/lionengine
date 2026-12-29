@@ -19,23 +19,22 @@ package com.b3dgs.lionengine.dynamics;
 import com.b3dgs.lionengine.Sorts;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BroadPhase;
-import com.b3dgs.lionengine.physics.ContactManifold;
-import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
  * The broad and narrow phases of a step: finds the contacts of the bodies with each other and with the solid tiles, in
- * ascending contact key (REQ-DYN-002, REQ-DYN-003, ADR-0082, ADR-0224, ADR-0227, ADR-0233).
+ * ascending contact key (REQ-DYN-002, REQ-DYN-003, REQ-DYN-006, ADR-0082, ADR-0224, ADR-0227, ADR-0233,
+ * ADR-0590).
  *
  * <p>
  * Each body's bounding box, grown by the slop on each side so that touching bodies are candidates, goes to a {@link
  * BroadPhase}; its pairs are kept when a dynamic body is in them, the layers and masks accept each other and no joint
  * keeps them from colliding ({@link Joint#isCollideConnected()}, ADR-0239), then sorted by body index (the ID order). A
  * contact with the kinematic box of a platform object of a collision system is one-way (ADR-0132, ADR-0257): it begins
- * only for a body above it at the previous step, pushed up, and lasts while they touch. The solid tiles of a {@link
- * ShapeQuery} overlapping the grown box of a dynamic body are static boxes of angle {@code 0}, met whatever the layer
- * and mask of the body, sorted by their center. Each candidate gives a contact when its {@link ContactManifold} has a
- * point, marked as a trigger contact when one of its bodies is a trigger. Sleeping bodies take part as the others, so
+ * only for a body above it at the previous step, pushed up, and lasts while they touch. The tiles of a {@link
+ * ShapeQuery} are met by a {@link TilePhase}. Each part of a body is tested with each part of the other one, and each
+ * two parts give a contact when their manifold has a point, marked as a trigger contact when one of its bodies is a
+ * trigger. Sleeping bodies take part as the others, so
  * that their contacts begin and end (ADR-0233). Every buffer is reused; the pair and tile buffers double when a step
  * needs more.
  * </p>
@@ -47,26 +46,18 @@ final class NarrowPhase
     /** Mask of the second index in a packed pair. */
     private static final long LOW = 0xFFFF_FFFFL;
 
-    /** The manifold of the pair being tested. */
-    private final ContactManifold manifold = new ContactManifold();
-    /** The tile being tested. */
-    private final OrientedBox tile = new OrientedBox(0.0, 0.0, 1.0, 1.0, 0.0);
+    /** The collider of the parts. */
+    private final PartCollider collider = new PartCollider();
     /** The grown bounding box of a body. */
     private final Box bounds = new Box();
     /** The broad phase. */
     private final BroadPhase broadPhase;
     /** The kept pairs, packed first index then second, sorted. */
     private long[] pairs;
-    /** The tiles found for a body. */
-    private final TileBuffer tiles = new TileBuffer();
+    /** The phase of the tiles. */
+    private final TilePhase tiles = new TilePhase();
     /** The contacts of the previous step. */
-    private ContactSet previous;
-    /** The first contact of the previous step not yet passed by the keys of the step. */
-    private int cursor;
-    /** The normal of the contact of the previous step found last, horizontal component. */
-    private double shiftX;
-    /** The normal of the contact of the previous step found last, vertical component. */
-    private double shiftY;
+    private final PreviousContacts before = new PreviousContacts();
 
     /**
      * Creates the phases.
@@ -102,13 +93,12 @@ final class NarrowPhase
               double step)
     {
         out.count = 0;
-        this.previous = previous;
-        cursor = 0;
+        before.begin(previous);
         final double margin = settings.getSlop();
         broadPhase.clear();
         for (int i = 0; i < bodies.count; i++)
         {
-            setBounds(bodies.traits[i], margin);
+            PartCollider.toBounds(bodies.traits[i].geometry, margin, bounds);
             broadPhase.add(bounds);
         }
         final int pairCount = collectPairs(bodies, joints);
@@ -118,49 +108,90 @@ final class NarrowPhase
             final RigidBody body = bodies.traits[i];
             if (query != null && body.getType() == BodyType.DYNAMIC)
             {
-                findTiles(bodies, i, query, settings, out);
+                tiles.find(bodies, i, query, settings, before, out, step);
             }
             while (p < pairCount && (int) (pairs[p] >>> SHIFT) == i)
             {
-                final int other = (int) (pairs[p] & LOW);
-                final double shift = find(bodies.ids[i], bodies.ids[other], 0.0, 0.0, margin);
-                final RigidBody target = bodies.traits[other];
-                final double degrees = Radians.toDegrees(bodies.angle[other]);
-                target.geometry.place(bodies.x[other] - shiftX * shift, bodies.y[other] - shiftY * shift, degrees);
-                final boolean meet = collide(body, target);
-                target.geometry.place(bodies.x[other], bodies.y[other], degrees);
-                if (meet && (shift > 0.0 || isKept(bodies, i, other, manifold.getNormalY(), margin, step)))
-                {
-                    final int c = out.add(bodies, i, other, 0.0, 0.0, manifold, shift);
-                    combine(out, c, body, target);
-                }
+                findParts(bodies, i, (int) (pairs[p] & LOW), out, margin, step);
                 p++;
             }
         }
     }
 
     /**
-     * Finds the contact of a key at the previous step, the keys being asked in ascending order: when it exists, its
-     * normal goes to {@link #shiftX} and {@link #shiftY}, and {@code B} is tested moved toward {@code A} by the margin
-     * along it, so that the contact keeps its points while a gap under the margin opens (speculative contact).
+     * Finds the contacts of the parts of two bodies, the parts of {@code B} first.
      *
-     * @param keyA The ID of {@code A}.
-     * @param keyB The ID of {@code B}, {@code 0} for a tile.
-     * @param centerX The tile center horizontal coordinate, {@code 0} for a body.
-     * @param centerY The tile center vertical coordinate, {@code 0} for a body.
-     * @param margin The margin, in meters.
-     * @return The margin if the contact existed, {@code 0} otherwise.
+     * @param bodies The bodies.
+     * @param a The index of {@code A}.
+     * @param b The index of {@code B}.
+     * @param out The contacts.
+     * @param margin The slop, in meters.
+     * @param step The step, in seconds.
      */
-    private double find(long keyA, long keyB, double centerX, double centerY, double margin)
+    // CHECKSTYLE IGNORE LINE: ParameterNumber
+    private void findParts(Bodies bodies, int a, int b, ContactSet out, double margin, double step)
     {
-        while (cursor < previous.count && previous.compare(cursor, keyA, keyB, centerX, centerY) < 0)
+        final BodyShape shape = bodies.traits[a].geometry;
+        final BodyShape target = bodies.traits[b].geometry;
+        for (int partB = 0; partB < target.getPartCount(); partB++)
         {
-            cursor++;
+            final double minX = target.getMinX(partB) - 2.0 * margin;
+            final double minY = target.getMinY(partB) - 2.0 * margin;
+            final double maxX = target.getMaxX(partB) + 2.0 * margin;
+            final double maxY = target.getMaxY(partB) + 2.0 * margin;
+            for (int partA = 0; partA < shape.getPartCount(); partA++)
+            {
+                if (PartCollider.isNear(shape, partA, minX, minY, maxX, maxY))
+                {
+                    findPart(bodies, a, partA, b, partB, out, margin, step);
+                }
+            }
         }
-        final boolean found = cursor < previous.count && previous.compare(cursor, keyA, keyB, centerX, centerY) == 0;
-        shiftX = found ? previous.normalX[cursor] : 0.0;
-        shiftY = found ? previous.normalY[cursor] : 0.0;
-        return found ? margin : 0.0;
+    }
+
+    /**
+     * Finds the contact of two parts.
+     *
+     * @param bodies The bodies.
+     * @param a The index of {@code A}.
+     * @param partA The part of {@code A}.
+     * @param b The index of {@code B}.
+     * @param partB The part of {@code B}.
+     * @param out The contacts.
+     * @param margin The slop, in meters.
+     * @param step The step, in seconds.
+     */
+    // CHECKSTYLE IGNORE LINE: ParameterNumber
+    private void findPart(Bodies bodies,
+                          int a,
+                          int partA,
+                          int b,
+                          int partB,
+                          ContactSet out,
+                          double margin,
+                          double step)
+    {
+        final RigidBody body = bodies.traits[a];
+        final RigidBody target = bodies.traits[b];
+        final double shift = before.find(bodies.ids[a], bodies.ids[b], 0.0, 0.0, partA, partB, margin);
+        final boolean moved = shift > 0.0;
+        final double degrees = Radians.toDegrees(bodies.angle[b]);
+        if (moved)
+        {
+            target.geometry.place(bodies.x[b] - before.getShiftX(), bodies.y[b] - before.getShiftY(), degrees);
+        }
+        final boolean meet = collider.collide(body.geometry, partA, target.geometry, partB);
+        if (moved)
+        {
+            target.geometry.place(bodies.x[b], bodies.y[b], degrees);
+        }
+        if (meet && (moved || isKept(bodies, a, b, collider.getManifold().getNormalY(), margin, step)))
+        {
+            final int c = out.add(bodies, a, b, 0.0, 0.0, collider.getManifold(), shift);
+            out.parts[2 * c] = partA;
+            out.parts[2 * c + 1] = partB;
+            combine(out, c, body, target);
+        }
     }
 
     /**
@@ -194,41 +225,6 @@ final class NarrowPhase
     }
 
     /**
-     * Finds the contacts of a dynamic body with the solid tiles, by tile center.
-     *
-     * @param bodies The bodies.
-     * @param i The body index.
-     * @param query The solid tiles.
-     * @param settings The settings.
-     * @param out The contacts.
-     */
-    private void findTiles(Bodies bodies, int i, ShapeQuery query, DynamicsSettings settings, ContactSet out)
-    {
-        final RigidBody body = bodies.traits[i];
-        setBounds(body, settings.getSlop());
-        final int count = tiles.query(query, bounds);
-        for (int t = 0; t < count; t++)
-        {
-            final Box found = tiles.get(t);
-            final double shift = find(bodies.ids[i], 0L, found.getX(), found.getY(), settings.getSlop());
-            tile.set(found.getX() - shiftX * shift,
-                     found.getY() - shiftY * shift,
-                     found.getWidth() / 2.0,
-                     found.getHeight() / 2.0,
-                     0.0);
-            final boolean meet = body.isCircle() ? manifold.collide(body.getCircle(), tile)
-                                                 : manifold.collide(body.getConvexShape(), tile);
-            if (meet)
-            {
-                final int c = out.add(bodies, i, ContactSet.TILE, found.getX(), found.getY(), manifold, shift);
-                out.friction[c] = Math.sqrt(body.getFriction() * settings.getTileFriction());
-                out.restitution[c] = Math.max(body.getRestitution(), settings.getTileRestitution());
-                out.state[c] = body.isTrigger() ? ContactSet.TRIGGER : ContactSet.SOLVED;
-            }
-        }
-    }
-
-    /**
      * Tells whether a new contact is kept by the one-way rule of a platform object (ADR-0132, ADR-0257): a contact
      * with a platform begins only if its normal pushes the other body up and the other body was above the platform at
      * the previous step: its bottom, at the start of the step, at or above the top of the platform less twice the slop
@@ -255,81 +251,8 @@ final class NarrowPhase
         final int other = below ? b : a;
         final double up = below ? normalY : -normalY;
         final double falling = Math.max(0.0, bodies.velocityY[platform] - bodies.velocityY[other]) * step;
-        final double top = bodies.traits[platform].getConvexShape().getMaxY();
-        return up > 0.0 && bottom(bodies.traits[other]) >= top - 2.0 * slop - falling;
-    }
-
-    /**
-     * Returns the bottom of a body, its shape placed.
-     *
-     * @param body The body.
-     * @return The lowest vertical coordinate of its shape, in meters.
-     */
-    private static double bottom(RigidBody body)
-    {
-        final double bottom;
-        if (body.isCircle())
-        {
-            bottom = body.getCircle().getY() - body.getCircle().getRadius();
-        }
-        else
-        {
-            bottom = body.getConvexShape().getMinY();
-        }
-        return bottom;
-    }
-
-    /**
-     * Fills the manifold of two bodies.
-     *
-     * @param a The body {@code A}.
-     * @param b The body {@code B}.
-     * @return {@code true} if they meet.
-     */
-    private boolean collide(RigidBody a, RigidBody b)
-    {
-        final boolean meet;
-        if (a.isCircle())
-        {
-            meet = b.isCircle() ? manifold.collide(a.getCircle(), b.getCircle())
-                                : manifold.collide(a.getCircle(), b.getConvexShape());
-        }
-        else
-        {
-            meet = b.isCircle() ? manifold.collide(a.getConvexShape(), b.getCircle())
-                                : manifold.collide(a.getConvexShape(), b.getConvexShape());
-        }
-        return meet;
-    }
-
-    /**
-     * Writes the bounding box of a body, grown on each side.
-     *
-     * @param body The body, its shape placed.
-     * @param margin The growth on each side, in meters.
-     */
-    private void setBounds(RigidBody body, double margin)
-    {
-        final double minX;
-        final double minY;
-        final double maxX;
-        final double maxY;
-        if (body.isCircle())
-        {
-            final double radius = body.getCircle().getRadius();
-            minX = body.getCircle().getX() - radius;
-            maxX = body.getCircle().getX() + radius;
-            minY = body.getCircle().getY() - radius;
-            maxY = body.getCircle().getY() + radius;
-        }
-        else
-        {
-            minX = body.getConvexShape().getMinX();
-            maxX = body.getConvexShape().getMaxX();
-            minY = body.getConvexShape().getMinY();
-            maxY = body.getConvexShape().getMaxY();
-        }
-        bounds.set((minX + maxX) / 2.0, (minY + maxY) / 2.0, maxX - minX + margin * 2.0, maxY - minY + margin * 2.0);
+        final double top = bodies.traits[platform].geometry.getMaxY();
+        return up > 0.0 && bodies.traits[other].geometry.getMinY() >= top - 2.0 * slop - falling;
     }
 
     /**

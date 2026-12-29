@@ -1,0 +1,1 @@
+index: - [`ADR-0590`](0590-bodies-of-several-shapes.md) — Bodies of several shapes: `CompoundShape`, a concave outline cut into convex parts, one contact per pair of bodies, `outline` and `parts` in a definition file (ACCEPTED, 2026-12-29).

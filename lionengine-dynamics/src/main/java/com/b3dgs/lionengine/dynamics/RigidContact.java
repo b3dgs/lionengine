@@ -175,22 +175,36 @@ public final class RigidContact
     }
 
     /**
-     * Fills the view from a contact.
+     * Fills the view from the contacts of a pair: the sum of their impulses, and the normal and the point of the one
+     * with the largest impulse, the first one on a tie.
      *
      * @param contacts The contacts.
-     * @param c The contact index.
+     * @param first The first contact of the pair.
      */
-    void set(ContactSet contacts, int c)
+    void set(ContactSet contacts, int first)
     {
-        objectA = contacts.idA[c];
-        objectB = contacts.idB[c];
-        tileX = contacts.tileCenter[2 * c];
-        tileY = contacts.tileCenter[2 * c + 1];
-        normalX = contacts.normalX[c];
-        normalY = contacts.normalY[c];
-        pointX = contacts.middle[2 * c];
-        pointY = contacts.middle[2 * c + 1];
-        trigger = contacts.isTrigger(c);
-        normalImpulse = trigger ? 0.0 : contacts.getNormalImpulse(c);
+        final int end = contacts.nextPair(first);
+        trigger = contacts.isTrigger(first);
+        normalImpulse = 0.0;
+        int strongest = first;
+        double largest = 0.0;
+        for (int c = first; c < end && !trigger; c++)
+        {
+            final double impulse = contacts.getNormalImpulse(c);
+            normalImpulse += impulse;
+            if (impulse > largest)
+            {
+                largest = impulse;
+                strongest = c;
+            }
+        }
+        objectA = contacts.ids[2 * first];
+        objectB = contacts.ids[2 * first + 1];
+        tileX = contacts.tileCenter[2 * first];
+        tileY = contacts.tileCenter[2 * first + 1];
+        normalX = contacts.normalX[strongest];
+        normalY = contacts.normalY[strongest];
+        pointX = contacts.middle[2 * strongest];
+        pointY = contacts.middle[2 * strongest + 1];
     }
 }

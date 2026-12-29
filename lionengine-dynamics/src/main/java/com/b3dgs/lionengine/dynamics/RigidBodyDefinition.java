@@ -16,21 +16,19 @@
  */
 package com.b3dgs.lionengine.dynamics;
 
-import java.util.List;
 import java.util.Locale;
 
 import com.b3dgs.lionengine.Configuration;
-import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.ecs.TraitInitializer;
 import com.b3dgs.lionengine.physics.Circle;
-import com.b3dgs.lionengine.physics.ConvexPolygon;
+import com.b3dgs.lionengine.physics.CompoundShape;
 import com.b3dgs.lionengine.physics.ConvexShape;
 import com.b3dgs.lionengine.physics.OrientedBox;
 
 /**
  * The values of the parameter object of {@code lionengine:rigid-body} in an object definition file, read once by
  * {@link RigidBody#FACTORY}, and the initializer of the bodies of the objects created from it (REQ-RT-007,
- * REQ-DEF-002, REQ-EDIT-002, REQ-DYN-005, ADR-0137, ADR-0257, ADR-0331). Every value is read through its
+ * REQ-DEF-002, REQ-EDIT-002, REQ-DYN-005, REQ-DYN-006, ADR-0137, ADR-0257, ADR-0331). Every value is read through its
  * parameter in {@link RigidBodyFactory}; the checks that cross values stay here, reported with
  * {@link Configuration#createError(String, String)}; the shape is copied by each body it initializes.
  */
@@ -42,6 +40,10 @@ final class RigidBodyDefinition implements TraitInitializer<RigidBody>
     private static final int SHAPE_BOX = 1;
     /** The index of the polygon alternative of the shape. */
     private static final int SHAPE_POLYGON = 2;
+    /** The index of the outline alternative of the shape. */
+    private static final int SHAPE_OUTLINE = 3;
+    /** The index of the parts alternative of the shape. */
+    private static final int SHAPE_PARTS = 4;
 
     /** The type. */
     private final BodyType type;
@@ -49,6 +51,8 @@ final class RigidBodyDefinition implements TraitInitializer<RigidBody>
     private final Circle circle;
     /** The convex shape, {@code null} for none. */
     private final ConvexShape convex;
+    /** The compound, {@code null} for none. */
+    private final CompoundShape compound;
     /** The density, in kilograms per square meter. */
     private final double density;
     /** The friction. */
@@ -115,6 +119,7 @@ final class RigidBodyDefinition implements TraitInitializer<RigidBody>
         final int shape = RigidBodyFactory.SHAPE.read(parameters);
         circle = readCircle(parameters, shape);
         convex = readConvex(parameters, shape);
+        compound = readCompound(parameters, shape);
     }
 
     @Override
@@ -127,6 +132,10 @@ final class RigidBodyDefinition implements TraitInitializer<RigidBody>
         else if (convex != null)
         {
             trait.setShape(convex);
+        }
+        else if (compound != null)
+        {
+            trait.setShape(compound);
         }
         if (type == BodyType.DYNAMIC)
         {
@@ -196,36 +205,27 @@ final class RigidBodyDefinition implements TraitInitializer<RigidBody>
                                               RigidBodyFactory.HALF_WIDTH.readDouble(parameters),
                                               RigidBodyFactory.HALF_HEIGHT.readDouble(parameters),
                                               0.0);
-            case SHAPE_POLYGON -> readPolygon(parameters, RigidBodyFactory.VERTICES.read(parameters));
+            case SHAPE_POLYGON -> CompoundReader.createPolygon(parameters,
+                                                               RigidBodyFactory.VERTICES.getName(),
+                                                               RigidBodyFactory.VERTICES.read(parameters));
             default -> null;
         };
     }
 
     /**
-     * Reads a polygon: the count of coordinates is within the declared bounds, the pairs, the convexity and the order
-     * are checked by the polygon.
+     * Reads the compound.
      *
-     * @param parameters The parameter object.
-     * @param vertices The coordinates, {@code x} then {@code y} of each vertex.
-     * @return The polygon.
+     * @param parameters The parameters.
+     * @param shape The index of the shape.
+     * @return The compound, {@code null} for another shape.
      */
-    private static ConvexPolygon readPolygon(Configuration parameters, List<Double> vertices)
+    private static CompoundShape readCompound(Configuration parameters, int shape)
     {
-        final double[] coordinates = new double[vertices.size()];
-        for (int i = 0; i < coordinates.length; i++)
+        return switch (shape)
         {
-            coordinates[i] = vertices.get(i).doubleValue();
-        }
-        try
-        {
-            return new ConvexPolygon(coordinates);
-        }
-        catch (final IllegalArgumentException exception)
-        {
-            final DefinitionException error = parameters.createError(RigidBodyFactory.VERTICES.getName(),
-                                                                     exception.getMessage());
-            error.initCause(exception);
-            throw error;
-        }
+            case SHAPE_OUTLINE -> CompoundReader.readOutline(parameters);
+            case SHAPE_PARTS -> CompoundReader.readParts(parameters);
+            default -> null;
+        };
     }
 }
