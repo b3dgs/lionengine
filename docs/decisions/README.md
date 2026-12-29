@@ -565,6 +565,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0581`](0581-shaders-of-the-game-on-single-entries.md) — Shaders of the game on single entries: a file defines `shade(pixel, color)` inside a program of the engine, a `CpuShader` runs on the CPU renderer; `Material` holds the values and a second texture, copied by each entry; a shader that cannot run leaves the entry plain; `REQ-SPRITE-020`; example `DissolveExample` (ACCEPTED, 2026-12-29).
 - [`ADR-0582`](0582-entries-drawn-on-a-mesh.md) — Entries drawn on a mesh: `Mesh`, indexed triangles in the space of the picture with a color per vertex, moved by the game, takes the place of the rectangle of an entry; `REQ-SPRITE-021`; example `FlagExample` (ACCEPTED, 2026-12-29).
 - [`ADR-0583`](0583-commands-drawn-into-a-texture.md) — Commands drawn into a texture: `TextureStore.createTarget`, `RenderBackend.draw`, `drawOver` and `isDrawn`; straight alpha, lost with the graphics context; `REQ-SPRITE-022`; example `MinimapExample` (ACCEPTED, 2026-12-29).
+- [`ADR-0599`](0599-shaders-meshes-and-textures-in-the-showcase-games.md) — Shaders, meshes and textures drawn into in the showcase games (owner's request): `GameShader` (flash, outline, dissolve) shared by the games; ribbons, flags, sea, roadster and iris as meshes; the wet floor of the colonnade as a texture drawn into (ACCEPTED, 2026-12-29).
 
 <!-- generated:end accepted-decisions -->
 

@@ -5,7 +5,7 @@ A shader of the game on single sprites, pictures drawn on moving triangles, and 
 - State: Available
 - Modules: `render-api`, `render-awt`, `render-opengl`, `graphics`, `test-support`, `examples`
 - Requirements: `REQ-SPRITE-020`, `REQ-SPRITE-021`, `REQ-SPRITE-022`
-- Decision records (the reasons, opened by number): ADR-0581, ADR-0582, ADR-0583
+- Decision records (the reasons, opened by number): ADR-0581, ADR-0582, ADR-0583, ADR-0599 (the showcase games)
 
 ## What it does
 
@@ -68,6 +68,8 @@ The three combine: a texture drawn into takes a shader or a mesh, and its own en
 
 Signatures: [`lionengine-render-api.txt`](../agent-pack/api/lionengine-render-api.txt), [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.txt), [`lionengine-test-support.txt`](../agent-pack/api/lionengine-test-support.txt). `MaterialPanel` draws the three examples side by side.
 
+The showcase games use the three in complete scenes: `GameShader` holds a flash, an outline and a dissolve, and [ADR-0599](../decisions/0599-shaders-meshes-and-textures-in-the-showcase-games.md) lists what each game draws.
+
 ### For a render backend
 
 - `registerShader` and `prepareShader` have a default that runs no shader; `createTarget`, `draw` and `drawOver` one that throws `UnsupportedOperationException`. `ShaderRegistry` holds the refusals of the shaders, `TargetCommands` those of the commands of a texture.
@@ -94,6 +96,7 @@ None: shaders, meshes and textures drawn into are given by code, no data file na
 - `MeshTest`, `MaterialTest`, `EntryTrianglesTest` (`render-api`), `SpriteMaterialTest`, `SkeletonTest.testMaterial` (`graphics`), `RecordingMaterialTest` (`test-support`), `GlShapesTest` (`render-opengl`: the batches, a refused shader, a lost context).
 - `AwtFrameAllocationTest`, `LwjglFrameAllocationTest`: no allocation.
 - `MaterialExamplesTest`, and `DesktopRendererParityTest.testMaterials` (platform test): the panel of the examples on both desktop renderers.
+- `GameShaderTest` and `GameShaderParityTest` (platform test) of `showcase`: its three shaders on the CPU and on both desktop renderers.
 - The same panel is checked by `AndroidMaterialTest` on a device, before and after the activity was stopped, and by the verification applications of the web page and of iOS.
 
 ## Not done
