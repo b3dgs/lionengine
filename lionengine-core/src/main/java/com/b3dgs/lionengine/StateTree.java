@@ -113,7 +113,7 @@ final class StateTree<S extends Enum<S>>
     boolean holds(S holder, S state)
     {
         S current = state;
-        while (current != null && current != holder)
+        while (current != null && !current.equals(holder))
         {
             current = parents.get(current);
         }

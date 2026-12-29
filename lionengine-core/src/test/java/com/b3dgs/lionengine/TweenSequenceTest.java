@@ -316,8 +316,8 @@ final class TweenSequenceTest
         assertThrows(IllegalArgumentException.class, () -> builder.hold(Double.NaN));
         assertThrows(IllegalArgumentException.class, () -> builder.rounds(0));
 
-        builder.hold(0.0);
-        assertThrows(IllegalStateException.class, () -> builder.loop().build());
+        builder.hold(0.0).loop();
+        assertThrows(IllegalStateException.class, builder::build);
 
         builder.rounds(1).to(1.0, 1.0, Easing.LINEAR);
         assertThrows(IllegalArgumentException.class, () -> builder.with(0, 1.0, 1.0, Easing.LINEAR));

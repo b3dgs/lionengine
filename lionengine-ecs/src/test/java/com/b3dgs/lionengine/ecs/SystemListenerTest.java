@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.ecs;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -122,6 +121,6 @@ final class SystemListenerTest
         assertSame(failure, assertThrows(IllegalStateException.class, () -> world.update(STEP)));
         assertEquals(List.of("start 2"), calls);
         assertThrows(IllegalStateException.class, () -> world.setSystemListener(null));
-        assertTrue(calls.size() == 1);
+        assertEquals(1, calls.size());
     }
 }

@@ -28,7 +28,7 @@ final class ProfilerSection
     private final Object key;
     /** Name shown. */
     private final String name;
-    /** Section it is in, {@code null} for the root. */
+    /** Section it is in, itself for the root. */
     private final ProfilerSection parent;
     /** Number of sections it is in, the root not counted, {@code -1} for the root. */
     private final int depth;
@@ -43,9 +43,9 @@ final class ProfilerSection
     /** Clock at the last start, in nanoseconds. */
     private long start;
     /** Calls of the frame that runs. */
-    private int calls;
+    private int running;
     /** Calls of the last frame. */
-    private int lastCalls;
+    private int calls;
 
     /**
      * Creates a section never called.
@@ -61,7 +61,7 @@ final class ProfilerSection
 
         this.key = key;
         this.name = name;
-        this.parent = parent;
+        this.parent = parent == null ? this : parent;
         depth = parent == null ? -1 : parent.depth + 1;
         nanos = new long[frames];
     }
@@ -120,7 +120,7 @@ final class ProfilerSection
     void open(long now)
     {
         start = now;
-        calls++;
+        running++;
     }
 
     /**
@@ -142,9 +142,9 @@ final class ProfilerSection
     {
         total += current - nanos[slot];
         nanos[slot] = current;
-        lastCalls = calls;
+        calls = running;
         current = 0L;
-        calls = 0;
+        running = 0;
     }
 
     /**
@@ -170,7 +170,7 @@ final class ProfilerSection
     /**
      * Returns the section it is in.
      *
-     * @return The section, {@code null} for the root.
+     * @return The section, itself for the root.
      */
     ProfilerSection getParent()
     {
@@ -194,7 +194,7 @@ final class ProfilerSection
      */
     int getCalls()
     {
-        return lastCalls;
+        return calls;
     }
 
     /**

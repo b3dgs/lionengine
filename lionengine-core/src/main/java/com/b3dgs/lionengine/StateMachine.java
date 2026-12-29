@@ -226,7 +226,7 @@ public final class StateMachine<S extends Enum<S>, C>
         {
             time = 0.0;
         }
-        else if (state == track.getState())
+        else if (state.equals(track.getState()))
         {
             time = track.getTime();
         }
@@ -297,10 +297,10 @@ public final class StateMachine<S extends Enum<S>, C>
             next = update(track, context, stepSeconds, parent);
         }
         final StateHandler<S, C> handler = handlers.get(state);
-        if (next == current && handler != null)
+        if (current.equals(next) && handler != null)
         {
             next = handler.update(track, context, stepSeconds);
-            if (next == state)
+            if (state.equals(next))
             {
                 next = current;
             }

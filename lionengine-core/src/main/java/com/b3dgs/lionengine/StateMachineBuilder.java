@@ -195,7 +195,7 @@ public final class StateMachineBuilder<S extends Enum<S>, C>
     private boolean holds(S holder, S state)
     {
         S current = state;
-        while (current != null && current != holder)
+        while (current != null && !current.equals(holder))
         {
             current = parents.get(current);
         }
@@ -217,7 +217,7 @@ public final class StateMachineBuilder<S extends Enum<S>, C>
         while (current != null && !found)
         {
             found = allowed[current.ordinal() * states.length + to.ordinal()];
-            current = current == to ? null : parents.get(current);
+            current = current.equals(to) ? null : parents.get(current);
         }
         return found;
     }

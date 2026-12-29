@@ -78,7 +78,7 @@ public final class Profiler implements SystemListener
     /** Time source. */
     private final Clock clock;
     /** Number of frames of the window. */
-    private final int frames;
+    private final int window;
     /** Sections in the order of the tree, the root not included. */
     private final List<ProfilerSection> sections = new ArrayList<>();
     /** Systems named by the game. */
@@ -90,13 +90,13 @@ public final class Profiler implements SystemListener
     /** Section open, the root if none. */
     private ProfilerSection open;
     /** Number of frames in the window. */
-    private int count;
+    private int frames;
     /** Slot of the next frame. */
     private int next;
     /** Whether the calls are measured. */
-    private boolean enabled = true;
+    private boolean measuring = true;
     /** Whether the calls are measured from the next frame. */
-    private boolean requested = true;
+    private boolean enabled = true;
 
     /**
      * Creates a profiler over {@value FrameStats#DEFAULT_FRAMES} frames that reads {@code System.nanoTime}.
@@ -123,7 +123,7 @@ public final class Profiler implements SystemListener
             throw new IllegalArgumentException("Frames outside [1, " + FrameStats.MAX_FRAMES + "]: " + frames);
         }
         this.clock = clock;
-        this.frames = frames;
+        window = frames;
         root = new ProfilerSection(null, "", null, 1);
         open = root;
     }
@@ -172,7 +172,7 @@ public final class Profiler implements SystemListener
     public void begin(String name)
     {
         Checks.notNull(name, "Section name");
-        if (enabled)
+        if (measuring)
         {
             ProfilerSection section = open.find(name);
             if (section == null)
@@ -190,14 +190,13 @@ public final class Profiler implements SystemListener
      */
     public void end()
     {
-        if (enabled)
+        if (measuring)
         {
-            final long now = clock.nanoTime();
             if (open == root)
             {
                 throw new IllegalStateException("No section is open");
             }
-            open.close(now);
+            open.close(clock.nanoTime());
             open = open.getParent();
         }
     }
@@ -210,7 +209,7 @@ public final class Profiler implements SystemListener
     @Override
     public void onSystemStart(GameSystem system)
     {
-        if (enabled)
+        if (measuring)
         {
             ProfilerSection section = open.find(system);
             if (section == null)
@@ -230,7 +229,7 @@ public final class Profiler implements SystemListener
     @Override
     public void onSystemEnd(GameSystem system)
     {
-        if (enabled && open.getKey() != system)
+        if (measuring && open.getKey() != system)
         {
             throw new IllegalStateException(ERROR_OPEN + open.getName() + " after the system "
                                             + getSystemName(system));
@@ -250,17 +249,17 @@ public final class Profiler implements SystemListener
         {
             throw new IllegalStateException(ERROR_OPEN + open.getName());
         }
-        if (enabled)
+        if (measuring)
         {
             final int size = sections.size();
             for (int i = 0; i < size; i++)
             {
                 sections.get(i).frame(next);
             }
-            next = (next + 1) % frames;
-            count = Math.min(count + 1, frames);
+            next = (next + 1) % window;
+            frames = Math.min(frames + 1, window);
         }
-        enabled = requested;
+        measuring = enabled;
     }
 
     /**
@@ -271,7 +270,7 @@ public final class Profiler implements SystemListener
      */
     public void setEnabled(boolean value)
     {
-        requested = value;
+        enabled = value;
     }
 
     /**
@@ -281,7 +280,7 @@ public final class Profiler implements SystemListener
      */
     public boolean isEnabled()
     {
-        return requested;
+        return enabled;
     }
 
     /**
@@ -311,7 +310,7 @@ public final class Profiler implements SystemListener
         root = new ProfilerSection(null, "", null, 1);
         open = root;
         sections.clear();
-        count = 0;
+        frames = 0;
         next = 0;
     }
 
@@ -332,7 +331,7 @@ public final class Profiler implements SystemListener
      */
     public int getFrames()
     {
-        return count;
+        return frames;
     }
 
     /**
@@ -368,7 +367,7 @@ public final class Profiler implements SystemListener
      */
     public double getAverageSeconds(int index)
     {
-        return get(index).getTotal() / NANOS / Math.max(1, count);
+        return get(index).getTotal() / NANOS / Math.max(1, frames);
     }
 
     /**
@@ -475,7 +474,7 @@ public final class Profiler implements SystemListener
      */
     private ProfilerSection create(Object key, String name)
     {
-        final ProfilerSection section = new ProfilerSection(key, name, open, frames);
+        final ProfilerSection section = new ProfilerSection(key, name, open, window);
         final int parent = open == root ? -1 : sections.indexOf(open);
         sections.add(parent + 1 + open.countInside(), section);
         open.add(section);
