@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Writes the images of the examples IsometricMapExample and HexagonalMapExample (ADR-0610).
+"""Writes the images of the examples IsometricMapExample and HexagonalMapExample (ADR-0610, ADR-0616).
 
 Usage (from the repository root): python3 -I lionengine-examples/src/assets/generate-shapes-assets.py
 
 Deterministic: the same files on every run. Standard library only.
 
-ground.png, two tiles of 32 by 24 pixels: a grass and a road, each a diamond of 32 by 16 pixels over 8 pixels of earth.
+ground.png, 17 tiles of 32 by 24 pixels, each a diamond of 32 by 16 pixels over 8 pixels of earth: a grass, then a road for
+each set of the sides it goes to, the tile 1 + north + 2 * east + 4 * south + 8 * west, north up to the right and east down
+to the right.
 buildings.png, two tiles of 32 by 40 pixels: a house and a tower, standing on the diamond of the bottom of the tile.
-hexagons.png, four tiles of 28 by 32 pixels, points up: a grass, a forest, a water and the mark of a way.
+hexagons.png, five tiles of 28 by 32 pixels, points up: a grass, a forest, a water, the mark of a way and a deep water.
 walker.png, 8 by 14 pixels: a character.
 """
 import os
@@ -23,12 +25,14 @@ BUILDING_HEIGHT = 40
 HEXAGON_WIDTH = 28
 HEXAGON_HEIGHT = 32
 HEXAGON_SIDE = 16
+ROADS = 16
+ROAD_HALF = 0.22
 
 GRASS = (112, 184, 80)
 ROAD = (200, 176, 136)
 HOUSE = (224, 112, 80)
 TOWER = (144, 160, 208)
-HEXAGONS = ((128, 192, 96), (64, 128, 64), (64, 128, 208), (240, 208, 96))
+HEXAGONS = ((128, 192, 96), (64, 128, 64), (64, 128, 208), (240, 208, 96), (40, 88, 168))
 HEAD = (240, 224, 64)
 BODY = (208, 48, 64)
 
@@ -69,6 +73,22 @@ def block(picture, left, top, sides, color):
             picture.put(left + x, top + y, color, 32 if x < middle else 64)
 
 
+def road(picture, left, sides):
+    """Paints a road on a block, from the middle of its diamond to each of its sides: 1 north, 2 east, 4 south, 8 west."""
+    for y in range(DIAMOND_HEIGHT):
+        for x in range(DIAMOND_WIDTH):
+            across = (x + 0.5) / DIAMOND_WIDTH - 0.5
+            down = (y + 0.5) / DIAMOND_HEIGHT - 0.5
+            east = across + down
+            north = across - down
+            if max(abs(east), abs(north)) >= 0.5:
+                continue
+            reach = ((1, north, east), (2, east, north), (4, -north, east), (8, -east, north))
+            arm = any(sides & side and along > 0 and abs(aside) < ROAD_HALF for side, along, aside in reach)
+            if arm or max(abs(east), abs(north)) < ROAD_HALF:
+                picture.put(left + x, y, ROAD)
+
+
 def hexagon(picture, left, color):
     """Paints a hexagon, its points up and down, with a darker border."""
     middle = HEXAGON_WIDTH / 2
@@ -84,9 +104,11 @@ def hexagon(picture, left, color):
 def main():
     """Writes the images."""
     os.makedirs(FOLDER, exist_ok=True)
-    ground = Picture(DIAMOND_WIDTH * 2, DIAMOND_HEIGHT + EARTH)
-    block(ground, 0, 0, EARTH, GRASS)
-    block(ground, DIAMOND_WIDTH, 0, EARTH, ROAD)
+    ground = Picture(DIAMOND_WIDTH * (1 + ROADS), DIAMOND_HEIGHT + EARTH)
+    for tile in range(1 + ROADS):
+        block(ground, tile * DIAMOND_WIDTH, 0, EARTH, GRASS)
+        if tile > 0:
+            road(ground, tile * DIAMOND_WIDTH, tile - 1)
     ground.write("ground.png")
 
     buildings = Picture(DIAMOND_WIDTH * 2, BUILDING_HEIGHT)

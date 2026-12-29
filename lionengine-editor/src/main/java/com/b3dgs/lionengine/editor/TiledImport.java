@@ -68,6 +68,7 @@ final class TiledImport
         return new SourceLevel(loaded.layers().getNames(),
                                loaded.layers().getMaps(),
                                loaded.views().isEmpty() ? null : loaded.views().get(0).getLayout(),
+                               loaded.heights(),
                                Collections.unmodifiableList(read));
     }
 

@@ -119,19 +119,27 @@ final class TiledObjects
      * @param maps The tile map of each tile layer, in the same order.
      * @param objects The objects.
      * @param grid The shape of the grid, for the views of the maps.
+     * @param heights The heights of the ground, {@code null} for none.
      * @return The layers.
      */
-    static TiledLayers layers(List<String> names, List<TileMap> maps, List<TiledObject> objects, TiledGrid grid)
+    static TiledLayers layers(List<String> names,
+                              List<TileMap> maps,
+                              List<TiledObject> objects,
+                              TiledGrid grid,
+                              TileHeights heights)
     {
         final List<TileLayoutView> views = new ArrayList<>();
         if (grid.getLayout() != null)
         {
             for (final TileMap map : maps)
             {
-                views.add(new TileLayoutView(map, grid.getLayout()));
+                final TileLayoutView view = new TileLayoutView(map, grid.getLayout());
+                view.setHeights(heights);
+                views.add(view);
+                map.getTileset().setStagger(TileStagger.of(grid.getLayout()));
             }
         }
-        return new TiledLayers(new MapLayers(names, maps), objects, Collections.unmodifiableList(views));
+        return new TiledLayers(new MapLayers(names, maps), objects, Collections.unmodifiableList(views), heights);
     }
 
     /**

@@ -38,9 +38,14 @@ import java.util.List;
  *            file, each layer in its object order; unmodifiable.
  * @param views The view that draws each tile map of an isometric, staggered or hexagonal map, in the order of the
  *            maps; empty for an orthogonal map, whose maps draw themselves; unmodifiable.
+ * @param heights The heights of the ground, given to the views (REQ-MAP-030, ADR-0617); {@code null} for a map without
+ *            a layer of heights.
  * @since 11.0.0
  */
-public record TiledLayers(MapLayers layers, List<TiledObject> objects, List<TileLayoutView> views)
+public record TiledLayers(MapLayers layers,
+                          List<TiledObject> objects,
+                          List<TileLayoutView> views,
+                          TileHeights heights)
 {
     /**
      * Creates the layers of an orthogonal map.
@@ -50,7 +55,7 @@ public record TiledLayers(MapLayers layers, List<TiledObject> objects, List<Tile
      */
     public TiledLayers(MapLayers layers, List<TiledObject> objects)
     {
-        this(layers, objects, List.of());
+        this(layers, objects, List.of(), null);
     }
 
     /**

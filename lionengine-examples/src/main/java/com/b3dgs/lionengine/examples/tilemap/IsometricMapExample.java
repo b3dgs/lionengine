@@ -19,21 +19,30 @@ package com.b3dgs.lionengine.examples.tilemap;
 import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.tilemap.AutoTileRules;
 import com.b3dgs.lionengine.tilemap.IsometricLayout;
+import com.b3dgs.lionengine.tilemap.TileHeights;
 import com.b3dgs.lionengine.tilemap.TileLayout;
 import com.b3dgs.lionengine.tilemap.TileLayoutView;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * A small isometric town: ground with a hill, buildings placed and removed while the game runs, the cell under the
- * pointer, and a walker hidden by the buildings in front of it (REQ-MAP-026, ADR-0610).
+ * A small isometric town: ground with a hill, buildings and roads placed and removed while the game runs, the cell
+ * under the pointer, and a walker hidden by the buildings in front of it (REQ-MAP-026,
+ * REQ-MAP-029, REQ-MAP-030, ADR-0610).
  *
  * <p>
  * The game keeps two ordinary maps of the same size, the ground and the buildings, and one {@link IsometricLayout} that
  * tells where each cell is drawn. A {@link TileLayoutView} draws each map through it. The view of the buildings is
  * sorted by depth ({@link TileLayoutView#setDepthSorted(boolean)}), so the walker is drawn in the layer its feet are
  * at: over the buildings behind, under those in front. The hill raises the cells of both views
- * ({@link TileLayoutView#setHeight(int, int, int)}), and the picking follows it.
+ * ({@link TileLayoutView#setHeights(TileHeights)}), and the picking follows it.
+ * </p>
+ *
+ * <p>
+ * The ground has the auto-tiling rules of a square map ({@link AutoTileRules}): the neighbor to the north of a diamond
+ * is up to its right on the image, the one to the east down to its right. A road placed or removed joins its neighbors
+ * by itself ({@link #placeRoad(int, int)}).
  * </p>
  *
  * <p>
@@ -47,12 +56,14 @@ public final class IsometricMapExample
 {
     /** Columns and rows of the town. */
     public static final int SIZE = 8;
-    /** Pixels the hill is raised by. */
+    /** Pixels the hill is raised by, its middle twice. */
     public static final int HILL = ShapedTiles.EARTH;
     /** First column and first row of the hill. */
     public static final int HILL_START = 4;
     /** Last column and last row of the hill. */
     public static final int HILL_END = 6;
+    /** Column and row of the middle of the hill. */
+    public static final int HILL_TOP = 5;
     /** Tile of a house. */
     public static final int HOUSE = 0;
     /** Tile of a tower. */
@@ -66,6 +77,19 @@ public final class IsometricMapExample
 
     /** The row of the road. */
     private static final int ROAD = 2;
+    /** Tile of the grass, alone in its terrain. */
+    private static final int GRASS_TILE = 0;
+    /** Tile of the road that goes to no side, the first of the roads. */
+    private static final int ROAD_TILE = 1;
+    /** Terrain of the grass. */
+    private static final int GRASS_TERRAIN = 0;
+    /** Terrain of the roads. */
+    private static final int ROAD_TERRAIN = 1;
+    /** The sides a road goes to, in the order of the bits of its tile. */
+    private static final int[] SIDES =
+    {
+        AutoTileRules.NORTH, AutoTileRules.EAST, AutoTileRules.SOUTH, AutoTileRules.WEST
+    };
     /** Half. */
     private static final double HALF = 0.5;
 
@@ -114,22 +138,95 @@ public final class IsometricMapExample
         buildings.setLayer(1);
         buildingView.setDepthSorted(true);
         // #endregion isometric-map
+        ground.getTileset().setAutoTileRules(createRules());
         for (int ty = 0; ty < SIZE; ty++)
         {
             for (int tx = 0; tx < SIZE; tx++)
             {
-                ground.set(tx, ty, ty == ROAD ? 1 : 0);
+                ground.set(tx, ty, ty == ROAD ? ROAD_TILE : GRASS_TILE);
             }
         }
+        ground.autoTile();
+        // #region isometric-heights
+        final int[] steps = new int[SIZE * SIZE];
         for (int ty = HILL_START; ty <= HILL_END; ty++)
         {
             for (int tx = HILL_START; tx <= HILL_END; tx++)
             {
-                groundView.setHeight(tx, ty, HILL);
-                buildingView.setHeight(tx, ty, HILL);
+                steps[ty * SIZE + tx] = tx == HILL_TOP && ty == HILL_TOP ? 2 : 1;
             }
         }
+        final TileHeights heights = new TileHeights(SIZE, SIZE, HILL, steps);
+        groundView.setHeights(heights);
+        buildingView.setHeights(heights);
+        // #endregion isometric-heights
         setWalker(HALF, ROAD + HALF);
+    }
+
+    /**
+     * Creates the rules of the ground: a road takes the tile of the sides where its neighbor is a road.
+     *
+     * @return The rules.
+     */
+    private static AutoTileRules createRules()
+    {
+        // #region isometric-roads
+        final int count = 1 << SIDES.length;
+        final AutoTileRules.Builder rules = new AutoTileRules.Builder();
+        rules.terrain(GRASS_TERRAIN, GRASS_TILE, GRASS_TILE);
+        rules.terrain(ROAD_TERRAIN, ROAD_TILE, ROAD_TILE + count - 1);
+        final int care = AutoTileRules.NORTH | AutoTileRules.EAST | AutoTileRules.SOUTH | AutoTileRules.WEST;
+        for (int i = 0; i < count; i++)
+        {
+            int joined = 0;
+            for (int side = 0; side < SIDES.length; side++)
+            {
+                if ((i & 1 << side) != 0)
+                {
+                    joined |= SIDES[side];
+                }
+            }
+            rules.add(ROAD_TERRAIN, joined, care, ROAD_TILE + i);
+        }
+        return rules.build();
+        // #endregion isometric-roads
+    }
+
+    /**
+     * Places a road on a cell; it joins the roads around it, which join it.
+     *
+     * @param tx The column.
+     * @param ty The row.
+     */
+    public void placeRoad(int tx, int ty)
+    {
+        // #region isometric-place
+        ground.place(tx, ty, ROAD_TILE);
+        // #endregion isometric-place
+    }
+
+    /**
+     * Gives a cell its grass back; the roads around it forget it.
+     *
+     * @param tx The column.
+     * @param ty The row.
+     */
+    public void removeRoad(int tx, int ty)
+    {
+        ground.place(tx, ty, GRASS_TILE);
+    }
+
+    /**
+     * Tells which sides the road of a cell goes to.
+     *
+     * @param tx The column.
+     * @param ty The row.
+     * @return A bit per side, {@code 1} north, {@code 2} east, {@code 4} south and {@code 8} west, {@code -1} for the
+     *         grass.
+     */
+    public int getRoad(int tx, int ty)
+    {
+        return ground.get(tx, ty) - ROAD_TILE;
     }
 
     /**

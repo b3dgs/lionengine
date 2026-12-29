@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelCells;
 import com.b3dgs.lionengine.level.LevelGrid;
+import com.b3dgs.lionengine.tilemap.TileHeights;
 import com.b3dgs.lionengine.tilemap.TileStagger;
 
 /**
@@ -68,7 +69,8 @@ final class CellSnapTest
     }
 
     /**
-     * The center of each cell is kept, and found from a position near it; a distance between two centers is kept.
+     * The center of each cell is kept, and found from a position near it; a distance between two centers is kept;
+     * the heights of the ground do not change them.
      */
     @Test
     void testCenters()
@@ -79,7 +81,10 @@ final class CellSnapTest
         {
             final Level level = level(grid);
             final LevelCells cells = new LevelCells(level);
-            final CellSnap snap = new CellSnap(level);
+            final int[] steps = new int[12];
+            steps[0] = 3;
+            final TileHeights heights = new TileHeights(4, 3, 7, steps);
+            final CellSnap snap = new CellSnap(new Level(4, 3, 2.0, List.of(), null, null, grid, heights));
             for (int cell = 0; cell < 12; cell++)
             {
                 final double x = cells.getCenterX(cell % 4, cell / 4);

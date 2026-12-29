@@ -76,6 +76,7 @@ final class LdtkImport
         return new SourceLevel(loaded.layers().getNames(),
                                loaded.layers().getMaps(),
                                null,
+                               null,
                                Collections.unmodifiableList(read));
     }
 

@@ -46,6 +46,7 @@ import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.level.TileLayer;
 import com.b3dgs.lionengine.level.Transition;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.tilemap.TileHeights;
 
 /**
  * Tests of the groups of the marks, the entries, the checkpoints and the exits of a level document (REQ-EDIT-015,
@@ -401,13 +402,69 @@ final class LevelPlaceEditsTest
     }
 
     /**
+     * The heights of the ground: the member added with the first one, of steps of half a cell, the rows touched
+     * replaced, cut and filled by a resize, a gesture that changes nothing of tests only; each undone byte for byte.
+     */
+    @Test
+    void testHeights()
+    {
+        final String grid = "\"height\": 3,"
+                            + "\"grid\": {\"shape\": \"ISOMETRIC\", \"cellWidth\": 64, \"cellHeight\": 32},";
+        final EditDocument document = LevelFiles.open(LevelFiles.FILE.replace("\"height\": 3,", grid));
+        final LevelEdits.Height flat = new LevelEdits.Height(1, 0, 0);
+        assertEquals(1, edits(document).setHeights(List.of(flat)).getOperations().size());
+
+        roundTrip(document, edits(document).setHeights(List.of(new LevelEdits.Height(3, 2, 4), flat)));
+        final int[] corner = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4};
+        assertEquals(new TileHeights(4, 3, 16, corner), level(document).heights());
+
+        final OperationGroup second = edits(document).setHeights(List.of(new LevelEdits.Height(0, 1, 2), flat));
+        assertEquals(3, second.getOperations().size());
+        roundTrip(document, second);
+        assertEquals("2 . . .", at(document, "/heights/rows/1").asString());
+
+        roundTrip(document, edits(document).resize(5, 2));
+        assertEquals(new TileHeights(5, 2, 16, new int[] {0, 0, 0, 0, 0, 2, 0, 0, 0, 0}), level(document).heights());
+
+        roundTrip(document, edits(document).setHeights(List.of(new LevelEdits.Height(0, 1, 0))));
+        assertEquals(new TileHeights(5, 2, 16, new int[10]), level(document).heights());
+    }
+
+    /**
+     * Heights on a square grid, without cell, outside the level or negative are refused.
+     */
+    @Test
+    void testHeightsRefused()
+    {
+        final LevelEdits square = edits(LevelFiles.open());
+        final List<LevelEdits.Height> cells = List.of(new LevelEdits.Height(0, 0, 1));
+        assertThrows(IllegalArgumentException.class, () -> square.setHeights(cells));
+        final String grid = "\"height\": 3,"
+                            + "\"grid\": {\"shape\": \"ISOMETRIC\", \"cellWidth\": 64, \"cellHeight\": 32},";
+        final LevelEdits edits = edits(LevelFiles.open(LevelFiles.FILE.replace("\"height\": 3,", grid)));
+        final List<LevelEdits.Height> none = List.of();
+        assertThrows(IllegalArgumentException.class, () -> edits.setHeights(null));
+        assertThrows(IllegalArgumentException.class, () -> edits.setHeights(none));
+        for (final LevelEdits.Height cell : List.of(new LevelEdits.Height(-1, 0, 1),
+                                                    new LevelEdits.Height(4, 0, 1),
+                                                    new LevelEdits.Height(0, -1, 1),
+                                                    new LevelEdits.Height(0, 3, 1),
+                                                    new LevelEdits.Height(0, 0, -1)))
+        {
+            final List<LevelEdits.Height> refused = List.of(cell);
+            assertThrows(IllegalArgumentException.class, () -> edits.setHeights(refused));
+        }
+    }
+
+    /**
      * On an isometric grid, a wider level moves its cells up on the image: every object, shape, entry, checkpoint and
      * exit moves with them, sideways never; another height moves nothing (REQ-MAP-028).
      */
     @Test
     void testResizeIsometric()
     {
-        final String grid = "\"height\": 3, \"grid\": {\"shape\": \"ISOMETRIC\", \"cellWidth\": 64, \"cellHeight\": 32},";
+        final String grid = "\"height\": 3,"
+                            + "\"grid\": {\"shape\": \"ISOMETRIC\", \"cellWidth\": 64, \"cellHeight\": 32},";
         for (final String file : List.of(LevelFiles.FILE, LevelFiles.MARKED_FILE))
         {
             final EditDocument document = LevelFiles.open(file.replace("\"height\": 3,", grid));

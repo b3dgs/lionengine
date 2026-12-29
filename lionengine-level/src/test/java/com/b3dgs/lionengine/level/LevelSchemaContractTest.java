@@ -58,6 +58,8 @@ final class LevelSchemaContractTest extends SchemaContract
     private static final String GRID = "grid";
     /** Id of a particle emitter. */
     private static final String EMITTER = "emitter";
+    /** The heights of the ground. */
+    private static final String HEIGHTS = "heights";
     /** The schema of the properties: the member of the free value the suite writes. */
     private static final Schema PROPERTIES = new Schema();
 
@@ -91,7 +93,8 @@ final class LevelSchemaContractTest extends SchemaContract
                                  && parameter.endsWith(LevelSchema.CHECKPOINT_AREA.getName())
                                  && exception.getMessage().startsWith(LevelPlaces.ERROR_AREA);
             final boolean grid = exception.getMessage().startsWith(LevelGrid.ERROR_HEXAGONAL);
-            if (!row && !rectangle && !area && !grid)
+            final boolean heights = exception.getMessage().startsWith(HeightRows.ERROR_HEIGHT);
+            if (!row && !rectangle && !area && !grid && !heights)
             {
                 throw exception;
             }
@@ -109,7 +112,7 @@ final class LevelSchemaContractTest extends SchemaContract
     @Override
     protected List<String> getIds()
     {
-        return List.of(LEVEL, LAYER, OBJECT, SHAPE, ENTRY, CHECKPOINT, EXIT, GRID, EMITTER);
+        return List.of(LEVEL, LAYER, OBJECT, SHAPE, ENTRY, CHECKPOINT, EXIT, GRID, HEIGHTS, EMITTER);
     }
 
     @Override
@@ -125,6 +128,7 @@ final class LevelSchemaContractTest extends SchemaContract
             case CHECKPOINT -> LevelSchema.CHECKPOINT;
             case EXIT -> LevelSchema.EXIT;
             case GRID -> LevelSchema.GRID;
+            case HEIGHTS -> LevelSchema.HEIGHTS;
             default -> LevelSchema.EMITTER;
         };
     }
@@ -158,6 +162,7 @@ final class LevelSchemaContractTest extends SchemaContract
             case CHECKPOINT -> tolerant(() -> LevelPlaces.readCheckpoint(parameters));
             case EXIT -> tolerant(() -> LevelPlaces.readExit(parameters));
             case GRID -> tolerant(() -> LevelFile.readGrid(parameters, 1, 1));
+            case HEIGHTS -> tolerant(() -> HeightRows.read(parameters, 1, 1));
             default -> LevelFile.readEmitter(parameters);
         }
         parameters.checkAllRead();

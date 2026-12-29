@@ -197,7 +197,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - Which tiles go side by side is learnt from finished maps, and a shape drawn as ground, air or platform is filled with them; blocks of tiles are cut from a map and kept in a file (example `LearntTilingExample`).
 - An overview of a map, one pixel per cell, kept up to date: a minimap that tells which cell a click points at (`TileMapOverview`, example `MapOverviewExample`).
 - A tileset is a file of the engine: image, solid, one-way and slope tiles, animations and rules, shared by the maps drawn with it (example `TilesetFileExample`).
-- Maps are square, isometric, staggered or hexagonal: near tiles and buildings hide what is behind them, objects included, the ground may have hills, and the cell under the pointer is found (examples `IsometricMapExample`, `HexagonalMapExample`). They are read from Tiled, and drawn and edited as levels in the editor. The collision of the engine stays on square cells.
+- Maps are square, isometric, staggered or hexagonal: near tiles and buildings hide what is behind them, objects included, the ground may have hills, kept in the level or in the Tiled map, roads and edges join by themselves when a cell is placed or removed, and the cell under the pointer is found (examples `IsometricMapExample`, `HexagonalMapExample`). They are read from Tiled, and drawn and edited as levels in the editor. The collision of the engine stays on square cells.
 
 ## Camera
 <!-- area-state: Available | phase: 3 -->

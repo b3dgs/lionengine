@@ -87,7 +87,7 @@ final class TiledTileset
     /** Field of the type of a property. */
     private static final String PROPERTY_TYPE = "type";
     /** Field of the value of a property. */
-    private static final String PROPERTY_VALUE = "value";
+    static final String PROPERTY_VALUE = "value";
     /** Property of the auto-tiling rules file. */
     private static final String AUTOTILE = "autotile";
     /** Property type of a string, the default type of Tiled. */

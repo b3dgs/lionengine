@@ -176,6 +176,31 @@ public abstract class TileLayout
     public abstract int getCellAt(double px, double py);
 
     /**
+     * Returns the cell under a point of a ground of several heights: the nearest one whose shape, raised by its height,
+     * holds the point, as {@link TileLayoutView#getCellAt(double, double)} does for its own heights.
+     *
+     * @param px The horizontal position, in map pixels (any value).
+     * @param py The vertical position, in map pixels, Y up (any value).
+     * @param ground The heights, {@code null} for a flat ground.
+     * @return The cell, {@link #NONE} outside the raised shapes of the map or for a value that is not a number.
+     * @throws IllegalArgumentException If the heights are not of the size of the map.
+     */
+    public final int getCellAt(double px, double py, TileHeights ground)
+    {
+        final int cell;
+        if (ground == null)
+        {
+            cell = getCellAt(px, py);
+        }
+        else
+        {
+            checkHeights(ground);
+            cell = getRaisedCellAt(px, py, ground.getPixels(), ground.getMaxPixels());
+        }
+        return cell;
+    }
+
+    /**
      * Gives the corners of the shape of a cell, counter-clockwise from the bottom, for example to draw the cell under
      * the pointer.
      *
@@ -213,6 +238,92 @@ public abstract class TileLayout
     public final int getRow(int cell)
     {
         return checkCell(cell) / width;
+    }
+
+    /**
+     * Checks that heights are of the size of the map.
+     *
+     * @param ground The heights.
+     * @throws IllegalArgumentException If they are of another size.
+     */
+    final void checkHeights(TileHeights ground)
+    {
+        if (ground.getWidth() != width || ground.getHeight() != height)
+        {
+            throw new IllegalArgumentException("Heights not of the size of the map: "
+                                               + ground.getWidth()
+                                               + TIMES
+                                               + ground.getHeight()
+                                               + ", map "
+                                               + width
+                                               + TIMES
+                                               + height);
+        }
+    }
+
+    /**
+     * Returns the cell under a point of a raised ground.
+     *
+     * @param px The horizontal position, in map pixels (any value).
+     * @param py The vertical position, in map pixels, Y up (any value).
+     * @param pixels The pixels each cell is raised by; not read when none is.
+     * @param max A bound of these pixels, {@code 0} when no cell is raised.
+     * @return The nearest cell whose raised shape holds the point, {@link #NONE} if none.
+     */
+    final int getRaisedCellAt(double px, double py, int[] pixels, int max)
+    {
+        int cell = NONE;
+        if (max == 0)
+        {
+            cell = getCellAt(px, py);
+        }
+        else
+        {
+            final int spacing = getLineSpacing();
+            final int last = clampLine(Math.floor(py / spacing));
+            int line = clampLine(Math.floor((py - max - cellHeight) / spacing));
+            while (cell == NONE && line <= last)
+            {
+                cell = getRaisedCell(line, px, py, pixels);
+                line++;
+            }
+        }
+        return cell;
+    }
+
+    /**
+     * Returns the cell of a depth line whose raised shape holds a point.
+     *
+     * @param line The line.
+     * @param px The horizontal position, in map pixels.
+     * @param py The vertical position, in map pixels.
+     * @param pixels The pixels each cell is raised by.
+     * @return The cell, {@link #NONE} if none.
+     */
+    private int getRaisedCell(int line, double px, double py, int[] pixels)
+    {
+        final double place = Math.floor((px - getLineLeft(line)) / getLineAdvance());
+        int found = NONE;
+        if (place >= 0.0 && place < getLineLength(line))
+        {
+            final int cell = getLineStart(line) + (int) place * getLineStep();
+            if (getCellAt(px, py - pixels[cell]) == cell)
+            {
+                found = cell;
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Returns the nearest depth line.
+     *
+     * @param line The line, any value.
+     * @return The line, inside the layout.
+     */
+    private int clampLine(double line)
+    {
+        return (int) Math.clamp(line, 0.0, getLineCount() - 1.0);
     }
 
     /**

@@ -32,10 +32,12 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PngWriter;
 import com.b3dgs.lionengine.graphics.SheetGroup;
@@ -44,6 +46,7 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.tilemap.HexagonalLayout;
 import com.b3dgs.lionengine.tilemap.IsometricLayout;
+import com.b3dgs.lionengine.tilemap.TileHeights;
 import com.b3dgs.lionengine.tilemap.TileStagger;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
@@ -211,6 +214,7 @@ final class LevelGridTest
         assertSame(maps.getView("ground").getLayout(), maps.getView("walls").getLayout());
         assertTrue(maps.getView("walls").getLayout() instanceof IsometricLayout);
         assertThrows(IllegalArgumentException.class, () -> maps.getView("other"));
+        checkHeights(maps);
         maps.getLayers().close();
         final Level square = new Level(3, 2, 2.0, level.layers(), null, null);
         assertThrows(IllegalArgumentException.class, () -> LevelMaps.create(square, group, resources));
@@ -218,8 +222,144 @@ final class LevelGridTest
         final LevelMaps plain = LevelMaps.create(one, group, resources);
         assertTrue(plain.getViews().isEmpty());
         assertThrows(IllegalStateException.class, () -> plain.getView("ground"));
+        final TileHeights heights = new TileHeights(3, 2, 8, new int[6]);
+        assertThrows(IllegalStateException.class, () -> plain.setHeights(heights));
+        plain.setHeights(null);
         plain.getLayers().close();
         group.release();
+    }
+
+    /**
+     * Heights given to the maps raise every view, none make them flat, and those of another size change nothing.
+     *
+     * @param maps The maps of an isometric level of 3 by 2 cells, flat.
+     */
+    private static void checkHeights(LevelMaps maps)
+    {
+        assertNull(maps.getView("ground").getMap().getTileset().getStagger());
+        maps.setHeights(new TileHeights(3, 2, 8, new int[] {0, 2, 0, 0, 0, 0}));
+        assertEquals(16, maps.getView("ground").getHeight(1, 0));
+        assertEquals(16, maps.getView("walls").getHeight(1, 0));
+        final TileHeights other = new TileHeights(2, 3, 8, new int[6]);
+        assertThrows(IllegalArgumentException.class, () -> maps.setHeights(other));
+        assertEquals(16, maps.getView("ground").getHeight(1, 0));
+        maps.setHeights(null);
+        assertEquals(0, maps.getView("walls").getHeight(1, 0));
+    }
+
+    /**
+     * Returns the text of a level with heights.
+     *
+     * @param grid The members of its grid.
+     * @param step The pixels of a step.
+     * @param rows The rows, as a JSON array.
+     * @return The text.
+     */
+    private static String raised(String grid, String step, String rows)
+    {
+        return text(grid).replace("\"layers\"",
+                                  "\"heights\": {\"step\": " + step + ", \"rows\": " + rows + "}, \"layers\"");
+    }
+
+    /**
+     * Heights read, written and read again are the same, and make a level another one.
+     */
+    @Test
+    void testHeights()
+    {
+        final String text = raised(DIAMONDS, "8", "[\". 1 12\", \". . 3\"]");
+        final Level level = LevelReader.read(LevelReaderTest.json(text), null, null);
+        assertEquals(new TileHeights(3, 2, 8, new int[] {0, 1, 12, 0, 0, 3}), level.heights());
+        final Level flat = read(DIAMONDS);
+        assertNull(flat.heights());
+        assertNotEquals(flat, level);
+        final String written = new String(new LevelWriter().write(level), StandardCharsets.UTF_8);
+        assertTrue(written.contains("\". 1 12\""), written);
+        final Level again = LevelReader.read(LevelReaderTest.json(written), null, null);
+        assertEquals(level, again);
+        assertEquals(level.hashCode(), again.hashCode());
+        assertFalse(new String(new LevelWriter().write(flat), StandardCharsets.UTF_8).contains("heights"));
+    }
+
+    /**
+     * Heights that are not valid are refused, located in the file.
+     *
+     * @param step The pixels of a step.
+     * @param rows The rows.
+     * @param path The path of the error.
+     */
+    @ParameterizedTest
+    @CsvSource(quoteCharacter = '~', delimiter = '|', value =
+    {
+        "0|[\". . .\", \". . .\"]|$.heights.step", "8|[\". . .\"]|$.heights.rows",
+        "8|[\". . .\", \". .\"]|$.heights.rows[1]", "8|[\". 0 .\", \". . .\"]|$.heights.rows[0]",
+        "8|[\". 01 .\", \". . .\"]|$.heights.rows[0]", "8|[\". -1 .\", \". . .\"]|$.heights.rows[0]",
+        "8|[\". 1a .\", \". . .\"]|$.heights.rows[0]", "8|[\". 1234567890 .\", \". . .\"]|$.heights.rows[0]",
+        "8|[\".  .\", \". . .\"]|$.heights.rows[0]", "8|[\". 999999999 .\", \". . .\"]|$.heights.step"
+    })
+    void testHeightsRefused(String step, String rows, String path)
+    {
+        final JsonValue root = LevelReaderTest.json(raised(DIAMONDS, step, rows));
+        final DefinitionException error = assertThrows(DefinitionException.class,
+                                                       () -> LevelReader.read(root, null, null));
+        assertEquals(path, error.getPath());
+    }
+
+    /**
+     * A square grid has no heights, in a file and in the model, nor a level the heights of another size.
+     */
+    @Test
+    void testHeightsOfOther()
+    {
+        final String square = raised(DIAMONDS, "8", "[\". . .\", \". . .\"]")
+                                                                                 .replace("\"grid\": {" + DIAMONDS
+                                                                                          + "}, ",
+                                                                                          "");
+        final JsonValue root = LevelReaderTest.json(square);
+        final DefinitionException error = assertThrows(DefinitionException.class,
+                                                       () -> LevelReader.read(root, null, null));
+        assertTrue(error.getMessage().startsWith(Level.ERROR_HEIGHTS), error.getMessage());
+        final List<LevelLayer> none = List.of();
+        final LevelGrid grid = LevelGrid.isometric(64, 32);
+        final TileHeights heights = new TileHeights(5, 4, 8, new int[20]);
+        assertThrows(IllegalArgumentException.class,
+                     () -> new Level(5, 4, 1.0, none, null, null, null, heights));
+        assertThrows(IllegalArgumentException.class,
+                     () -> new Level(4, 4, 1.0, none, null, null, grid, heights));
+        assertThrows(IllegalArgumentException.class,
+                     () -> new Level(5, 5, 1.0, none, null, null, grid, heights));
+    }
+
+    /**
+     * The center, the outline and the cell at a position follow the raised ground.
+     */
+    @Test
+    void testRaisedCells()
+    {
+        final int[] steps = new int[20];
+        steps[4] = 2;
+        final Level level = new Level(5,
+                                      4,
+                                      2.0,
+                                      List.of(),
+                                      null,
+                                      null,
+                                      LevelGrid.isometric(64, 32),
+                                      new TileHeights(5, 4, 16, steps));
+        final LevelCells cells = new LevelCells(level);
+        final LevelCells flat = new LevelCells(level(2.0, LevelGrid.isometric(64, 32)));
+        final double x = flat.getCenterX(4, 0);
+        final double y = flat.getCenterY(4, 0);
+        assertEquals(y + 1.0, cells.getCenterY(4, 0), DELTA);
+        assertEquals(4, cells.getCellAt(x, y + 1.0));
+        assertEquals(LevelCells.NONE, cells.getCellAt(x, y));
+        assertEquals(flat.getCenterY(3, 0), cells.getCenterY(3, 0), DELTA);
+        assertEquals(flat.getHeight(), cells.getHeight(), DELTA);
+
+        final double[] xs = new double[LevelCells.MAX_OUTLINE];
+        final double[] ys = new double[LevelCells.MAX_OUTLINE];
+        assertEquals(4, cells.getOutline(4, 0, xs, ys));
+        assertEquals(y + 1.0, Arrays.stream(ys, 0, 4).average().orElseThrow(), DELTA);
     }
 
     /**

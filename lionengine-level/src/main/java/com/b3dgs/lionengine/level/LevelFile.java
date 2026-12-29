@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.tilemap.TileHeights;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileStagger;
 
@@ -93,12 +94,38 @@ final class LevelFile
         final List<LevelLayer> layers = readLayers(file, width, height, check, tilesets, places);
         final JsonObject values = readProperties(file, properties);
         final LevelReferences references = readReferences(file);
+        final TileHeights heights = readHeights(file, grid, width, height);
         file.checkAllRead();
         if (links != null)
         {
             places.checkLinks(links);
         }
-        return new Level(width, height, tileSize, layers, values, references, grid);
+        return new Level(width, height, tileSize, layers, values, references, grid, heights);
+    }
+
+    /**
+     * Reads the heights of the ground.
+     *
+     * @param file The configuration of the file.
+     * @param grid The grid of the level.
+     * @param width The width of the level.
+     * @param height The height of the level.
+     * @return The heights, {@code null} for a flat ground.
+     * @throws DefinitionException If the grid is square, or the heights are refused.
+     */
+    private static TileHeights readHeights(Configuration file, LevelGrid grid, int width, int height)
+    {
+        final Configuration entry = LevelSchema.HEIGHTS_MEMBER.read(file);
+        TileHeights heights = null;
+        if (entry != null)
+        {
+            if (grid.isSquare())
+            {
+                throw file.createError(LevelSchema.HEIGHTS_MEMBER.getName(), Level.ERROR_HEIGHTS);
+            }
+            heights = HeightRows.read(entry, width, height);
+        }
+        return heights;
     }
 
     /**

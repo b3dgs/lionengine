@@ -203,6 +203,27 @@ public final class TileLayoutView
     }
 
     /**
+     * Raises the tiles of the whole map, over any height given before, in the update phase (REQ-MAP-030, ADR-0617).
+     *
+     * @param ground The heights, {@code null} for a flat ground.
+     * @throws IllegalArgumentException If the heights are not of the size of the map; nothing is changed.
+     */
+    public void setHeights(TileHeights ground)
+    {
+        if (ground == null)
+        {
+            heights = null;
+            maxHeight = 0;
+        }
+        else
+        {
+            layout.checkHeights(ground);
+            heights = ground.getPixels().clone();
+            maxHeight = ground.getMaxPixels();
+        }
+    }
+
+    /**
      * Returns the height of a cell.
      *
      * @param tx The column.
@@ -228,23 +249,7 @@ public final class TileLayoutView
      */
     public int getCellAt(double px, double py)
     {
-        int cell = TileLayout.NONE;
-        if (maxHeight == 0)
-        {
-            cell = layout.getCellAt(px, py);
-        }
-        else
-        {
-            final int spacing = layout.getLineSpacing();
-            final int last = clampLine(Math.floor(py / spacing));
-            int line = clampLine(Math.floor((py - maxHeight - layout.getCellHeight()) / spacing));
-            while (cell == TileLayout.NONE && line <= last)
-            {
-                cell = getRaisedCell(line, px, py);
-                line++;
-            }
-        }
-        return cell;
+        return layout.getRaisedCellAt(px, py, heights, maxHeight);
     }
 
     /**
@@ -382,29 +387,6 @@ public final class TileLayoutView
     }
 
     /**
-     * Returns the cell of a depth line whose raised shape holds a point.
-     *
-     * @param line The line.
-     * @param px The horizontal position, in map pixels.
-     * @param py The vertical position, in map pixels.
-     * @return The cell, {@link TileLayout#NONE} if none.
-     */
-    private int getRaisedCell(int line, double px, double py)
-    {
-        final double place = Math.floor((px - layout.getLineLeft(line)) / layout.getLineAdvance());
-        int found = TileLayout.NONE;
-        if (place >= 0.0 && place < layout.getLineLength(line))
-        {
-            final int cell = layout.getLineStart(line) + (int) place * layout.getLineStep();
-            if (layout.getCellAt(px, py - heightOf(cell)) == cell)
-            {
-                found = cell;
-            }
-        }
-        return found;
-    }
-
-    /**
      * Returns the height of a cell.
      *
      * @param cell The index of the cell.
@@ -413,16 +395,5 @@ public final class TileLayoutView
     private int heightOf(int cell)
     {
         return heights == null ? 0 : heights[cell];
-    }
-
-    /**
-     * Returns the nearest line of the layout.
-     *
-     * @param line The line, any value.
-     * @return The line, inside the layout.
-     */
-    private int clampLine(double line)
-    {
-        return (int) Math.clamp(line, 0.0, layout.getLineCount() - 1.0);
     }
 }

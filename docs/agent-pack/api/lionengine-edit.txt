@@ -162,6 +162,7 @@ final class LevelEdits
   OperationGroup moveLayer(int from, int to)
   OperationGroup renameLayer(int layer, String name)
   OperationGroup setMarks(int layer, List<Mark> marks)
+  OperationGroup setHeights(List<Height> heights)
   OperationGroup addEntry(int layer, LevelEntry entry)
   OperationGroup setEntry(int layer, int index, LevelEntry entry)
   OperationGroup removeEntry(int layer, int index)
@@ -173,6 +174,7 @@ final class LevelEdits
   OperationGroup removeExit(int layer, int index)
   record Cell(int tx, int ty, int tile, int orientation)
   record Mark(int tx, int ty, int marks)
+  record Height(int tx, int ty, int steps)
 
 package com.b3dgs.lionengine.edit.page
 

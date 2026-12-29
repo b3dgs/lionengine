@@ -157,6 +157,17 @@ final class TileFillResult
   boolean isUnfilled(int index)
   int getUndone()
   boolean isRelaxed()
+final class TileHeights
+  TileHeights(int width, int height, int step, int[] steps)
+  int getWidth()
+  int getHeight()
+  int getStep()
+  int getSteps(int tx, int ty)
+  int getPixels(int tx, int ty)
+  int getMaxPixels()
+  boolean equals(Object object)
+  int hashCode()
+  String toString()
 abstract class TileLayout
   static final int NONE
   static final int MAX_OUTLINE
@@ -169,6 +180,7 @@ abstract class TileLayout
   abstract int getCellLeft(int tx, int ty)
   abstract int getCellBottom(int tx, int ty)
   abstract int getCellAt(double px, double py)
+  final int getCellAt(double px, double py, TileHeights ground)
   abstract int getOutline(int tx, int ty, int[] xs, int[] ys)
   final int getColumn(int cell)
   final int getRow(int cell)
@@ -181,6 +193,7 @@ final class TileLayoutView
   int getLayerCount()
   int getLayerAt(double py)
   void setHeight(int tx, int ty, int pixels)
+  void setHeights(TileHeights ground)
   int getHeight(int tx, int ty)
   int getCellAt(double px, double py)
   void render(CommandBuffer commands, int x, int y, int width, int height)
@@ -278,9 +291,10 @@ final class TileShadows
   void render(CommandBuffer commands, int x, int y, int width, int height, int margin)
 enum TileStagger
   ODD_ROWS, EVEN_ROWS, ODD_COLUMNS, EVEN_COLUMNS
+  static TileStagger of(TileLayout layout)
   boolean isRows()
   boolean isShifted(int index)
-record TiledLayers(MapLayers layers, List<TiledObject> objects, List<TileLayoutView> views)
+record TiledLayers(MapLayers layers, List<TiledObject> objects, List<TileLayoutView> views, TileHeights heights)
   TiledLayers(MapLayers layers, List<TiledObject> objects)
   TileLayoutView getView(String name)
   List<TiledObject> getObjects(String type)
@@ -317,6 +331,8 @@ final class Tileset
   void setImageOffset(int x, int y)
   int getImageOffsetX()
   int getImageOffsetY()
+  void setStagger(TileStagger stagger)
+  TileStagger getStagger()
 final class TilesetDefinition
   static TilesetDefinition of(Tileset tileset)
   ResourceKey getImage()

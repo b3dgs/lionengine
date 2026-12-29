@@ -1,0 +1,1 @@
+index: - [`ADR-0617`](0617-the-heights-of-the-ground-are-stored-with-the-level.md) — The heights of the ground are whole steps, in the member `heights` of a level file, in a tile layer of Tiled with `heightStep`, and under a tool of the editor (ACCEPTED, 2026-12-29).

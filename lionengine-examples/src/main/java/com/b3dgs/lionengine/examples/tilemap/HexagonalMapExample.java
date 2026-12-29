@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.pathfinding.GridMoves;
 import com.b3dgs.lionengine.pathfinding.GridPath;
 import com.b3dgs.lionengine.pathfinding.GridPathFinder;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.tilemap.AutoTileRules;
 import com.b3dgs.lionengine.tilemap.HexagonalLayout;
 import com.b3dgs.lionengine.tilemap.TileLayout;
 import com.b3dgs.lionengine.tilemap.TileLayoutView;
@@ -30,12 +31,15 @@ import com.b3dgs.lionengine.tilemap.TileStagger;
 
 /**
  * The map of a strategy game on hexagons: a click shows the cheapest way of a unit to the hexagon under the pointer,
- * round the water, through six neighbors (REQ-MAP-026, REQ-PATH-006, ADR-0610, ADR-0611).
+ * round the water, through six neighbors, and the water rises hexagon by hexagon (REQ-MAP-026, REQ-MAP-029,
+ * REQ-PATH-006, ADR-0610, ADR-0611, ADR-0616).
  *
  * <p>
  * The hexagons have their points up and their odd rows moved to the right: the {@link HexagonalLayout} of the drawing
  * and the {@link GridMoves} of the search are given the same shift, {@link TileStagger#ODD_ROWS} and
- * {@link GridMoves#HEXAGON_ODD_ROWS}. The way is drawn by a second map over the first, through the same layout.
+ * {@link GridMoves#HEXAGON_ODD_ROWS}. The way is drawn by a second map over the first, through the same layout. The
+ * auto-tiling of the land has the shift too ({@link com.b3dgs.lionengine.tilemap.Tileset#setStagger(TileStagger)}): a
+ * water with water on its six sides is deep.
  * </p>
  *
  * @since 11.0.0
@@ -55,6 +59,13 @@ public final class HexagonalMapExample
     private static final int WATER = 2;
     /** Tile of the way. */
     private static final int WAY_TILE = 3;
+    /** Tile of the deep water, with water on every side. */
+    private static final int DEEP = 4;
+    /** Terrain of the water. */
+    private static final int WATER_TERRAIN = 2;
+    /** The sides of a hexagon with its points up. */
+    private static final int ALL_SIDES = AutoTileRules.NORTH_EAST | AutoTileRules.EAST | AutoTileRules.SOUTH_EAST
+                                         | AutoTileRules.SOUTH_WEST | AutoTileRules.WEST | AutoTileRules.NORTH_WEST;
     /** Cost of the forest, the grass costing {@code 1}. */
     private static final double FOREST_COST = 2.0;
     /** The map, its top row first. */
@@ -113,6 +124,38 @@ public final class HexagonalMapExample
         wayView = new TileLayoutView(way, layout);
         finder = new GridPathFinder(COLUMNS, ROWS, GridMoves.HEXAGON_ODD_ROWS);
         // #endregion hexagonal-map
+        // #region hexagonal-water
+        final AutoTileRules.Builder rules = new AutoTileRules.Builder();
+        rules.terrain(GRASS, GRASS, GRASS).terrain(FOREST, FOREST, FOREST);
+        rules.terrain(WATER_TERRAIN, WATER, WATER).terrain(WATER_TERRAIN, DEEP, DEEP);
+        rules.add(WATER_TERRAIN, ALL_SIDES, ALL_SIDES, DEEP).add(WATER_TERRAIN, 0, 0, WATER);
+        land.getTileset().setStagger(TileStagger.ODD_ROWS);
+        land.getTileset().setAutoTileRules(rules.build());
+        land.autoTile();
+        // #endregion hexagonal-water
+    }
+
+    /**
+     * Puts a hexagon under water; it and its neighbors are deep where water is all around.
+     *
+     * @param tx The column.
+     * @param ty The row.
+     */
+    public void flood(int tx, int ty)
+    {
+        land.place(tx, ty, WATER);
+    }
+
+    /**
+     * Tells whether a hexagon is under deep water, with water on its six sides.
+     *
+     * @param tx The column.
+     * @param ty The row.
+     * @return {@code true} if it is.
+     */
+    public boolean isDeep(int tx, int ty)
+    {
+        return land.get(tx, ty) == DEEP;
     }
 
     /**
@@ -224,7 +267,7 @@ public final class HexagonalMapExample
         @Override
         public boolean isPassable(int x, int y)
         {
-            return land.get(x, y) != WATER;
+            return land.get(x, y) != WATER && !isDeep(x, y);
         }
 
         @Override

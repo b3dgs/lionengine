@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.editor.view;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
@@ -37,10 +38,10 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  *
  * <p>
  * The maps follow a level of the same size, tile size, grid, and names and tilesets of the tile layers in the same
- * order, whatever its object layers: the cells that changed are set in their maps ({@link #follow(Level)}), which
- * reload nothing. Any other level needs maps of its own ({@link #fits(Level)}). Closed with the view, or when maps of
- * another level replace them: the maps closed, then the group released, the images of the tilesets staying cached while
- * another group holds them.
+ * order, whatever its object layers: the cells that changed are set in their maps and the heights of the ground in
+ * their views ({@link #follow(Level)}), which reload nothing. Any other level needs maps of its own ({@link
+ * #fits(Level)}). Closed with the view, or when maps of another level replace them: the maps closed, then the group
+ * released, the images of the tilesets staying cached while another group holds them.
  * </p>
  */
 final class LevelTiles
@@ -166,8 +167,8 @@ final class LevelTiles
     }
 
     /**
-     * Shows a level that {@link #fits(Level)}: each cell that changed set in its map, the maps given to the layers of
-     * the level by their new indexes.
+     * Shows a level that {@link #fits(Level)}: each cell that changed set in its map, the ground raised as it says, the
+     * maps given to the layers of the level by their new indexes.
      *
      * @param next The level, whose tiles its tilesets hold.
      */
@@ -180,6 +181,10 @@ final class LevelTiles
         for (int k = 0; k < count; k++)
         {
             setCells(all.get(k), before.get(k), after.get(k));
+        }
+        if (!Objects.equals(level.heights(), next.heights()))
+        {
+            maps.setHeights(next.heights());
         }
         index(next);
     }

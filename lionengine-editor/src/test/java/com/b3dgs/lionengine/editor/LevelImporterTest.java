@@ -58,6 +58,7 @@ import com.b3dgs.lionengine.resources.FileProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TileHeights;
 import com.b3dgs.lionengine.tilemap.TileStagger;
 
 /**
@@ -653,6 +654,29 @@ final class LevelImporterTest
         final LevelObject placed = objects(level).objects().get(0);
         assertEquals(1.0, placed.x());
         assertEquals(0.75, placed.y());
+    }
+
+    /**
+     * The layer of the heights of a Tiled map gives the heights of the level, and no tile layer (REQ-MAP-030).
+     *
+     * @param folder The temporary folder.
+     * @throws IOException If a file cannot be written.
+     */
+    @Test
+    void testHeights(@TempDir Path folder) throws IOException
+    {
+        final Path root = ImportFixture.game(folder);
+        final String heights = "{\"type\": \"tilelayer\", \"name\": \"heights\", \"data\": [0, 0, 2, 1, 0, 0],"
+                               + " \"properties\": [{\"name\": \"heightStep\", \"type\": \"int\", \"value\": 6}]}";
+        ImportFixture.map(root,
+                          "\"orientation\": \"isometric\", \"tilewidth\": 8, \"tileheight\": 4",
+                          ImportFixture.GROUND + ", " + heights);
+
+        assertEquals(List.of(), importMap(root, 1.0).review());
+
+        final Level level = read(root, LEVEL);
+        assertEquals(1, level.layers().size());
+        assertEquals(new TileHeights(3, 2, 6, new int[] {0, 0, 0, 0, 0, 1}), level.heights());
     }
 
     /**

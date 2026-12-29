@@ -57,6 +57,8 @@ final class LevelSchema
     private static final String X_TEXT = "Horizontal position, in meters from the left of the level.";
     /** Description of a vertical position. */
     private static final String Y_TEXT = "Vertical position, in meters from the bottom of the level, Y up.";
+    /** Member of a tile layer and of the heights: the rows of its cells. */
+    private static final String ROWS_TEXT = "rows";
     /** Member of a checkpoint and an exit: its area. */
     private static final String AREA = "area";
     /** Description of an area. */
@@ -274,7 +276,7 @@ final class LevelSchema
                                                                + " (lionengine.tileset).")
                                                   .required();
     /** The rows of a tile layer. */
-    static final Parameter<List<String>> ROWS = LAYER.text("rows")
+    static final Parameter<List<String>> ROWS = LAYER.text(ROWS_TEXT)
                                                      .list()
                                                      .description("Rows of cells from the bottom row, one text a row"
                                                                   + " of the width of the level, the cells separated"
@@ -383,6 +385,25 @@ final class LevelSchema
                                                                    + " when left out.")
                                                       .optional();
 
+    /** The members of the heights of the ground (REQ-MAP-030, ADR-0617). */
+    static final Schema HEIGHTS = new Schema();
+    /** The pixels of a step of height. */
+    static final Parameter<Integer> HEIGHTS_STEP = HEIGHTS.integer("step")
+                                                          .unit(Unit.PIXELS)
+                                                          .description("Pixels a cell is raised by for one step.")
+                                                          .min(1)
+                                                          .step(1)
+                                                          .required();
+    /** The rows of the heights. */
+    static final Parameter<List<String>> HEIGHTS_ROWS = HEIGHTS.text(ROWS_TEXT)
+                                                               .list()
+                                                               .description("Heights of the cells from the bottom row,"
+                                                                            + " one text a row of the width of the"
+                                                                            + " level, the cells separated by a space:"
+                                                                            + " . for a cell that is not raised, else"
+                                                                            + " its number of steps.")
+                                                               .required();
+
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
     /** The header of the file. */
@@ -414,6 +435,12 @@ final class LevelSchema
                                                               .dottedNames()
                                                               .description("Shape of the cells, square when left out.")
                                                               .optional();
+    /** The heights of the ground of the level. */
+    static final Parameter<Configuration> HEIGHTS_MEMBER = SCHEMA.object("heights", HEIGHTS)
+                                                                 .dottedNames()
+                                                                 .description("Heights of the ground of a grid that is"
+                                                                              + " not square, flat when left out.")
+                                                                 .optional();
     /** The layers of the level. */
     static final Parameter<List<Configuration>> LAYERS = SCHEMA.object("layers", LAYER)
                                                                .dottedNames()

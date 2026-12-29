@@ -585,6 +585,8 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0611`](0611-paths-over-the-six-neighbors-of-a-hexagon.md) — A* and the cost fields go to the six neighbors of a hexagon, a `GridMoves` per stagger (ACCEPTED, 2026-12-29).
 - [`ADR-0612`](0612-a-level-file-gives-the-shape-of-its-cells.md) — The optional member `grid` of a level file gives the shape of its cells; positions are on the image; the editor imports, shows and edits such levels; no collision of the engine on them (ACCEPTED, 2026-12-29).
 - [`ADR-0613`](0613-encrypted-sessions-over-any-transport.md) — Encrypted sessions over any transport: `SecureServerTransport` and `SecureTransport` wrap another one below the session; the handshake `NX` of the Noise Protocol Framework over the P-256, AES-GCM and SHA-256 of the platform; a host known by the fingerprint of its `HostKey`, accepted by the `HostVerifier` of the game; the information of a server in the clear; `REQ-NET-022`; example `SecureSessionExample` (ACCEPTED, 2026-12-29).
+- [`ADR-0616`](0616-auto-tiling-over-the-six-neighbors-of-a-hexagon.md) — The auto-tiling rules join the six neighbors of a hexagon when the tileset has the stagger of the layout; an isometric map uses the rules of a square one (ACCEPTED, 2026-12-29).
+- [`ADR-0617`](0617-the-heights-of-the-ground-are-stored-with-the-level.md) — The heights of the ground are whole steps, in the member `heights` of a level file, in a tile layer of Tiled with `heightStep`, and under a tool of the editor (ACCEPTED, 2026-12-29).
 
 <!-- generated:end accepted-decisions -->
 

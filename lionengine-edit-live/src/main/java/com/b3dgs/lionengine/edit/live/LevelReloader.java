@@ -60,7 +60,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * objects of the last build still alive or pending and flushes the world: the objects of the level are built again and
  * no other object is touched; a refused build leaves the objects of the last build as they were;</li>
  * <li>gives the new level and the IDs of its objects to the game ({@link LevelGame#setLevel(Level, long[])}): its
- * shapes, entries, checkpoints, exits, properties and references are the game's to follow.</li>
+ * shapes, entries, checkpoints, exits, properties, references and heights of its ground are the game's to follow.</li>
  * </ol>
  *
  * <p>

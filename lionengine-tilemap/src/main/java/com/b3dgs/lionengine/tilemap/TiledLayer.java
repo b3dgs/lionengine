@@ -140,6 +140,47 @@ final class TiledLayer
     }
 
     /**
+     * Reads the heights of the ground of a map (REQ-MAP-030, ADR-0617): the steps of a cell are the number of its tile
+     * in its tileset, from {@code 0}, and {@code 0} for an empty cell; the pixels of a step are the property of the
+     * layer.
+     *
+     * @param map The map.
+     * @param ranges The ranges of global tile ids of its tilesets.
+     * @return The heights, {@code null} for a map without a layer of heights.
+     * @throws DefinitionException If the layer is not valid, its cells use two tilesets, or the step is not a positive
+     *             whole number.
+     */
+    static TileHeights readHeights(TiledMap map, TiledRanges ranges)
+    {
+        final Configuration layer = map.getHeightLayer();
+        TileHeights heights = null;
+        if (layer != null)
+        {
+            final Configuration property = TiledTileset.findProperty(layer.getArray(TiledTileset.PROPERTIES),
+                                                                     TiledMap.HEIGHT_STEP);
+            final int step = TiledTileset.readPositive(property, TiledTileset.PROPERTY_VALUE);
+            final int[] steps = new TiledLayer(layer, map.getWidth(), map.getHeight(), ranges, false, ROTATED_HEXAGONAL)
+                    .getCells();
+            for (int i = 0; i < steps.length; i++)
+            {
+                steps[i] = Math.max(0, TileCells.tileOf(steps[i]));
+            }
+            try
+            {
+                heights = new TileHeights(map.getWidth(), map.getHeight(), step, steps);
+            }
+            catch (final IllegalArgumentException exception)
+            {
+                final DefinitionException error = property.createError(TiledTileset.PROPERTY_VALUE,
+                                                                       exception.getMessage());
+                error.initCause(exception);
+                throw error;
+            }
+        }
+        return heights;
+    }
+
+    /**
      * Reads and decodes a tile layer.
      *
      * @param configuration The layer object.
