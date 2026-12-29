@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.graphics;
 
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.text.TextDirection;
 
 /**
  * How a text is drawn by {@link BitmapFont#draw(CommandBuffer, CharSequence, double, double, TextStyle)}: its
@@ -44,6 +45,8 @@ public final class TextStyle
 {
     /** The alignment. */
     private TextAlign align = TextAlign.LEFT;
+    /** The direction. */
+    private TextDirection direction = TextDirection.AUTO;
     /** The scale, a whole factor. */
     private int scale = 1;
     /** The tint, packed {@code 0xAARRGGBB}. */
@@ -52,7 +55,7 @@ public final class TextStyle
     private int layer;
 
     /**
-     * Creates a style with the default values: {@link TextAlign#LEFT}, the scale {@code 1},
+     * Creates a style with the default values: {@link TextAlign#LEFT}, {@link TextDirection#AUTO}, the scale {@code 1},
      * {@link CommandBuffer#NO_TINT} and the layer {@code 0}.
      */
     public TextStyle()
@@ -72,6 +75,21 @@ public final class TextStyle
     {
         Checks.notNull(value, "Align");
         align = value;
+        return this;
+    }
+
+    /**
+     * Sets the direction of reading, which gives the order of the parts of a text that mixes the two.
+     *
+     * @param value The direction (never {@code null}); {@link TextDirection#AUTO}, the default, for the one of the
+     *            first letter. The alignment does not depend on it.
+     * @return This style.
+     * @throws IllegalArgumentException If {@code null}; nothing is changed.
+     */
+    public TextStyle direction(TextDirection value)
+    {
+        Checks.notNull(value, "Direction");
+        direction = value;
         return this;
     }
 
@@ -121,6 +139,16 @@ public final class TextStyle
     public TextAlign getAlign()
     {
         return align;
+    }
+
+    /**
+     * Returns the direction of reading.
+     *
+     * @return The direction (never {@code null}).
+     */
+    public TextDirection getDirection()
+    {
+        return direction;
     }
 
     /**

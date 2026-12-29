@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.ui;
 
 import com.b3dgs.lionengine.input.TextEdit;
+import com.b3dgs.lionengine.text.TextClusters;
 
 /**
  * The text of a {@link TextField}, its caret and its selection, without anything drawn (REQ-UI-009, ADR-0593). An index
@@ -27,6 +28,10 @@ final class TextBuffer
 {
     /** Line separator of Unicode, not a control character. */
     private static final int LINE_SEPARATOR = 0x2028;
+    /** Character that forbids two letters to join. */
+    private static final int NON_JOINER = 0x200C;
+    /** Character that makes two letters join. */
+    private static final int JOINER = 0x200D;
     /** Paragraph separator of Unicode, not a control character. */
     private static final int PARAGRAPH_SEPARATOR = 0x2029;
 
@@ -46,11 +51,13 @@ final class TextBuffer
      * Tells whether a character belongs to a word.
      *
      * @param codePoint The code point.
-     * @return {@code true} for a letter or a digit.
+     * @return {@code true} for a letter, a digit, a mark on a letter or a joining character.
      */
     private static boolean isWord(int codePoint)
     {
-        return Character.isLetterOrDigit(codePoint);
+        final int type = Character.getType(codePoint);
+        final boolean mark = type == Character.NON_SPACING_MARK || type == Character.COMBINING_SPACING_MARK;
+        return Character.isLetterOrDigit(codePoint) || mark || codePoint == NON_JOINER || codePoint == JOINER;
     }
 
     /** The most code points. */
@@ -284,7 +291,8 @@ final class TextBuffer
     }
 
     /**
-     * Erases the selection, then characters before the caret. A selection counts for one character.
+     * Erases the selection, then code points before the caret, so that a mark is erased alone. A
+     * selection counts for one.
      *
      * @param count The number of characters.
      * @return {@code true} if the text changed.
@@ -295,7 +303,7 @@ final class TextBuffer
         final int left = eraseSelection() ? count - 1 : count;
         for (int i = 0; i < left && caret > 0; i++)
         {
-            anchor = getBefore(caret);
+            anchor = text.offsetByCodePoints(caret, -1);
             eraseSelection();
         }
         return text.length() != length;
@@ -333,25 +341,25 @@ final class TextBuffer
     }
 
     /**
-     * Returns the index of the character before an index.
+     * Returns the index of the character before an index, past its marks.
      *
      * @param index The index.
      * @return The index one character before, {@code 0} at the start.
      */
     int getBefore(int index)
     {
-        return index == 0 ? 0 : text.offsetByCodePoints(index, -1);
+        return TextClusters.getPrevious(text, index);
     }
 
     /**
-     * Returns the index of the character after an index.
+     * Returns the index of the character after an index, past its marks.
      *
      * @param index The index.
      * @return The index one character after, the length of the text at its end.
      */
     int getAfter(int index)
     {
-        return index == text.length() ? index : text.offsetByCodePoints(index, 1);
+        return TextClusters.getNext(text, index);
     }
 
     /**

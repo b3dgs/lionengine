@@ -42,7 +42,7 @@ tasks.named<Sync>("webAssets") {
     from(resources.resolve("audio/sounds"))
     from(resources.resolve("material"))
     from(resources.resolve("graphics")) {
-        include("fonts/free-sans.ttf")
+        include("fonts/free-sans.ttf", "fonts/noto-sans-arabic.ttf", "fonts/noto-sans-devanagari.ttf")
     }
     // An MP3 file and its decoding by ffmpeg.
     from(repositoryRoot.resolve("lionengine-audio-codec-mp3/src/test/resources/com/b3dgs/lionengine/audio/codec/mp3")) {

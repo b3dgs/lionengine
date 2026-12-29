@@ -16,6 +16,9 @@
  */
 package com.b3dgs.lionengine.graphics.truetype;
 
+import java.util.BitSet;
+import java.util.stream.IntStream;
+
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.BitmapFontBuilder;
@@ -30,19 +33,6 @@ final class FontBaker
 {
     /** The space, which every font has. */
     private static final char SPACE = ' ';
-    /** Half, to round to the nearest. */
-    private static final double HALF = 0.5;
-
-    /**
-     * Rounds a measure to the nearest whole pixel.
-     *
-     * @param value The measure.
-     * @return The pixels.
-     */
-    private static int round(double value)
-    {
-        return (int) Math.floor(value + HALF);
-    }
 
     /** The font. */
     private final TrueTypeFont font;
@@ -50,20 +40,12 @@ final class FontBaker
     private final double scale;
     /** The characters drawn. */
     private final String characters;
-    /** The glyph of each character in the font. */
+    /** The rules of the scripts whose letters change, {@code null} without one. */
+    private final TrueTypeShaper shaper;
+    /** The glyph of each character in the font, then those that only the rules give. */
     private final int[] glyphs;
-    /** The pixels of each character. */
-    private final int[][] pictures;
-    /** The left edge of each character, in pixels from the pen. */
-    private final int[] lefts;
-    /** The top edge of each character, in pixels over the base line. */
-    private final int[] tops;
-    /** The width of each character. */
-    private final int[] widths;
-    /** The height of each character. */
-    private final int[] heights;
-    /** The places of the characters in the image. */
-    private final GlyphPage page;
+    /** The pixels of the glyphs. */
+    private final GlyphPictures pictures;
 
     /**
      * Draws the characters.
@@ -79,22 +61,19 @@ final class FontBaker
         this.font = font;
         scale = font.getScale(settings.size());
         characters = choose(settings.characters());
-        final int count = characters.length();
-        glyphs = new int[count];
-        pictures = new int[count][];
-        lefts = new int[count];
-        tops = new int[count];
-        widths = new int[count];
-        heights = new int[count];
+        final FontScripts scripts = new FontScripts(font, characters);
+        final BitSet ruled = scripts.getGlyphs(font);
+        final GlyphMap numbers = new GlyphMap();
+        glyphs = choose(ruled, numbers);
+        shaper = ruled.isEmpty() ? null : new TrueTypeShaper(scripts, numbers, scale);
         if (font.getGlyph(SPACE) == CharacterMap.MISSING)
         {
             throw createError("No space character", source);
         }
-        draw(new GlyphRaster(scale, settings.smooth()));
-        page = new GlyphPage(widths, heights);
-        if (!page.isPlaced())
+        pictures = new GlyphPictures(font, glyphs, ruled, scale, settings.smooth());
+        if (!pictures.isPlaced())
         {
-            throw createError(count + " characters of " + settings.size() + " pixels do not fit in an image of "
+            throw createError(glyphs.length + " glyphs of " + settings.size() + " pixels do not fit in an image of "
                               + GlyphPage.MAX_SIZE + " pixels a side",
                               source);
         }
@@ -137,23 +116,33 @@ final class FontBaker
     }
 
     /**
-     * Draws each character.
+     * Returns the glyphs to draw: the one of each character, then the others that the rules may give.
      *
-     * @param raster The raster.
+     * @param ruled The glyphs that the rules may give.
+     * @param numbers The number of each glyph, filled.
+     * @return The glyphs of the file, by number.
      */
-    private void draw(GlyphRaster raster)
+    private int[] choose(BitSet ruled, GlyphMap numbers)
     {
-        final GlyphPath path = new GlyphPath();
-        for (int i = 0; i < glyphs.length; i++)
+        final IntStream.Builder chosen = IntStream.builder();
+        int count = 0;
+        for (int i = 0; i < characters.length(); i++)
         {
-            glyphs[i] = font.getGlyph(characters.charAt(i));
-            font.readOutline(glyphs[i], path);
-            pictures[i] = raster.draw(path);
-            lefts[i] = raster.getLeft();
-            tops[i] = raster.getTop();
-            widths[i] = raster.getWidth();
-            heights[i] = raster.getHeight();
+            final int glyph = font.getGlyph(characters.charAt(i));
+            numbers.put(glyph, count);
+            chosen.add(glyph);
+            count++;
         }
+        for (int glyph = ruled.nextSetBit(0); glyph >= 0; glyph = ruled.nextSetBit(glyph + 1))
+        {
+            if (numbers.get(glyph) == GlyphMap.NONE)
+            {
+                numbers.put(glyph, count);
+                chosen.add(glyph);
+                count++;
+            }
+        }
+        return chosen.build().toArray();
     }
 
     /**
@@ -163,7 +152,7 @@ final class FontBaker
      */
     PixelBuffer getImage()
     {
-        return page.draw(pictures);
+        return pictures.createImage();
     }
 
     /**
@@ -176,24 +165,25 @@ final class FontBaker
     {
         final int base = (int) Math.ceil(font.getAscent() * scale);
         final int depth = (int) Math.ceil(font.getDescent() * scale);
-        final int gap = round(font.getGap() * scale);
+        final int gap = GlyphPictures.round(font.getGap() * scale);
         final BitmapFontBuilder builder = new BitmapFontBuilder(Math.max(1, base + depth + gap));
         for (int i = 0; i < glyphs.length; i++)
         {
-            builder.glyph(characters.charAt(i),
-                          new FontGlyph(page.getLeft(i),
-                                        page.getTop(i),
-                                        widths[i],
-                                        heights[i],
-                                        lefts[i],
-                                        base - tops[i],
-                                        round(font.getAdvance(glyphs[i]) * scale)));
-            if (font.isFirst(glyphs[i]))
+            final FontGlyph glyph = pictures.createGlyph(i, base);
+            if (i < characters.length())
+            {
+                builder.glyph(characters.charAt(i), glyph);
+            }
+            else
+            {
+                builder.addGlyph(glyph);
+            }
+            if (i < characters.length() && font.isFirst(glyphs[i]))
             {
                 addKerning(builder, i);
             }
         }
-        return builder.build(sheet);
+        return builder.shaper(shaper).build(sheet);
     }
 
     /**
@@ -204,9 +194,9 @@ final class FontBaker
      */
     private void addKerning(BitmapFontBuilder builder, int first)
     {
-        for (int second = 0; second < glyphs.length; second++)
+        for (int second = 0; second < characters.length(); second++)
         {
-            final int amount = round(font.getKerning(glyphs[first], glyphs[second]) * scale);
+            final int amount = GlyphPictures.round(font.getKerning(glyphs[first], glyphs[second]) * scale);
             if (amount != 0)
             {
                 builder.kerning(characters.charAt(first), characters.charAt(second), amount);

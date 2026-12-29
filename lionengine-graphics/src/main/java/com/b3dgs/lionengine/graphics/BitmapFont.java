@@ -20,6 +20,8 @@ import java.util.Arrays;
 
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.text.BidiLevels;
+import com.b3dgs.lionengine.text.TextDirection;
 
 /**
  * A bitmap font: glyphs cut from the image of a {@link SpriteSheet}, drawn as text with one render command per drawn
@@ -43,6 +45,15 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * surrogate is a missing character. Between two consecutive characters, the pen moves by the kerning amount of the
  * pair of glyphs drawn for them, none when either has no glyph. Text is one line: a {@code \n} is a character like
  * any other.
+ * </p>
+ *
+ * <p>
+ * A text with letters read from right to left, characters of the {@link TextShaper} of the font or of its
+ * {@link TextPictures}, or characters that only act on their neighbours (U+200B to U+200F, U+2060, U+FE0F) is laid out
+ * as a {@link GlyphLine}: its parts are put in the order they are read, by the {@link TextStyle#direction} of the
+ * style (REQ-TEXT-007, ADR-0607). The font keeps the last 16 of these lines, so that a text drawn at each frame is laid
+ * out once. {@link #getWidth} measures with {@link com.b3dgs.lionengine.text.TextDirection#AUTO}, which gives the same
+ * width.
  * </p>
  *
  * <p>
@@ -88,6 +99,17 @@ public final class BitmapFont
     /** Number of values of a kerning pair: first character, second character, amount. */
     static final int KERNING = 3;
 
+    /** Glyph of the first picture; the next ones go down. */
+    private static final int PICTURE = NO_GLYPH - 1;
+    /** Color of a tint, all but its opacity. */
+    private static final int COLOR_MASK = 0x00FF_FFFF;
+    /** First character that a plain text may not have. */
+    private static final char SPECIAL = 0x00A0;
+    /** Characters never drawn, without glyph: the first and the last one of each range. */
+    private static final int[] IGNORED =
+    {
+        0x061C, 0x061C, 0x200B, 0x200F, 0x202A, 0x202E, 0x2060, 0x2069, 0xFE0E, 0xFE0F, 0xFEFF, 0xFEFF
+    };
     /** Character never drawn. */
     private static final char SPACE = ' ';
     /** Character drawn for a missing one, if the font has it. */
@@ -100,6 +122,8 @@ public final class BitmapFont
     private static final long AMOUNT_MASK = 0xFFFF_FFFFL;
     /** Name of the sheet argument. */
     private static final String SHEET_NAME = "Sheet";
+    /** Name of the text argument. */
+    private static final String TEXT_NAME = "Text";
     /** Error message of a negative metric. */
     private static final String ERROR_NEGATIVE = "Metric below 0 for character ";
 
@@ -187,6 +211,34 @@ public final class BitmapFont
         return pair ? 2 : 1;
     }
 
+    /**
+     * Tells whether a character only acts on its neighbours and is never drawn: a joining character, a mark of
+     * direction, a selector of pictures.
+     *
+     * @param character The character.
+     * @return {@code true} if it is.
+     */
+    static boolean isIgnored(char character)
+    {
+        boolean ignored = false;
+        for (int i = 0; i < IGNORED.length && !ignored; i += 2)
+        {
+            ignored = character >= IGNORED[i] && character <= IGNORED[i + 1];
+        }
+        return ignored;
+    }
+
+    /**
+     * Returns the glyph of a picture.
+     *
+     * @param cell The cell of the picture.
+     * @return The glyph, below {@link #NO_GLYPH}.
+     */
+    static int toGlyph(int cell)
+    {
+        return PICTURE - cell;
+    }
+
     /** The sheet whose image holds the glyphs, owned by its acquirer. */
     private final SpriteSheet sheet;
     /** The height of a line at scale {@code 1}, in pixels. */
@@ -203,6 +255,12 @@ public final class BitmapFont
     private final int missing;
     /** The advance of a character without glyph. */
     private final int spaceAdvance;
+    /** The shaper of the scripts whose letters change, {@code null} for none. */
+    private final TextShaper shaper;
+    /** The pictures, {@code null} for none. */
+    private final TextPictures pictures;
+    /** The last lines that are not plain. */
+    private final LineCache lines = new LineCache(this);
 
     /**
      * Creates a monospaced font over the cells of a grid sheet.
@@ -236,30 +294,73 @@ public final class BitmapFont
         kerningAmounts = new int[0];
         missing = find(QUESTION);
         spaceAdvance = advance;
+        shaper = null;
+        pictures = null;
     }
 
     /**
-     * Creates a font from the metrics of its glyphs, for {@link FontLoader} and {@link BitmapFontBuilder}.
+     * Creates a font from another one, with pictures.
+     *
+     * @param font The other font.
+     * @param pictures The pictures.
+     */
+    private BitmapFont(BitmapFont font, TextPictures pictures)
+    {
+        super();
+
+        sheet = font.sheet;
+        lineHeight = font.lineHeight;
+        glyphs = font.glyphs;
+        metrics = font.metrics;
+        kerningKeys = font.kerningKeys;
+        kerningAmounts = font.kerningAmounts;
+        missing = font.missing;
+        spaceAdvance = font.spaceAdvance;
+        shaper = font.shaper;
+        this.pictures = pictures;
+    }
+
+    /**
+     * Creates a font without shaper from the metrics of its glyphs, for {@link FontLoader}.
+     *
+     * @param sheet The sheet whose image holds the glyphs.
+     * @param lineHeight The height of a line at scale {@code 1}, in pixels.
+     * @param characters The character of each glyph, in glyph order.
+     * @param metrics The metrics of each glyph.
+     * @param kerning The kerning pairs.
+     * @throws IllegalArgumentException If an argument is invalid.
+     */
+    BitmapFont(SpriteSheet sheet, int lineHeight, String characters, int[] metrics, int[] kerning)
+    {
+        this(sheet, lineHeight, characters, metrics, kerning, null);
+    }
+
+    /**
+     * Creates a font from the metrics of its glyphs, for {@link BitmapFontBuilder}.
      *
      * @param sheet The sheet whose image holds the glyphs (never {@code null}).
      * @param lineHeight The height of a line at scale {@code 1}, in pixels (positive).
      * @param characters The character of each glyph, in glyph order (never {@code null}, not empty, each character
      *            once, the space included).
-     * @param metrics The metrics of each glyph, {@link #GLYPH_METRICS} values per glyph in glyph order: the left
+     * @param metrics The metrics of each glyph, {@link #GLYPH_METRICS} values per glyph in glyph order, those of the
+     *            characters then those only the shaper gives: the left
      *            edge, the top edge, the width and the height of its rectangle in the image (zero or positive, inside
      *            the image), its horizontal and vertical offsets (any) and its advance (zero or positive); copied.
      * @param kerning The kerning pairs, {@link #KERNING} values per pair: the first character, the second character
      *            (both listed) and the amount in pixels at scale {@code 1} (any); each pair once; copied.
+     * @param shaper The shaper, {@code null} for none.
      * @throws IllegalArgumentException If an argument is invalid.
      */
-    BitmapFont(SpriteSheet sheet, int lineHeight, String characters, int[] metrics, int[] kerning)
+    BitmapFont(SpriteSheet sheet, int lineHeight, String characters, int[] metrics, int[] kerning, TextShaper shaper)
     {
         Checks.notNull(sheet, SHEET_NAME);
         checkCharacters(characters);
         Checks.notNull(metrics, "Metrics");
         Checks.notNull(kerning, "Kerning");
         Checks.positive(lineHeight, "Line height");
-        if (metrics.length != characters.length() * GLYPH_METRICS || kerning.length % KERNING != 0)
+        final int known = characters.length() * GLYPH_METRICS;
+        final boolean wrong = shaper == null ? metrics.length != known : metrics.length < known;
+        if (wrong || metrics.length % GLYPH_METRICS != 0 || kerning.length % KERNING != 0)
         {
             throw new IllegalArgumentException("Metrics or kerning of a wrong length: " + metrics.length + " and "
                                                + kerning.length);
@@ -285,6 +386,8 @@ public final class BitmapFont
             kerningKeys[i] = entries[i] >>> ENTRY_SHIFT;
             kerningAmounts[i] = (int) (entries[i] & AMOUNT_MASK);
         }
+        this.shaper = shaper;
+        pictures = null;
     }
 
     /**
@@ -296,7 +399,7 @@ public final class BitmapFont
      */
     private void checkMetrics(String characters, Image image)
     {
-        for (int glyph = 0; glyph < characters.length(); glyph++)
+        for (int glyph = 0; glyph < metrics.length / GLYPH_METRICS; glyph++)
         {
             final int base = glyph * GLYPH_METRICS;
             final int x = metrics[base + X];
@@ -306,13 +409,25 @@ public final class BitmapFont
             final boolean negative = Math.min(Math.min(x, y), Math.min(width, height)) < 0;
             if (negative || metrics[base + ADVANCE] < 0)
             {
-                throw new IllegalArgumentException(ERROR_NEGATIVE + characters.charAt(glyph));
+                throw new IllegalArgumentException(ERROR_NEGATIVE + getName(characters, glyph));
             }
             if (x + width > image.getWidth() || y + height > image.getHeight())
             {
-                throw new IllegalArgumentException("Glyph outside the image: " + characters.charAt(glyph));
+                throw new IllegalArgumentException("Glyph outside the image: " + getName(characters, glyph));
             }
         }
+    }
+
+    /**
+     * Returns the name of a glyph, for the errors.
+     *
+     * @param characters The characters.
+     * @param glyph The glyph.
+     * @return The character, else the number of the glyph.
+     */
+    private static String getName(String characters, int glyph)
+    {
+        return glyph < characters.length() ? String.valueOf(characters.charAt(glyph)) : "glyph " + glyph;
     }
 
     /**
@@ -462,6 +577,83 @@ public final class BitmapFont
     }
 
     /**
+     * Tells whether a part of a text is drawn one glyph per character, from left to right.
+     *
+     * @param text The text.
+     * @param start The first index of the part (included).
+     * @param end The last index of the part (excluded).
+     * @param direction The direction of the text.
+     * @return {@code false} if a {@link GlyphLine} lays it out.
+     */
+    boolean isPlain(CharSequence text, int start, int end, TextDirection direction)
+    {
+        boolean plain = direction != TextDirection.RIGHT_TO_LEFT;
+        for (int i = start; i < end && plain; i++)
+        {
+            final char character = text.charAt(i);
+            plain = character < SPECIAL || isPlain(character);
+        }
+        return plain;
+    }
+
+    /**
+     * Tells whether a character is drawn alone, whatever its neighbours.
+     *
+     * @param character The character.
+     * @return {@code true} if it is.
+     */
+    private boolean isPlain(char character)
+    {
+        final boolean picture = pictures != null && pictures.isStart(character);
+        return !picture && BidiLevels.isPlain(character) && !isIgnored(character) && !isShaped(character);
+    }
+
+    /**
+     * Tells whether the shaper of the font draws a character.
+     *
+     * @param character The character.
+     * @return {@code true} if it does.
+     */
+    boolean isShaped(char character)
+    {
+        return shaper != null && character >= SPECIAL && shaper.isShaped(character);
+    }
+
+    /**
+     * Returns the shaper.
+     *
+     * @return The shaper, {@code null} for none.
+     */
+    TextShaper getShaper()
+    {
+        return shaper;
+    }
+
+    /**
+     * Returns the pictures.
+     *
+     * @return The pictures, {@code null} for none.
+     */
+    TextPictures getPictures()
+    {
+        return pictures;
+    }
+
+    /**
+     * Returns this font with pictures drawn in place of characters (REQ-TEXT-008, ADR-0608). The glyphs are shared;
+     * this font does not change.
+     *
+     * @param newPictures The pictures, those of this font being left out (never {@code null}).
+     * @return A new font.
+     * @throws IllegalArgumentException If the pictures are {@code null}.
+     */
+    public BitmapFont withPictures(TextPictures newPictures)
+    {
+        Checks.notNull(newPictures, "Pictures");
+        return new BitmapFont(this, newPictures);
+    }
+
+    /**
      * Returns the sheet whose image holds the glyphs.
      *
      * @return The sheet.
@@ -529,9 +721,30 @@ public final class BitmapFont
      */
     public int getWidth(CharSequence text, int scale)
     {
-        Checks.notNull(text, "Text");
+        Checks.notNull(text, TEXT_NAME);
         Checks.positive(scale, "Scale");
-        return measure(text, 0, text.length()) * scale;
+        return getWidth(text, TextDirection.AUTO) * scale;
+    }
+
+    /**
+     * Returns the width of a text at scale {@code 1}.
+     *
+     * @param text The text.
+     * @param direction Its direction.
+     * @return The width, in pixels.
+     */
+    private int getWidth(CharSequence text, TextDirection direction)
+    {
+        final int width;
+        if (isPlain(text, 0, text.length(), direction))
+        {
+            width = measure(text, 0, text.length());
+        }
+        else
+        {
+            width = lines.get(text, direction).getWidth();
+        }
+        return width;
     }
 
     /**
@@ -552,14 +765,36 @@ public final class BitmapFont
         Checks.notNull(style, "Style");
         Checks.finite(x, y, "Position");
         final int scale = style.getScale();
-        final int width = getWidth(text, scale);
+        Checks.notNull(text, TEXT_NAME);
+        final TextDirection direction = style.getDirection();
+        final int width = getWidth(text, direction) * scale;
         final double left = switch (style.getAlign())
         {
             case LEFT -> x;
             case CENTER -> x - Math.floorDiv(width, 2);
             case RIGHT -> x - width;
         };
-        final Image image = sheet.getImage();
+        if (isPlain(text, 0, text.length(), direction))
+        {
+            drawPlain(commands, text, left, y, style);
+        }
+        else
+        {
+            lines.get(text, direction).draw(commands, left, y, style);
+        }
+    }
+
+    /**
+     * Draws a text of one glyph per character, from left to right.
+     *
+     * @param commands The command buffer.
+     * @param text The text.
+     * @param left The left edge.
+     * @param top The top edge.
+     * @param style The style.
+     */
+    private void drawPlain(CommandBuffer commands, CharSequence text, double left, double top, TextStyle style)
+    {
         int pen = 0;
         int previous = NO_GLYPH;
         int i = 0;
@@ -570,8 +805,7 @@ public final class BitmapFont
             pen += getKerning(previous, glyph);
             if (character != SPACE && glyph != NO_GLYPH)
             {
-                final int offset = (pen + metrics[glyph * GLYPH_METRICS + OFFSET_X]) * scale;
-                addGlyph(commands, image, glyph, left + offset, y, style);
+                drawGlyph(commands, glyph, left + pen * style.getScale(), top, style);
             }
             pen += getGlyphAdvance(glyph);
             previous = glyph;
@@ -583,26 +817,59 @@ public final class BitmapFont
      * Adds the command of a glyph, if its rectangle is not empty.
      *
      * @param commands The command buffer.
-     * @param image The image of the glyphs.
-     * @param glyph The glyph.
-     * @param left The left edge of the glyph, offset included.
+     * @param glyph The glyph, or the one of a picture.
+     * @param x The position of the pen.
      * @param top The top edge of the line.
      * @param style The style of the text.
      */
-    private void addGlyph(CommandBuffer commands, Image image, int glyph, double left, double top, TextStyle style)
+    void drawGlyph(CommandBuffer commands, int glyph, double x, double top, TextStyle style)
     {
-        final int base = glyph * GLYPH_METRICS;
-        final int width = metrics[base + WIDTH];
-        final int height = metrics[base + HEIGHT];
-        if (width > 0 && height > 0)
+        if (glyph <= PICTURE)
+        {
+            drawPicture(commands, PICTURE - glyph, x, top, style);
+        }
+        else
+        {
+            final int base = glyph * GLYPH_METRICS;
+            final int width = metrics[base + WIDTH];
+            final int height = metrics[base + HEIGHT];
+            if (width > 0 && height > 0)
+            {
+                final int scale = style.getScale();
+                final double left = x + metrics[base + OFFSET_X] * scale;
+                final double glyphTop = top + metrics[base + OFFSET_Y] * scale;
+                sheet.getImage()
+                     .draw(commands, metrics[base + X], metrics[base + Y], width, height)
+                     .position((float) left, (float) glyphTop)
+                     .scale((float) scale, (float) scale)
+                     .tint(style.getTint())
+                     .layer(style.getLayer());
+            }
+        }
+    }
+
+    /**
+     * Adds the command of a picture, centered in the height of the line.
+     *
+     * @param commands The command buffer.
+     * @param cell The cell of the picture.
+     * @param x The left edge.
+     * @param top The top edge of the line.
+     * @param style The style of the text, of which only the opacity of the tint is used.
+     */
+    private void drawPicture(CommandBuffer commands, int cell, double x, double top, TextStyle style)
+    {
+        final SpriteSheet source = pictures.getSheet();
+        if (source.getCellWidth(cell) > 0 && source.getCellHeight(cell) > 0)
         {
             final int scale = style.getScale();
-            final double glyphTop = top + metrics[base + OFFSET_Y] * scale;
-            image.draw(commands, metrics[base + X], metrics[base + Y], width, height)
-                 .position((float) left, (float) glyphTop)
-                 .scale((float) scale, (float) scale)
-                 .tint(style.getTint())
-                 .layer(style.getLayer());
+            final int down = Math.floorDiv(lineHeight - source.getCellHeight(), 2) + source.getCellOffsetY(cell);
+            final double left = x + source.getCellOffsetX(cell) * scale;
+            source.draw(commands, cell)
+                  .position((float) left, (float) (top + down * scale))
+                  .scale((float) scale, (float) scale)
+                  .tint(style.getTint() | COLOR_MASK)
+                  .layer(style.getLayer());
         }
     }
 }

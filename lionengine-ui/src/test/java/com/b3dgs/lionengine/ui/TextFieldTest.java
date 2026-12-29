@@ -280,6 +280,34 @@ final class TextFieldTest
     }
 
     /**
+     * The caret goes over a letter and its accent at once, a word holds its accents, delete erases both and backspace
+     * the accent alone.
+     */
+    @Test
+    void testAccent()
+    {
+        final String letter = "E" + (char) 0x0301;
+        edit("A" + letter + "B");
+        fixture.tap(Key.LEFT);
+        fixture.tap(Key.LEFT);
+        assertEquals(1, field.getCaret());
+        fixture.tap(Key.RIGHT);
+        assertEquals(3, field.getCaret());
+        state.erase(1);
+        fixture.step();
+        assertText("AEB", 2, 2, 2);
+        field.setText("A" + letter + " " + letter);
+        state.edit(TextEdit.WORD_LEFT);
+        fixture.step();
+        assertEquals(4, field.getCaret());
+        state.edit(TextEdit.WORD_LEFT);
+        state.edit(TextEdit.RIGHT);
+        state.edit(TextEdit.DELETE);
+        fixture.step();
+        assertText("A " + letter, 1, 1, 1);
+    }
+
+    /**
      * Backspace and delete erase around the caret, or the selection.
      */
     @Test

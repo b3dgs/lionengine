@@ -16,8 +16,10 @@
  */
 package com.b3dgs.lionengine.ui;
 
+import com.b3dgs.lionengine.graphics.GlyphLine;
 import com.b3dgs.lionengine.graphics.TextAlign;
 import com.b3dgs.lionengine.input.Composition;
+import com.b3dgs.lionengine.text.TextDirection;
 
 /**
  * The line of a {@link TextField} on the screen: which characters fit in its area, where the caret stands, which
@@ -25,9 +27,10 @@ import com.b3dgs.lionengine.input.Composition;
  *
  * <p>
  * The area is the right half of the widget when it has a label, as the track of a slider, its whole width without one,
- * less the padding of the theme. The text scrolls by whole characters, only as far as the caret asks. The text an
- * input method composes is shown at the caret, in place of the selection. Nothing is allocated while the composition
- * fits in the room of the field.
+ * less the padding of the theme. A text read from left to right starts at the left edge of the area, one read from
+ * right to left at its right edge; a distance is measured from that start, at scale {@code 1}. The text scrolls by
+ * whole characters, only as far as the caret asks. The text an input method composes is shown at the caret, in place
+ * of the selection. Nothing is allocated while the composition fits in the room of the field.
  * </p>
  */
 final class TextFieldView
@@ -38,8 +41,8 @@ final class TextFieldView
     private final TextBuffer buffer;
     /** The text shown while an input method composes. */
     private final StringBuilder composed;
-    /** A part of the text shown, to measure and draw it. */
-    private final TextLine line = new TextLine();
+    /** The text shown, laid out. */
+    private final GlyphLine line = new GlyphLine();
     /** The composition of the player, {@code null} if not known. */
     private Composition composition;
     /** {@code true} while the field is edited. */
@@ -50,7 +53,7 @@ final class TextFieldView
     private CharSequence shown;
     /** The caret in the text shown. */
     private int caret;
-    /** The index of the first character shown. */
+    /** The distance of the first character shown. */
     private int first;
 
     /**
@@ -136,7 +139,8 @@ final class TextFieldView
      */
     int getCaretX(UiTheme theme)
     {
-        return getLeft(theme) + measure(theme, first, caret);
+        lay(theme, shown);
+        return getX(theme, line.getCaretX(caret));
     }
 
     /**
@@ -150,24 +154,19 @@ final class TextFieldView
      */
     int getIndexAt(double px, UiTheme theme)
     {
-        final double at = px - getLeft(theme);
-        final int length = buffer.getChars().length();
-        int index = Math.min(first, length);
-        if (at < 0)
+        lay(theme, buffer.getChars());
+        final double scaled = (px - getX(theme, 0)) / theme.getScale();
+        final double distance = line.isRightToLeft() ? line.getWidth() - scaled : scaled;
+        final double at;
+        if (distance < first)
         {
-            index = buffer.getBefore(index);
+            at = findEdge(0, first - 1, false);
         }
         else
         {
-            final int last = getLastShown(theme, buffer.getChars());
-            int next = buffer.getAfter(index);
-            while (index < length && index <= last && at >= getMiddle(theme, index, next))
-            {
-                index = next;
-                next = buffer.getAfter(index);
-            }
+            at = Math.min(distance, findEdge(getLastShown(theme) + 1, line.getWidth(), true));
         }
-        return index;
+        return line.getIndexAt(line.isRightToLeft() ? line.getWidth() - at : at);
     }
 
     /**
@@ -189,6 +188,7 @@ final class TextFieldView
             shown = composed;
             caret = start + composition.getCaret();
         }
+        lay(theme, shown);
         if (edited)
         {
             scroll(theme);
@@ -212,7 +212,7 @@ final class TextFieldView
         final int top = canvas.getTextTop(field.getY(), field.getHeight());
         final int color = theme.getTextColor(state);
         layout(theme);
-        final int last = getLastShown(theme, shown);
+        final int last = getLastShown(theme);
         final int edge = field.getY() + field.getHeight() - theme.getScale();
         final int bottom = Math.min(top + canvas.getTextHeight(), edge);
         canvas.fill(left, bottom, getAreaWidth(theme), theme.getScale(), theme.getTrackColor());
@@ -221,15 +221,17 @@ final class TextFieldView
             drawEdited(canvas, last, top, bottom);
         }
         canvas.drawText(field.getLabel(), field.getX() + theme.getPadding(), top, TextAlign.LEFT, color);
-        line.set(shown, first, last);
-        canvas.drawText(line, left, top, TextAlign.LEFT, color);
+        final boolean turned = line.isRightToLeft();
+        final int from = turned ? line.getWidth() - last : first;
+        final int to = turned ? line.getWidth() - first : last;
+        canvas.drawLine(line, getX(theme, 0), top, from, to, color);
     }
 
     /**
      * Draws the selection, or the line under the text composed, then the caret.
      *
      * @param canvas The canvas.
-     * @param last The index after the last character shown.
+     * @param last The distance of the end of the last character shown.
      * @param top The top edge of the text.
      * @param bottom The top edge of the line under the text.
      */
@@ -242,13 +244,12 @@ final class TextFieldView
             final int start = buffer.getStart();
             final int end = start + composition.getText().length();
             final int color = theme.getKnobColor();
-            fillRange(canvas, Math.min(start, last), Math.min(end, last), bottom, theme.getScale(), color);
+            fillParts(canvas, line.select(start, end), last, bottom, theme.getScale(), color);
         }
         else
         {
-            final int start = Math.min(buffer.getStart(), last);
-            final int end = Math.min(buffer.getEnd(), last);
-            fillRange(canvas, start, end, top, height, theme.getSelectionColor());
+            final int parts = line.select(buffer.getStart(), buffer.getEnd());
+            fillParts(canvas, parts, last, top, height, theme.getSelectionColor());
         }
         if (caretShown)
         {
@@ -257,21 +258,72 @@ final class TextFieldView
     }
 
     /**
-     * Fills the rectangle of a range of the characters shown.
+     * Fills the rectangles of the parts of the line that are selected, inside the characters shown.
      *
      * @param canvas The canvas.
-     * @param start The index of the first character.
-     * @param end The index after the last one.
+     * @param parts The number of parts.
+     * @param last The distance of the end of the last character shown.
      * @param y The top edge.
      * @param height The height.
      * @param color The color.
      */
-    private void fillRange(WidgetCanvas canvas, int start, int end, int y, int height, int color)
+    private void fillParts(WidgetCanvas canvas, int parts, int last, int y, int height, int color)
     {
         final UiTheme theme = canvas.getTheme();
-        final int before = measure(theme, first, Math.max(first, start));
-        final int after = measure(theme, first, Math.max(first, end));
-        canvas.fill(getLeft(theme) + before, y, after - before, height, color);
+        final boolean turned = line.isRightToLeft();
+        final int from = turned ? line.getWidth() - last : first;
+        final int to = turned ? line.getWidth() - first : last;
+        for (int i = 0; i < parts; i++)
+        {
+            final int left = getX(theme, Math.clamp(line.getLeft(i), from, to));
+            final int right = getX(theme, Math.clamp(line.getRight(i), from, to));
+            canvas.fill(left, y, right - left, height, color);
+        }
+    }
+
+    /**
+     * Returns the place on the screen of a position in the line.
+     *
+     * @param theme The theme.
+     * @param x The position, in pixels at scale {@code 1} from the left edge of the line.
+     * @return The horizontal position, in pixels of the logical frame.
+     */
+    private int getX(UiTheme theme, int x)
+    {
+        final int scale = theme.getScale();
+        final int place;
+        if (line.isRightToLeft())
+        {
+            place = getLeft(theme) + getAreaWidth(theme) - scale - (line.getWidth() - first - x) * scale;
+        }
+        else
+        {
+            place = getLeft(theme) + (x - first) * scale;
+        }
+        return place;
+    }
+
+    /**
+     * Tells whether the text is read from right to left.
+     *
+     * @param theme The theme.
+     * @return {@code true} if its first letter is.
+     */
+    boolean isRightToLeft(UiTheme theme)
+    {
+        lay(theme, buffer.getChars());
+        return line.isRightToLeft();
+    }
+
+    /**
+     * Lays out a text, unless it is the one of the line.
+     *
+     * @param theme The theme.
+     * @param text The text.
+     */
+    private void lay(UiTheme theme, CharSequence text)
+    {
+        line.layout(theme.getFont(), text, TextDirection.AUTO);
     }
 
     /**
@@ -302,81 +354,53 @@ final class TextFieldView
      */
     private void scroll(UiTheme theme)
     {
-        final int width = getAreaWidth(theme) - theme.getScale();
-        first = Math.min(first, caret);
-        if (first > 0 && first < shown.length() && Character.isLowSurrogate(shown.charAt(first)))
+        final int width = Math.floorDiv(getAreaWidth(theme), theme.getScale()) - 1;
+        final int place = line.getCaretX(caret);
+        final int distance = line.isRightToLeft() ? line.getWidth() - place : place;
+        first = Math.min(first, distance);
+        if (distance - first > width)
         {
-            first--;
+            first = findEdge(distance - width, distance, true);
         }
-        while (first < caret && measure(theme, first, caret) > width)
+        if (first > 0 && line.getWidth() - first < width)
         {
-            first = Character.offsetByCodePoints(shown, first, 1);
+            first = findEdge(Math.max(0, line.getWidth() - width), first, true);
         }
-        boolean room = true;
-        while (first > 0 && room)
+    }
+
+    /**
+     * Returns the distance of the end of the characters that fit in the area.
+     *
+     * @param theme The theme.
+     * @return The distance of the end of the last character that fits whole.
+     */
+    private int getLastShown(UiTheme theme)
+    {
+        final int width = Math.floorDiv(getAreaWidth(theme), theme.getScale());
+        final int room = line.isRightToLeft() ? width - 1 : width;
+        return findEdge(first, first + room, false);
+    }
+
+    /**
+     * Returns the distance of a side of a character.
+     *
+     * @param from The least distance.
+     * @param to The greatest distance.
+     * @param least {@code true} for the least one found, {@code false} for the greatest one.
+     * @return The distance; without any, the greatest distance to find the least one, else the least distance.
+     */
+    private int findEdge(int from, int to, boolean least)
+    {
+        int found = least ? to : from;
+        for (int i = 0; i <= line.getLength(); i++)
         {
-            final int before = Character.offsetByCodePoints(shown, first, -1);
-            room = measure(theme, before, shown.length()) <= width;
-            if (room)
+            final int place = line.getCaretX(i);
+            final int distance = line.isRightToLeft() ? line.getWidth() - place : place;
+            if (distance >= from && distance <= to)
             {
-                first = before;
+                found = least ? Math.min(found, distance) : Math.max(found, distance);
             }
         }
-    }
-
-    /**
-     * Returns the end of the characters that fit in the area.
-     *
-     * @param theme The theme.
-     * @param text The text shown.
-     * @return The index after the last character that fits whole.
-     */
-    private int getLastShown(UiTheme theme, CharSequence text)
-    {
-        final int width = getAreaWidth(theme);
-        int last = first;
-        boolean room = true;
-        while (last < text.length() && room)
-        {
-            final int next = Character.offsetByCodePoints(text, last, 1);
-            line.set(text, first, next);
-            room = theme.getFont().getWidth(line, theme.getScale()) <= width;
-            if (room)
-            {
-                last = next;
-            }
-        }
-        return last;
-    }
-
-    /**
-     * Returns the middle of a character of the text.
-     *
-     * @param theme The theme.
-     * @param index The index of the character.
-     * @param next The index after it.
-     * @return The middle, in pixels from the left edge of the area.
-     */
-    private double getMiddle(UiTheme theme, int index, int next)
-    {
-        final CharSequence text = buffer.getChars();
-        line.set(text, first, index);
-        final int before = theme.getFont().getWidth(line, theme.getScale());
-        line.set(text, first, next);
-        return (before + theme.getFont().getWidth(line, theme.getScale())) / 2.0;
-    }
-
-    /**
-     * Measures a part of the text shown.
-     *
-     * @param theme The theme.
-     * @param start The index of its first character.
-     * @param end The index after its last character.
-     * @return The width, in pixels.
-     */
-    private int measure(UiTheme theme, int start, int end)
-    {
-        line.set(shown, start, end);
-        return theme.getFont().getWidth(line, theme.getScale());
+        return found;
     }
 }

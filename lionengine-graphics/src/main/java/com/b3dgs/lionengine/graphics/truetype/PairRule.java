@@ -47,6 +47,10 @@ final class PairRule
     private final FontData coverage;
     /** {@code true} for the form by glyphs. */
     private final boolean byGlyph;
+    /** The classes of the first glyphs, {@code null} for the form by glyphs. */
+    private final FontData firstClasses;
+    /** The classes of the second glyphs, {@code null} for the form by glyphs. */
+    private final FontData secondClasses;
     /** The bytes of the two values of a pair. */
     private final int size;
     /** The offset of the advance in the first value, {@code -1} if it has none. */
@@ -64,6 +68,8 @@ final class PairRule
         this.data = data;
         coverage = data.getRest(data.getUnsigned(2));
         byGlyph = data.getUnsigned(0) == 1;
+        firstClasses = byGlyph ? null : data.getRest(data.getUnsigned(FIRST_CLASSES));
+        secondClasses = byGlyph ? null : data.getRest(data.getUnsigned(SECOND_CLASSES));
         final int kind = data.getUnsigned(FIRST_KIND);
         size = (Integer.bitCount(kind) + Integer.bitCount(data.getUnsigned(SECOND_KIND))) * 2;
         advanceOffset = (kind & ADVANCE) == 0 ? -1 : Integer.bitCount(kind & ADVANCE - 1) * 2;
@@ -161,8 +167,8 @@ final class PairRule
      */
     private int findClasses(int first, int second)
     {
-        final int row = GlyphSet.getClass(data.getRest(data.getUnsigned(FIRST_CLASSES)), first);
-        final int column = GlyphSet.getClass(data.getRest(data.getUnsigned(SECOND_CLASSES)), second);
+        final int row = GlyphSet.getClass(firstClasses, first);
+        final int column = GlyphSet.getClass(secondClasses, second);
         final int columns = data.getUnsigned(SECOND_COUNT);
         final boolean inside = row < data.getUnsigned(FIRST_COUNT) && column < columns;
         return inside ? VALUES + (row * columns + column) * size : -1;

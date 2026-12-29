@@ -47,6 +47,8 @@ final class GlyphRaster
 
     /** The pixels per unit of the font. */
     private final double scale;
+    /** The pixels per unit of the font along the horizontal axis, for the last glyph. */
+    private double scaleX;
     /** {@code true} for smooth edges. */
     private final boolean smooth;
     /** The left edge of the last glyph, in pixels from the pen. */
@@ -80,13 +82,15 @@ final class GlyphRaster
      * Draws a glyph.
      *
      * @param path The outline.
+     * @param stretch The factor of its width, {@code 1.0} for the outline as it is.
      * @return The pixels, packed {@code 0xAARRGGBB}, white, row-major; empty for an empty outline.
      */
-    int[] draw(GlyphPath path)
+    int[] draw(GlyphPath path, double stretch)
     {
-        left = (int) Math.floor(path.getLeast(0) * scale);
+        scaleX = scale * stretch;
+        left = (int) Math.floor(path.getLeast(0) * scaleX);
         top = (int) Math.ceil(path.getGreatest(1) * scale);
-        width = (int) Math.ceil(path.getGreatest(0) * scale) - left;
+        width = (int) Math.ceil(path.getGreatest(0) * scaleX) - left;
         height = top - (int) Math.floor(path.getLeast(1) * scale);
         if (width == 0 || height == 0)
         {
@@ -190,7 +194,7 @@ final class GlyphRaster
      */
     private double toColumn(double x)
     {
-        return x * scale - left + 1;
+        return x * scaleX - left + 1;
     }
 
     /**

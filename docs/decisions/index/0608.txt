@@ -1,0 +1,1 @@
+index: - [`ADR-0608`](0608-pictures-in-a-text-by-the-characters-they-stand-for.md) — Pictures in a text, by the characters they stand for: `TextPictures` and `BitmapFont.withPictures`, for emoji and the icons of buttons; `REQ-TEXT-008` (ACCEPTED, 2026-12-29).

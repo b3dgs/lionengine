@@ -54,6 +54,10 @@ final class TextFieldRenderTest
     private static final int STEPS = 1000;
     /** Bytes tolerated for the measurement itself: far below one allocation per step. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
+    /** A letter read from right to left. */
+    private static final char ALEF = 0x05D0;
+    /** Another letter read from right to left. */
+    private static final char BET = 0x05D1;
     /** A surface of the size of the frame. */
     private static final PresentationGeometry GEOMETRY = new PresentationGeometry(0, 0, 320, 180, 1.0, 1.0);
 
@@ -272,6 +276,77 @@ final class TextFieldRenderTest
         state.type('X');
         fixture.step();
         assertEquals("AXD", fixture.getField().getText());
+    }
+
+    /**
+     * A text read from right to left starts at the right edge of the area, its caret at the left of its last letter;
+     * the arrows move it to their side, and a press puts it under the pointer.
+     */
+    @Test
+    void testRightToLeft()
+    {
+        final int right = TEXT_X + AREA - 1;
+        final String word = String.valueOf(ALEF) + BET + ALEF;
+        edit(word);
+
+        List<RecordedCommand> frame = draw();
+        assertRectangle(frame.get(2), right - 18, TEXT_TOP, 1, UiFixture.GLYPH, UiTheme.DEFAULT_KNOB_COLOR);
+        final int color = UiTheme.DEFAULT_TEXT_FOCUSED;
+        assertEquals(assertText(frame, 3, word, right - 18, 1, color), frame.size());
+
+        fixture.tap(Key.RIGHT);
+        assertEquals(2, fixture.getField().getCaret());
+        frame = draw();
+        assertRectangle(frame.get(2), right - 12, TEXT_TOP, 1, UiFixture.GLYPH, UiTheme.DEFAULT_KNOB_COLOR);
+        fixture.tap(Key.LEFT);
+        assertEquals(3, fixture.getField().getCaret());
+
+        fixture.press(right - 5);
+        fixture.release();
+        assertEquals(1, fixture.getField().getCaret());
+        fixture.getField().select(1, 3);
+        assertRectangle(draw().get(2), right - 18, TEXT_TOP, 12, UiFixture.GLYPH, SELECTION);
+    }
+
+    /**
+     * A long text read from right to left scrolls to its end, which is at its left, then back to its start.
+     */
+    @Test
+    void testScrollRightToLeft()
+    {
+        fixture.close();
+        fixture = new TextFieldFixture("NAME");
+        final int left = TextFieldFixture.LEFT + TextFieldFixture.WIDTH / 2;
+        final int right = left + 47;
+        final int color = UiTheme.DEFAULT_TEXT_FOCUSED;
+        final String word = String.valueOf(ALEF) + BET;
+        edit(word.repeat(5));
+
+        List<RecordedCommand> frame = draw();
+        assertEquals(left + 5.0F, frame.get(2).getX());
+        assertEquals(3 + "NAME".length() + 7, assertText(frame, 7, "" + BET + ALEF + BET + ALEF + BET + ALEF + BET,
+                                                        left + 5, 1, color));
+        assertEquals(14, frame.size());
+        fixture.tap(Key.HOME);
+        frame = draw();
+        assertEquals((float) right, frame.get(2).getX());
+        assertEquals(14, frame.size());
+        assertText(frame, 7, "" + ALEF + BET + ALEF + BET + ALEF + BET + ALEF, right - 42, 1, color);
+    }
+
+    /**
+     * A selection over a text of two directions is in several pieces.
+     */
+    @Test
+    void testTwoDirections()
+    {
+        edit("AB" + ALEF + BET);
+        fixture.getField().select(0, 3);
+
+        final List<RecordedCommand> frame = draw();
+
+        assertRectangle(frame.get(2), TEXT_X, TEXT_TOP, 12, UiFixture.GLYPH, SELECTION);
+        assertRectangle(frame.get(3), TEXT_X + 18, TEXT_TOP, 6, UiFixture.GLYPH, SELECTION);
     }
 
     /**

@@ -43,6 +43,10 @@ public final class BitmapFontBuilder
     private final int lineHeight;
     /** The characters, in glyph order. */
     private final StringBuilder characters = new StringBuilder(CAPACITY);
+    /** The number of glyphs. */
+    private int count;
+    /** The shaper, {@code null} for none. */
+    private TextShaper shaper;
     /** The metrics of the glyphs, {@link BitmapFont#GLYPH_METRICS} values per glyph. */
     private int[] metrics = new int[CAPACITY * BitmapFont.GLYPH_METRICS];
     /** The kerning pairs, {@link BitmapFont#KERNING} values per pair. */
@@ -70,12 +74,30 @@ public final class BitmapFontBuilder
      * @param glyph The glyph (never {@code null}).
      * @return This builder.
      * @throws IllegalArgumentException If the glyph is {@code null}.
-     * @throws IllegalStateException If the font already has 32,767 glyphs.
+     * @throws IllegalStateException If the font already has 32,767 glyphs, or one without character.
      */
     public BitmapFontBuilder glyph(char character, FontGlyph glyph)
     {
+        if (count > characters.length())
+        {
+            throw new IllegalStateException("Glyph of a character after those without: " + character);
+        }
+        addGlyph(glyph);
+        characters.append(character);
+        return this;
+    }
+
+    /**
+     * Adds a glyph without character, which only the shaper of the font draws. The glyphs of the characters come first.
+     *
+     * @param glyph The glyph (never {@code null}).
+     * @return The number of the glyph in the font: the number of glyphs added before it.
+     * @throws IllegalArgumentException If the glyph is {@code null}.
+     * @throws IllegalStateException If the font already has 32,767 glyphs.
+     */
+    public int addGlyph(FontGlyph glyph)
+    {
         Checks.notNull(glyph, "Glyph");
-        final int count = characters.length();
         if (count == MAX_GLYPHS)
         {
             throw new IllegalStateException("More than " + MAX_GLYPHS + " glyphs");
@@ -92,7 +114,20 @@ public final class BitmapFontBuilder
         metrics[base + BitmapFont.OFFSET_X] = glyph.offsetX();
         metrics[base + BitmapFont.OFFSET_Y] = glyph.offsetY();
         metrics[base + BitmapFont.ADVANCE] = glyph.advance();
-        characters.append(character);
+        count++;
+        return count - 1;
+    }
+
+    /**
+     * Sets what draws the scripts whose letters change with their neighbours.
+     *
+     * @param newShaper The shaper, which gives the numbers of the glyphs of this font; {@code null} for none, the
+     *            default.
+     * @return This builder.
+     */
+    public BitmapFontBuilder shaper(TextShaper newShaper)
+    {
+        shaper = newShaper;
         return this;
     }
 
@@ -123,14 +158,16 @@ public final class BitmapFontBuilder
      * @param sheet The sheet whose image holds the glyphs (never {@code null}); it stays owned by its group.
      * @return The font.
      * @throws IllegalArgumentException If the sheet is {@code null}, the space has no glyph, a character is added
-     *             twice, a glyph leaves the image, a pair has a character without glyph or is added twice.
+     *             twice, a glyph leaves the image, a pair has a character without glyph or is added twice, or a
+     *             glyph has no character in a font without shaper.
      */
     public BitmapFont build(SpriteSheet sheet)
     {
         return new BitmapFont(sheet,
                               lineHeight,
                               characters.toString(),
-                              Arrays.copyOf(metrics, characters.length() * BitmapFont.GLYPH_METRICS),
-                              Arrays.copyOf(kerning, kerningLength));
+                              Arrays.copyOf(metrics, count * BitmapFont.GLYPH_METRICS),
+                              Arrays.copyOf(kerning, kerningLength),
+                              shaper);
     }
 }

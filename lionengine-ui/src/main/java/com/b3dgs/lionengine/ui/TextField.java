@@ -44,9 +44,15 @@ import com.b3dgs.lionengine.input.TextEdits;
  *
  * <p>
  * A press puts the caret at the nearest edge of a character, a drag from there selects, scrolling by one character per
- * step past the edges of the text; a press on the label puts the caret at the end. A word is a run of letters and
- * digits. Characters are those of the font, one glyph each: a letter written with a separate combining accent counts
- * for two.
+ * step past the edges of the text; a press on the label puts the caret at the end. A word is a run of letters, with
+ * their marks, and digits. The caret never stops between a letter and its accents or its vowel signs, which backspace
+ * erases one at a time.
+ * </p>
+ *
+ * <p>
+ * The first letter tells the direction of the text: Arabic and Hebrew start at the right edge, and the arrows then move
+ * the caret to the side they point at. The part of a text read in the other direction is drawn in its order, a
+ * selection that covers a part of both being in several pieces (REQ-TEXT-009).
  * </p>
  *
  * <p>
@@ -84,6 +90,24 @@ public final class TextField extends Widget
     private boolean grabbed;
     /** The horizontal position of the pointer when it last moved the caret. */
     private double dragged;
+
+    /**
+     * Returns the move of the caret in a text read from right to left, whose next character is at the left.
+     *
+     * @param move The move the player asks.
+     * @return The move in the order of the text.
+     */
+    private static TextEdit turn(TextEdit move)
+    {
+        return switch (move)
+        {
+            case LEFT -> TextEdit.RIGHT;
+            case RIGHT -> TextEdit.LEFT;
+            case WORD_LEFT -> TextEdit.WORD_RIGHT;
+            case WORD_RIGHT -> TextEdit.WORD_LEFT;
+            default -> move;
+        };
+    }
 
     /**
      * Creates an empty field that takes every character.
@@ -247,7 +271,8 @@ public final class TextField extends Widget
             case DELETE -> buffer.eraseAfter();
             default ->
             {
-                buffer.move(kind, edits.isSelecting(index));
+                final boolean turned = view.isRightToLeft(getPage().getScreen().getTheme());
+                buffer.move(turned ? turn(kind) : kind, edits.isSelecting(index));
                 yield false;
             }
         };

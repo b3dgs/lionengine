@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 public final class UiFixture implements AutoCloseable
 {
     /** Characters of the font: the capital letters, the digits and the value markers. */
-    static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<>";
+    static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<>" + (char) 0x05D0 + (char) 0x05D1;
     /** Size of a glyph, in pixels: the line height. */
     static final int GLYPH = 8;
     /** Advance of a character, in pixels. */

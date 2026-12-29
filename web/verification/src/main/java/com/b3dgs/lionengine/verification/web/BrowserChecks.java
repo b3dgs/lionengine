@@ -69,6 +69,7 @@ final class BrowserChecks
         list.run("JPEG decoded by the browser", () -> decodeJpeg(resources));
         list.run("MP3 decoded by the engine", () -> decodeMp3(resources));
         list.run("TrueType font drawn as on the Java machine", () -> FontChecks.load(resources));
+        list.run("Arabic and Hindi shaped as on the Java machine", () -> FontChecks.shape(resources));
         list.run("invalid image refused", BrowserChecks::refuseImage);
         list.run("absent file refused", () -> refuseFile(files));
         list.run("save written and read again", BrowserChecks::save);

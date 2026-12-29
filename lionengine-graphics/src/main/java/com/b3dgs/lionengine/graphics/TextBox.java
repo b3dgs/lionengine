@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.graphics;
 
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.text.TextDirection;
 
 /**
  * A box of text drawn with a {@link BitmapFont}: the text is wrapped at spaces to the width of the box, aligned
@@ -52,6 +53,12 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * {@link BitmapFont#getWidth(CharSequence, int)} without its trailing spaces; spaces at the start of the text or right
  * after a {@code \n} are kept and measured, spaces at the end of the text are consumed. Kerning applies between the
  * characters of one line only.
+ * </p>
+ *
+ * <p>
+ * A paragraph with letters read from right to left, characters of the {@link TextShaper} of the font or pictures
+ * breaks at the same places, never between a letter and its marks, and each of its lines is put in the order it is read
+ * (REQ-TEXT-007, ADR-0607). A text with such a paragraph is laid out again only when it changes.
  * </p>
  *
  * <p>
@@ -170,6 +177,18 @@ public final class TextBox
     }
 
     /**
+     * Sets the direction of reading of each paragraph (REQ-TEXT-007, ADR-0607). The alignment does not depend on it.
+     *
+     * @param direction The direction (never {@code null}); {@link TextDirection#AUTO}, the default, for the one of the
+     *            first letter of the paragraph.
+     * @throws IllegalArgumentException If {@code null}; nothing is changed.
+     */
+    public void setDirection(TextDirection direction)
+    {
+        style.direction(direction);
+    }
+
+    /**
      * Sets the vertical alignment of the lines.
      *
      * @param verticalAlign The alignment (never {@code null}).
@@ -269,8 +288,16 @@ public final class TextBox
         {
             final int left = getLeft(getLineWidth(i));
             final int lineTop = top + i * pitch;
-            range.set(text, lines.getStart(i), lines.getStop(i));
-            font.draw(commands, range, x + left, y + lineTop, style);
+            final GlyphLine line = lines.getLine(i);
+            if (line == null)
+            {
+                range.set(text, lines.getStart(i), lines.getStop(i));
+                font.draw(commands, range, x + left, y + lineTop, style);
+            }
+            else
+            {
+                line.draw(commands, x + left, y + lineTop, style);
+            }
         }
         range.clear();
     }
@@ -379,7 +406,11 @@ public final class TextBox
         final int spaced = spacing * scale;
         pitch = (font.getLineHeight() + spacing) * scale;
         final int fit = (height + spaced) / pitch;
-        lines.layout(text, start, Math.floorDiv(width, scale), Math.clamp(fit, 1, lines.getCapacity()));
+        lines.layout(text,
+                     start,
+                     Math.floorDiv(width, scale),
+                     Math.clamp(fit, 1, lines.getCapacity()),
+                     style.getDirection());
         textWidth = lines.getWidest() * scale;
         final int count = lines.getCount();
         if (count > 0)
