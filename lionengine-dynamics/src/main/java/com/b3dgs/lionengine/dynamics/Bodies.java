@@ -157,7 +157,7 @@ final class Bodies
             }
             else
             {
-                body.getLoads().clear();
+                body.loads.clear();
             }
         }
         addProxies(proxies, p, solids, Long.MAX_VALUE);
@@ -174,7 +174,7 @@ final class Bodies
         for (int i = 0; i < count; i++)
         {
             final RigidBody body = traits[i];
-            final Loads loads = body.getLoads();
+            final Loads loads = body.loads;
             if (body.getType() == BodyType.DYNAMIC && awake[i])
             {
                 final double scale = body.getGravityScale();
@@ -306,11 +306,11 @@ final class Bodies
         transforms[i].setPosition(x[i], y[i]);
         if (body.getType() == BodyType.STATIC)
         {
-            body.setState(degrees, body.getVelocityX(), body.getVelocityY(), body.getAngularVelocity());
+            body.motion.set(degrees, body.getVelocityX(), body.getVelocityY(), body.getAngularVelocity());
         }
         else
         {
-            body.setState(degrees, velocityX[i], velocityY[i], Radians.toDegrees(spin[i]));
+            body.motion.set(degrees, velocityX[i], velocityY[i], Radians.toDegrees(spin[i]));
         }
         body.geometry.place(x[i], y[i], degrees);
     }

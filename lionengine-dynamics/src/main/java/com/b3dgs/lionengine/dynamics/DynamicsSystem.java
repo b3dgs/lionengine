@@ -46,11 +46,12 @@ import com.b3dgs.lionengine.traits.Transformable;
  * impulses applied since the previous step (then cleared), damping;</li>
  * <li>broad phase on the bounding boxes, grown by the slop, with a {@link BroadPhase}; the pairs with a dynamic body
  * whose layers and masks accept each other (each mask includes the other one's layer) and that no {@link Joint} keeps
- * from colliding ({@link Joint#isCollideConnected()}); the solid tiles of the
- * {@link ShapeQuery} ({@link #setTiles(ShapeQuery)}) overlapping the grown box of a dynamic body, as static boxes
- * met whatever the layer and mask of the body;</li>
+ * from colliding ({@link Joint#isCollideConnected()}); the tiles of the {@link ShapeQuery}
+ * ({@link #setTiles(ShapeQuery)}: solid, slopes, platforms and sided cells) overlapping the grown box of a dynamic
+ * body, met whatever the layer and mask of the body;</li>
  * <li>narrow phase: the contact manifold of each candidate pair ({@link com.b3dgs.lionengine.physics.ContactManifold}),
- * at most two points, kept as a contact when it has a point; the contacts are in ascending key: the lower ID, its tiles
+ * at most two points, kept as a contact when it has a point, one manifold for each two parts of the bodies made of
+ * several shapes; the contacts are in ascending key: the lower ID, its tiles
  * (by center) before its bodies (by ID); a contact is a trigger contact when one of its bodies is a trigger; sleeping
  * bodies take part as the others;</li>
  * <li>waking ({@link RigidBody#isSleeping()}): the dynamic bodies of a contact without a trigger that ended, or that
@@ -64,7 +65,7 @@ import com.b3dgs.lionengine.traits.Transformable;
  * the contact of the same key at the previous step, the restitution applying only above the restitution threshold of
  * relative normal speed; on the constraints of the joints, warm started from their impulses of the previous step;</li>
  * <li>for each awake dynamic swept body ({@link RigidBody#isSwept()}), the time of impact of its move against the
- * static and kinematic bodies and the solid tiles, by conservative advancement: it moves only to its earliest hit
+ * static and kinematic bodies and the tiles, by conservative advancement: it moves only to its earliest hit
  * (ADR-0233);</li>
  * <li>integrates the positions and the angles of the dynamic and kinematic bodies;</li>
  * <li>position iterations: split position correction of the depth beyond the slop, by the correction factor, then
@@ -224,7 +225,7 @@ public final class DynamicsSystem implements SlottedSystem
     }
 
     /**
-     * Returns the solid tiles.
+     * Returns the tiles that hold the bodies.
      *
      * @return The shapes given to {@link #setTiles(ShapeQuery)}, {@code null} for none.
      */
@@ -234,10 +235,19 @@ public final class DynamicsSystem implements SlottedSystem
     }
 
     /**
-     * Sets the solid tiles, static boxes for the dynamic bodies from the next step. Only the solid shapes are read: the
-     * platforms, slopes and sided cells of a map hold no body.
+     * Sets the tiles that hold the dynamic bodies from the next step, whatever the layer and mask of the bodies
+     * (REQ-DYN-007, ADR-0591). The solid shapes are static boxes. When the shapes are
+     * {@link com.b3dgs.lionengine.physics.TileShapes}, a tile map as it is for example, the others hold the bodies too:
+     * <ul>
+     * <li>a slope is solid under its surface, met from every side;</li>
+     * <li>a platform holds a body that was whole above its top at the start of the step, and lets the others pass;</li>
+     * <li>a cell solid on some of its sides holds a body by a solid side it was whole beyond at the start of the
+     * step.</li>
+     * </ul>
+     * The side of a slope that the next tile hides stops nothing: a body slides over the seam. To hold the bodies by
+     * the solid tiles only, give the query of the map, {@code map::query}.
      *
-     * @param tiles The solid shapes, for example the solid tiles of a map; {@code null} for none.
+     * @param tiles The shapes, for example a tile map; {@code null} for none.
      */
     public void setTiles(ShapeQuery tiles)
     {

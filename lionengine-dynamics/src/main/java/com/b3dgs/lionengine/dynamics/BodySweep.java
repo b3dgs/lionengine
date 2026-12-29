@@ -19,12 +19,11 @@ package com.b3dgs.lionengine.dynamics;
 import com.b3dgs.lionengine.physics.Box;
 import com.b3dgs.lionengine.physics.BroadPhase;
 import com.b3dgs.lionengine.physics.ConvexShape;
-import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.physics.ShapeQuery;
 
 /**
  * The time of impact of the swept bodies against the static and kinematic bodies and the solid tiles, by conservative
- * advancement (REQ-DYN-003, ADR-0221, ADR-0233).
+ * advancement (REQ-DYN-003, REQ-DYN-006, REQ-DYN-007, ADR-0221, ADR-0233, ADR-0590, ADR-0591).
  *
  * <p>
  * Run after the velocity iterations, before the positions are integrated, for each awake dynamic swept body that is not
@@ -38,6 +37,8 @@ import com.b3dgs.lionengine.physics.ShapeQuery;
  * along the separating axis (their relative move along it, plus each turn times the farthest vertex from the center);
  * it stops when the separation is at most minus {@value #ACCEPT} times the slop (a hit), when the shapes stop
  * approaching or the move ends (no hit), or after {@value #MAX_ADVANCES} advances (a hit at the last safe fraction).
+ * Each part of the body is tested against each part of the other one, and a one-way platform or a sided cell stops the
+ * body only by a solid side that the whole body is beyond at the start of the step ({@link OneWaySides}).
  * The body moves only to its earliest hit, its velocity kept, so that the next step finds the contact and solves it;
  * the rest of the step is lost. The overlap aimed at, twice the slop, is deeper than a resting contact, so that a
  * body rolling on a row of tiles does not stop at their seams. Allocates nothing once its buffer fits the busiest
@@ -72,15 +73,21 @@ final class BodySweep
     /** The separation of the shapes. */
     private final Separation separation = new Separation();
     /** The tile being tested. */
-    private final OrientedBox tile = new OrientedBox(0.0, 0.0, 1.0, 1.0, 0.0);
+    private ConvexShape tile;
     /** The box the body sweeps. */
     private final Box swept = new Box();
     /** The tiles found in the swept box. */
     private final TileBuffer tiles = new TileBuffer();
+    /** The one-way sides of these tiles. */
+    private final OneWaySides sides = new OneWaySides(tiles);
     /** The body indices found in the swept box. */
     private int[] found;
     /** The swept body. */
     private RigidBody moving;
+    /** The part of the swept body being tested. */
+    private int movingPart;
+    /** The part of the other body being tested. */
+    private int otherPart;
     /** The index of the swept body in the step. */
     private int movingIndex;
     /** The joints of the step. */
@@ -181,7 +188,7 @@ final class BodySweep
             {
                 other = bodies.traits[j];
                 otherReach = setPose(bodies, j, step, otherPose);
-                best = Math.min(best, toi(settings.getSlop()));
+                best = Math.min(best, sweepBody(settings.getSlop()));
             }
         }
         if (query != null)
@@ -207,12 +214,39 @@ final class BodySweep
             otherPose[k] = 0.0;
         }
         final int count = tiles.query(query, swept);
+        place(moving, movingPose, 0.0);
+        sides.begin(moving.geometry, 0.0, 0.0, 2.0 * slop);
         double best = NONE;
         for (int t = 0; t < count; t++)
         {
-            final Box box = tiles.get(t);
-            tile.set(box.getX(), box.getY(), box.getWidth() / 2.0, box.getHeight() / 2.0, 0.0);
-            best = Math.min(best, toi(slop));
+            tile = tiles.place(t, 0.0, 0.0);
+            for (movingPart = 0; tile != null && movingPart < moving.geometry.getPartCount(); movingPart++)
+            {
+                final double hit = toi(slop);
+                if (hit < best && sides.isMet(t, -separation.axisX, -separation.axisY, false))
+                {
+                    best = hit;
+                }
+            }
+        }
+        return best;
+    }
+
+    /**
+     * Returns the earliest hit of the parts of the swept body against those of the other body.
+     *
+     * @param slop The slop, in meters.
+     * @return The fraction of the step to the earliest hit, {@link #NONE} if none.
+     */
+    private double sweepBody(double slop)
+    {
+        double best = NONE;
+        for (movingPart = 0; movingPart < moving.geometry.getPartCount(); movingPart++)
+        {
+            for (otherPart = 0; otherPart < other.geometry.getPartCount(); otherPart++)
+            {
+                best = Math.min(best, toi(slop));
+            }
         }
         return best;
     }
@@ -272,38 +306,53 @@ final class BodySweep
         final double gap;
         if (other == null)
         {
-            gap = moving.isCircle() ? separation.circleShape(moving.getCircle(), tile)
-                                    : separation.shapes(moving.getConvexShape(), tile);
+            gap = separate(moving.geometry, movingPart, tile);
         }
         else
         {
             place(other, otherPose, t);
-            gap = separate(moving, other);
+            gap = separate(moving.geometry, other.geometry);
         }
         return gap;
     }
 
     /**
-     * Returns the separation of two bodies, their shapes placed.
+     * Returns the separation of the tested parts of two bodies, their shapes placed.
      *
-     * @param a The body {@code A}.
-     * @param b The body {@code B}.
+     * @param a The shape of the body {@code A}.
+     * @param b The shape of the body {@code B}.
      * @return The separation, in meters.
      */
-    private double separate(RigidBody a, RigidBody b)
+    private double separate(BodyShape a, BodyShape b)
     {
         final double gap;
-        if (a.isCircle())
+        if (!b.isRound(otherPart))
         {
-            gap = b.isCircle() ? separation.circles(a.getCircle(), b.getCircle())
-                               : separation.circleShape(a.getCircle(), b.getConvexShape());
+            gap = separate(a, movingPart, b.getHull(otherPart));
+        }
+        else if (a.isRound(movingPart))
+        {
+            gap = separation.circles(a.getRound(movingPart), b.getRound(otherPart));
         }
         else
         {
-            gap = b.isCircle() ? separation.shapeCircle(a.getConvexShape(), b.getCircle())
-                               : separation.shapes(a.getConvexShape(), b.getConvexShape());
+            gap = separation.shapeCircle(a.getHull(movingPart), b.getRound(otherPart));
         }
         return gap;
+    }
+
+    /**
+     * Returns the separation of a part and a hull.
+     *
+     * @param a The shape of the body {@code A}, placed.
+     * @param part The part.
+     * @param hull The hull.
+     * @return The separation, in meters.
+     */
+    private double separate(BodyShape a, int part, ConvexShape hull)
+    {
+        return a.isRound(part) ? separation.circleShape(a.getRound(part), hull)
+                               : separation.shapes(a.getHull(part), hull);
     }
 
     /**
@@ -346,7 +395,7 @@ final class BodySweep
      * @param i The body index.
      * @param step The step, in seconds.
      * @param pose The pose receiving x, y, angle, move x, move y and turn.
-     * @return The farthest vertex from the center for a box or a polygon, {@code 0} for a circle, in meters.
+     * @return The farthest point from the center that a turn moves, {@code 0} for a circle, in meters.
      */
     private static double setPose(Bodies bodies, int i, double step, double[] pose)
     {
@@ -356,7 +405,7 @@ final class BodySweep
         pose[MOVE_X] = bodies.velocityX[i] * step;
         pose[MOVE_Y] = bodies.velocityY[i] * step;
         pose[TURN] = bodies.spin[i] * step;
-        return reach(bodies.traits[i]);
+        return bodies.traits[i].geometry.getReach();
     }
 
     /**
@@ -388,32 +437,10 @@ final class BodySweep
             {
                 final double speed = Math.sqrt(bodies.velocityX[i] * bodies.velocityX[i]
                                                + bodies.velocityY[i] * bodies.velocityY[i]);
-                final double turn = Math.abs(bodies.spin[i]) * reach(bodies.traits[i]);
+                final double turn = Math.abs(bodies.spin[i]) * bodies.traits[i].geometry.getReach();
                 reach = Math.max(reach, (speed + turn) * step);
             }
         }
         return reach;
-    }
-
-    /**
-     * Returns the farthest vertex of a body from its center of mass, the center of its placed shape.
-     *
-     * @param body The body.
-     * @return The distance, in meters, {@code 0} for a circle (a turn does not move its outline).
-     */
-    private static double reach(RigidBody body)
-    {
-        double reach = 0.0;
-        if (!body.isCircle())
-        {
-            final ConvexShape shape = body.getConvexShape();
-            for (int k = 0; k < shape.getVertexCount(); k++)
-            {
-                final double dx = shape.getVertexX(k) - shape.getX();
-                final double dy = shape.getVertexY(k) - shape.getY();
-                reach = Math.max(reach, dx * dx + dy * dy);
-            }
-        }
-        return Math.sqrt(reach);
     }
 }

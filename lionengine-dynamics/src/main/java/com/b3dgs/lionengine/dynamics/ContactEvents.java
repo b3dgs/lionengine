@@ -120,26 +120,28 @@ final class ContactEvents
     private void walk(Bodies bodies, ContactSet previous, ContactSet current, int mode)
     {
         int o = 0;
-        for (int c = 0; c < current.count; c++)
+        int c = 0;
+        while (c < current.count)
         {
-            while (o < previous.count && current.compare(c, previous, o) > 0)
+            while (o < previous.count && current.comparePairs(c, previous, o) > 0)
             {
                 ended(bodies, previous, o, mode);
-                o++;
+                o = previous.nextPair(o);
             }
-            if (o < previous.count && current.compare(c, previous, o) == 0)
+            if (o < previous.count && current.comparePairs(c, previous, o) == 0)
             {
-                o++;
+                o = previous.nextPair(o);
             }
             else
             {
                 begun(bodies, current, c, mode);
             }
+            c = current.nextPair(c);
         }
         while (o < previous.count)
         {
             ended(bodies, previous, o, mode);
-            o++;
+            o = previous.nextPair(o);
         }
     }
 
@@ -159,10 +161,10 @@ final class ContactEvents
         }
         else if (mode == WAKE && !previous.isTrigger(o))
         {
-            wake(bodies, bodies.indexOf(previous.idA[o]));
-            if (previous.idB[o] != World.NO_OBJECT)
+            wake(bodies, bodies.indexOf(previous.ids[2 * o]));
+            if (previous.ids[2 * o + 1] != World.NO_OBJECT)
             {
-                wake(bodies, bodies.indexOf(previous.idB[o]));
+                wake(bodies, bodies.indexOf(previous.ids[2 * o + 1]));
             }
         }
     }
@@ -199,8 +201,8 @@ final class ContactEvents
     private static boolean isStepped(Bodies bodies, ContactSet current, int c)
     {
         final int b = current.indexB[c];
-        final boolean steppedB = b == ContactSet.TILE || bodies.traits[b].stepped;
-        return steppedB && bodies.traits[current.indexA[c]].stepped;
+        final boolean steppedB = b == ContactSet.TILE || bodies.traits[b].motion.stepped;
+        return steppedB && bodies.traits[current.indexA[c]].motion.stepped;
     }
 
     /**

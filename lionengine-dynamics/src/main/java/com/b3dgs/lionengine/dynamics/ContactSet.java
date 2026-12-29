@@ -20,12 +20,13 @@ import com.b3dgs.lionengine.physics.ContactManifold;
 
 /**
  * The contacts of one step, in ascending contact key, with the solver values of their points (REQ-DYN-002,
- * REQ-DYN-003, ADR-0224, ADR-0227, ADR-0233).
+ * REQ-DYN-003, REQ-DYN-006, ADR-0224, ADR-0227, ADR-0233, ADR-0590).
  *
  * <p>
  * A contact joins a body {@code A} to a body {@code B} of greater ID, or to a solid tile; its key is the ID of
  * {@code A}, then its tiles before its bodies, the tiles by their center (vertical, then horizontal coordinate), the
- * bodies by ID. It holds the normal of its manifold, from {@code A} toward {@code B}, the middle of its points, the
+ * bodies by ID, then the part of {@code B} and the part of {@code A} it joins, each part of a compound having contacts
+ * of its own. It holds the normal of its manifold, from {@code A} toward {@code B}, the middle of its points, the
  * combined friction and restitution, its state ({@link #SOLVED}, {@link #RESTING} or {@link #TRIGGER}), and at most
  * {@link ContactManifold#MAX_POINTS} points. Per point: the feature key, the accumulated
  * normal and tangent impulses (newton seconds, kept from the previous step for warm starting), the arms from the
@@ -56,12 +57,15 @@ final class ContactSet
     int[] indexA;
     /** Body index of {@code B}, {@link #TILE} for a tile. */
     int[] indexB;
-    /** ID of {@code A}. */
-    long[] idA;
-    /** ID of {@code B}, {@code 0} for a tile. */
-    long[] idB;
+    /** ID of {@code A} then of {@code B}, two values per contact, {@code 0} for a tile. */
+    long[] ids;
     /** Tile center, horizontal then vertical, two values per contact, in meters. */
     double[] tileCenter;
+    /**
+     * Part of {@code A} then of {@code B}, two values per contact: {@code 0} but for a compound, the kind of a tile
+     * ({@link TileBuffer}).
+     */
+    int[] parts;
     /** Normal horizontal component. */
     double[] normalX;
     /** Normal vertical component. */
@@ -132,7 +136,7 @@ final class ContactSet
      * @param manifold The manifold of the pair, {@code A} first, with at least one point.
      * @param shift The distance by which {@code B} was moved toward {@code A} along the normal of the previous step
      *            for the manifold, in meters, removed from the depths: {@code 0} for a new contact.
-     * @return The contact index.
+     * @return The contact index, its parts {@code 0}.
      */
     int add(Bodies bodies, int a, int b, double centerX, double centerY, ContactManifold manifold, double shift)
     {
@@ -143,10 +147,12 @@ final class ContactSet
         final int c = count;
         indexA[c] = a;
         indexB[c] = b;
-        idA[c] = bodies.ids[a];
-        idB[c] = b == TILE ? 0L : bodies.ids[b];
+        ids[2 * c] = bodies.ids[a];
+        ids[2 * c + 1] = b == TILE ? 0L : bodies.ids[b];
         tileCenter[2 * c] = centerX;
         tileCenter[2 * c + 1] = centerY;
+        parts[2 * c] = 0;
+        parts[2 * c + 1] = 0;
         normalX[c] = manifold.getNormalX();
         normalY[c] = manifold.getNormalY();
         pointCount[c] = manifold.getCount();
@@ -238,25 +244,43 @@ final class ContactSet
      */
     int compare(int c, ContactSet other, int o)
     {
-        return -other.compare(o, idA[c], idB[c], tileCenter[2 * c], tileCenter[2 * c + 1]);
+        final int result = comparePairs(c, other, o);
+        return result == 0 ? compareParts(c, other.parts[2 * o], other.parts[2 * o + 1]) : result;
     }
 
     /**
-     * Compares the key of a contact of this set with a key.
+     * Compares the pairs of a contact of this set and of another one, whatever their parts.
+     *
+     * @param c The contact of this set.
+     * @param other The other set.
+     * @param o The contact of the other set.
+     * @return A negative number, zero or a positive number as this pair comes before, with or after the other one.
+     */
+    int comparePairs(int c, ContactSet other, int o)
+    {
+        return comparePair(c,
+                           other.ids[2 * o],
+                           other.ids[2 * o + 1],
+                           other.tileCenter[2 * o],
+                           other.tileCenter[2 * o + 1]);
+    }
+
+    /**
+     * Compares the pair of a contact of this set with a pair.
      *
      * @param c The contact of this set.
      * @param keyA The ID of {@code A}.
      * @param keyB The ID of {@code B}, {@code 0} for a tile.
      * @param centerX The tile center horizontal coordinate, {@code 0} for a body.
      * @param centerY The tile center vertical coordinate, {@code 0} for a body.
-     * @return A negative number, zero or a positive number as the contact comes before, with or after the key.
+     * @return A negative number, zero or a positive number as the contact comes before, with or after the pair.
      */
-    int compare(int c, long keyA, long keyB, double centerX, double centerY)
+    int comparePair(int c, long keyA, long keyB, double centerX, double centerY)
     {
-        int result = Long.compare(idA[c], keyA);
+        int result = Long.compare(ids[2 * c], keyA);
         if (result == 0)
         {
-            result = Long.compare(idB[c], keyB);
+            result = Long.compare(ids[2 * c + 1], keyB);
         }
         if (result == 0)
         {
@@ -270,6 +294,36 @@ final class ContactSet
     }
 
     /**
+     * Compares the parts of a contact of this set with two parts.
+     *
+     * @param c The contact of this set.
+     * @param a The part of {@code A}.
+     * @param b The part of {@code B}, compared first.
+     * @return A negative number, zero or a positive number as the contact comes before, with or after the parts.
+     */
+    int compareParts(int c, int a, int b)
+    {
+        final int result = Integer.compare(parts[2 * c + 1], b);
+        return result == 0 ? Integer.compare(parts[2 * c], a) : result;
+    }
+
+    /**
+     * Returns the first contact of the next pair: the contacts of the parts of two bodies follow each other.
+     *
+     * @param c A contact.
+     * @return The index of the first later contact of another pair, the number of contacts if there is none.
+     */
+    int nextPair(int c)
+    {
+        int next = c + 1;
+        while (next < count && comparePairs(next, this, c) == 0)
+        {
+            next++;
+        }
+        return next;
+    }
+
+    /**
      * Doubles the capacity, keeping the contacts added: their keys, normals, middles, coefficients, states, features,
      * impulses, arms, depths and surface points (the solver fills the other values once the contacts are added).
      */
@@ -280,9 +334,9 @@ final class ContactSet
         copyPoints(larger);
         indexA = larger.indexA;
         indexB = larger.indexB;
-        idA = larger.idA;
-        idB = larger.idB;
+        ids = larger.ids;
         tileCenter = larger.tileCenter;
+        parts = larger.parts;
         normalX = larger.normalX;
         normalY = larger.normalY;
         middle = larger.middle;
@@ -302,9 +356,9 @@ final class ContactSet
     {
         System.arraycopy(indexA, 0, larger.indexA, 0, count);
         System.arraycopy(indexB, 0, larger.indexB, 0, count);
-        System.arraycopy(idA, 0, larger.idA, 0, count);
-        System.arraycopy(idB, 0, larger.idB, 0, count);
+        System.arraycopy(ids, 0, larger.ids, 0, count * 2);
         System.arraycopy(tileCenter, 0, larger.tileCenter, 0, count * 2);
+        System.arraycopy(parts, 0, larger.parts, 0, count * 2);
         System.arraycopy(normalX, 0, larger.normalX, 0, count);
         System.arraycopy(normalY, 0, larger.normalY, 0, count);
         System.arraycopy(middle, 0, larger.middle, 0, count * 2);
@@ -401,9 +455,9 @@ final class ContactSet
     {
         indexA = new int[capacity];
         indexB = new int[capacity];
-        idA = new long[capacity];
-        idB = new long[capacity];
+        ids = new long[capacity * 2];
         tileCenter = new double[capacity * 2];
+        parts = new int[capacity * 2];
         normalX = new double[capacity];
         normalY = new double[capacity];
         middle = new double[capacity * 2];
