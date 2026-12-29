@@ -19,6 +19,7 @@
 | REQ-NET-019 | Should | VALIDATED | ADR-0561 | — | `HttpClientTest` (methods, headers, contents, statuses, failures, refusals), `LeaderboardExampleTest`; `NetworkChecks` of `web/verification` in a browser | verified by tests |
 | REQ-NET-020 | Should | VALIDATED | ADR-0561 | — | `SocketWebSocketTest` (messages, ends, protocols, faults, refusals, a connection lost, a silent server, an encrypted server), `BrowserWebSocketTest` of `web/network-web`, `WebSocketChatExampleTest`; `NetworkChecks` of `web/verification` in a browser | verified by tests |
 | REQ-NET-021 | Should | VALIDATED | ADR-0580 | — | `WebSocketTransportTest` (a session beside UDP, plain and encrypted, refusals, faults, silence, bounds, a connection opened again, allocation), `WebSocketSessionExampleTest`, `WebLanTest`; `NetworkChecks` of `web/verification` in a browser | verified by tests |
+| REQ-NET-022 | Should | VALIDATED | ADR-0613 | — | `HandshakeTest` (the messages of another implementation), `SecureTransportTest` (sessions, an impostor, copies, forged and malformed datagrams, an address taken by another, bounds), `HostKeyTest`, `ReplayWindowTest`, `SecureSessionExampleTest`; device test `NetworkTest.testSecureSession` on API 26 | verified |
 + REQ-NET-001 | Tests | `NetworkTest` (Bog and Bone: a host, its server and its own client in one process, and a player joining it over a loopback network on a LAN and at 100 ms with 5 % lost), `LobbyTest` (hosted and joined by address from the menus of two games; ADR-0288)
 + REQ-NET-008 | Tests | `NetworkTest.testLobby` (Bog and Bone: the faction and the ready flag checked by a `PropertyValidator`, any other key or value refused, nothing changed once started; ADR-0288)
 + REQ-NET-010 | Tests | `NetworkTest.testChat`, `LobbyTest.testMatch` (Bog and Bone: lines of both players, the last 4 shown 8 s; ADR-0288)
@@ -47,3 +48,4 @@
 + REQ-NET-005 | Tests | `ContentHashTest` (ADR-0474)
 + REQ-NET-017 | ADR | ADR-0485
 + REQ-NET-014 | ADR | ADR-0498
++ REQ-NET-014 | ADR | ADR-0613

@@ -213,6 +213,6 @@ Details: [`features/edit-documents.md`](../features/edit-documents.md), [`featur
 - **Schema:** object types, replicated traits and codecs, predicted types, input layout and game message types are registered in the same order on both sides; a content hash is checked at join.
 - **Threads and time:** runtime thread only, no thread started, non-blocking sockets polled by the update of the session; network timing from the monotonic `Clock` of `core`, which may be the one of the loop (ADR-0485); simulation counts ticks. A networked session runs at time scale 1.0; a paused server loop stalls it.
 - **Platform:** a device that hosts holds the `MulticastLock` capability of `platform-api`, `null` where none is needed (ADR-0110).
-- **Security:** no encryption; the protocol version, the opaque authentication data and a stage that would protect the packets let a later version add it without changing the session API (ADR-0039).
+- **Security:** a game may wrap its transports to encrypt and authenticate a session, below an unchanged protocol, and tells itself which host to trust by the fingerprint of its key (ADR-0613). Without them the packets are in the clear, but over `wss://` (ADR-0580). The join carries opaque authentication data for the game (ADR-0039).
 
 Details: [`features/network.md`](../features/network.md) (transports, protocol, sessions, limits), [`features/multiplayer.md`](../features/multiplayer.md) (snapshots, interpolation, prediction, alignment of the ticks).

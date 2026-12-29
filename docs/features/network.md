@@ -4,8 +4,8 @@ A game hosts a session or runs a dedicated server; players join it by address wi
 
 - State: Available
 - Modules: `network`, `platform-api` and `platform-android` (the multicast lock)
-- Requirements: `REQ-NET-001` to `REQ-NET-018`, `REQ-NET-021`
-- Decision records (the reasons, opened by number): ADR-0018, ADR-0020, ADR-0038, ADR-0039, ADR-0100, ADR-0101, ADR-0103, ADR-0106, ADR-0108, ADR-0109, ADR-0110, ADR-0115, ADR-0117, ADR-0400, ADR-0466, ADR-0474, ADR-0485, ADR-0520, ADR-0580
+- Requirements: `REQ-NET-001` to `REQ-NET-018`, `REQ-NET-021`, `REQ-NET-022`
+- Decision records (the reasons, opened by number): ADR-0018, ADR-0020, ADR-0038, ADR-0039, ADR-0100, ADR-0101, ADR-0103, ADR-0106, ADR-0108, ADR-0109, ADR-0110, ADR-0115, ADR-0117, ADR-0400, ADR-0466, ADR-0474, ADR-0485, ADR-0520, ADR-0580, ADR-0613
 
 ## What it does
 
@@ -14,6 +14,7 @@ A game hosts a session or runs a dedicated server; players join it by address wi
 - A chat with a filter and a limit, and typed messages, reliable or not.
 - The discovery of the servers of a local network.
 - Transports over UDP, TCP, WebSocket and in the process, and a wrapper that simulates a bad network from a seed.
+- An optional wrapper that encrypts a session over any of them, and lets a player know the host.
 
 ## Rules
 
@@ -31,6 +32,34 @@ Durations are in seconds. Everything runs on the runtime thread: the game calls 
 - `ConditionedTransport` applies `NetworkConditions` to what another transport receives: latency, jitter, and the ratios of loss, duplication and reordering, the same for the same seed and times. The jitter alone never reorders. `NetworkConditions.PERFECT` changes nothing.
 - `send` refuses an oversized datagram; one received is dropped and counted (`getOversizedDrops`), as is one the system refuses to send (`getSendFailures`). A socket that cannot open or fails is a `NetworkException`. An update handles at most 2,048 datagrams per transport; a datagram from the port 0 is dropped.
 - `NetAddress.parse(literal, port)` refuses a host name, a leading zero in IPv4, and brackets or a zone in IPv6. An IPv4-mapped address becomes IPv4.
+
+### Encryption
+
+- `SecureServerTransport` and `SecureTransport` wrap the transport of the server and the one of a client, and the session runs over them unchanged. Both sides have it or the join gives up: a server that encrypts does not hear a client that does not, nor the reverse. Without them, a session over UDP or TCP is readable and can be changed on the way.
+- **What is protected**: everything of the session, from the join on, is encrypted and authenticated with keys made for it: names, authentication data, chat, messages, replication. A datagram changed, forged or sent a second time is dropped and counted (`getDrops`). Who steals the key of the host later cannot read the sessions of before.
+- **What is not**: who listens sees the addresses, and the size and the time of each datagram, and who holds the way can still cut it. The information of a server (`Discovery`) is in the clear and can be forged. The host reads everything, being the server, and is told who a player is by its `Authenticator` only.
+- **Which host**: a host has a `HostKey`, generated once, saved with `encode()` in the private files of the game, and proves to each client that it holds it. The game tells through a `HostVerifier` whether its fingerprint is the wanted one, before anything of the session is sent.
+  - The fingerprint came with the address, in an invitation or in the game for its own server: `HostVerifier.trusting(fingerprint)`. Nobody can stand in for the host.
+  - The server was found on the network: the game refuses, shows the fingerprint, and joins again once the player accepted it; it keeps the fingerprint to ask nothing the next times, and to warn when it changes. The first time relies on the player comparing it with the one the host shows.
+  - A verifier that accepts every host keeps out who listens, not who answers in the place of the host.
+- A refused host leaves the client `CONNECTING` until its timeout: the game looks at `SecureTransport.getState()` while it joins, and calls `disconnect()` on `REFUSED`. The verifier is asked again when the client joins 1 s later or more.
+- The maximum payload is 29 bytes under the one of the transport wrapped, which has 541 at least: 1,171 bytes by default, so an unreliable message has 1,144. The join takes two exchanges more.
+- The keys serve for the whole session. When the server was silent for 3 s, the client asks a new handshake, which a server started again answers, the verifier being asked again; a server that was only late does not, and the session goes on.
+- Once a client used its session, no handshake from its address replaces it until it was silent for 70 s, so that someone on the way cannot take its place and read what the server sends. A client started again on the same port waits until then: it opens a free port (`UdpTransport.EPHEMERAL_PORT`).
+- The server keeps nothing of an address before it sent a cookie back, computes one handshake per 50 ms at most, and knows 256 clients at most: one silent for 70 s is forgotten, one that did not go on after its handshake gives its place after 2 s when there is none left.
+- A `ConditionedTransport` goes below the encryption, never above it. A page of a browser has not these transports, and joins over `wss://`.
+
+```mermaid
+sequenceDiagram
+  participant C as SecureTransport
+  participant S as SecureServerTransport
+  C->>S: HELLO (session number, key of the session), padded to 256 bytes
+  S-->>C: RETRY (cookie), nothing kept
+  C->>S: HELLO with the cookie
+  S-->>C: ANSWER (key of the session, key of the host encrypted, proof)
+  Note over C: HostVerifier: is this fingerprint the wanted one?
+  C->>S: DATA: CONNECT_REQUEST encrypted, then the whole session
+```
 
 ### Packets and wire encoding
 
@@ -130,27 +159,31 @@ Signatures: [`lionengine-network.txt`](../agent-pack/api/lionengine-network.txt)
 | `Transport`, `UdpTransport`, `LoopbackNetwork`, `ConditionedTransport`, `NetworkConditions`, `NetAddress` | `PingExample` |
 | `StreamTransport` | `StreamTransportExample` |
 | `WebSocketServerTransport`, `WebSocketTransport` | `WebSocketSessionExample` |
+| `SecureServerTransport`, `SecureTransport`, `SecureState`, `HostKey`, `HostVerifier` | `SecureSessionExample` |
 | `Discovery`, `ServerInfo` | `DiscoveryExample` |
 
 ## Files and formats
 
-No file. The layouts of the wire, which the classes named document byte by byte:
+No file of the engine; a game that hosts encrypted sessions saves its `HostKey`: a byte `1`, the public key (65 bytes), then the private key in PKCS #8. The layouts of the wire, which the classes named document byte by byte:
 
 - `PacketHeader`: the header, then the content. `Entries`: a `DATA` packet holds entries one after another, each with a tag, `0` reliable (id, length, bytes), `1` unreliable (stream, sequence, length, bytes), `2` and `3` their fragments, with an index and a count.
 - `SessionMessages`: a reliable message whose first byte is under `32` is of the session; a game message starts with the rank of its type plus `32`. An unreliable type is the stream of its rank; the stream `255` carries the round trips.
 - `JoinRequest`: a connect request and an information request start with the protocol version and a nonce of 64 bits, a prefix that no later version changes, so that a peer of another version gets `PROTOCOL_MISMATCH` or the information. A request under 512 bytes is dropped, and every answer is smaller than its request.
 
+- `Wire`: a datagram of an encrypted link has its kind in its fifth byte, where a packet has its type. The messages of the handshake start with `LNS1`, their kind (`64` to `66`) and the number of the session (64 bits), and hold those of `Noise_NX_P256_AESGCM_SHA256` ([Noise Protocol Framework](https://noiseprotocol.org/noise.html), revision 34), with the prologue `LionEngine secure transport 1` and this number, and without content. An encrypted datagram has the low 32 bits of the number of the session, the kind `67`, its own number (64 bits), then its bytes in AES-256-GCM and their tag (16 bytes).
+
 ## Lifecycle and threads
 
 - A session owns its transports. `close()` tells the peers and releases the sockets; a second close does nothing. A session usually lives in the context of the scene flow, so that a lobby and a level share it.
 - A listener registered during a dispatch is called from the next one.
-- In steady state the unreliable traffic allocates nothing in the engine; on UDP, the JDK allocates an address when the sender changes; over WebSocket, a client allocates the array of each datagram received, and the encryption its own. A join, a reliable message, a chat and an event may allocate.
+- In steady state the unreliable traffic allocates nothing in the engine; on UDP, the JDK allocates an address when the sender changes; over WebSocket, a client allocates the array of each datagram received, and the encryption its own; `SecureTransport` allocates nothing itself, and the platform about 1 KB per datagram encrypted or decrypted. A join, a reliable message, a chat and an event may allocate.
 - `network` depends on `core` only.
 
 ## Platforms
 
 - Android: the game declares `android.permission.INTERNET`. A device that hosts holds the capability `MulticastLock` of `platform-api`, `null` on the desktop, for its server to be found; the `Host` of `multiplayer` does it, a game with `network` alone does it itself. `platform-android` declares `CHANGE_WIFI_MULTICAST_STATE`.
 - A web page joins over WebSocket and cannot host. Its session stops with its updates while it is hidden, and may end by its timeout.
+- The algorithms of the encryption are in every Java 21 and in Android 8. The first handshake may take some hundreds of milliseconds, while the platform loads them: `HostKey.generate()` or `decode()` called while the game loads does it before.
 - The runtime thread is not the main thread of Android, where the system refuses network calls.
 
 ## Editor impact
@@ -160,6 +193,7 @@ No file format, no parameter schema and no view. The editor attaches to a runnin
 ## Tests
 
 - `TransportContract`, in the test JAR, on the transports that name their peers by address; `UdpTransportTest`, `StreamTransportTest`, `WebSocketTransportTest` (sessions plain and encrypted, refusals, faults, bounds), `ConditionedTransportTest`, `NetAddressTest`.
+- `HandshakeTest` (the messages of another implementation of Noise, byte for byte, and every part changed), `SecureTransportTest` (sessions on good and bad networks and over UDP, nothing readable on the way, an impostor, copies, forged and malformed datagrams, a server started again, an address taken by another, bounds), `HostKeyTest`, `ReplayWindowTest`.
 - `NetWriterTest`, `NetReaderTest`, `PacketCodecTest`, `SequencesTest`, `AckWindowTest`: the encoding and every malformed form.
 - `NetworkJoinTest`, `JoinChallengeTest`, `JoinCookiesTest`, `NetworkLivenessTest`, `NetworkChecksTest`, `HostilePeerTest`: the join, the refusals in their order, what a hostile peer cannot do.
 - `ReliableChannelTest`, `UnreliableChannelTest`, `FragmentationTest`, `FragmentedMessageTest`, `PlayerSessionTest`, `PlayerRequestTest`, `PlayerProtocolTest`, `ChatTest`, `GameMessageTest`, `MessageTypeTest`, `DiscoveryTest`.
@@ -169,7 +203,8 @@ No file format, no parameter schema and no view. The editor attaches to a runnin
 
 ## Not done
 
-- No encryption but over `wss://`: on the other transports, an authentication is the `Authenticator` alone, and the stage that would protect the packets is not declared (ADR-0039).
+- Encryption is a choice of the game: no showcase game uses it, and a server does not tell in its `ServerInfo` that it encrypts.
+- The encryption over UDP and TCP is not verified on iOS. A player has no key: the `Authenticator` alone tells who they are.
 - No NAT traversal, relay, matchmaking or list of servers on the internet, no host name.
 - No migration of the host, no return to the same slot, no voice.
 

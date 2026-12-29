@@ -337,6 +337,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Ask a web server over HTTP: a table of scores, a message of the day, a level | `network` | `HttpClient`, `HttpRequest`, `HttpResponse`, `HttpMethod` | `LeaderboardExample`
 - Keep a WebSocket connection with a server: a chat, a lobby, live scores | `network`, `network-web` (in a page) | `WebSockets`, `WebSocket`, `WebSocketConfig`, `WebSocketListener`, `WebSocketState`, `SocketWebSockets`, `BrowserWebSockets` | `WebSocketChatExample`
 - Run a session over WebSocket: a player in a web page, or an encrypted link | `network`, `network-web` (in a page) | `WebSocketServerTransport`, `WebSocketTransport`, `NetworkServer`, `NetworkClient` | `WebSocketSessionExample`
+- Encrypt a session, and let the players know the host | `network` | `SecureServerTransport`, `SecureTransport`, `SecureState`, `HostKey`, `HostVerifier` | `SecureSessionExample`
 
 ## Platform and render extensions ([`areas/190-platform-and-render-extensions.md`](areas/190-platform-and-render-extensions.md))
 
