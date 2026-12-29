@@ -72,6 +72,11 @@ most often.
 - `CopyOnWriteArrayList.add`/`remove` (S2250: an array replaced at each change), `ArrayList.contains` and `remove(Object)`
   (S2250 too: a private indexed `indexOf` loop and `remove(int)`); a getter returning a field of
   another name, such as an unmodifiable view (S4275: name the view after the getter); POM lines over 120 characters.
+- a bug of the cross-file engine (`javabugs:S6416`, "Fix this IllegalArgumentException when executed") is raised in
+  the engine file that throws, from a path that starts in the new code: neither `check-sonar.py` nor the analysis of
+  the pull request shows it (both report the changed lines only); it turns the quality gate of `main` red after the
+  merge. A loop that asks an engine object for an index it checks (`TouchAreas.isEnabled(i)`, `getX(i)`) is bounded
+  by the count of that object (`Math.min(COUNT, areas.getCount())`), never by a constant of the caller alone.
 
 ## A new module
 
