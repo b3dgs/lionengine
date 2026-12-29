@@ -90,20 +90,27 @@ final class LwjglInput
     }
 
     /**
-     * Gives a key event to the listeners, unless it is a repeat or the key has no token.
+     * Gives a key event to the listeners, unless the key has no token.
      *
      * @param key The GLFW key token, {@code GLFW_KEY_UNKNOWN} if none.
      * @param action The GLFW action.
      */
     void key(int key, int action)
     {
-        if (key != GLFW.GLFW_KEY_UNKNOWN && action != GLFW.GLFW_REPEAT)
+        if (key != GLFW.GLFW_KEY_UNKNOWN)
         {
             final boolean pressed = action == GLFW.GLFW_PRESS;
             final LwjglInputListener[] current = listeners;
             for (int i = 0; i < current.length; i++)
             {
-                current[i].onKey(key, pressed);
+                if (action == GLFW.GLFW_REPEAT)
+                {
+                    current[i].onKeyRepeated(key);
+                }
+                else
+                {
+                    current[i].onKey(key, pressed);
+                }
             }
         }
         if (key == GLFW.GLFW_KEY_BACKSPACE && action != GLFW.GLFW_RELEASE)

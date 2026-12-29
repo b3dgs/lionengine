@@ -41,7 +41,8 @@ import com.b3dgs.lionengine.input.TypedText;
  * <p>
  * Called by AWT on its event thread, the one platform thread of the device. Events without an engine code are
  * dropped; clicks are not input codes. A typed key ({@link KeyEvent#KEY_TYPED}) posts its character as typed text
- * ({@link DeviceEvents#type(int)}), repeats included; a character outside the Basic Multilingual Plane arrives as two
+ * ({@link DeviceEvents#type(int)}), repeats included, unless a Command key is held, whose
+ * shortcuts AWT also types on a Mac; a character outside the Basic Multilingual Plane arrives as two
  * typed events, a high then a low surrogate, and is posted as one code point; control characters are not typed. A
  * mouse position, in AWT units of the canvas, is multiplied by the scale of the canvas's graphics configuration
  * (device pixels, as the platform reports the surface size), read again only when the configuration changes; a moved,
@@ -150,7 +151,7 @@ final class AwtListener implements KeyListener, MouseListener, MouseMotionListen
                 codePoint = highSurrogate == NO_SURROGATE ? NO_SURROGATE : Character.toCodePoint(highSurrogate, typed);
             }
             highSurrogate = NO_SURROGATE;
-            if (TypedText.isTypable(codePoint))
+            if (TypedText.isTypable(codePoint) && !event.isMetaDown())
             {
                 events.type(codePoint);
             }

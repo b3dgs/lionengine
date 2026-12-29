@@ -232,7 +232,7 @@ This is the editor. It adds no parameter to a schema.
 - A double click on a problem opens the file, not the field.
 - A file broken by a save whose document has no unsaved change is not told.
 - An extension registers no tool, panel nor command of its own; its validators are the readers of its formats.
-- No tab for the lights and layer effects, the interface pages, the scene flows and state machines, the input bindings and the strings files. The files of these that have a format of the engine open with their inspector alone; a strings file has no schema, so no row.
+- No tab for the lights and layer effects, the scene flows and state machines, the input bindings and the strings files. The files of these that have a format of the engine open with their inspector alone; a strings file has no schema, so no row.
 - No docking library, and no automatic save.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

@@ -1,0 +1,21 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "en",
+  "strings": {
+    "title.heading": "LAST LIGHT",
+    "title.play": "Play",
+    "title.options": "Options",
+    "title.quit": "Quit",
+    "title.quit.help": "Back to the desktop",
+    "settings.music": "Music",
+    "settings.subtitles": "Subtitles",
+    "settings.off": "Off",
+    "settings.on": "On",
+    "settings.level": "Level",
+    "settings.level.easy": "Easy",
+    "settings.level.normal": "Normal",
+    "settings.level.hard": "Hard",
+    "settings.name": "Name"
+  }
+}

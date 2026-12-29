@@ -39,7 +39,10 @@ import com.b3dgs.lionengine.platform.awt.AwtSurface;
  * of the surface and turns off the focus traversal keys of the canvas, so that {@code TAB} reaches the game. AWT calls
  * the listeners on its event thread; they map the AWT key codes (by virtual key code and location) and mouse buttons 1
  * to 3 to engine codes, drop the others, and post the presses and releases to the inbox with reused events ({@link
- * DeviceEvents}, at most {@link DeviceEvents#DEFAULT_CAPACITY} waiting for one delivery). Key repeat is not posted.
+ * DeviceEvents}, at most {@link DeviceEvents#DEFAULT_CAPACITY} waiting for one delivery). The repeats of a key
+ * only edit a text ({@link InputState#getTextEdits()}), and the paste shortcut reads the clipboard while the text entry
+ * of the platform
+ * is started (ADR-0593).
  * The characters the player types are posted too, for {@link InputState#getTypedText()} (ADR-0205).
  * Their delivery, on the runtime thread, applies them to the attached {@link InputState}. The mouse is pointer {@code
  * 0}: its position is posted in device pixels of the canvas (AWT units times the scale of its graphics configuration)
@@ -110,18 +113,20 @@ public final class AwtInput extends AdapterDevice
      */
     public AwtInput(Platform platform, Inbox inbox)
     {
-        this(getCanvas(platform), new DeviceEvents(inbox, new AwtPointer(platform)));
+        this(platform, getCanvas(platform), new DeviceEvents(inbox, new AwtPointer(platform)));
     }
 
     /**
      * Creates the keyboard and mouse of a canvas, detached, and registers their listeners on it.
      *
+     * @param platform The platform of the clipboard.
      * @param canvas The canvas.
      * @param events The events of the device.
      */
-    private AwtInput(Canvas canvas, DeviceEvents events)
+    private AwtInput(Platform platform, Canvas canvas, DeviceEvents events)
     {
         super(events);
+        events.setTextSource(new AwtTextSource(this, platform));
         final AwtListener listener = new AwtListener(canvas, events);
         canvas.setFocusTraversalKeysEnabled(false);
         canvas.addKeyListener(listener);

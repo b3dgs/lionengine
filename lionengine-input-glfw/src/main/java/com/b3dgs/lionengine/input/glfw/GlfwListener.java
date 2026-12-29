@@ -27,8 +27,8 @@ import com.b3dgs.lionengine.platform.lwjgl.LwjglInputListener;
  *
  * <p>
  * Called by the LWJGL platform on its loop thread, the one platform thread of the device, while it handles the window
- * events. Keys and buttons without an engine code are dropped; the platform gives no key repeat. A typed character is
- * posted as typed text ({@link DeviceEvents#type(int)}), repeats included, unless it is not typable (REQ-IN-008,
+ * events. Keys and buttons without an engine code are dropped; the repeats of a key only edit a text. A typed character
+ * is posted as typed text ({@link DeviceEvents#type(int)}), repeats included, unless it is not typable (REQ-IN-008,
  * ADR-0205). When the window loses the focus, everything held is released ({@link DeviceEvents#releaseAll()}); gaining
  * it changes nothing, a key still held counting from its next press.
  * </p>
@@ -76,6 +76,16 @@ final class GlfwListener implements LwjglInputListener
     public void onKey(int key, boolean pressed)
     {
         post(GlfwCodes.key(key), pressed);
+    }
+
+    @Override
+    public void onKeyRepeated(int key)
+    {
+        final int code = GlfwCodes.key(key);
+        if (code != GlfwCodes.NONE)
+        {
+            events.repeat(code);
+        }
     }
 
     @Override

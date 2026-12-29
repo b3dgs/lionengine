@@ -224,6 +224,25 @@ public final class TypedText
     }
 
     /**
+     * Adds the characters of a text pasted, until there is no room left; the others are not counted as dropped.
+     *
+     * @param text The text, its control characters and lone surrogates ignored.
+     */
+    void paste(String text)
+    {
+        int i = 0;
+        while (i < text.length() && pendingCount < CAPACITY)
+        {
+            final int codePoint = text.codePointAt(i);
+            if (isTypable(codePoint))
+            {
+                add(codePoint);
+            }
+            i += Character.charCount(codePoint);
+        }
+    }
+
+    /**
      * Erases characters: the pending ones first, from the last typed, then those of the text of the game.
      *
      * @param characters The number of characters (zero or more).

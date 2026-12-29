@@ -44,7 +44,7 @@ import com.b3dgs.lionengine.platform.web.WebPlatform;
  * browser, which tells it once a button is pressed; its motors turn where the browser drives them. The loss of the
  * focus releases everything. {@link #getKeyCharacter(int)} knows every key in a browser that tells the layout of the
  * keyboard, and the keys already pressed in the others. The on-screen keyboard and the input method type and compose
- * while the text entry of the platform is started (ADR-0550).
+ * while the text entry of the platform is started (ADR-0550), and what the player pastes comes with them (ADR-0593).
  * </p>
  *
  * @since 11.0.0
@@ -166,6 +166,7 @@ public final class WebInput extends AdapterDevice implements Gamepads, AutoClose
     {
         super(events);
         this.platform = platform;
+        events.setTextSource(new WebTextSource(this));
         gamepads = new WebGamepads(inbox, new BrowserPads());
         router = new WebRouter(events, gamepads, labels);
         platform.addInputListener(router);

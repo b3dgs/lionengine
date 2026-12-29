@@ -41,19 +41,20 @@ import com.b3dgs.lionengine.platform.lwjgl.LwjglPlatform;
  * platform ({@link LwjglPlatform#addInputListener(LwjglInputListener)}), which GLFW calls on the loop thread while the
  * window events are handled, at the start of each frame. The keys map by their GLFW key token, a position on a US
  * keyboard whatever its layout, with the left and right {@code SHIFT}, {@code CONTROL} and {@code ALT} apart and the
- * keys of the numeric keypad apart from the others; those without an engine code are dropped, and a key held
- * down is pressed once (the repeats are not posted). Mouse buttons 1 to 3 of GLFW are {@code LEFT}, {@code RIGHT} and
- * {@code MIDDLE}, the others are dropped. The presses and releases are posted to the inbox with reused events ({@link
- * DeviceEvents}, at most {@link DeviceEvents#DEFAULT_CAPACITY} waiting for one delivery) and applied to the attached
- * {@link InputState} at their delivery, at the start of the iteration of the same frame. The mouse is pointer {@code
- * 0}: its position is posted in device pixels of the surface when the cursor moves over the window (entering it
- * included, and outside it while a button is held where the system reports it), and converted at delivery to
- * logical-frame pixels with the inverse of the platform's current presentation geometry ({@link
- * Platform#getPresentationGeometry()}), flagged outside beyond the presented frame; leaving the window flags it outside
- * at its last position (ADR-0098). When the window loses the focus, every key and button held is released, with
+ * keys of the numeric keypad apart from the others; those without an engine code are dropped, and a key held down is
+ * pressed once (its repeats only edit a text, {@link InputState#getTextEdits()}). Mouse buttons 1 to 3 of GLFW are
+ * {@code LEFT}, {@code RIGHT} and {@code MIDDLE}, the others are dropped. The presses and releases are posted to the
+ * inbox with reused events ({@link DeviceEvents}, at most {@link DeviceEvents#DEFAULT_CAPACITY} waiting for one
+ * delivery) and applied to the attached {@link InputState} at their delivery, at the start of the iteration of the same
+ * frame. The mouse is pointer {@code 0}: its position is posted in device pixels of the surface when the cursor moves
+ * over the window (entering it included, and outside it while a button is held where the system reports it), and
+ * converted at delivery to logical-frame pixels with the inverse of the platform's current presentation geometry
+ * ({@link Platform#getPresentationGeometry()}), flagged outside beyond the presented frame; leaving the window flags it
+ * outside at its last position (ADR-0098). When the window loses the focus, every key and button held is released, with
  * released edges at the next step; a key still held counts from its next press (ADR-0099). It is the built-in device of
  * the desktop: index {@code 0}, always connected; the gamepads come from {@code input-sdl} beside it. The cursor is the
- * system one. The characters the player types are posted too, for {@link InputState#getTypedText()} (ADR-0205).
+ * system one. The characters the player types are posted too, for {@link InputState#getTypedText()} (ADR-0205), and the
+ * clipboard for the paste shortcut while the text entry of the platform is started (ADR-0593).
  * </p>
  *
  * <p>
@@ -146,20 +147,22 @@ public final class GlfwInput extends AdapterDevice
      */
     GlfwInput(Platform platform, Inbox inbox, Consumer<LwjglInputListener> hook, KeyNames names)
     {
-        this(createEvents(platform, inbox), hook, names);
+        this(platform, createEvents(platform, inbox), hook, names);
     }
 
     /**
      * Creates the keyboard and mouse of events, fed by a listener added through a hook.
      *
+     * @param platform The platform of the clipboard.
      * @param events The events of the device.
      * @param hook The addition of an input listener, called once.
      * @param names The names of the keys.
      */
-    private GlfwInput(DeviceEvents events, Consumer<LwjglInputListener> hook, KeyNames names)
+    private GlfwInput(Platform platform, DeviceEvents events, Consumer<LwjglInputListener> hook, KeyNames names)
     {
         super(events);
         this.names = names;
+        events.setTextSource(new GlfwTextSource(this, platform));
         hook.accept(new GlfwListener(events));
     }
 

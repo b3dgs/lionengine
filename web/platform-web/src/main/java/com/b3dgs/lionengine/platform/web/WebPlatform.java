@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.platform.AbstractPlatform;
+import com.b3dgs.lionengine.platform.Clipboard;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayModePolicy;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -136,6 +137,8 @@ public final class WebPlatform extends AbstractPlatform
     private final WebPointerCapture capture = new WebPointerCapture();
     /** Text entry. */
     private final WebTextEntry textEntry = new WebTextEntry();
+    /** Clipboard. */
+    private final WebClipboard clipboard;
     /** Whether the frames are run by the caller. */
     private final boolean manual;
     /** Whether the page is hidden. */
@@ -182,6 +185,7 @@ public final class WebPlatform extends AbstractPlatform
     {
         super(createDisplay(logicalWidth, logicalHeight, request, logSink, page), logSink);
         this.page = page;
+        clipboard = new WebClipboard(page);
         this.manual = manual;
         workerPool = new WebWorkerPool(logSink);
         // TeaVM 0.17.1, WebAssembly: the cast of an array of an interface that no class of the application implements
@@ -380,6 +384,10 @@ public final class WebPlatform extends AbstractPlatform
         else if (TextEntry.class.equals(type))
         {
             capability = textEntry;
+        }
+        else if (Clipboard.class.equals(type))
+        {
+            capability = clipboard;
         }
         return capability == null ? null : type.cast(capability);
     }

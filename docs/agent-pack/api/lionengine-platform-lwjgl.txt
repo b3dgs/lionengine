@@ -5,6 +5,7 @@ package com.b3dgs.lionengine.platform.lwjgl
 
 interface LwjglInputListener
   void onKey(int key, boolean pressed)
+  default void onKeyRepeated(int key)
   void onCharacter(int codePoint)
   void onErase()
   void onComposition(String text, int caret)

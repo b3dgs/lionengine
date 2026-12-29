@@ -149,6 +149,13 @@ interface Page
     void setCaret(int x, int y, int height);
 
     /**
+     * Copies a text to the clipboard, which the browser accepts shortly after an action of the player.
+     *
+     * @param text The text.
+     */
+    void copy(String text);
+
+    /**
      * Returns the height the on-screen keyboard covers at the bottom of the canvas.
      *
      * @return The height in device pixels.

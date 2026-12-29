@@ -94,7 +94,9 @@ import com.b3dgs.lionengine.Checks;
  * <p>
  * Typed text (REQ-IN-008, ADR-0205): {@link #type(int)} adds a character the player typed, and the step reads the
  * characters of the step with {@link #getTypedText()}, each seen by exactly one step like a press. The text an input
- * method composes before it types it is {@link #getComposition()} (REQ-IN-018, ADR-0550).
+ * method composes before it types it is {@link #getComposition()} (REQ-IN-018, ADR-0550). {@link #getTextEdits()}
+ * gives the same characters in order with the moves of the caret, the selection and the clipboard, for a text field
+ * (REQ-IN-021, ADR-0593).
  * </p>
  *
  * <p>
@@ -156,8 +158,8 @@ public final class InputState
     /** Name of the argument in the message of a check. */
     private static final String BINDINGS_NAME = "Bindings";
 
-    /** Sources that hold each code, by code, one bit per source: a device index or {@link #DIRECT} (pending state). */
-    private final int[] heldBy = new int[InputCodes.LIMIT];
+    /** The codes held and their sources, a device index or {@link #DIRECT} (pending state). */
+    private final HeldCodes held = new HeldCodes();
     /** Current bindings. */
     private Bindings bindings;
     /** Number of held codes of each action, by id (pending state). */
@@ -186,10 +188,8 @@ public final class InputState
     private int pendingPressedCode = NO_CODE;
     /** First button code pressed in the current step, {@link #NO_CODE} if none. */
     private int pressedCode = NO_CODE;
-    /** Characters typed, pending and of the current step. */
-    private final TypedText typedText = new TypedText();
-    /** Text an input method composes, pending and of the current step. */
-    private final Composition composition = new Composition();
+    /** What the player types, pending and of the current step. */
+    private final PlayerText text = new PlayerText();
     /** Device indices connected in the current step, one bit per index. */
     private int connected;
     /** Device indices disconnected in the current step, one bit per index. */
@@ -241,7 +241,7 @@ public final class InputState
     public void setBindings(Bindings bindings)
     {
         final Bindings next = Checks.notNull(bindings, BINDINGS_NAME);
-        final int[] counts = countHeld(next);
+        final int[] counts = held.count(next);
         axisHolds.rebind(this.bindings, next, counts);
         if (areas != null)
         {
@@ -366,9 +366,7 @@ public final class InputState
     void press(int source, int code)
     {
         InputCodes.checkButton(code);
-        final int sources = heldBy[code];
-        heldBy[code] = sources | 1 << source;
-        if (sources == 0)
+        if (held.press(source, code))
         {
             if (pendingPressedCode == NO_CODE)
             {
@@ -384,6 +382,52 @@ public final class InputState
                 hold(ids[i]);
             }
         }
+        held.edit(code, text);
+    }
+
+    /**
+     * Applies a repeat of a held key, which edits a text again ({@link TextEdits}) and is no press for the actions.
+     * Runtime thread, from an inbox event.
+     *
+     * @param code The input code of a button, nothing done for one whose repeats edit no text.
+     * @throws IllegalArgumentException If the code is not defined, or is an axis.
+     */
+    public void repeat(int code)
+    {
+        InputCodes.checkButton(code);
+        if (TextKeys.isRepeated(code))
+        {
+            held.edit(code, text);
+        }
+    }
+
+    /**
+     * Applies a command to the text the player types ({@link TextEdits}). Runtime thread, from an inbox event.
+     *
+     * @param command The command, neither {@link TextEdit#TYPE}, {@link TextEdit#PASTE} nor {@link TextEdit#ERASE},
+     *            which carry a value (never {@code null}).
+     * @throws IllegalArgumentException If the command is {@code null} or carries a value.
+     */
+    public void edit(TextEdit command)
+    {
+        Checks.notNull(command, "Text edit");
+        if (command == TextEdit.TYPE || command == TextEdit.PASTE || command == TextEdit.ERASE)
+        {
+            throw new IllegalArgumentException("Text edit with a value: " + command);
+        }
+        text.getEdits().add(command, false);
+    }
+
+    /**
+     * Applies a text pasted: one entry of the edits ({@link TextEdits}), and its first characters as typed ones, as
+     * many as the typed text has room for. Runtime thread, from an inbox event.
+     *
+     * @param pasted The text (never {@code null}).
+     * @throws IllegalArgumentException If the text is {@code null}.
+     */
+    public void paste(String pasted)
+    {
+        text.paste(Checks.notNull(pasted, "Pasted text"));
     }
 
     /**
@@ -407,9 +451,7 @@ public final class InputState
     void release(int source, int code)
     {
         InputCodes.checkButton(code);
-        final int sources = heldBy[code];
-        heldBy[code] = sources & ~(1 << source);
-        if (sources != 0 && heldBy[code] == 0)
+        if (held.release(source, code))
         {
             if (code == PointerButton.LEFT)
             {
@@ -463,7 +505,7 @@ public final class InputState
         {
             throw new IllegalArgumentException("Not a typable code point: " + codePoint);
         }
-        typedText.add(codePoint);
+        text.type(codePoint);
     }
 
     /**
@@ -475,19 +517,19 @@ public final class InputState
      */
     public void erase(int characters)
     {
-        typedText.erase(Checks.positive(characters, "Erased characters"));
+        text.erase(Checks.positive(characters, "Erased characters"));
     }
 
     /**
      * Applies the text an input method composes to the pending state. Runtime thread, from an inbox event.
      *
-     * @param text The text composed, empty if none (never {@code null}).
+     * @param composed The text composed, empty if none (never {@code null}).
      * @param caret The index of the {@code char} the caret stands before, clamped to the text.
      * @throws IllegalArgumentException If {@code text} is {@code null}.
      */
-    public void compose(String text, int caret)
+    public void compose(String composed, int caret)
     {
-        composition.set(Checks.notNull(text, "Composed text"), caret);
+        text.getComposition().set(Checks.notNull(composed, "Composed text"), caret);
     }
 
     /**
@@ -552,7 +594,7 @@ public final class InputState
      */
     public void connect(int index)
     {
-        checkDevice(index);
+        DeviceEvents.checkDevice(index);
         pendingConnected |= 1 << index;
     }
 
@@ -565,7 +607,7 @@ public final class InputState
      */
     public void disconnect(int index)
     {
-        checkDevice(index);
+        DeviceEvents.checkDevice(index);
         pendingDisconnected |= 1 << index;
     }
 
@@ -647,7 +689,7 @@ public final class InputState
      */
     public TypedText getTypedText()
     {
-        return typedText;
+        return text.getTyped();
     }
 
     /**
@@ -657,7 +699,17 @@ public final class InputState
      */
     public Composition getComposition()
     {
-        return composition;
+        return text.getComposition();
+    }
+
+    /**
+     * Returns what the player did to a text in the current step, in order, for a field with a caret (REQ-IN-021).
+     *
+     * @return The edits, constant until the next {@link #advance()}, valid for the life of the state.
+     */
+    public TextEdits getTextEdits()
+    {
+        return text.getEdits();
     }
 
     /**
@@ -669,7 +721,7 @@ public final class InputState
      */
     public boolean wasConnected(int index)
     {
-        checkDevice(index);
+        DeviceEvents.checkDevice(index);
         return (connected & 1 << index) != 0;
     }
 
@@ -683,7 +735,7 @@ public final class InputState
      */
     public boolean wasDisconnected(int index)
     {
-        checkDevice(index);
+        DeviceEvents.checkDevice(index);
         return (disconnected & 1 << index) != 0;
     }
 
@@ -827,8 +879,7 @@ public final class InputState
      */
     private void advanceDevices()
     {
-        typedText.advance();
-        composition.advance();
+        text.advance();
         positions.advance();
         connected = pendingConnected;
         disconnected = pendingDisconnected;
@@ -894,7 +945,7 @@ public final class InputState
             {
                 value = signs[i] * axes.get(code, limits[i]);
             }
-            else if (heldBy[code] != 0)
+            else if (held.isHeld(code))
             {
                 value = signs[i];
             }
@@ -904,57 +955,6 @@ public final class InputState
             }
         }
         return best;
-    }
-
-    /**
-     * Checks a pointer index.
-     *
-     * @param pointer The index.
-     * @throws IllegalArgumentException If out of {@code [0, POINTERS)}.
-     */
-    static void checkPointer(int pointer)
-    {
-        if (pointer < 0 || pointer >= POINTERS)
-        {
-            throw new IllegalArgumentException(ERROR_POINTER + pointer);
-        }
-    }
-
-    /**
-     * Checks a device index.
-     *
-     * @param index The index.
-     * @throws IllegalArgumentException If out of {@code [0, DEVICES)}.
-     */
-    static void checkDevice(int index)
-    {
-        if (index < 0 || index >= DEVICES)
-        {
-            throw new IllegalArgumentException(ERROR_DEVICE + index);
-        }
-    }
-
-    /**
-     * Counts the held codes of each action of bindings.
-     *
-     * @param next The bindings.
-     * @return The number of held codes per action id.
-     */
-    private int[] countHeld(Bindings next)
-    {
-        final int[] counts = new int[next.getIdLimit()];
-        for (int code = 0; code < InputCodes.LIMIT; code++)
-        {
-            if (heldBy[code] != 0)
-            {
-                final int[] ids = next.getActionIds(code);
-                for (int i = 0; i < ids.length; i++)
-                {
-                    counts[ids[i]]++;
-                }
-            }
-        }
-        return counts;
     }
 
     /**

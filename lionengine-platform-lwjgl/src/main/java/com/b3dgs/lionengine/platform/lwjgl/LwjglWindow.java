@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.platform.lwjgl;
 
 import com.b3dgs.lionengine.LogSink;
+import com.b3dgs.lionengine.platform.Clipboard;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.PointerCapture;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
@@ -73,7 +74,7 @@ final class LwjglWindow
     /** Length of the frame array. */
     static final int FRAME_LENGTH = 4;
     /** No window. */
-    private static final long NONE = 0L;
+    static final long NONE = 0L;
 
     /**
      * Converts a size in device pixels to screen coordinates.
@@ -126,6 +127,8 @@ final class LwjglWindow
     private final LwjglPointerCapture capture = new LwjglPointerCapture();
     /** Text entry. */
     private final LwjglTextEntry textEntry = new LwjglTextEntry();
+    /** Clipboard of the system. */
+    private final LwjglClipboard clipboard;
     /** Monitor position and work area, in screen coordinates. */
     private final int[] area;
     /** Video mode of the primary monitor when the platform was created, its size in device pixels. */
@@ -172,6 +175,7 @@ final class LwjglWindow
         this.area = area.clone();
         this.monitor = monitor;
         context = new LwjglContext(glfw, logSink);
+        clipboard = new LwjglClipboard(glfw);
     }
 
     /**
@@ -199,6 +203,7 @@ final class LwjglWindow
     {
         content = windowSize;
         handle = glfw.createWindow(windowSize.width(), windowSize.height(), receiver);
+        clipboard.setWindow(handle);
         context.setThread(Thread.currentThread());
         measure();
         scaleX = currentScaleX;
@@ -459,6 +464,7 @@ final class LwjglWindow
             context.setThread(null);
             glfw.destroyWindow(handle);
             handle = NONE;
+            clipboard.setWindow(NONE);
         }
     }
 
@@ -474,7 +480,8 @@ final class LwjglWindow
 
     /**
      * Returns a capability of the window: its {@link GlContext}, its {@link WindowAppearance}, its
-     * {@link SystemCursor}, its {@link PointerCapture} or its {@link TextEntry}.
+     * {@link SystemCursor}, its {@link PointerCapture}, its {@link TextEntry} or its
+     * {@link Clipboard}.
      *
      * @param <T> The capability type.
      * @param type The capability type.
@@ -502,6 +509,10 @@ final class LwjglWindow
         else if (TextEntry.class.equals(type))
         {
             capability = type.cast(textEntry);
+        }
+        else if (Clipboard.class.equals(type))
+        {
+            capability = type.cast(clipboard);
         }
         else
         {

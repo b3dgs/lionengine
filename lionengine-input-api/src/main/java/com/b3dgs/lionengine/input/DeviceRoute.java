@@ -38,6 +38,9 @@ final class DeviceRoute
     /** Change: pointer {@code 0} left the surface; the pointer {@code p} has this bit shifted by {@code p}. */
     static final int EXIT = 1 << 3;
 
+    /** Commands of a text, by rank. */
+    private static final TextEdit[] EDITS = TextEdit.values();
+
     /** Attached states, in their order of attachment, empty when detached. */
     private final List<DeviceTarget> targets = new ArrayList<>(1);
     /** Index of the device. */
@@ -153,6 +156,45 @@ final class DeviceRoute
         for (int i = 0; i < targets.size(); i++)
         {
             targets.get(i).applyComposed(text, caret);
+        }
+    }
+
+    /**
+     * Applies a delivered repeat of a held key to the attached states.
+     *
+     * @param code The input code.
+     */
+    void applyRepeated(int code)
+    {
+        for (int i = 0; i < targets.size(); i++)
+        {
+            targets.get(i).getState().repeat(code);
+        }
+    }
+
+    /**
+     * Applies a delivered command of a text to the attached states.
+     *
+     * @param rank The rank of its {@link TextEdit}.
+     */
+    void applyEdited(int rank)
+    {
+        for (int i = 0; i < targets.size(); i++)
+        {
+            targets.get(i).getState().edit(EDITS[rank]);
+        }
+    }
+
+    /**
+     * Applies a delivered text pasted to the attached states.
+     *
+     * @param text The text.
+     */
+    void applyPasted(String text)
+    {
+        for (int i = 0; i < targets.size(); i++)
+        {
+            targets.get(i).getState().paste(text);
         }
     }
 

@@ -1,0 +1,1 @@
+index: - [`ADR-0594`](0594-interface-pages-in-a-file-laid-out-in-the-desktop-editor.md) — Interface pages in a file, laid out in the desktop editor: the format `lionengine.pages` of `ui.file`, the page tab of the editor, the theme and the strings a launcher gives it; `REQ-UI-010`, `REQ-EDIT-017` (ACCEPTED, 2026-12-29).

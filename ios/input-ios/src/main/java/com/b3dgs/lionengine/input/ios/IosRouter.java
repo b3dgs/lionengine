@@ -96,7 +96,15 @@ final class IosRouter implements IosInputListener
     @Override
     public void onText(String text)
     {
-        text.codePoints().filter(TypedText::isTypable).forEach(keys::type);
+        if (text.length() > 1)
+        {
+            // A word chosen, or what the player pastes in the field.
+            keys.paste(text);
+        }
+        else
+        {
+            text.codePoints().filter(TypedText::isTypable).forEach(keys::type);
+        }
     }
 
     @Override

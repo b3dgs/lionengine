@@ -184,6 +184,12 @@ final class FakePage implements Page
     }
 
     @Override
+    public void copy(String text)
+    {
+        calls.append("copy ").append(text).append(';');
+    }
+
+    @Override
     public int getCoveredHeight()
     {
         return covered;

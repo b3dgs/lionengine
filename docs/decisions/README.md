@@ -567,6 +567,8 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0583`](0583-commands-drawn-into-a-texture.md) — Commands drawn into a texture: `TextureStore.createTarget`, `RenderBackend.draw`, `drawOver` and `isDrawn`; straight alpha, lost with the graphics context; `REQ-SPRITE-022`; example `MinimapExample` (ACCEPTED, 2026-12-29).
 - [`ADR-0590`](0590-bodies-of-several-shapes.md) — Bodies of several shapes: `CompoundShape`, a concave outline cut into convex parts, one contact per pair of bodies, `outline` and `parts` in a definition file (ACCEPTED, 2026-12-29).
 - [`ADR-0591`](0591-slopes-and-one-way-tiles-hold-the-rigid-bodies.md) — Slopes, one-way platforms and sided cells of a tile map hold the rigid bodies: `setTiles` reads every shape of a `TileShapes`, `map::query` keeps the solid tiles only; the seams of slopes stop nothing (ACCEPTED, 2026-12-29).
+- [`ADR-0593`](0593-a-text-field-with-a-caret-a-selection-and-the-clipboard.md) — A text field with a caret, a selection and the clipboard: `TextField` and `TextFilter` of `ui`, the `TextEdits` of a step, the `Clipboard` capability, `ui` on `platform-api`; `REQ-IN-021`, `REQ-PLATFORM-011`, `REQ-UI-009` (ACCEPTED, 2026-12-29).
+- [`ADR-0594`](0594-interface-pages-in-a-file-laid-out-in-the-desktop-editor.md) — Interface pages in a file, laid out in the desktop editor: the format `lionengine.pages` of `ui.file`, the page tab of the editor, the theme and the strings a launcher gives it; `REQ-UI-010`, `REQ-EDIT-017` (ACCEPTED, 2026-12-29).
 
 <!-- generated:end accepted-decisions -->
 

@@ -39,6 +39,7 @@ import com.b3dgs.lionengine.graphics.ParticleLoader;
 import com.b3dgs.lionengine.graphics.SheetLoader;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.scenery.ThemeLoader;
+import com.b3dgs.lionengine.ui.file.PagesDefinition;
 
 /**
  * The contents of the tabs of the documents: the inspector of a document, the tab of a document whose format has a
@@ -87,6 +88,8 @@ final class TabContents
         final TabFactory level = LevelTab::open;
         final TabFactory theme = (inspector, workspace, file, dialogs, clock, state) ->
                 LevelThemeTab.open(inspector, workspace, file, dialogs, clock);
+        final TabFactory pages = (inspector, workspace, file, dialogs, clock, state) ->
+                PagesTab.open(inspector, workspace, file, dialogs, clock);
         return Map.of(ParticleLoader.FORMAT,
                       particles,
                       SheetLoader.FORMAT,
@@ -96,7 +99,9 @@ final class TabContents
                       LevelReader.FORMAT,
                       level,
                       ThemeLoader.FORMAT,
-                      theme);
+                      theme,
+                      PagesDefinition.FORMAT,
+                      pages);
     }
 
     /**

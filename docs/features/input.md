@@ -4,13 +4,13 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 
 - State: Available
 - Modules: `input-api`, `input-awt`, `input-glfw`, `input-sdl`, `input-android`
-- Requirements: `REQ-IN-001` to `REQ-IN-020`, `REQ-MP-001`, `REQ-DET-001`
+- Requirements: `REQ-IN-001` to `REQ-IN-021`, `REQ-MP-001`, `REQ-DET-001`
 - Decision records (the reasons, opened by number): ADR-0018, ADR-0024, ADR-0035, ADR-0037, ADR-0038, ADR-0040, ADR-0046, ADR-0096, ADR-0097, ADR-0098, ADR-0099, ADR-0111, ADR-0121, ADR-0122, ADR-0129, ADR-0159, ADR-0161, ADR-0163, ADR-0202, ADR-0205, ADR-0351, ADR-0353, ADR-0393, ADR-0465, ADR-0472, ADR-0487, ADR-0519, ADR-0528, ADR-0550, ADR-0551
 
 ## What it does
 
 - Reads the keyboard, the mouse, the touches and the gamepads as codes of the engine, bound to digital or analog actions that the game names. The bindings are built in code or read from a file, edited and written back.
-- Gives per step the state and the edges of each action, the analog values, the pointers in pixels of the logical frame, the characters typed and erased, the text an input method composes, the first button pressed or axis pushed (for a key menu) and the devices plugged and unplugged.
+- Gives per step the state and the edges of each action, the analog values, the pointers in pixels of the logical frame, the characters typed and erased, the text an input method composes, the edits of a text with a caret, the first button pressed or axis pushed (for a key menu) and the devices plugged and unplugged.
 - Serves several players, each with its devices and its bindings, and several devices on one player.
 - Holds actions from areas and sticks of a touch screen, reads the gestures of one finger and of two, and rumbles the gamepads and the phone.
 - Records the actions of a step as plain values and replays them (ADR-0024, ADR-0038); a whole run is in [`replay.md`](replay.md).
@@ -71,6 +71,24 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 - A control character (backspace, enter, tab) or half a surrogate pair is never typed text: `TypedText.isTypable`. A keyboard gives typed text, and so do the input method and the on-screen keyboard while the `TextEntry` of the platform is started ([`platform-and-rendering.md`](platform-and-rendering.md)); an adapter posts it with `DeviceEvents.type`, a gamepad never does. Enter is read as a `Key` code. A focus loss keeps the characters that wait.
 - `getErasedCount()` is the number of characters to erase from the end of the text before those of the step are added; `applyTo(builder)` does both, by code points. Erasing first removes the characters that wait. The backspace key erases at its press and at each of its repeats, where the system repeats it, and is still pressed as `Key.BACKSPACE`; the on-screen keyboard clicks the keys of its enter and backspace. A game reads the count or the key, never both.
 - `InputState.getComposition()` is the text the input method composes: `isActive()`, `getText()` and `getCaret()`, the index of the `char` before which the caret stands. It is no typed text: the game draws it after its own, and the characters accepted come as typed text in the step where it empties. It lasts from step to step until the input method changes it, and empties when the device releases everything.
+
+### Text edits
+
+- `InputState.getTextEdits()`: what the player did to a text with a caret since the step before, in order: `getKind(i)` is a `TextEdit`, `getValue(i)` the character typed or the number erased, `getText(i)` the text pasted, `isSelecting(i)` tells that shift was held. The `TextField` of `ui` reads them ([`ui-widgets.md`](ui-widgets.md)); a game reads them or the typed text, fed by the same events, never both. At most `TextEdits.CAPACITY` (128) wait for a step, the next ones dropped.
+
+| `TextEdit` | Keys, whatever the bindings |
+|---|---|
+| `TYPE`, `ERASE` | the typed text and the erasing above |
+| `LEFT`, `RIGHT`, `DELETE` | the arrows and the delete key, their repeats included |
+| `WORD_LEFT`, `WORD_RIGHT` | an arrow with control or alt |
+| `START`, `END` | home and end, or an arrow with a system key (Command) |
+| `SELECT_ALL`, `COPY`, `CUT`, `PASTE` | control or a system key, without alt, and the key that types `A`, `C`, `X`, `V` under the layout of the player |
+| `ACCEPT`, `CANCEL` | an enter key; escape, or the back key of a phone |
+
+- A repeat is no press for the actions. While an input method composes, the keys belong to it and give no edit.
+- A paste arrives while the `TextEntry` of the platform is started only; a web page and the on-screen keyboard of a phone paste by themselves, too.
+- For the author of an adapter: `DeviceEvents.repeat(code)`, or a press of a code already held, `paste(text)`, and `setTextSource(source)`, a `TextSource` giving the character of a key and the text of the clipboard. Without a source, the letters are those of a US keyboard.
+- On iOS the letters are read by position, and a held arrow does not repeat.
 
 ### Devices
 
@@ -150,10 +168,11 @@ Signatures: [`input-api`](../agent-pack/api/lionengine-input-api.txt), [`input-a
 | `InputState`, `ActionFrame` | the state of a step, recording and replay | `InputExample`, `PlayersExample` |
 | `Player`, `Gamepads`, `InputDevice` | devices of a player, rumble | `PlayersExample`, `SharedKeyboardExample`, `GamepadDesktop`, `GamepadLwjgl` |
 | `TypedText`, `Composition` | the characters typed and erased, the text composed | `NameEntryExample` |
+| `TextEdits`, `TextEdit` | the edits of a text with a caret | `TextFieldExample` |
 | `TouchAreas`, `TouchStick` | controls of a touch screen | `ScreenPadExample`, `TouchControlsExample` |
 | `TouchGesture`, `SwipeDirection`, `PinchGesture`, `PointerFilter` | gestures | `TouchControlsExample`, `PinchZoomExample` |
 | `AwtInput`, `GlfwInput`, `SdlGamepads`, `AndroidInput` | the adapters | `InputDesktop`, `InputLwjgl`, `GamepadDesktop`, `TouchTargetsAndroid` |
-| `DeviceEvents`, `AdapterDevice`, `PointerConversion` | for the author of an adapter | none |
+| `DeviceEvents`, `AdapterDevice`, `PointerConversion`, `TextSource` | for the author of an adapter | none |
 
 The launchers give a game its built-in device and its gamepads: `GameContext.getDevice`, `getGamepads`, `addInput` (ADR-0487).
 
@@ -187,7 +206,7 @@ The bindings file publishes its schema (`Bindings.getSchema()`), `threshold` and
 
 ## Tests
 
-- `input-api`: `InputCodesTest`, `ActionTest`, `ActionSetTest`, `BindingsBuilderTest`, `BindingsEditTest`, `BindingsTest` (every refusal with its message and place), `BindingsLoaderTest`, `BindingsSchemaContractTest`; `InputStateTest`, `InputStateLoopTest` (each edge exactly once at 30, 60 and 120 steps per second, no allocation), `InputStateAnalogTest`, `InputStateAxisHoldTest`, `InputStatePointerTest`, `InputStatePressedCodeTest`, `InputStateDevicesTest`, `InputStateGameTest`, `InputStateRecordingTest`, `TypedTextTest`, `CompositionTest`, `TouchAreasTest`, `TouchStickTest`, `TouchGestureTest`, `PinchGestureTest`, `PlayerTest`, `PlayerRumbleTest`, and the `DeviceEvents` suites (focus, overflow, wheel, analog).
+- `input-api`: `InputCodesTest`, `ActionTest`, `ActionSetTest`, `BindingsBuilderTest`, `BindingsEditTest`, `BindingsTest` (every refusal with its message and place), `BindingsLoaderTest`, `BindingsSchemaContractTest`; `InputStateTest`, `InputStateLoopTest` (each edge exactly once at 30, 60 and 120 steps per second, no allocation), `InputStateAnalogTest`, `InputStateAxisHoldTest`, `InputStatePointerTest`, `InputStatePressedCodeTest`, `InputStateDevicesTest`, `InputStateGameTest`, `InputStateRecordingTest`, `TypedTextTest`, `CompositionTest`, `TextEditsTest`, `TouchAreasTest`, `TouchStickTest`, `TouchGestureTest`, `PinchGestureTest`, `PlayerTest`, `PlayerRumbleTest`, and the `DeviceEvents` suites (focus, overflow, wheel, analog).
 - `InputDeviceContract` and `WheelDeviceContract`, in the test JAR of `input-api`, run on every adapter over a fake platform; `FakeDevice` is for the tests of a game.
 - `AwtInputWindowTest`, `GlfwInputWindowTest`, `InputLwjglTest`: a robot in a real window, tag `platform`.
 - `SdlGamepadsNativeTest`: the real natives with virtual gamepads, in the normal build. `SdlGamepadsDeviceTest`: a physical gamepad, `mvn -B verify -Pgamepad-device-tests`, never in CI.
@@ -198,7 +217,7 @@ The bindings file publishes its schema (`Bindings.getSchema()`), `threshold` and
 
 - A physical gamepad was never tried on a Mac: an accepted limit (ADR-0572); a report of a player reopens the point. The keys and the pointer of a GLFW window are checked there by a robot, on a US and a French layout.
 - A physical wheel, touchpad, keypad, keyboard, gamepad and phone vibrator are not checked by the CI.
-- No text field, no caret in the middle of the text, no selection and no clipboard: the text is the game's, edited from its end. The input method is told of no text around the caret.
+- The input method is told of no text around the caret.
 - No input method of a desktop system was used by hand. The distances and durations of the gestures were not tuned on a phone.
 - No gesture of three fingers, no motion sensor, no touchpad, no custom mapping of a gamepad (ADR-0121, ADR-0353).
 

@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-examples/src/assets/generate-font-assets.py, deterministic",
+  "model": "none: drawn by the script, no AI model, no third-party material",
+  "date": "2026-12-06",
+  "comment": "Font of the views of the editor that draw text without the font of the game (ADR-0594): the proportional pixel font of the examples, 1 to 5 pixels wide, line height 10, copied unchanged."
+}

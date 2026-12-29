@@ -40,6 +40,7 @@ import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.platform.AbstractPlatform;
+import com.b3dgs.lionengine.platform.Clipboard;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayModePolicy;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -144,6 +145,8 @@ public final class IosPlatform extends AbstractPlatform
     private final IosSurface surface;
     /** Text entry. */
     private final IosTextEntry textEntry;
+    /** Clipboard. */
+    private final IosClipboard clipboard = new IosClipboard();
     /** Input listeners, in the order they were added; replaced, never modified. */
     private IosInputListener[] inputListeners = NO_INPUT_LISTENER;
     /** Observers of the application, none until the start. */
@@ -518,6 +521,10 @@ public final class IosPlatform extends AbstractPlatform
         else if (TextEntry.class.equals(type))
         {
             capability = textEntry;
+        }
+        else if (Clipboard.class.equals(type))
+        {
+            capability = clipboard;
         }
         return capability == null ? null : type.cast(capability);
     }

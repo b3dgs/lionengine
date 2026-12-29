@@ -151,6 +151,22 @@ interface Glfw
     void setPreeditCaret(long window, int x, int y, int height);
 
     /**
+     * Copies a text to the clipboard of the system.
+     *
+     * @param window The window.
+     * @param text The text.
+     */
+    void setClipboard(long window, String text);
+
+    /**
+     * Returns the text of the clipboard of the system.
+     *
+     * @param window The window.
+     * @return The text, {@code null} if it holds none.
+     */
+    String getClipboard(long window);
+
+    /**
      * Shows a window and gives it the focus.
      *
      * @param window The window.

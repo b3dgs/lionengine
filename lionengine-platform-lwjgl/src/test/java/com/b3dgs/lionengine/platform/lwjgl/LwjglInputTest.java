@@ -115,6 +115,8 @@ final class LwjglInputTest
         assertSame(Thread.currentThread(), thread[0]);
         assertEquals(List.of("first key 32 true",
                              "second key 32 true",
+                             "first repeat 32",
+                             "second repeat 32",
                              "first button 1 true",
                              "second button 1 true",
                              "first button 1 false",
@@ -139,7 +141,12 @@ final class LwjglInputTest
         receiver.onKey(GLFW.GLFW_KEY_BACKSPACE, GLFW.GLFW_REPEAT);
         receiver.onKey(GLFW.GLFW_KEY_BACKSPACE, GLFW.GLFW_RELEASE);
 
-        assertEquals(List.of("first key 259 true", "first erase", "first erase", "first key 259 false"), calls);
+        assertEquals(List.of("first key 259 true",
+                             "first erase",
+                             "first repeat 259",
+                             "first erase",
+                             "first key 259 false"),
+                     calls);
         platform.close();
     }
 
@@ -404,6 +411,12 @@ final class LwjglInputTest
         public void onKey(int key, boolean pressed)
         {
             calls.add(name + " key " + key + ' ' + pressed);
+        }
+
+        @Override
+        public void onKeyRepeated(int key)
+        {
+            calls.add(name + " repeat " + key);
         }
 
         @Override

@@ -17,7 +17,8 @@
     </properties>
     <dependencies>
         <!-- ADR-0198 decision 1, ADR-0467: graphics, render-api, input-api (the actions of UiActions, no device),
-             resources and core; no ecs nor inventory-ui. -->
+             resources and core; no ecs nor inventory-ui. ADR-0593: platform-api, the text entry and the clipboard of a
+             text field, looked up on the platform the game gives; no platform adapter. -->
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-core</artifactId>
@@ -31,6 +32,11 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-input-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-platform-api</artifactId>
             <version>${project.version}</version>
         </dependency>
         <dependency>
@@ -63,6 +69,14 @@
         <dependency>
             <groupId>${project.groupId}</groupId>
             <artifactId>lionengine-graphics</artifactId>
+            <version>${project.version}</version>
+            <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- FakeTextEntry and FakeClipboard of the platform test JAR (ADR-0593). -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-platform-api</artifactId>
             <version>${project.version}</version>
             <type>test-jar</type>
             <scope>test</scope>
