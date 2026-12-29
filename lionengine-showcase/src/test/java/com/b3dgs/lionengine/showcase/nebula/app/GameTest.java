@@ -33,6 +33,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
+import com.b3dgs.lionengine.graphics.effect.ParticleEffect;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.FakeDevice;
 import com.b3dgs.lionengine.input.GamepadAxis;
@@ -322,6 +323,33 @@ final class GameTest
     }
 
     /**
+     * The score shown counts up to the one of the flight, and the message falls into its place.
+     */
+    @Test
+    void testCount()
+    {
+        final Stage stage = play();
+        final Hud hud = new Hud(game);
+        hud.start();
+        hud.update(stage, false, 1.0);
+        assertEquals(0, hud.getShownScore());
+        for (int i = 0; i < SECOND && stage.getScore() == 0; i++)
+        {
+            stage.getSky().addSpark(moth(stage).getX(), moth(stage).getY());
+            frames(1);
+        }
+        final int score = stage.getScore();
+        assertTrue(score > 0);
+        hud.update(stage, false, 0.05);
+        assertTrue(hud.getShownScore() > 0);
+        assertTrue(hud.getShownScore() < score);
+        hud.update(stage, true, 1.0);
+        assertEquals(score, hud.getShownScore());
+        hud.start();
+        assertEquals(0, hud.getShownScore());
+    }
+
+    /**
      * Counts the commands of the best score in the last frame: its text is gold, of the small scale, at the bottom.
      *
      * @return The number of glyphs drawn for the best score.
@@ -607,7 +635,7 @@ final class GameTest
     void testDebris()
     {
         final Stage stage = play();
-        final ParticleEmitter debris = game.getParticles().getDebris();
+        final ParticleEffect debris = game.getParticles().getBurst(1);
         assertEquals(0, debris.getCount());
         stage.getSky().addFoe(Kind.ROCK, moth(stage).getX() + 4.0, moth(stage).getY(), 0.0, 0.0);
 
@@ -629,6 +657,7 @@ final class GameTest
         assertTrue(drawn);
         frames(SECOND * 3);
         assertEquals(0, debris.getCount());
+        assertEquals(0, debris.getPlaying());
     }
 
     /**
@@ -763,6 +792,8 @@ final class GameTest
         assertTrue(scene.getCamera().getShake().isRunning());
         assertTrue(game.getAssets().getFlash().isActive());
         assertTrue(scene.isSlow());
+        assertEquals(PlayScene.KNOCK, Math.abs(scene.getCamera().getRotation().getValue()), 0.6);
+        assertTrue(scene.getCamera().getRotation().isRunning());
         final double safe = stage.getSafe();
 
         frames(12);
@@ -773,6 +804,7 @@ final class GameTest
         assertFalse(scene.isSlow());
         final double normal = stage.getSafe();
         frames(12);
+        assertTrue(Math.abs(scene.getCamera().getRotation().getValue()) < PlayScene.KNOCK / 2.0);
         assertEquals(0.2, normal - stage.getSafe(), 0.02);
     }
 
@@ -799,6 +831,7 @@ final class GameTest
 
         assertEquals(Phase.LOST, stage.getPhase());
         assertTrue(scene.getCamera().getZoom().isRunning());
+        assertEquals(PlayScene.OVER_TURN, scene.getCamera().getRotation().getTarget());
         assertEquals(PlayScene.OVER_ZOOM, scene.getCamera().getZoom().getTarget());
         assertTrue(scene.isSlow());
         tap(Key.ENTER);
@@ -808,6 +841,7 @@ final class GameTest
         assertTrue(stage.isOver());
         assertFalse(scene.isSlow());
         assertEquals(PlayScene.OVER_ZOOM, scene.getCamera().getZoom().getValue(), 1.0e-9);
+        assertEquals(PlayScene.OVER_TURN, scene.getCamera().getRotation().getValue(), 1.0e-9);
         tap(Key.ENTER);
 
         menu();
@@ -815,6 +849,7 @@ final class GameTest
 
         tap(Key.ENTER);
         assertEquals(1.0, scene.getCamera().getZoom().getValue());
+        assertEquals(0.0, scene.getCamera().getRotation().getValue());
         assertEquals(Tuning.WIDTH / 2.0, scene.getCamera().getX());
         assertEquals(0, stage.getScore());
     }

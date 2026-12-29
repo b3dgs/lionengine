@@ -21,7 +21,6 @@ import com.b3dgs.lionengine.showcase.ridge.Command;
 import com.b3dgs.lionengine.showcase.ridge.Crop;
 import com.b3dgs.lionengine.showcase.ridge.Match;
 import com.b3dgs.lionengine.showcase.ridge.Pouch;
-import com.b3dgs.lionengine.showcase.ridge.Seat;
 import com.b3dgs.lionengine.showcase.ridge.Tuning;
 import com.b3dgs.lionengine.showcase.ridge.app.hud.Hud;
 import com.b3dgs.lionengine.showcase.ridge.app.input.Controls;
@@ -29,7 +28,8 @@ import com.b3dgs.lionengine.showcase.ridge.app.stage.Stage;
 
 /**
  * Reads what the person whose turn it is asks its cart, on any device: the keys, the pointer that points the barrel, or
- * the fingers, one that pulls the shot and one that taps a crop. The computer reads nothing.
+ * the fingers, one that pulls the shot and one that taps a crop. Nothing is read for a crew that is not held
+ * from this machine.
  */
 final class Pilot
 {
@@ -69,13 +69,14 @@ final class Pilot
      * Reads what the person asks at this step.
      *
      * @param match The match.
+     * @param hands Which crews are held from this machine.
      * @return What it asks, filled again at each call.
      */
-    Command read(Match match)
+    Command read(Match match, Hands hands)
     {
         final Controls controls = game.getControls();
         pull = 0.0;
-        if (match.getSeat(match.getCrew()) == Seat.PLAYER)
+        if (hands.hold(match.getCrew()))
         {
             controls.read(command, match.getPouch(match.getCrew()), match.getCrop());
             if (controls.isPointing())

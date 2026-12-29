@@ -30,3 +30,5 @@
 + REQ-MP-004 | ADR | ADR-0498
 + REQ-MP-010 | ADR | ADR-0529
 + REQ-MP-010 | Tests | `ClientWorldTest.testSnapshotTickTooLarge`, `TickAlignmentTest.testSnapshotTickLimit` (a snapshot of a tick too large is invalid; ADR-0529)
++ REQ-MP-016 | Tests | `DuelSceneTest` of the showcase package `ridge.app` (two games of Windfall Ridge over a transport in memory: a match to its end, a player who leaves or stops answering, ADR-0576)
++ REQ-MP-017 | Tests | `DuelSceneTest.testMatch` of the showcase package `ridge.app` (the same end and hash on both machines, ADR-0576)

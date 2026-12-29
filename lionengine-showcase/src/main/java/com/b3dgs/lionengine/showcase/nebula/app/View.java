@@ -194,16 +194,27 @@ final class View
     }
 
     /**
-     * Draws a flight.
+     * Looks at the flight, before a frame is drawn.
      *
-     * @param stage The flight.
      * @param camera The camera.
      * @param alpha The interpolation between the last two steps.
+     * @return What the camera shows, the same object at each call.
      */
-    void render(Stage stage, Camera camera, double alpha)
+    CameraView look(Camera camera, double alpha)
     {
         shown.sample(camera, alpha);
         zoom = camera.getZoom().getValue();
+        return shown;
+    }
+
+    /**
+     * Draws a flight as the camera last looked at it, without the angle of the view, which the viewport gives.
+     *
+     * @param stage The flight.
+     * @param alpha The interpolation between the last two steps.
+     */
+    void render(Stage stage, double alpha)
+    {
         final Sky sky = stage.getSky();
         renderShots(sky, alpha);
         renderFoes(sky, alpha);

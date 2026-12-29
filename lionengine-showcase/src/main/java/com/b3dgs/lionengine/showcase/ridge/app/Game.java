@@ -18,12 +18,15 @@ package com.b3dgs.lionengine.showcase.ridge.app;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.Clock;
+import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
@@ -31,6 +34,7 @@ import com.b3dgs.lionengine.showcase.ridge.RidgeData;
 import com.b3dgs.lionengine.showcase.ridge.app.audio.Sounds;
 import com.b3dgs.lionengine.showcase.ridge.app.hud.Hud;
 import com.b3dgs.lionengine.showcase.ridge.app.input.Controls;
+import com.b3dgs.lionengine.showcase.ridge.app.replay.Shelf;
 import com.b3dgs.lionengine.showcase.ridge.app.save.Settings;
 import com.b3dgs.lionengine.showcase.ridge.app.stage.Stage;
 
@@ -94,6 +98,8 @@ public final class Game extends ShowcaseGame
     {
         final Game game = new Game(context, resources);
         game.attract = new Attract(game);
+        game.duels = new Duels(game);
+        game.replay = new ReplayScene(game);
         game.open(game.controls::advance, MenuScene.create(game), new PlayScene(game));
         return game;
     }
@@ -106,6 +112,16 @@ public final class Game extends ShowcaseGame
     private final RandomSource random;
     /** The parts that hold files. */
     private final Parts parts;
+    /** The time, for the network. */
+    private final Clock time;
+    /** The platform, for the network. */
+    private final Platform platform;
+    /** Where to tell what goes wrong. */
+    private final Log log;
+    /** Where the last match is watched, created with the scenes. */
+    private ReplayScene replay;
+    /** The matches over the network, created with the scenes. */
+    private Duels duels;
     /** Match behind the menu, created with the scenes, once the game is built. */
     private Attract attract;
 
@@ -119,7 +135,10 @@ public final class Game extends ShowcaseGame
     {
         super(context, resources);
 
-        random = new RandomSource(context.getClock().nanoTime());
+        time = context.getClock();
+        platform = context.getPlatform();
+        log = context.getOptions().log();
+        random = new RandomSource(time.nanoTime());
         parts = Parts.create(resources, getTextures());
         setFont(parts.assets().getFont(), Layers.TEXT);
     }
@@ -168,6 +187,7 @@ public final class Game extends ShowcaseGame
     @Override
     protected void release()
     {
+        duels.close();
         parts.release();
     }
 
@@ -175,6 +195,7 @@ public final class Game extends ShowcaseGame
     public void keepSettings(SaveStore store)
     {
         keep(store, NAME, settings);
+        replay.getShelf().open(store);
         applyVolumes();
         applyRumble();
     }
@@ -191,6 +212,15 @@ public final class Game extends ShowcaseGame
     }
 
     /**
+     * Hides the matches over the network, where the platform opens no socket: in a web page. Called once, before the
+     * start.
+     */
+    public void disableNetwork()
+    {
+        duels.disable();
+    }
+
+    /**
      * Applies the volumes of the settings.
      */
     void applyVolumes()
@@ -204,6 +234,64 @@ public final class Game extends ShowcaseGame
     void applyRumble()
     {
         controls.setRumble(settings.isRumble());
+    }
+
+    /**
+     * Shows the last match again.
+     */
+    void showReplay()
+    {
+        getScenes().switchTo(replay);
+    }
+
+    /**
+     * Returns the last match.
+     *
+     * @return The shelf that keeps it.
+     */
+    Shelf getShelf()
+    {
+        return replay.getShelf();
+    }
+
+    /**
+     * Returns the matches over the network.
+     *
+     * @return The duels.
+     */
+    Duels getDuels()
+    {
+        return duels;
+    }
+
+    /**
+     * Returns the time.
+     *
+     * @return The clock of the loop.
+     */
+    Clock getTime()
+    {
+        return time;
+    }
+
+    /**
+     * Returns the platform.
+     *
+     * @return The platform.
+     */
+    Platform getPlatform()
+    {
+        return platform;
+    }
+
+    /**
+     * Returns where to tell what goes wrong.
+     *
+     * @return The log.
+     */
+    Log getLog()
+    {
+        return log;
     }
 
     /**

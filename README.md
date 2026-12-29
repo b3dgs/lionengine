@@ -113,7 +113,7 @@ A fox hops through a meadow. Swap the class to try the rest of the showcase, all
 | Moonlit Colonnade | | `colonnade.MoonlitColonnade` | a depth demo: an endless night walk between columns (arrows steer, escape quits) |
 | Copper Coast | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=copper-coast) | `coast.app.CopperCoast` | a road racer on a coast road |
 | Crimson Fell | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=crimson-fell) | `fell.app.CrimsonFell` | a medieval duel, one against one, for one or two players, by day or night, in fair weather, rain, storm, snow, fog or dust |
-| Windfall Ridge | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=windfall-ridge) | `ridge.app.WindfallRidge` | a turn-based artillery game on a ground that every shot digs, for one or two players, or the computer alone |
+| Windfall Ridge | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=windfall-ridge) | `ridge.app.WindfallRidge` | a turn-based artillery game on a ground that every shot digs, for one or two players, over a local network too, or the computer alone |
 
 <details>
 <summary>More ways to play: OpenGL, debug overlay, Android, no Java at all</summary>
