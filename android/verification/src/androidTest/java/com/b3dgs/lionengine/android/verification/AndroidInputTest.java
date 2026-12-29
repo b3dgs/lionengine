@@ -61,6 +61,7 @@ import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PinchGesture;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.input.android.AndroidInput;
+import com.b3dgs.lionengine.platform.Clipboard;
 import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.ScreenMode;
@@ -950,6 +951,27 @@ public final class AndroidInputTest
         assertEquals(0, state.getTypedText().getCount());
         assertEquals(0, entry.getCoveredHeight());
         assertFalse(view.onCheckIsTextEditor());
+    }
+
+    /**
+     * A text copied is read back, and pasted by the shortcut of a keyboard while the entry is started, as one edit.
+     */
+    @Test
+    public void testClipboard()
+    {
+        final InputState state = new InputState(bindings(false));
+        input.attach(state);
+        final Clipboard clipboard = platform.getCapability(Clipboard.class);
+        clipboard.setText("copied");
+        assertEquals("copied", clipboard.getText());
+
+        final TextEntry entry = platform.getCapability(TextEntry.class);
+        entry.start();
+        dispatch(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_CTRL_LEFT));
+        dispatch(new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_V));
+        step(state);
+        entry.stop();
+        assertEquals("copied", state.getTextEdits().getText(state.getTextEdits().getCount() - 1));
     }
 
     /**

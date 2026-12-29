@@ -53,7 +53,8 @@ The front-end that runs a game in a web page: the platform over a canvas, the We
 - A hidden page is the background: the event is delivered at once, the loop stops, and goes on without catching up. A page that closes is told nothing more: a game saves on this event.
 - The focus is that of the canvas. There is no close request.
 - A lost WebGL context stops the iterations until it is restored, with the next generation.
-- Capabilities: `GlContext`, `WindowAppearance` (the title and the icon of the page), `SystemCursor`, `PointerCapture`, `TextEntry`.
+- Capabilities: `GlContext`, `WindowAppearance` (the title and the icon of the page), `SystemCursor`, `PointerCapture`, `TextEntry`, `Clipboard`.
+- `Clipboard`: a page copies while it answers an action of the player only, and is never told what the clipboard holds. A text pasted in the page while the text entry is started reaches the input state (ADR-0593).
 - `TextEntry`: a text field the player does not see, over the caret of the game, takes the focus of the canvas while the entry is started. A phone shows its keyboard at the touch that follows the start, or at once where the browser allows it. The keyboard is measured by the visual viewport, `0` while the page is zoomed (ADR-0550).
 - The worker pool has one worker, on the thread of the page: a long task delays a frame.
 - `WebLogSink` writes to the console, each message led by `lionengine`.
@@ -121,7 +122,7 @@ python3 -I ../scripts/verify-web.py [--browser <executable>]               # the
 - JVM, in the `android` job of `build.yml`: `platform-web` over a page of the test (`PlatformContract`, `PointerCaptureContract`, `SystemCursorContract`, `WindowAppearanceContract`), `input-web` (`InputDeviceContract`, `WheelDeviceContract`, touches, gamepads), `resources-web` (`ResourceProviderContract`, `WritableProviderContract`), the pace of `audio-web`, and `classlib-web` against the classes of the JDK.
 - Browser, in the same job: `web/verification` draws a frame and reads it back, checks the files, the images, the saves, the replaced classes, a key and a touch, the sound, an HTTP request, a WebSocket connection, and a second launch.
 - Showcase games: the `android` job compiles them; the smoke test of the website (`website/tests/smoke.mjs`) starts each one in Chromium from its link.
-- To look at an example: serve `web/examples/build/web` (`python3 -m http.server`) and open it, with `?arg=desert`, `?arg=rectangle` or `?arg=sound` for another one.
+- To look at an example: serve `web/examples/build/web` (`python3 -m http.server`) and open it, with `?arg=desert`, `?arg=rectangle`, `?arg=sound` or `?arg=text` for another one.
 
 ## Not done
 

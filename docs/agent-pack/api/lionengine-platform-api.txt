@@ -35,6 +35,9 @@ abstract class AbstractTextEntry implements TextEntry
   final boolean isStarted()
   final void setCaret(double x, double y, double height)
   final int getCoveredHeight()
+interface Clipboard
+  void setText(String text)
+  String getText()
 interface CloseListener
   boolean onCloseRequested()
 interface DisplayListener

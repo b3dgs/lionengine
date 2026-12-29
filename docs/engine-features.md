@@ -236,7 +236,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - Buttons and sticks of a touch screen play the actions (`TouchAreas`, `TouchStick`, example `ScreenPadExample`), drawn by the engine (`TouchControls` of `ui`, example `TouchControlsExample`) or by the game.
 - One finger gives taps, double taps, long presses, drags and swipes (`TouchGesture`, example `TouchControlsExample`); two give a scale, a rotation and a move (`PinchGesture`, example `PinchZoomExample`).
 - Gamepads rumble, and the phone vibrates.
-- The characters a player types, for a name or a chat line, from a keyboard, the input method of the system or the on-screen keyboard of a phone (`TextEntry`, example `NameEntryExample`), with the text being composed.
+- The characters a player types, for a name or a chat line, from a keyboard, the input method of the system or the on-screen keyboard of a phone (`TextEntry`, example `NameEntryExample`), with the text being composed; the moves of a caret, the selection and the clipboard (`TextEdits`, `Clipboard`).
 - The actions of each update are recorded and replayed. A whole run is recorded into a small file and played again step by step, the first step that differs told ([`features/replay.md`](features/replay.md), example `ReplayExample`).
 
 No physical gamepad was ever tried on macOS: an accepted limit (ADR-0572).
@@ -334,6 +334,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - The actions of the game drive its menus in one call (`UiActions`), and the game is told of each focus move, activation, change of value and *back*. A button may hold what it does (`Button.setAction`, example `PauseDialog`).
 - A theme gives the font, the colors of each state and images that stretch to any size.
 - Command panels: buttons with an icon and their key, tooltips, shortcut keys, gauges, and a grid (example `CommandPanelExample`).
+- Text fields with a caret, a selection and the clipboard, typed with a keyboard, an input method or the keyboard of a phone (`TextField`, example `TextFieldExample`).
 - A game writes widgets of its own (`CustomWidget`, example `CustomWidgetExample`).
 
 ## Particles

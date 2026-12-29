@@ -103,6 +103,19 @@ final class Stepper extends Widget
   double getStep()
   double getValue()
   void setValue(double value)
+final class TextField extends Widget
+  static final int MAX_LENGTH
+  TextField(String id, CharSequence label, int maxLength)
+  String getText()
+  void setText(String text)
+  int getMaxLength()
+  void setFilter(TextFilter filter)
+  int getCaret()
+  int getSelectionStart()
+  int getSelectionEnd()
+  void select(int anchor, int caret)
+interface TextFilter
+  boolean accepts(int codePoint)
 final class Toggle extends Widget
   Toggle(String id, CharSequence label, CharSequence offText, CharSequence onText)
   boolean isOn()
@@ -151,6 +164,11 @@ final class UiInput
   boolean isConfirmPressed()
   void setBackPressed(boolean pressed)
   boolean isBackPressed()
+  void setGamepadPressed(boolean pressed)
+  boolean isGamepadPressed()
+  void setText(TextEdits edits, Composition composed)
+  TextEdits getTextEdits()
+  Composition getComposition()
   boolean addShortcut(int code)
   void clear()
   void clearShortcuts()
@@ -167,6 +185,10 @@ final class UiScreen implements AutoCloseable
   static final double DEFAULT_REPEAT_INTERVAL
   static final double DEFAULT_TOOLTIP_DELAY
   UiScreen(UiTheme theme, ImageCache cache, TextureStore textures)
+  void setPlatform(Platform platform)
+  void edit(TextField field)
+  void endEdit()
+  TextField getEditedField()
   UiTheme getTheme()
   void setListener(UiListener listener)
   void setRepeat(double delaySeconds, double intervalSeconds)

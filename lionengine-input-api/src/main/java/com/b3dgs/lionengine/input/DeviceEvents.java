@@ -25,7 +25,7 @@ import com.b3dgs.lionengine.Inbox;
  * The raw events of one input device on their way to an {@link InputState}: what an adapter calls from its platform
  * thread, and the {@link InputDevice} it gives the game (REQ-IN-002, REQ-IN-003, REQ-IN-004, REQ-IN-005, REQ-IN-008,
  * REQ-IN-009, REQ-IN-018, ADR-0035, ADR-0040, ADR-0046, ADR-0097, ADR-0098, ADR-0099, ADR-0161, ADR-0205, ADR-0351,
- * ADR-0465, ADR-0550).
+ * ADR-0465, ADR-0550, ADR-0593).
  *
  * <p>
  * {@link #press(int)}, {@link #release(int)}, {@link #wheel(double)}, {@link #type(int)}, {@link #axis(int, double)},
@@ -38,7 +38,7 @@ import com.b3dgs.lionengine.Inbox;
  * value, a release of everything, is never merged into an event posted before it. Each event is freed at its delivery,
  * on the runtime thread, where it applies the press, release, axis value or pointer position to the attached state. A
  * press of a code already pressed (key repeat), a release of a code not pressed and an axis value equal to the last one
- * posted are not posted.
+ * posted are not posted, but for the repeat of a key that edits a text ({@link #repeat(int)}).
  * </p>
  *
  * <p>
@@ -122,6 +122,8 @@ public final class DeviceEvents implements InputDevice
     private final PointerMove[] moves = new PointerMove[InputState.POINTERS];
     /** Value event of each axis, by code minus {@link GamepadAxis#FIRST}, which takes the last value posted. */
     private final AxisMove[] axes = new AxisMove[GamepadAxis.NAMES.length];
+    /** Commands of a text asked with a letter (platform thread). */
+    private final TextCommands commands = new TextCommands();
     /** Whether the device is posted as connected (platform thread). */
     private boolean postedConnected;
     /** Wheel turn not posted yet, a fraction of one notch, signed as {@link #wheel(double)} (platform thread). */
@@ -200,7 +202,21 @@ public final class DeviceEvents implements InputDevice
     }
 
     /**
-     * Posts the press of a button. Platform thread.
+     * Sets where the layout of the keyboard and the clipboard are read, for the shortcuts of a text (REQ-IN-021). Once,
+     * by the adapter of a keyboard, before it posts. Without it, the shortcuts follow the codes and nothing is pasted.
+     *
+     * @param source The source, called on the platform thread (never {@code null}).
+     * @throws IllegalArgumentException If {@code source} is {@code null}.
+     */
+    public void setTextSource(TextSource source)
+    {
+        commands.setSource(Checks.notNull(source, "Text source"));
+    }
+
+    /**
+     * Posts the press of a button. Platform thread. With a control or a system key held, and no alt key, the press of
+     * the key that types {@code A}, {@code C}, {@code X} or {@code V} is also posted as an edit of a text: the
+     * selection of all of it, a copy, a cut, or a paste of the clipboard ({@link #setTextSource(TextSource)}).
      *
      * @param code The input code of a button, such as {@link Key#SPACE}.
      * @return {@code true} if the press was posted, was a repeat or the device is disconnected, {@code false} if it was
@@ -209,7 +225,58 @@ public final class DeviceEvents implements InputDevice
      */
     public boolean press(int code)
     {
-        return post(code, true);
+        InputCodes.checkButton(code);
+        final boolean accepted;
+        if (posted[code])
+        {
+            accepted = repeat(code);
+        }
+        else
+        {
+            accepted = post(code, true);
+            if (posted[code])
+            {
+                command(code);
+            }
+        }
+        return accepted;
+    }
+
+    /**
+     * Posts the repeat of a key held down, as the system repeats it, for the keys that edit a text again at each
+     * repeat: the arrows to the sides, the delete key and the commands of {@link #press(int)}. It is no press for the
+     * actions. A press of a code already pressed does the same. Platform thread.
+     *
+     * @param code The input code of a button.
+     * @return {@code true} if posted, or nothing to post, {@code false} if dropped (counted).
+     * @throws IllegalArgumentException If the code is not defined, or is an axis.
+     */
+    public boolean repeat(int code)
+    {
+        InputCodes.checkButton(code);
+        final boolean wanted = posted[code] && TextKeys.isRepeated(code);
+        final boolean accepted = wanted ? check(ring.send(EventRing.REPEATED, code, false, 0.0, 0.0)) : ring.retry();
+        if (posted[code])
+        {
+            command(code);
+        }
+        return accepted;
+    }
+
+    /**
+     * Posts a text the player pastes, for an adapter whose system gives the text by itself, such as a browser; the
+     * others give their clipboard ({@link #setTextSource(TextSource)}). The attached state gives it to the step as an
+     * edit ({@link TextEdits}) and as typed characters. Allocates one event. Platform thread.
+     *
+     * @param text The text (never {@code null}), nothing posted if empty.
+     * @return {@code true} if posted, empty or if the device is disconnected, {@code false} if dropped (counted).
+     * @throws IllegalArgumentException If {@code text} is {@code null}.
+     */
+    public boolean paste(String text)
+    {
+        Checks.notNull(text, "Pasted text");
+        final boolean wanted = postedConnected && !text.isEmpty();
+        return wanted ? check(ring.paste(text)) : ring.retry();
     }
 
     /**
@@ -510,6 +577,24 @@ public final class DeviceEvents implements InputDevice
             accepted = ring.retry();
         }
         return accepted;
+    }
+
+    /**
+     * Posts the edit of a text that a key just pressed asks with the keys held, if any.
+     *
+     * @param code The input code of the key.
+     */
+    private void command(int code)
+    {
+        final TextEdit command = commands.get(code, posted);
+        if (command == TextEdit.PASTE)
+        {
+            paste(commands.getPasted());
+        }
+        else if (command != null)
+        {
+            check(ring.send(EventRing.EDITED, command.ordinal(), false, 0.0, 0.0));
+        }
     }
 
     /**

@@ -30,6 +30,7 @@
 | Command (network) | A game-defined reliable message from a client expressing an order (for example an RTS move order), validated and applied by the server (ADR-0038). |
 | Command buffer | List of deferred structural changes (object and trait add/remove) applied at the flush of a simulation step (ADR-0011). Also, in rendering, the preallocated buffer of render commands (ADR-0026). |
 | Component | In ECS, a plain data holder attached to an entity. In this engine a component is called a trait (ADR-0011). |
+| Clipboard | The text a system keeps between a copy and a paste, reached by the capability `Clipboard` of a platform (ADR-0593). |
 | Composition (text) | The text an input method of the system composes from several keys before the player accepts it, read by `InputState.getComposition()`; it is no typed text yet (ADR-0550). |
 | Composition module | Optional module `composition`: ready-made scene content (world, views, tile map, music) and the camera follow adapter (ADR-0031). |
 | Conflict (editor) | A file changed on the disk while a document of it has edits not saved: told once by the window or by the agent server, the save that finds it writing nothing (`SaveConflictException`), then answered by a reload or by a second save (ADR-0469). |

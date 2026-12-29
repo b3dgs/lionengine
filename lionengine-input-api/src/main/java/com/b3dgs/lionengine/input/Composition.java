@@ -84,6 +84,16 @@ public final class Composition
     }
 
     /**
+     * Tells whether a text is being composed now, whatever the step sees.
+     *
+     * @return {@code true} if the pending text is not empty.
+     */
+    boolean isPending()
+    {
+        return !pendingText.isEmpty();
+    }
+
+    /**
      * Tells whether a text is being composed in the current step.
      *
      * @return {@code true} if the text is not empty.

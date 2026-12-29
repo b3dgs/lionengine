@@ -156,6 +156,7 @@ public final class AndroidInput extends AdapterDevice implements Gamepads
     {
         super(router.getKeys());
         this.router = router;
+        router.getKeys().setTextSource(new AndroidTextSource(this, platform));
         platform.addInputListener(new AndroidListener(router));
         platform.addCloseListener(router);
         final View view = platform.getView();

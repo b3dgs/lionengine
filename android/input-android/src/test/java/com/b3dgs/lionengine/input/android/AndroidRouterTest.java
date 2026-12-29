@@ -132,6 +132,10 @@ final class AndroidRouterTest
     @Test
     void testInputMethod()
     {
+        router.text("one");
+        step();
+        assertEquals("one", state.getTextEdits().getText(0));
+
         router.text("a\nb");
         assertStepCode(Key.ENTER);
         assertEquals("ab", state.getTypedText().applyTo(new StringBuilder()).toString());
@@ -170,6 +174,18 @@ final class AndroidRouterTest
         router.key(KeyEvent.KEYCODE_SPACE, false, KEYBOARD, true, 0);
         step();
         assertTrue(state.wasPressed(AndroidFixtures.JUMP));
+    }
+
+    /**
+     * A repeated arrow edits the text again.
+     */
+    @Test
+    void testRepeatEdits()
+    {
+        router.key(KeyEvent.KEYCODE_DPAD_LEFT, false, KEYBOARD, true, 0);
+        router.key(KeyEvent.KEYCODE_DPAD_LEFT, false, KEYBOARD, true, 1);
+        step();
+        assertEquals(2, state.getTextEdits().getCount());
     }
 
     /**

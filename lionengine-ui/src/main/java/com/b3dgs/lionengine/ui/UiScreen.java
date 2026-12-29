@@ -25,6 +25,7 @@ import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ThreadConfinement;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
+import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -113,6 +114,17 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * activate it: a button opens its page and the listener is told, a toggle flips, a choice goes to its next value, a
  * list activates its selected row, a slider does nothing; the focus neither moves nor is shown. A code that no such
  * widget has does nothing; the top page is read again for each code.
+ * </p>
+ *
+ * <p>
+ * Text fields (REQ-UI-009, ADR-0593): {@code confirm} on a {@link TextField}, its shortcut code, a press on it or
+ * {@link #edit(TextField)} starts its editing, from the step after this one. While a field is edited, the update first
+ * applies the text of the input ({@link UiInput#setText}) to it, then handles the pointer, and reads neither the
+ * directions, nor {@code confirm}, {@code back} and the shortcut codes, but for {@code confirm} and {@code back} of a
+ * gamepad, which accept and cancel; a hovering mouse does not move the focus. The editing ends when the player accepts
+ * or cancels, presses anything else, when the field is no longer the focusable focus of the top page, at
+ * {@link #endEdit()} and at the close; the directions and the keys of the step that ends it do nothing more. The
+ * platform given ({@link #setPlatform(Platform)}) is told where the caret is, so that the input method opens beside it.
  * </p>
  *
  * <p>
@@ -225,12 +237,14 @@ public final class UiScreen implements AutoCloseable
     private final List<Widget> openers = new ArrayList<>();
     /** The ids of the widgets of the pages of the screen. */
     private final Set<String> ids = new HashSet<>();
-    /** The repeat of the held directions. */
-    private final DirectionRepeat repeat = new DirectionRepeat(DEFAULT_REPEAT_DELAY, DEFAULT_REPEAT_INTERVAL);
     /** The pointer. */
-    private final PointerGesture pointer = new PointerGesture(repeat);
+    private final PointerGesture pointer = new PointerGesture(DEFAULT_REPEAT_DELAY, DEFAULT_REPEAT_INTERVAL);
+    /** The repeat of the held directions. */
+    private final DirectionRepeat repeat = pointer.getRepeat();
     /** The tooltip of the pointer. */
     private final TooltipTracker tooltips = pointer.getTooltips();
+    /** The editing of a text field. */
+    private final TextEditing editing = new TextEditing(this);
     /** The check of the runtime thread. */
     private final ThreadConfinement confinement = new ThreadConfinement("UiScreen");
     /** The listener. */
@@ -280,6 +294,66 @@ public final class UiScreen implements AutoCloseable
             throw exception;
         }
         canvas = new WidgetCanvas(theme, shapes, images, cache);
+    }
+
+    /**
+     * Sets the platform of the game, for the text fields: its {@code TextEntry} is started while a field is edited,
+     * which shows the on-screen keyboard and lets an input method compose, and its {@code Clipboard} takes what is
+     * copied. Without a platform, or without a capability, a field still takes what a keyboard types. Ends the editing
+     * in progress.
+     *
+     * @param platform The platform, asked once for its capabilities; {@code null} for none, the default.
+     * @throws IllegalStateException If the screen is closed.
+     */
+    public void setPlatform(Platform platform)
+    {
+        checkOpen();
+        editing.setPlatform(platform);
+    }
+
+    /**
+     * Starts the editing of a field, as {@code confirm} on it does: a dialog that asks a name edits its field as it
+     * opens. Gives it the focus; the listener is not told. For the field already edited, shows the on-screen keyboard
+     * again.
+     *
+     * @param field The field (never {@code null}), focusable, on the top page.
+     * @throws IllegalArgumentException If the field is {@code null}, not on the top page, disabled or hidden.
+     * @throws IllegalStateException If the screen is closed.
+     */
+    public void edit(TextField field)
+    {
+        checkOpen();
+        Checks.notNull(field, "Field");
+        final Page page = field.getPage();
+        if (page == null || page != getPage() || !field.isFocusable())
+        {
+            throw new IllegalArgumentException("Field not focusable on the top page: " + field.getId());
+        }
+        page.setFocus(field);
+        editing.start(field);
+    }
+
+    /**
+     * Ends the editing of a field, which keeps its text, as a press elsewhere does. The listener is not told. Does
+     * nothing while no field is edited.
+     *
+     * @throws IllegalStateException If the screen is closed.
+     */
+    public void endEdit()
+    {
+        checkOpen();
+        editing.end();
+    }
+
+    /**
+     * Returns the field being edited: the game reads no key for itself meanwhile, and keeps the field above the
+     * on-screen keyboard.
+     *
+     * @return The field, {@code null} for none.
+     */
+    public TextField getEditedField()
+    {
+        return editing.getField();
     }
 
     /**
@@ -489,25 +563,21 @@ public final class UiScreen implements AutoCloseable
         final int moves = repeat.update(input, seconds);
         validateFocus();
         pointer.validate(this);
-        final boolean taken = pointer.update(this, input, seconds);
-        applyShortcuts(input);
-        final Direction direction = repeat.getActive();
-        if (direction != null && moves > 0)
+        editing.validate();
+        final boolean edited = editing.getField() != null;
+        if (edited)
         {
-            focusShown = true;
-            moveRepeated(direction, moves, repeat.isPressed());
+            editing.update(input, seconds);
         }
-        if (input.isConfirmPressed())
+        final boolean taken = !closed && pointer.update(this, input, seconds);
+        if (!edited)
         {
-            focusShown = true;
-            confirm();
-        }
-        if (input.isBackPressed())
-        {
-            back();
+            act(input, moves);
         }
         validateFocus();
         pointer.validate(this);
+        editing.validate();
+        editing.follow(input);
         tooltips.validate(getPage());
         return taken || pointer.isActive();
     }
@@ -564,6 +634,7 @@ public final class UiScreen implements AutoCloseable
     {
         if (!closed)
         {
+            editing.end();
             shapes.close();
             images.close();
             canvas.release();
@@ -610,6 +681,19 @@ public final class UiScreen implements AutoCloseable
     boolean isClosed()
     {
         return closed;
+    }
+
+    /**
+     * Ends the editing of a field when another widget is pressed.
+     *
+     * @param pressed The widget under the press, {@code null} for none.
+     */
+    void leave(Widget pressed)
+    {
+        if (editing.getField() != pressed)
+        {
+            editing.end();
+        }
     }
 
     /**
@@ -753,6 +837,7 @@ public final class UiScreen implements AutoCloseable
         stack.add(page);
         openers.add(opener);
         page.focusFirst();
+        editing.validate();
     }
 
     /**
@@ -771,6 +856,7 @@ public final class UiScreen implements AutoCloseable
         {
             stack.get(top - 1).restoreFocus(opener);
         }
+        editing.validate();
     }
 
     /**
@@ -888,6 +974,32 @@ public final class UiScreen implements AutoCloseable
     }
 
     /**
+     * Applies the shortcut codes, the directions, {@code confirm} and {@code back} of a step to the top page.
+     *
+     * @param input The input of the step.
+     * @param moves The number of moves of the held direction.
+     */
+    private void act(UiInput input, int moves)
+    {
+        applyShortcuts(input);
+        final Direction direction = repeat.getActive();
+        if (direction != null && moves > 0)
+        {
+            focusShown = true;
+            moveRepeated(direction, moves, repeat.isPressed());
+        }
+        if (input.isConfirmPressed())
+        {
+            focusShown = true;
+            confirm();
+        }
+        if (input.isBackPressed())
+        {
+            back();
+        }
+    }
+
+    /**
      * Activates the widgets of the shortcut codes of a step, as {@code confirm} would, without moving the focus.
      *
      * @param input The input of the step.
@@ -960,7 +1072,7 @@ public final class UiScreen implements AutoCloseable
         {
             state = WidgetState.PRESSED;
         }
-        else if (widget == focus)
+        else if (widget == focus || widget == editing.getField())
         {
             state = WidgetState.FOCUSED;
         }

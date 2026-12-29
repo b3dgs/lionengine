@@ -94,7 +94,9 @@ import com.b3dgs.lionengine.Checks;
  * <p>
  * Typed text (REQ-IN-008, ADR-0205): {@link #type(int)} adds a character the player typed, and the step reads the
  * characters of the step with {@link #getTypedText()}, each seen by exactly one step like a press. The text an input
- * method composes before it types it is {@link #getComposition()} (REQ-IN-018, ADR-0550).
+ * method composes before it types it is {@link #getComposition()} (REQ-IN-018, ADR-0550). {@link #getTextEdits()}
+ * gives the same characters in order with the moves of the caret, the selection and the clipboard, for a text field
+ * (REQ-IN-021, ADR-0593).
  * </p>
  *
  * <p>
@@ -190,6 +192,8 @@ public final class InputState
     private final TypedText typedText = new TypedText();
     /** Text an input method composes, pending and of the current step. */
     private final Composition composition = new Composition();
+    /** What the player did to a text, pending and of the current step. */
+    private final TextEdits textEdits = new TextEdits();
     /** Device indices connected in the current step, one bit per index. */
     private int connected;
     /** Device indices disconnected in the current step, one bit per index. */
@@ -384,6 +388,81 @@ public final class InputState
                 hold(ids[i]);
             }
         }
+        editWith(code);
+    }
+
+    /**
+     * Applies a repeat of a held key, which edits a text again ({@link TextEdits}) and is no press for the actions.
+     * Runtime thread, from an inbox event.
+     *
+     * @param code The input code of a button, nothing done for one whose repeats edit no text.
+     * @throws IllegalArgumentException If the code is not defined, or is an axis.
+     */
+    public void repeat(int code)
+    {
+        InputCodes.checkButton(code);
+        if (TextKeys.isRepeated(code))
+        {
+            editWith(code);
+        }
+    }
+
+    /**
+     * Applies a command to the text the player types ({@link TextEdits}). Runtime thread, from an inbox event.
+     *
+     * @param command The command, neither {@link TextEdit#TYPE}, {@link TextEdit#PASTE} nor {@link TextEdit#ERASE},
+     *            which carry a value (never {@code null}).
+     * @throws IllegalArgumentException If the command is {@code null} or carries a value.
+     */
+    public void edit(TextEdit command)
+    {
+        Checks.notNull(command, "Text edit");
+        if (command == TextEdit.TYPE || command == TextEdit.PASTE || command == TextEdit.ERASE)
+        {
+            throw new IllegalArgumentException("Text edit with a value: " + command);
+        }
+        textEdits.add(command, false);
+    }
+
+    /**
+     * Applies a text pasted: one entry of the edits ({@link TextEdits}), and its first characters as typed ones, as
+     * many as the typed text has room for. Runtime thread, from an inbox event.
+     *
+     * @param text The text (never {@code null}).
+     * @throws IllegalArgumentException If the text is {@code null}.
+     */
+    public void paste(String text)
+    {
+        Checks.notNull(text, "Pasted text");
+        textEdits.paste(text);
+        typedText.paste(text);
+    }
+
+    /**
+     * Adds what a key pressed or repeated does to a text, unless an input method composes one: the key is its own.
+     *
+     * @param code The input code of a button.
+     */
+    private void editWith(int code)
+    {
+        final boolean word = isHeld(Key.CONTROL_LEFT, Key.CONTROL_RIGHT) || isHeld(Key.ALT_LEFT, Key.ALT_RIGHT);
+        final TextEdit edit = TextKeys.get(code, word, isHeld(Key.SUPER_LEFT, Key.SUPER_RIGHT));
+        if (edit != null && !composition.isPending())
+        {
+            textEdits.add(edit, isHeld(Key.SHIFT_LEFT, Key.SHIFT_RIGHT));
+        }
+    }
+
+    /**
+     * Tells whether one of two keys is held.
+     *
+     * @param left The input code of the left one.
+     * @param right The input code of the right one.
+     * @return {@code true} if a source holds one.
+     */
+    private boolean isHeld(int left, int right)
+    {
+        return (heldBy[left] | heldBy[right]) != 0;
     }
 
     /**
@@ -464,6 +543,7 @@ public final class InputState
             throw new IllegalArgumentException("Not a typable code point: " + codePoint);
         }
         typedText.add(codePoint);
+        textEdits.add(TextEdit.TYPE, codePoint);
     }
 
     /**
@@ -476,6 +556,7 @@ public final class InputState
     public void erase(int characters)
     {
         typedText.erase(Checks.positive(characters, "Erased characters"));
+        textEdits.add(TextEdit.ERASE, characters);
     }
 
     /**
@@ -661,6 +742,16 @@ public final class InputState
     }
 
     /**
+     * Returns what the player did to a text in the current step, in order, for a field with a caret (REQ-IN-021).
+     *
+     * @return The edits, constant until the next {@link #advance()}, valid for the life of the state.
+     */
+    public TextEdits getTextEdits()
+    {
+        return textEdits;
+    }
+
+    /**
      * Tells whether the device of an index was connected in the current step.
      *
      * @param index The device index, in {@code [0, }{@link #DEVICES}{@code )}.
@@ -828,6 +919,7 @@ public final class InputState
     private void advanceDevices()
     {
         typedText.advance();
+        textEdits.advance();
         composition.advance();
         positions.advance();
         connected = pendingConnected;

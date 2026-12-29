@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.LoopDriver;
 import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.platform.AbstractPlatform;
+import com.b3dgs.lionengine.platform.Clipboard;
 import com.b3dgs.lionengine.platform.CloseListener;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -756,6 +757,10 @@ public final class AndroidPlatform extends AbstractPlatform
         else if (TextEntry.class.equals(type))
         {
             capability = screen.getTextEntry();
+        }
+        else if (Clipboard.class.equals(type))
+        {
+            capability = screen.getClipboard();
         }
         return capability == null ? null : type.cast(capability);
     }

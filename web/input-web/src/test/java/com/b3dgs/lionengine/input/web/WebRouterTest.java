@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.input.DeviceEvents;
 import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.TextEdit;
 
 /**
  * Test the routing of the keys, of the typed characters, of the mouse buttons and of the focus on the JVM (REQ-IN-002,
@@ -88,6 +89,22 @@ final class WebRouterTest
     }
 
     /**
+     * A text pasted is one edit, and an arrow held repeats.
+     */
+    @Test
+    void testTextEdits()
+    {
+        router.onPaste("one");
+        router.onKey("ArrowLeft", true, "");
+        router.onKey("ArrowLeft", true, "");
+        step();
+        assertEquals(3, state.getTextEdits().getCount());
+        assertEquals("one", state.getTextEdits().getText(0));
+        assertEquals(TextEdit.LEFT, state.getTextEdits().getKind(2));
+        assertEquals("one", state.getTypedText().applyTo(new StringBuilder()).toString());
+    }
+
+    /**
      * Each name of the browser gives the key at its place, and an unknown name none.
      */
     @Test
@@ -139,6 +156,8 @@ final class WebRouterTest
         router.onKey("KeyQ", true, "a");
         assertEquals("A", labels.get(Key.Q));
         labels.learn("KeyQ", "b");
+        router.onKeyLabel("KeyW", "z");
+        assertEquals("Z", labels.get(Key.W));
         labels.learn("Numpad1", "1");
         labels.learn("Space", " ");
         labels.learn("KeyB", "ab");
