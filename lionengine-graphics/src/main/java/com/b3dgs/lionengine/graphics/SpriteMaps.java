@@ -121,6 +121,24 @@ final class SpriteMaps
     }
 
     /**
+     * Checks that the normal map and the raster can be drawn, before an entry is added.
+     *
+     * @throws IllegalStateException If one of them is released.
+     */
+    void check()
+    {
+        if (normalMap != null)
+        {
+            normalMap.getTexture();
+        }
+        if (indexMap != null)
+        {
+            indexMap.getHandle();
+            linePalette.getHandle();
+        }
+    }
+
+    /**
      * Gives the normal map, the raster and the material to the entry just added.
      *
      * @param commands The command buffer.

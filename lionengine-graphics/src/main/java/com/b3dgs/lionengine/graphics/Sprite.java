@@ -712,6 +712,10 @@ public final class Sprite
         {
             throw new IllegalStateException("Image released: " + image.getKey());
         }
+        if (maps != null)
+        {
+            maps.check();
+        }
         if (sheet == null)
         {
             image.draw(commands).pivot((float) pivotX, (float) pivotY);
