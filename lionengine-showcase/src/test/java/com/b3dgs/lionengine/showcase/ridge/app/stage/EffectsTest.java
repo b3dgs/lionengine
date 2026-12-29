@@ -257,6 +257,33 @@ final class EffectsTest
     }
 
     /**
+     * What a heap throws falls on the tiles of the match, where they are, and not through them.
+     */
+    @Test
+    void testFloor()
+    {
+        stage.start(match);
+        final double ground = match.getFloor(X, Tuning.HEIGHT - 1.0);
+        assertTrue(ground > 0.0);
+        show(EventKind.HEAP, X, ground + 1.0, 1.5, Crop.CLOD, 0);
+        final ParticleEmitter clods = particles().get(Particles.CLODS);
+        assertTrue(clods.getCount() > 0);
+        int landed = 0;
+        for (int step = 0; step < 240; step++)
+        {
+            stage.update(Fixtures.STEP);
+            for (int i = 0; i < clods.getLandingCount(); i++)
+            {
+                assertEquals(match.getFloor(clods.getLandingX(i), clods.getLandingY(i) + Tuning.TILE / 2.0),
+                             clods.getLandingY(i),
+                             1.0E-9);
+                landed++;
+            }
+        }
+        assertTrue(landed > 0);
+    }
+
+    /**
      * On the bluffs by night each living cart has its lantern.
      */
     @Test
