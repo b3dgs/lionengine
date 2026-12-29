@@ -31,6 +31,12 @@ final class AwtShaderInput implements ShaderInput
     private static final int WHITE = 0xFFFFFFFF;
     /** Distance kept from the right and bottom sides of the picture, in pixels. */
     private static final double INSIDE = 1.0 / 256.0;
+    /** Bits of the fraction of a point of the picture that moves along a row. */
+    private static final int BITS = 32;
+    /** One texel in such a point. */
+    private static final double ONE = 1L << BITS;
+    /** Position of the alpha in a color. */
+    private static final int ALPHA_SHIFT = 24;
 
     /** Entry drawn. */
     private RenderCommand command;
@@ -122,6 +128,102 @@ final class AwtShaderInput implements ShaderInput
     }
 
     /**
+     * Writes the pixels of a part of a row, whose point of the picture moves by the same step from one to the next.
+     *
+     * @param output What is done of each pixel.
+     * @param target The pixels of the picture drawn on.
+     * @param index The index of the first pixel.
+     * @param count The number of pixels.
+     * @param u The horizontal point of the picture at the first pixel, in texels.
+     * @param v The vertical point of the picture at the first pixel, in texels.
+     * @param rightU The change of the horizontal point to the next pixel.
+     * @param rightV The change of the vertical point to the next pixel.
+     */
+    void write(AwtShapeOutput output,
+               int[] target,
+               int index,
+               int count,
+               double u,
+               double v,
+               double rightU,
+               double rightV)
+    {
+        final double x = repeated ? u - Math.floor(u / width) * width : u;
+        final double y = repeated ? v - Math.floor(v / height) * height : v;
+        final double endX = x + rightU * (count - 1);
+        final double endY = y + rightV * (count - 1);
+        if (shader == null
+            && isInside(x, endX, -left, Math.min(width, textureWidth - left))
+            && isInside(y, endY, -top, Math.min(height, textureHeight - top)))
+        {
+            writeTexels(output, target, index, count, left + x, top + y, rightU, rightV);
+        }
+        else
+        {
+            for (int i = 0; i < count; i++)
+            {
+                final int texel = shade(u + rightU * i, v + rightV * i);
+                if (texel >>> ALPHA_SHIFT != 0)
+                {
+                    output.write(target, index + i, texel);
+                }
+            }
+        }
+    }
+
+    /**
+     * Checks if every point from one to another is in the picture and in its texture, without repeating it.
+     *
+     * @param first The first position.
+     * @param last The last position.
+     * @param start The position in the picture where the texture starts.
+     * @param end The position in the picture where the picture or the texture ends, excluded.
+     * @return {@code true} if so.
+     */
+    private static boolean isInside(double first, double last, int start, int end)
+    {
+        return Math.min(first, last) >= Math.max(start, 0) && Math.max(first, last) < end;
+    }
+
+    /**
+     * Writes the pixels of a part of a row from points of the texture that are all in the picture, without shader.
+     *
+     * @param output What is done of each pixel.
+     * @param target The pixels of the picture drawn on.
+     * @param index The index of the first pixel.
+     * @param count The number of pixels.
+     * @param x The horizontal position in the texture at the first pixel.
+     * @param y The vertical position in the texture at the first pixel.
+     * @param rightX The change of the horizontal position to the next pixel.
+     * @param rightY The change of the vertical position to the next pixel.
+     */
+    private void writeTexels(AwtShapeOutput output,
+                             int[] target,
+                             int index,
+                             int count,
+                             double x,
+                             double y,
+                             double rightX,
+                             double rightY)
+    {
+        final int[] source = pixels;
+        final long stepX = (long) (rightX * ONE);
+        final long stepY = (long) (rightY * ONE);
+        long placeX = (long) (x * ONE);
+        long placeY = (long) (y * ONE);
+        for (int i = 0; i < count; i++)
+        {
+            final int texel = source[(int) (placeY >> BITS) * textureWidth + (int) (placeX >> BITS)];
+            if (texel >>> ALPHA_SHIFT != 0)
+            {
+                output.write(target, index + i, texel);
+            }
+            placeX += stepX;
+            placeY += stepY;
+        }
+    }
+
+    /**
      * Brings a position inside the picture.
      *
      * @param position The position in pixels.
@@ -130,7 +232,8 @@ final class AwtShaderInput implements ShaderInput
      */
     private double inside(double position, int size)
     {
-        final double place = repeated ? position - Math.floor(position / size) * size : position;
+        final boolean beyond = repeated && (position < 0.0 || position >= size);
+        final double place = beyond ? position - Math.floor(position / size) * size : position;
         return Math.clamp(place, 0.0, size - INSIDE);
     }
 

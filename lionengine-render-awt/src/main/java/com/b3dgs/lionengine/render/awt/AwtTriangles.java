@@ -56,14 +56,24 @@ final class AwtTriangles
     private final long[] cornersX = new long[Mesh.CORNERS];
     /** Vertical positions of its corners, in steps. */
     private final long[] cornersY = new long[Mesh.CORNERS];
-    /** Distances of the pixel to the side opposite each corner, times the length of the side. */
-    private final long[] distances = new long[Mesh.CORNERS];
-    /** Same at the first pixel of the row. */
+    /** Distances of the first pixel of the row to the side opposite each corner, times the length of the side. */
     private final long[] starts = new long[Mesh.CORNERS];
     /** Change of the distances from a pixel to the one at its right. */
     private final long[] stepsX = new long[Mesh.CORNERS];
     /** Change of the distances from a row to the one below. */
     private final long[] stepsY = new long[Mesh.CORNERS];
+    /** Horizontal point of the picture at the first pixel looked at, in texels. */
+    private double startU;
+    /** Vertical point of the picture at the first pixel looked at, in texels. */
+    private double startV;
+    /** Change of the horizontal point from a pixel to the one at its right. */
+    private double rightU;
+    /** Change of the vertical point from a pixel to the one at its right. */
+    private double rightV;
+    /** Change of the horizontal point from a row to the one below. */
+    private double downU;
+    /** Change of the vertical point from a row to the one below. */
+    private double downV;
     /** Left side of the area drawn, included. */
     private int clipLeft;
     /** Top side of the area drawn, included. */
@@ -72,8 +82,8 @@ final class AwtTriangles
     private int clipRight;
     /** Bottom side of the area drawn, excluded. */
     private int clipBottom;
-    /** Whether the corners of the triangle have the same color. */
-    private boolean plain;
+    /** Whether the vertices leave the color of the picture as it is. */
+    private boolean white;
 
     /**
      * Creates the drawing.
@@ -140,7 +150,9 @@ final class AwtTriangles
             area = -area;
         }
         final int color = triangles.getColor(vertices[0]);
-        plain = color == triangles.getColor(vertices[1]) && color == triangles.getColor(vertices[THIRD]);
+        white = color == WHITE
+                && triangles.getColor(vertices[1]) == WHITE
+                && triangles.getColor(vertices[THIRD]) == WHITE;
         return area;
     }
 
@@ -198,22 +210,92 @@ final class AwtTriangles
         final int right = Math.min(clipRight, last(cornersX));
         final int bottom = Math.min(clipBottom, last(cornersY));
         start(left, top);
+        plane(area);
         for (int y = top; y < bottom; y++)
         {
-            System.arraycopy(starts, 0, distances, 0, Mesh.CORNERS);
-            for (int x = left; x < right; x++)
-            {
-                if ((distances[0] | distances[1] | distances[THIRD]) >= 0)
-                {
-                    final int color = color(area);
-                    if (color >>> ALPHA_SHIFT > 0)
-                    {
-                        output.write(pixels, y * width + x, color);
-                    }
-                }
-                move(distances, stepsX);
-            }
+            final double down = (double) y - top;
+            fillRow(area, output, pixels, y * width + left, right - left, startU + downU * down, startV + downV * down);
             move(starts, stepsY);
+        }
+    }
+
+    /**
+     * Prepares the point of the picture of the first pixel, and its changes to the next pixels: across a triangle they
+     * are the same everywhere.
+     *
+     * @param area Twice the area of the triangle in square steps.
+     */
+    private void plane(long area)
+    {
+        final double u = triangles.getU(vertices[0]);
+        final double v = triangles.getV(vertices[0]);
+        final double secondU = (triangles.getU(vertices[1]) - u) / area;
+        final double thirdU = (triangles.getU(vertices[THIRD]) - u) / area;
+        final double secondV = (triangles.getV(vertices[1]) - v) / area;
+        final double thirdV = (triangles.getV(vertices[THIRD]) - v) / area;
+        startU = u + secondU * starts[1] + thirdU * starts[THIRD];
+        startV = v + secondV * starts[1] + thirdV * starts[THIRD];
+        rightU = secondU * stepsX[1] + thirdU * stepsX[THIRD];
+        rightV = secondV * stepsX[1] + thirdV * stepsX[THIRD];
+        downU = secondU * stepsY[1] + thirdU * stepsY[THIRD];
+        downV = secondV * stepsY[1] + thirdV * stepsY[THIRD];
+    }
+
+    /**
+     * Draws the pixels of the triangle in a row: those between its two sides follow each other.
+     *
+     * @param area Twice the area of the triangle in square steps.
+     * @param output What is done of each pixel.
+     * @param pixels The pixels of the picture drawn on.
+     * @param index The index of the first pixel looked at.
+     * @param count The number of pixels to look at.
+     * @param u The horizontal point of the picture at the first pixel, in texels.
+     * @param v The vertical point of the picture at the first pixel, in texels.
+     */
+    private void fillRow(long area, AwtShapeOutput output, int[] pixels, int index, int count, double u, double v)
+    {
+        final long step0 = stepsX[0];
+        final long step1 = stepsX[1];
+        final long step2 = stepsX[THIRD];
+        long distance0 = starts[0];
+        long distance1 = starts[1];
+        long distance2 = starts[THIRD];
+        int x = 0;
+        while (x < count && (distance0 | distance1 | distance2) < 0)
+        {
+            distance0 += step0;
+            distance1 += step1;
+            distance2 += step2;
+            x++;
+        }
+        if (white)
+        {
+            int end = x;
+            while (end < count && (distance0 | distance1 | distance2) >= 0)
+            {
+                distance0 += step0;
+                distance1 += step1;
+                distance2 += step2;
+                end++;
+            }
+            input.write(output, pixels, index + x, end - x, u + rightU * x, v + rightV * x, rightU, rightV);
+            return;
+        }
+        while (x < count && (distance0 | distance1 | distance2) >= 0)
+        {
+            int color = input.shade(u + rightU * x, v + rightV * x);
+            if (color != 0)
+            {
+                color = tint(color, (double) distance1 / area, (double) distance2 / area);
+            }
+            if (color >>> ALPHA_SHIFT > 0)
+            {
+                output.write(pixels, index + x, color);
+            }
+            distance0 += step0;
+            distance1 += step1;
+            distance2 += step2;
+            x++;
         }
     }
 
@@ -278,32 +360,23 @@ final class AwtTriangles
     }
 
     /**
-     * Returns the color of the pixel: the one of the picture or of the shader, times the one of the vertices.
+     * Multiplies the color of a pixel by the one of the vertices.
      *
-     * @param area Twice the area of the triangle in square steps.
+     * @param color The color of the picture or of the shader.
+     * @param second The part of the second corner.
+     * @param third The part of the third corner.
      * @return The straight color.
      */
-    private int color(long area)
+    private int tint(int color, double second, double third)
     {
-        final double second = (double) distances[1] / area;
-        final double third = (double) distances[THIRD] / area;
-        final int a = vertices[0];
-        final int b = vertices[1];
-        final int c = vertices[THIRD];
-        final int color = input.shade(mix(triangles.getU(a), triangles.getU(b), triangles.getU(c), second, third),
-                                      mix(triangles.getV(a), triangles.getV(b), triangles.getV(c), second, third));
-        final int first = triangles.getColor(a);
-        if (plain && first == WHITE || color == 0)
-        {
-            return color;
-        }
+        final int first = triangles.getColor(vertices[0]);
         int result = 0;
         for (int channel = 0; channel < CHANNELS; channel++)
         {
             final int shift = channel * CHANNEL_BITS;
             final double factor = mix(first >> shift & CHANNEL,
-                                      triangles.getColor(b) >> shift & CHANNEL,
-                                      triangles.getColor(c) >> shift & CHANNEL,
+                                      triangles.getColor(vertices[1]) >> shift & CHANNEL,
+                                      triangles.getColor(vertices[THIRD]) >> shift & CHANNEL,
                                       second,
                                       third);
             result |= (int) ((color >> shift & CHANNEL) * factor / CHANNEL + HALF) << shift;
