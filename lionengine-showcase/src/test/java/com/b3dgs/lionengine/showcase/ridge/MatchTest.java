@@ -77,7 +77,7 @@ final class MatchTest
     }
 
     /**
-     * Test the start: the event of the first turn is read after the first step, the first crew plays.
+     * Test the start: the event of the first turn is read after the first step, a cart of the crew that plays.
      */
     @Test
     void testStart()
@@ -90,7 +90,7 @@ final class MatchTest
         assertEquals(Match.NOBODY, match.getWinner());
         fixtures.step(match);
         assertEquals(1.0, match.getEvents().getValue(Fixtures.find(match, EventKind.TURN)));
-        assertEquals(0, match.getEvents().getCart(Fixtures.find(match, EventKind.TURN)));
+        assertEquals(match.getCrew(), match.getEvents().getCart(Fixtures.find(match, EventKind.TURN)));
         fixtures.step(match);
         assertEquals(0, match.getEvents().getCount());
         assertEquals(Tuning.READY_TIME, match.getPhaseTime() + 70.0 * Fixtures.STEP, 1.0e-9);
@@ -100,6 +100,82 @@ final class MatchTest
             assertEquals(Tuning.HEALTH, match.getCart(i).getHealth());
             assertTrue(match.getCart(i).isAlive());
         }
+    }
+
+    /**
+     * Test that the seed tells the crew that plays first: both do over the seeds, always the same for one seed, the
+     * carts keeping their places from the left to the right.
+     */
+    @Test
+    void testFirst()
+    {
+        final int[] first = new int[Tuning.CREWS];
+        for (long seed = 1L; seed <= 20L; seed++)
+        {
+            match = fixtures.start(seed, Landscape.ISLES);
+            final int crew = match.getCrew();
+            first[crew]++;
+            assertEquals(crew, match.getPlayer());
+            assertTrue(match.getCart(0).getX() < match.getCart(1).getX());
+            assertEquals(crew, fixtures.start(seed, Landscape.ISLES).getCrew());
+        }
+
+        assertTrue(first[0] >= 5, "First " + first[0]);
+        assertTrue(first[1] >= 5, "First " + first[1]);
+    }
+
+    /**
+     * Test that the crews alternate from the second one when it plays first, through the same phases.
+     */
+    @Test
+    void testSecondFirst()
+    {
+        long seed = 1L;
+        do
+        {
+            match = fixtures.start(seed, Landscape.BLUFFS);
+            seed++;
+        }
+        while (match.getCrew() == 0);
+        final List<Integer> crews = new ArrayList<>();
+        for (int i = 0; i < 4; i++)
+        {
+            fixtures.play(match, Phase.AIM);
+            crews.add(match.getCrew());
+            fixtures.shoot(match, Crop.APPLE, match.getCart(match.getPlayer()).getX() < 20.0 ? 170.0 : 10.0, 1.0);
+            fixtures.play(match, Phase.SETTLE);
+            fixtures.play(match, Phase.SUPPLY);
+            fixtures.play(match, Phase.READY);
+        }
+
+        assertEquals(List.of(1, 0, 1, 0), crews);
+        assertEquals(5, match.getTurn());
+    }
+
+    /**
+     * Test that the crew that plays second gets health back before its first turn only, never over the full health, the
+     * other crew nothing.
+     */
+    @Test
+    void testRepair()
+    {
+        match.getCart(1).hurt(60);
+        match.getCart(3).hurt(10);
+        match.getCart(0).hurt(30);
+        fixtures.shoot(match, Crop.APPLE, 170.0, 1.0);
+        fixtures.play(match, Phase.READY);
+
+        assertEquals(2, Fixtures.count(match, EventKind.PICKUP));
+        assertEquals(1, match.getEvents().getCart(Fixtures.find(match, EventKind.PICKUP)));
+        assertEquals(Tuning.SECOND_REPAIR, match.getEvents().getValue(Fixtures.find(match, EventKind.PICKUP)));
+        assertEquals(65, match.getCart(1).getHealth());
+        assertEquals(Tuning.HEALTH, match.getCart(3).getHealth());
+        assertEquals(70, match.getCart(0).getHealth());
+        fixtures.play(match, Phase.AIM);
+        pass();
+        pass();
+        assertEquals(1, match.getCrew());
+        assertEquals(65, match.getCart(1).getHealth());
     }
 
     /**

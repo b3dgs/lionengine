@@ -25,7 +25,8 @@ import com.b3dgs.lionengine.RandomSource;
  *
  * <p>
  * It drives to a supply crate it can reach, or away from the tide to a higher ground, before it searches a shot. With
- * no fair shot, it leaps out of a pit, else it drives to a higher ground and takes the best shot from there.
+ * no shot that hurts, it may wall a target in with a clod, once in a match for each crew. With no fair shot, it leaps
+ * out of a pit, else it drives to a higher ground and takes the best shot from there.
  * </p>
  */
 final class Gunner
@@ -45,6 +46,8 @@ final class Gunner
     private final Command command = new Command();
     /** What it does. */
     private Plan plan = Plan.THINK;
+    /** Tells the crews that threw a clod to wall a target in. */
+    private final boolean[] walled = new boolean[Tuning.CREWS];
     /** The skill. */
     private Skill skill = Skill.NORMAL;
     /** The cart that plays. */
@@ -79,9 +82,9 @@ final class Gunner
         super();
 
         this.field = field;
-        search = new Search(field, crops);
-        escape = new Escape(field, search.getBallistics());
         scout = new Scout(field);
+        search = new Search(field, crops, scout);
+        escape = new Escape(field, search.getBallistics());
     }
 
     /**
@@ -147,7 +150,7 @@ final class Gunner
         {
             searching = true;
             goal = driven ? Scout.NOWHERE : chooseGoal();
-            search.start(cart, pouch, skill.isFull(), stepSeconds);
+            search.start(cart, pouch, skill.isFull(), !walled[cart.getCrew()], stepSeconds);
         }
         final boolean over = time >= Tuning.THINK_TIME;
         if (Double.isNaN(goal))
@@ -243,6 +246,7 @@ final class Gunner
      */
     private void aim(Solution shot)
     {
+        walled[cart.getCrew()] |= shot.getCrop() == Crop.CLOD;
         aim(shot.getCrop(),
             shot.getAngle() + draw() * skill.getAngleSpread(),
             shot.getPower() * (1.0 + draw() * skill.getPowerSpread()));

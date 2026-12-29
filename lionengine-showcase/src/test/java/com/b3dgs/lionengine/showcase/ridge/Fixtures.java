@@ -32,6 +32,8 @@ public final class Fixtures implements AutoCloseable
     public static final double STEP = 1.0 / 60.0;
     /** Height of a flat ground, in meters. */
     static final double FLAT = 5.0;
+    /** A seed whose first crew plays first. */
+    private static final long FLAT_SEED = 11L;
     /** Rows of rock under a flat ground. */
     static final int FLAT_ROCK = 4;
     /** Horizontal places of the carts on a flat ground, in meters. */
@@ -129,7 +131,7 @@ public final class Fixtures implements AutoCloseable
      */
     Match startFlat(Seat first, Skill skill)
     {
-        final Match match = start(1L, Landscape.FIELDS, first, Seat.PLAYER, skill, skill);
+        final Match match = start(FLAT_SEED, Landscape.FIELDS, first, Seat.PLAYER, skill, skill);
         level(match, 0, Tuning.COLUMNS, FLAT);
         for (int i = 0; i < Tuning.CARTS; i++)
         {

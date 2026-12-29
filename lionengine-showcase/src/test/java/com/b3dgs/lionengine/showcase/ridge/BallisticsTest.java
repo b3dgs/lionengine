@@ -190,6 +190,45 @@ final class BallisticsTest
     }
 
     /**
+     * Test that the bounces of a chestnut are followed closely: a small difference grows at each step of the ground, so
+     * half of the bursts are within half a meter and seven out of ten within 1.25 m, less than half the reach of one.
+     */
+    @Test
+    void testBounces()
+    {
+        final int[] near = new int[2];
+        int bursts = 0;
+        int lost = 0;
+        for (int i = 0; i < 90; i++)
+        {
+            final Match match = fixtures.start(i / 3 + 1L, Landscape.values()[i % Landscape.COUNT]);
+            fixtures.play(match, Phase.AIM);
+            final double angle = 20.0 + i * 37 % 140;
+            final double power = 0.3 + i * 13 % 70 / 100.0;
+            final Ballistics arc = match.getBallistics();
+            arc.trace(Fixtures.STEP, match.getPlayer(), Crop.CHESTNUT, angle, power);
+            fixtures.shoot(match, Crop.CHESTNUT, angle, power);
+            final int end = land(match);
+            final boolean burst = end >= 0 && match.getEvents().getKind(end) == EventKind.BLAST;
+            lost += burst == arc.isBursting() ? 0 : 1;
+            if (burst)
+            {
+                final double miss = Math.hypot(arc.getBurstX() - match.getEvents().getX(end),
+                                               arc.getBurstY() - match.getEvents().getY(end));
+                bursts++;
+                near[0] += miss < 0.5 ? 1 : 0;
+                near[1] += miss < 1.25 ? 1 : 0;
+            }
+        }
+        final String counts = bursts + " " + near[0] + " " + near[1] + " " + lost;
+
+        assertTrue(bursts > 40, counts);
+        assertTrue(near[0] * 2 >= bursts, counts);
+        assertTrue(near[1] * 10 >= bursts * 7, counts);
+        assertTrue(lost <= 9, counts);
+    }
+
+    /**
      * Test the points of an arc: from the muzzle to the end, over the ground, and nothing changed in the match.
      */
     @Test

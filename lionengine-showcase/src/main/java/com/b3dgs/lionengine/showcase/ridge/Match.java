@@ -88,7 +88,8 @@ public final class Match
     /**
      * Starts a match, on the thread that loaded the data.
      *
-     * @param seed The seed of everything drawn: the ground, the places of the carts, the winds.
+     * @param seed The seed of everything drawn: the ground, the places of the carts, the crew that plays first, the
+     *            winds.
      * @param newLandscape The landscape.
      * @param first Who plays the first crew.
      * @param second Who plays the second crew.
@@ -118,7 +119,7 @@ public final class Match
         field = new Field(data, newLandscape, seed, events, pouches);
         ballistics = new Ballistics(field, data.getCrops());
         seats.enter(field, data.getCrops());
-        turns.reset();
+        turns.reset(field.getRandom().nextInt(0, Tuning.CREWS - 1));
         aiming.reset();
         winner = NOBODY;
         startTurn();
@@ -318,12 +319,17 @@ public final class Match
     }
 
     /**
-     * Starts a turn: the next cart, its wind, its fuel and its clock.
+     * Starts a turn: the next cart, its wind, its fuel and its clock; the crew that plays second is repaired before its
+     * first one.
      */
     private void startTurn()
     {
         turns.next(field.getCarts().getAll());
         field.getSite().wind().draw(field.getRandom());
+        if (turns.getNumber() == Tuning.CREWS)
+        {
+            field.getCarts().repair(turns.getCrew(), Tuning.SECOND_REPAIR);
+        }
         final Cart cart = getCart(turns.getCart());
         cart.setFuel(Tuning.FUEL);
         clock = Tuning.TURN_TIME;

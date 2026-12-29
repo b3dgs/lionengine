@@ -101,6 +101,59 @@ final class WholeMatchTest
     }
 
     /**
+     * Test that the matches of twelve seeds on each landscape show every crop, the leaps included, and that each
+     * landscape shows the five that need no rare ground.
+     */
+    @Test
+    void testCrops()
+    {
+        final int[][] shots = new int[Landscape.COUNT][Crop.COUNT];
+        final int[] total = new int[Crop.COUNT];
+        for (final Landscape landscape : Landscape.values())
+        {
+            for (long seed = 1L; seed <= 12L; seed++)
+            {
+                final int[] counts = shots[landscape.ordinal()];
+                final Match match = fixtures.start(seed, landscape, Seat.COMPUTER, Seat.COMPUTER, Skill.NORMAL, Skill.NORMAL);
+                for (int i = 0; i < STEPS && match.getPhase() != Phase.OVER; i++)
+                {
+                    fixtures.step(match);
+                    count(match, counts);
+                }
+                assertTrue(match.getTurn() < TURNS, landscape + " " + seed + " " + match.getTurn());
+            }
+        }
+        for (int i = 0; i < Crop.COUNT; i++)
+        {
+            for (int j = 0; j < Landscape.COUNT; j++)
+            {
+                total[i] += shots[j][i];
+                assertTrue(shots[j][i] > 0 || Crop.get(i) == Crop.CLOD || Crop.get(i) == Crop.BEAN,
+                           Landscape.values()[j] + " " + Crop.get(i));
+            }
+            assertTrue(total[i] > 0, Crop.get(i) + " " + total[i]);
+        }
+    }
+
+    /**
+     * Counts the shots of the last step of a match by crop.
+     *
+     * @param match The match.
+     * @param counts The counts, added to.
+     */
+    private static void count(Match match, int[] counts)
+    {
+        final Events events = match.getEvents();
+        for (int i = 0; i < events.getCount(); i++)
+        {
+            if (events.getKind(i) == EventKind.FIRE || events.getKind(i) == EventKind.LEAP)
+            {
+                counts[events.getCrop(i).ordinal()]++;
+            }
+        }
+    }
+
+    /**
      * Test that a hard computer beats an easy one at least 20 times over 30, each of them starting half of the time.
      */
     @Test

@@ -24,7 +24,8 @@ package com.b3dgs.lionengine.showcase.ridge;
  * {@link #trace(double, int, Crop, double, double)} plays the arc; its points and its end are read then, until the next
  * one. The arc ends at the first thing met: the berries of a cluster are not followed, a chestnut is followed to its
  * first bounce, and a cart that throws itself to the first ground its box touches. {@link #getBurstX()} and
- * {@link #getBurstY()} go on to the end of the tunnel of a carrot.
+ * {@link #getBurstY()} go on to the end of the tunnel of a carrot, and to where the bounces of a chestnut bring it at
+ * the end of its fuse.
  * </p>
  *
  * @since 11.0.0
@@ -40,6 +41,8 @@ public final class Ballistics
     private final CropTable crops;
     /** The tops of the ground. */
     private final Skyline skyline = new Skyline();
+    /** The bounces of a chestnut. */
+    private final Rebounds rebounds = new Rebounds(skyline);
     /** Where the shot leaves. */
     private final Muzzle muzzle = new Muzzle();
     /** The horizontal places of the arc, in meters. */
@@ -74,6 +77,8 @@ public final class Ballistics
     private double burstX;
     /** Where the crop bursts, vertical place, in meters. */
     private double burstY;
+    /** Tells whether the crop bursts on the field. */
+    private boolean bursting;
 
     /**
      * Creates the predictions of a match.
@@ -149,9 +154,14 @@ public final class Ballistics
         }
         burstX = x;
         burstY = y;
+        bursting = landing == Landing.GROUND || landing == Landing.CART;
         if (kind == CropKind.DRILL && landing == Landing.GROUND)
         {
             bore(data);
+        }
+        else if (kind == CropKind.BOUNCER && landing == Landing.GROUND)
+        {
+            rebound(data, speed);
         }
     }
 
@@ -385,6 +395,25 @@ public final class Ballistics
     }
 
     /**
+     * Follows a chestnut again, through its bounces, to the end of its fuse.
+     *
+     * @param data The numbers of the crop.
+     * @param speed The speed at the muzzle, in meters per second.
+     */
+    private void rebound(CropData data, double speed)
+    {
+        final double thrown = muzzle.getDirectionX() * speed;
+        rebounds.start(pointsX[0],
+                       pointsY[0],
+                       thrown,
+                       muzzle.getDirectionY() * speed,
+                       Math.toRadians(thrown * Tuning.BOUNCER_SPIN));
+        bursting = rebounds.play(field.getSite(), data, wind, step, life);
+        burstX = rebounds.getX();
+        burstY = rebounds.getY();
+    }
+
+    /**
      * Follows a carrot in the ground up to its burst: the end of its length, the rock, a cart, or out of the ground.
      *
      * @param data The numbers of the crop.
@@ -517,7 +546,8 @@ public final class Ballistics
     }
 
     /**
-     * Returns where the crop bursts: the end of the arc, but for a carrot, which bores further.
+     * Returns where the crop bursts: the end of the arc, but for a carrot, which bores further, and a chestnut, which
+     * bounces until the end of its fuse.
      *
      * @return The horizontal place, in meters.
      */
@@ -527,13 +557,24 @@ public final class Ballistics
     }
 
     /**
-     * Returns where the crop bursts: the end of the arc, but for a carrot, which bores further.
+     * Returns where the crop bursts: the end of the arc, but for a carrot, which bores further, and a chestnut, which
+     * bounces until the end of its fuse.
      *
      * @return The vertical place, in meters.
      */
     public double getBurstY()
     {
         return burstY;
+    }
+
+    /**
+     * Tells whether the crop bursts on the field.
+     *
+     * @return {@code false} if it is lost in the water or beyond a side of the map, before or after its bounces.
+     */
+    boolean isBursting()
+    {
+        return bursting;
     }
 
     /**

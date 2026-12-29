@@ -244,6 +244,103 @@ final class GunnerTest
     }
 
     /**
+     * Covers a target with rock at the end of a passage open to the left, too low for the arc of a shot to reach it.
+     *
+     * @param skill The skill.
+     * @param middle The column of the target, the passage starting at the column 44.
+     */
+    private void startPassage(Skill skill, int middle)
+    {
+        start(skill, 0, 1);
+        for (int column = 44; column < middle + 12; column++)
+        {
+            for (int row = 0; row < 44; row++)
+            {
+                match.getMap().set(column, row, Ground.ROCK);
+            }
+        }
+        for (int column = 44; column < middle + 3; column++)
+        {
+            for (int row = 20; row < 24; row++)
+            {
+                match.getMap().clear(column, row);
+            }
+        }
+        match.getMap().autoTile();
+        match.getCart(1).put(middle * Tuning.TILE, Fixtures.FLAT);
+    }
+
+    /**
+     * Test the chestnut, that bounces and rolls to a target no arc reaches.
+     */
+    @Test
+    void testChestnut()
+    {
+        startPassage(Skill.HARD, 62);
+
+        assertEquals(Crop.CHESTNUT, awaitShot());
+        fixtures.play(match, Phase.SETTLE);
+        assertTrue(match.getCart(1).getHealth() < Tuning.HEALTH);
+        assertEquals(2, match.getPouch(0).getCount(Crop.CHESTNUT));
+    }
+
+    /**
+     * Starts a match with a target at a wall that no shot hurts much: under a rock, the crew without chestnut nor pumpkin.
+     *
+     * @param skill The skill.
+     */
+    private void startWall(Skill skill)
+    {
+        startPassage(skill, 64);
+        match.getPouch(0).use(Crop.PUMPKIN);
+        while (match.getPouch(0).has(Crop.CHESTNUT))
+        {
+            match.getPouch(0).use(Crop.CHESTNUT);
+        }
+    }
+
+    /**
+     * Test the clod on a target at a wall that no shot hurts much, once in the match, and never on a weak target.
+     */
+    @Test
+    void testClod()
+    {
+        startWall(Skill.NORMAL);
+        assertEquals(Crop.CLOD, awaitShot());
+        fixtures.play(match, Phase.READY);
+        fixtures.play(match, Phase.AIM);
+        fixtures.shoot(match, Crop.APPLE, 10.0, 1.0);
+        for (int turn = 3; turn < 9; turn += 2)
+        {
+            fixtures.play(match, Phase.READY);
+            assertEquals(turn, match.getTurn());
+            fixtures.play(match, Phase.AIM);
+            assertNotEquals(Crop.CLOD, awaitShot());
+            fixtures.play(match, Phase.READY);
+            fixtures.play(match, Phase.AIM);
+            fixtures.shoot(match, Crop.APPLE, 10.0, 1.0);
+        }
+        assertEquals(1, match.getPouch(0).getCount(Crop.CLOD));
+
+        startWall(Skill.HARD);
+        match.getCart(1).hurt(Tuning.HEALTH - Tuning.CLOD_HEALTH);
+        assertNotEquals(Crop.CLOD, awaitShot());
+    }
+
+    /**
+     * Test that an easy computer throws neither a chestnut nor a clod where the others do.
+     */
+    @Test
+    void testEasyGround()
+    {
+        startPassage(Skill.EASY, 62);
+        assertEquals(Crop.APPLE, awaitShot());
+
+        startWall(Skill.EASY);
+        assertEquals(Crop.APPLE, awaitShot());
+    }
+
+    /**
      * Test that an easy computer only shoots the apple, in the same places.
      */
     @Test

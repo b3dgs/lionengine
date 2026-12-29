@@ -40,15 +40,17 @@ final class Turns
 
     /**
      * Forgets the turns played.
+     *
+     * @param first The crew that plays the first turn.
      */
-    void reset()
+    void reset(int first)
     {
         for (int i = 0; i < last.length; i++)
         {
             last[i] = Tuning.CREW_CARTS - 1;
         }
         number = 0;
-        crew = Tuning.CREWS - 1;
+        crew = (first + Tuning.CREWS - 1) % Tuning.CREWS;
         cart = 0;
     }
 

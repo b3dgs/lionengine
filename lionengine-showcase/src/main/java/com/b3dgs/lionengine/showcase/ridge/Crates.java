@@ -85,20 +85,15 @@ final class Crates implements RigidContactListener
     }
 
     /**
-     * Drops a crate from the sky, unless the field has its most or no place is left. Its place and its content are
-     * drawn from the random source of the world; it comes nearer to the carts only when no place is far from all.
+     * Drops a crate from the sky, unless the field has its most or no good place is left: this supply is skipped then,
+     * without an event. Its place and its content are drawn from the random source of the world.
      */
     void drop()
     {
         if (count < all.length)
         {
             final RandomSource random = site.space().getWorld().getRandomSource();
-            final int wanted = random.nextInt(0, Tuning.COLUMNS - 1);
-            int column = -1;
-            for (double gap = Tuning.CRATE_GAP; column < 0 && gap >= Tuning.CRATE_GAP_LEAST; gap -= Tuning.TILE)
-            {
-                column = findPlace(wanted, gap);
-            }
+            final int column = findPlace(random.nextInt(0, Tuning.COLUMNS - 1));
             final int content = random.nextInt(0, Tuning.CRATE_CONTENTS - 1);
             if (column >= 0)
             {
@@ -130,19 +125,18 @@ final class Crates implements RigidContactListener
      * Finds the good place nearest to a column.
      *
      * @param wanted The column.
-     * @param gap The least distance to a cart, in meters.
      * @return The column of the place, {@code -1} without any.
      */
-    private int findPlace(int wanted, double gap)
+    private int findPlace(int wanted)
     {
         int found = -1;
         for (int offset = 0; offset < Tuning.COLUMNS && found < 0; offset++)
         {
-            if (isGood(wanted + offset, gap))
+            if (isGood(wanted + offset))
             {
                 found = wanted + offset;
             }
-            else if (isGood(wanted - offset, gap))
+            else if (isGood(wanted - offset))
             {
                 found = wanted - offset;
             }
@@ -154,17 +148,16 @@ final class Crates implements RigidContactListener
      * Tells whether a crate may fall on a column.
      *
      * @param column The column.
-     * @param gap The least distance to a cart, in meters.
      * @return {@code true} on dry and nearly flat ground, far from every cart and from the other crates.
      */
-    private boolean isGood(int column, double gap)
+    private boolean isGood(int column)
     {
         final double x = column * Tuning.TILE + Tuning.TILE / 2.0;
         boolean good = column >= COLUMNS / 2 && column < Tuning.COLUMNS - COLUMNS / 2;
         for (int i = 0; i < Tuning.CARTS && good; i++)
         {
             final Cart cart = carts.getAll()[i];
-            good = !cart.isAlive() || Math.abs(cart.getX() - x) >= gap;
+            good = !cart.isAlive() || Math.abs(cart.getX() - x) >= Tuning.CRATE_GAP;
         }
         for (int i = 0; i < count && good; i++)
         {

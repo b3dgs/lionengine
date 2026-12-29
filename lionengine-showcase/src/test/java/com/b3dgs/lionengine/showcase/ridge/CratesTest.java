@@ -81,8 +81,8 @@ final class CratesTest
 
     /**
      * Test that a crate falls after every third turn, on dry ground far from the carts, three at most on the field; no
-     * cart shoots, so that nothing destroys one, but a crate may slide down a slope to a cart. The isles are too narrow
-     * for a place 3 m from every cart: a crate falls as far as it can.
+     * cart shoots, so that nothing destroys one, but a crate may slide down a slope to a cart. The isles may have no
+     * place far enough from every cart: no crate falls then.
      *
      * @param landscape The landscape.
      */
@@ -91,7 +91,6 @@ final class CratesTest
     void testFalls(Landscape landscape)
     {
         match = fixtures.start(3L, landscape);
-        final double gap = landscape == Landscape.ISLES ? 2.5 : Tuning.CRATE_GAP;
         int fallen = 0;
         while (match.getTurn() < 16)
         {
@@ -101,15 +100,14 @@ final class CratesTest
             final int before = match.getCrateCount();
             fixtures.play(match, Phase.SUPPLY);
             final int crate = Fixtures.find(match, EventKind.CRATE);
-            assertEquals(match.getTurn() % 3 == 0 && before < Tuning.CRATES, crate >= 0, "Turn " + match.getTurn());
+            final boolean due = match.getTurn() % 3 == 0 && before < Tuning.CRATES;
+            assertTrue(crate < 0 || due, "Turn " + match.getTurn());
+            assertTrue(crate >= 0 || !due || landscape == Landscape.ISLES, "Turn " + match.getTurn());
             if (crate >= 0)
             {
                 fallen++;
                 final double x = match.getEvents().getX(crate);
-                for (int i = 0; i < Tuning.CARTS; i++)
-                {
-                    assertTrue(Math.abs(match.getCart(i).getX() - x) >= gap);
-                }
+                assertTrue(getGap(x) >= Tuning.CRATE_GAP);
                 assertTrue(match.getCrate(before).isFalling());
                 assertTrue(match.getFloor(x, Tuning.HEIGHT) >= Tuning.WATER_REST + Tuning.DRY_HEIGHT);
             }
@@ -117,7 +115,58 @@ final class CratesTest
             fixtures.play(match, Phase.READY);
             assertFalse(match.getField().getCrates().isFalling());
         }
-        assertTrue(fallen >= Tuning.CRATES, "Fallen " + fallen);
+        assertTrue(fallen >= Tuning.CRATES || landscape == Landscape.ISLES, "Fallen " + fallen);
+    }
+
+    /**
+     * Returns how far a place is from the nearest cart on the field.
+     *
+     * @param x The horizontal place, in meters.
+     * @return The horizontal distance to its center, in meters.
+     */
+    private double getGap(double x)
+    {
+        double gap = Tuning.WIDTH;
+        for (int i = 0; i < Tuning.CARTS; i++)
+        {
+            if (match.getCart(i).isAlive())
+            {
+                gap = Math.min(gap, Math.abs(match.getCart(i).getX() - x));
+            }
+        }
+        return gap;
+    }
+
+    /**
+     * Test on the isles of 20 seeds, the supplies asked one after the other, that no crate falls nearer than 3 m from a
+     * cart, and that a supply without such a place is skipped without an event.
+     */
+    @Test
+    void testIsles()
+    {
+        int fallen = 0;
+        int skipped = 0;
+        for (long seed = 1L; seed <= 20L; seed++)
+        {
+            match = fixtures.start(seed, Landscape.ISLES);
+            fixtures.play(match, Phase.AIM);
+            match.getEvents().clear();
+            crates().drop();
+            final int crate = Fixtures.find(match, EventKind.CRATE);
+            if (crate < 0)
+            {
+                skipped++;
+                assertEquals(0, match.getEvents().getCount());
+                assertEquals(0, match.getCrateCount());
+            }
+            else
+            {
+                fallen++;
+                assertTrue(getGap(match.getEvents().getX(crate)) >= Tuning.CRATE_GAP, "Seed " + seed);
+            }
+        }
+        assertTrue(fallen > 0, "Fallen " + fallen);
+        assertTrue(skipped > 0, "Skipped " + skipped);
     }
 
     /**

@@ -24,7 +24,9 @@ package com.b3dgs.lionengine.showcase.ridge;
  * <p>
  * The crops are searched in the order they are preferred, and the search ends with the first one that has a good shot:
  * the pumpkin on a target with much health, the grapes on two targets next to each other or on one with little health,
- * the apple on any, the carrot on a target no arc reaches.
+ * the apple on any, the chestnut on any, the carrot on a target no arc reaches. Two of them have a rule of their own:
+ * the chestnut also takes the place of a good shot of the apple when its bounces end clearly nearer to a target, and
+ * the clod, when nothing would hurt a target much, walls in one with much health that stands in a hollow or at a wall.
  * </p>
  */
 final class Search
@@ -42,10 +44,23 @@ final class Search
     private final CropTable crops;
     /** The arcs. */
     private final Ballistics ballistics;
+    /** What reads the ground around the targets. */
+    private final Scout scout;
+    /** The best shot of the apple. */
+    private final Solution apple = new Solution(Crop.APPLE);
+    /** The best shot of the chestnut. */
+    private final Solution chestnut = new Solution(Crop.CHESTNUT);
+    /** The best shot of the clod. */
+    private final Solution clod = new Solution(Crop.CLOD);
     /** The best shot of each crop, in the order they are preferred. */
     private final Solution[] solutions =
     {
-        new Solution(Crop.PUMPKIN), new Solution(Crop.GRAPES), new Solution(Crop.APPLE), new Solution(Crop.CARROT)
+        new Solution(Crop.PUMPKIN),
+        new Solution(Crop.GRAPES),
+        apple,
+        chestnut,
+        new Solution(Crop.CARROT),
+        clod
     };
     /** Tells the crops searched. */
     private final boolean[] used = new boolean[solutions.length];
@@ -63,13 +78,15 @@ final class Search
      *
      * @param field The field.
      * @param crops The crops.
+     * @param scout What reads the ground around the targets.
      */
-    Search(Field field, CropTable crops)
+    Search(Field field, CropTable crops, Scout scout)
     {
         super();
 
         this.field = field;
         this.crops = crops;
+        this.scout = scout;
         ballistics = new Ballistics(field, crops);
     }
 
@@ -79,9 +96,10 @@ final class Search
      * @param newCart The cart that shoots.
      * @param pouch The crops of its crew.
      * @param full {@code false} to search the apple only.
+     * @param wall {@code true} if a clod may wall a target in.
      * @param stepSeconds The step of the match, in seconds.
      */
-    void start(Cart newCart, Pouch pouch, boolean full, double stepSeconds)
+    void start(Cart newCart, Pouch pouch, boolean full, boolean wall, double stepSeconds)
     {
         cart = newCart;
         step = stepSeconds;
@@ -91,7 +109,8 @@ final class Search
         {
             final Crop crop = solutions[i].getCrop();
             solutions[i].clear();
-            used[i] = crop == Crop.APPLE || full && pouch.has(crop);
+            final boolean allowed = full && (crop != Crop.CLOD || wall);
+            used[i] = crop == Crop.APPLE || allowed && pouch.has(crop);
         }
     }
 
@@ -109,7 +128,7 @@ final class Search
             final int index = done / ANGLES;
             if (done % ANGLES == 0)
             {
-                used[index] &= getGood(index) == null && prepare(solutions[index].getCrop());
+                used[index] &= isWanted(index) && prepare(solutions[index].getCrop());
             }
             if (used[index])
             {
@@ -128,18 +147,60 @@ final class Search
     Solution choose(double most)
     {
         final Solution good = getGood(solutions.length);
-        Solution chosen = good;
-        if (good == null)
+        final Solution chosen;
+        if (good == apple && chestnut.getMiss() + Tuning.CHESTNUT_GAIN <= apple.getMiss())
         {
-            for (final Solution solution : solutions)
-            {
-                if (solution.getCrop() == Crop.APPLE && solution.getMiss() <= most)
-                {
-                    chosen = solution;
-                }
-            }
+            chosen = chestnut;
+        }
+        else if (good != null)
+        {
+            chosen = good;
+        }
+        else if (clod.getMiss() <= Tuning.CLOD_NEAR)
+        {
+            chosen = clod;
+        }
+        else
+        {
+            chosen = apple.getMiss() <= most ? apple : null;
         }
         return chosen;
+    }
+
+    /**
+     * Tells whether a crop is worth its search after those before it.
+     *
+     * @param index The place of the crop.
+     * @return {@code true} without a better shot before.
+     */
+    private boolean isWanted(int index)
+    {
+        final Solution good = getGood(index);
+        return switch (solutions[index].getCrop())
+        {
+            case CHESTNUT -> good == null || good == apple && apple.getMiss() >= Tuning.CHESTNUT_GAIN;
+            case CLOD -> good == null && getDamage() <= Tuning.CLOD_DAMAGE;
+            default -> good == null;
+        };
+    }
+
+    /**
+     * Returns the most damage of the shots found.
+     *
+     * @return The damage to the target of the best one, {@code 0} without any.
+     */
+    private int getDamage()
+    {
+        int most = 0;
+        for (final Solution solution : solutions)
+        {
+            final Burst burst = crops.get(solution.getCrop()).getBurst();
+            if (burst.getPart(solution.getMiss()) > 0.0)
+            {
+                most = Math.max(most, burst.getDamage(solution.getMiss()));
+            }
+        }
+        return most;
     }
 
     /**
@@ -153,7 +214,7 @@ final class Search
         Solution good = null;
         for (int i = 0; i < count && good == null; i++)
         {
-            if (solutions[i].getMiss() <= Tuning.SHOT_GOOD)
+            if (solutions[i] != clod && solutions[i].getMiss() <= Tuning.SHOT_GOOD)
             {
                 good = solutions[i];
             }
@@ -193,6 +254,7 @@ final class Search
         {
             case PUMPKIN -> enemy.getHealth() > Tuning.PUMPKIN_HEALTH;
             case GRAPES -> enemy.getHealth() <= Tuning.GRAPES_HEALTH || hasFriend(enemy);
+            case CLOD -> enemy.getHealth() > Tuning.CLOD_HEALTH && scout.isLow(enemy);
             default -> true;
         };
     }
@@ -283,8 +345,7 @@ final class Search
         ballistics.follow(step, cart, solution.getCrop(), angle, power);
         final double x = ballistics.getBurstX();
         final double y = ballistics.getBurstY();
-        final Landing landing = ballistics.getLanding();
-        if ((landing == Landing.GROUND || landing == Landing.CART) && isSafe(crops.get(solution.getCrop()), x, y))
+        if (ballistics.isBursting() && isSafe(crops.get(solution.getCrop()), x, y))
         {
             for (int target = 0; target < targets.length; target++)
             {
@@ -313,8 +374,12 @@ final class Search
      */
     private boolean isSafe(CropData data, double x, double y)
     {
-        final double reach = data.getKind() == CropKind.CLUSTER ? Tuning.GRAPES_REACH
-                                                                : data.getRadius() * Tuning.BLAST_REACH;
+        final double reach = switch (data.getKind())
+        {
+            case CLUSTER -> Tuning.GRAPES_REACH;
+            case EARTH -> data.getRadius();
+            default -> data.getRadius() * Tuning.BLAST_REACH;
+        };
         boolean safe = true;
         for (final Cart own : field.getCarts().getAll())
         {

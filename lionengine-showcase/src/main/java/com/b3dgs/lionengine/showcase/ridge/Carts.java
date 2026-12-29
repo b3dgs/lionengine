@@ -184,6 +184,25 @@ final class Carts
     }
 
     /**
+     * Repairs the hurt carts of a crew, each one told as a repair.
+     *
+     * @param crew The crew.
+     * @param gain The health each one gets at most.
+     */
+    void repair(int crew, int gain)
+    {
+        for (final Cart cart : all)
+        {
+            final int before = cart.getHealth();
+            if (cart.isAlive() && cart.getCrew() == crew && before < Tuning.HEALTH)
+            {
+                cart.repair(gain);
+                site.events().add(EventKind.PICKUP, cart, cart.getHealth() - before);
+            }
+        }
+    }
+
+    /**
      * Returns the carts.
      *
      * @return The carts, by index, shared: not changed by the caller.

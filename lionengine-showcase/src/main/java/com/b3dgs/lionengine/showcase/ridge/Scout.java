@@ -17,8 +17,8 @@
 package com.b3dgs.lionengine.showcase.ridge;
 
 /**
- * Reads the ground around a cart of the computer: how far it may drive on each side, where the ground is higher, and
- * whether it stands in a pit.
+ * Reads the ground around a cart: how far one of the computer may drive on each side, where the ground is higher, and
+ * whether it stands in a pit, in a hollow or at a wall.
  */
 final class Scout
 {
@@ -98,7 +98,23 @@ final class Scout
      */
     boolean isPit(Cart cart)
     {
-        return isWall(cart, -1) && isWall(cart, 1);
+        return isWall(cart, -1, Tuning.FUEL, Tuning.PIT_DEPTH) && isWall(cart, 1, Tuning.FUEL, Tuning.PIT_DEPTH);
+    }
+
+    /**
+     * Tells whether a cart is easy to wall in: it stands in a hollow, lower than the ground near it on both sides, or
+     * at a wall on one side.
+     *
+     * @param cart The cart.
+     * @return {@code true} if a heap of soil shuts it in.
+     */
+    boolean isLow(Cart cart)
+    {
+        final boolean hollow = isWall(cart, -1, Tuning.HOLLOW_REACH, Tuning.HOLLOW_DEPTH)
+                               && isWall(cart, 1, Tuning.HOLLOW_REACH, Tuning.HOLLOW_DEPTH);
+        return hollow
+               || isWall(cart, -1, Tuning.CART_WIDTH, Tuning.PIT_DEPTH)
+               || isWall(cart, 1, Tuning.CART_WIDTH, Tuning.PIT_DEPTH);
     }
 
     /**
@@ -106,15 +122,17 @@ final class Scout
      *
      * @param cart The cart.
      * @param side {@code -1} for the left, {@code 1} for the right.
-     * @return {@code true} with a higher column within the drive of a turn.
+     * @param reach How far it is looked for from the middle of the cart, in meters.
+     * @param height The height over the cart, in meters.
+     * @return {@code true} with a higher column within the reach.
      */
-    private boolean isWall(Cart cart, int side)
+    private boolean isWall(Cart cart, int side, double reach, double height)
     {
         boolean wall = false;
-        for (double distance = 0.0; distance <= Tuning.FUEL && !wall; distance += Tuning.TILE)
+        for (double distance = 0.0; distance <= reach && !wall; distance += Tuning.TILE)
         {
             final double floor = field.getSite().ground().getFloor(cart.getX() + side * distance, Tuning.HEIGHT);
-            wall = floor >= cart.getFeet() + Tuning.PIT_DEPTH;
+            wall = floor >= cart.getFeet() + height;
         }
         return wall;
     }

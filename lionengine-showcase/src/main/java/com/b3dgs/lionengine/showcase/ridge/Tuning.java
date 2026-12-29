@@ -26,6 +26,12 @@ package com.b3dgs.lionengine.showcase.ridge;
  * squared, durations seconds, angles degrees counter-clockwise from the right.
  * </p>
  *
+ * <p>
+ * The crew that plays first is drawn from the seed. The first shot is an advantage, so the crew that plays second has
+ * one of its own: just before its first turn, each of its carts gets back up to {@value #SECOND_REPAIR} points of the
+ * health the opening shot took.
+ * </p>
+ *
  * @since 11.0.0
  */
 public final class Tuning
@@ -62,6 +68,8 @@ public final class Tuning
     public static final int CARTS = CREWS * CREW_CARTS;
     /** Health of a cart at the start. */
     public static final int HEALTH = 100;
+    /** Health each cart of the crew that plays second gets back at most before its first turn. */
+    static final int SECOND_REPAIR = 25;
     /** Width of the box of a cart, in meters. */
     public static final double CART_WIDTH = 1.0;
     /** Height of the box of a cart, in meters. */
@@ -167,10 +175,8 @@ public final class Tuning
     public static final int CRATES = 3;
     /** Turns from a supply crate to the next one. */
     static final int CRATE_TURNS = 3;
-    /** Least distance from a crate that falls to every cart, in meters. */
+    /** Least distance from a crate that falls to every cart, in meters: without such a place, no crate falls. */
     static final double CRATE_GAP = 3.0;
-    /** The same on a landscape too narrow for it, in meters: a crate never falls on a cart. */
-    static final double CRATE_GAP_LEAST = 1.5;
     /** Speed of a crate under its parachute. */
     static final double CRATE_FALL = 5.0;
     /** Damping of the body of a crate under its parachute, per second: it keeps {@link #CRATE_FALL}. */
@@ -214,6 +220,18 @@ public final class Tuning
     static final double GRAPES_GAP = 4.5;
     /** Distance the berries fly on each side, in meters: the computer keeps its own carts out of it. */
     static final double GRAPES_REACH = 3.5;
+    /** How much nearer to a target a chestnut ends than the best good apple to be thrown for it, in meters. */
+    static final double CHESTNUT_GAIN = 0.3;
+    /** Most damage of the best shot found with which the computer throws a clod to wall a target in. */
+    static final int CLOD_DAMAGE = 15;
+    /** Health of a target over which the computer walls it in. */
+    static final int CLOD_HEALTH = 60;
+    /** Miss under which a clod walls a target in, in meters: its heap comes near the target. */
+    static final double CLOD_NEAR = 3.0;
+    /** Distance in which the ground is higher on both sides of a target in a hollow, in meters. */
+    static final double HOLLOW_REACH = 5.0;
+    /** Height of both sides of a hollow over a target in it, in meters. */
+    static final double HOLLOW_DEPTH = 0.25;
     /** Height of both sides of a pit over a cart in it, in meters. */
     static final double PIT_DEPTH = 1.5;
     /** Least height the computer drives or leaps up for, in meters. */

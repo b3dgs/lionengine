@@ -58,7 +58,8 @@ public enum EventKind
     CRATE_LANDED,
     /**
      * A cart took a supply crate: the crop is the one it gives, the value its count; without crop, the crate repairs
-     * the cart and the value is the health it gives.
+     * the cart and the value is the health it gives, as for the repair of the crew that plays second before its first
+     * turn.
      */
     PICKUP,
     /** The water rises: the value is the level it goes to. */
