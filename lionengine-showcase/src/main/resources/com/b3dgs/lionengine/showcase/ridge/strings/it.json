@@ -35,16 +35,22 @@
     "menu.wins": "VITTORIE   FACILE {0}   NORMALE {1}   DIFFICILE {2}",
     "menu.help.main.pad": "LEVETTA O CROCE: SCEGLI   A: CONFERMA   B: ESCI",
     "menu.help.pad": "LEVETTA O CROCE: SCEGLI   A: CONFERMA   B: INDIETRO",
+    "menu.help.touch": "TOCCA UN'OPZIONE PER SCEGLIERLA",
     "help.cart": "SINISTRA DESTRA: GUIDA   SU GIÙ: MIRA   SPAZIO: TIENI PREMUTO E RILASCIA PER SPARARE",
     "help.shot": "Q E: RACCOLTO   TAB: MAPPA INTERA   P: PAUSA   ESC: ESCI",
     "help.mouse": "MOUSE: MIRA   TASTO SINISTRO: SPARA   ROTELLA: RACCOLTO   TASTO DESTRO: MAPPA INTERA",
     "help.pad.cart": "LEVETTA O CROCE: GUIDA E MIRA",
     "help.pad.shot": "A: TIENI PREMUTO E RILASCIA PER SPARARE   LB RB: RACCOLTO",
     "help.pad.map": "Y: MAPPA INTERA   START: PAUSA   B: ESCI",
+    "help.touch.cart": "PULSANTI: GUIDA   RACCOLTO: TOCCALO",
+    "help.touch.shot": "TRASCINA INDIETRO E RILASCIA PER SPARARE",
+    "help.touch.map": "PIZZICA: MAPPA INTERA O RITORNO",
     "play.paused": "PAUSA",
     "play.resume": "INVIO: RIPRENDI   ESC: MENU",
     "play.resume.pad": "A: RIPRENDI   B: MENU",
+    "play.resume.touch": "TOCCA: RIPRENDI   INDIETRO: MENU",
     "play.again": "INVIO: GIOCA ANCORA   ESC: MENU",
-    "play.again.pad": "A: GIOCA ANCORA   B: MENU"
+    "play.again.pad": "A: GIOCA ANCORA   B: MENU",
+    "play.again.touch": "TOCCA: GIOCA ANCORA   INDIETRO: MENU"
   }
 }

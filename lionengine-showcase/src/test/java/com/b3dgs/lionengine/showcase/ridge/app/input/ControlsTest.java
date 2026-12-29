@@ -172,7 +172,7 @@ final class ControlsTest
         state.setAxis(GamepadAxis.LEFT_X, 1.0);
         play(3);
         assertTrue(cart.getFuel() < fuel);
-        assertTrue(controls.isPadUsed());
+        assertEquals(Device.GAMEPAD, controls.getDevice());
     }
 
     /**
@@ -242,10 +242,11 @@ final class ControlsTest
         controls.advance();
         state.press(GamepadButton.START);
         controls.advance();
-        assertTrue(controls.wasPause() && controls.isPadUsed());
+        assertTrue(controls.wasPause());
+        assertEquals(Device.GAMEPAD, controls.getDevice());
         state.press(Key.TAB);
         controls.advance();
-        assertFalse(controls.isPadUsed());
+        assertEquals(Device.KEYBOARD, controls.getDevice());
     }
 
     /**

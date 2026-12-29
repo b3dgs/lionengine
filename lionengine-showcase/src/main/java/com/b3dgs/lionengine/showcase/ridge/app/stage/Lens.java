@@ -36,10 +36,15 @@ final class Lens
     /** Pixels of a picture for a meter. */
     static final double PIXELS = 32.0;
 
+    /** Zooms from none to the one of the pictures at their own size, close enough that a step is out of sight. */
+    private static final int ZOOMS = 4096;
+
     /** The camera seen between two steps. */
     private final CameraView view = new CameraView();
+    /** The viewports by zoom, created once so that a camera that zooms at each frame allocates nothing. */
+    private final Viewport[] viewports = new Viewport[ZOOMS + 1];
     /** The viewport of the world. */
-    private Viewport viewport = new Viewport(0, 0, StageCamera.WIDTH, StageCamera.HEIGHT);
+    private Viewport viewport;
     /** Pixels of the frame for a pixel of the map. */
     private double zoom = 1.0;
     /** Left edge of the view, in pixels of the map. */
@@ -53,6 +58,24 @@ final class Lens
     Lens()
     {
         super();
+
+        for (int rank = 1; rank < viewports.length; rank++)
+        {
+            viewports[rank] = create((double) rank / ZOOMS);
+        }
+        viewports[0] = viewports[1];
+        viewport = viewports[ZOOMS];
+    }
+
+    /**
+     * Creates the viewport of a zoom.
+     *
+     * @param zoom The zoom.
+     * @return The viewport, the whole frame.
+     */
+    private static Viewport create(double zoom)
+    {
+        return new Viewport(0, 0, StageCamera.WIDTH, StageCamera.HEIGHT, (float) zoom);
     }
 
     /**
@@ -64,14 +87,11 @@ final class Lens
     void sample(Camera camera, double alpha)
     {
         view.sample(camera, alpha);
-        zoom = view.getScale() / PIXELS;
+        final int rank = (int) Math.round(view.getScale() / PIXELS * ZOOMS);
+        zoom = (double) rank / ZOOMS;
         left = (int) Math.floor(view.getLeft() * PIXELS);
         top = (int) Math.floor((view.getBottom() + view.getHeight()) * PIXELS);
-        final float scale = (float) zoom;
-        if (Float.compare(scale, viewport.zoom()) != 0)
-        {
-            viewport = new Viewport(0, 0, StageCamera.WIDTH, StageCamera.HEIGHT, scale);
-        }
+        viewport = rank < viewports.length ? viewports[rank] : create(zoom);
     }
 
     /**

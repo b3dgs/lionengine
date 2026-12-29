@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.showcase.ridge.app;
 import java.util.List;
 
 import com.b3dgs.lionengine.RandomSource;
-import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.input.Action;
@@ -29,14 +28,15 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
 import com.b3dgs.lionengine.showcase.ridge.RidgeData;
+import com.b3dgs.lionengine.showcase.ridge.app.audio.Sounds;
 import com.b3dgs.lionengine.showcase.ridge.app.hud.Hud;
 import com.b3dgs.lionengine.showcase.ridge.app.input.Controls;
 import com.b3dgs.lionengine.showcase.ridge.app.save.Settings;
 import com.b3dgs.lionengine.showcase.ridge.app.stage.Stage;
 
 /**
- * Windfall Ridge on any platform, and what its scenes share: the settings, the input, the data of the rules, the stage
- * and the display, over the frame of a {@link ShowcaseGame} (REQ-DOC-001).
+ * Windfall Ridge on any platform, and what its scenes share: the settings, the input, the data of the rules, the
+ * stage, the display and the sounds, over the frame of a {@link ShowcaseGame} (REQ-DOC-001).
  *
  * <p>
  * The game runs at a logical frame of {@value #WIDTH} by {@value #HEIGHT} pixels, scaled to the window by whole
@@ -131,14 +131,16 @@ public final class Game extends ShowcaseGame
     }
 
     /**
-     * Attaches the output of the platform; the game plays no sound on it.
+     * Plays the sounds and the music through the output of the platform.
      *
      * @param backend The audio output of the platform.
      */
     @Override
     public void attach(AudioBackend backend)
     {
-        attachAudio(new Audio(backend));
+        parts.sounds().attach(backend);
+        attachAudio(parts.sounds().getAudio());
+        applyVolumes();
     }
 
     /**
@@ -173,6 +175,34 @@ public final class Game extends ShowcaseGame
     public void keepSettings(SaveStore store)
     {
         keep(store, NAME, settings);
+        applyVolumes();
+        applyRumble();
+    }
+
+    /**
+     * Plays the game by touch (ADR-0145): a finger pulls the shot and taps the crops, two show the whole map, and
+     * buttons drive and pause. Called once, before the start.
+     */
+    public void enableTouch()
+    {
+        controls.enableTouch();
+        parts.hud().setRaised(true);
+    }
+
+    /**
+     * Applies the volumes of the settings.
+     */
+    void applyVolumes()
+    {
+        parts.sounds().setVolumes(settings.getMusic(), settings.getEffects(), Settings.MAX_VOLUME);
+    }
+
+    /**
+     * Applies the rumble option of the settings.
+     */
+    void applyRumble()
+    {
+        controls.setRumble(settings.isRumble());
     }
 
     /**
@@ -243,6 +273,16 @@ public final class Game extends ShowcaseGame
     Hud getHud()
     {
         return parts.hud();
+    }
+
+    /**
+     * Returns the sounds.
+     *
+     * @return The sounds.
+     */
+    Sounds getSounds()
+    {
+        return parts.sounds();
     }
 
     /**

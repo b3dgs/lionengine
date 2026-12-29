@@ -35,16 +35,22 @@
     "menu.wins": "WINS   EASY {0}   NORMAL {1}   HARD {2}",
     "menu.help.main.pad": "STICK OR D-PAD: CHOOSE   A: SELECT   B: QUIT",
     "menu.help.pad": "STICK OR D-PAD: CHOOSE   A: SELECT   B: BACK",
+    "menu.help.touch": "TAP AN OPTION TO CHOOSE IT",
     "help.cart": "LEFT RIGHT: DRIVE   UP DOWN: AIM   SPACE: HOLD TO CHARGE, RELEASE TO FIRE",
     "help.shot": "Q E: CROP   TAB: WHOLE MAP   P: PAUSE   ESC: LEAVE",
     "help.mouse": "MOUSE: AIM   LEFT BUTTON: FIRE   WHEEL: CROP   RIGHT BUTTON: WHOLE MAP",
     "help.pad.cart": "STICK OR D-PAD: DRIVE AND AIM",
     "help.pad.shot": "A: HOLD TO CHARGE, RELEASE TO FIRE   LB RB: CROP",
     "help.pad.map": "Y: WHOLE MAP   START: PAUSE   B: LEAVE",
+    "help.touch.cart": "BUTTONS: DRIVE   CROP: TAP IT",
+    "help.touch.shot": "DRAG BACK AND RELEASE TO FIRE",
+    "help.touch.map": "PINCH: WHOLE MAP OR BACK",
     "play.paused": "PAUSE",
     "play.resume": "ENTER: RESUME   ESC: MENU",
     "play.resume.pad": "A: RESUME   B: MENU",
+    "play.resume.touch": "TAP: RESUME   BACK: MENU",
     "play.again": "ENTER: PLAY AGAIN   ESC: MENU",
-    "play.again.pad": "A: PLAY AGAIN   B: MENU"
+    "play.again.pad": "A: PLAY AGAIN   B: MENU",
+    "play.again.touch": "TAP: PLAY AGAIN   BACK: MENU"
   }
 }

@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.showcase.MenuOption;
 import com.b3dgs.lionengine.showcase.ShowcaseMenu;
 import com.b3dgs.lionengine.showcase.ridge.Skill;
 import com.b3dgs.lionengine.showcase.ridge.app.input.Controls;
+import com.b3dgs.lionengine.showcase.ridge.app.input.Device;
 
 /**
  * The menu: the title and the two pages of options ({@link MenuPages}) on the left, over a match of the computer
@@ -129,7 +130,7 @@ final class MenuScene extends ShowcaseMenu<Game>
     @Override
     protected void play(Cue cue)
     {
-        // The menu is silent: the sounds of the game are not wired
+        getGame().getSounds().playMenu(cue == Cue.CHOICE ? 1.0 : 0.0);
     }
 
     @Override
@@ -138,6 +139,13 @@ final class MenuScene extends ShowcaseMenu<Game>
         super.enter();
         writeWins();
         getGame().getAttract().start();
+    }
+
+    @Override
+    public void exit()
+    {
+        super.exit();
+        getGame().getSounds().stop();
     }
 
     @Override
@@ -181,12 +189,12 @@ final class MenuScene extends ShowcaseMenu<Game>
      */
     private void renderHelp(GameText text, GameStrings strings)
     {
-        final boolean pad = getGame().getControls().isPadUsed();
+        final Device device = getGame().getControls().getDevice();
         final boolean main = getPage() == MenuPages.MAIN;
         int top = HELP_Y;
         if (main)
         {
-            KeyLines.fill(strings, pad, lines);
+            KeyLines.fill(strings, device, lines);
             for (int i = lines.length - 1; i >= 0; i--)
             {
                 top -= LINE;
@@ -194,7 +202,7 @@ final class MenuScene extends ShowcaseMenu<Game>
             }
             text.drawCentered(wins, CENTER, WINS_Y, 1, Palette.CREAM);
         }
-        text.drawCentered(getHelpLine(strings, main, pad), Game.WIDTH / 2.0, HELP_Y, 1, Palette.GOLD);
+        text.drawCentered(getHelpLine(strings, main, device), Game.WIDTH / 2.0, HELP_Y, 1, Palette.GOLD);
         final double y = (double) top - VEIL_MARGIN;
         Draw.bar(getGame().getCommands(), getGame().getAssets().getWhite(), 0.0, y, Game.WIDTH, Game.HEIGHT - y)
             .tint(Palette.NIGHT)
@@ -207,15 +215,19 @@ final class MenuScene extends ShowcaseMenu<Game>
      *
      * @param strings The texts.
      * @param main {@code true} on the main page.
-     * @param pad {@code true} for a gamepad.
+     * @param device What the player plays with.
      * @return The line.
      */
-    private String getHelpLine(GameStrings strings, boolean main, boolean pad)
+    private String getHelpLine(GameStrings strings, boolean main, Device device)
     {
         final String line;
-        if (pad)
+        if (device == Device.GAMEPAD)
         {
             line = strings.get(main ? "menu.help.main.pad" : "menu.help.pad");
+        }
+        else if (device == Device.TOUCH)
+        {
+            line = strings.get("menu.help.touch");
         }
         else
         {

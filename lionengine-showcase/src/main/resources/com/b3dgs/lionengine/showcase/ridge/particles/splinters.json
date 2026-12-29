@@ -1,0 +1,62 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The boards of a wreck or of a crate: they spin, bounce and lie on the ground for a moment.",
+  "area": {
+    "shape": "CIRCLE",
+    "width": 0.6,
+    "height": 0.6
+  },
+  "direction": {
+    "angle": 90,
+    "spread": 170
+  },
+  "speed": [
+    2.5,
+    8.0
+  ],
+  "life": [
+    0.9,
+    1.6
+  ],
+  "gravity": [
+    0,
+    -14
+  ],
+  "drag": 0.3,
+  "ground": {
+    "contact": "STAY",
+    "bounces": 2,
+    "restitution": 0.35,
+    "friction": 0.5
+  },
+  "size": {
+    "start": [
+      0.4,
+      0.6
+    ],
+    "end": [
+      0.35,
+      0.5
+    ]
+  },
+  "color": {
+    "start": "#EEBC78",
+    "end": "#9E623A"
+  },
+  "rotation": {
+    "start": [
+      0,
+      360
+    ],
+    "spin": [
+      -600,
+      600
+    ]
+  },
+  "frames": {
+    "first": 8,
+    "last": 8,
+    "choice": "RANDOM"
+  }
+}

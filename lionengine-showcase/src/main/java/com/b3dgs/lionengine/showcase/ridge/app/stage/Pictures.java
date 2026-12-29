@@ -77,6 +77,12 @@ final class Pictures implements AutoCloseable
     private final SpriteSheet marks;
     /** The gauges. */
     private final SpriteSheet gauges;
+    /** The bits of the particles. */
+    private final SpriteSheet bits;
+    /** A round light. */
+    private final Image glow;
+    /** The frame of the small map. */
+    private final Image frame;
     /** A crate. */
     private final Image crate;
     /** The parachute of a crate. */
@@ -112,6 +118,10 @@ final class Pictures implements AutoCloseable
         water = load(loader, "water");
         marks = load(loader, "hud");
         gauges = load(loader, "gauges");
+        bits = load(loader, "bits");
+        load(loader, "lights");
+        glow = cache.load(new ResourceKey("images/glow.png"));
+        frame = cache.load(new ResourceKey("images/map.png"));
         crate = cache.load(new ResourceKey("images/crate.png"));
         parachute = cache.load(new ResourceKey("images/parachute.png"));
         white = cache.load(WHITE);
@@ -220,9 +230,51 @@ final class Pictures implements AutoCloseable
         return white;
     }
 
+    /**
+     * Returns the sheets, the one of the lights of a blast among them, by the keys of their files.
+     *
+     * @return The sheets.
+     */
+    SheetGroup getSheets()
+    {
+        return sheets;
+    }
+
+    /**
+     * Returns the bits of the particles.
+     *
+     * @return The sheet.
+     */
+    SpriteSheet getBits()
+    {
+        return bits;
+    }
+
+    /**
+     * Returns the round light.
+     *
+     * @return The picture.
+     */
+    Image getGlow()
+    {
+        return glow;
+    }
+
+    /**
+     * Returns the frame of the small map.
+     *
+     * @return The picture.
+     */
+    Image getFrame()
+    {
+        return frame;
+    }
+
     @Override
     public void close()
     {
+        frame.release();
+        glow.release();
         white.release();
         parachute.release();
         crate.release();

@@ -62,13 +62,19 @@ final class StringsTest
                                                       "help.pad.cart",
                                                       "help.pad.shot",
                                                       "help.pad.map",
+                                                      "help.touch.cart",
+                                                      "help.touch.shot",
+                                                      "help.touch.map",
                                                       "play.resume",
-                                                      "play.resume.pad");
+                                                      "play.resume.pad",
+                                                      "play.resume.touch");
     /** Keys of the lines across the frame. */
     private static final List<String> LINES = List.of("menu.help.main.pad",
                                                       "menu.help.pad",
+                                                      "menu.help.touch",
                                                       "play.again",
-                                                      "play.again.pad");
+                                                      "play.again.pad",
+                                                      "play.again.touch");
     /** Keys of the other texts. */
     private static final List<String> TEXTS = List.of("menu.wins", "hud.power", "play.paused");
     /** The values of the options and the crops. */

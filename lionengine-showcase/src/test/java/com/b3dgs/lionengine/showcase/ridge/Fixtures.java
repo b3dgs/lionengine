@@ -177,7 +177,7 @@ public final class Fixtures implements AutoCloseable
      * @param match The match.
      * @param level The level.
      */
-    static void setWind(Match match, int level)
+    public static void setWind(Match match, int level)
     {
         match.getField().getSite().wind().setLevel(level);
     }
@@ -269,6 +269,23 @@ public final class Fixtures implements AutoCloseable
             found = find(match, kind);
         }
         return found;
+    }
+
+    /**
+     * Tells an event as the only one of the step, for the tests of what shows or sounds it.
+     *
+     * @param match The match.
+     * @param kind The kind.
+     * @param x The horizontal place, in meters.
+     * @param y The vertical place, in meters.
+     * @param value The value.
+     * @param crop The crop, {@code null} for none.
+     * @param cart The cart, {@link Events#NO_CART} for none.
+     */
+    public static void tell(Match match, EventKind kind, double x, double y, double value, Crop crop, int cart)
+    {
+        match.getEvents().clear();
+        match.getEvents().add(kind, x, y, value, crop, cart);
     }
 
     /**

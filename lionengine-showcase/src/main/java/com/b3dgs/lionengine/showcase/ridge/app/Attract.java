@@ -49,7 +49,7 @@ final class Attract
         super();
 
         this.game = game;
-        bout = new Bout(game);
+        bout = new Bout(game, false);
     }
 
     /**

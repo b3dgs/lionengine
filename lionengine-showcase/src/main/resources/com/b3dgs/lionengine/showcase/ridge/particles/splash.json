@@ -1,0 +1,47 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The drops of a splash, that fall back in the water.",
+  "area": {
+    "shape": "RECTANGLE",
+    "width": 0.9,
+    "height": 0.1
+  },
+  "direction": {
+    "angle": 90,
+    "spread": 60
+  },
+  "speed": [
+    3.0,
+    9.0
+  ],
+  "life": [
+    0.5,
+    0.95
+  ],
+  "gravity": [
+    0,
+    -16
+  ],
+  "drag": 0.4,
+  "size": {
+    "start": [
+      0.45,
+      0.7
+    ],
+    "end": 0.3
+  },
+  "color": {
+    "start": "#FFFFFF",
+    "end": "#A4DCF8"
+  },
+  "opacity": {
+    "start": 0.95,
+    "end": 0.4
+  },
+  "frames": {
+    "first": 5,
+    "last": 7,
+    "choice": "RANDOM"
+  }
+}

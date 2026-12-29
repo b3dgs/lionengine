@@ -83,14 +83,26 @@ final class MenuPages
                        StandardOptions.crtToggle(),
                        MenuOption.value("option.music",
                                         g -> Integer.toString(g.getSettings().getMusic()),
-                                        (g, step) -> g.getSettings().changeMusic(step)),
+                                        (g, step) ->
+                                        {
+                                            g.getSettings().changeMusic(step);
+                                            g.applyVolumes();
+                                        }),
                        MenuOption.value("option.effects",
                                         g -> Integer.toString(g.getSettings().getEffects()),
-                                        (g, step) -> g.getSettings().changeEffects(step)),
+                                        (g, step) ->
+                                        {
+                                            g.getSettings().changeEffects(step);
+                                            g.applyVolumes();
+                                        }),
                        MenuOption.value("option.rumble",
                                         g -> g.getStrings()
                                               .get(g.getSettings().isRumble() ? "value.on" : "value.off"),
-                                        (g, step) -> g.getSettings().toggleRumble()),
+                                        (g, step) ->
+                                        {
+                                            g.getSettings().toggleRumble();
+                                            g.applyRumble();
+                                        }),
                        StandardOptions.language(),
                        StandardOptions.back());
     }

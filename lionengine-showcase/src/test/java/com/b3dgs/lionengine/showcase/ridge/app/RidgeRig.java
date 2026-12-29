@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.function.BooleanSupplier;
 
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.input.BindingsBuilder;
@@ -32,6 +33,7 @@ import com.b3dgs.lionengine.input.FakeDevice;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.OutputFilter;
@@ -76,7 +78,7 @@ final class RidgeRig implements AutoCloseable
      */
     RidgeRig()
     {
-        this(null);
+        this(null, false);
     }
 
     /**
@@ -85,6 +87,29 @@ final class RidgeRig implements AutoCloseable
      * @param saves The saves it keeps its settings in, {@code null} for none.
      */
     RidgeRig(SettingsFixture saves)
+    {
+        this(saves, false);
+    }
+
+    /**
+     * Creates the game and starts it as a launcher does, the menu shown.
+     *
+     * @param saves The saves it keeps its settings in, {@code null} for none.
+     * @param touch {@code true} to play it by touch.
+     */
+    RidgeRig(SettingsFixture saves, boolean touch)
+    {
+        this(saves, touch, null);
+    }
+
+    /**
+     * Creates the game and starts it as a launcher does, the menu shown.
+     *
+     * @param saves The saves it keeps its settings in, {@code null} for none.
+     * @param touch {@code true} to play it by touch.
+     * @param backend The audio backend it plays on, {@code null} for the one that records.
+     */
+    RidgeRig(SettingsFixture saves, boolean touch, AudioBackend backend)
     {
         final Log log = saves == null ? new Log() : saves.getLog();
         platform = new HeadlessPlatform(Game.WIDTH,
@@ -101,8 +126,12 @@ final class RidgeRig implements AutoCloseable
             game.keepSettings(saves.getStore());
         }
         game.enableCrt();
+        if (touch)
+        {
+            game.enableTouch();
+        }
         audio = new FakeAudioBackend(game.getInbox());
-        game.attach(audio);
+        game.attach(backend == null ? audio : backend);
         final InputState idle = new InputState(new BindingsBuilder().build());
         pads = List.of(new FakeDevice(game.getInbox(), idle, 1, false),
                        new FakeDevice(game.getInbox(), idle, 2, false));
@@ -143,6 +172,23 @@ final class RidgeRig implements AutoCloseable
             assertTrue(count < LIMIT, "Never reached");
         }
         return count;
+    }
+
+    /**
+     * Touches a place of the frame with the first finger, a frame long, as an adapter of a touch screen does.
+     *
+     * @param x The horizontal place, in pixels.
+     * @param y The vertical place, in pixels.
+     */
+    void tapAt(double x, double y)
+    {
+        final InputState input = game.getInput();
+        input.setPointer(0, x, y, true);
+        input.press(PointerButton.LEFT);
+        frames(2);
+        input.setPointer(0, x, y, false);
+        input.release(PointerButton.LEFT);
+        frames(2);
     }
 
     /**

@@ -27,6 +27,8 @@ final class CropBar
 {
     /** Count of a crop without end. */
     static final int ENDLESS = -1;
+    /** Rank of no crop. */
+    static final int NONE = -1;
 
     /** Center of the frame. */
     private static final int CENTER = 320;
@@ -34,6 +36,8 @@ final class CropBar
     private static final int PITCH = 26;
     /** Top of the slots. */
     private static final int TOP = 332;
+    /** Pixels over the bar that still belong to it, for a finger. */
+    private static final int FINGER = 10;
     /** Top of the name. */
     private static final int NAME_Y = 320;
     /** Right edge of a count in its slot. */
@@ -109,6 +113,20 @@ final class CropBar
     void setActive(boolean choosing)
     {
         active = choosing;
+    }
+
+    /**
+     * Finds the crop at a place of the frame, its place a little higher than its picture for a finger.
+     *
+     * @param x The horizontal place, in pixels.
+     * @param y The vertical place, in pixels.
+     * @return Its rank, {@link #NONE} for none.
+     */
+    int find(double x, double y)
+    {
+        final double left = CENTER - counts.length * PITCH / 2.0;
+        final int rank = (int) Math.floor((x - left) / PITCH);
+        return y >= TOP - FINGER && rank >= 0 && rank < counts.length ? rank : NONE;
     }
 
     /**

@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.ridge.Crop;
 import com.b3dgs.lionengine.showcase.ridge.RidgeData;
+import com.b3dgs.lionengine.showcase.ridge.app.audio.Sounds;
 import com.b3dgs.lionengine.showcase.ridge.app.hud.Hud;
 import com.b3dgs.lionengine.showcase.ridge.app.stage.Stage;
 
@@ -34,8 +35,9 @@ import com.b3dgs.lionengine.showcase.ridge.app.stage.Stage;
  * @param data The maps and the catalog of the crops.
  * @param stage The stage.
  * @param hud The display.
+ * @param sounds The sounds.
  */
-record Parts(Assets assets, SheetGroup group, RidgeData data, Stage stage, Hud hud)
+record Parts(Assets assets, SheetGroup group, RidgeData data, Stage stage, Hud hud, Sounds sounds)
 {
     /**
      * Loads the files of every part.
@@ -54,7 +56,8 @@ record Parts(Assets assets, SheetGroup group, RidgeData data, Stage stage, Hud h
                          group,
                          data,
                          new Stage(resources, cache, textures, data),
-                         new Hud(resources, cache, Crop.COUNT));
+                         new Hud(resources, cache, Crop.COUNT),
+                         new Sounds(resources));
     }
 
     /**
@@ -62,6 +65,7 @@ record Parts(Assets assets, SheetGroup group, RidgeData data, Stage stage, Hud h
      */
     void release()
     {
+        sounds.release();
         hud.release();
         stage.release();
         data.close();

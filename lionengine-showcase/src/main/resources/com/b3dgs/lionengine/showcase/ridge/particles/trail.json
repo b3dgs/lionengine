@@ -1,0 +1,44 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The thin trail behind a crop in flight.",
+  "rate": 45,
+  "area": {
+    "shape": "CIRCLE",
+    "width": 0.08,
+    "height": 0.08
+  },
+  "direction": {
+    "angle": 90,
+    "spread": 360
+  },
+  "speed": [
+    0.0,
+    0.25
+  ],
+  "life": [
+    0.25,
+    0.45
+  ],
+  "drag": 3.0,
+  "size": {
+    "start": [
+      0.2,
+      0.28
+    ],
+    "end": 0.08
+  },
+  "color": {
+    "start": "#FFF6E0",
+    "end": "#D8CCC8"
+  },
+  "opacity": {
+    "start": 0.55,
+    "end": 0
+  },
+  "frames": {
+    "first": 13,
+    "last": 13,
+    "choice": "RANDOM"
+  }
+}

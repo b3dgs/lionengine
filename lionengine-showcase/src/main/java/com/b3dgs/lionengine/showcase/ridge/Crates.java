@@ -229,6 +229,7 @@ final class Crates implements RigidContactListener
                 final double dy = Math.max(0.0, Math.abs(crate.getY() - y) - Tuning.CRATE_SIDE / 2.0);
                 if (dx * dx + dy * dy < reach * reach)
                 {
+                    site.events().add(EventKind.CRATE_LOST, crate.getX(), crate.getY(), 0.0, null);
                     remove(crate);
                 }
             }

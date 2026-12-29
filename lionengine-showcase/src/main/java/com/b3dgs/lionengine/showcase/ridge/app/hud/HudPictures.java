@@ -108,6 +108,16 @@ final class HudPictures implements AutoCloseable
     }
 
     /**
+     * Returns the pictures of the display.
+     *
+     * @return The sheet.
+     */
+    SpriteSheet getIcons()
+    {
+        return icons;
+    }
+
+    /**
      * Draws an icon.
      *
      * @param commands The render commands.

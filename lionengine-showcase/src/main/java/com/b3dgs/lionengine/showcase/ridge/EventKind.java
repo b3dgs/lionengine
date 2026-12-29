@@ -56,6 +56,8 @@ public enum EventKind
     CRATE,
     /** A supply crate landed: its parachute is gone. */
     CRATE_LANDED,
+    /** A blast destroyed a supply crate. */
+    CRATE_LOST,
     /**
      * A cart took a supply crate: the crop is the one it gives, the value its count; without crop, the crate repairs
      * the cart and the value is the health it gives, as for the repair of the crew that plays second before its first

@@ -181,13 +181,18 @@ final class HudTest
         assertEquals((float) (640 - CrewPanel.EDGE - CrewPanel.WIDTH), get(DAMSON).getX());
 
         hud.setHealth(1, 0.25);
+        assertEquals(CrewPanel.WIDTH, get(DAMSON).getScaleX() * get(DAMSON).getSourceWidth());
+        for (int i = 0; i < 32; i++)
+        {
+            hud.update(1.0 / 60.0);
+        }
         assertEquals(25.0F, get(DAMSON).getScaleX() * get(DAMSON).getSourceWidth());
         assertEquals((float) (640 - CrewPanel.EDGE - 25), get(DAMSON).getX());
         final RenderCommand lost = frame().stream()
                                           .filter(command -> command.getTint() == LOST && command.getX() > 320.0F)
                                           .findFirst()
                                           .orElseThrow();
-        assertEquals((float) CrewPanel.WIDTH, lost.getScaleX() * lost.getSourceWidth());
+        assertTrue(lost.getScaleX() * lost.getSourceWidth() > 70.0F);
         for (int i = 0; i < 150; i++)
         {
             hud.update(1.0 / 60.0);

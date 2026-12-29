@@ -1,0 +1,53 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The smoke at the mouth of a barrel, thrown to the side it points at.",
+  "area": {
+    "shape": "CIRCLE",
+    "width": 0.15,
+    "height": 0.15
+  },
+  "direction": {
+    "angle": 90,
+    "spread": 360
+  },
+  "speed": [
+    0.3,
+    1.8
+  ],
+  "life": [
+    0.3,
+    0.6
+  ],
+  "gravity": [
+    0,
+    1.5
+  ],
+  "drag": 4.0,
+  "size": {
+    "start": [
+      0.25,
+      0.4
+    ],
+    "end": 0.6
+  },
+  "color": {
+    "start": "#FFF6E0",
+    "end": "#B4A8AC"
+  },
+  "opacity": {
+    "start": 0.9,
+    "end": 0.1
+  },
+  "rotation": {
+    "spin": [
+      -60,
+      60
+    ]
+  },
+  "frames": {
+    "first": 0,
+    "last": 3,
+    "choice": "LIFE"
+  }
+}

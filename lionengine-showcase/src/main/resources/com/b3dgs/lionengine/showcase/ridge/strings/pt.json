@@ -35,16 +35,22 @@
     "menu.wins": "VITÓRIAS   FÁCIL {0}   NORMAL {1}   DIFÍCIL {2}",
     "menu.help.main.pad": "ANALÓGICO OU DIRECIONAL: ESCOLHER   A: CONFIRMAR   B: SAIR",
     "menu.help.pad": "ANALÓGICO OU DIRECIONAL: ESCOLHER   A: CONFIRMAR   B: VOLTAR",
+    "menu.help.touch": "TOQUE EM UMA OPÇÃO PARA ESCOLHER",
     "help.cart": "ESQUERDA DIREITA: ANDAR   CIMA BAIXO: MIRAR   ESPAÇO: SEGURAR E SOLTAR PARA ATIRAR",
     "help.shot": "Q E: COLHEITA   TAB: MAPA INTEIRO   P: PAUSA   ESC: SAIR",
     "help.mouse": "MOUSE: MIRAR   BOTÃO ESQUERDO: ATIRAR   RODA: COLHEITA   BOTÃO DIREITO: MAPA INTEIRO",
     "help.pad.cart": "ANALÓGICO OU DIRECIONAL: ANDAR E MIRAR",
     "help.pad.shot": "A: SEGURAR E SOLTAR PARA ATIRAR   LB RB: COLHEITA",
     "help.pad.map": "Y: MAPA INTEIRO   START: PAUSA   B: SAIR",
+    "help.touch.cart": "BOTÕES: ANDAR   COLHEITA: TOCAR NELA",
+    "help.touch.shot": "PUXAR PARA TRÁS E SOLTAR PARA ATIRAR",
+    "help.touch.map": "PINÇA: MAPA INTEIRO OU VOLTAR",
     "play.paused": "PAUSA",
     "play.resume": "ENTER: CONTINUAR   ESC: MENU",
     "play.resume.pad": "A: CONTINUAR   B: MENU",
+    "play.resume.touch": "TOCAR: CONTINUAR   VOLTAR: MENU",
     "play.again": "ENTER: JOGAR DE NOVO   ESC: MENU",
-    "play.again.pad": "A: JOGAR DE NOVO   B: MENU"
+    "play.again.pad": "A: JOGAR DE NOVO   B: MENU",
+    "play.again.touch": "TOCAR: JOGAR DE NOVO   VOLTAR: MENU"
   }
 }

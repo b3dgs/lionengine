@@ -48,6 +48,8 @@ final class Gauges
     private static final int WIDTH = 58;
     /** Number of a full power. */
     private static final double FULL = 100.0;
+    /** Pixels the gauges are raised by over the buttons of a touch screen. */
+    private static final int LIFT = 56;
     /** Color of the label. */
     private static final int LIGHT = 0xFFFFF6E0;
 
@@ -59,6 +61,8 @@ final class Gauges
     private double fuel;
     /** {@code true} while a person plays. */
     private boolean active;
+    /** Pixels the gauges are raised by. */
+    private int lift;
 
     /**
      * Creates the gauges.
@@ -109,6 +113,16 @@ final class Gauges
     }
 
     /**
+     * Raises the gauges over the buttons of a touch screen.
+     *
+     * @param raised {@code true} to raise them.
+     */
+    void setRaised(boolean raised)
+    {
+        lift = raised ? LIFT : 0;
+    }
+
+    /**
      * Draws the gauges, while a person plays.
      *
      * @param commands The render commands.
@@ -120,15 +134,15 @@ final class Gauges
     {
         if (active)
         {
-            text.draw(label, LABEL_X, LABEL_Y, 1, LIGHT);
+            text.draw(label, LABEL_X, (double) LABEL_Y - lift, 1, LIGHT);
             text.drawNumber((int) Math.round(power * FULL),
                             (double) LABEL_X + text.width(label, 1) + SPACE,
-                            LABEL_Y,
+                            (double) LABEL_Y - lift,
                             1,
                             LIGHT);
-            renderGauge(commands, pictures, HudPictures.GAUGE_POWER, POWER_X, POWER_Y, power, layer);
-            pictures.drawIcon(commands, HudPictures.WHEEL, WHEEL_X, WHEEL_Y).layer(layer);
-            renderGauge(commands, pictures, HudPictures.GAUGE_FUEL, FUEL_X, FUEL_Y, fuel, layer);
+            renderGauge(commands, pictures, HudPictures.GAUGE_POWER, POWER_X, POWER_Y - lift, power, layer);
+            pictures.drawIcon(commands, HudPictures.WHEEL, WHEEL_X, WHEEL_Y - lift).layer(layer);
+            renderGauge(commands, pictures, HudPictures.GAUGE_FUEL, FUEL_X, FUEL_Y - lift, fuel, layer);
         }
     }
 

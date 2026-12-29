@@ -266,6 +266,9 @@ final class CratesTest
         drop(29.0);
         drop(35.0);
         match.getField().getBlasts().burst(29.3 + 2.2, 5.3, new Burst(1.5, 40.0, 5.0), Crop.APPLE);
+        final int lost = Fixtures.find(match, EventKind.CRATE_LOST);
+        assertEquals(1, Fixtures.count(match, EventKind.CRATE_LOST));
+        assertEquals(29.0, match.getEvents().getX(lost), 0.01);
         fixtures.step(match);
         assertEquals(1, match.getCrateCount());
         assertEquals(35.0, match.getCrate(0).getX(1.0), 0.01);

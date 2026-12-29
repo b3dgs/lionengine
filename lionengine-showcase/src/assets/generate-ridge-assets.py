@@ -42,6 +42,7 @@ ITEMS = os.path.join(ROOT, "items")
 IMAGES = os.path.join(ROOT, "images")
 SHEETS = os.path.join(ROOT, "sheets")
 FONTS = os.path.join(ROOT, "fonts")
+PARTICLES = os.path.join(ROOT, "particles")
 FONT_SCRIPT = os.path.join(HERE, "..", "..", "..", "lionengine-examples", "src", "assets", "generate-font-assets.py")
 AUDIO_SCRIPT = "ridge_audio.py"
 
@@ -1405,6 +1406,217 @@ def glow():
     return image
 
 
+# The bits the particles are drawn with, in shades of grey that their colors tint: "W" the light, "u" the middle, "U" the
+# shade, "K" the line, each picture in the middle of a cell of 16 by 16 pixels.
+BIT = 16
+BIT_COLORS = {"W": (255, 255, 255), "u": (214, 214, 214), "U": (158, 158, 158), "K": (74, 74, 74)}
+BITS = [
+    # 4 to 6: three clods, or lumps of juice
+    ["..KKK..", ".KWuuK.", "KWuuuUK", "KuuuUUK", ".KUUUK.", "..KKK.."],
+    [".KKK.", "KWuuK", "KuuUK", ".KKK."],
+    [".KK.", "KWuK", "KuUK", ".KK."],
+    # 7: a drop
+    [".W.", "WuW", "uuU", ".U."],
+    # 8: a splinter of a board
+    ["KKKKKKKKK..", "KWWWuuuuuKK", "KuuuuuUUUUK", ".KKKKKKKKKK"],
+    # 9: a seed
+    [".KKK..", "KWWuKK", "KWuuuK", ".KKKK."],
+    # 10 to 12: a leaf that turns
+    ["....KK.", "..KKWuK", ".KWuuK.", "KWuuUK.", "KuUKK..", "KKK...."],
+    [".......", "KKKKKK.", "KWWuuUK", ".KKKKK."],
+    ["KK.....", "KWKKK..", ".KWuuK.", ".KuuUUK", "..KKUUK", "....KK."],
+]
+
+
+def puff(radius, seed, holes=0):
+    """A round puff of smoke with a bumpy edge, light at its top left, with holes where it dissolves."""
+    dice = random.Random(seed)
+    image = blank(BIT, BIT)
+    middle = BIT / 2.0 - 0.5
+    lumps = [(middle, middle, radius * 0.72)]
+    for index in range(6):
+        angle = math.tau * index / 6.0 + dice.uniform(-0.3, 0.3)
+        lumps.append((middle + math.cos(angle) * radius * 0.5, middle + math.sin(angle) * radius * 0.5,
+                      radius * dice.uniform(0.38, 0.52)))
+    for x, y, size in lumps:
+        disc(image, x, y, size, BIT_COLORS["U"])
+    for x, y, size in lumps:
+        disc(image, x - radius * 0.12, y - radius * 0.14, size * 0.82, BIT_COLORS["u"])
+    for x, y, size in lumps:
+        disc(image, x - radius * 0.24, y - radius * 0.28, size * 0.55, BIT_COLORS["W"])
+    for _ in range(holes):
+        x, y = dice.randrange(BIT), dice.randrange(BIT)
+        for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)):
+            image.putpixel((min(BIT - 1, x + dx), min(BIT - 1, y + dy)), CLEAR)
+    return image
+
+
+def bits():
+    """The bits of the particles, in cells of 16 by 16 pixels: 0 to 3 a puff that dissolves, then the pictures above,
+    13 a small disc, 14 a dash of light."""
+    strip = blank(BIT * 8, BIT * 2)
+    cells = [puff(7.6, 5), puff(7.4, 6, 4), puff(6.4, 7, 9), puff(4.6, 8, 12)]
+    for rows in BITS:
+        cell = blank(BIT, BIT)
+        cell.paste(stamp(rows, BIT_COLORS), ((BIT - len(rows[0])) // 2, (BIT - len(rows)) // 2))
+        cells.append(cell)
+    round_one = blank(BIT, BIT)
+    disc(round_one, BIT / 2.0 - 0.5, BIT / 2.0 - 0.5, 7.5, BIT_COLORS["W"])
+    dash = blank(BIT, BIT)
+    ImageDraw.Draw(dash).line((3, 7, 12, 7), fill=solid(BIT_COLORS["W"]), width=2)
+    cells += [round_one, dash]
+    for index, cell in enumerate(cells):
+        strip.paste(cell, (index % 8 * BIT, index // 8 * BIT))
+    return strip
+
+
+def lights():
+    """The flash of a blast and the ring it pushes out, white, in two cells of 64 by 64 pixels."""
+    strip = blank(128, 64)
+    disc(strip, 31.5, 31.5, 31.5, BIT_COLORS["W"])
+    ring = blank(64, 64)
+    disc(ring, 31.5, 31.5, 31.5, BIT_COLORS["W"])
+    pixels = ring.load()
+    for y in range(64):
+        for x in range(64):
+            if math.hypot(x - 31.5, y - 31.5) <= 28.0:
+                pixels[x, y] = CLEAR
+    strip.paste(ring, (64, 0))
+    return strip
+
+
+# The three sizes of a blast: the radius it is drawn for, its sparks and its puffs.
+BLASTS = {"small": (0.75, 7, 4), "medium": (1.5, 16, 8), "big": (3.0, 34, 16)}
+# The juice of each crop, from its color to the one it ends with; a clod throws earth.
+JUICES = {"apple": ("#F0563E", "#A81C2C"), "grapes": ("#A65CC4", "#5C2A80"), "chestnut": ("#C2743E", "#6E3626"),
+          "carrot": ("#FF9A34", "#C85C1E"), "pumpkin": ("#FFA63C", "#C4581C"), "clod": ("#96643E", "#5E3A2A")}
+
+
+def write_particles(name, comment, **members):
+    """Writes the definition file of particles."""
+    write_json(os.path.join(PARTICLES, name + ".json"),
+               {"format": "lionengine.particles", "version": 1, "comment": comment, **members})
+
+
+def disc_area(size):
+    """The members of an area, round."""
+    return {"shape": "CIRCLE", "width": size, "height": size}
+
+
+def frames(first, last, choice="RANDOM"):
+    """The members of the frames of particles."""
+    return {"first": first, "last": last, "choice": choice}
+
+
+def blast_particles():
+    """The parts of a blast in its three sizes, then the effects that hold them."""
+    for size, (radius, sparks, puffs) in BLASTS.items():
+        write_particles("flash-" + size, "The flash of a %s blast: one white disc, gone at once." % size,
+                        life=0.075, size={"start": radius * 0.9, "end": radius * 1.6},
+                        color={"start": "#FFFFFF", "end": "#FFE48A"}, opacity={"start": 1, "end": 0.35},
+                        frames=frames(0, 0))
+        write_particles("ring-" + size, "The ring a %s blast pushes out to its whole radius." % size,
+                        life=0.22, size={"start": radius * 0.8, "end": radius * 2.5},
+                        color={"start": "#FFF6D0", "end": "#FFB04A"}, opacity={"start": 0.85, "end": 0},
+                        easing="QUAD_OUT", frames=frames(1, 1), blend="ADDITIVE")
+        write_particles("sparks-" + size, "The sparks of a %s blast, thrown all around, that fall." % size,
+                        area=disc_area(radius * 0.4), direction={"angle": 90, "spread": 300},
+                        speed=[3.0 + radius * 1.5, 7.0 + radius * 3.0], life=[0.25, 0.55], gravity=[0, -14],
+                        drag=1.2, size={"start": [0.45, 0.6], "end": 0.2},
+                        color={"start": "#FFF2B0", "end": "#FF7A2A"}, opacity={"start": 1, "end": 0.2},
+                        rotation={"aligned": True}, frames=frames(14, 14), blend="ADDITIVE")
+        write_particles("smoke-" + size, "The smoke of a %s blast: puffs that slow down, rise and drift with the "
+                                         "wind." % size,
+                        area=disc_area(radius * 0.9), direction={"angle": 90, "spread": 360},
+                        speed=[0.6, 1.4 + radius * 1.2], life=[0.4, 0.75 + radius * 0.12], gravity=[0, 2.0], drag=3.5,
+                        size={"start": [0.4 + radius * 0.2, 0.55 + radius * 0.3], "end": 0.7 + radius * 0.35},
+                        color={"start": "#FFF0D8", "end": "#8C7E88"}, opacity={"start": 0.85, "end": 0.15},
+                        rotation={"start": [-20, 20], "spin": [-40, 40]}, frames=frames(0, 3, "LIFE"))
+        write_json(os.path.join(PARTICLES, "blast-" + size + ".json"), {
+            "format": "lionengine.particle-effect", "version": 1,
+            "comment": "A blast of about %s m of radius: its smoke, its sparks, its ring and its flash." % radius,
+            "parts": [
+                {"particles": "particles/smoke-%s.json" % size, "sheet": "sheets/bits.json", "capacity": puffs * 4,
+                 "burst": puffs, "delay": 0.04},
+                {"particles": "particles/sparks-%s.json" % size, "sheet": "sheets/bits.json", "capacity": sparks * 4,
+                 "burst": sparks},
+                {"particles": "particles/ring-%s.json" % size, "sheet": "sheets/lights.json", "capacity": 8, "burst": 1},
+                {"particles": "particles/flash-%s.json" % size, "sheet": "sheets/lights.json", "capacity": 8, "burst": 1}]})
+
+
+def lump_particles():
+    """What falls on the ground: the clods of a dig, the juice of each crop, its seeds, the splinters."""
+    ground = {"contact": "DIE", "bounces": 1, "restitution": 0.25, "friction": 0.5}
+    write_particles("clods", "The clods a dig throws, tinted as the soil of the landscape: they fall, bounce once and "
+                             "break on the ground.",
+                    area=disc_area(1.2), direction={"angle": 90, "spread": 130}, speed=[2.5, 8.0], life=[0.9, 1.6],
+                    gravity=[0, -16], drag=0.2, ground=ground, size={"start": [0.4, 0.55], "end": [0.35, 0.45]},
+                    rotation={"start": [0, 360], "spin": [-360, 360]}, frames=frames(4, 6))
+    for name, (start, end) in JUICES.items():
+        write_particles("juice-" + name, "The bits of the crop %s, that stay a moment where they fall." % name,
+                        area=disc_area(0.5), direction={"angle": 90, "spread": 200}, speed=[2.0, 7.0],
+                        life=[0.7, 1.2], gravity=[0, -15], drag=0.3,
+                        ground={"contact": "STAY", "bounces": 0, "restitution": 0, "friction": 1},
+                        size={"start": [0.4, 0.6], "end": 0.3}, color={"start": start, "end": end},
+                        opacity={"start": 1, "end": 0.6}, rotation={"start": [0, 360], "spin": [-200, 200]},
+                        frames=frames(5, 7))
+    write_particles("seeds", "The seeds of a pumpkin: they bounce and lie on the ground for a moment.",
+                    area=disc_area(0.6), direction={"angle": 90, "spread": 170}, speed=[3.0, 9.0], life=[1.0, 1.7],
+                    gravity=[0, -15], drag=0.2,
+                    ground={"contact": "STAY", "bounces": 2, "restitution": 0.4, "friction": 0.4},
+                    size={"start": 0.5, "end": 0.4}, color={"start": "#FFF2C8", "end": "#E8CC90"},
+                    rotation={"start": [0, 360], "spin": [-500, 500]}, frames=frames(9, 9))
+    write_particles("splinters", "The boards of a wreck or of a crate: they spin, bounce and lie on the ground for a "
+                                 "moment.",
+                    area=disc_area(0.6), direction={"angle": 90, "spread": 170}, speed=[2.5, 8.0], life=[0.9, 1.6],
+                    gravity=[0, -14], drag=0.3,
+                    ground={"contact": "STAY", "bounces": 2, "restitution": 0.35, "friction": 0.5},
+                    size={"start": [0.4, 0.6], "end": [0.35, 0.5]}, color={"start": "#EEBC78", "end": "#9E623A"},
+                    rotation={"start": [0, 360], "spin": [-600, 600]}, frames=frames(8, 8))
+
+
+def air_particles():
+    """What hangs in the air: the smoke of a shot, its trail, the dust of the wheels, a splash, the leaves."""
+    puffs = frames(0, 3, "LIFE")
+    write_particles("muzzle", "The smoke at the mouth of a barrel, thrown to the side it points at.",
+                    area=disc_area(0.15), direction={"angle": 90, "spread": 360}, speed=[0.3, 1.8], life=[0.3, 0.6],
+                    gravity=[0, 1.5], drag=4.0, size={"start": [0.25, 0.4], "end": 0.6},
+                    color={"start": "#FFF6E0", "end": "#B4A8AC"}, opacity={"start": 0.9, "end": 0.1},
+                    rotation={"spin": [-60, 60]}, frames=puffs)
+    write_particles("trail", "The thin trail behind a crop in flight.",
+                    rate=45, area=disc_area(0.08), direction={"angle": 90, "spread": 360}, speed=[0.0, 0.25],
+                    life=[0.25, 0.45], drag=3.0, size={"start": [0.2, 0.28], "end": 0.08},
+                    color={"start": "#FFF6E0", "end": "#D8CCC8"}, opacity={"start": 0.55, "end": 0},
+                    frames=frames(13, 13))
+    write_particles("dust", "The dust under wheels that turn, tinted as the soil of the landscape.",
+                    rate=22, area={"shape": "RECTANGLE", "width": 0.9, "height": 0.08},
+                    direction={"angle": 90, "spread": 120}, speed=[0.2, 0.9], life=[0.3, 0.6], gravity=[0, 0.6],
+                    drag=2.5, size={"start": [0.2, 0.32], "end": 0.5}, opacity={"start": 0.65, "end": 0},
+                    rotation={"spin": [-50, 50]}, frames=puffs)
+    write_particles("splash", "The drops of a splash, that fall back in the water.",
+                    area={"shape": "RECTANGLE", "width": 0.9, "height": 0.1}, direction={"angle": 90, "spread": 60},
+                    speed=[3.0, 9.0], life=[0.5, 0.95], gravity=[0, -16], drag=0.4,
+                    size={"start": [0.45, 0.7], "end": 0.3}, color={"start": "#FFFFFF", "end": "#A4DCF8"},
+                    opacity={"start": 0.95, "end": 0.4}, frames=frames(5, 7))
+    write_particles("leaves", "Leaves carried over the whole ridge: the wind drives them, their rate and their speed "
+                              "with it; they fade before they end.",
+                    rate=15, area={"shape": "RECTANGLE", "width": 56, "height": 22},
+                    direction={"angle": 270, "spread": 60}, speed=[0.2, 0.8], life=[4.0, 7.0], gravity=[0, -0.9],
+                    drag=1.6, size={"start": [0.35, 0.55], "end": [0.35, 0.5]}, opacity={"start": 0.95, "end": 0},
+                    easing="QUAD_IN", rotation={"start": [0, 360], "spin": [-160, 160]},
+                    ground={"contact": "STAY", "bounces": 0, "restitution": 0, "friction": 1}, frames=frames(10, 12))
+
+
+def particles():
+    """The definition file of every particle, and of the effects made of several."""
+    blast_particles()
+    lump_particles()
+    air_particles()
+    provenance(PARTICLES, "The particles of the Windfall Ridge showcase game: the parts and the effects of a blast in "
+                          "three sizes, clods, the juice and the seeds of the crops, splinters, smoke, a trail, dust, "
+                          "a splash and leaves. Run the script again to regenerate everything.")
+
+
 def crops():
     """The catalog of the crops the carts throw."""
     items = []
@@ -1677,6 +1889,11 @@ def hexadecimal(color):
 
 def sheets():
     """The definition file of each sheet: its cells, its pivot, its animations, its color templates."""
+    write_sheet("bits", "The bits of the particles in cells of 16 by 16 pixels, in shades of grey that their colors "
+                        "tint: 0 to 3 a puff that dissolves, 4 to 6 clods, 7 a drop, 8 a splinter, 9 a seed, 10 to 12 "
+                        "a leaf that turns, 13 a small disc, 14 a dash.", "bits.png", BIT, BIT)
+    write_sheet("lights", "The lights of a blast, white, in cells of 64 by 64 pixels: 0 its flash, 1 its ring.",
+                "lights.png", 64, 64)
     write_sheet("carts", "The cart of a crew and its gunner, facing right, in cells of 40 by 32 pixels, the pivot "
                          "between the wheels on the ground: 0 to 3 the wheels turning a quarter of a spoke, 4 thrown "
                          "back by the shot, 5 hurt, 6 the wreck, 7 cheering. The barrel turns about (20, 13.6) of the "
@@ -1725,6 +1942,7 @@ def images():
     """Every image of the game, but the icon, which generate-icons.py makes from these."""
     pictures = {"mill": mill(), "sails": sails(), "water": water(), "carts": carts(), "barrel": barrel(),
                 "crops": crops_image(), "crate": crate(), "parachute": parachute(), "glow": glow(),
+                "bits": bits(), "lights": lights(),
                 "white": Image.new("RGBA", (1, 1), (255, 255, 255, 255)), "hud": hud(), "gauges": gauges(),
                 "panel": panel(), "map": map_frame(), "banner": banner(), "font": font()}
     for land, sky, far, near in (("fields", sky_fields, far_fields, near_fields),
@@ -1737,7 +1955,7 @@ def images():
     provenance(IMAGES, "The images of the Windfall Ridge showcase game: for each landscape its sky, its clouds and "
                        "its far and near lines, which repeat sideways; the windmill and its sails, the crest of the "
                        "water; the cart with its scarecrow, its barrel, the crops, the supply crate and its "
-                       "parachute; a round light, a white pixel; the display, its gauges, its frames and its banner; "
+                       "parachute; a round light, the bits of the particles, a white pixel; the display, its gauges, its frames and its banner; "
                        "the font sheet, whose 5 by 7 glyphs come from the Neon Rally script. No picture holds letters "
                        "or words but the font. Run the script again to regenerate everything.")
 
@@ -1761,12 +1979,13 @@ def fonts():
 
 def main():
     """Writes every file, then the sounds."""
-    for folder in (TILES, ITEMS, IMAGES, SHEETS, FONTS):
+    for folder in (TILES, ITEMS, IMAGES, SHEETS, FONTS, PARTICLES):
         os.makedirs(folder, exist_ok=True)
     tiles()
     crops()
     images()
     sheets()
+    particles()
     fonts()
     load(AUDIO_SCRIPT).main()
     return 0

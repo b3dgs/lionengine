@@ -47,6 +47,8 @@ final class CrewPanel
     private static final int FRAME = 640;
     /** Part of a full health that goes in a second. */
     private static final double LOSS = 0.4;
+    /** Part of a full health the bar follows in a second. */
+    private static final double EASE = 1.5;
     /** Colors of the health, by crew. */
     private static final int[] FILL =
     {
@@ -73,6 +75,8 @@ final class CrewPanel
     private String name = "";
     /** The health, from {@code 0} to {@code 1}. */
     private double health;
+    /** Part the bar shows, a moment behind the health. */
+    private double level;
     /** The health drawn, the lost part going away. */
     private double shown;
 
@@ -97,6 +101,7 @@ final class CrewPanel
     {
         name = newName;
         health = 1.0;
+        level = 1.0;
         shown = 1.0;
     }
 
@@ -111,13 +116,14 @@ final class CrewPanel
     }
 
     /**
-     * Lets the health just lost go.
+     * Brings the bar to the health, then lets the health just lost go.
      *
      * @param stepSeconds The step, in seconds.
      */
     void update(double stepSeconds)
     {
-        shown = Math.max(health, Values.approach(shown, health, LOSS * stepSeconds));
+        level = Values.approach(level, health, EASE * stepSeconds);
+        shown = Math.max(level, Values.approach(shown, health, LOSS * stepSeconds));
     }
 
     /**
@@ -136,7 +142,7 @@ final class CrewPanel
         pictures.fill(commands, mirror(EDGE - 1, WIDTH + 2), HEALTH_Y - 1.0, WIDTH + 2.0, HEIGHT + 2.0)
                 .tint(DARK)
                 .layer(layer);
-        final int fill = (int) Math.ceil(WIDTH * health);
+        final int fill = (int) Math.ceil(WIDTH * level);
         final int lost = (int) Math.ceil(WIDTH * shown);
         pictures.fill(commands, mirror(EDGE, lost), HEALTH_Y, lost, HEIGHT).tint(LOST).layer(layer);
         pictures.fill(commands, mirror(EDGE, fill), HEALTH_Y, fill, HEIGHT).tint(FILL[crew]).layer(layer);

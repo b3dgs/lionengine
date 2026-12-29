@@ -35,16 +35,22 @@
     "menu.wins": "VICTOIRES   FACILE {0}   NORMAL {1}   DIFFICILE {2}",
     "menu.help.main.pad": "STICK OU CROIX : CHOISIR   A : VALIDER   B : QUITTER",
     "menu.help.pad": "STICK OU CROIX : CHOISIR   A : VALIDER   B : RETOUR",
+    "menu.help.touch": "TOUCHEZ UNE OPTION POUR LA CHOISIR",
     "help.cart": "GAUCHE DROITE : ROULER   HAUT BAS : VISER   ESPACE : MAINTENIR PUIS LÂCHER POUR TIRER",
     "help.shot": "Q E : RÉCOLTE   TAB : CARTE ENTIÈRE   P : PAUSE   ÉCHAP : QUITTER",
     "help.mouse": "SOURIS : VISER   CLIC GAUCHE : TIRER   MOLETTE : RÉCOLTE   CLIC DROIT : CARTE ENTIÈRE",
     "help.pad.cart": "STICK OU CROIX : ROULER ET VISER",
     "help.pad.shot": "A : MAINTENIR PUIS LÂCHER POUR TIRER   LB RB : RÉCOLTE",
     "help.pad.map": "Y : CARTE ENTIÈRE   START : PAUSE   B : QUITTER",
+    "help.touch.cart": "BOUTONS : ROULER   RÉCOLTE : LA TOUCHER",
+    "help.touch.shot": "TIRER VERS L'ARRIÈRE ET LÂCHER POUR TIRER",
+    "help.touch.map": "PINCER : CARTE ENTIÈRE OU RETOUR",
     "play.paused": "PAUSE",
     "play.resume": "ENTRÉE : REPRENDRE   ÉCHAP : MENU",
     "play.resume.pad": "A : REPRENDRE   B : MENU",
+    "play.resume.touch": "TOUCHER : REPRENDRE   RETOUR : MENU",
     "play.again": "ENTRÉE : REJOUER   ÉCHAP : MENU",
-    "play.again.pad": "A : REJOUER   B : MENU"
+    "play.again.pad": "A : REJOUER   B : MENU",
+    "play.again.touch": "TOUCHER : REJOUER   RETOUR : MENU"
   }
 }

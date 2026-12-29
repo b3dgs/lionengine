@@ -56,6 +56,10 @@ final class MarksView
     private static final double REACH = 2.6;
     /** Vertical place of the angle under the middle of the cart, in pixels. */
     private static final int ANGLE_Y = 14;
+    /** Half the width of a digit, in pixels. */
+    private static final double HALF_DIGIT = 3.0;
+    /** Base of the digits. */
+    private static final int TEN = 10;
     /** Vertical place of the gauge under the middle of the cart, in pixels. */
     private static final int GAUGE_Y = 27;
     /** Cell of the frame of the gauge of the power; its fill follows it. */
@@ -80,6 +84,8 @@ final class MarksView
     private final Pictures pictures;
     /** Time of the stage, in seconds. */
     private double time;
+    /** Power a finger holds, {@code 0} without. */
+    private double pull;
 
     /**
      * Creates the marks.
@@ -101,6 +107,16 @@ final class MarksView
     void update(double stepSeconds)
     {
         time += stepSeconds;
+    }
+
+    /**
+     * Sets the power a finger holds.
+     *
+     * @param held The power, {@code 0} without.
+     */
+    void setPull(double held)
+    {
+        pull = held;
     }
 
     /**
@@ -192,19 +208,55 @@ final class MarksView
                  lens.toFrameY(y + Tuning.PIVOT + REACH * Angles.sin(angle)));
         final double centerX = Math.floor(lens.toFrameX(x));
         final double centerY = Math.floor(lens.toFrameY(y));
-        text.drawNumber((int) Math.round(angle), centerX, centerY + ANGLE_Y, 1, LIGHT);
-        if (match.isCharging())
+        final int degrees = (int) Math.round(angle);
+        text.drawNumber(degrees, centerX, centerY + ANGLE_Y, 1, LIGHT);
+        renderDegree(commands, degrees, centerX, centerY + ANGLE_Y);
+        final double power = match.isCharging() ? match.getPower() : pull;
+        if (power > 0.0)
         {
             final double left = centerX - GAUGE_WIDTH / 2.0;
             final double top = centerY + GAUGE_Y;
             final SpriteSheet gauges = pictures.getGauges();
             gauges.draw(commands, GAUGE).position((float) left, (float) top).layer(StageLayers.MARKS);
-            final int width = FILL_X + (int) Math.round(FILL_WIDTH * match.getPower());
+            final int width = FILL_X + (int) Math.round(FILL_WIDTH * power);
             gauges.getImage()
                   .draw(commands, gauges.getCellX(GAUGE + 1), gauges.getCellY(GAUGE + 1), width, gauges.getCellHeight())
                   .position((float) left, (float) top)
                   .layer(StageLayers.MARKS);
         }
+    }
+
+    /**
+     * Draws the small ring that tells degrees, after a number.
+     *
+     * @param commands The render commands.
+     * @param degrees The number.
+     * @param x The center of the number, in pixels.
+     * @param y The top of the number, in pixels.
+     */
+    private void renderDegree(CommandBuffer commands, int degrees, double x, double y)
+    {
+        double left = x + HALF_DIGIT;
+        for (int rest = degrees; rest >= TEN; rest /= TEN)
+        {
+            left += HALF_DIGIT;
+        }
+        drawPoint(commands, left + 1.0, y);
+        drawPoint(commands, left, y + 1.0);
+        drawPoint(commands, left + 2.0, y + 1.0);
+        drawPoint(commands, left + 1.0, y + 2.0);
+    }
+
+    /**
+     * Draws a pixel.
+     *
+     * @param commands The render commands.
+     * @param x The horizontal place, in pixels.
+     * @param y The vertical place, in pixels.
+     */
+    private void drawPoint(CommandBuffer commands, double x, double y)
+    {
+        Draw.bar(commands, pictures.getWhite(), x, y, 1.0, 1.0).tint(LIGHT).layer(StageLayers.MARKS);
     }
 
     /**

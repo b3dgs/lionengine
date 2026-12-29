@@ -174,7 +174,7 @@ final class StageTest
         assertEquals(3, carts.stream().map(RenderCommand::getTexture).distinct().count());
         assertTrue(!frame(StageLayers.WATER).isEmpty());
         assertTrue(frame(StageLayers.CRESTS).size() >= 20);
-        assertEquals(2 * Tuning.CARTS + 2, frame(StageLayers.MARKS).size());
+        assertEquals(2 * Tuning.CARTS + 2 + 4, frame(StageLayers.MARKS).size());
         assertTrue(frame().stream()
                           .mapToInt(RenderCommand::getLayer)
                           .allMatch(layer -> layer < Stage.LAYERS || layer == TEXT));

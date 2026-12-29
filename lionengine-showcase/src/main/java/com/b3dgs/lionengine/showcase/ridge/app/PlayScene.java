@@ -20,15 +20,13 @@ import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
-import com.b3dgs.lionengine.showcase.ridge.Cart;
 import com.b3dgs.lionengine.showcase.ridge.Command;
 import com.b3dgs.lionengine.showcase.ridge.Match;
 import com.b3dgs.lionengine.showcase.ridge.Phase;
-import com.b3dgs.lionengine.showcase.ridge.Seat;
-import com.b3dgs.lionengine.showcase.ridge.Tuning;
+import com.b3dgs.lionengine.showcase.ridge.Skill;
 import com.b3dgs.lionengine.showcase.ridge.app.input.Controls;
+import com.b3dgs.lionengine.showcase.ridge.app.input.Device;
 import com.b3dgs.lionengine.showcase.ridge.app.save.Mode;
-import com.b3dgs.lionengine.showcase.ridge.app.stage.Stage;
 
 /**
  * A match: it reads the person whose turn it is, plays the rules once per update step and shows them.
@@ -36,11 +34,22 @@ import com.b3dgs.lionengine.showcase.ridge.app.stage.Stage;
  * <p>
  * {@code P} or {@code START} pauses and resumes; {@code ESCAPE} pauses a match going on and leaves it once paused or
  * over, so that one key pressed by mistake never loses a match. A confirmation resumes a pause and, a moment after the
- * end, starts another match. A match won against the computer is counted in the settings.
+ * end, starts another match; on a touch screen a finger does both. A match won against the computer is counted in the
+ * settings.
  * </p>
  */
 final class PlayScene implements Scene
 {
+    /** Keys of the line that resumes, by device. */
+    private static final String[] RESUME =
+    {
+        "play.resume", "play.resume.pad", "play.resume.touch"
+    };
+    /** Keys of the line that offers a new match, by device. */
+    private static final String[] AGAIN =
+    {
+        "play.again", "play.again.pad", "play.again.touch"
+    };
     /** Time from the end of a match until another one can be asked for, in seconds. */
     private static final double AGAIN_DELAY = 1.5;
     /** Opacity of the veil of the pause. */
@@ -58,8 +67,8 @@ final class PlayScene implements Scene
     private final Game game;
     /** The match. */
     private final Bout bout;
-    /** What the person asks. */
-    private final Command command = new Command();
+    /** What reads the person. */
+    private final Pilot pilot;
     /** The lines of the pause. */
     private final String[] lines = new String[KeyLines.COUNT + 1];
     /** Seconds since the match is over. */
@@ -77,7 +86,8 @@ final class PlayScene implements Scene
         super();
 
         this.game = game;
-        bout = new Bout(game);
+        bout = new Bout(game, true);
+        pilot = new Pilot(game);
     }
 
     @Override
@@ -102,6 +112,7 @@ final class PlayScene implements Scene
     public void update(double stepSeconds)
     {
         final Controls controls = game.getControls();
+        controls.showButtons(!isOver() && game.getSettings().getMode() != Mode.DEMO, !isOver());
         if (paused)
         {
             updatePaused(controls);
@@ -110,18 +121,29 @@ final class PlayScene implements Scene
         {
             game.showMenu();
         }
-        else if (isAgainOffered() && controls.wasConfirm())
+        else if (isAgainOffered() && isAccepted(controls))
         {
             play();
         }
         else if (!isOver() && (controls.wasPause() || controls.wasBack()))
         {
-            paused = true;
+            setPaused(true);
         }
         else
         {
             advance(stepSeconds);
         }
+    }
+
+    /**
+     * Tells whether the player confirms, by a key, by a button or by a finger anywhere.
+     *
+     * @param controls The input.
+     * @return {@code true} if so.
+     */
+    private static boolean isAccepted(Controls controls)
+    {
+        return controls.wasConfirm() || controls.wasTouched();
     }
 
     /**
@@ -135,9 +157,24 @@ final class PlayScene implements Scene
         {
             game.showMenu();
         }
-        else if (controls.wasPause() || controls.wasConfirm())
+        else if (controls.wasPause() || isAccepted(controls))
         {
-            paused = false;
+            setPaused(false);
+        }
+    }
+
+    /**
+     * Pauses the match or goes on.
+     *
+     * @param held {@code true} to pause.
+     */
+    private void setPaused(boolean held)
+    {
+        paused = held;
+        game.getSounds().setPaused(held);
+        if (held)
+        {
+            game.getControls().stopRumble();
         }
     }
 
@@ -149,8 +186,9 @@ final class PlayScene implements Scene
     private void advance(double stepSeconds)
     {
         final boolean ended = isOver();
-        read();
         game.getStage().setOverview(game.getControls().isOverview());
+        final Command command = pilot.read(bout.getMatch());
+        bout.setAim(isHelped(), pilot.getPull());
         bout.advance(stepSeconds, command);
         if (ended)
         {
@@ -163,49 +201,13 @@ final class PlayScene implements Scene
     }
 
     /**
-     * Reads what the person whose turn it is asks; the computer reads nothing.
-     */
-    private void read()
-    {
-        final Match match = bout.getMatch();
-        final Controls controls = game.getControls();
-        if (match.getSeat(match.getCrew()) == Seat.PLAYER)
-        {
-            controls.read(command, match.getPouch(match.getCrew()), match.getCrop());
-            if (controls.isPointing())
-            {
-                command.setAngle(getPointerAngle(controls, match.getCart(match.getPlayer())));
-            }
-        }
-        else
-        {
-            command.clear();
-        }
-    }
-
-    /**
-     * Returns the angle that points the barrel of a cart at the pointer.
+     * Tells whether the start of the arc is shown to the person who aims: on the easy skill, against the computer.
      *
-     * @param controls The input.
-     * @param cart The cart.
-     * @return The angle, in degrees counter-clockwise from the right.
+     * @return {@code true} for a person who learns.
      */
-    private double getPointerAngle(Controls controls, Cart cart)
+    boolean isHelped()
     {
-        final Stage stage = game.getStage();
-        final double x = stage.toWorldX(controls.getPointerX()) - cart.getX(1.0);
-        final double y = stage.toWorldY(controls.getPointerY()) - cart.getY(1.0) - Tuning.PIVOT;
-        final double angle;
-        if (y < 0.0)
-        {
-            // Under the axle the barrel lies on the side of the pointer
-            angle = x < 0.0 ? Tuning.ANGLE_MOST : 0.0;
-        }
-        else
-        {
-            angle = Math.toDegrees(Math.atan2(y, x));
-        }
-        return angle;
+        return game.getSettings().getMode() == Mode.ONE_PLAYER && game.getSettings().getSkill() == Skill.EASY;
     }
 
     /**
@@ -225,20 +227,30 @@ final class PlayScene implements Scene
     {
         final GameText text = game.getText();
         final GameStrings strings = game.getStrings();
-        final boolean pad = game.getControls().isPadUsed();
+        final Device device = game.getControls().getDevice();
         game.getStage().render(game.getCommands(), text, paused ? 1.0 : alpha);
         game.getHud().render(game.getCommands(), text, Layers.HUD);
         if (paused)
         {
             renderVeil(0, Game.HEIGHT, PAUSE_ALPHA);
-            KeyLines.fill(strings, pad, lines);
-            lines[KeyLines.COUNT] = strings.get(pad ? "play.resume.pad" : "play.resume");
+            KeyLines.fill(strings, device, lines);
+            lines[KeyLines.COUNT] = KeyLines.get(strings, device, RESUME);
             game.getHud().renderPanel(game.getCommands(), text, strings.get("play.paused"), lines, Layers.PANEL);
         }
-        else if (isAgainOffered())
+        else
+        {
+            game.getStage().renderMinimap(game.getCommands(), Layers.HUD);
+            game.getControls()
+                .renderTouch(game.getCommands(),
+                             game.getAssets().getWhite(),
+                             game.getHud().getIcons(),
+                             text,
+                             Layers.HUD);
+        }
+        if (!paused && isAgainOffered())
         {
             renderVeil(AGAIN_Y - MARGIN, LINE, LINE_ALPHA);
-            text.drawCentered(strings.get(pad ? "play.again.pad" : "play.again"),
+            text.drawCentered(KeyLines.get(strings, device, AGAIN),
                               Game.WIDTH / 2.0,
                               AGAIN_Y,
                               1,
@@ -265,6 +277,10 @@ final class PlayScene implements Scene
     public void exit()
     {
         paused = false;
+        game.getSounds().stop();
+        game.getControls().showButtons(false, false);
+        game.getControls().resetTouch();
+        game.getControls().stopRumble();
         game.setCursorVisible(true);
     }
 

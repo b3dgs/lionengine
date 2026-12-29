@@ -62,12 +62,19 @@ final class Actions
     /**
      * Builds the bindings.
      *
+     * @param touch {@code true} on a touch screen, where a finger pulls the shot and does not charge it.
      * @return The bindings.
      */
-    static Bindings create()
+    static Bindings create(boolean touch)
     {
         final BindingsBuilder builder = new BindingsBuilder();
         bindPlay(builder);
+        builder.bind(CHARGE, Key.SPACE, GamepadButton.A);
+        if (!touch)
+        {
+            // The first finger is this button too, and it pulls the shot
+            builder.bind(CHARGE, PointerButton.LEFT);
+        }
         builder.bind(UP, Key.UP, GamepadButton.DPAD_UP)
                .bindNegative(UP, GamepadAxis.LEFT_Y)
                .bind(DOWN, Key.DOWN, GamepadButton.DPAD_DOWN, GamepadAxis.LEFT_Y)
@@ -91,7 +98,6 @@ final class Actions
                .bindNegative(DRIVE, Key.LEFT, Key.A, GamepadButton.DPAD_LEFT)
                .bind(TURN, Key.UP, Key.W, GamepadButton.DPAD_UP)
                .bindNegative(TURN, Key.DOWN, Key.S, GamepadButton.DPAD_DOWN, GamepadAxis.LEFT_Y)
-               .bind(CHARGE, Key.SPACE, PointerButton.LEFT, GamepadButton.A)
                .bind(PREVIOUS, Key.Q, PointerButton.WHEEL_UP, GamepadButton.LEFT_SHOULDER)
                .bind(NEXT, Key.E, PointerButton.WHEEL_DOWN, GamepadButton.RIGHT_SHOULDER)
                .bind(OVERVIEW, Key.TAB, PointerButton.RIGHT, GamepadButton.Y)

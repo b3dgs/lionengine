@@ -45,6 +45,8 @@ public final class Stage
     private final Views views;
     /** The camera. */
     private final StageCamera camera = new StageCamera();
+    /** What shows for a moment. */
+    private final Extras extras;
     /** Where the world is seen in the frame. */
     private final Lens lens = new Lens();
     /** The match drawn. */
@@ -63,6 +65,7 @@ public final class Stage
         super();
 
         views = Views.create(resources, cache, textures, data);
+        extras = Extras.create(resources, textures, data, views.pictures(), camera);
     }
 
     /**
@@ -78,6 +81,7 @@ public final class Stage
         views.ground().start(landscape);
         views.water().start(landscape);
         views.carts().start(started);
+        extras.start(started);
         camera.start();
         lens.sample(camera.getCamera(), 1.0);
     }
@@ -94,6 +98,7 @@ public final class Stage
         views.water().update(match.getWater(), stepSeconds);
         views.carts().update(match, stepSeconds);
         views.marks().update(stepSeconds);
+        extras.update(match, stepSeconds);
     }
 
     /**
@@ -146,6 +151,16 @@ public final class Stage
     }
 
     /**
+     * Shows an event of the step: its particles, its light and its shake.
+     *
+     * @param index The rank of the event in the ones of the match.
+     */
+    public void show(int index)
+    {
+        extras.reactions().show(match, index);
+    }
+
+    /**
      * Draws the match, on the layers from {@code 0} to {@link #LAYERS}, excluded.
      *
      * @param commands The render commands.
@@ -162,11 +177,50 @@ public final class Stage
         views.carts().render(commands, lens, match, alpha);
         views.ground().render(commands, lens);
         views.flight().renderShots(commands, lens, match, alpha);
+        extras.particles().render(commands, lens, alpha);
+        extras.glows().render(commands, lens, match, alpha);
         commands.resetViewport();
         views.water().render(commands, lens);
         views.marks().renderHealth(commands, lens, match, alpha);
         views.marks().renderPlayer(commands, text, lens, match, alpha);
+        extras.preview().render(commands, lens);
         views.flight().renderMarks(commands, lens, match, alpha);
+        extras.numbers().render(text, lens);
+    }
+
+    /**
+     * Shows the start of the arc of the shot a person aims, or not, from the next update, and the power a finger holds.
+     *
+     * @param shown {@code true} for the dots.
+     * @param pull The power held by a finger, from {@code 0} to {@code 1}, {@code 0} without.
+     */
+    public void setPreview(boolean shown, double pull)
+    {
+        extras.preview().set(shown, pull);
+        views.marks().setPull(pull);
+    }
+
+    /**
+     * Tells whether a place of the frame is on the small map.
+     *
+     * @param x The horizontal place, in pixels.
+     * @param y The vertical place, in pixels.
+     * @return {@code true} on it or on its frame.
+     */
+    public static boolean isOnMinimap(double x, double y)
+    {
+        return Minimap.isOn(x, y);
+    }
+
+    /**
+     * Draws the whole ridge in the bottom right corner of the frame.
+     *
+     * @param commands The render commands.
+     * @param layer The layer.
+     */
+    public void renderMinimap(CommandBuffer commands, int layer)
+    {
+        extras.minimap().render(commands, lens, match, layer);
     }
 
     /**
@@ -189,6 +243,36 @@ public final class Stage
     public double toWorldY(double frameY)
     {
         return lens.toWorldY(frameY);
+    }
+
+    /**
+     * Returns the horizontal center of the last frame.
+     *
+     * @return The place in the world, in meters.
+     */
+    public double getCenterX()
+    {
+        return lens.getCenterX();
+    }
+
+    /**
+     * Returns the vertical center of the last frame.
+     *
+     * @return The place in the world, in meters.
+     */
+    public double getCenterY()
+    {
+        return lens.getCenterY();
+    }
+
+    /**
+     * Returns the width of the last frame.
+     *
+     * @return The width of what it showed of the world, in meters.
+     */
+    public double getWidth()
+    {
+        return lens.getWidth() / Lens.PIXELS;
     }
 
     /**
@@ -224,6 +308,16 @@ public final class Stage
     }
 
     /**
+     * Returns what shows for a moment, for the tests.
+     *
+     * @return The particles, the lights and the numbers.
+     */
+    Extras getExtras()
+    {
+        return extras;
+    }
+
+    /**
      * Returns where the world is seen, for the tests.
      *
      * @return The lens of the last frame.
@@ -238,6 +332,7 @@ public final class Stage
      */
     public void release()
     {
+        extras.release();
         views.release();
     }
 }

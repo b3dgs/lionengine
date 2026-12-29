@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.ridge.app.hud;
 
 import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.GameText;
@@ -41,6 +42,8 @@ public final class Hud
     public static final int NO_CLOCK = Dials.NO_CLOCK;
     /** Count of a crop without end. */
     public static final int ENDLESS = CropBar.ENDLESS;
+    /** Rank of no crop. */
+    public static final int NO_CROP = CropBar.NONE;
     /** Colors of a banner of nobody; those of a crew follow, in the order of the crews. */
     public static final int STYLE_GOLD = 0;
     /** Time of a banner that stays. */
@@ -187,6 +190,38 @@ public final class Hud
     {
         crops.setActive(playing);
         gauges.setActive(playing);
+    }
+
+    /**
+     * Finds the crop of the bar at a place of the frame.
+     *
+     * @param x The horizontal place, in pixels.
+     * @param y The vertical place, in pixels.
+     * @return Its rank, {@link #NO_CROP} for none.
+     */
+    public int findCrop(double x, double y)
+    {
+        return crops.find(x, y);
+    }
+
+    /**
+     * Raises the gauges, to leave their corner to the buttons of a touch screen.
+     *
+     * @param raised {@code true} to raise them.
+     */
+    public void setRaised(boolean raised)
+    {
+        gauges.setRaised(raised);
+    }
+
+    /**
+     * Returns the pictures of the display, those of the buttons of a touch screen among them.
+     *
+     * @return The sheet.
+     */
+    public SpriteSheet getIcons()
+    {
+        return pictures.getIcons();
     }
 
     /**

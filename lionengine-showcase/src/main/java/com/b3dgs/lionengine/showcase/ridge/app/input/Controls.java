@@ -18,10 +18,14 @@ package com.b3dgs.lionengine.showcase.ridge.app.input;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.graphics.Image;
+import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputCodes;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.showcase.ridge.Command;
 import com.b3dgs.lionengine.showcase.ridge.Crop;
@@ -35,7 +39,8 @@ import com.b3dgs.lionengine.ui.UiActions;
  * <p>
  * The crews play in turn, so every device plays the one whose turn it is: the keyboard, the mouse and each gamepad
  * plugged in. The mouse points the barrel once it moved ({@link #isPointing()}): the scene, which knows where the world
- * is seen, turns the place of the pointer into an angle.
+ * is seen, turns the place of the pointer into an angle. On a touch screen ({@link #enableTouch()}) a finger pulls the
+ * shot instead ({@link #getPull()}), buttons drive and pause, and two fingers show the whole map.
  * </p>
  *
  * <p>
@@ -56,7 +61,7 @@ public final class Controls
      */
     public static List<Action> getActions()
     {
-        return Actions.create().getActions();
+        return Actions.create(false).getActions();
     }
 
     /**
@@ -106,7 +111,11 @@ public final class Controls
     }
 
     /** The state of every device. */
-    private final MenuInput input = new MenuInput(Actions.create());
+    private final MenuInput input = new MenuInput(Actions.create(false));
+    /** The touch screen. */
+    private final TouchPad touch = new TouchPad(input.getState());
+    /** {@code true} once the game is played on a touch screen. */
+    private boolean touchScreen;
     /** {@code true} while the last button pressed is one of a gamepad. */
     private boolean padUsed;
 
@@ -157,6 +166,133 @@ public final class Controls
         {
             padUsed = true;
         }
+        if (touchScreen)
+        {
+            touch.update(input.wasPressed(Actions.CLICK));
+        }
+    }
+
+    /**
+     * Plays by touch from now on: a finger pulls the shot, and buttons drive and pause.
+     */
+    public void enableTouch()
+    {
+        touchScreen = true;
+        input.setBindings(Actions.create(true));
+    }
+
+    /**
+     * Tells whether the game is played on a touch screen.
+     *
+     * @return {@code true} once {@link #enableTouch()} is called.
+     */
+    public boolean isTouch()
+    {
+        return touchScreen;
+    }
+
+    /**
+     * Sets where a finger may pull a shot.
+     *
+     * @param field The field, everywhere beside the buttons by default.
+     */
+    public void setField(Field field)
+    {
+        touch.setField(field);
+    }
+
+    /**
+     * Shows the buttons of the touch screen a match needs, while no gamepad is plugged in; nothing on another screen.
+     *
+     * @param driving {@code true} for the ones that drive.
+     * @param playing {@code true} for the pause.
+     */
+    public void showButtons(boolean driving, boolean playing)
+    {
+        final boolean shown = touchScreen && !input.getPlayer().isGamepadConnected();
+        touch.show(shown && driving, shown && playing);
+    }
+
+    /**
+     * Forgets the fingers and the whole map they asked for.
+     */
+    public void resetTouch()
+    {
+        touch.reset();
+    }
+
+    /**
+     * Tells whether a finger landed at this step beside the buttons.
+     *
+     * @return {@code true} if it landed, never on another screen.
+     */
+    public boolean wasTouched()
+    {
+        return touch.wasTouched();
+    }
+
+    /**
+     * Returns the horizontal place where the last finger landed.
+     *
+     * @return The place, in pixels of the frame.
+     */
+    public double getTouchX()
+    {
+        return touch.getTouchX();
+    }
+
+    /**
+     * Returns the vertical place where the last finger landed.
+     *
+     * @return The place, in pixels of the frame.
+     */
+    public double getTouchY()
+    {
+        return touch.getTouchY();
+    }
+
+    /**
+     * Returns the power of the shot a finger pulls.
+     *
+     * @return The power, from {@code 0} to {@code 1}, {@code 0} without or for a drag too short.
+     */
+    public double getPull()
+    {
+        return touch.getSling().getPower();
+    }
+
+    /**
+     * Returns the angle of the shot a finger pulls, opposite to the way it is dragged.
+     *
+     * @return The angle, in degrees counter-clockwise from the right.
+     */
+    public double getPullAngle()
+    {
+        return touch.getSling().getAngle();
+    }
+
+    /**
+     * Tells whether the finger let the shot go at this step.
+     *
+     * @return {@code true} if it goes.
+     */
+    public boolean wasLoosed()
+    {
+        return touch.getSling().wasLoosed();
+    }
+
+    /**
+     * Draws the buttons of the touch screen, nothing while they are hidden.
+     *
+     * @param commands The render commands.
+     * @param white A white pixel.
+     * @param icons The sheet of the pictures of the buttons.
+     * @param text The text drawer.
+     * @param layer The layer.
+     */
+    public void renderTouch(CommandBuffer commands, Image white, SpriteSheet icons, GameText text, int layer)
+    {
+        touch.render(commands, white, icons, text, layer);
     }
 
     /**
@@ -186,11 +322,11 @@ public final class Controls
     /**
      * Tells whether the pointer moved at this step, to point the barrel at it.
      *
-     * @return {@code true} if it moved.
+     * @return {@code true} if it moved, never on a touch screen.
      */
     public boolean isPointing()
     {
-        return input.hasPointerMoved();
+        return !touchScreen && input.hasPointerMoved();
     }
 
     /**
@@ -220,7 +356,7 @@ public final class Controls
      */
     public boolean isOverview()
     {
-        return input.getState().isDown(Actions.OVERVIEW);
+        return input.getState().isDown(Actions.OVERVIEW) || touch.getSling().isWide();
     }
 
     /**
@@ -254,13 +390,52 @@ public final class Controls
     }
 
     /**
-     * Tells whether the player used a gamepad last, to name its buttons rather than the keys.
+     * Shakes the devices of the players; nothing when the rumble is off or without a device that can.
      *
-     * @return {@code true} from a button of a gamepad until a key or a click.
+     * @param low The strength of the heavy motor, from {@code 0} to {@code 1}.
+     * @param high The strength of the light motor, from {@code 0} to {@code 1}.
+     * @param seconds The time, in seconds.
      */
-    public boolean isPadUsed()
+    public void rumble(double low, double high, double seconds)
     {
-        return padUsed;
+        input.getPlayer().rumble(low, high, seconds);
+    }
+
+    /**
+     * Stops the rumble.
+     */
+    public void stopRumble()
+    {
+        input.getPlayer().stopRumble();
+    }
+
+    /**
+     * Turns the rumble on or off.
+     *
+     * @param enabled {@code true} to rumble.
+     */
+    public void setRumble(boolean enabled)
+    {
+        input.getPlayer().setRumble(enabled);
+    }
+
+    /**
+     * Returns what the player plays with, to name its keys, its buttons or its gestures.
+     *
+     * @return A gamepad from one of its buttons until a key or a touch, else the touch screen or the keyboard.
+     */
+    public Device getDevice()
+    {
+        final Device device;
+        if (padUsed)
+        {
+            device = Device.GAMEPAD;
+        }
+        else
+        {
+            device = touchScreen ? Device.TOUCH : Device.KEYBOARD;
+        }
+        return device;
     }
 
     /**

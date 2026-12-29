@@ -45,6 +45,10 @@ final class Board
     private final Game game;
     /** The crop whose name is shown, {@code null} for none. */
     private Crop named;
+    /** The banner of a turn, by crew, written once so that a turn allocates nothing. */
+    private final String[] turns = new String[Tuning.CREWS];
+    /** Power a finger holds, {@code 0} without. */
+    private double pull;
 
     /**
      * Creates the board.
@@ -66,6 +70,10 @@ final class Board
         final GameStrings strings = game.getStrings();
         game.getHud().start(getCrew(0), getCrew(1), strings.get("hud.power"));
         named = null;
+        for (int crew = 0; crew < Tuning.CREWS; crew++)
+        {
+            turns[crew] = write("banner.turn", crew);
+        }
     }
 
     /**
@@ -77,6 +85,16 @@ final class Board
     private String getCrew(int crew)
     {
         return game.getStrings().get(CREWS[crew]);
+    }
+
+    /**
+     * Sets the power a finger holds.
+     *
+     * @param held The power, {@code 0} without.
+     */
+    void setPull(double held)
+    {
+        pull = held;
     }
 
     /**
@@ -96,7 +114,8 @@ final class Board
         }
         hud.setClock(playing ? (int) Math.ceil(match.getClock()) : Hud.NO_CLOCK);
         hud.setWind(match.getWind());
-        hud.setGauges(match.getPower(), match.getCart(match.getPlayer()).getFuel() / Tuning.FUEL);
+        final double power = match.isCharging() ? match.getPower() : pull;
+        hud.setGauges(power, match.getCart(match.getPlayer()).getFuel() / Tuning.FUEL);
         hud.setActive(playing && match.getSeat(match.getCrew()) == Seat.PLAYER);
         updateCrops(match);
         hud.update(stepSeconds);
@@ -152,7 +171,7 @@ final class Board
      */
     void showTurn(int crew)
     {
-        announce(crew, "banner.turn", BANNER_TIME);
+        game.getHud().announce(turns[crew], Hud.STYLE_GOLD + 1 + crew, BANNER_TIME);
     }
 
     /**
@@ -184,20 +203,19 @@ final class Board
         }
         else
         {
-            announce(winner, "banner.win", Hud.FOREVER);
+            game.getHud().announce(write("banner.win", winner), Hud.STYLE_GOLD + 1 + winner, Hud.FOREVER);
         }
     }
 
     /**
-     * Shows a banner in the colors of a crew, its name in the text.
+     * Writes a banner with the name of a crew.
      *
-     * @param crew The crew.
      * @param key The key of the text.
-     * @param seconds The time it stays, in seconds.
+     * @param crew The crew.
+     * @return The text.
      */
-    private void announce(int crew, String key, double seconds)
+    private String write(String key, int crew)
     {
-        final String text = game.getStrings().append(new StringBuilder(), key, getCrew(crew)).toString();
-        game.getHud().announce(text, Hud.STYLE_GOLD + 1 + crew, seconds);
+        return game.getStrings().append(new StringBuilder(), key, getCrew(crew)).toString();
     }
 }

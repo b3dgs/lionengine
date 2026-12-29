@@ -35,16 +35,22 @@
     "menu.wins": "SIEGE   LEICHT {0}   NORMAL {1}   SCHWER {2}",
     "menu.help.main.pad": "STICK ODER STEUERKREUZ: WÄHLEN   A: BESTÄTIGEN   B: BEENDEN",
     "menu.help.pad": "STICK ODER STEUERKREUZ: WÄHLEN   A: BESTÄTIGEN   B: ZURÜCK",
+    "menu.help.touch": "TIPPE EINE OPTION AN",
     "help.cart": "LINKS RECHTS: FAHREN   HOCH RUNTER: ZIELEN   LEERTASTE: LADEN UND LOSLASSEN",
     "help.shot": "Q E: ERNTE   TAB: GANZE KARTE   P: PAUSE   ESC: VERLASSEN",
     "help.mouse": "MAUS: ZIELEN   LINKE TASTE: FEUERN   RAD: ERNTE   RECHTE TASTE: GANZE KARTE",
     "help.pad.cart": "STICK ODER STEUERKREUZ: FAHREN UND ZIELEN",
     "help.pad.shot": "A: HALTEN UND LOSLASSEN ZUM FEUERN   LB RB: ERNTE",
     "help.pad.map": "Y: GANZE KARTE   START: PAUSE   B: VERLASSEN",
+    "help.touch.cart": "TASTEN: FAHREN   ERNTE: ANTIPPEN",
+    "help.touch.shot": "NACH HINTEN ZIEHEN UND LOSLASSEN ZUM FEUERN",
+    "help.touch.map": "ZWEI FINGER: GANZE KARTE ODER ZURÜCK",
     "play.paused": "PAUSE",
     "play.resume": "ENTER: WEITER   ESC: MENÜ",
     "play.resume.pad": "A: WEITER   B: MENÜ",
+    "play.resume.touch": "TIPPEN: WEITER   ZURÜCK: MENÜ",
     "play.again": "ENTER: NOCH EINMAL   ESC: MENÜ",
-    "play.again.pad": "A: NOCH EINMAL   B: MENÜ"
+    "play.again.pad": "A: NOCH EINMAL   B: MENÜ",
+    "play.again.touch": "TIPPEN: NOCH EINMAL   ZURÜCK: MENÜ"
   }
 }

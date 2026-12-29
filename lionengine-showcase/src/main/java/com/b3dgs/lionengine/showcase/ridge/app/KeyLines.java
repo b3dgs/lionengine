@@ -17,40 +17,57 @@
 package com.b3dgs.lionengine.showcase.ridge.app;
 
 import com.b3dgs.lionengine.showcase.GameStrings;
+import com.b3dgs.lionengine.showcase.ridge.app.input.Device;
 
 /**
- * The lines that tell how to play, shown under the menu and during a pause: those of the keyboard and of the mouse, or
- * those of a gamepad for a player who used one last.
+ * The lines that tell how to play, shown under the menu and during a pause: those of the keyboard and of the mouse,
+ * those of a gamepad for a player who used one last, or the gestures of a touch screen.
  */
 final class KeyLines
 {
     /** Number of lines. */
     static final int COUNT = 3;
 
-    /** Keys of the lines of the keyboard and of the mouse. */
-    private static final String[] KEYS =
+    /** Keys of the lines, by device. */
+    private static final String[][] KEYS =
     {
-        "help.cart", "help.shot", "help.mouse"
-    };
-    /** Keys of the lines of a gamepad. */
-    private static final String[] PAD_KEYS =
-    {
-        "help.pad.cart", "help.pad.shot", "help.pad.map"
+        {
+            "help.cart", "help.shot", "help.mouse"
+        },
+        {
+            "help.pad.cart", "help.pad.shot", "help.pad.map"
+        },
+        {
+            "help.touch.cart", "help.touch.shot", "help.touch.map"
+        }
     };
 
     /**
      * Fills the first {@value #COUNT} lines of an array in the language of the player.
      *
      * @param strings The texts.
-     * @param pad {@code true} for a gamepad.
+     * @param device What the player plays with.
      * @param lines The array to fill.
      */
-    static void fill(GameStrings strings, boolean pad, String[] lines)
+    static void fill(GameStrings strings, Device device, String[] lines)
     {
         for (int i = 0; i < COUNT; i++)
         {
-            lines[i] = strings.get(pad ? PAD_KEYS[i] : KEYS[i]);
+            lines[i] = strings.get(KEYS[device.ordinal()][i]);
         }
+    }
+
+    /**
+     * Returns the line of a device.
+     *
+     * @param strings The texts.
+     * @param device What the player plays with.
+     * @param keys The keys of the line for the keyboard, for a gamepad and for a touch screen.
+     * @return The line.
+     */
+    static String get(GameStrings strings, Device device, String[] keys)
+    {
+        return strings.get(keys[device.ordinal()]);
     }
 
     /**

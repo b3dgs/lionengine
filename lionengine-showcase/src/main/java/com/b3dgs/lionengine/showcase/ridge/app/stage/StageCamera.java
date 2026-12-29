@@ -59,6 +59,14 @@ final class StageCamera
     private static final double FLIGHT_TIME = 0.12;
     /** Time constant of the zoom, in seconds. */
     private static final double ZOOM_TIME = 0.4;
+    /** Reach of the shake for a meter of the radius of a blast, in meters. */
+    private static final double SHAKE = 0.07;
+    /** Changes of direction of a shake in a second. */
+    private static final double SHAKE_RATE = 18.0;
+    /** Time of the shortest shake, in seconds. */
+    private static final double SHAKE_TIME = 0.2;
+    /** Time a shake gains for a meter of the radius of a blast, in seconds. */
+    private static final double SHAKE_LONGER = 0.12;
 
     /** The engine camera. */
     private final Camera camera = new Camera(WIDTH, HEIGHT, VIEW);
@@ -129,6 +137,16 @@ final class StageCamera
     void turn()
     {
         hit = false;
+    }
+
+    /**
+     * Shakes the view for a blast.
+     *
+     * @param radius The radius of the blast, in meters.
+     */
+    void shake(double radius)
+    {
+        camera.getShake().start(SHAKE * radius, SHAKE_RATE, SHAKE_TIME + SHAKE_LONGER * radius);
     }
 
     /**
