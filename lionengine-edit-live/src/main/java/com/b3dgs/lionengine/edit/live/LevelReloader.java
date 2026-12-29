@@ -182,8 +182,8 @@ public final class LevelReloader implements LiveReloader
     }
 
     /**
-     * Tells whether the maps of the game can follow a level: the same size and layers, each tile layer of the same
-     * tileset.
+     * Tells whether the maps of the game can follow a level: the same size, grid and layers, each tile layer of the
+     * same tileset.
      *
      * @param next The new level.
      * @return {@code true} if they can.
@@ -195,6 +195,7 @@ public final class LevelReloader implements LiveReloader
         boolean followed = next.width() == level.width()
                            && next.height() == level.height()
                            && Double.compare(next.tileSize(), level.tileSize()) == 0;
+        followed = followed && next.grid().equals(level.grid());
         followed = followed && before.size() == after.size();
         for (int i = 0; followed && i < after.size(); i++)
         {

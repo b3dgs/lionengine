@@ -183,7 +183,7 @@ final class LevelReloaderTest
     }
 
     /**
-     * A tileset changed is refused.
+     * A tileset or a shape of the grid changed is refused.
      */
     @Test
     void testTilesetRefused()
@@ -193,6 +193,9 @@ final class LevelReloaderTest
         final EditDocument changed = LevelFiles.open(text);
 
         assertThrows(IllegalArgumentException.class, () -> reloader.reload(changed));
+        final String grid = "\"height\": 3, \"grid\": {\"shape\": \"ISOMETRIC\", \"cellWidth\": 32, \"cellHeight\": 16},";
+        final EditDocument shaped = LevelFiles.open(LevelFiles.FILE.replace("\"height\": 3,", grid));
+        assertThrows(IllegalArgumentException.class, () -> reloader.reload(shaped));
         assertNull(game.level);
     }
 
