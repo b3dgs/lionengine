@@ -46,7 +46,7 @@ import com.b3dgs.lionengine.Checks;
  * <p>
  * The computation is a search from all the goal cells at once (Dijkstra's algorithm): the cells to close are ordered
  * by their cost, then by their index {@code y * width + x}, lower first, and the neighbours of a closed cell are
- * visited left, right, down, up, then down-left, down-right, up-left, up-right, as in {@link GridPathFinder}. A cell
+ * visited in the order of {@link GridPathFinder}: left, right, down, up, then the diagonals, on a square grid. A cell
  * keeps the first way that gives it its final cost, only a strictly cheaper way replacing it, so its next cell is the
  * neighbour closed first among those giving that cost. The same grid and sources give the same field on every
  * platform. {@link #computeNearest(CostGrid, GoalArea, int, int[])} runs the same search from one area and stops after
@@ -70,8 +70,8 @@ public final class CostField
     private final int height;
     /** The moves. */
     private final GridMoves moves;
-    /** The number of moves tried from a cell. */
-    private final int directions;
+    /** The steps of the moves. */
+    private final MoveSteps steps;
     /** The sources, the first {@link #sourceCount} ones set. */
     private final GoalArea[] sources;
     /** The goal cells of the source being added to the search. */
@@ -113,7 +113,7 @@ public final class CostField
         this.width = width;
         this.height = height;
         this.moves = moves;
-        directions = moves == GridMoves.EIGHT ? GridCells.STEP_X.length : GridCells.STRAIGHT;
+        steps = new MoveSteps(moves);
         sources = new GoalArea[maxSources];
         goal = new GoalBounds(width, height, moves);
         final int size = width * height;
@@ -129,9 +129,12 @@ public final class CostField
      *
      * @param wrapX {@code true} if a move off the left or right edge reaches the opposite one.
      * @param wrapY {@code true} if a move off the top or bottom edge reaches the opposite one.
+     * @throws IllegalArgumentException If the moves are hexagonal and an odd number of shifted rows, or columns, would
+     *             wrap around: two shifted ones would meet; nothing is changed.
      */
     public void setWrap(boolean wrapX, boolean wrapY)
     {
+        steps.checkWrap(width, height, wrapX, wrapY);
         this.wrapX = wrapX;
         this.wrapY = wrapY;
     }
@@ -480,11 +483,15 @@ public final class CostField
         final double weight = readCost(grid, x, y);
         final double straight = costs[cell] + weight;
         final double diagonal = costs[cell] + weight * GridPathFinder.DIAGONAL;
-        for (int i = 0; i < directions; i++)
+        final int[] stepX = steps.getStepX(x, y);
+        final int[] stepY = steps.getStepY(x, y);
+        final int straightCount = steps.getStraight();
+        final int count = steps.getCount();
+        for (int i = 0; i < count; i++)
         {
-            final int nextX = GridCells.wrapped(x + GridCells.STEP_X[i], width, wrapX);
-            final int nextY = GridCells.wrapped(y + GridCells.STEP_Y[i], height, wrapY);
-            final boolean isStraight = i < GridCells.STRAIGHT;
+            final int nextX = GridCells.wrapped(x + stepX[i], width, wrapX);
+            final int nextY = GridCells.wrapped(y + stepY[i], height, wrapY);
+            final boolean isStraight = i < straightCount;
             final boolean onGrid = nextX != GridCells.NONE && nextY != GridCells.NONE;
             if (onGrid && (isStraight || GridPathFinder.isOpenCorner(grid, x, y, nextX, nextY)))
             {

@@ -34,16 +34,17 @@ import com.b3dgs.lionengine.Checks;
  * <p>
  * Entering a cell costs {@link CostGrid#getCost(int, int)} by a straight move and {@link #DIAGONAL} times as much by a
  * diagonal one; a diagonal move needs both cells beside it passable (no corner cutting). The cost of a path is the sum
- * over the cells it enters, so the start costs nothing. The heuristic is the Manhattan distance for
- * {@link GridMoves#FOUR} and the octile distance for {@link GridMoves#EIGHT}, to the goal cell, to the rectangle of an
- * area reached inside, or to that rectangle grown by one cell on each side for an area reached beside, each axis
- * distance taken the short way round on an axis that wraps; every cost being at least {@link #MIN_COST}, it never
- * overestimates and the path found is a cheapest one to the nearest goal cell. The cells to expand are ordered by the
- * cost so far plus the heuristic, then by the heuristic, then by the index {@code y * width + x}, lower first, and the
- * neighbours are visited left, right, down, up, then down-left, down-right, up-left, up-right, so the same call gives
- * the same path on every platform. A cell already expanded is expanded again only if a strictly cheaper way to it is
- * found (rounding of the diagonal costs). The search ends when it closes (takes out of the cells to expand) a goal
- * cell.
+ * over the cells it enters, so the start costs nothing. The heuristic is the Manhattan distance for {@link
+ * GridMoves#FOUR} and the octile distance for {@link GridMoves#EIGHT}, to the goal cell, to the rectangle of an area
+ * reached inside, or to that rectangle grown by one cell on each side for an area reached beside, each axis distance
+ * taken the short way round on an axis that wraps; every cost being at least {@link #MIN_COST}, it never overestimates
+ * and the path found is a cheapest one to the nearest goal cell. The cells to expand are ordered by the cost so far
+ * plus the heuristic, then by the heuristic, then by the index {@code y * width + x}, lower first, and the neighbours
+ * are visited left, right, down, up, then down-left, down-right, up-left, up-right, so the same call gives the same
+ * path on every platform; hexagonal moves are visited along the row or column first, then below, then above, the lower
+ * column first, with the number of moves on an open hexagonal grid as heuristic (REQ-PATH-006, ADR-0611). A cell
+ * already expanded is expanded again only if a strictly cheaper way to it is found (rounding of the diagonal costs).
+ * The search ends when it closes (takes out of the cells to expand) a goal cell.
  * </p>
  *
  * <p>
@@ -114,8 +115,8 @@ public final class GridPathFinder
     private final int height;
     /** The moves. */
     private final GridMoves moves;
-    /** The number of moves tried from a cell. */
-    private final int directions;
+    /** The steps of the moves. */
+    private final MoveSteps steps;
     /** The goal of the current search. */
     private final GoalBounds goal;
     /** The cost from the start of each reached cell. */
@@ -171,7 +172,7 @@ public final class GridPathFinder
         this.width = width;
         this.height = height;
         this.moves = moves;
-        directions = moves == GridMoves.EIGHT ? GridCells.STEP_X.length : GridCells.STRAIGHT;
+        steps = new MoveSteps(moves);
         goal = new GoalBounds(width, height, moves);
         final int size = width * height;
         costs = new double[size];
@@ -188,9 +189,12 @@ public final class GridPathFinder
      *
      * @param wrapX {@code true} if a move off the left or right edge reaches the opposite one.
      * @param wrapY {@code true} if a move off the top or bottom edge reaches the opposite one.
+     * @throws IllegalArgumentException If the moves are hexagonal and an odd number of shifted rows, or columns, would
+     *             wrap around: two shifted ones would meet; nothing is changed.
      */
     public void setWrap(boolean wrapX, boolean wrapY)
     {
+        steps.checkWrap(width, height, wrapX, wrapY);
         this.wrapX = wrapX;
         this.wrapY = wrapY;
     }
@@ -634,11 +638,15 @@ public final class GridPathFinder
     {
         final boolean acrossX = goal.isWrapX();
         final boolean acrossY = goal.isWrapY();
-        for (int i = 0; i < directions; i++)
+        final int[] stepX = steps.getStepX(x, y);
+        final int[] stepY = steps.getStepY(x, y);
+        final int straightCount = steps.getStraight();
+        final int count = steps.getCount();
+        for (int i = 0; i < count; i++)
         {
-            final int nextX = GridCells.wrapped(x + GridCells.STEP_X[i], width, acrossX);
-            final int nextY = GridCells.wrapped(y + GridCells.STEP_Y[i], height, acrossY);
-            final boolean straight = i < GridCells.STRAIGHT;
+            final int nextX = GridCells.wrapped(x + stepX[i], width, acrossX);
+            final int nextY = GridCells.wrapped(y + stepY[i], height, acrossY);
+            final boolean straight = i < straightCount;
             final boolean onGrid = nextX != GridCells.NONE && nextY != GridCells.NONE;
             if (onGrid && (straight || isOpenCorner(searchGrid, x, y, nextX, nextY)))
             {
