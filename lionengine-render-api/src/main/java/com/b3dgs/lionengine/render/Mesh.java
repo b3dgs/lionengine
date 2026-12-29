@@ -69,7 +69,7 @@ public final class Mesh
     /** Number of vertices. */
     private int vertexCount;
     /** Vertices of the triangles, three by three. */
-    private int[] corners;
+    private int[] indices;
     /** Number of triangles. */
     private int triangleCount;
 
@@ -128,7 +128,7 @@ public final class Mesh
         picturesX = new float[vertices];
         picturesY = new float[vertices];
         colors = new int[vertices];
-        corners = new int[triangles * CORNERS];
+        indices = new int[triangles * CORNERS];
     }
 
     /**
@@ -187,13 +187,13 @@ public final class Mesh
         check(second);
         check(third);
         final int start = triangleCount * CORNERS;
-        if (start == corners.length)
+        if (start == indices.length)
         {
-            corners = Arrays.copyOf(corners, start * GROWTH);
+            indices = Arrays.copyOf(indices, start * GROWTH);
         }
-        corners[start] = first;
-        corners[start + 1] = second;
-        corners[start + 2] = third;
+        indices[start] = first;
+        indices[start + 1] = second;
+        indices[start + 2] = third;
         triangleCount++;
     }
 
@@ -349,7 +349,7 @@ public final class Mesh
                                                 + triangleCount
                                                 + ')');
         }
-        return corners[triangle * CORNERS + corner];
+        return indices[triangle * CORNERS + corner];
     }
 
     /**

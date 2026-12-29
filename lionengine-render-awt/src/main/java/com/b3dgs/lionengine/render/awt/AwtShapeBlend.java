@@ -64,25 +64,52 @@ final class AwtShapeBlend
     {
         return switch (mode)
         {
-            case ADDITIVE -> (pixels, index, color) ->
-            {
-                final int target = pixels[index];
-                final int alpha = Math.min(MAX, (target >>> ALPHA_SHIFT) + (color >>> ALPHA_SHIFT));
-                pixels[index] = add(target, color) | alpha << ALPHA_SHIFT;
-            };
-            case MULTIPLY -> (pixels, index, color) ->
-            {
-                final int target = pixels[index];
-                pixels[index] = multiply(target, color) | target & ALPHA;
-            };
-            default -> (pixels, index, color) ->
-            {
-                final int target = pixels[index];
-                final int source = color >>> ALPHA_SHIFT;
-                final int alpha = divide(source * MAX + (target >>> ALPHA_SHIFT) * (MAX - source));
-                pixels[index] = over(target, color) | alpha << ALPHA_SHIFT;
-            };
+            case ADDITIVE -> AwtShapeBlend::addOnTarget;
+            case MULTIPLY -> AwtShapeBlend::multiplyOnTarget;
+            default -> AwtShapeBlend::coverOnTarget;
         };
+    }
+
+    /**
+     * Adds a color and its opacity to a pixel of a transparent picture.
+     *
+     * @param pixels The pixels.
+     * @param index The index of the pixel.
+     * @param color The straight color.
+     */
+    private static void addOnTarget(int[] pixels, int index, int color)
+    {
+        final int target = pixels[index];
+        final int alpha = Math.min(MAX, (target >>> ALPHA_SHIFT) + (color >>> ALPHA_SHIFT));
+        pixels[index] = add(target, color) | alpha << ALPHA_SHIFT;
+    }
+
+    /**
+     * Darkens a pixel of a transparent picture by a color, its opacity kept.
+     *
+     * @param pixels The pixels.
+     * @param index The index of the pixel.
+     * @param color The straight color.
+     */
+    private static void multiplyOnTarget(int[] pixels, int index, int color)
+    {
+        final int target = pixels[index];
+        pixels[index] = multiply(target, color) | target & ALPHA;
+    }
+
+    /**
+     * Covers a pixel of a transparent picture by a color.
+     *
+     * @param pixels The pixels.
+     * @param index The index of the pixel.
+     * @param color The straight color.
+     */
+    private static void coverOnTarget(int[] pixels, int index, int color)
+    {
+        final int target = pixels[index];
+        final int source = color >>> ALPHA_SHIFT;
+        final int alpha = divide(source * MAX + (target >>> ALPHA_SHIFT) * (MAX - source));
+        pixels[index] = over(target, color) | alpha << ALPHA_SHIFT;
     }
 
     /**

@@ -74,24 +74,10 @@ public final class RenderCommand
     int lineWidth;
     /** What a line shows beyond the source rectangle; read only with a line table. */
     WrapMode lineWrap;
-    /** Mesh, {@code null} for an entry drawn as a quad. */
-    Mesh mesh;
-    /** What a vertex shows beyond the source rectangle; read only with a mesh. */
-    WrapMode meshWrap;
-    /** Number of the material in the buffer, {@code 0} for none. */
-    int material;
-    /** Shader, {@code null} without material. */
-    CustomShader shader;
-    /** Second texture of the material; read only with a material. */
-    int detail;
-    /** Values of the materials of the buffer; read only with a material. */
-    float[] values;
-    /** Index of the first value of the material; read only with a material. */
-    int firstValue;
-    /** Number of values of the material; read only with a material. */
-    int valueCount;
     /** The viewport values, held once for the life of the instance so that a read allocates nothing. */
     final ReadViewport viewport = new ReadViewport();
+    /** The mesh and the material, held once as the viewport. */
+    final ReadShape shape = new ReadShape();
 
     /**
      * Creates a command holder, to be filled by {@link CommandBuffer#read(int, RenderCommand)} or
@@ -330,7 +316,7 @@ public final class RenderCommand
      */
     public Mesh getMesh()
     {
-        return mesh;
+        return shape.mesh;
     }
 
     /**
@@ -340,7 +326,7 @@ public final class RenderCommand
      */
     public WrapMode getMeshWrap()
     {
-        return mesh == null ? WrapMode.CLAMP : meshWrap;
+        return shape.mesh == null ? WrapMode.CLAMP : shape.wrap;
     }
 
     /**
@@ -351,7 +337,7 @@ public final class RenderCommand
      */
     public int getMaterial()
     {
-        return material;
+        return shape.material;
     }
 
     /**
@@ -361,7 +347,7 @@ public final class RenderCommand
      */
     public CustomShader getShader()
     {
-        return shader;
+        return shape.shader;
     }
 
     /**
@@ -371,7 +357,7 @@ public final class RenderCommand
      */
     public int getDetail()
     {
-        return shader == null ? Material.NO_DETAIL : detail;
+        return shape.shader == null ? Material.NO_DETAIL : shape.detail;
     }
 
     /**
@@ -383,11 +369,11 @@ public final class RenderCommand
      */
     public float getValue(int index)
     {
-        if (shader == null || index < 0 || index >= valueCount)
+        if (shape.shader == null || index < 0 || index >= shape.valueCount)
         {
-            throw new IndexOutOfBoundsException("Value " + index + " of the shader " + shader);
+            throw new IndexOutOfBoundsException("Value " + index + " of the shader " + shape.shader);
         }
-        return values[firstValue + index];
+        return shape.values[shape.firstValue + index];
     }
 
     /**

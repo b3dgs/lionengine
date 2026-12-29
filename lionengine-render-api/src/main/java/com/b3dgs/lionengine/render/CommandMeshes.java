@@ -108,12 +108,12 @@ final class CommandMeshes
         final int slot = slots[entry] - 1;
         if (slot < 0)
         {
-            target.mesh = null;
+            target.shape.mesh = null;
         }
         else
         {
-            target.mesh = meshes[slot];
-            target.meshWrap = wraps[slot];
+            target.shape.mesh = meshes[slot];
+            target.shape.wrap = wraps[slot];
         }
     }
 }

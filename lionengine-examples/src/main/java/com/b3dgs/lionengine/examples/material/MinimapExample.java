@@ -55,7 +55,7 @@ public final class MinimapExample
     /** Texture store of the backend. */
     private final TextureStore textures;
     /** White texel, owned by the example. */
-    private final int white;
+    private final int dot;
     /** Texture of the minimap, owned by the example. */
     private final int map;
     /** Commands drawn into the minimap, of its size. */
@@ -75,7 +75,7 @@ public final class MinimapExample
         super();
         this.backend = backend;
         textures = backend.getTextureStore();
-        white = textures.create(1, 1, new int[]
+        dot = textures.create(1, 1, new int[]
         {
             WHITE
         });
@@ -119,7 +119,7 @@ public final class MinimapExample
             changed = false;
         }
         commands.add(map, 0, 0, COLUMNS, ROWS).position(x, y);
-        commands.add(white, 0, 0, 1, 1).position(x + column, y + row).tint(PLAYER);
+        commands.add(dot, 0, 0, 1, 1).position((float) ((double) x + column), (float) ((double) y + row)).tint(PLAYER);
     }
 
     /**
@@ -128,14 +128,14 @@ public final class MinimapExample
     private void draw()
     {
         drawing.clear();
-        drawing.add(white, 0, 0, 1, 1).scale(COLUMNS, ROWS).tint(GROUND);
+        drawing.add(dot, 0, 0, 1, 1).scale(COLUMNS, ROWS).tint(GROUND);
         for (int row = 0; row < ROWS; row++)
         {
             for (int column = 0; column < COLUMNS; column++)
             {
                 if (walls[row][column])
                 {
-                    drawing.add(white, 0, 0, 1, 1).position(column, row).tint(WALL);
+                    drawing.add(dot, 0, 0, 1, 1).position((float) column, (float) row).tint(WALL);
                 }
             }
         }
@@ -158,6 +158,6 @@ public final class MinimapExample
     public void close()
     {
         textures.release(map);
-        textures.release(white);
+        textures.release(dot);
     }
 }

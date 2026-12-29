@@ -163,11 +163,23 @@ public final class EntryTriangles
         final int right = Math.min(command.getSourceWidth(), textureWidth - x);
         final int bottom = Math.min(command.getSourceHeight(), textureHeight - y);
         triangles = left < right && top < bottom ? RECTANGLE_TRIANGLES : 0;
-        vertex(0, left, top, left, top);
-        vertex(1, right, top, right, top);
-        vertex(BOTTOM_RIGHT, right, bottom, right, bottom);
-        vertex(BOTTOM_RIGHT + 1, left, bottom, left, bottom);
+        corner(0, left, top);
+        corner(1, right, top);
+        corner(BOTTOM_RIGHT, right, bottom);
+        corner(BOTTOM_RIGHT + 1, left, bottom);
         Arrays.fill(colors, 0, RECTANGLE, color(CommandBuffer.NO_TINT));
+    }
+
+    /**
+     * Places a corner of the rectangle, which shows the point of the picture it stands on.
+     *
+     * @param index The index of the vertex.
+     * @param x The horizontal position in the source rectangle.
+     * @param y The vertical position in the source rectangle.
+     */
+    private void corner(int index, int x, int y)
+    {
+        vertex(index, x, y, (float) x, (float) y);
     }
 
     /**
