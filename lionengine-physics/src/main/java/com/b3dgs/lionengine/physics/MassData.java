@@ -20,18 +20,19 @@ package com.b3dgs.lionengine.physics;
 import com.b3dgs.lionengine.Checks;
 
 /**
- * The mass, the center of mass and the moment of inertia of a shape of uniform area density (REQ-PHYS-003, ADR-0221,
- * ADR-0224).
+ * The mass, the center of mass and the moment of inertia of a shape of uniform area density (REQ-PHYS-003,
+ * REQ-PHYS-004, ADR-0221, ADR-0224, ADR-0590).
  *
  * <p>
  * A plain mutable value, reused by its owner, written by {@link #compute(Circle, double)},
- * {@link #compute(OrientedBox, double)} and {@link #compute(ConvexPolygon, double)} from a shape and a density in
- * kilograms per square meter (an area density of a 2D world):
+ * {@link #compute(OrientedBox, double)}, {@link #compute(ConvexPolygon, double)} and
+ * {@link #compute(CompoundShape, double)} from a shape and a density in kilograms per square meter (an area density
+ * of a 2D world):
  * </p>
  * <ul>
  * <li>the mass ({@link #getMass()}), in kilograms: the area times the density;</li>
  * <li>the center of mass ({@link #getCenterX()}, {@link #getCenterY()}), in meters, in world coordinates: the center
- * of a circle or a box, the centroid of a polygon placed by its pose;</li>
+ * of a circle or a box, the centroid of a polygon or of the parts of a compound placed by its pose;</li>
  * <li>the moment of inertia ({@link #getInertia()}), in kilogram square meters, about the axis through the center of
  * mass, perpendicular to the plane; it does not depend on the angle of the shape.</li>
  * </ul>
@@ -152,6 +153,67 @@ public final class MassData
         centerX = originX + cx;
         centerY = originY + cy;
         inertia = density * moment - mass * (cx * cx + cy * cy);
+    }
+
+    /**
+     * Computes the mass properties of a compound: the sum of its parts, each one whole, so that an overlap counts
+     * twice.
+     *
+     * @param compound The compound, of one part or more.
+     * @param density The density, in kilograms per square meter, positive or zero, finite.
+     * @throws IllegalArgumentException If the compound is {@code null} or has no part, or the density is negative or
+     *             not finite; the value is left unchanged.
+     */
+    public void compute(CompoundShape compound, double density)
+    {
+        checkDensity(compound, density);
+        final int count = compound.getPartCount();
+        if (count == 0)
+        {
+            throw new IllegalArgumentException("Compound shape has no part");
+        }
+        double area = 0.0;
+        double cx = 0.0;
+        double cy = 0.0;
+        for (int i = 0; i < count; i++)
+        {
+            computePart(compound, i);
+            area += mass;
+            cx += mass * (centerX - compound.getX());
+            cy += mass * (centerY - compound.getY());
+        }
+        cx = compound.getX() + cx / area;
+        cy = compound.getY() + cy / area;
+        double moment = 0.0;
+        for (int i = 0; i < count; i++)
+        {
+            computePart(compound, i);
+            final double dx = centerX - cx;
+            final double dy = centerY - cy;
+            moment += inertia + mass * (dx * dx + dy * dy);
+        }
+        mass = density * area;
+        centerX = cx;
+        centerY = cy;
+        inertia = density * moment;
+    }
+
+    /**
+     * Computes the properties of a part at a density of {@code 1}.
+     *
+     * @param compound The compound.
+     * @param part The part index.
+     */
+    private void computePart(CompoundShape compound, int part)
+    {
+        if (compound.isCircle(part))
+        {
+            compute(compound.getCircle(part), 1.0);
+        }
+        else
+        {
+            compute(compound.getPolygon(part), 1.0);
+        }
     }
 
     /**

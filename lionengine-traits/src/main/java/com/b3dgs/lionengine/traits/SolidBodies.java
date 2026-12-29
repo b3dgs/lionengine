@@ -31,7 +31,9 @@ import com.b3dgs.lionengine.physics.Box;
  * double[], double[])}) meets the movers by that outline, a turned crate by its tilted sides, not by its bounding box;
  * a body stops a mover only when it is, at the start of the step, on the side the mover moves toward, and leaves free a
  * mover that starts a step inside it by more than 1 cm (ADR-0307). A body is read at its index of the step, in {@code
- * [0, getSolidCount())}, valid until the next step of the system that provides the bodies. An object that is already a
+ * [0, getSolidCount())}, valid until the next step of the system that provides the bodies. A body of several convex
+ * shapes is given as several solids of the same object at consecutive indices, one per shape: a mover is carried by one
+ * of them, and its contact with each is reported (ADR-0590). An object that is already a
  * solid, platform or pushable object of the collision system is not given again.
  * </p>
  *
@@ -65,7 +67,7 @@ public interface SolidBodies
      * Returns the object of a body.
      *
      * @param index The body index, in {@code [0, getSolidCount())}.
-     * @return The object ID, alive, unique among the bodies.
+     * @return The object ID, alive; the same ID only for the shapes of one body, at consecutive indices.
      */
     long getSolidId(int index);
 

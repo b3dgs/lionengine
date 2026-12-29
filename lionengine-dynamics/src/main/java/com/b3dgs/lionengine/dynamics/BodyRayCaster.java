@@ -18,8 +18,6 @@ package com.b3dgs.lionengine.dynamics;
 
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.ecs.World;
-import com.b3dgs.lionengine.physics.Circle;
-import com.b3dgs.lionengine.physics.ConvexShape;
 import com.b3dgs.lionengine.physics.Ray;
 import com.b3dgs.lionengine.physics.RayHit;
 
@@ -65,6 +63,8 @@ final class BodyRayCaster
     private double bottom;
     /** The top bound of the box around the ray, in meters. */
     private double top;
+    /** The hit of the part being tested. */
+    private final RayHit partHit = new RayHit();
     /** The hit of the shape tested. */
     private final RayHit probe = new RayHit();
     /** The nearest hit found. */
@@ -183,11 +183,18 @@ final class BodyRayCaster
      */
     private boolean meets(BodyShape shape, double x, double y, double dx, double dy)
     {
-        if (shape.isCircle())
+        double fraction = Double.POSITIVE_INFINITY;
+        for (int part = 0; part < shape.getPartCount(); part++)
         {
-            return Ray.circle(x, y, dx, dy, shape.getCircle(), probe);
+            final boolean met = shape.isRound(part) ? Ray.circle(x, y, dx, dy, shape.getRound(part), partHit)
+                                                    : Ray.shape(x, y, dx, dy, shape.getHull(part), partHit);
+            if (met && partHit.getFraction() < fraction)
+            {
+                fraction = partHit.getFraction();
+                probe.set(partHit);
+            }
         }
-        return Ray.shape(x, y, dx, dy, shape.getConvex(), probe);
+        return fraction < Double.POSITIVE_INFINITY;
     }
 
     /**
@@ -222,22 +229,10 @@ final class BodyRayCaster
      */
     private void setBounds(BodyShape shape)
     {
-        if (shape.isCircle())
-        {
-            final Circle circle = shape.getCircle();
-            minX[count] = circle.getX() - circle.getRadius();
-            maxX[count] = circle.getX() + circle.getRadius();
-            minY[count] = circle.getY() - circle.getRadius();
-            maxY[count] = circle.getY() + circle.getRadius();
-        }
-        else
-        {
-            final ConvexShape convex = shape.getConvex();
-            minX[count] = convex.getMinX();
-            maxX[count] = convex.getMaxX();
-            minY[count] = convex.getMinY();
-            maxY[count] = convex.getMaxY();
-        }
+        minX[count] = shape.getMinX();
+        maxX[count] = shape.getMaxX();
+        minY[count] = shape.getMinY();
+        maxY[count] = shape.getMaxY();
     }
 
     /**

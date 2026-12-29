@@ -437,12 +437,13 @@ Several players on one machine are covered by [Input](#input) and the views of [
 
 An optional module, `dynamics`: a game that does not use it pays nothing.
 
-- Circles, boxes and convex shapes with a mass turn, fall, slide with friction and bounce, stand on the solid tiles, and sleep once at rest (`RigidBody`, `DynamicsSystem`, example `BoxStackExample`).
+- Circles, boxes and convex shapes with a mass turn, fall, slide with friction and bounce, stand on the tiles, and sleep once at rest (`RigidBody`, `DynamicsSystem`, example `BoxStackExample`).
 - Fast bodies do not cross thin walls; triggers and contacts are reported (`RigidContactListener`).
 - Joints: ropes, rods, springs, hinges with limits and a motor, welds (`DistanceJoint`, `RevoluteJoint`, `WeldJoint`, example `RopeBridgeExample`).
 - The kinematic characters stand on the bodies, ride them, push the light ones and are stopped by the heavy ones (`DynamicsSystem.attach`, example `PushCratesExample`).
 - A ray finds the nearest body by its real shape (`DynamicsSystem.castRay`, example `PlankCoverExample`).
-- The bodies fall through the one-way platforms, the slopes and the sided cells of a tile map: a platform object or a static body holds them.
+- A body holds several shapes or a concave outline: a hammer, a cup, a cart (`CompoundShape`, example `SledgeHillExample`).
+- The bodies slide down the slopes of a tile map, land on its one-way platforms and are held by its sided cells (`DynamicsSystem.setTiles`, example `SledgeHillExample`).
 
 ## Game AI: paths, steering and state machines
 <!-- area-state: Available | phase: 5–6 -->
