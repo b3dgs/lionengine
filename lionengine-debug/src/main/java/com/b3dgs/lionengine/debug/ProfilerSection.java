@@ -28,8 +28,6 @@ final class ProfilerSection
     private final Object key;
     /** Name shown. */
     private final String name;
-    /** Section it is in, itself for the root. */
-    private final ProfilerSection parent;
     /** Number of sections it is in, the root not counted, {@code -1} for the root. */
     private final int depth;
     /** Sections in it, in the order of their first call. */
@@ -48,35 +46,20 @@ final class ProfilerSection
     private int calls;
 
     /**
-     * Creates the root, which holds the sections that are in no other.
-     */
-    ProfilerSection()
-    {
-        super();
-
-        key = null;
-        name = "";
-        parent = this;
-        depth = -1;
-        nanos = new long[1];
-    }
-
-    /**
      * Creates a section never called.
      *
      * @param key What it measures.
      * @param name The name shown.
-     * @param parent The section it is in.
+     * @param depth The number of sections it is in, the root not counted, {@code -1} for the root.
      * @param frames The number of frames of the window.
      */
-    ProfilerSection(Object key, String name, ProfilerSection parent, int frames)
+    ProfilerSection(Object key, String name, int depth, int frames)
     {
         super();
 
         this.key = key;
         this.name = name;
-        this.parent = parent;
-        depth = parent.depth + 1;
+        this.depth = depth;
         nanos = new long[frames];
     }
 
@@ -179,16 +162,6 @@ final class ProfilerSection
     String getName()
     {
         return name;
-    }
-
-    /**
-     * Returns the section it is in.
-     *
-     * @return The section, itself for the root.
-     */
-    ProfilerSection getParent()
-    {
-        return parent;
     }
 
     /**

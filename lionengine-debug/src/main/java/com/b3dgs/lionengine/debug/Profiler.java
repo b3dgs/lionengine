@@ -85,6 +85,8 @@ public final class Profiler implements SystemListener
     private final List<GameSystem> namedSystems = new ArrayList<>();
     /** Names of {@link #namedSystems}. */
     private final List<String> systemNames = new ArrayList<>();
+    /** Sections that hold the one open, the root first. */
+    private final List<ProfilerSection> path = new ArrayList<>();
     /** Root of the sections. */
     private ProfilerSection root;
     /** Section open, the root if none. */
@@ -124,7 +126,7 @@ public final class Profiler implements SystemListener
         }
         this.clock = clock;
         window = frames;
-        root = new ProfilerSection();
+        root = new ProfilerSection(null, "", -1, 1);
         open = root;
     }
 
@@ -197,7 +199,7 @@ public final class Profiler implements SystemListener
                 throw new IllegalStateException("No section is open");
             }
             open.close(clock.nanoTime());
-            open = open.getParent();
+            open = path.remove(path.size() - 1);
         }
     }
 
@@ -307,7 +309,7 @@ public final class Profiler implements SystemListener
         {
             throw new IllegalStateException(ERROR_OPEN + open.getName());
         }
-        root = new ProfilerSection();
+        root = new ProfilerSection(null, "", -1, 1);
         open = root;
         sections.clear();
         frames = 0;
@@ -461,6 +463,7 @@ public final class Profiler implements SystemListener
      */
     private void enter(ProfilerSection section)
     {
+        path.add(open);
         open = section;
         section.open(clock.nanoTime());
     }
@@ -474,7 +477,7 @@ public final class Profiler implements SystemListener
      */
     private ProfilerSection create(Object key, String name)
     {
-        final ProfilerSection section = new ProfilerSection(key, name, open, window);
+        final ProfilerSection section = new ProfilerSection(key, name, open.getDepth() + 1, window);
         final int parent = open == root ? -1 : sections.indexOf(open);
         sections.add(parent + 1 + open.countInside(), section);
         open.add(section);
