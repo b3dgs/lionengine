@@ -27,7 +27,7 @@ Pixels of the logical frame, Y down; angles in degrees.
 - `setTint(argb)` multiplies the colors and `setAlpha(alpha)` the opacity; no tint and full opacity by default. Every render backend applies them (ADR-0479).
 - `render(commands)` adds one entry; `render(commands, x, y)` adds it at a position computed for the frame, without changing the sprite. Entries are drawn by ascending layer, then in the order added, with nearest-neighbor sampling. An empty trimmed frame adds none.
 - A sprite owns no image and releases nothing. Once the handle of its image is released, it refuses to draw with an `IllegalStateException`, even while another user keeps the image cached. The image of a reload is drawn from the next frame.
-- A sprite takes a normal map ([`lights-and-layer-effects.md`](lights-and-layer-effects.md)) or a palette per line ([`raster-effects.md`](raster-effects.md)).
+- A sprite takes a normal map ([`lights-and-layer-effects.md`](lights-and-layer-effects.md)), a palette per line ([`raster-effects.md`](raster-effects.md)) or a shader of the game ([`materials-and-meshes.md`](materials-and-meshes.md)).
 
 ### Color transforms
 

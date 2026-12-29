@@ -103,7 +103,7 @@ cd ios && ./gradlew check iosCheck                                # any system
 ```
 
 - JVM, in the `android` job of `build.yml`: the plain-Java parts of `input-ios` (keys, touches, gamepads, routing, the `InputDeviceContract` suite), of `audio-ios` (the hold of the output), of `graphics-ios` (the straight alpha) and of `platform-ios` (the text of the log), and `iosCheck` on both applications.
-- Simulator, in the workflow `ios.yml`: `ios/verification` draws a frame and reads it back, checks the saves, the class path, the image decoder, a UDP datagram, the sound and the start of the game after its end; each scene of `ios/examples` is drawn, its screen kept in the artifact `ios-simulator-<runner>`.
+- Simulator, in the workflow `ios.yml`: `ios/verification` draws a frame, with a shader, a mesh and a texture drawn into, and reads it back, checks the saves, the class path, the image decoder, a UDP datagram, the sound and the start of the game after its end; each scene of `ios/examples` is drawn, its screen kept in the artifact `ios-simulator-<runner>`.
 
 ## Not done
 
