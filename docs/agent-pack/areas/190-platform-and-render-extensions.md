@@ -109,3 +109,12 @@ For backend authors (ADR-0256, ADR-0258): an entry whose `command.getLineTable()
 - Since: 11.0.0
 
 `platform.getCapability(Clipboard.class)`, `null` on the headless platform; `setText(text)` copies, in answer to an action of the player in a web page; `getText()` is `null` when there is no text or the platform cannot tell (a web page): call it when the player asks for a paste, never at each step. A text field copies and pastes by itself (REQ-PLATFORM-011, ADR-0593)
+
+## Write a render backend: run the shaders of the entries, draw the meshes and draw into a texture
+
+- Module: `render-api` (tests: `test-support`)
+- Types: `ShaderRegistry`, `EntryTriangles`, `TargetCommands`, `RenderCommand`, `RecordedMaterial`
+- Example: *(no example: the backends of the engine)*
+- Since: 11.0.0
+
+For backend authors, not for games (ADR-0581 to ADR-0583): `ShaderRegistry.add(shader)` in `registerShader`; an entry whose `command.getShader()` runs, or whose `getMesh()` is not `null`, without line table, is drawn from `EntryTriangles.read(command, textureWidth, textureHeight)`: the triangles placed on the frame, their points of the picture and their colors, tint and opacity applied; `getValue(index)` and `getDetail()` give the material, `getMaterial()` a number to group the entries. `TargetCommands.check(commands, width, height)` first in `draw` and `drawOver`. The contract suite is `MaterialBackendContract` of the `render-api` test JAR
