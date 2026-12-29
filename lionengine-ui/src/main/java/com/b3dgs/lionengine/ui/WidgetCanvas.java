@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.ui;
 
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.BitmapFont;
+import com.b3dgs.lionengine.graphics.GlyphLine;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.TextAlign;
@@ -146,6 +147,21 @@ public final class WidgetCanvas
     public void drawText(CharSequence text, int x, int y, TextAlign align, int argb)
     {
         theme.getFont().draw(commands, text, x, y, style.align(align).tint(argb));
+    }
+
+    /**
+     * Draws the glyphs of a line that stand whole between two positions, on the layer of the texts.
+     *
+     * @param line The line, laid out with the font of the theme.
+     * @param x The left edge of the line, drawn or not.
+     * @param y The top edge of the line.
+     * @param from The first position, in pixels at scale {@code 1} from the left edge of the line.
+     * @param to The last position.
+     * @param argb The color, packed {@code 0xAARRGGBB}.
+     */
+    void drawLine(GlyphLine line, int x, int y, int from, int to, int argb)
+    {
+        line.draw(commands, x, y, style.tint(argb), from, to);
     }
 
     /**

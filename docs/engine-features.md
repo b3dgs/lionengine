@@ -328,6 +328,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 
 - A monospaced font cut from the cells of a sheet (example `BitmapFontExample`), or a font whose letters have their widths and kerning, read from the text file of BMFont, Hiero or Littera (example `ProportionalFontExample`).
 - A TrueType font (`.ttf`) read while the game runs, at any size and for the characters the game chooses, with its kerning (example `TrueTypeFontExample`).
+- Arabic, Hebrew and Hindi, alone or mixed with another language, in a text, a box or a text field: joined letters, marks, order from right to left. Pictures inside a text: emoji and button icons drawn by the game (example `ScriptTextExample`).
 - A text is laid out in a box: wrapped, aligned, spaced, scaled, measured before it is drawn, and paged when it is longer than its box (`TextBox`, example `TextBoxExample`).
 - The layout is the same on every platform.
 

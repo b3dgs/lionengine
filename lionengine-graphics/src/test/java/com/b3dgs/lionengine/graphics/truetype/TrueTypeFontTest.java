@@ -53,7 +53,7 @@ final class TrueTypeFontTest
         final GlyphPath path = new GlyphPath();
         font.readOutline(glyph, path);
         double area = 0.0;
-        for (final int pixel : new GlyphRaster(1.0, true).draw(path))
+        for (final int pixel : new GlyphRaster(1.0, true).draw(path, 1.0))
         {
             area += (pixel >>> 24) / 255.0;
         }

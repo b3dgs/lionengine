@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "third-party",
+  "author": "The Noto Project Authors",
+  "license": "OFL-1.1",
+  "url": "https://github.com/notofonts/hebrew",
+  "tool": "fontTools 4 (pyftsubset): --no-hinting --notdef-outline --layout-features and --text cut to what the example needs",
+  "date": "2026-12-29",
+  "comment": "Font of the example ScriptTextExample (ADR-0607), Copyright 2024 The Noto Project Authors (https://github.com/notofonts/hebrew): the regular style cut to the letters of the example with their rules, without the hints of its glyphs; the outlines are unchanged."
+}

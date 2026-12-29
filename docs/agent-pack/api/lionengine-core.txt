@@ -428,3 +428,24 @@ interface WorkerPool
   int getWorkerCount()
 interface WorkerTask
   void execute()
+
+package com.b3dgs.lionengine.text
+
+final class BidiLevels
+  BidiLevels()
+  static boolean isPlain(char character)
+  static char getMirror(char character)
+  void resolve(CharSequence text, int start, int end, TextDirection direction)
+  boolean isRightToLeft()
+  void order(int start, int end)
+  int getCount()
+  int getStart(int part)
+  int getEnd(int part)
+  boolean isRightToLeft(int part)
+final class TextClusters
+  static boolean isEdge(CharSequence text, int index)
+  static int getNext(CharSequence text, int index)
+  static int getPrevious(CharSequence text, int index)
+enum TextDirection
+  AUTO, LEFT_TO_RIGHT, RIGHT_TO_LEFT
+  static TextDirection of(CharSequence text)

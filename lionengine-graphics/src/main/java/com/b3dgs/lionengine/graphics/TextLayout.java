@@ -16,10 +16,20 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.text.BidiLevels;
+import com.b3dgs.lionengine.text.TextClusters;
+import com.b3dgs.lionengine.text.TextDirection;
+
 /**
  * The lines of a text laid out by a {@link TextBox} at scale {@code 1}: where each line starts and ends in the text and
  * how wide it is, by the rules of the box (breaks after spaces and at line ends, a word wider than the box broken,
  * trailing spaces not measured). The line arrays are allocated at construction; a layout allocates nothing.
+ *
+ * <p>
+ * A paragraph that is not plain ({@link BitmapFont#isPlain}) is laid out whole first: its letters have the width they
+ * have among their neighbours, and a line never ends between a letter and its marks. Each of its lines is then a
+ * {@link GlyphLine}. A text with such a paragraph is kept, so that it is laid out again only when it changes.
+ * </p>
  */
 final class TextLayout
 {
@@ -60,6 +70,18 @@ final class TextLayout
     private final int[] lineEnds;
     /** The width of each line laid out, at scale {@code 1}. */
     private final int[] lineWidths;
+    /** The lines with their glyphs, {@code null} for those never used. */
+    private final GlyphLine[] glyphLines;
+    /** Whether each line laid out has its glyphs. */
+    private final boolean[] shaped;
+    /** The paragraph being laid out, when it is not plain. */
+    private final GlyphLine paragraph = new GlyphLine();
+    /** The order of the characters of this paragraph, {@code null} for a plain one. */
+    private BidiLevels levels;
+    /** The index after the last character of the paragraph being laid out. */
+    private int paragraphEnd;
+    /** The last text laid out, unless its paragraphs are plain. */
+    private final KeptText kept = new KeptText();
     /** The number of lines of the last layout. */
     private int count;
     /** The width of the widest line of the last layout, at scale {@code 1}. */
@@ -70,6 +92,8 @@ final class TextLayout
     private int pen;
     /** Line being laid out: the glyph of the last character, {@link BitmapFont#NO_GLYPH} for none. */
     private int previous;
+    /** Line being laid out: the glyph of the character being added. */
+    private int advancing;
     /** Line being laid out: its width without its trailing spaces, at scale {@code 1}. */
     private int filled;
     /** Line being laid out: the index after its last character that is not a space. */
@@ -99,6 +123,8 @@ final class TextLayout
         lineStarts = new int[capacity];
         lineEnds = new int[capacity];
         lineWidths = new int[capacity];
+        glyphLines = new GlyphLine[capacity];
+        shaped = new boolean[capacity];
     }
 
     /**
@@ -108,19 +134,57 @@ final class TextLayout
      * @param start The first index, from {@code 0} to the length of the text.
      * @param limit The widest line at scale {@code 1}, in pixels.
      * @param lines The most lines laid out, from {@code 1} to the capacity.
+     * @param direction The direction of the paragraphs, not {@code null}.
      */
-    void layout(CharSequence text, int start, int limit, int lines)
+    void layout(CharSequence text, int start, int limit, int lines, TextDirection direction)
     {
-        int index = start;
-        count = 0;
-        widest = 0;
-        while (index < text.length() && count < lines)
+        if (!kept.isSame(text, start, limit, lines, direction))
         {
-            index = layoutLine(text, index, limit);
-            widest = Math.max(widest, lineWidths[count]);
-            count++;
+            count = 0;
+            widest = 0;
+            paragraphEnd = -1;
+            boolean plain = true;
+            int index = start;
+            while (index < text.length() && count < lines)
+            {
+                if (index > paragraphEnd)
+                {
+                    openParagraph(text, index, direction);
+                    plain &= levels == null;
+                }
+                index = layoutLine(text, index, limit);
+                widest = Math.max(widest, lineWidths[count]);
+                count++;
+            }
+            end = index;
+            kept.keep(plain ? "" : text, start, limit, lines, direction);
         }
-        end = index;
+    }
+
+    /**
+     * Lays out the paragraph of a line, unless it is plain.
+     *
+     * @param text The text.
+     * @param index The first index of the line, which may be inside the paragraph for the first line.
+     * @param direction The direction asked for.
+     */
+    private void openParagraph(CharSequence text, int index, TextDirection direction)
+    {
+        int first = index;
+        while (first > 0 && text.charAt(first - 1) != LINE_FEED)
+        {
+            first--;
+        }
+        paragraphEnd = index;
+        while (paragraphEnd < text.length() && lineEnd(text, paragraphEnd) == 0)
+        {
+            paragraphEnd++;
+        }
+        levels = null;
+        if (!font.isPlain(text, first, paragraphEnd, direction))
+        {
+            levels = paragraph.layout(font, text, first, paragraphEnd, direction);
+        }
     }
 
     /**
@@ -198,6 +262,17 @@ final class TextLayout
     }
 
     /**
+     * Returns the glyphs of a line of the last layout.
+     *
+     * @param line The line, from {@code 0} to {@link #getCount()} excluded.
+     * @return The glyphs, {@code null} for a line of a plain paragraph.
+     */
+    GlyphLine getLine(int line)
+    {
+        return shaped[line] ? glyphLines[line] : null;
+    }
+
+    /**
      * Lays out one line into the line arrays at {@link #count}.
      *
      * @param text The text.
@@ -228,28 +303,99 @@ final class TextLayout
             }
             else if (text.charAt(index) == SPACE)
             {
-                addSpace();
-                index++;
+                addSpace(text, index);
+                index = getNext(text, index);
             }
             else if (addCharacter(text, index, lineStart, limit))
             {
-                index += BitmapFont.units(text, index);
+                index = getNext(text, index);
             }
         }
         lineStarts[count] = lineStart;
         lineEnds[count] = drawnEnd;
-        lineWidths[count] = filled;
+        shaped[count] = levels != null;
+        if (levels == null)
+        {
+            lineWidths[count] = filled;
+        }
+        else
+        {
+            lineWidths[count] = shape(text, lineStart);
+        }
         return next;
     }
 
     /**
-     * Adds a space to the line being laid out: it moves the pen, but not the width of the line.
+     * Lays out the glyphs of the line at {@link #count}.
+     *
+     * @param text The text.
+     * @param lineStart The first index of the line.
+     * @return The width of the line.
      */
-    private void addSpace()
+    private int shape(CharSequence text, int lineStart)
     {
-        final int glyph = font.resolve(SPACE);
-        pen += font.getKerning(previous, glyph) + font.getGlyphAdvance(glyph);
-        previous = glyph;
+        if (glyphLines[count] == null)
+        {
+            glyphLines[count] = new GlyphLine();
+        }
+        final GlyphLine line = glyphLines[count];
+        line.layout(font, text, lineStart, drawnEnd, levels);
+        return line.getWidth();
+    }
+
+    /**
+     * Returns the index after a character, and after its marks in a paragraph that is not plain.
+     *
+     * @param text The text.
+     * @param index The index of the character.
+     * @return The next index.
+     */
+    private int getNext(CharSequence text, int index)
+    {
+        final int after;
+        if (levels == null)
+        {
+            after = index + BitmapFont.units(text, index);
+        }
+        else
+        {
+            after = Math.min(paragraphEnd, TextClusters.getNext(text, index));
+        }
+        return after;
+    }
+
+    /**
+     * Returns how much a character moves the pen, and keeps its glyph for the next one.
+     *
+     * @param text The text.
+     * @param index The index of the character.
+     * @return The pixels at scale {@code 1}.
+     */
+    private int getAdvance(CharSequence text, int index)
+    {
+        final int advance;
+        if (levels == null)
+        {
+            advancing = font.resolve(text.charAt(index));
+            advance = font.getKerning(previous, advancing) + font.getGlyphAdvance(advancing);
+        }
+        else
+        {
+            advance = paragraph.getClusterWidth(index);
+        }
+        return advance;
+    }
+
+    /**
+     * Adds a space to the line being laid out: it moves the pen, but not the width of the line.
+     *
+     * @param text The text.
+     * @param index The index of the space.
+     */
+    private void addSpace(CharSequence text, int index)
+    {
+        pen += getAdvance(text, index);
+        previous = advancing;
         afterSpace = true;
     }
 
@@ -273,15 +419,14 @@ final class TextLayout
             wordStart = index;
             afterSpace = false;
         }
-        final int glyph = font.resolve(text.charAt(index));
-        final int advanced = pen + font.getKerning(previous, glyph) + font.getGlyphAdvance(glyph);
+        final int advanced = pen + getAdvance(text, index);
         final boolean added = advanced <= limit || index == lineStart;
         if (added)
         {
             pen = advanced;
             filled = advanced;
-            previous = glyph;
-            drawnEnd = index + BitmapFont.units(text, index);
+            previous = advancing;
+            drawnEnd = getNext(text, index);
         }
         else if (hasBreak)
         {

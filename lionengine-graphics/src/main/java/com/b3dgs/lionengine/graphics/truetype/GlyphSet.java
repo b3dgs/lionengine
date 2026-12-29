@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.graphics.truetype;
 
+import java.util.BitSet;
+
 /**
  * Reads the lists of glyphs of the {@code GPOS} table: which glyphs a rule is about, and the class of each glyph.
  */
@@ -42,13 +44,26 @@ final class GlyphSet
      */
     static int getCoverage(FontData table, int glyph)
     {
-        final boolean glyphs = table.getUnsigned(0) == 1;
+        return getCoverage(table, 0, glyph);
+    }
+
+    /**
+     * Returns the index of a glyph in a coverage table.
+     *
+     * @param table The table holding the coverage table.
+     * @param start The offset of the coverage table.
+     * @param glyph The glyph.
+     * @return The index, {@link #NOT_COVERED} if the glyph is not in it.
+     */
+    static int getCoverage(FontData table, int start, int glyph)
+    {
+        final boolean glyphs = table.getUnsigned(start) == 1;
         final int size = glyphs ? 2 : RANGE;
-        final int item = findLast(table, size, glyph);
+        final int item = findLast(table, start, size, glyph);
         int index = NOT_COVERED;
         if (item >= 0)
         {
-            final int offset = ITEMS + item * size;
+            final int offset = start + ITEMS + item * size;
             final int first = table.getUnsigned(offset);
             if (glyphs)
             {
@@ -71,42 +86,77 @@ final class GlyphSet
      */
     static int getClass(FontData table, int glyph)
     {
+        return getClass(table, 0, glyph);
+    }
+
+    /**
+     * Returns the class of a glyph in a table of classes.
+     *
+     * @param table The table holding the table of classes.
+     * @param start The offset of the table of classes.
+     * @param glyph The glyph.
+     * @return The class, {@code 0} for a glyph the table does not list.
+     */
+    static int getClass(FontData table, int start, int glyph)
+    {
         int value = 0;
-        if (table.getUnsigned(0) == 1)
+        if (table.getUnsigned(start) == 1)
         {
-            final int index = glyph - table.getUnsigned(2);
-            if (index >= 0 && index < table.getUnsigned(ITEMS))
+            final int index = glyph - table.getUnsigned(start + 2);
+            if (index >= 0 && index < table.getUnsigned(start + ITEMS))
             {
-                value = table.getUnsigned(CLASSES + index * 2);
+                value = table.getUnsigned(start + CLASSES + index * 2);
             }
         }
         else
         {
-            final int item = findLast(table, RANGE, glyph);
-            if (item >= 0 && glyph <= table.getUnsigned(ITEMS + item * RANGE + 2))
+            final int item = findLast(table, start, RANGE, glyph);
+            final int offset = start + ITEMS + item * RANGE;
+            if (item >= 0 && glyph <= table.getUnsigned(offset + 2))
             {
-                value = table.getUnsigned(ITEMS + item * RANGE + RANGE_VALUE);
+                value = table.getUnsigned(offset + RANGE_VALUE);
             }
         }
         return value;
     }
 
     /**
+     * Adds the glyphs of a coverage table to a set.
+     *
+     * @param table The table holding the coverage table.
+     * @param start The offset of the coverage table.
+     * @param glyphs The set, completed.
+     */
+    static void addCoverage(FontData table, int start, BitSet glyphs)
+    {
+        final boolean single = table.getUnsigned(start) == 1;
+        final int size = single ? 2 : RANGE;
+        final int count = table.getUnsigned(start + 2);
+        for (int i = 0; i < count; i++)
+        {
+            final int offset = start + ITEMS + i * size;
+            final int first = table.getUnsigned(offset);
+            glyphs.set(first, Math.max(first, single ? first : table.getUnsigned(offset + 2)) + 1);
+        }
+    }
+
+    /**
      * Finds the last item of a sorted list that starts at a glyph or before it.
      *
-     * @param table The table, whose number of items is at its second value.
+     * @param table The table.
+     * @param start The offset of the list, whose number of items is its second value.
      * @param size The bytes of an item, which starts with a glyph.
      * @param glyph The glyph.
      * @return The item, {@code -1} if none.
      */
-    private static int findLast(FontData table, int size, int glyph)
+    private static int findLast(FontData table, int start, int size, int glyph)
     {
         int low = 0;
-        int high = table.getUnsigned(2);
+        int high = table.getUnsigned(start + 2);
         while (low < high)
         {
             final int middle = (low + high) / 2;
-            if (table.getUnsigned(ITEMS + middle * size) <= glyph)
+            if (table.getUnsigned(start + ITEMS + middle * size) <= glyph)
             {
                 low = middle + 1;
             }

@@ -22,8 +22,11 @@ import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.SheetGroup;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.graphics.truetype.TrueTypeLoader;
 import com.b3dgs.lionengine.graphics.truetype.TrueTypeSettings;
+import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -44,6 +47,14 @@ final class FontChecks
     private static final String TEXT = "AVATAR To";
     /** Its width in pixels. */
     private static final int WIDTH = 117;
+    /** Arabic text drawn: new game. */
+    private static final String ARABIC = "لعبة جديدة";
+    /** Hindi text drawn: new game. */
+    private static final String HINDI = "नया खेल शुरू करें";
+    /** Side of the frame of the texts. */
+    private static final int COMMANDS_WIDTH = 256;
+    /** Hash of the places of their glyphs, as in {@code ScriptTextExampleTest}. */
+    private static final int SHAPES = -100_257_113;
 
     /**
      * Reads the font file and compares its pixels and the width of a text with those of the Java machine.
@@ -72,6 +83,52 @@ final class FontChecks
             throw new IllegalStateException("hash " + hash + ", width " + width);
         }
         return pixels.length + " pixels";
+    }
+
+    /**
+     * Compares the places of the glyphs of an Arabic and a Hindi menu with those of the Java machine.
+     *
+     * @param resources The resources.
+     * @return The number of glyphs.
+     */
+    static Object shape(Resources resources)
+    {
+        final SheetGroup group = new SheetGroup(new ImageCache(resources, new NoTextures()));
+        final CommandBuffer commands = new CommandBuffer(COMMANDS_WIDTH, COMMANDS_WIDTH, 1);
+        draw(resources, group, new ResourceKey("fonts/noto-sans-arabic.ttf"), ARABIC, commands);
+        draw(resources, group, new ResourceKey("fonts/noto-sans-devanagari.ttf"), HINDI, commands);
+        final RenderCommand command = new RenderCommand();
+        int hash = 1;
+        for (int i = 0; i < commands.size(); i++)
+        {
+            commands.readEntry(i, command);
+            hash = 31 * hash + command.getSourceX();
+            hash = 31 * hash + command.getSourceY();
+            hash = 31 * hash + (int) command.getX();
+            hash = 31 * hash + (int) command.getY();
+        }
+        group.release();
+        if (hash != SHAPES)
+        {
+            throw new IllegalStateException("hash " + hash);
+        }
+        return commands.size() + " glyphs";
+    }
+
+    /**
+     * Draws a text with a font read from its file.
+     *
+     * @param resources The resources.
+     * @param group The group of the image.
+     * @param file The font file.
+     * @param text The text.
+     * @param commands The commands.
+     */
+    private static void draw(Resources resources, SheetGroup group, ResourceKey file, String text, CommandBuffer commands)
+    {
+        final TrueTypeSettings settings = new TrueTypeSettings(SIZE, text);
+        final BitmapFont font = new TrueTypeLoader(resources).load(group, file, file, settings);
+        font.draw(commands, text, 0.0, 0.0, new TextStyle());
     }
 
     /**

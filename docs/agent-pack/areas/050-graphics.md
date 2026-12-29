@@ -146,6 +146,24 @@ Cut the font image into a sheet (`SheetGroup.add(id, imageKey, new SheetGrid(cel
 
 With the scene, `new TrueTypeLoader(resources).load(group, id, fileKey, new TrueTypeSettings(size, characters))` gives a `BitmapFont` for `draw`, `TextBox`, `UiTheme` and the others; `size` in pixels per em (1 to 512), `characters` a set (`TrueTypeSettings.LATIN`, `ASCII`, `range(first, last)`) or the texts of the game one after the other; a third argument `false` for hard edges. One `id` per file and size: load each size drawn instead of scaling the text. White glyphs: `tint` gives the color. A character the font does not have is left out (`font.has(c)`). The image is released with the group. Refused with a `DefinitionException` naming the table, nothing added: PostScript outlines (`.otf`), a collection (`.ttc`), a damaged file, no space, more glyphs than an image of 2048 by 2048 holds (REQ-TEXT-005, REQ-TEXT-006, ADR-0606)
 
+## Draw a text in Arabic, Hebrew or Hindi, or mixed with one: letters joined, order from right to left; place a caret or a selection in it
+
+- Module: `graphics`, `core`
+- Types: `TrueTypeLoader`, `BitmapFont`, `TextStyle`, `TextBox`, `GlyphLine`, `TextDirection`, `BidiLevels`, `TextClusters`
+- Example: `ScriptTextExample`
+- Since: 11.0.0
+
+Load a font file of the language with `new TrueTypeSettings(size, texts)`, then `font.draw`, `TextBox`, the widgets and `TextField` as for any text: nothing else to do. The direction is that of the first letter; `new TextStyle().direction(TextDirection.RIGHT_TO_LEFT)` or `box.setDirection(...)` impose one. The alignment stays the game's: `TextAlign.RIGHT` for a menu read from right to left. One file per font: a mixed text needs a file with both scripts. A font of an image is ordered, not joined. For a caret of the game: `GlyphLine line = new GlyphLine()` once, `line.layout(font, text, TextDirection.AUTO)`, `getWidth()`, `getCaretX(index)`, `getIndexAt(x)`, `select(from, to)` then `getLeft(part)` and `getRight(part)`, `draw(commands, x, y, style)`; no allocation once grown (REQ-TEXT-007, REQ-TEXT-009, ADR-0607)
+
+## Put pictures inside a text: emoji, hearts, icons of the buttons of a gamepad
+
+- Module: `graphics`
+- Types: `TextPictures`, `BitmapFont`, `SpriteSheet`
+- Example: `ScriptTextExample`
+- Since: 11.0.0
+
+`BitmapFont text = font.withPictures(new TextPictures(sheet, List.of(...)))`: the string `i` gives the characters the cell `i` of the sheet is drawn for, one emoji, several (the longest match wins), or a character of the private use area the game chooses (`(char) 0xE000` to `0xF8FF`) for an icon, which its strings files may hold. A picture is as wide as its cell, centered in the line, in its own colors (only the opacity of the tint applies), one stop of the caret. U+FE0F is ignored, an unknown skin tone left out. The sheet stays owned by its group (REQ-TEXT-008, ADR-0608)
+
 ## Build a proportional font in code, from glyphs the game drew or a format of its own
 
 - Module: `graphics`

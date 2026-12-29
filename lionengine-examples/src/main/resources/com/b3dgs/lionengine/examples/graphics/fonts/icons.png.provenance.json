@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-examples/src/assets/generate-text-icons.py, deterministic",
+  "model": "none: drawn by the script, no AI model, no third-party material",
+  "date": "2026-12-29",
+  "comment": "Pictures of the example ScriptTextExample (ADR-0608): the buttons A and X of a gamepad, a heart and a smiling face, 14 by 14 pixels each."
+}

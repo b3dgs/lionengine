@@ -40,6 +40,8 @@ final class TrueTypeFont
     /** Bytes of an advance. */
     private static final int ADVANCE = 4;
 
+    /** The tables. */
+    private final FontTables tables;
     /** The glyphs of the characters. */
     private final CharacterMap characters;
     /** The outlines. */
@@ -65,7 +67,7 @@ final class TrueTypeFont
     {
         super();
 
-        final FontTables tables = new FontTables(new FontData(bytes, source));
+        tables = new FontTables(new FontData(bytes, source));
         final FontData head = tables.get("head");
         units = head.getUnsigned(HEAD_UNITS);
         if (units == 0)
@@ -121,6 +123,17 @@ final class TrueTypeFont
             }
         }
         return kerning;
+    }
+
+    /**
+     * Returns a table the font may not have.
+     *
+     * @param tag The tag.
+     * @return The table, {@code null} if the font has none.
+     */
+    FontData findTable(String tag)
+    {
+        return tables.find(tag);
     }
 
     /**

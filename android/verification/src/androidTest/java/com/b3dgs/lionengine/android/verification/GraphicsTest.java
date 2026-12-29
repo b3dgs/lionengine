@@ -51,6 +51,7 @@ import com.b3dgs.lionengine.graphics.ColorMatrix;
 import com.b3dgs.lionengine.graphics.ColorTransform;
 import com.b3dgs.lionengine.graphics.FontLoader;
 import com.b3dgs.lionengine.graphics.GifDecoder;
+import com.b3dgs.lionengine.graphics.GlyphLine;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
@@ -77,6 +78,7 @@ import com.b3dgs.lionengine.resources.MemoryProvider;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.scenery.ParallaxLayer;
+import com.b3dgs.lionengine.text.TextDirection;
 
 /**
  * Runs {@code graphics} on Android API 26 (ADR-0044): the pixel buffer, the PNG decoder with its size limits
@@ -110,6 +112,28 @@ public final class GraphicsTest
                                               + "MjQiKCgoAAAAAAAAAAAAAAAAAAAAAAAAAABkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
                                               + "AAAAAAAAAAAAAAABAAAAUP/sAAoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQAyAAAA"
                                               + "HgAAADwACgBQAAoAKAAAAAAAAAAAABAAHQAoAAEAAAAF";
+    /** The Arabic letter beh of Noto Sans Arabic (Copyright 2022 The Noto Project Authors, OFL-1.1) with its forms. */
+    private static final String ARABIC_FONT = "AAEAAAAIAIAAAwAAR1NVQgkV+0AAAANkAAAA3GNtYXAMQfp6AAADKAAAADxnbHlmsZJ3+AAA"
+                                              + "AIwAAAHsaGVhZFAWcKwAAAKsAAAANmhoZWEqKh9VAAADBAAAACRobXR4EccA0gAAAuQAAAAg"
+                                              + "bG9jYQJOAdgAAAKYAAAAEm1heHAAWQUsAAACeAAAACAAAgAe/+sDrwGTABIAJgAABTcyPgI1"
+                                              + "NCYnNx4CFRQOAiMiLgI1NDY2NxcOAhUUFhYzFwGGGnWpbTUcFk0NFxA2ftWgWYdaLggNB0sE"
+                                              + "Cgc1hHcUFVIMGy8iJmQ5GyBJRx47UzQYFzBNNxk1NhkTDykqETQ/HTIAAAIAHv/rBHcBUwAd"
+                                              + "ADEAAAU3Mj4CNxcGBhUUFhYzMhYVFAYjIiYmNxcOAyMiLgI1NDY2NxcOAhUUFhYzFwGGGj2I"
+                                              + "h3ouPwkGFj04FRMcFkBhLwgSKG+HmVJZh1ouCA0HSwQKBzWEdxQVUg8nRDQlFxsLDxsSFxAQ"
+                                              + "Gxs7LwYkNSQSFzBNNxk1NhkTDykqETQ/HTIAAQAA//sBiQEbAB4AABU3Mj4CNxcOAhUUFhYz"
+                                              + "MhYVFAYjIiYmJxcOAwoqMBkSDU4ECgcSPD4VExwWQUoiBh4QJSw6BVIPK1JCDxIsKxAUIBIX"
+                                              + "EBAbFy8iAiAoFggAAAEAAP/7ANsBkwATAAAVNzI2NjU0JiYnNx4CFRQOAwoxOhoQGg9RDRcQ"
+                                              + "ESI1RgVSDCUlGUVOJh4gUlAeKD0rGw0AAAEAGv9EAH3/pwALAAAXIiY1NDYzMhYVFAZMFR0d"
+                                              + "FRQdHbwdFBQeHhQUHQD//wAe/y0DrwGTAiYAAgAAAAcABgGa/+kAAQAAAAgEHwA6AQsADgAB"
+                                              + "AAAAAAAAAAAAAAAAAAgAAQAAAAAAAAA7AIQAswDUAOoA9gAAAAEAAAACAxLhOUSWXw889QgD"
+                                              + "A+gAAAAA3NuVeQAAAADnWZPL/rb93CYTBZcAAAAGAAIAAAAAAAACWABeAQQAAAPhAB4ERQAe"
+                                              + "AVcAAAENAAAAAAAaA+EAHgABAAAFXv0eAAAmM/62+/smEwABAAAAAAAAAAAAAAAAAAAACAAA"
+                                              + "AAIAAAADAAAAFAADAAEAAAAUAAQAKAAAAAYABAABAAIAIAYo//8AAAAgBij////h+d8AAQAA"
+                                              + "AAAAAAABAAAALgAUAAoABABKAFIAWgBiAARjY21wAGBmaW5hAGZpbml0AGxtZWRpAHIABkRG"
+                                              + "TFQAXmFyYWIAXmN5cmwAXmRldjIAXmdyZWsAXmxhdG4AXgACAAAAAQA8AAIAAAABADwAAgAA"
+                                              + "AAEAPAACAAAAAQA8AAAAAQAAAAAAAQADAAAAAQABAAAAAQACACQAAAABADoAAQBAAAEAPgAB"
+                                              + "ACYAAQA2AAEAIgABAC4AAQAeAAD//wAEAAAAAQACAAMAAQAFAAEABAABAAMAAQABAAcAAgAC"
+                                              + "AAYAAQABAAI=";
     /** Signature of a PNG stream. */
     private static final byte[] SIGNATURE =
     {
@@ -786,6 +810,43 @@ public final class GraphicsTest
         final Image image = font.getSheet().getImage();
         assertEquals(0x80FFFFFF, image.getPixel(command.getSourceX(), command.getSourceY()));
         assertEquals(0xFFFFFFFF, image.getPixel(command.getSourceX() + 1, command.getSourceY()));
+        group.release();
+    }
+
+    /**
+     * Three Arabic letters read from a small file join as on the desktop: narrower than apart, from right to left, the
+     * carets between them (REQ-TEXT-007, REQ-TEXT-009, TextShapingTest).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testArabicFont() throws IOException
+    {
+        final ResourceKey file = new ResourceKey("fonts/arabic.ttf");
+        final MemoryProvider memory = new MemoryProvider();
+        try (OutputStream output = memory.openWrite(file))
+        {
+            output.write(Base64.getDecoder().decode(ARABIC_FONT));
+        }
+        final Resources resources = new Resources(memory);
+        final SheetGroup group = new SheetGroup(new ImageCache(resources, new Textures()));
+        final String letter = String.valueOf((char) 0x0628);
+        final BitmapFont font = new TrueTypeLoader(resources).load(group,
+                                                                   file,
+                                                                   file,
+                                                                   new TrueTypeSettings(20, letter));
+        final GlyphLine line = new GlyphLine();
+
+        line.layout(font, letter + letter + letter, TextDirection.AUTO);
+
+        assertEquals(20, font.getWidth(letter, 1));
+        assertEquals(34, line.getWidth());
+        assertTrue(line.isRightToLeft());
+        assertEquals(29, line.getCaretX(1));
+        assertEquals(22, line.getCaretX(2));
+        final CommandBuffer commands = new CommandBuffer(64, 48, 1);
+        line.draw(commands, 0.0, 0.0, new TextStyle());
+        assertEquals(6, commands.size());
         group.release();
     }
 

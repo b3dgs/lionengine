@@ -90,6 +90,7 @@ final class AtlasLoader
 final class BitmapFont
   static final int NO_GLYPH
   BitmapFont(SpriteSheet sheet, String characters, int advance)
+  BitmapFont withPictures(TextPictures newPictures)
   SpriteSheet getSheet()
   int getAdvance(char character)
   int getLineHeight()
@@ -100,6 +101,8 @@ final class BitmapFont
 final class BitmapFontBuilder
   BitmapFontBuilder(int lineHeight)
   BitmapFontBuilder glyph(char character, FontGlyph glyph)
+  int addGlyph(FontGlyph glyph)
+  BitmapFontBuilder shaper(TextShaper newShaper)
   BitmapFontBuilder kerning(char first, char second, int amount)
   BitmapFont build(SpriteSheet sheet)
 final class BuiltAtlas
@@ -175,6 +178,29 @@ final class GifDecoder implements ImageDecoder
   GifDecoder()
   GifDecoder(int maxPixels)
   PixelBuffer decode(InputStream input)throws IOException
+final class GlyphLine
+  GlyphLine()
+  void layout(BitmapFont font, CharSequence text, TextDirection direction)
+  int getLength()
+  int getWidth()
+  boolean isRightToLeft()
+  int getCaretX(int index)
+  int getIndexAt(double x)
+  int select(int from, int to)
+  int getLeft(int part)
+  int getRight(int part)
+  void draw(CommandBuffer commands, double x, double y, TextStyle style)
+  void draw(CommandBuffer commands, double x, double y, TextStyle style, int from, int to)
+final class GlyphRun
+  GlyphRun()
+  void clear()
+  void add(int glyph, int index, int offsetX, int offsetY, int advance)
+  int getCount()
+  int getGlyph(int i)
+  int getIndex(int i)
+  int getOffsetX(int i)
+  int getOffsetY(int i)
+  int getAdvance(int i)
 final class Image
   ResourceKey getKey()
   String getDiscriminator()
@@ -560,6 +586,7 @@ final class TextBox
   TextBox(BitmapFont font, int width, int height, int lineCapacity)
   void setSize(int width, int height)
   void setAlign(TextAlign align)
+  void setDirection(TextDirection direction)
   void setVerticalAlign(VerticalAlign verticalAlign)
   void setSpacing(int spacing)
   void setScale(int scale)
@@ -571,13 +598,21 @@ final class TextBox
   int getTextWidth()
   int getTextHeight()
   int getEnd()
+final class TextPictures
+  TextPictures(SpriteSheet sheet, List<String> characters)
+  SpriteSheet getSheet()
+interface TextShaper
+  boolean isShaped(char character)
+  void shape(CharSequence text, int start, int end, boolean rightToLeft, GlyphRun run)
 final class TextStyle
   TextStyle()
   TextStyle align(TextAlign value)
+  TextStyle direction(TextDirection value)
   TextStyle scale(int value)
   TextStyle tint(int argb)
   TextStyle layer(int value)
   TextAlign getAlign()
+  TextDirection getDirection()
   int getScale()
   int getTint()
   int getLayer()

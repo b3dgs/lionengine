@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "third-party",
+  "author": "The Amiri Project Authors",
+  "license": "OFL-1.1",
+  "url": "https://github.com/aliftype/amiri",
+  "tool": "fontTools 4 (pyftsubset): --no-hinting --notdef-outline --layout-features and --unicodes cut to what the tests need",
+  "date": "2026-12-29",
+  "comment": "Font of ScriptShaperTest (ADR-0607), Copyright 2010-2022 The Amiri Project Authors (https://github.com/aliftype/amiri): the regular style cut to a part of its letters with their rules, without the hints of its glyphs; the outlines are unchanged."
+}
