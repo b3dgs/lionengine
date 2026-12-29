@@ -14,6 +14,7 @@ extra["webTitle"] = "LionEngine showcase"
 
 dependencies {
     "implementation"(project(":launcher-web"))
+    "implementation"(project(":network-web"))
     "implementation"(project(":platform-web"))
     "implementation"(project(":resources-web"))
     val gameModules = listOf(
@@ -56,6 +57,7 @@ val sharedShowcase = tasks.register<Sync>("sharedShowcase") {
             "com/b3dgs/lionengine/showcase/nebula/app/StarMoth.java",
             "com/b3dgs/lionengine/showcase/hollow/app/GrimHollow.java",
             "com/b3dgs/lionengine/showcase/bog/app/BogAndBone.java",
+            "com/b3dgs/lionengine/showcase/bog/app/WebHostLan.java",
             "com/b3dgs/lionengine/showcase/coast/app/CopperCoast.java",
             "com/b3dgs/lionengine/showcase/fell/app/CrimsonFell.java",
             "com/b3dgs/lionengine/showcase/ridge/app/WindfallRidge.java",

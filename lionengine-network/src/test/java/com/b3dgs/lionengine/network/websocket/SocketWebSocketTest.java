@@ -23,23 +23,18 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
-import java.security.KeyStore;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 
 import javax.net.ServerSocketFactory;
-import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
-import javax.net.ssl.TrustManagerFactory;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -47,7 +42,6 @@ import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.FakeWorkerPool;
 import com.b3dgs.lionengine.WorkerPool;
-import com.b3dgs.lionengine.WorkerTask;
 
 /**
  * Test {@link SocketWebSockets} against a scripted server on the loopback (REQ-NET-020, ADR-0561).
@@ -60,26 +54,6 @@ final class SocketWebSocketTest
     private static final long WAIT = 20_000_000_000L;
     /** Pause between two updates, in nanoseconds. */
     private static final long PAUSE = 1_000_000L;
-
-    /**
-     * Pool that starts a thread per task.
-     */
-    private static final class Threads implements WorkerPool
-    {
-        @Override
-        public void submit(WorkerTask task)
-        {
-            final Thread thread = new Thread(task::execute);
-            thread.setDaemon(true);
-            thread.start();
-        }
-
-        @Override
-        public int getWorkerCount()
-        {
-            return 1;
-        }
-    }
 
     /** What the listener heard. */
     private final List<String> events = new ArrayList<>();
@@ -313,7 +287,7 @@ final class SocketWebSocketTest
             stub.accept("Sec-WebSocket-Protocol: b\r\n");
             stub.readEnd();
         });
-        open(new WebSocketConfig("ws://localhost:" + server.getPort()).withProtocols(List.of("a", "b")), new Threads());
+        open(new WebSocketConfig("ws://localhost:" + server.getPort()).withProtocols(List.of("a", "b")), new TestWorkers());
         assertEquals("", socket.getProtocol());
         await(() -> socket.getState() == WebSocketState.OPEN);
 
@@ -366,7 +340,7 @@ final class SocketWebSocketTest
                                              "HTTP/1.1 101 OK\r\nUpgrade: websocket\r\n\r\n",
                                              "HTTP/1.1 101 OK\r\nnothing\r\n\r\n",
                                              "HTTP/1.1 101",
-                                             "x".repeat(Handshake.MAX_ANSWER + 1));
+                                             "x".repeat(Headers.MAX_SIZE + 1));
         for (final String answer : answers)
         {
             open(stub ->
@@ -395,14 +369,14 @@ final class SocketWebSocketTest
     @Test
     void testLost() throws Exception
     {
-        open(new WebSocketConfig("ws://unknown.invalid/"), new Threads());
+        open(new WebSocketConfig("ws://unknown.invalid/"), new TestWorkers());
         awaitClosed();
         final int port;
         try (ServerSocket free = new ServerSocket(0, 1, InetAddress.getLoopbackAddress()))
         {
             port = free.getLocalPort();
         }
-        open(new WebSocketConfig("ws://127.0.0.1:" + port), new Threads());
+        open(new WebSocketConfig("ws://127.0.0.1:" + port), new TestWorkers());
         awaitClosed();
         open(stub -> stub.accept(""));
         awaitClosed();
@@ -507,24 +481,7 @@ final class SocketWebSocketTest
     @Test
     void testEncrypted(@TempDir Path folder) throws Exception
     {
-        final File file = folder.resolve("server.p12").toFile();
-        final Process process = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "keytool").toString(),
-                                                   "-genkeypair", "-alias", "server", "-keyalg", "EC", "-dname",
-                                                   "CN=localhost", "-ext", "san=dns:localhost", "-storetype", "PKCS12",
-                                                   "-keystore", file.getPath(), "-storepass", "secret").start();
-        assertEquals(0, process.waitFor());
-        final char[] password = "secret".toCharArray();
-        final KeyStore store = KeyStore.getInstance("PKCS12");
-        try (FileInputStream input = new FileInputStream(file))
-        {
-            store.load(input, password);
-        }
-        final KeyManagerFactory keys = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
-        keys.init(store, password);
-        final TrustManagerFactory trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-        trust.init(store);
-        final SSLContext context = SSLContext.getInstance("TLS");
-        context.init(keys.getKeyManagers(), trust.getTrustManagers(), null);
+        final SSLContext context = TestCertificate.create(folder);
 
         server = new ServerStub(context.getServerSocketFactory(), stub ->
         {
@@ -536,7 +493,7 @@ final class SocketWebSocketTest
             stub.readEnd();
         });
         onOpen = () -> assertTrue(socket.send(new byte[900_000], 0, 900_000));
-        socket = new SocketWebSockets(new Threads(), context).open(url("localhost"), new Recorder());
+        socket = new SocketWebSockets(new TestWorkers(), context).open(url("localhost"), new Recorder());
         awaitClosed();
         server.join();
         assertEquals(List.of("open", "binary", "closed 1000 "), events);
@@ -546,11 +503,11 @@ final class SocketWebSocketTest
         // The name of the certificate is not this one, then the certificate is not known by the system.
         events.clear();
         server = new ServerStub(context.getServerSocketFactory(), stub -> stub.accept(""));
-        socket = new SocketWebSockets(new Threads(), context).open(url("127.0.0.1"), new Recorder());
+        socket = new SocketWebSockets(new TestWorkers(), context).open(url("127.0.0.1"), new Recorder());
         awaitClosed();
         close();
         server = new ServerStub(context.getServerSocketFactory(), stub -> stub.accept(""));
-        socket = new SocketWebSockets(new Threads()).open(url("localhost"), new Recorder());
+        socket = new SocketWebSockets(new TestWorkers()).open(url("localhost"), new Recorder());
         awaitClosed();
         assertEquals(List.of("closed 1006", "closed 1006"), events);
     }
