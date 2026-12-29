@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2026-12-29",
+  "comment": "Shaders shared by the showcase games (GameShader), written for the project: the flash of a hit, the outline and the dissolve (ADR-0599). The grain of the dissolve is interleaved gradient noise, a published formula of three constants."
+}

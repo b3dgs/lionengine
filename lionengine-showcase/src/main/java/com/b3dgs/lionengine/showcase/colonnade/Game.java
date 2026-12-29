@@ -86,7 +86,7 @@ public final class Game implements Showcase
         frames = new FrameTimes(context.getClock(), FrameTimes.DEFAULT_CAPACITY);
         wiring.setLoopHook(frames);
         art = new Art(new ImageCache(resources, context.getRenderer().getTextureStore()));
-        scene = new WalkScene(art, input, wiring.getCommands(), this::quit);
+        scene = new WalkScene(art, context.getRenderer(), input, wiring.getCommands(), this::quit);
     }
 
     /**
@@ -147,6 +147,7 @@ public final class Game implements Showcase
     public void close()
     {
         wiring.close();
+        scene.release();
         art.release();
     }
 }

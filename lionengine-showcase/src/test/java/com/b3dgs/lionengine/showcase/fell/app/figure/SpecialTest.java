@@ -218,12 +218,7 @@ final class SpecialTest
         troupe.until(EventKind.SWING);
         assertTrue(fighter.getTrail().getCount() > 0);
 
-        final Art art = Art.create(Troupe.createResources(), new RecordingBackend());
-        final Image left = art.getGlow(Side.LEFT);
-        assertNotEquals(left, art.getGlow(Side.RIGHT));
-        assertFalse(left.isReleased());
-        art.release();
-        assertTrue(left.isReleased());
+        assertNotEquals(Glow.getColor(Side.LEFT), Glow.getColor(Side.RIGHT));
     }
 
     /**

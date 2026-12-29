@@ -83,8 +83,8 @@ final class Colonnade
     static final double FOG_START = 20.0;
     /** Distance from which an object is fully transparent, in meters. */
     static final double FOG_END = 90.0;
-    /** Render layer of the objects, above the scenery. */
-    static final int OBJECTS_LAYER = 3;
+    /** Render layer of the objects, above the scenery and its reflection. */
+    static final int OBJECTS_LAYER = 4;
 
     /** Color the objects darken to with the distance: the blue of the night. */
     private static final int FOG_TINT = 0xFF30407C;

@@ -16,9 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.fell.app.figure;
 
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 import com.b3dgs.lionengine.graphics.ColorTransform;
@@ -38,8 +36,8 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.fell.Side;
 
 /**
- * The files of the soldiers: their skeleton, their sheets, and the images of these sheets in the colors of each army
- * and in the white of a blow taken. Loaded once, on the thread that creates the game; released with it.
+ * The files of the soldiers: their skeleton, their sheets, and the images of these sheets in the colors of each army.
+ * Loaded once, on the thread that creates the game; released with it.
  */
 final class Art
 {
@@ -74,15 +72,8 @@ final class Art
     private static final ResourceKey SOLDIER = key("soldier");
     /** Name of the color template of the right army. */
     private static final String AZURE = "azure";
-    /** Color of a soldier hit. */
-    private static final int WHITE = 0xFFFFFF;
-    /** Lights of a special blow, by army. */
-    private static final int[] LIGHTS =
-    {
-        0xFF5A1E, 0x46D2FF
-    };
-    /** How much of its colors a soldier hit loses. */
-    private static final double WHITENESS = 0.75;
+    /** The white image, for the fills. */
+    private static final ResourceKey FILL = new ResourceKey("images/white.png");
     /** Sheets that no slot of the skeleton shows. */
     private static final ResourceKey[] LOOSE =
     {
@@ -113,7 +104,7 @@ final class Art
         final SheetGroup sheets = new SheetGroup(cache);
         final SheetLoader loader = new SheetLoader(resources);
         final SkeletonDefinition definition = new SkeletonLoader(resources).load(SOLDIER);
-        final Art art = new Art(definition, sheets);
+        final Art art = new Art(definition, sheets, cache.load(FILL));
         for (final ResourceKey sheet : definition.getSheets())
         {
             art.loaded.put(sheet, loader.load(sheets, sheet));
@@ -125,13 +116,6 @@ final class Art
         for (final ResourceKey sheet : definition.getSheets())
         {
             art.dye(cache, sheet);
-            final ColorTransform white = ColorTransform.NONE.withMask(WHITE, WHITENESS);
-            art.whiteImages.put(sheet, cache.bake(sheets.get(sheet).getImage(), white));
-        }
-        for (final int light : LIGHTS)
-        {
-            final ColorTransform glow = ColorTransform.NONE.withMask(light, WHITENESS);
-            art.glowImages.add(cache.bake(sheets.get(WEAPONS).getImage(), glow));
         }
         return art;
     }
@@ -144,10 +128,8 @@ final class Art
     private final Map<ResourceKey, SpriteSheet> loaded = new HashMap<>();
     /** Images in the colors of the right army, for the sheets that wear those of the left one. */
     private final Map<ResourceKey, Image> azureImages = new HashMap<>();
-    /** Images of a soldier hit. */
-    private final Map<ResourceKey, Image> whiteImages = new HashMap<>();
-    /** Weapons in the light of a special blow, by army. */
-    private final List<Image> glowImages = new ArrayList<>();
+    /** The white image. */
+    private final Image fill;
     /** Slots of the skeleton by name. */
     private final Map<String, SkeletonSlot> slots = new HashMap<>();
 
@@ -156,11 +138,13 @@ final class Art
      *
      * @param definition The skeleton of the soldiers.
      * @param sheets The sheets, owned by this object.
+     * @param fill The white image, owned by this object.
      */
-    private Art(SkeletonDefinition definition, SheetGroup sheets)
+    private Art(SkeletonDefinition definition, SheetGroup sheets, Image fill)
     {
         this.definition = definition;
         this.sheets = sheets;
+        this.fill = fill;
         for (final SkeletonSlot slot : definition.getSlots())
         {
             slots.put(slot.name(), slot);
@@ -229,25 +213,13 @@ final class Art
     }
 
     /**
-     * Returns the image of a sheet all in white.
+     * Returns the white image.
      *
-     * @param key The sheet, one of the skeleton.
-     * @return The image, owned by this object.
+     * @return The image, to fill a shape.
      */
-    Image getWhite(ResourceKey key)
+    Image getFill()
     {
-        return whiteImages.get(key);
-    }
-
-    /**
-     * Returns the weapons in the light of an army, for a special blow.
-     *
-     * @param side The army.
-     * @return The image of the sheet of the weapons.
-     */
-    Image getGlow(Side side)
-    {
-        return glowImages.get(side.ordinal());
+        return fill;
     }
 
     /**
@@ -289,20 +261,6 @@ final class Art
     }
 
     /**
-     * Turns a soldier white.
-     *
-     * @param skeleton The soldier.
-     */
-    void whiten(Skeleton skeleton)
-    {
-        for (int i = 0; i < definition.getSheets().size(); i++)
-        {
-            final ResourceKey sheet = definition.getSheets().get(i);
-            skeleton.setVariant(sheet, whiteImages.get(sheet));
-        }
-    }
-
-    /**
      * Releases the images.
      */
     void release()
@@ -311,14 +269,7 @@ final class Art
         {
             image.release();
         }
-        for (final Image image : whiteImages.values())
-        {
-            image.release();
-        }
-        for (final Image image : glowImages)
-        {
-            image.release();
-        }
+        fill.release();
         sheets.release();
     }
 }

@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.showcase.fell.app.figure;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.graphics.skeleton.Skeleton;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Material;
+import com.b3dgs.lionengine.showcase.GameShader;
 import com.b3dgs.lionengine.showcase.fell.Loadout;
 import com.b3dgs.lionengine.showcase.fell.Side;
 
@@ -28,6 +30,10 @@ import com.b3dgs.lionengine.showcase.fell.Side;
  */
 final class Figure
 {
+    /** Color of a soldier hit. */
+    private static final int WHITE = 0xFFFFFF;
+    /** How much of its colors a soldier hit loses. */
+    private static final float WHITENESS = 0.75F;
     /** Height a shadow is gone at, in meters. */
     private static final double SHADOW_HEIGHT = 2.0;
 
@@ -47,6 +53,8 @@ final class Figure
     private double previousHeight;
     /** Opacity. */
     private double opacity = 1.0;
+    /** The white of a blow taken. */
+    private final Material flash = GameShader.FLASH.createMaterial(WHITE, WHITENESS);
     /** {@code true} while it is white. */
     private boolean white;
 
@@ -73,6 +81,7 @@ final class Figure
         opacity = 1.0;
         Dress.dress(skeleton, loadout);
         skeleton.setMirrored(army.getFacing() < 0);
+        art.color(skeleton, side);
         setWhite(false);
     }
 
@@ -95,14 +104,7 @@ final class Figure
     void setWhite(boolean value)
     {
         white = value;
-        if (value)
-        {
-            art.whiten(skeleton);
-        }
-        else
-        {
-            art.color(skeleton, side);
-        }
+        skeleton.setMaterial(value ? flash : null);
     }
 
     /**

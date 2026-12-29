@@ -33,7 +33,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.audio.MixerGroup;
@@ -48,9 +47,6 @@ import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.OutputFilter;
-import com.b3dgs.lionengine.showcase.DisplayOptions;
-import com.b3dgs.lionengine.showcase.GameContexts;
-import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.showcase.hollow.Bag;
 import com.b3dgs.lionengine.showcase.hollow.Battle;
 import com.b3dgs.lionengine.showcase.hollow.Facing;
@@ -67,11 +63,17 @@ import com.b3dgs.lionengine.showcase.hollow.Stage;
 import com.b3dgs.lionengine.showcase.hollow.Tiles;
 import com.b3dgs.lionengine.showcase.hollow.Tuning;
 import com.b3dgs.lionengine.showcase.hollow.Wilds;
+import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.DrawnShaders;
+import com.b3dgs.lionengine.showcase.GameContexts;
+import com.b3dgs.lionengine.showcase.GameShader;
+import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Transformable;
+import com.b3dgs.lionengine.Log;
 
 /**
  * Headless tests of the whole game, through the platform, the loop, the scenes, the input state and the fake audio
@@ -1332,16 +1334,22 @@ final class GameTest
     }
 
     /**
-     * A monster that wounds the soldier shakes the camera and flashes the screen; one slain by the soldier plays its
-     * sound.
+     * A monster that wounds the soldier shakes the camera, flashes the screen and lights the soldier; one slain by the
+     * soldier plays its sound, and its corpse is eaten grain by grain at the end of its time.
      */
     @Test
     void testHurtAndSlain()
     {
         final Stage stage = play();
         stage.getRealm().addMonster(Kind.GOBLIN, soldier().getX() - 0.8, soldier().getY(), 1.0);
-        frames(SECOND / 2);
+        boolean lit = false;
+        for (int i = 0; i < SECOND / 2; i++)
+        {
+            frames(1);
+            lit |= !DrawnShaders.of(renderer.getLastFrame(), GameShader.FLASH).isEmpty();
+        }
 
+        assertTrue(lit);
         assertTrue(fighter().getHealth() < Tuning.MAX_HEALTH);
         assertTrue(scene().getCamera().getShake().isRunning());
         assertTrue(game.getAssets().getFlash().isActive());
@@ -1354,6 +1362,19 @@ final class GameTest
 
         assertTrue(played() > sounds);
         assertEquals(1, stage.getKills());
+        assertTrue(DrawnShaders.of(renderer.getLastFrame(), GameShader.DISSOLVE).isEmpty());
+
+        float eaten = 0.0F;
+        for (int i = 0; i < Tuning.CORPSE_TIME * SECOND; i++)
+        {
+            frames(1);
+            for (final RecordedCommand corpse : DrawnShaders.of(renderer.getLastFrame(), GameShader.DISSOLVE))
+            {
+                assertTrue(DrawnShaders.amount(corpse) > eaten);
+                eaten = DrawnShaders.amount(corpse);
+            }
+        }
+        assertTrue(eaten > 0.9F, "Eaten " + eaten);
     }
 
     /**

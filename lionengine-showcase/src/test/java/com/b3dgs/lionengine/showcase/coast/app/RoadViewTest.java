@@ -221,7 +221,7 @@ final class RoadViewTest
     }
 
     /**
-     * The roadster shakes while it drives: its row moves by a pixel on the road, more on the verge.
+     * The roadster shakes while it drives: its body moves by a pixel on the road, more on the verge.
      */
     @Test
     void testBounce()
@@ -232,6 +232,25 @@ final class RoadViewTest
 
         Drives.hold(race, 1.0, true, run -> run.isOffRoad() && run.getSpeed() > 15.0);
         assertTrue(countRows(race, 0.0) > 1);
+    }
+
+    /**
+     * The body of the roadster leans out of the bends on its wheels: turned to the right, its left side goes down, its
+     * right side up and its top to the left, while the wheels stay on the road.
+     */
+    @Test
+    void testLean()
+    {
+        final Race race = race();
+        Drives.hold(race, 1.0, true, run -> run.getSteer() > 0.9);
+        render(race, true);
+        final RenderCommand car = rig.getDrawn(RoadView.CAR_LAYER).getFirst();
+
+        assertTrue(car.getMesh().getY(0) > car.getMesh().getY(1) + 4.0F);
+        assertTrue(car.getMesh().getX(0) < -3.0F);
+        assertEquals(car.getSourceHeight(), car.getMesh().getY(4));
+        assertEquals(car.getSourceHeight(), car.getMesh().getY(5));
+        assertEquals(0.0F, car.getMesh().getX(4));
     }
 
     /**
@@ -249,7 +268,8 @@ final class RoadViewTest
         {
             race.update(steer, true, false, false, Drives.STEP);
             render(race, true);
-            final float row = rig.getDrawn(RoadView.CAR_LAYER).getFirst().getY();
+            final RenderCommand car = rig.getDrawn(RoadView.CAR_LAYER).getFirst();
+            final float row = car.getY() + (car.getMesh().getY(0) + car.getMesh().getY(1)) / 2.0F;
             lowest = Math.max(lowest, row);
             highest = Math.min(highest, row);
         }

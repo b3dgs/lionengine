@@ -151,8 +151,8 @@ final class StageTest
     }
 
     /**
-     * Every layer of a landscape is drawn: the backdrop, the mill, the chunks of the ground, the six carts and their
-     * barrels in the colors of two crews, the water and its crests on the whole map.
+     * Every layer of a landscape is drawn: the backdrop, the mill, the chunks of the ground, the six carts, their
+     * barrels and their flags in the colors of two crews, the water and its crests on the whole map.
      *
      * @param landscape The landscape.
      */
@@ -170,8 +170,8 @@ final class StageTest
         assertEquals(2, frame(StageLayers.MILL).size());
         assertTrue(frame(StageLayers.GROUND).size() > 10);
         final List<RenderCommand> carts = frame(StageLayers.CARTS);
-        assertEquals(2 * Tuning.CARTS, carts.size());
-        assertEquals(3, carts.stream().map(RenderCommand::getTexture).distinct().count());
+        assertEquals(3 * Tuning.CARTS, carts.size());
+        assertEquals(4, carts.stream().map(RenderCommand::getTexture).distinct().count());
         assertTrue(!frame(StageLayers.WATER).isEmpty());
         assertTrue(frame(StageLayers.CRESTS).size() >= 20);
         assertEquals(2 * Tuning.CARTS + 2 + 4, frame(StageLayers.MARKS).size());

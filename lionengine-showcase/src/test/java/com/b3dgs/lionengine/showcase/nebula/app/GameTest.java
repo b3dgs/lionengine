@@ -30,10 +30,9 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
-import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.graphics.effect.ParticleEffect;
+import com.b3dgs.lionengine.graphics.ParticleEmitter;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.FakeDevice;
 import com.b3dgs.lionengine.input.GamepadAxis;
@@ -47,18 +46,21 @@ import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.OutputFilter;
-import com.b3dgs.lionengine.showcase.DisplayOptions;
-import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.nebula.Kind;
 import com.b3dgs.lionengine.showcase.nebula.Phase;
 import com.b3dgs.lionengine.showcase.nebula.Sky;
 import com.b3dgs.lionengine.showcase.nebula.Stage;
 import com.b3dgs.lionengine.showcase.nebula.Tuning;
 import com.b3dgs.lionengine.showcase.nebula.Weapon;
+import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.DrawnShaders;
+import com.b3dgs.lionengine.showcase.GameContexts;
+import com.b3dgs.lionengine.showcase.GameShader;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.traits.Transformable;
+import com.b3dgs.lionengine.Log;
 
 /**
  * Headless tests of the whole game, through the platform, the loop, the scenes, the input state and the fake audio
@@ -778,16 +780,39 @@ final class GameTest
     }
 
     /**
-     * A shield lost shakes the camera, flashes the screen and slows the time of the game down for a moment.
+     * A foe hit by a bolt flashes: it is drawn as a white silhouette for a moment.
+     */
+    @Test
+    void testFlash()
+    {
+        final Stage stage = play();
+        stage.getSky().addFoe(Kind.ROCK, moth(stage).getX() + 4.0, moth(stage).getY(), 0.0, 0.0);
+        game.getInput().press(Key.SPACE);
+        boolean flashed = false;
+        for (int i = 0; i < SECOND && !flashed; i++)
+        {
+            frames(1);
+            flashed = !DrawnShaders.of(renderer.getLastFrame(), GameShader.FLASH).isEmpty();
+        }
+        game.getInput().release(Key.SPACE);
+
+        assertTrue(flashed);
+    }
+
+    /**
+     * A shield lost shakes the camera, flashes the screen, slows the time of the game down for a moment, and puts a
+     * light around the moth.
      */
     @Test
     void testHurt()
     {
         final Stage stage = play();
         final PlayScene scene = scene();
+        assertEquals(0, DrawnShaders.of(renderer.getLastFrame(), GameShader.OUTLINE).size());
         stage.getSky().addFoe(Kind.PEBBLE, moth(stage).getX(), moth(stage).getY(), 0.0, 0.0);
         frames(2);
 
+        assertEquals(1, DrawnShaders.of(renderer.getLastFrame(), GameShader.OUTLINE).size());
         assertEquals(Tuning.DEFAULT_SHIELDS - 1, stage.getShields());
         assertTrue(scene.getCamera().getShake().isRunning());
         assertTrue(game.getAssets().getFlash().isActive());

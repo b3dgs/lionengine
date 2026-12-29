@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Mesh;
 import com.b3dgs.lionengine.render.WrapMode;
 import com.b3dgs.lionengine.showcase.coast.Prop;
 import com.b3dgs.lionengine.showcase.coast.Race;
@@ -35,7 +36,8 @@ import com.b3dgs.lionengine.showcase.coast.Tuning;
  * ({@link CommandBuffer#lines}), clamped, so that its outer columns run to the edges of the frame as the sea and the
  * land. The roadside objects and the vehicles are drawn from the farthest to the nearest, each scaled by its distance,
  * its feet on the road, cut at the row from which a nearer rise hides it, and fading in at the far end. The roadster is
- * drawn at its own size in the middle of the frame, turned by its steering; what is nearer than it is drawn over it.
+ * drawn at its own size in the middle of the frame, turned by its steering, on a {@link Mesh} which leans its body on
+ * its wheels, out of the bends and over the bumps (ADR-0599); what is nearer than it is drawn over it.
  * At night the lamps, the tail lights and the headlights are glows added to the picture. The camera is placed between
  * the last two steps, so the motion is smooth at any frame rate. Nothing is allocated per frame.
  * </p>
@@ -67,6 +69,14 @@ final class RoadView
     private static final int BRAKE_CELLS = 5;
     /** Rows of the cell of the roadster under its wheels, for its shadow. */
     private static final int CAR_FOOT = 4;
+    /** First vertex of the row of the wheels of the roadster. */
+    private static final int WHEELS_LEFT = 4;
+    /** Row of the cell of the roadster where its body ends and its wheels start. */
+    private static final int CAR_WHEELS = 84;
+    /** Rows a side of the body goes down, and the other one up, at full steering. */
+    private static final double CAR_ROLL = 3.0;
+    /** Columns the top of the body goes out at full steering. */
+    private static final double CAR_LEAN = 4.0;
     /** Length of road between two bounces of the roadster, in meters. */
     private static final double BOUNCE_LENGTH = 1.5;
     /** Speed from which the roadster bounces. */
@@ -128,6 +138,8 @@ final class RoadView
     private final Race race;
     /** The view of the road. */
     private final Projector projector;
+    /** The roadster: a row of vertices for its top, one for the foot of its body, one for its wheels. */
+    private final Mesh body;
     /** First vehicle of each segment drawn, {@code -1} for none. */
     private final int[] heads = new int[Projector.DRAW];
     /** Vehicle that follows each vehicle in its segment, {@code -1} for none. */
@@ -152,6 +164,20 @@ final class RoadView
         this.race = race;
         projector = new Projector(race.getCourse(), Game.WIDTH, Game.HEIGHT);
         nexts = new int[capacity];
+        final int width = assets.getRoadster().getCellWidth();
+        final int height = assets.getRoadster().getCellHeight();
+        body = new Mesh(WHEELS_LEFT + 2, WHEELS_LEFT);
+        body.addVertex(0.0, 0.0, 0.0, 0.0);
+        body.addVertex(width, 0.0, width, 0.0);
+        body.addVertex(0.0, CAR_WHEELS, 0.0, CAR_WHEELS);
+        body.addVertex(width, CAR_WHEELS, width, CAR_WHEELS);
+        body.addVertex(0.0, height, 0.0, height);
+        body.addVertex(width, height, width, height);
+        for (int left = 0; left < WHEELS_LEFT; left += 2)
+        {
+            body.addTriangle(left, left + 1, left + 1 + 2);
+            body.addTriangle(left, left + 1 + 2, left + 2);
+        }
     }
 
     /**
@@ -374,7 +400,10 @@ final class RoadView
         final int cell = getCell();
         final boolean bouncing = race.getSpeed() > BOUNCE_SPEED && ((long) (carZ / BOUNCE_LENGTH) & 1L) == 0L;
         final int bounce = (bouncing ? 1 : 0) + (bouncing && race.isOffRoad() ? 2 : 0);
-        final int row = (int) Math.round(carRow) + CAR_FOOT - bounce;
+        final int row = (int) Math.round(carRow) + CAR_FOOT;
+        final double steer = race.getSteer();
+        final double roll = steer * CAR_ROLL;
+        lean(sheet.getCellWidth(), roll, steer * CAR_LEAN, bounce);
         final int middle = Game.WIDTH / 2;
         if (night)
         {
@@ -392,14 +421,32 @@ final class RoadView
         sheet.draw(commands, cell)
              .position((float) middle, (float) row)
              .pivot((float) (sheet.getCellWidth() * HALF), (float) sheet.getCellHeight())
+             .mesh(body, WrapMode.CLAMP)
              .layer(CAR_LAYER);
         if (night)
         {
-            final int lights = row - CAR_TAIL_Y;
+            final int lights = row - CAR_TAIL_Y - bounce;
+            final int side = (int) Math.round(roll * CAR_TAIL_X / (sheet.getCellWidth() * HALF));
             final float opacity = race.isBraking() ? 1.0F : CAR_TAIL_ALPHA;
-            addTailLight(middle - CAR_TAIL_X, lights, opacity);
-            addTailLight(middle + CAR_TAIL_X, lights, opacity);
+            addTailLight(middle - CAR_TAIL_X, lights + side, opacity);
+            addTailLight(middle + CAR_TAIL_X, lights - side, opacity);
         }
+    }
+
+    /**
+     * Leans the body of the roadster on its wheels, which stay on the road.
+     *
+     * @param width The width of its cell, in pixels.
+     * @param roll The rows its left side goes down and its right side goes up, in a bend to the right.
+     * @param out The columns its top goes to the left.
+     * @param rise The rows its body goes up over a bump.
+     */
+    private void lean(int width, double roll, double out, int rise)
+    {
+        body.setPosition(0, -out, roll - rise);
+        body.setPosition(1, width - out, -roll - rise);
+        body.setPosition(2, 0.0, CAR_WHEELS + roll - rise);
+        body.setPosition(WHEELS_LEFT - 1, width, CAR_WHEELS - roll - rise);
     }
 
     /**
