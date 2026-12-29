@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.graphics;
 
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.Material;
 
 /**
  * Lightweight mutable instance of a shared immutable source: where and how one frame of an image is drawn, by adding
@@ -641,6 +642,31 @@ public final class Sprite
     }
 
     /**
+     * Returns the material the sprite is drawn with.
+     *
+     * @return The material, {@code null} for none.
+     */
+    public Material getMaterial()
+    {
+        return maps == null ? null : maps.getMaterial();
+    }
+
+    /**
+     * Sets the material the sprite is drawn with: a shader of the game computes its colors (ADR-0581,
+     * REQ-SPRITE-020). The sprite keeps the material and gives it to each entry it draws, with the values it has then
+     * ({@link CommandBuffer#material(Material)}).
+     *
+     * @param material The material, {@code null} for none.
+     */
+    public void setMaterial(Material material)
+    {
+        if (material != null || maps != null)
+        {
+            maps().setMaterial(material);
+        }
+    }
+
+    /**
      * Returns the normal map and the raster of the entries, created at the first one set.
      *
      * @return The second textures of the entries.
@@ -686,19 +712,16 @@ public final class Sprite
         {
             throw new IllegalStateException("Image released: " + image.getKey());
         }
-        final int normal = maps == null ? CommandBuffer.NO_NORMAL_MAP : maps.normal();
-        final int slots = maps == null ? CommandBuffer.NO_RASTER : maps.slots();
-        final int colors = maps == null ? CommandBuffer.NO_RASTER : maps.colors();
         if (sheet == null)
         {
             image.draw(commands).pivot((float) pivotX, (float) pivotY);
-            style(commands, x, y).normalMap(normal).raster(slots, colors);
+            style(commands, x, y);
         }
         else if (sheet.getCellWidth(frame) > 0 && sheet.getCellHeight(frame) > 0)
         {
             sheet.draw(commands, frame, image)
                  .pivot((float) (pivotX - sheet.getCellOffsetX(frame)), (float) (pivotY - sheet.getCellOffsetY(frame)));
-            style(commands, x, y).normalMap(normal).raster(slots, colors);
+            style(commands, x, y);
         }
     }
 
@@ -708,15 +731,18 @@ public final class Sprite
      * @param commands The command buffer.
      * @param x The horizontal position of the pivot.
      * @param y The vertical position of the pivot.
-     * @return The command buffer.
      */
-    private CommandBuffer style(CommandBuffer commands, double x, double y)
+    private void style(CommandBuffer commands, double x, double y)
     {
-        return commands.position((float) x, (float) y)
-                       .scale((float) scaleX, (float) scaleY)
-                       .rotation((float) rotation)
-                       .tint(tint)
-                       .alpha((float) alpha)
-                       .layer(layer);
+        commands.position((float) x, (float) y)
+                .scale((float) scaleX, (float) scaleY)
+                .rotation((float) rotation)
+                .tint(tint)
+                .alpha((float) alpha)
+                .layer(layer);
+        if (maps != null)
+        {
+            maps.apply(commands);
+        }
     }
 }

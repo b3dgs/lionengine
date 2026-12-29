@@ -74,6 +74,22 @@ public final class RenderCommand
     int lineWidth;
     /** What a line shows beyond the source rectangle; read only with a line table. */
     WrapMode lineWrap;
+    /** Mesh, {@code null} for an entry drawn as a quad. */
+    Mesh mesh;
+    /** What a vertex shows beyond the source rectangle; read only with a mesh. */
+    WrapMode meshWrap;
+    /** Number of the material in the buffer, {@code 0} for none. */
+    int material;
+    /** Shader, {@code null} without material. */
+    CustomShader shader;
+    /** Second texture of the material; read only with a material. */
+    int detail;
+    /** Values of the materials of the buffer; read only with a material. */
+    float[] values;
+    /** Index of the first value of the material; read only with a material. */
+    int firstValue;
+    /** Number of values of the material; read only with a material. */
+    int valueCount;
     /** The viewport values, held once for the life of the instance so that a read allocates nothing. */
     final ReadViewport viewport = new ReadViewport();
 
@@ -305,6 +321,73 @@ public final class RenderCommand
     public WrapMode getLineWrap()
     {
         return lineTable == null ? WrapMode.REPEAT : lineWrap;
+    }
+
+    /**
+     * Returns the mesh the entry is drawn through (ADR-0582).
+     *
+     * @return The mesh, {@code null} for an entry drawn as a rectangle.
+     */
+    public Mesh getMesh()
+    {
+        return mesh;
+    }
+
+    /**
+     * Returns what a vertex of the mesh shows beyond the source rectangle.
+     *
+     * @return The wrap mode, {@link WrapMode#CLAMP} for an entry without mesh.
+     */
+    public WrapMode getMeshWrap()
+    {
+        return mesh == null ? WrapMode.CLAMP : meshWrap;
+    }
+
+    /**
+     * Returns the number of the material in the buffer (ADR-0581): two entries with the same number have the same
+     * shader, values and second texture, and can be drawn together.
+     *
+     * @return The number, positive, or {@code 0} for an entry without material.
+     */
+    public int getMaterial()
+    {
+        return material;
+    }
+
+    /**
+     * Returns the shader of the material.
+     *
+     * @return The shader, {@code null} for an entry without material.
+     */
+    public CustomShader getShader()
+    {
+        return shader;
+    }
+
+    /**
+     * Returns the second texture of the material.
+     *
+     * @return The texture handle, {@link Material#NO_DETAIL} for none or for an entry without material.
+     */
+    public int getDetail()
+    {
+        return shader == null ? Material.NO_DETAIL : detail;
+    }
+
+    /**
+     * Returns the value a parameter of the shader had when the material was given to the entry.
+     *
+     * @param index The index of the parameter in {@link CustomShader#getParameters()}.
+     * @return The value.
+     * @throws IndexOutOfBoundsException If the entry has no material, or its shader no parameter of that index.
+     */
+    public float getValue(int index)
+    {
+        if (shader == null || index < 0 || index >= valueCount)
+        {
+            throw new IndexOutOfBoundsException("Value " + index + " of the shader " + shader);
+        }
+        return values[firstValue + index];
     }
 
     /**
