@@ -456,7 +456,10 @@ public final class LwjglPlatform extends AbstractPlatform
                 realize();
             }
             window.applyAppearance();
-            window.show();
+            if (window.show() && display.setWindowBounds(window.getMaxContentWidth(), window.getMaxContentHeight()))
+            {
+                realize();
+            }
             window.getSurface(surface);
             display.resize(surface[0], surface[1]);
             events.post(PlatformEvent.Kind.SURFACE_RESIZED, surface[0], surface[1]);

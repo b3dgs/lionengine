@@ -1,9 +1,9 @@
 # Mac run checklist on a GitHub-hosted macOS runner (docs/roadmap.md, "Mac run checklist", ADR-0166): the automated
 # steps of scripts/mac-run.sh, its results uploaded as the artifact mac-run. Never blocking: started by hand (Actions,
-# mac-run, Run workflow), and on a push of another branch than main that changes the script or this workflow,
+# mac-run, Run workflow), every week, and on a push of another branch than main that changes the script or this workflow,
 # so that a change of the script is tried on macOS before its pull request (its OpenGL steps, on both architectures).
-# The runner is a virtual Mac: no physical gamepad (OQ-189 is not run) and a display whose scale the run records
-# (OQ-174 needs a scale above 1). What it can and cannot answer is in the roadmap section.
+# The runner is a virtual Mac: no physical gamepad and no graphics card. Its last step adds a virtual Retina display and a
+# French keyboard (ADR-0572). What it can and cannot answer is in the roadmap section.
 name: mac-run
 
 on:
@@ -17,12 +17,16 @@ on:
         description: Only the OpenGL steps (shorter, scripts/mac-run.sh --opengl)
         type: boolean
         default: false
+  # Every Monday, on both architectures: a run without runner blocks nothing, and the next week tries again.
+  schedule:
+    - cron: '43 3 * * 1'
   push:
     branches-ignore:
       - main
     paths:
       - scripts/mac-run.sh
       - scripts/mac-software-gl/*
+      - scripts/mac-simulate/*
       - .github/workflows/mac-run.yml
 
 permissions:
@@ -30,7 +34,7 @@ permissions:
 
 jobs:
   mac-run:
-    # On a push, both architectures: Apple silicon and Intel.
+    # On a push and every week, both architectures: Apple silicon and Intel.
     strategy:
       fail-fast: false
       matrix:
@@ -58,20 +62,12 @@ jobs:
       - name: Java and Maven
         uses: ./.github/actions/setup-build
 
-      # The findings are the result of the run: a failed or hung step is reported as a warning (the summary lists
-      # them), and only a failure of the script itself (exit code above 1) fails the job.
+      # A failed or hung step fails the job; the summary lists them. The run blocks no pull request.
       - name: Mac run checklist, automated steps
         env:
-          OPENGL: ${{ (github.event_name == 'push' || inputs.opengl) && '--opengl' || '' }}
+          OPENGL: ${{ (github.event_name != 'workflow_dispatch' || inputs.opengl) && '--opengl' || '' }}
         run: |
-          set +e
-          scripts/mac-run.sh --output "$RUNNER_TEMP/mac-run" ${OPENGL:+"$OPENGL"}
-          rc=$?
-          if [ "$rc" -eq 1 ]; then
-            echo "::warning title=Mac run::Steps failed or hung on this runner; see the summary of the run"
-            rc=0
-          fi
-          exit "$rc"
+          scripts/mac-run.sh --output "$RUNNER_TEMP/mac-run" --simulate ${OPENGL:+"$OPENGL"}
 
       - name: Summary of the run
         if: always()

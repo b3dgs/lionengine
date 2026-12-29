@@ -51,7 +51,7 @@ interface Glfw
     /**
      * Returns the current video mode of the primary monitor.
      *
-     * @return The video mode: the size in screen coordinates, the refresh rate in Hz and the bit depth as the sum of
+     * @return The video mode: the size in device pixels, the refresh rate in Hz and the bit depth as the sum of
      *         the red, green and blue bits, {@code 0} for a value the system does not report.
      * @throws IllegalStateException If the system has no monitor.
      */
@@ -182,7 +182,7 @@ interface Glfw
      * full screen, is iconified or is destroyed.
      *
      * @param window The window.
-     * @param mode The video mode, its size in screen coordinates, an unknown refresh rate leaving the choice to GLFW.
+     * @param mode The video mode, its size in device pixels, an unknown refresh rate leaving the choice to GLFW.
      */
     void setFullScreen(long window, DisplayMode mode);
 

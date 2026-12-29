@@ -74,6 +74,10 @@ final class FakeGlfw implements Glfw
     private int[] decorations = new int[LwjglWindow.FRAME_LENGTH];
     /** Device pixels per screen coordinate. */
     private int scale = 1;
+    /** Device pixels per screen coordinate of the desktop mode. */
+    private int desktopScale = 1;
+    /** Whether the window has a scale of 1 until it is shown. */
+    private boolean scaleOnceShown;
     /** Failure of the initialization, {@code null} if none. */
     private String initFailure;
     /** Failure of the window creation, {@code null} if none. */
@@ -220,13 +224,23 @@ final class FakeGlfw implements Glfw
     }
 
     /**
-     * Sets the device pixels per screen coordinate.
+     * Sets the device pixels per screen coordinate of the desktop mode.
      *
      * @param value The scale.
      */
     void setScale(int value)
     {
         scale = value;
+        desktopScale = value;
+    }
+
+    /**
+     * Gives the window a scale of 1 until it is shown, as macOS does to the second window of a process.
+     */
+    void setScaleOnceShown()
+    {
+        scale = 1;
+        scaleOnceShown = true;
     }
 
     /**
@@ -609,6 +623,10 @@ final class FakeGlfw implements Glfw
     public void showWindow(long window)
     {
         shown = true;
+        if (scaleOnceShown && previous == null)
+        {
+            scale = desktopScale;
+        }
     }
 
     @Override
@@ -640,8 +658,10 @@ final class FakeGlfw implements Glfw
         }
         x = 0;
         y = 0;
-        width = videoMode.width();
-        height = videoMode.height();
+        // As macOS does on a Retina display: the desktop mode keeps its scale, another one has a scale of 1.
+        scale = videoMode.equals(previous) ? desktopScale : 1;
+        width = videoMode.width() / scale;
+        height = videoMode.height() / scale;
     }
 
     @Override
@@ -660,6 +680,7 @@ final class FakeGlfw implements Glfw
         if (previous != null)
         {
             videoMode = previous;
+            scale = desktopScale;
             previous = null;
         }
     }

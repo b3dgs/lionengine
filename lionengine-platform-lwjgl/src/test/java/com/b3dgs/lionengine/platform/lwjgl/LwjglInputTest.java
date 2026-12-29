@@ -381,7 +381,7 @@ final class LwjglInputTest
     /**
      * Listener recording its calls as text.
      */
-    private static class Recorder implements LwjglInputListener
+    static class Recorder implements LwjglInputListener
     {
         /** Name of the listener, at the head of each call. */
         private final String name;

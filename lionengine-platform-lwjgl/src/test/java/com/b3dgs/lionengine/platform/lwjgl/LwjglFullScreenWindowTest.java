@@ -21,12 +21,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.locks.LockSupport;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.system.MemoryUtil;
 
@@ -46,12 +48,16 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
  * <p>
  * The window goes full screen at the desktop mode only, so that the monitor of the machine running the test keeps its
  * mode (ADR-0061): the change to another mode is checked over the fake GLFW. Under Xvfb, GLFW lists one video mode,
- * the screen of the server, with an unknown refresh rate.
+ * the screen of the server, with an unknown refresh rate. With the system property {@value #CHANGE_MODES}, which the
+ * Mac run sets on a virtual display, the monitor goes through every mode too.
  * </p>
  */
 @Tag(LwjglFixtures.PLATFORM)
 final class LwjglFullScreenWindowTest
 {
+    /** System property that lets the test change the mode of the monitor. */
+    static final String CHANGE_MODES = "lionengine.platform.displayModes";
+
     /** Logical frame width. */
     private static final int WIDTH = 320;
     /** Logical frame height. */
@@ -195,6 +201,52 @@ final class LwjglFullScreenWindowTest
         finally
         {
             glfw.terminate();
+        }
+    }
+
+    /**
+     * Each listed mode, asked in full screen, gives a surface of its size in device pixels, the desktop mode too after
+     * another one, and the window comes back at its size on the desktop mode (REQ-DISPLAY-003, ADR-0043, ADR-0572).
+     */
+    @Test
+    @EnabledIfSystemProperty(named = CHANGE_MODES, matches = "true",
+                             disabledReason = "The mode of the monitor is changed only when asked")
+    void testChangeModes()
+    {
+        final LwjglPlatform platform = new LwjglPlatform(WIDTH,
+                                                         HEIGHT,
+                                                         LwjglFixtures.WINDOWED,
+                                                         LwjglFixtures.SINK,
+                                                         new LwjglGlfw(),
+                                                         true);
+        final DisplayMode desktop = platform.getEffectiveResult().effective().displayMode();
+        final List<DisplayMode> modes = new ArrayList<>(platform.getDisplayModes());
+        assertTrue(modes.contains(desktop), modes::toString);
+        modes.remove(desktop);
+        modes.add(desktop);
+        try
+        {
+            final InboxSpy inbox = new InboxSpy();
+            platform.start(new ManualLoopDriver(), inbox);
+            waitSurface(platform, inbox, WIDTH, HEIGHT);
+            for (final DisplayMode mode : modes)
+            {
+                platform.apply(request(ScreenMode.FULL_SCREEN, mode));
+                waitSurface(platform, inbox, mode.width(), mode.height());
+                final EffectiveResult result = platform.getEffectiveResult();
+                assertEquals(mode, result.effective().displayMode());
+                assertFalse(result.degraded(), result.reason());
+            }
+            platform.apply(request(ScreenMode.FULL_SCREEN, modes.get(0)));
+            waitSurface(platform, inbox, modes.get(0).width(), modes.get(0).height());
+
+            platform.apply(LwjglFixtures.WINDOWED);
+            waitSurface(platform, inbox, WIDTH, HEIGHT);
+            assertEquals(desktop, platform.getEffectiveResult().effective().displayMode());
+        }
+        finally
+        {
+            platform.close();
         }
     }
 }

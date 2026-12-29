@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -203,6 +204,53 @@ final class LwjglFullScreenTest
             0, 0, FakeGlfw.MONITOR_WIDTH, FakeGlfw.MONITOR_HEIGHT
         }, glfw.getBounds());
         platform.close();
+    }
+
+    /**
+     * On a Retina display, the sizes are in device pixels (ADR-0572): {@code FULL_WINDOW} covers the monitor in screen
+     * coordinates, a mode at a scale of {@code 1} gives the cursor its own scale, and the desktop mode and the window
+     * come back at the scale of the desktop.
+     */
+    @Test
+    void testRetina()
+    {
+        final FakeGlfw glfw = new FakeGlfw();
+        glfw.setScale(2);
+        final LwjglPlatform platform = start(glfw, request(ScreenMode.FULL_WINDOW, null));
+        assertEquals(DESKTOP, platform.getEffectiveResult().effective().displayMode());
+        assertArrayEquals(new int[]
+        {
+            0, 0, FakeGlfw.MONITOR_WIDTH / 2, FakeGlfw.MONITOR_HEIGHT / 2
+        }, glfw.getBounds());
+        final List<String> calls = new ArrayList<>();
+        platform.addInputListener(new LwjglInputTest.Recorder("game", calls));
+
+        assertEquals(SMALL, apply(platform, request(ScreenMode.FULL_SCREEN, SMALL)).effective().displayMode());
+        assertEquals(SMALL.width(), platform.getSurfaceWidth());
+        glfw.getReceiver().onCursorPosition(10.0, 20.0);
+        assertEquals(List.of("game cursor 10.0 20.0"), calls);
+
+        apply(platform, LwjglFixtures.WINDOWED);
+        assertEquals(WIDTH, platform.getSurfaceWidth());
+        assertEquals(WIDTH / 2, glfw.getBounds()[2]);
+        glfw.getReceiver().onCursorPosition(10.0, 20.0);
+        assertEquals(List.of("game cursor 10.0 20.0", "game cursor 20.0 40.0"), calls);
+        platform.close();
+    }
+
+    /**
+     * The modes GLFW lists for a Retina display: the desktop mode in device pixels, in place of those of its size in
+     * points, the others as they are.
+     */
+    @Test
+    void testRetinaModes()
+    {
+        final DisplayMode points = new DisplayMode(1440, 900, FakeGlfw.RATE, DEPTH);
+        final DisplayMode desktop = new DisplayMode(2880, 1800, FakeGlfw.RATE, DEPTH);
+        assertEquals(desktop, LwjglModes.scale(points, 2.0));
+        assertEquals(List.of(SMALL, desktop, desktop),
+                     LwjglModes.toPixels(List.of(SMALL, points, desktop), points, 2.0));
+        assertFalse(LwjglModes.isSameSize(points, desktop));
     }
 
     /**

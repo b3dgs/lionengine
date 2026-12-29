@@ -56,8 +56,9 @@ import com.b3dgs.lionengine.platform.WindowSize;
  *
  * <p>
  * Display modes (ADR-0061): in {@code FULL_SCREEN}, the target display mode is set on the default monitor when the
- * monitor supports display changes; the desktop mode, read when the window opens, is set back before the window leaves
- * full screen and when it is disposed. Each realization gives back the display mode in effect.
+ * monitor supports display changes and is not a Retina display of macOS (ADR-0572); the desktop mode, read when the
+ * window opens, is set back before the window leaves full screen and when it is disposed. Each realization gives back
+ * the display mode in effect.
  * </p>
  */
 final class AwtWindow
@@ -361,7 +362,7 @@ final class AwtWindow
     private void update(ScreenMode mode, DisplayMode target)
     {
         final GraphicsDevice device = getDevice();
-        if (mode == ScreenMode.FULL_SCREEN && device.isDisplayChangeSupported())
+        if (mode == ScreenMode.FULL_SCREEN && AwtDisplay.isChangeable(device))
         {
             for (final java.awt.DisplayMode candidate : device.getDisplayModes())
             {
@@ -372,7 +373,7 @@ final class AwtWindow
                 }
             }
         }
-        final DisplayMode effective = AwtDisplay.convert(device.getDisplayMode());
+        final DisplayMode effective = AwtDisplay.read(device);
         if (current != null && !effective.equals(current))
         {
             canvas.createBufferStrategy(BUFFERS);
@@ -414,7 +415,7 @@ final class AwtWindow
     {
         if (device.getFullScreenWindow() == frame)
         {
-            if (device.isDisplayChangeSupported())
+            if (AwtDisplay.isChangeable(device))
             {
                 setDisplayMode(device, desktop);
             }
