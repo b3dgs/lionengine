@@ -19,10 +19,13 @@ final class DebugOverlay
   static final int OVER_BUDGET
   static final int BUDGET_LINE
   static final int MAX_BARS
+  static final int MAX_SECTIONS
   static final int GRAPH_HEIGHT
   static final int PADDING
   DebugOverlay(BitmapFont font, Shapes shapes, FrameStats stats, LogConsole console)
   void addLine(DebugLine line)
+  void setProfiler(Profiler value)
+  Profiler getProfiler()
   void setVisible(boolean value)
   boolean isVisible()
   void setAllocationCounter(AllocationCounter value)
@@ -67,6 +70,27 @@ final class LogConsole implements LogSink
   synchronized int getLineCount()
   synchronized LogLevel getLevel(int index)
   synchronized void appendLine(int index, StringBuilder target)
+final class Profiler implements SystemListener
+  Profiler()
+  Profiler(Clock clock, int frames)
+  void begin(String name)
+  void end()
+  void onSystemStart(GameSystem system)
+  void onSystemEnd(GameSystem system)
+  void frame()
+  void setEnabled(boolean value)
+  boolean isEnabled()
+  void setName(GameSystem system, String name)
+  void clear()
+  int getCount()
+  int getFrames()
+  String getName(int index)
+  int getDepth(int index)
+  double getAverageSeconds(int index)
+  double getMaxSeconds(int index)
+  int getCalls(int index)
+  void write(StringBuilder target)
+  void writeSection(StringBuilder target, int index)
 
 package com.b3dgs.lionengine.debug.drawing
 

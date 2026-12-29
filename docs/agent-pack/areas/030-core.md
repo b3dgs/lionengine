@@ -47,6 +47,15 @@ An instance, never static; level `WARNING` and `System.err` by default; constant
 
 A plain object owned by the game, runtime thread only: `new Tween(from, to, seconds, Easing.QUAD_OUT)`, then `update(stepSeconds)` in each update step and `getValue()`; exactly `to` once `isFinished()`, the time beyond the end in `getOverflow()`, never carried; a zero duration finishes at the first update; `restart(...)` reuses the object without allocation; a negative or not finite argument, a `null` curve throw `IllegalArgumentException`; no callback, no clock. `Easing.apply(t)` for `t` in [0, 1]: 11 curves, `0` to `0` and `1` to `1`, `BACK_OUT` overshoots above `1`, `BOUNCE_OUT` bounces below `1` (ADR-0194)
 
+## Chain moves of one or several values: a banner that comes, stays and goes, a pulse without end
+
+- Module: `core`
+- Types: `TweenSequence`, `TweenSequenceBuilder`
+- Example: `TweenSequenceExample`
+- Since: 11.0.0
+
+`new TweenSequenceBuilder(start)` makes the track `0`, `track(start)` another one and returns its index; `to(value, seconds, easing)` or `to(track, value, seconds, easing)` adds a step, `with(track, value, seconds, easing)` a move in the same step, `hold(seconds)` a step that waits; `rounds(n)` or `loop()`; `build()`. Then `update(stepSeconds)` in each update step, which returns the number of steps that ended, and `getValue()` or `getValue(track)`; `getStep()` is the step that runs, the number of steps once `isFinished()`; `getRound()`; the time left by a step goes to the next one; `restart()` plays it again, from the values of `setStart(track, value)`; no callback, no clock, no allocation once built (REQ-TWEEN-004, ADR-0586)
+
 ## Follow a value smoothly, go around a period, draw between two steps, mix two colors: the small operations of a game
 
 - Module: `core`, `graphics`
@@ -82,6 +91,15 @@ A plain object owned by the game, runtime thread only: `timer.start(seconds)` or
 - Since: 11.0.0
 
 One machine per kind of object, immutable, shared: `new StateMachineBuilder<Mode, Context>(Mode.class)`, `handler(state, handler)` (a `StateHandler` with `enter`, `update` returning the state to have, and `exit`, each a no-op by default), `allow(from, to)` or `allowAll()` (re-entry only by `allow(state, state)`), `build()`; one `StateTrack` per object, in the game's trait, `clear()` when it is recycled; `start(track, context, initial)`, then `update(track, context, stepSeconds)` once per step in a system of the decision band, `request(track, next)` from a listener or another system; at most one change per update, a pending request first, `exit` before `enter`, the time in the state with `getTime()`, the entry of the last call with `isEntered()`; a change not allowed throws `IllegalStateException` and changes nothing; runtime thread only, `start`, `update` and `request` allocate nothing (ADR-0230, ADR-0235).
+
+## Share a behavior between several states: ground states that all jump, air states that all fall
+
+- Module: `core`
+- Types: `StateMachine`, `StateMachineBuilder`, `StateHandler`, `StateTrack`
+- Example: `NestedStatesExample`
+- Since: 11.0.0
+
+`builder.nest(Move.GROUND, Move.IDLE).nest(Move.GROUND, Move.RUN)`: `GROUND` holds the two others, the first one nested is entered by a start, a change or a request that names `GROUND`; `track.getState()` is always a state that holds no other, `machine.isIn(track, Move.GROUND)` tells whether it is in a holder and `machine.getTime(track, Move.GROUND)` since when; the handler of a holder is updated before those of the states in it and a state it returns wins, `track.getState()` or itself to stay; `allow(Move.GROUND, Move.AIR)` allows it from every state in `GROUND`; a change exits from the innermost and enters from the outermost, the holders kept are not called; there are no behavior trees (REQ-FSM-002, ADR-0588)
 
 ## Show the texts of the game in the player's language, with plural forms and placeholders
 

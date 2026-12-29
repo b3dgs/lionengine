@@ -10,6 +10,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Draw with render commands: textures, positions, layers, viewports | `render-api` | `CommandBuffer`, `RenderBackend`, `TextureStore`, `Viewport` | `MovingRectangle`
 - Capture the frame presented last, for a screenshot or a test | `render-api` (`render-awt`, `render-opengl`) | `RenderBackend`, `FrameSource` | `ScreenshotExample`, `ScreenshotDesktop`
 - Show a debug overlay: frame times and rate, draw calls, memory and allocation per frame, collision shapes, the last log lines | `debug` (`render-api`, `render-awt`, `render-opengl`) | `DebugOverlay`, `FrameStats`, `LogConsole`, `DebugLine`, `WorldDrawing`, `CollisionBoxes`, `BodyOutlines`, `AllocationCounter`, `RenderBackend` | `DebugOverlayExample`, `DebugOverlayDesktop`
+- Find what takes the time of a frame: a profiler of the systems and of the parts of a frame | `debug`, `ecs`, `composition` | `Profiler`, `DebugOverlay`, `SystemListener`, `World`, `LoopHook` | `DebugOverlayDesktop`
 - Draw over the game what the collision sees of a tile map and what a level holds: solid sides, floors, cell marks, areas, paths, entries, checkpoints, exits, with their names | `debug` (`tilemap`, `level`, `physics`, `render-api`, `camera`) | `WorldDrawing`, `TileCollisionDrawing`, `LevelMarkersDrawing`, `TileMap`, `TileMarks`, `Level`, `CameraView`, `Shapes`, `CommandBuffer` | `DebugTilesExample`
 - Add light or darken with an image: glows, fire, sparks, shadows, light maps | `render-api` | `BlendMode`, `CommandBuffer`, `RenderCommand` | `GlowExample`
 - Draw lines, rectangles, circles and polygons: debug boxes, ranges, paths, frames, bars, a field of view | `render-api` | `Shapes`, `CommandBuffer` | `DebugShapesExample`
@@ -36,10 +37,12 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Write a JSON document, such as a save file, or change one member of a document read | `core` | `JsonWriter`, `JsonValue`, `JsonObject` | `JsonWriterExample`
 - Log messages | `core` | `Log`, `LogLevel`, `LogSink` | `DefinitionExample`
 - Move a value over time along an easing curve (a slide, a fade, a pulse) | `core` | `Tween`, `Easing` | `TweenExample`
+- Chain moves of one or several values: a banner that comes, stays and goes, a pulse without end | `core` | `TweenSequence`, `TweenSequenceBuilder` | `TweenSequenceExample`
 - Follow a value smoothly, go around a period, draw between two steps, mix two colors: the small operations of a game | `core`, `graphics` | `Values`, `Argb` | `ValuesExample`
 - Compute a sine or a cosine that is the same on every platform and never allocates | `core` | `Angles`, `EighthTurn` | `RopeBridgeExample` (a point of a turned plank), `RasterEffectsExample` (the functions by eighth of a turn: the swings of its camera, tide and hero)
 - Wait, repeat or gate an ability in simulated time (a delay, a spawner, a cooldown) | `core` | `Timer` | `TimerExample`
 - Drive the behavior of an object by states (a guard that patrols, chases, attacks and gives up; a character's idle, run and jump) | `core` | `StateMachine`, `StateMachineBuilder`, `StateHandler`, `StateTrack` | `StateMachineExample`
+- Share a behavior between several states: ground states that all jump, air states that all fall | `core` | `StateMachine`, `StateMachineBuilder`, `StateHandler`, `StateTrack` | `NestedStatesExample`
 - Show the texts of the game in the player's language, with plural forms and placeholders | `core`, `resources` | `StringTable`, `StringTableBuilder`, `PluralRule`, `PluralCategory`, `StringTableLoader` | `LocalizationExample`
 - Draw reproducible random numbers | `core` | `RandomSource` | `RandomExample`
 - Check a registry id or a name given by a player, a file or a network peer | `core` | `RegistryIds` | *(no example: the engine checks the ids it is given)*
