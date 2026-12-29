@@ -34,9 +34,17 @@ final class Options
     /** Starts a match. */
     static final MenuOption<Game> PLAY = get(MenuPages.MAIN, MenuPages.PLAY_ROW);
     /** Opens the options. */
-    static final MenuOption<Game> OPTIONS = get(MenuPages.MAIN, 4);
+    static final MenuOption<Game> OPTIONS = get(MenuPages.MAIN, 6);
+    /** Match between two machines. */
+    static final MenuOption<Game> NETWORK = get(MenuPages.MAIN, 4);
+    /** Last match. */
+    static final MenuOption<Game> REPLAY = get(MenuPages.MAIN, 5);
+    /** Wait for an opponent. */
+    static final MenuOption<Game> HOST = get(MenuPages.NETWORK, 0);
+    /** First game found. */
+    static final MenuOption<Game> JOIN = get(MenuPages.NETWORK, 1);
     /** Quits the game. */
-    static final MenuOption<Game> QUIT = get(MenuPages.MAIN, 5);
+    static final MenuOption<Game> QUIT = get(MenuPages.MAIN, 7);
     /** The CRT. */
     static final MenuOption<Game> CRT = get(MenuPages.OPTIONS, 2);
     /** The volume of the music. */

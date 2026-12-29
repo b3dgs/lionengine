@@ -58,7 +58,8 @@ final class Attract
     void start()
     {
         over = 0.0;
-        bout.start(game.getRandom().nextLong(), Mode.DEMO);
+        final long seed = game.getRandom().nextLong();
+        bout.start(seed, game.getSettings().getSetup(Mode.DEMO, seed), Hands.NONE);
     }
 
     /**

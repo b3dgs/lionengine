@@ -54,6 +54,8 @@ Signatures: [`lionengine-multiplayer.txt`](../agent-pack/api/lionengine-multipla
 |---|---|
 | `LockstepConfig`, `LockstepServer`, `LockstepClient`, `LockstepMatch` | `LockstepExample` |
 
+In the showcase, two machines of a local network play Windfall Ridge in lockstep: the host waits in a room that the guest finds, each sends the commands of its crew, and the hash of the match is compared at every step.
+
 ## Files and formats
 
 No file; the layouts are documented byte by byte by `ClientMessage`, `ServerMessage`, `StepBlock` and `MatchCodec`.

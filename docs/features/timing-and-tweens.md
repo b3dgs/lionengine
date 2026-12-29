@@ -52,6 +52,8 @@ Module `core`; signatures: [`lionengine-core.txt`](../agent-pack/api/lionengine-
 | `Tween`, `Easing` | `TweenExample` |
 | `Timer` | `TimerExample` |
 
+In the showcase, the messages of Star Moth fall into their place and its score counts up to its value with tweens.
+
 ## Lifecycle and threads
 
 Plain objects owned by the game, with nothing to close; runtime thread only. After its creation, no call allocates.

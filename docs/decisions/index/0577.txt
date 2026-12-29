@@ -1,0 +1,1 @@
+index: - [`ADR-0577`](0577-star-moth-bursts-in-parts-and-a-view-that-turns.md) — Star Moth bursts in parts, in a view that turns (owner's request): shards, light and embers as one particle effect; the camera knocked by a hit and turned by the last one, the display staying straight; the messages and the score moved by tweens (ACCEPTED, 2026-12-29).

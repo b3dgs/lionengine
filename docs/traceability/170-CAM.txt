@@ -23,3 +23,4 @@
 + REQ-CAM-009 | Tests | `ViewsTest.testNoAllocation`, `WorldSceneTest.testNoAllocation` (a frame of `composition` allocates nothing, ADR-0484)
 + REQ-CAM-011 | Tests | `StageCameraTest` of the showcase package `fell.app.stage` (two soldiers framed: the closest view when they meet, the whole arena and the bodies beyond its ends when they stand there, the bounds, the smoothing, the close-up of the last blow; Crimson Fell, ADR-0504)
 + REQ-CAM-011 | Tests | `StageTest.testCamera` of the showcase package `ridge.app.stage` (Windfall Ridge framing the cart that plays, its shot and where it bursts, ADR-0575)
++ REQ-CAM-012 | Tests | `GameTest.testHurt` and `testLost` of the showcase package `nebula.app` (the view of Star Moth knocked by a hit and turned by the last one, ADR-0577)

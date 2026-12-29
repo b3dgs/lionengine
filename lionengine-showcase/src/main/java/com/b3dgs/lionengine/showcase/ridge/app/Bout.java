@@ -21,8 +21,9 @@ import com.b3dgs.lionengine.showcase.ridge.Events;
 import com.b3dgs.lionengine.showcase.ridge.Match;
 import com.b3dgs.lionengine.showcase.ridge.Phase;
 import com.b3dgs.lionengine.showcase.ridge.Seat;
+import com.b3dgs.lionengine.showcase.ridge.Setup;
 import com.b3dgs.lionengine.showcase.ridge.app.audio.Sounds;
-import com.b3dgs.lionengine.showcase.ridge.app.save.Mode;
+import com.b3dgs.lionengine.showcase.ridge.app.replay.Tape;
 import com.b3dgs.lionengine.showcase.ridge.app.stage.Stage;
 
 /**
@@ -51,10 +52,14 @@ final class Bout
     private final boolean played;
     /** The rules. */
     private final Match match;
+    /** Which crews are held from this machine. */
+    private final Hands hands;
     /** What the display shows. */
     private final Board board;
     /** What the hands of the players feel. */
     private final Shocks shocks;
+    /** Records the match until its end, {@code null} for a match that is not kept. */
+    private Tape tape;
 
     /**
      * Creates the match, not started.
@@ -69,26 +74,37 @@ final class Bout
         this.game = game;
         this.played = played;
         match = new Match(game.getData());
-        board = new Board(game);
-        shocks = new Shocks(match, game.getControls());
+        hands = new Hands(match);
+        board = new Board(game, hands);
+        shocks = new Shocks(match, hands, game.getControls());
     }
 
     /**
-     * Starts a match with the landscape and the skill of the settings.
+     * Starts a match, which is not kept.
      *
      * @param seed The seed.
-     * @param mode Who plays.
+     * @param setup What it starts from.
+     * @param held The crew held from this machine, {@link Hands#ALL} or {@link Hands#NONE}.
      */
-    void start(long seed, Mode mode)
+    void start(long seed, Setup setup, int held)
     {
-        match.start(seed,
-                    game.getSettings().getLand().getLandscape(seed),
-                    mode.getFirst(),
-                    mode.getSecond(),
-                    game.getSettings().getSkill());
+        tape = null;
+        match.start(seed, setup);
+        hands.take(held);
         game.getStage().start(match);
         board.start();
         board.update(match, 0.0);
+    }
+
+    /**
+     * Records the match that starts: once over, it becomes the last match, the one that can be watched again.
+     *
+     * @param seed The seed of the match.
+     * @param setup What it starts from.
+     */
+    void recordFrom(long seed, Setup setup)
+    {
+        tape = new Tape(seed, setup);
     }
 
     /**
@@ -105,13 +121,35 @@ final class Bout
         int steps = isWaiting() ? HURRY : 1;
         while (steps > 0)
         {
+            final int crew = match.getCrew();
             match.update(stepSeconds, command);
+            if (tape != null)
+            {
+                keep(stepSeconds, crew, command);
+            }
             react();
             steps--;
         }
         stage.update(stepSeconds);
         sounds.update(match, played, stepSeconds);
         board.update(match, stepSeconds);
+    }
+
+    /**
+     * Records a step, and keeps the match once it is over.
+     *
+     * @param stepSeconds The step, in seconds.
+     * @param crew The crew that played.
+     * @param command What it asked.
+     */
+    private void keep(double stepSeconds, int crew, Command command)
+    {
+        tape.add(stepSeconds, crew, command, match.getHash());
+        if (match.getPhase() == Phase.OVER)
+        {
+            game.getShelf().keep(tape);
+            tape = null;
+        }
     }
 
     /**
@@ -183,6 +221,16 @@ final class Bout
                 // The other events are neither shown by a banner nor looked at
             }
         }
+    }
+
+    /**
+     * Returns the crews held from this machine.
+     *
+     * @return The hands.
+     */
+    Hands getHands()
+    {
+        return hands;
     }
 
     /**

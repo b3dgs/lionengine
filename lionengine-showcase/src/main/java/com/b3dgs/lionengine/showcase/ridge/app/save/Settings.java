@@ -21,6 +21,7 @@ import java.util.Locale;
 import com.b3dgs.lionengine.JsonWriter;
 import com.b3dgs.lionengine.showcase.SettingsContent;
 import com.b3dgs.lionengine.showcase.SettingsReader;
+import com.b3dgs.lionengine.showcase.ridge.Setup;
 import com.b3dgs.lionengine.showcase.ridge.Skill;
 
 /**
@@ -227,6 +228,18 @@ public final class Settings implements SettingsContent
     public Mode getMode()
     {
         return mode;
+    }
+
+    /**
+     * Returns what a match starts from, with the land and the computer the player chose.
+     *
+     * @param who Who plays.
+     * @param seed The seed of the match, which draws the land when it is left to chance.
+     * @return The setup.
+     */
+    public Setup getSetup(Mode who, long seed)
+    {
+        return new Setup(land.getLandscape(seed), who.getFirst(), who.getSecond(), skill);
     }
 
     /**

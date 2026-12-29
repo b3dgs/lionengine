@@ -47,7 +47,7 @@ final class MenuScene extends ShowcaseMenu<Game>
     /** Headings under the title, by page. */
     private static final String[] HEADINGS =
     {
-        "page.main", "page.options"
+        "page.main", "page.options", "page.network"
     };
     /** Title, first part. */
     private static final String TITLE_START = "WINDFALL ";
@@ -145,6 +145,7 @@ final class MenuScene extends ShowcaseMenu<Game>
     public void exit()
     {
         super.exit();
+        getGame().getDuels().stopLooking();
         getGame().getSounds().stop();
     }
 
@@ -152,7 +153,17 @@ final class MenuScene extends ShowcaseMenu<Game>
     public void update(double stepSeconds)
     {
         getGame().getAttract().update(stepSeconds);
+        if (getPage() == MenuPages.NETWORK)
+        {
+            getGame().getDuels().look(stepSeconds);
+        }
         super.update(stepSeconds);
+    }
+
+    @Override
+    protected void onLeave(int left)
+    {
+        getGame().getDuels().stopLooking();
     }
 
     @Override
@@ -201,6 +212,12 @@ final class MenuScene extends ShowcaseMenu<Game>
                 text.drawCentered(lines[i], Game.WIDTH / 2.0, top, 1, Palette.CREAM);
             }
             text.drawCentered(wins, CENTER, WINS_Y, 1, Palette.CREAM);
+        }
+        final String message = getGame().getDuels().getMessage();
+        if (getPage() == MenuPages.NETWORK && message != null)
+        {
+            top -= LINE;
+            text.drawCentered(strings.get(message), Game.WIDTH / 2.0, top, 1, Palette.CREAM);
         }
         text.drawCentered(getHelpLine(strings, main, device), Game.WIDTH / 2.0, HELP_Y, 1, Palette.GOLD);
         final double y = (double) top - VEIL_MARGIN;

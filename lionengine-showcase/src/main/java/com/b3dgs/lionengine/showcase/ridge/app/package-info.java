@@ -17,7 +17,8 @@
 /**
  * Windfall Ridge as it is played on a machine: the game, its launcher and its scenes. This package only wires: it plays
  * the rules of {@code com.b3dgs.lionengine.showcase.ridge} with what its sub-packages give, one per subject, the stage
- * ({@code stage}), the heads-up display ({@code hud}), the input ({@code input}) and the settings ({@code save}).
+ * ({@code stage}), the heads-up display ({@code hud}), the input ({@code input}), the settings
+ * ({@code save}), the last match ({@code replay}) and the match between two machines ({@code net}).
  *
  * <p>
  * The sub-packages use the rules, the shared classes of the showcase and the engine only: never each other, which the

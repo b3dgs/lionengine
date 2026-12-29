@@ -53,8 +53,14 @@ enum WebGame
     COPPER_COAST("Copper Coast", "coast", com.b3dgs.lionengine.showcase.coast.app.Game::create),
     /** Crimson Fell. */
     CRIMSON_FELL("Crimson Fell", "fell", com.b3dgs.lionengine.showcase.fell.app.Game::create),
-    /** Windfall Ridge. */
-    WINDFALL_RIDGE("Windfall Ridge", "ridge", com.b3dgs.lionengine.showcase.ridge.app.Game::create);
+    /** Windfall Ridge, without its network match: a page opens no socket. */
+    WINDFALL_RIDGE("Windfall Ridge", "ridge", (context, resources) ->
+    {
+        final com.b3dgs.lionengine.showcase.ridge.app.Game game =
+            com.b3dgs.lionengine.showcase.ridge.app.Game.create(context, resources);
+        game.disableNetwork();
+        return game;
+    });
 
     /** Logical width of every game, in pixels. */
     static final int WIDTH = 640;
