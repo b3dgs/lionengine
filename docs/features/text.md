@@ -1,15 +1,16 @@
 # Proportional text
 
-Fonts whose glyphs have their own widths, read from BMFont text files, and text laid out in a box: wrapped at the spaces, aligned both ways, paged when it is longer than the box.
+Fonts whose glyphs have their own widths, read from TrueType files or from BMFont text files, and text laid out in a box: wrapped at the spaces, aligned both ways, paged when it is longer than the box.
 
 - State: Available
 - Modules: `graphics`
-- Requirements: `REQ-TEXT-001` to `REQ-TEXT-003`, `REQ-SPRITE-011`
-- Decision records (the reasons, opened by number): ADR-0111, ADR-0195, ADR-0204, ADR-0461
+- Requirements: `REQ-TEXT-001` to `REQ-TEXT-006`, `REQ-SPRITE-011`
+- Decision records (the reasons, opened by number): ADR-0111, ADR-0195, ADR-0204, ADR-0461, ADR-0606
 
 ## What it does
 
 - Draws one line of text with a font, monospaced (cells of a sheet) or proportional (a `.fnt` file of BMFont, Hiero or Littera), with kerning.
+- Reads a TrueType file (`.ttf`) while the game runs, at any size, for the characters the game asks for.
 - Lays a text out in a box: line breaks, alignment, spacing, scale, and the index where the next page starts.
 - Gives the same positions and the same line breaks on every platform.
 
@@ -28,6 +29,24 @@ Units: pixels of the logical frame, Y down, whole numbers at scale `1`; a scale 
 - `getWidth(text, scale)` is the sum of the advances and of the kerning amounts, times the scale, the trailing spaces included.
 - `draw(commands, text, x, y, style)` draws one line. The left edge is `x`, `x - floorDiv(width, 2)` or `x - width` for `LEFT`, `CENTER`, `RIGHT`. A glyph at the pen position `pen` is drawn at `(left + (pen + xoffset) * scale, y + yoffset * scale)`; one without width or height adds no command. A `\n` is a character like any other here.
 - The `TextStyle` belongs to the drawer: alignment `LEFT`, scale `1`, no tint, layer `0` by default. A font never changes (ADR-0461).
+
+### The font of a TrueType file
+
+`new TrueTypeLoader(resources).load(group, id, file, settings)` draws the characters of the settings into one image, added to the group as a sheet of one cell under `id`, and returns a `BitmapFont` that everything above and below takes as any other.
+
+- `TrueTypeSettings(size, characters, smooth)`: the size in pixels per em, `1` to `512`; the characters; smooth edges (the default of the short form) or hard edges, where a pixel is drawn when at least half of it is covered. A character listed twice counts once, a control character is skipped, so a game may give all its texts one after the other; a surrogate is refused. The space is always added. `ASCII` and `LATIN` are ready sets, `range(first, last)` makes one.
+- One id per file and size. Two groups that load the same id with the same file and settings share the image.
+- A character the font does not have is left out: `BitmapFont.has(char)` tells, and the fallbacks of the bitmap fonts apply.
+- The glyphs are white, their alpha the part of the pixel covered: the tint of the style is the color of the text.
+- The measures are rounded to the nearest whole pixel: the advance of a glyph, the kerning of a pair (the feature `kern` of the table `GPOS`, of every script in its default language; without it, the table `kern`). The height over the base line and the depth are rounded up; the line height is their sum with the gap of the font. They come from `hhea`, or from `OS/2` when the font asks for it.
+- The hints of the font are not run, so the thin strokes of a small text are gray rather than one sharp pixel. A font drawn for pixels is sharp at the size it was made for.
+- A text enlarged by the scale of its style shows larger pixels: load the font at the size drawn.
+- The characters are drawn during the call: load a font with its scene. The glyphs fit in an image of 2048 by 2048 pixels, about 7,000 characters at 22 pixels.
+- Where two contours of a glyph cross, which fonts made from a variable font keep, a few pixels of the crossing may be darker than they should.
+
+### A font built in code
+
+`new BitmapFontBuilder(lineHeight)`, `glyph(character, new FontGlyph(x, y, width, height, offsetX, offsetY, advance))` for each character, the space included, `kerning(first, second, amount)`, then `build(sheet)`. The sheet is any sheet; `SheetGroup.add(id, discriminator, pixels, grid)` makes one from pixels the game drew.
 
 ### The text box
 
@@ -55,6 +74,8 @@ Module `graphics`; signatures: [`lionengine-graphics.txt`](../agent-pack/api/lio
 |---|---|---|
 | `BitmapFont`, `TextStyle`, `TextAlign` | font, one line of text | `BitmapFontExample` |
 | `FontLoader` | font read from a file | `ProportionalFontExample` |
+| `TrueTypeLoader`, `TrueTypeSettings` | font read from a TrueType file | `TrueTypeFontExample` |
+| `BitmapFontBuilder`, `FontGlyph` | font built in code | |
 | `TextBox`, `VerticalAlign` | text in a box | `TextBoxExample` |
 
 ## Files and formats
@@ -85,9 +106,26 @@ A refusal is a `DefinitionException` with the file, the line, the column and the
 
 A missing or unreadable file is the `ResourceException` of the resources, an image that is not decoded an `ImageDecodingException`, a key already in the group an `IllegalStateException`.
 
+### TrueType files
+
+A file of one font with TrueType outlines, at most 32 MiB. Read: `head`, `hhea`, `hmtx`, `maxp`, `cmap` (a Unicode map of form 4 or 12), `loca` and `glyf`, required; `OS/2`, `GPOS` and `kern`, optional. A variable font is read in its default form.
+
+A refusal is a `DefinitionException` with the file and, as path, the table; nothing is added to the group:
+
+| Refusal | Message |
+|---|---|
+| another kind of file | `Not a TrueType font`, `Font of PostScript outlines (.otf): only TrueType outlines (.ttf) are read`, `Collection of fonts (.ttc): only a file of one font (.ttf) is read` |
+| size | `File larger than 33554432 bytes` |
+| damaged file | `Font data cut or invalid: ...`, `Missing table: <tag>`, `Contours out of order`, `Glyph missing or too complex: <glyph>` |
+| what is not read | `No map of Unicode characters`, `Part of a glyph placed by points, which is not read` |
+| space | `No space character` |
+| image | `<n> characters of <size> pixels do not fit in an image of 2048 pixels a side` |
+
 ### The font of the examples
 
 `fonts/proportional.fnt` and its image are written by `lionengine-examples/src/assets/generate-font-assets.py`: the 95 printable ASCII characters, then the 26 accented capitals and inverted marks of the six languages of the showcase, no accented small letter; line height 10, glyphs 7 pixels high, an accented capital 9 pixels high from one pixel above the line. The showcase games, the inventory demonstrator and the platformer tutorial carry copies.
+
+`fonts/free-sans.ttf`, for `TrueTypeFontExample`, is FreeSans of GNU FreeFont (GPL), cut to the characters of `LATIN`.
 
 ## Lifecycle and threads
 
@@ -106,14 +144,17 @@ None: a `.fnt` file is written by the font tools, not by the editor, and has no 
 ## Tests
 
 - `BitmapFontTest`, `BitmapFontMetricsTest`, `TextStyleTest`: positions, offsets, kerning, fallbacks, surrogates, refusals, no allocation.
+- `TrueTypeFontTest`, `TrueTypeLoaderTest`: a small font written by the tests: measures, outlines, parts of glyphs, both kernings, edges, shared images, each refusal, and every byte of the file damaged in turn.
+- The page of `web/verification`: the pixels and the measures of FreeSans in a browser, equal to those of the Java machine (`TrueTypeFontExampleTest`).
+- `BitmapFontBuilderTest`: a font and a sheet made in code.
 - `FontLoaderTest`: the file rules, and each refusal with its line, column and path.
 - `TextBoxTest`: each layout rule, paging to the end, a grid font and a file font of equal advances laid out the same way, no allocation.
-- `BitmapFontExampleTest`, `ProportionalFontExampleTest`, `TextBoxExampleTest`; `ShowcaseFontTest`: every character of the games has a glyph.
+- `BitmapFontExampleTest`, `ProportionalFontExampleTest`, `TrueTypeFontExampleTest`, `TextBoxExampleTest`; `ShowcaseFontTest`: every character of the games has a glyph.
 - On an Android device or emulator: `GraphicsTest` of `android/verification`.
 
 ## Not done
 
-- Drawing a TrueType or OpenType font: fonts are baked to an image by a tool.
+- Fonts of PostScript outlines (`.otf`), collections (`.ttc`), the axes of a variable font, hints, and glyphs added to a font once it is loaded.
 - Right-to-left text and shaping, supplementary characters (emoji), styles inside one text, clipping of a glyph at the edge of a box.
 - The XML and binary forms of BMFont, and fonts of several pages.
 

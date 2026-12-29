@@ -1,0 +1,1 @@
+index: - [`ADR-0606`](0606-truetype-fonts-drawn-while-the-game-runs-by-code-of-the-engine.md) — TrueType fonts drawn while the game runs, by code of the engine: `TrueTypeLoader` and `TrueTypeSettings` of `graphics.truetype` give a `BitmapFont`, `BitmapFontBuilder` and a sheet on pixels of the caller; `REQ-TEXT-004` to `REQ-TEXT-006` (ACCEPTED, 2026-12-29).
