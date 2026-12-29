@@ -186,7 +186,7 @@ public final class DeviceEvents implements InputDevice
         Checks.notNull(inbox, "Inbox");
         Checks.notNull(conversion, "Conversion");
         Checks.positive(capacity, "Capacity");
-        InputState.checkDevice(index);
+        checkDevice(index);
         this.index = index;
         postedConnected = connected;
         route = new DeviceRoute(index, connected);
@@ -432,7 +432,7 @@ public final class DeviceEvents implements InputDevice
      */
     public boolean move(int pointer, double deviceX, double deviceY)
     {
-        InputState.checkPointer(pointer);
+        PointerPositions.checkPointer(pointer);
         Checks.finite(deviceX, deviceY, "Pointer position");
         return postedConnected ? ring.send(moves[pointer], EventRing.MOVE, pointer, deviceX, deviceY) : ring.retry();
     }
@@ -448,7 +448,7 @@ public final class DeviceEvents implements InputDevice
      */
     public boolean exit(int pointer)
     {
-        InputState.checkPointer(pointer);
+        PointerPositions.checkPointer(pointer);
         final boolean accepted;
         if (postedConnected)
         {
@@ -701,5 +701,19 @@ public final class DeviceEvents implements InputDevice
     public boolean isConnected()
     {
         return route.isConnected();
+    }
+
+    /**
+     * Checks a device index.
+     *
+     * @param index The index.
+     * @throws IllegalArgumentException If out of {@code [0, }{@link InputState#DEVICES}{@code )}.
+     */
+    static void checkDevice(int index)
+    {
+        if (index < 0 || index >= InputState.DEVICES)
+        {
+            throw new IllegalArgumentException(InputState.ERROR_DEVICE + index);
+        }
     }
 }

@@ -94,9 +94,9 @@ public final class TextFieldExample implements Scene, UiListener
     /** Input of the screen, filled at each step. */
     private final UiInput ui = new UiInput();
     /** The name. */
-    private final TextField name = new TextField(NAME, "Name", NAME_LENGTH);
+    private final TextField nameField = new TextField(NAME, "Name", NAME_LENGTH);
     /** The port. */
-    private final TextField port = new TextField(PORT, "Port", PORT_LENGTH);
+    private final TextField portField = new TextField(PORT, "Port", PORT_LENGTH);
     /** Sheets of the font, acquired while the scene is active. */
     private SheetGroup sheets;
     /** The screen, created when the scene enters. */
@@ -146,7 +146,7 @@ public final class TextFieldExample implements Scene, UiListener
      */
     public String getName()
     {
-        return name.getText();
+        return nameField.getText();
     }
 
     /**
@@ -156,7 +156,7 @@ public final class TextFieldExample implements Scene, UiListener
      */
     public String getPort()
     {
-        return port.getText();
+        return portField.getText();
     }
 
     /**
@@ -178,22 +178,22 @@ public final class TextFieldExample implements Scene, UiListener
         screen = new UiScreen(MenuDemoThemes.createTheme(fonts.load(sheets, MenuDemoThemes.FONT)), cache, textures);
         screen.setPlatform(platform);
         screen.setListener(this);
-        port.setFilter(Character::isDigit);
+        portField.setFilter(Character::isDigit);
         final Page page = new Page(screen);
-        page.add(name);
-        page.add(port);
+        page.add(nameField);
+        page.add(portField);
         page.add(new Button(JOIN, "Join"));
         page.column(LEFT, TOP, COLUMN, ROW, SPACING);
         screen.open(page);
-        screen.edit(name);
+        screen.edit(nameField);
     }
 
     @Override
     public void onActivated(Widget widget)
     {
-        if (widget == name)
+        if (widget == nameField)
         {
-            screen.edit(port);
+            screen.edit(portField);
         }
     }
 

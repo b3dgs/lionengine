@@ -45,6 +45,8 @@ final class AwtClipboard implements Clipboard
         this.system = system;
     }
 
+    // Held by another program, or no screen: nothing is copied, as documented, nothing to log or rethrow (S1166)
+    @SuppressWarnings("java:S1166")
     @Override
     public void setText(String text)
     {
@@ -59,6 +61,8 @@ final class AwtClipboard implements Clipboard
         }
     }
 
+    // Held by another program, or no screen: no text, as documented, nothing to log or rethrow (S1166)
+    @SuppressWarnings("java:S1166")
     @Override
     public String getText()
     {

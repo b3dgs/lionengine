@@ -288,7 +288,9 @@ public final class TextField extends Widget
     boolean drag(double px, double py, UiTheme theme)
     {
         // A pointer held still leaves the caret to the keys, but past the edges of the text, which it scrolls.
-        final boolean moved = px != dragged || px < view.getLeft(theme) || px >= getX() + getWidth();
+        final boolean moved = Double.compare(px, dragged) != 0
+                              || px < view.getLeft(theme)
+                              || px >= getX() + getWidth();
         if (grabbed && moved)
         {
             dragged = px;
