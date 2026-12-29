@@ -399,4 +399,45 @@ final class LevelPlaceEditsTest
         resized.apply(edits(resized).resize(5, 4));
         assertMarkersKept(resized);
     }
+
+    /**
+     * On an isometric grid, a wider level moves its cells up on the image: every object, shape, entry, checkpoint and
+     * exit moves with them, sideways never; another height moves nothing (REQ-MAP-028).
+     */
+    @Test
+    void testResizeIsometric()
+    {
+        final String grid = "\"height\": 3, \"grid\": {\"shape\": \"ISOMETRIC\", \"cellWidth\": 64, \"cellHeight\": 32},";
+        for (final String file : List.of(LevelFiles.FILE, LevelFiles.MARKED_FILE))
+        {
+            final EditDocument document = LevelFiles.open(file.replace("\"height\": 3,", grid));
+            final ObjectLayer before = objects(document, THINGS);
+
+            roundTrip(document, edits(document).resize(6, 3));
+
+            final ObjectLayer after = objects(document, THINGS);
+            for (int i = 0; i < before.objects().size(); i++)
+            {
+                assertEquals(before.objects().get(i).x(), after.objects().get(i).x());
+                assertEquals(before.objects().get(i).y() + 0.5, after.objects().get(i).y());
+            }
+            for (int i = 0; i < before.shapes().size(); i++)
+            {
+                assertEquals(ShapeMoves.translate(before.shapes().get(i), 0.0, 0.5), after.shapes().get(i));
+            }
+            for (int i = 0; i < before.entries().size(); i++)
+            {
+                assertEquals(before.entries().get(i).y() + 0.5, after.entries().get(i).y());
+            }
+            for (int i = 0; i < before.checkpoints().size(); i++)
+            {
+                assertEquals(before.checkpoints().get(i).area().y() + 0.5, after.checkpoints().get(i).area().y());
+                assertEquals(before.checkpoints().get(i).restartY() + 0.5, after.checkpoints().get(i).restartY());
+                assertEquals(before.exits().get(i).area().y() + 0.5, after.exits().get(i).area().y());
+            }
+
+            roundTrip(document, edits(document).resize(6, 2));
+            assertEquals(after, objects(document, THINGS));
+        }
+    }
 }

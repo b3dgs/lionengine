@@ -223,7 +223,8 @@ public final class LevelEdits
 
     /**
      * Returns the group that resizes the level, anchored at its bottom-left corner: the rows of every tile layer cut,
-     * or filled with empty cells. Objects and shapes keep their places, even outside the new size.
+     * or filled with empty cells. Objects and shapes keep their places, even outside the new size; on an isometric
+     * grid, whose cells move on the image with the width of the level, they move with the cells (REQ-MAP-028).
      *
      * @param width The new width, in tiles, from {@code 1}.
      * @param height The new height, in tiles, from {@code 1}.

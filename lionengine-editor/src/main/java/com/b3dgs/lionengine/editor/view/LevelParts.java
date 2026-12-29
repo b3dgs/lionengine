@@ -44,7 +44,7 @@ final class LevelParts
         {
             kept.add(new ObjectLayer(layer.name(), files(layer.objects()), List.of()));
         }
-        return new Level(level.width(), level.height(), level.tileSize(), kept, null, null);
+        return new Level(level.width(), level.height(), level.tileSize(), kept, null, null, level.grid());
     }
 
     /**

@@ -39,7 +39,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * ({@link Tileset#setSides(int, int)}), the marks of the tile ({@link Tileset#setMarks(int, int)}), and at most one
  * {@link Animation} of tiles of the tileset
  * ({@link Tileset#setAnimation(int, Animation)}). The tileset may name its {@code lionengine.autotile} rules file,
- * whose rules it holds once read ({@link #getAutoTileRules()}).
+ * whose rules it holds once read ({@link #getAutoTileRules()}), and the offset of the images of its tiles in a
+ * {@link TileLayout} (REQ-MAP-026, ADR-0610).
  * </p>
  *
  * <p>
@@ -116,6 +117,7 @@ public final class TilesetDefinition
             tiles.setMarks(tile, tileset.getMarks(tile));
             tiles.setAnimation(tile, tileset.getAnimation(tile));
         }
+        tiles.setImageOffset(tileset.getImageOffsetX(), tileset.getImageOffsetY());
         return new TilesetDefinition(sheet.getImage().getKey(),
                                      grid,
                                      tiles,
@@ -208,6 +210,28 @@ public final class TilesetDefinition
     public int getTileCount()
     {
         return tiles.getCount();
+    }
+
+    /**
+     * Returns the horizontal offset of the images of the tiles in a layout ({@link Tileset#setImageOffset(int, int)}).
+     *
+     * @return The pixels to the right, {@code 0} by default.
+     * @since 11.0.0
+     */
+    public int getImageOffsetX()
+    {
+        return tiles.getImageOffsetX();
+    }
+
+    /**
+     * Returns the vertical offset of the images of the tiles in a layout ({@link Tileset#setImageOffset(int, int)}).
+     *
+     * @return The pixels up, {@code 0} by default.
+     * @since 11.0.0
+     */
+    public int getImageOffsetY()
+    {
+        return tiles.getImageOffsetY();
     }
 
     /**
@@ -318,6 +342,7 @@ public final class TilesetDefinition
      * Sets the properties of the tiles on the tileset of a map created over the sheet of this tileset, in the update
      * phase: the collision of every tile, a slope with its heights, the sides and the marks of every tile, the
      * animation of every tile (a tile without one loses its animation; an animation set starts at its first frame),
+     * the offset of the images in a layout,
      * and the auto-tiling rules with the key of their file ({@link Tileset#getAutoTileRulesKey()}). Each map has its
      * own tileset: a change of one map's tileset changes no other map. Nothing is notified.
      *
@@ -351,6 +376,7 @@ public final class TilesetDefinition
     {
         final int count = getTileCount();
         target.setAutoTileRules(rules, rulesKey);
+        target.setImageOffset(tiles.getImageOffsetX(), tiles.getImageOffsetY());
         for (int tile = 0; tile < count; tile++)
         {
             if (tiles.getCollision(tile) == TileCollision.SLOPE)

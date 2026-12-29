@@ -135,10 +135,24 @@ final class ImportFixture
      */
     static File map(Path root, String layers) throws IOException
     {
+        return map(root, "\"orientation\": \"orthogonal\", \"tilewidth\": 8, \"tileheight\": 8", layers);
+    }
+
+    /**
+     * Writes a Tiled map of three by two cells over the tileset, of any shape.
+     *
+     * @param root The root folder of the game.
+     * @param grid The members of its grid: its orientation, the size of its cells and its stagger.
+     * @param layers The layers, JSON objects separated by commas.
+     * @return The map file.
+     * @throws IOException If the file cannot be written.
+     */
+    static File map(Path root, String grid, String layers) throws IOException
+    {
         return write(root.resolve(MAP), """
-            {"type": "map", "orientation": "orthogonal", "infinite": false, "width": 3, "height": 2,
-             "tilewidth": 8, "tileheight": 8, "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}],
-             "layers": [LAYERS]}""".replace("LAYERS", layers));
+            {"type": "map", GRID, "infinite": false, "width": 3, "height": 2,
+             "tilesets": [{"firstgid": 1, "source": "tiles.tsj"}],
+             "layers": [LAYERS]}""".replace("GRID", grid).replace("LAYERS", layers));
     }
 
     /**

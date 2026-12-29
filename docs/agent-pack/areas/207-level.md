@@ -46,3 +46,12 @@ An object layer of a level file holds, besides `objects` and `shapes`: `entries`
 - Since: 11.0.0
 
 `LevelPreload.start(loader, key, cache, group, workers, inbox)` (the `LevelLoader` of the game and the key of the level, the image cache and its sheet group, the worker pool and the inbox of the loop); call `update()` once per step after the inbox is delivered. Each step takes the plan the worker read (the level with its exit links checked, the tileset files), or makes the sheet of one tileset (one image asked for to the cache, so one texture, then the sheet), or one tile map: no step makes two textures. `getState()` is `PENDING`, then `READY` (`getLevel()`, `getMaps()` as `LevelMaps.create` makes them, owned by the caller) or `FAILED` (`getFailure()`: the exception of the reader, of a decoding or of a map, at the same place and with the same message), or `CANCELLED` by `cancel()`, which closes the maps made; `getProgress()` is the share of the tilesets and maps made. No chunk is made: attach the chunks to the maps you take. See ADR-0443.
+
+## Give a level isometric or hexagonal cells, draw it, and find the cell of a position
+
+- Module: `level`, `tilemap`, `composition`
+- Types: `LevelGrid`, `GridShape`, `LevelCells`, `LevelMaps`, `Level`
+- Example: `LevelFileExample`
+- Since: 11.0.0
+
+In the file, `"grid": {"shape": "ISOMETRIC", "cellWidth": 32, "cellHeight": 16}`, or `"HEXAGONAL"` with `sideLength` and `stagger`; in code, `LevelGrid.isometric(32, 16)` or `LevelGrid.hexagonal(28, 32, 16, TileStagger.ODD_ROWS)` as the last argument of `new Level(...)`; square without it. The box of a cell is `tileSize` meters wide and the positions are on the image, so set `tileSize` to the width of a cell over the pixels per meter. `LevelMaps.getViews()` gives the `TileLayoutView` of each tile layer, empty for square cells; `WorldScene` draws them by itself, and gives no ground of such a level to the collision. `new LevelCells(level)`: `getCellAt(x, y)`, `getColumn`, `getRow`, `getCenterX(tx, ty)`, `getOutline`, `getWidth()`, for every shape (REQ-MAP-028, ADR-0612)

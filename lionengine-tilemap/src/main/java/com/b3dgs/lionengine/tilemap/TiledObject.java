@@ -29,6 +29,14 @@ import java.util.Map;
  * a map placed by {@link TileMap#setPlacement(double, double, double)} is {@code origin + c * tileSize}.
  * </p>
  *
+ * <p>
+ * On an isometric map the units are the same, cells of the ground seen from above, which {@link IsometricLayout}
+ * projects on the drawn map; a tile object, which stands on the ground, is the point of its foot. On a staggered or
+ * hexagonal map the object is on the drawn map: {@code x} and {@code width} are counted in widths of the box of a cell,
+ * {@code y} and {@code height} in heights of it ({@link TileLayout#getCellWidth()},
+ * {@link TileLayout#getCellHeight()}).
+ * </p>
+ *
  * @param name The name given in Tiled, empty if none.
  * @param type The type (the field {@code type}, or {@code class} of Tiled 1.9), empty if none.
  * @param x The left edge, or the point, in tiles from the left of the map.

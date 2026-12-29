@@ -1,0 +1,1 @@
+index: - [`ADR-0612`](0612-a-level-file-gives-the-shape-of-its-cells.md) — The optional member `grid` of a level file gives the shape of its cells; positions are on the image; the editor imports, shows and edits such levels; no collision of the engine on them (ACCEPTED, 2026-12-29).

@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TileStagger;
 
 /**
  * The reading of the root of a level file: its header, its size, its layers, its properties and its references, each
@@ -78,6 +79,16 @@ final class LevelFile
                                                                  + TileMap.MAX_CELLS + " cells of a tile layer");
         }
         final double tileSize = LevelSchema.TILE_SIZE.readDouble(file);
+        LevelGrid grid = LevelGrid.SQUARE;
+        final Configuration cells = LevelSchema.GRID_MEMBER.read(file);
+        if (cells != null)
+        {
+            grid = readGrid(cells, width, height);
+        }
+        if (tilesets != null && !grid.isSquare())
+        {
+            tilesets.allowSizes();
+        }
         final LevelPlaces places = new LevelPlaces();
         final List<LevelLayer> layers = readLayers(file, width, height, check, tilesets, places);
         final JsonObject values = readProperties(file, properties);
@@ -87,7 +98,48 @@ final class LevelFile
         {
             places.checkLinks(links);
         }
-        return new Level(width, height, tileSize, layers, values, references);
+        return new Level(width, height, tileSize, layers, values, references, grid);
+    }
+
+    /**
+     * Reads the shape of the grid.
+     *
+     * @param entry The configuration of the grid.
+     * @param width The width of the level.
+     * @param height The height of the level.
+     * @return The grid.
+     * @throws DefinitionException If a member is missing, of the wrong type or refused, has no meaning for the shape,
+     *             or a map of the size of the level would be too large on the image.
+     */
+    static LevelGrid readGrid(Configuration entry, int width, int height)
+    {
+        final GridShape shape = GridShape.valueOf(LevelSchema.GRID_SHAPE.read(entry));
+        final int cellWidth = LevelSchema.GRID_CELL_WIDTH.readInt(entry);
+        final int cellHeight = LevelSchema.GRID_CELL_HEIGHT.readInt(entry);
+        final int sideLength = LevelSchema.GRID_SIDE_LENGTH.readInt(entry);
+        final String name = LevelSchema.GRID_STAGGER.read(entry);
+        TileStagger stagger = null;
+        if (name != null)
+        {
+            stagger = TileStagger.valueOf(name);
+        }
+        else if (shape == GridShape.HEXAGONAL)
+        {
+            stagger = TileStagger.ODD_ROWS;
+        }
+        try
+        {
+            final LevelGrid grid = new LevelGrid(shape, cellWidth, cellHeight, sideLength, stagger);
+            grid.createLayout(width, height);
+            return grid;
+        }
+        catch (final IllegalArgumentException exception)
+        {
+            final DefinitionException error = entry.createError(LevelSchema.GRID_SHAPE.getName(),
+                                                                exception.getMessage());
+            error.initCause(exception);
+            throw error;
+        }
     }
 
     /**

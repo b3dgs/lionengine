@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelCells;
 import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.ObjectLayer;
@@ -68,6 +69,8 @@ final class LevelContent
     private LevelBackdrop backdrop;
     /** The level shown, {@code null} before one is shown. */
     private Level level;
+    /** The cells of the level shown, {@code null} before one is shown. */
+    private LevelCells cells;
     /** The index of the first object of each layer of the level shown, in the order of the level. */
     private int[] firstObjects = new int[0];
     /** The objects of registry ids of the level shown. */
@@ -228,6 +231,16 @@ final class LevelContent
     }
 
     /**
+     * Returns the cells of the level shown.
+     *
+     * @return The cells, {@code null} if none could be shown.
+     */
+    LevelCells getCells()
+    {
+        return cells;
+    }
+
+    /**
      * Returns the map of a layer of the level shown.
      *
      * @param layer The index of the layer.
@@ -342,6 +355,7 @@ final class LevelContent
         tiles = null;
         backdrop = null;
         level = null;
+        cells = null;
     }
 
     /**
@@ -406,6 +420,7 @@ final class LevelContent
             }
         }
         level = next;
+        cells = new LevelCells(next);
         firstObjects = firsts;
         markers = Collections.unmodifiableList(found);
     }

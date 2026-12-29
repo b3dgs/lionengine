@@ -26,11 +26,13 @@ import com.b3dgs.lionengine.editor.Problem;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.level.TileCell;
 import com.b3dgs.lionengine.level.Level;
+import com.b3dgs.lionengine.level.LevelCells;
 import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
  * Play from the cursor (ADR-0446): the {@link PlayFrom} hook of the registry called with the key of a level document,
- * its resources as edited and the middle of the bottom edge of a cell, in meters. Thread: the Swing event thread.
+ * its resources as edited and the middle of the bottom edge of a cell, its center on a grid that
+ * is not square, in meters. Thread: the Swing event thread.
  */
 final class PlayCursor
 {
@@ -82,12 +84,20 @@ final class PlayCursor
         else
         {
             final double size = level.tileSize();
+            double x = (cell.tx() + HALF) * size;
+            double y = cell.ty() * size;
+            if (!level.grid().isSquare())
+            {
+                final LevelCells cells = new LevelCells(level);
+                x = cells.getCenterX(cell.tx(), cell.ty());
+                y = cells.getCenterY(cell.tx(), cell.ty());
+            }
             try
             {
                 hook.play(new PlayStart(document.getKey(),
                                         workspace.getEditedResources(file),
-                                        (cell.tx() + HALF) * size,
-                                        cell.ty() * size));
+                                        x,
+                                        y));
             }
             catch (final DefinitionException
                          | ResourceException

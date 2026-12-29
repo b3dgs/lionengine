@@ -3,7 +3,10 @@
 
 package com.b3dgs.lionengine.level
 
-record Level(int width, int height, double tileSize, List<LevelLayer> layers, JsonObject properties, LevelReferences references)
+enum GridShape
+  SQUARE, ISOMETRIC, HEXAGONAL
+record Level(int width, int height, double tileSize, List<LevelLayer> layers, JsonObject properties, LevelReferences references, LevelGrid grid)
+  Level(int width, int height, double tileSize, List<LevelLayer> layers, JsonObject properties, LevelReferences references)
   List<TileLayer> getTileLayers()
   List<ObjectLayer> getObjectLayers()
   TileLayer getTileLayer(String name)
@@ -16,11 +19,31 @@ record Level(int width, int height, double tileSize, List<LevelLayer> layers, Js
   boolean equals(Object object)
   int hashCode()
 record LevelArea(double x, double y, double width, double height)
+final class LevelCells
+  static final int NONE
+  static final int MAX_OUTLINE
+  LevelCells(Level level)
+  TileLayout getLayout()
+  double getWidth()
+  double getHeight()
+  int getCellAt(double x, double y)
+  int getColumn(int cell)
+  int getRow(int cell)
+  double getCenterX(int tx, int ty)
+  double getCenterY(int tx, int ty)
+  int getOutline(int tx, int ty, double[] xs, double[] ys)
 record LevelCheckpoint(String name, LevelArea area, double restartX, double restartY, int order)
 record LevelEmitter(ResourceKey file, double x, double y)
 record LevelEntry(String name, double x, double y)
   static final int MAX_NAME_LENGTH
 record LevelExit(String name, LevelArea area, ResourceKey level, String entry, Transition transition)
+record LevelGrid(GridShape shape, int cellWidth, int cellHeight, int sideLength, TileStagger stagger)
+  static final LevelGrid SQUARE
+  static LevelGrid isometric(int cellWidth, int cellHeight)
+  static LevelGrid hexagonal(int cellWidth, int cellHeight, int sideLength, TileStagger stagger)
+  static LevelGrid of(TileLayout layout)
+  boolean isSquare()
+  TileLayout createLayout(int width, int height)
 sealed interface LevelLayer permits TileLayer, ObjectLayer
   String name()
 final class LevelLoader
@@ -32,6 +55,8 @@ final class LevelLoader
 final class LevelMaps
   static LevelMaps create(Level level, SheetGroup group, Resources resources)
   MapLayers getLayers()
+  List<TileLayoutView> getViews()
+  TileLayoutView getView(String name)
   TileMarks getMarks(String name)
 record LevelObject(ResourceKey file, String id, String name, double x, double y, JsonObject values)
   boolean equals(Object object)

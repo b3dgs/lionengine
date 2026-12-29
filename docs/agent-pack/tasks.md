@@ -238,6 +238,9 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Find the members of an auto-tiling rules file | `tilemap`, `core` | `AutoTileRulesLoader`, `Schema` | `TerrainTransitionsExample`
 - Load a tileset file of the engine and share it between maps; write the tileset of a map as a file | `tilemap` | `TilesetLoader`, `TilesetDefinition`, `TilesetWriter`, `Tileset` | `TilesetFileExample`
 - Fill a drawn shape with tiles learnt from maps: every pair of neighbours seen, the same tiles for the same seed, the cells where nothing fits reported; keep blocks of tiles with named sides in a blocks file | `tilemap`, `level` (the blocks file) | `TileClasses`, `TileAdjacency`, `TileFill`, `TileFillResult`, `TileBlock`, `TileBlocks`, `TileBlocksLoader`, `TileBlocksWriter` | `LearntTilingExample`
+- Draw an isometric map: buildings that hide what is behind, a walker between them, hills, the cell under the pointer | `tilemap`, `render-api` | `IsometricLayout`, `TileLayout`, `TileLayoutView`, `TileMap`, `Tileset` | `IsometricMapExample`
+- Draw a map of hexagons or of staggered diamonds, and find a path on it | `tilemap`, `pathfinding`, `render-api` | `HexagonalLayout`, `TileStagger`, `TileLayoutView`, `GridMoves`, `GridPathFinder`, `CostField` | `HexagonalMapExample`
+- Load an isometric, staggered or hexagonal map drawn in Tiled | `tilemap` | `TiledMapLoader`, `TiledLayers`, `TileLayoutView` | `TiledLayersExample`
 
 ## Tile and object contacts ([`areas/140-tile-and-object-contacts.md`](areas/140-tile-and-object-contacts.md))
 
@@ -394,6 +397,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Create the tile maps of a level over its tileset files, each tile checked against its tileset at its row; make a tile layer from a tile map | `level`, `tilemap` | `LevelMaps`, `MapLayers`, `LevelLoader`, `LevelReader`, `TileLayer`, `TileMap`, `TilesetLoader` | `LevelFileExample`
 - Mark the entries, checkpoints and exits of a level in its file, the exits checked against the entries of the levels they lead to | `level` | `LevelEntry`, `LevelCheckpoint`, `LevelExit`, `LevelArea`, `Transition`, `ObjectLayer`, `LevelLoader`, `LevelReader`, `LevelWriter` | `CheckpointExample`
 - Load the next level while the current one is played: its file and tileset files read and its images decoded on workers, its textures and tile maps made one per step on the runtime thread | `level`, `graphics`, `core` | `LevelPreload`, `LevelLoader`, `LevelMaps`, `ImageCache`, `SheetGroup` | `LevelStreamingExample`
+- Give a level isometric or hexagonal cells, draw it, and find the cell of a position | `level`, `tilemap`, `composition` | `LevelGrid`, `GridShape`, `LevelCells`, `LevelMaps`, `Level` | `LevelFileExample`
 
 ## Editor ([`areas/210-editor.md`](areas/210-editor.md))
 
