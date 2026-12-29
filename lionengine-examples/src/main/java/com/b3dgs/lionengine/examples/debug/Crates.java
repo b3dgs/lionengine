@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
 import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.debug.drawing.WorldDrawing;
 import com.b3dgs.lionengine.dynamics.RigidBody;
+import com.b3dgs.lionengine.ecs.SystemListener;
 import com.b3dgs.lionengine.ecs.TraitStorage;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.physics.OrientedBox;
@@ -173,6 +174,16 @@ final class Crates
         boxes = new CollisionBoxes(world, transformables, collidables, shapes);
         outlines = new BodyOutlines(world, transformables, bodies, shapes);
         view = StillView.create(width, height, PIXELS_PER_METER, 0.0);
+    }
+
+    /**
+     * Sets the listener told of each system of the world.
+     *
+     * @param listener The listener.
+     */
+    void setSystemListener(SystemListener listener)
+    {
+        world.setSystemListener(listener);
     }
 
     /**

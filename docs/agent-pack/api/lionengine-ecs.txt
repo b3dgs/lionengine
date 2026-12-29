@@ -24,6 +24,9 @@ final class Query
   int copySortedIds(long[] buffer)
 interface SlottedSystem extends GameSystem
   int getSlot()
+interface SystemListener
+  void onSystemStart(GameSystem system)
+  void onSystemEnd(GameSystem system)
 interface TraitFactory<T>
   TraitInitializer<T> read(Configuration parameters)
   default Schema getSchema()
@@ -83,6 +86,7 @@ final class World
   void setSystemEnabled(GameSystem system, boolean enabled)
   boolean isSystemEnabled(GameSystem system)
   int getSystemCount()
+  void setSystemListener(SystemListener listener)
   void addObjectListener(ObjectListener listener)
   void removeObjectListener(ObjectListener listener)
   void addTraitListener(TraitListener listener)

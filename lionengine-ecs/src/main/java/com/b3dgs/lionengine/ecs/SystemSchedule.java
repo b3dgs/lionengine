@@ -42,6 +42,8 @@ final class SystemSchedule
     private boolean[] applied = new boolean[INITIAL_SYSTEMS];
     /** The number of systems. */
     private int count;
+    /** Told of each system run, {@code null} if none. */
+    private SystemListener listener;
 
     /**
      * Creates an empty schedule.
@@ -128,6 +130,16 @@ final class SystemSchedule
     }
 
     /**
+     * Sets the listener told of each system run.
+     *
+     * @param listener The listener, {@code null} for none.
+     */
+    void setListener(SystemListener listener)
+    {
+        this.listener = listener;
+    }
+
+    /**
      * Returns the number of systems.
      *
      * @return The registered systems.
@@ -149,8 +161,28 @@ final class SystemSchedule
         {
             if (applied[i])
             {
-                systems[i].update(stepSeconds);
+                run(systems[i], stepSeconds);
             }
+        }
+    }
+
+    /**
+     * Runs a system, between the two calls of the listener, if any.
+     *
+     * @param system The system.
+     * @param stepSeconds The step, in seconds.
+     */
+    private void run(GameSystem system, double stepSeconds)
+    {
+        if (listener == null)
+        {
+            system.update(stepSeconds);
+        }
+        else
+        {
+            listener.onSystemStart(system);
+            system.update(stepSeconds);
+            listener.onSystemEnd(system);
         }
     }
 

@@ -1,0 +1,1 @@
+index: - [`ADR-0586`](0586-sequences-of-tweens.md) — Sequences of tweens (owner's request): `TweenSequence` and its builder in `core`, steps over several tracks, rounds, the time left over by a step given to the next one, nothing called back (ACCEPTED, 2026-12-29).

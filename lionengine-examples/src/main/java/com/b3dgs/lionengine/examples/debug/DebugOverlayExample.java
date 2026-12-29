@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.debug.DebugOverlay;
 import com.b3dgs.lionengine.debug.FrameStats;
 import com.b3dgs.lionengine.debug.LogConsole;
+import com.b3dgs.lionengine.debug.Profiler;
 import com.b3dgs.lionengine.debug.drawing.BodyOutlines;
 import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.graphics.BitmapFont;
@@ -42,7 +43,7 @@ import com.b3dgs.lionengine.runtime.Scene;
  * DebugOverlay#addLine(com.b3dgs.lionengine.debug.DebugLine)}). The {@link LogConsole} is installed in front of the
  * sink of the game's log, so the bounces the log lets through reach both the console and the usual output; {@link
  * #exit()} puts the sink back. On the desktop, {@link DebugOverlayDesktop} gives the overlay the allocation counter of
- * the JDK and toggles it with {@code F3}.
+ * the JDK and a {@link Profiler} ({@link #setProfiler(Profiler)}), and toggles it with {@code F3}.
  * </p>
  *
  * @since 11.0.0
@@ -128,6 +129,17 @@ public final class DebugOverlayExample implements Scene
         crates.draw(commands, alpha);
         commands.resetViewport();
         overlay.draw(commands, backend);
+    }
+
+    /**
+     * Sets the profiler shown by the overlay, which measures each system of the crates.
+     *
+     * @param profiler The profiler, whose frames the caller ends.
+     */
+    public void setProfiler(Profiler profiler)
+    {
+        crates.setSystemListener(profiler);
+        overlay.setProfiler(profiler);
     }
 
     /**

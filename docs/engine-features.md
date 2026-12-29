@@ -314,6 +314,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 [`features/timing-and-tweens.md`](features/timing-and-tweens.md)
 
 - A value moves from one number to another over a duration, along one of 11 easing curves, and ends exactly on its target (`Tween`, `Easing`, example `TweenExample`).
+- Moves follow each other over one or several values, with waits between them, once or without end: a banner that comes, stays and goes, a pulse (`TweenSequence`, example `TweenSequenceExample`).
 - A gauge follows a value by steps and stops exactly on it, a position goes around a period, a color is mixed from two others (`Values`, `Argb.mix`, example `ValuesExample`; [`features/core-foundation.md`](features/core-foundation.md)).
 - A delay, a repeating period or a cooldown counts the time of the simulation, so a pause stops it; a long step fires a repeating timer as many times as it elapsed (`Timer`, example `TimerExample`).
 
@@ -456,6 +457,7 @@ An optional module, `dynamics`: a game that does not use it pays nothing.
 - The cheapest way between two cells of a grid, with a cost per cell, in four or eight directions (`GridPathFinder`, `CostGrid`, example `GridPathExample`); to an area such as the side of a building, to the closest reachable cell, or spread over several steps (`GoalArea`, example `GoalAreaExample`).
 - The way to the nearest of several places from every cell at once, and the places of a group around its target (`CostField`, examples `GoHomeExample`, `GroupMoveExample`).
 - A state machine over the states of an enum: what happens on entering, during and on leaving each one, and the changes allowed (`StateMachine`, example `StateMachineExample`).
+- A state holds others and what they share is written once: every state on the ground jumps, every state in the air falls, a hit interrupts them all (`StateMachineBuilder.nest`, example `NestedStatesExample`).
 - The animation of each state plays when it is entered, and may lead to another state when it ends (`AnimationStates`, example `AnimationStatesExample`).
 - Objects seek, flee, arrive, pursue, evade, wander and follow a path (`Steerer`, `Steering`, example `SteeringExample`); a flock keeps apart, aligned and together, and avoids the walls (`NeighbourGrid`, example `FlockExample`).
 
@@ -479,6 +481,7 @@ Bog and Bone, a showcase game built on the public engine API: goblins against sk
 - A developer sees over the running game its frame rate, frame times and their graph, the draw calls, the memory, the last lines of the log, and lines of the game (`DebugOverlay`, `DebugOverlay.addLine`, example `DebugOverlayExample`).
 - The shapes of the objects and of the rigid bodies are outlined over the world.
 - The solid sides, floors, one-way tops and marks of the tiles, of a map or of the shapes a game gives to its collision, and the areas, paths, entries, checkpoints and exits of a level, are drawn over the world, each family switched on its own (`TileCollisionDrawing`, `LevelMarkersDrawing`, example `DebugTilesExample`).
+- A profiler tells what takes the time of a frame: the update and each of its systems, the drawing, the present and the parts the game names, in the overlay or as text (`Profiler`, example `DebugOverlayDesktop`).
 - Fox Hop, launched with `--debug` on the desktop, shows the overlay with `F3`.
 
 ## Editor

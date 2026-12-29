@@ -333,10 +333,13 @@ final class StateMachine<S extends Enum<S>, C>
   void start(StateTrack<S> track, C context, S initial)
   void update(StateTrack<S> track, C context, double stepSeconds)
   void request(StateTrack<S> track, S next)
+  boolean isIn(StateTrack<S> track, S state)
+  double getTime(StateTrack<S> track, S state)
   boolean isAllowed(S from, S to)
 final class StateMachineBuilder<S extends Enum<S>, C>
   StateMachineBuilder(Class<S> type)
   StateMachineBuilder<S, C> handler(S state, StateHandler<S, C> handler)
+  StateMachineBuilder<S, C> nest(S parent, S child)
   StateMachineBuilder<S, C> allow(S from, S to)
   StateMachineBuilder<S, C> allowAll()
   StateMachine<S, C> build()
@@ -392,6 +395,28 @@ final class Tween
   double getValue()
   boolean isFinished()
   double getOverflow()
+final class TweenSequence
+  void restart()
+  void setStart(int track, double value)
+  int update(double seconds)
+  double getValue()
+  double getValue(int track)
+  int getStep()
+  int getStepCount()
+  int getRound()
+  double getRoundSeconds()
+  boolean isFinished()
+  double getOverflow()
+final class TweenSequenceBuilder
+  TweenSequenceBuilder(double start)
+  int track(double start)
+  TweenSequenceBuilder to(double value, double seconds, Easing easing)
+  TweenSequenceBuilder to(int track, double value, double seconds, Easing easing)
+  TweenSequenceBuilder with(int track, double value, double seconds, Easing easing)
+  TweenSequenceBuilder hold(double seconds)
+  TweenSequenceBuilder rounds(int count)
+  TweenSequenceBuilder loop()
+  TweenSequence build()
 enum Unit
   NONE, METERS, SECONDS, METERS_PER_SECOND, METERS_PER_SECOND_SQUARED, DEGREES, PIXELS, PIXELS_PER_SECOND, TILES
 final class Values
