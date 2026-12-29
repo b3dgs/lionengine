@@ -4,8 +4,8 @@ A game hosts a session or runs a dedicated server; players join it by address wi
 
 - State: Available
 - Modules: `network`, `platform-api` and `platform-android` (the multicast lock)
-- Requirements: `REQ-NET-001` to `REQ-NET-018`
-- Decision records (the reasons, opened by number): ADR-0018, ADR-0020, ADR-0038, ADR-0039, ADR-0100, ADR-0101, ADR-0103, ADR-0106, ADR-0108, ADR-0109, ADR-0110, ADR-0115, ADR-0117, ADR-0400, ADR-0466, ADR-0474, ADR-0485, ADR-0520
+- Requirements: `REQ-NET-001` to `REQ-NET-018`, `REQ-NET-021`
+- Decision records (the reasons, opened by number): ADR-0018, ADR-0020, ADR-0038, ADR-0039, ADR-0100, ADR-0101, ADR-0103, ADR-0106, ADR-0108, ADR-0109, ADR-0110, ADR-0115, ADR-0117, ADR-0400, ADR-0466, ADR-0474, ADR-0485, ADR-0520, ADR-0580
 
 ## What it does
 
@@ -13,7 +13,7 @@ A game hosts a session or runs a dedicated server; players join it by address wi
 - The same list of players on every peer, with properties, and an administration for the server.
 - A chat with a filter and a limit, and typed messages, reliable or not.
 - The discovery of the servers of a local network.
-- Transports over UDP, TCP and in the process, and a wrapper that simulates a bad network from a seed.
+- Transports over UDP, TCP, WebSocket and in the process, and a wrapper that simulates a bad network from a seed.
 
 ## Rules
 
@@ -24,6 +24,10 @@ Durations are in seconds. Everything runs on the runtime thread: the game calls 
 - `UdpTransport`: a non-blocking `DatagramChannel`, IPv4 and IPv6 literals only, without a lookup of names. Default port 19880, `[1024, 65535]`; a client binds an ephemeral port. A datagram has at most 1,200 bytes by default, `[512, 1472]`.
 - `LoopbackNetwork` links transports in the process, delivered at the next poll in the order sent.
 - `StreamTransport` carries the same datagrams over TCP, each framed by its length on two bytes, for a link that forwards TCP only (`adb forward`). The opening side announces the port it listens on; an answer uses the connection the peer opened. At most 64 connections, the oldest that never sent a datagram giving its place, and one connection per announced address. A server takes it beside UDP with `addTransport`.
+- `WebSocketServerTransport` and `WebSocketTransport` carry them over WebSocket, one binary message each, for a player in a web page or an encrypted link. The server, on the desktop or on Android, opens the first with `open`, or with `openSecure` and its certificate, beside UDP with `addTransport`. The client gives the URL of the server to the second, over the `WebSockets` of its platform ([`web-requests.md`](web-requests.md)), and joins `WebSocketTransport.SERVER`.
+  - A page read over `https://` joins `wss://` only, but on its own computer: the server has a certificate the browser accepts, or stands behind a proxy or a tunnel that has one. The clients then all have the host of the proxy, each its port.
+  - The server looks for new connections every 50 ms and has 64 at most, the oldest that never sent a datagram giving its place. A request has 10 s, a silent client 60 s; a request that is no WebSocket gets the status `426`. When 64 KiB wait for a client, a datagram is counted in `getSendFailures`.
+  - The first datagram of a client opens its connection, 32 waiting meanwhile; a connection lost is opened again by a datagram sent 1 s later or more. A lost packet delays those behind it.
 - `ConditionedTransport` applies `NetworkConditions` to what another transport receives: latency, jitter, and the ratios of loss, duplication and reordering, the same for the same seed and times. The jitter alone never reorders. `NetworkConditions.PERFECT` changes nothing.
 - `send` refuses an oversized datagram; one received is dropped and counted (`getOversizedDrops`), as is one the system refuses to send (`getSendFailures`). A socket that cannot open or fails is a `NetworkException`. An update handles at most 2,048 datagrams per transport; a datagram from the port 0 is dropped.
 - `NetAddress.parse(literal, port)` refuses a host name, a leading zero in IPv4, and brackets or a zone in IPv6. An IPv4-mapped address becomes IPv4.
@@ -125,6 +129,7 @@ Signatures: [`lionengine-network.txt`](../agent-pack/api/lionengine-network.txt)
 | `NetWriter`, `NetReader` | `MoveOrderExample` |
 | `Transport`, `UdpTransport`, `LoopbackNetwork`, `ConditionedTransport`, `NetworkConditions`, `NetAddress` | `PingExample` |
 | `StreamTransport` | `StreamTransportExample` |
+| `WebSocketServerTransport`, `WebSocketTransport` | `WebSocketSessionExample` |
 | `Discovery`, `ServerInfo` | `DiscoveryExample` |
 
 ## Files and formats
@@ -139,12 +144,13 @@ No file. The layouts of the wire, which the classes named document byte by byte:
 
 - A session owns its transports. `close()` tells the peers and releases the sockets; a second close does nothing. A session usually lives in the context of the scene flow, so that a lobby and a level share it.
 - A listener registered during a dispatch is called from the next one.
-- In steady state the unreliable traffic allocates nothing in the engine; on UDP, the JDK allocates an address when the sender changes. A join, a reliable message, a chat and an event may allocate.
+- In steady state the unreliable traffic allocates nothing in the engine; on UDP, the JDK allocates an address when the sender changes; over WebSocket, a client allocates the array of each datagram received, and the encryption its own. A join, a reliable message, a chat and an event may allocate.
 - `network` depends on `core` only.
 
 ## Platforms
 
 - Android: the game declares `android.permission.INTERNET`. A device that hosts holds the capability `MulticastLock` of `platform-api`, `null` on the desktop, for its server to be found; the `Host` of `multiplayer` does it, a game with `network` alone does it itself. `platform-android` declares `CHANGE_WIFI_MULTICAST_STATE`.
+- A web page joins over WebSocket and cannot host. Its session stops with its updates while it is hidden, and may end by its timeout.
 - The runtime thread is not the main thread of Android, where the system refuses network calls.
 
 ## Editor impact
@@ -153,7 +159,7 @@ No file format, no parameter schema and no view. The editor attaches to a runnin
 
 ## Tests
 
-- `TransportContract`, in the test JAR, on the four transports; `UdpTransportTest`, `StreamTransportTest`, `ConditionedTransportTest`, `NetAddressTest`.
+- `TransportContract`, in the test JAR, on the transports that name their peers by address; `UdpTransportTest`, `StreamTransportTest`, `WebSocketTransportTest` (sessions plain and encrypted, refusals, faults, bounds), `ConditionedTransportTest`, `NetAddressTest`.
 - `NetWriterTest`, `NetReaderTest`, `PacketCodecTest`, `SequencesTest`, `AckWindowTest`: the encoding and every malformed form.
 - `NetworkJoinTest`, `JoinChallengeTest`, `JoinCookiesTest`, `NetworkLivenessTest`, `NetworkChecksTest`, `HostilePeerTest`: the join, the refusals in their order, what a hostile peer cannot do.
 - `ReliableChannelTest`, `UnreliableChannelTest`, `FragmentationTest`, `FragmentedMessageTest`, `PlayerSessionTest`, `PlayerRequestTest`, `PlayerProtocolTest`, `ChatTest`, `GameMessageTest`, `MessageTypeTest`, `DiscoveryTest`.
@@ -163,7 +169,7 @@ No file format, no parameter schema and no view. The editor attaches to a runnin
 
 ## Not done
 
-- No encryption: an authentication is the `Authenticator` alone, and the stage that would protect the packets is not declared (ADR-0039).
+- No encryption but over `wss://`: on the other transports, an authentication is the `Authenticator` alone, and the stage that would protect the packets is not declared (ADR-0039).
 - No NAT traversal, relay, matchmaking or list of servers on the internet, no host name.
 - No migration of the host, no return to the same slot, no voice.
 

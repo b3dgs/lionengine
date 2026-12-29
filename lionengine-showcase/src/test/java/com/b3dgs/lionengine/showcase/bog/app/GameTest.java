@@ -29,10 +29,12 @@ import java.util.List;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.FakeWorkerPool;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.network.websocket.SocketWebSockets;
 import com.b3dgs.lionengine.showcase.bog.Board;
 import com.b3dgs.lionengine.showcase.bog.Building;
 import com.b3dgs.lionengine.showcase.bog.Faction;
@@ -116,13 +118,15 @@ final class GameTest
     }
 
     /**
-     * Without the network play, the arrows go from the demo to the options.
+     * In a page played by touch, opened without the address of a host, the network play is not offered: the arrows go
+     * from the demo to the options.
      */
     @Test
     void testMenuWithoutNetwork()
     {
         harness = new Harness(false);
-        harness.getGame().disableNetwork();
+        harness.getGame().enableTouch();
+        harness.getGame().joinFromPage(new SocketWebSockets(new FakeWorkerPool(0)), "", true);
         harness.tap(Key.DOWN);
         assertEquals("DEMO", harness.menu().getChosen());
         harness.tap(Key.DOWN);

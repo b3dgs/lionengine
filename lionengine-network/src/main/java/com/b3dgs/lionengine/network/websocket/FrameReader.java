@@ -20,7 +20,8 @@ import java.nio.ByteBuffer;
 import java.util.Arrays;
 
 /**
- * Reads the frames of the server and gathers those of each message (RFC 6455, section 5).
+ * Reads the frames of the other side and gathers those of each message (RFC 6455, section 5): those of a server are
+ * not masked, those of a client are.
  */
 final class FrameReader
 {
@@ -34,11 +35,17 @@ final class FrameReader
     private static final int START = 2;
     /** Size of the array of a message at the creation. */
     private static final int CAPACITY = 4096;
+    /** Bytes of a mask. */
+    private static final int MASK_BYTES = 4;
+    /** Bits of a byte. */
+    private static final int BITS = 8;
 
     /** The largest message, in bytes. */
     private final int maxMessage;
+    /** {@code true} if the other side masks its frames. */
+    private final boolean masked;
     /** The header of the current frame. */
-    private final ByteBuffer header = ByteBuffer.allocate(START + Long.BYTES);
+    private final ByteBuffer header = ByteBuffer.allocate(START + Long.BYTES + MASK_BYTES);
     /** The content of the current frame when it is no part of a message. */
     private final byte[] control = new byte[FrameWriter.SMALL];
     /** The number of bytes of {@link #control}. */
@@ -57,18 +64,26 @@ final class FrameReader
     private boolean inContent;
     /** The bytes left in the current frame. */
     private int left;
+    /** The mask of the current frame, {@code 0} for none. */
+    private int mask;
+    /** The bytes read of the current frame. */
+    private int done;
     /** The kind of the item read last. */
     private int kind;
-    /** The content of the item read last. */
+    /** The array that holds the content of the item read last. */
     private byte[] content;
+    /** The number of bytes of the item read last. */
+    private int contentSize;
 
     /**
      * Creates a reader.
      *
      * @param maxMessage The largest message, in bytes.
+     * @param masked {@code true} to read the frames of a client, {@code false} for those of a server.
      */
-    FrameReader(int maxMessage)
+    FrameReader(int maxMessage, boolean masked)
     {
+        this.masked = masked;
         this.maxMessage = maxMessage;
     }
 
@@ -77,7 +92,7 @@ final class FrameReader
      *
      * @param input The bytes received, in read mode.
      * @return {@code true} if one is, given by {@link #getKind()} and {@link #getContent()}.
-     * @throws WebSocketFault If the server breaks the protocol, or the message is too large.
+     * @throws WebSocketFault If the other side breaks the protocol, or the message is too large.
      */
     boolean next(ByteBuffer input) throws WebSocketFault
     {
@@ -114,11 +129,31 @@ final class FrameReader
     /**
      * Returns the content of the item read last.
      *
-     * @return The bytes, an array of their number, not kept.
+     * @return The bytes, a new array of their number.
      */
     byte[] getContent()
     {
+        return Arrays.copyOf(content, contentSize);
+    }
+
+    /**
+     * Returns the array that holds the content of the item read last, from its first element, without a copy.
+     *
+     * @return The array, longer than the content, valid until the next read.
+     */
+    byte[] getContentArray()
+    {
         return content;
+    }
+
+    /**
+     * Returns the size of the content of the item read last.
+     *
+     * @return The number of bytes.
+     */
+    int getContentSize()
+    {
+        return contentSize;
     }
 
     /**
@@ -140,6 +175,7 @@ final class FrameReader
             {
                 size += Long.BYTES;
             }
+            size += masked ? MASK_BYTES : 0;
         }
         return size;
     }
@@ -155,7 +191,9 @@ final class FrameReader
         opcode = first & KIND_BITS;
         last = (first & FrameWriter.LAST) != 0;
         require((first & RESERVED) == 0, "extension");
-        require((header.get(1) & FrameWriter.MASKED) == 0, "mask");
+        require((header.get(1) & FrameWriter.MASKED) != 0 == masked, "mask");
+        mask = masked ? header.getInt(header.position() - MASK_BYTES) : 0;
+        done = 0;
         long length = header.get(1) & LENGTH;
         if (length == FrameWriter.MEDIUM)
         {
@@ -211,6 +249,7 @@ final class FrameReader
         if (Opcode.isControl(opcode))
         {
             input.get(control, controlSize, count);
+            unmask(control, controlSize, count);
             controlSize += count;
         }
         else
@@ -220,9 +259,26 @@ final class FrameReader
                 message = Arrays.copyOf(message, Math.max(message.length * 2, messageSize + count));
             }
             input.get(message, messageSize, count);
+            unmask(message, messageSize, count);
             messageSize += count;
         }
         left -= count;
+        done += count;
+    }
+
+    /**
+     * Removes the mask of the bytes just copied.
+     *
+     * @param data The array.
+     * @param offset The index of the first byte.
+     * @param count The number of bytes.
+     */
+    private void unmask(byte[] data, int offset, int count)
+    {
+        for (int i = 0; mask != 0 && i < count; i++)
+        {
+            data[offset + i] ^= (byte) (mask >>> (MASK_BYTES - 1 - (done + i) % MASK_BYTES) * BITS);
+        }
     }
 
     /**
@@ -237,7 +293,8 @@ final class FrameReader
         if (Opcode.isControl(opcode))
         {
             kind = opcode;
-            content = Arrays.copyOf(control, controlSize);
+            content = control;
+            contentSize = controlSize;
             whole = true;
         }
         else
@@ -246,7 +303,8 @@ final class FrameReader
             if (whole)
             {
                 kind = messageKind;
-                content = Arrays.copyOf(message, messageSize);
+                content = message;
+                contentSize = messageSize;
                 messageKind = Opcode.CONTINUATION;
                 messageSize = 0;
             }

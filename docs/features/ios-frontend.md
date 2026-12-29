@@ -30,6 +30,7 @@ The front-end that runs a game on an iPhone, an iPad or the iOS simulator, from 
   - `iosDesugar`: D8 writes the classes at the level of the class library of RoboVM (API 31 of Android);
   - `iosCheck`: fails on a class or a method this library lacks, on any system;
   - `iosSimulatorApp`, `iosDeviceApp`: the application for the simulator of this Mac, or for a device, on macOS with Xcode. A device needs a signature: `-Pios.identity=<identity>`.
+- A game in its own repository copies `ios/` of the sample project, which includes this build and applies the same file.
 - R8 stays at 8.10: the trace of references of the later versions refuses the class it makes for records.
 - A class named by its name only is kept by the option `-forcelinkclasses`, as those of `launcher-ios` are.
 - The files of the JARs are packaged as they are: `ClassPathProvider` reads them.
