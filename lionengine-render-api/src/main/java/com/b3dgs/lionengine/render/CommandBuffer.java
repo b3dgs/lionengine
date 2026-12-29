@@ -68,7 +68,9 @@ import com.b3dgs.lionengine.Checks;
  * {@link #light(float, float, float, int, float)}, multiplies the frame drawn so far by a light map at the same place
  * (REQ-SPRITE-016), each light lighting the pixels where an entry with a normal map set by {@link #normalMap(int)}
  * was drawn by their direction, from the height set by {@link #lightHeight(float)} (REQ-SPRITE-017). The stages of
- * one layer run in the order added. The stages and lights grow like the entries and are removed by {@link #clear()}.
+ * one layer run in the order added. The occluders given to a lighting by {@link #occluder(Occluder, float, float)}
+ * stop its lights, which cast shadows behind them (ADR-0603, REQ-SPRITE-023). The stages and lights grow like the
+ * entries and are removed by {@link #clear()}.
  * </p>
  *
  * <p>
@@ -667,6 +669,79 @@ public final class CommandBuffer
         Checks.notNegative(height, "Height");
         stages.setLightHeight(height);
         return this;
+    }
+
+    /**
+     * Sets the size of the source of the last light added since the last {@link #clear()} (ADR-0603, REQ-SPRITE-023),
+     * from which the softness of the shadows it casts comes: with {@code 0}, the default, the border of a shadow is
+     * sharp; with more, it is a half-shadow that widens with the distance behind the occluder. Without occluder, the
+     * size changes nothing.
+     *
+     * @param size Half the length of the source in pixels (finite, not negative), at most the radius of the light.
+     * @return This buffer.
+     * @throws IllegalArgumentException If {@code size} is out of range; the light is unchanged.
+     * @throws IllegalStateException If no light was added since the last clear.
+     */
+    public CommandBuffer lightSize(float size)
+    {
+        Checks.notNegative(size, "Light size");
+        stages.getLights().setSize(size);
+        return this;
+    }
+
+    /**
+     * Sets whether the occluders of the stage stop the last light added since the last {@link #clear()} (ADR-0603,
+     * REQ-SPRITE-023): they do by default. A light that they do not stop costs nothing more than without them, as the
+     * small glow of a pick-up, or a faint light around the player.
+     *
+     * @param enabled {@code true} for a light that casts shadows.
+     * @return This buffer.
+     * @throws IllegalStateException If no light was added since the last clear.
+     */
+    public CommandBuffer lightShadows(boolean enabled)
+    {
+        stages.getLights().setShadowed(enabled);
+        return this;
+    }
+
+    /**
+     * Adds an occluder to the last lighting stage, not rotated: {@link #occluder(Occluder, float, float, float)}.
+     *
+     * @param shape The shape (never {@code null}).
+     * @param x The horizontal position of the origin of the shape in logical-frame pixels, relative to the viewport of
+     *            the stage (finite).
+     * @param y The vertical position of the origin of the shape in logical-frame pixels, relative to the viewport of
+     *            the stage (finite).
+     * @throws IllegalArgumentException If an argument is out of range; nothing is added.
+     * @throws IllegalStateException If no lighting stage was added since the last clear; nothing is added.
+     */
+    public void occluder(Occluder shape, float x, float y)
+    {
+        occluder(shape, x, y, 0.0F);
+    }
+
+    /**
+     * Adds an occluder to the last lighting stage added since the last {@link #clear()} (ADR-0603, REQ-SPRITE-023): a
+     * shape that stops every light of the stage, whether added before or after it, but those set by
+     * {@link #lightShadows(boolean)}. What a light adds to a pixel is multiplied by the part of its source seen from
+     * there ({@link LightShadows}); the ambient color stays. The occluder draws nothing itself. The buffer refers to
+     * the shape until its next {@link #clear()}.
+     *
+     * @param shape The shape (never {@code null}).
+     * @param x The horizontal position of the origin of the shape in logical-frame pixels, relative to the viewport of
+     *            the stage (finite).
+     * @param y The vertical position of the origin of the shape in logical-frame pixels, relative to the viewport of
+     *            the stage (finite).
+     * @param rotation The rotation about that origin in degrees, counter-clockwise (finite).
+     * @throws IllegalArgumentException If an argument is out of range; nothing is added.
+     * @throws IllegalStateException If no lighting stage was added since the last clear; nothing is added.
+     */
+    public void occluder(Occluder shape, float x, float y, float rotation)
+    {
+        Checks.notNull(shape, "Occluder");
+        Checks.finite(x, y, "Position");
+        Checks.finite(rotation, "Rotation");
+        stages.addOccluder(shape, x, y, rotation);
     }
 
     /**

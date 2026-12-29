@@ -68,7 +68,7 @@ final class GlScissor
      * @param bottom The bottom edge in pixels, from the top of the target, not before the top one.
      * @param height The height of the target in pixels.
      */
-    private static void set(Gl gl, int left, int top, int right, int bottom, int height)
+    static void set(Gl gl, int left, int top, int right, int bottom, int height)
     {
         gl.glEnable(GlValues.SCISSOR_TEST);
         gl.glScissor(left, height - bottom, right - left, bottom - top);

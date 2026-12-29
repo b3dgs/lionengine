@@ -17,10 +17,11 @@ dependencies {
     "implementation"("com.b3dgs.lionengine:lionengine-audio-codec-mp3:$engineVersion")
 }
 
-/** The panel of lionengine-examples that shows the shaders, the meshes and the textures drawn into. */
+/** The panels of lionengine-examples that show the shaders, the meshes, the textures drawn into and the shadows. */
 val sharedExamples = tasks.register<Sync>("sharedExamples") {
     from(repositoryRoot.resolve("lionengine-examples/src/main/java")) {
         include("com/b3dgs/lionengine/examples/material/*.java")
+        include("com/b3dgs/lionengine/examples/shadow/ShadowPanel.java")
     }
     into(layout.buildDirectory.dir("generated/sharedExamples"))
 }

@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.composition.LoopHook;
 import com.b3dgs.lionengine.examples.material.MaterialPanel;
+import com.b3dgs.lionengine.examples.shadow.ShadowPanel;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.BindingsBuilder;
@@ -66,6 +67,8 @@ public final class Verification
     private static final int PANEL_X = 40;
     /** Top side of this panel. */
     private static final int PANEL_Y = 40;
+    /** Top side of the panel of the shadows, under this one. */
+    private static final int SHADOWS_Y = 100;
     /** Frame of the capture. */
     private static final int CAPTURE_FRAME = 10;
     /** Frame of the key and of the press. */
@@ -209,6 +212,8 @@ public final class Verification
         list.check("black below the square", below == BLACK, Integer.toHexString(below));
         final String errors = MaterialPanel.check(logical, WIDTH, PANEL_X, PANEL_Y);
         list.check("shader, mesh and texture drawn into", errors.isEmpty(), errors);
+        final String wrong = ShadowPanel.check(logical, WIDTH, PANEL_X, SHADOWS_Y);
+        list.check("cast shadows", wrong.isEmpty(), wrong);
 
         final Platform platform = context.getPlatform();
         final int width = platform.getSurfaceWidth();
@@ -246,6 +251,8 @@ public final class Verification
         private int texture;
         /** Shaders, meshes and texture drawn into. */
         private MaterialPanel panel;
+        /** Cast shadows. */
+        private ShadowPanel shadows;
 
         /**
          * Creates the scene.
@@ -268,6 +275,7 @@ public final class Verification
             final TextureStore textures = context.getRenderer().getTextureStore();
             texture = textures.create(SIDE, SIDE, pixels);
             panel = new MaterialPanel(context.getRenderer());
+            shadows = new ShadowPanel(context.getRenderer());
         }
 
         @Override
@@ -282,12 +290,14 @@ public final class Verification
             final CommandBuffer commands = context.getWiring().getCommands();
             commands.add(texture, 0, 0, SIDE, SIDE).position(0.0f, 0.0f);
             panel.render(commands, PANEL_X, PANEL_Y);
+            shadows.render(commands, PANEL_X, SHADOWS_Y);
         }
 
         @Override
         public void exit()
         {
             panel.close();
+            shadows.close();
             context.getRenderer().getTextureStore().release(texture);
         }
     }

@@ -37,6 +37,10 @@ final class CommandBuffer
   void lighting(int layer, int ambient)
   CommandBuffer light(float x, float y, float radius, int color, float intensity)
   CommandBuffer lightHeight(float height)
+  CommandBuffer lightSize(float size)
+  CommandBuffer lightShadows(boolean enabled)
+  void occluder(Occluder shape, float x, float y)
+  void occluder(Occluder shape, float x, float y, float rotation)
   void lineScroll(int layer, LineTable table)
   int getStageCount()
   void readStage(int rank, RenderStage target)
@@ -119,6 +123,22 @@ final class Hqx implements CpuFilter
   void apply(int[] source, int sourceWidth, int sourceHeight, int[] target, int targetWidth, int targetHeight)
 interface HqxRules
   int getRule(int scale, int pattern, int edges, int pixel)
+final class LightShadows
+  static final int MAX_POINTS
+  static final double MIN_SIZE
+  static final double MAX_DEPTH
+  LightShadows()
+  void begin(RenderStage lighting, int light, int leftEdge, int topEdge, int rightEdge, int bottomEdge)
+  boolean next()
+  int getPointCount()
+  double getPointX(int point)
+  double getPointY(int point)
+  double getStartX()
+  double getStartY()
+  double getEndX()
+  double getEndY()
+  double getSize()
+  double getHidden(double x, double y)
 final class LineTable
   static final int ONE
   LineTable(int lines)
@@ -158,6 +178,18 @@ final class Mesh
   int getColor(int vertex)
   int getTriangleCount()
   int getVertex(int triangle, int corner)
+final class Occluder
+  static Occluder rectangle(double x, double y, double width, double height)
+  Occluder()
+  void clear()
+  void addOutline(double... points)
+  void addLine(double startX, double startY, double endX, double endY)
+  void addFace(double startX, double startY, double endX, double endY)
+  int getEdgeCount()
+  float getStartX(int edge)
+  float getStartY(int edge)
+  float getEndX(int edge)
+  float getEndY(int edge)
 record OutputFilter(String id, FilterKind kind)
   static final OutputFilter NONE
   static final OutputFilter BILINEAR
@@ -254,6 +286,13 @@ final class RenderStage
   int getLightColor(int light)
   float getLightIntensity(int light)
   float getLightHeight(int light)
+  float getLightSize(int light)
+  boolean isLightShadowed(int light)
+  int getOccluderCount()
+  Occluder getOccluder(int occluder)
+  float getOccluderX(int occluder)
+  float getOccluderY(int occluder)
+  float getOccluderRotation(int occluder)
   int getViewportX()
   int getViewportY()
   int getViewportWidth()

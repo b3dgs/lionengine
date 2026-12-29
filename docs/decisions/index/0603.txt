@@ -1,0 +1,1 @@
+index: - [`ADR-0603`](0603-cast-shadows.md) — Cast shadows of the point lights: shapes given to a lighting (`Occluder`, `CommandBuffer.occluder`), sharp or soft by the size of the light (`lightSize`), the walls of a tile map (`TileShadows`); `REQ-SPRITE-023`; example `CaveExample` (ACCEPTED, 2026-12-29).
