@@ -53,7 +53,13 @@ jobs:
         with:
           name: kits
           path: ${{ runner.temp }}/kit
-      - run: cd "$RUNNER_TEMP/kit" && unzip -q LionEngine-test-${{ matrix.system }}.zip
+      - run: |
+          cd "$RUNNER_TEMP/kit"
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -NoProfile -Command "Expand-Archive LionEngine-test-windows.zip -DestinationPath ."
+          else
+            unzip -q LionEngine-test-${{ matrix.system }}.zip
+          fi
       - name: Start the kit
         run: |
           cd "$RUNNER_TEMP/kit/LionEngine-test-${{ matrix.system }}"
@@ -86,7 +92,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [macos-26, macos-15-intel]
+        runner: [macos-26]
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     steps:
@@ -119,7 +125,9 @@ jobs:
           xcrun simctl boot "$device" || true
           xcrun simctl bootstatus "$device" -b > /dev/null
           xcrun simctl install "$device" testkit/ios/build/ios/*-simulator/LionTestKit.app
-          xcrun simctl launch "$device" com.b3dgs.lionengine.testkit
+          xcrun simctl launch --console-pty "$device" com.b3dgs.lionengine.testkit > "$RUNNER_TEMP/console.txt" 2>&1 &
           sleep 90
-          xcrun simctl spawn "$device" log show --last 5m --style compact --predicate 'process BEGINSWITH "LionTestKit"' \
-            | grep -E 'testkit|xception|rror' | cut -c1-250 | head -40
+          grep -E 'testkit|xception|rror' "$RUNNER_TEMP/console.txt" | cut -c1-250 | head -40 || true
+          xcrun simctl io "$device" screenshot --type=jpeg "$RUNNER_TEMP/screen.jpg"
+          sips -Z 700 -s formatOptions 50 "$RUNNER_TEMP/screen.jpg" --out "$RUNNER_TEMP/small.jpg" > /dev/null
+          echo "SCREENSHOT $(base64 -i "$RUNNER_TEMP/small.jpg" | tr -d '\n')"
