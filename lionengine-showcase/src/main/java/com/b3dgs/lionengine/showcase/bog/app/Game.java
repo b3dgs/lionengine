@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.network.NetAddress;
+import com.b3dgs.lionengine.network.websocket.WebSockets;
 import com.b3dgs.lionengine.platform.HardwareKeyboard;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -164,8 +165,6 @@ public final class Game extends ShowcaseGame
     private final Clock time;
     /** The transports of network play. */
     private Lan lan;
-    /** Whether the network play is offered. */
-    private boolean network = true;
     /** The network session, {@code null} out of network play. */
     private Session session;
     /** The seed of the game. */
@@ -363,21 +362,35 @@ public final class Game extends ShowcaseGame
     }
 
     /**
-     * Leaves the network play out of the menu, on a platform whose sockets a game cannot open, such as a web page.
+     * Plays the network matches from a web page, which joins a host over WebSocket and cannot host (ADR-0580).
+     *
+     * @param sockets The connections of the page.
+     * @param host The address of the host the page was opened with, empty for none.
+     * @param secure {@code true} for a page read over {@code https://}, which reaches encrypted hosts only.
      */
-    public void disableNetwork()
+    public void joinFromPage(WebSockets sockets, String host, boolean secure)
     {
-        network = false;
+        lan = Lan.page(sockets, host, secure, time);
+    }
+
+    /**
+     * Tells whether the player can type a line: with a keyboard, which a web page played by touch is without.
+     *
+     * @return {@code true} if a line may be opened.
+     */
+    boolean canType()
+    {
+        return controls.canType() && (lan.isLocal() || !controls.isTouch());
     }
 
     /**
      * Tells whether the network play is offered.
      *
-     * @return {@code true} unless {@link #disableNetwork()} is called.
+     * @return {@code true} unless the player can neither host nor give the address of a host.
      */
     boolean hasNetwork()
     {
-        return network;
+        return lan.isLocal() || canType() || !lan.getLink().isEmpty();
     }
 
     /**

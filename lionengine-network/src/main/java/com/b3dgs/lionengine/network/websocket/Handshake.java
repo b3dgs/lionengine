@@ -22,22 +22,14 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.SecureRandom;
 import java.util.Base64;
-import java.util.HashMap;
-import java.util.Locale;
-import java.util.Map;
-import java.util.regex.Pattern;
 
 /**
  * The HTTP request that asks a server for a WebSocket, and its answer (RFC 6455, section 4).
  */
 final class Handshake
 {
-    /** Largest answer, in bytes. */
-    static final int MAX_ANSWER = 16_384;
     /** End of a line. */
     private static final String LINE = "\r\n";
-    /** The lines of an answer. */
-    private static final Pattern LINES = Pattern.compile(LINE);
     /** End of the headers. */
     private static final String END = LINE + LINE;
     /** Text the server adds to the key, given by the protocol. */
@@ -45,9 +37,11 @@ final class Handshake
     /** Start of an answer that accepts. */
     private static final String ACCEPTED = "HTTP/1.1 101";
     /** Name of the header, and its value in the other one, that change the protocol of the connection. */
-    private static final String UPGRADE = "upgrade";
+    static final String UPGRADE = "upgrade";
     /** Name of the header of the rules of the connection. */
-    private static final String CONNECTION = "connection";
+    static final String CONNECTION = "connection";
+    /** Name of the protocol. */
+    static final String WEBSOCKET = "websocket";
     /** Size of the key, in bytes. */
     private static final int KEY_SIZE = 16;
 
@@ -56,7 +50,7 @@ final class Handshake
     /** The key of this connection. */
     private final String key;
     /** The answer received until now. */
-    private final StringBuilder answer = new StringBuilder();
+    private final Headers answer = new Headers();
 
     /**
      * Creates a request.
@@ -102,19 +96,7 @@ final class Handshake
      */
     boolean read(ByteBuffer input) throws WebSocketFault
     {
-        boolean whole = false;
-        while (!whole && input.hasRemaining())
-        {
-            // A header is in ISO 8859-1, whose bytes are the first characters.
-            answer.append((char) Byte.toUnsignedInt(input.get()));
-            final int start = answer.length() - END.length();
-            whole = start >= 0 && answer.indexOf(END, start) >= 0;
-        }
-        if (answer.length() > MAX_ANSWER)
-        {
-            throw new WebSocketFault(WebSocket.LOST, "Answer of the server too long");
-        }
-        return whole;
+        return answer.read(input);
     }
 
     /**
@@ -125,42 +107,17 @@ final class Handshake
      */
     String check() throws WebSocketFault
     {
-        final String[] lines = LINES.split(answer);
-        if (!lines[0].startsWith(ACCEPTED))
+        if (!answer.getStart().startsWith(ACCEPTED))
         {
-            throw new WebSocketFault(WebSocket.LOST, "Refused by the server: " + lines[0]);
+            throw new WebSocketFault(WebSocket.LOST, "Refused by the server: " + answer.getStart());
         }
-        final Map<String, String> headers = new HashMap<>();
-        for (int i = 1; i < lines.length; i++)
-        {
-            final int separator = lines[i].indexOf(':');
-            require(separator > 0, lines[i]);
-            headers.put(lines[i].substring(0, separator).toLowerCase(Locale.ROOT),
-                        lines[i].substring(separator + 1).trim());
-        }
-        require("websocket".equalsIgnoreCase(headers.get(UPGRADE)), UPGRADE);
-        require(hasUpgrade(headers.get(CONNECTION)), CONNECTION);
-        require(accept(key).equals(headers.get("sec-websocket-accept")), "key");
-        require(!headers.containsKey("sec-websocket-extensions"), "extension");
-        final String protocol = headers.get("sec-websocket-protocol");
+        require(WEBSOCKET.equalsIgnoreCase(answer.get(UPGRADE)), UPGRADE);
+        require(answer.hasValue(CONNECTION, UPGRADE), CONNECTION);
+        require(accept(key).equals(answer.get("sec-websocket-accept")), "key");
+        require(answer.get("sec-websocket-extensions") == null, "extension");
+        final String protocol = answer.get("sec-websocket-protocol");
         require(protocol == null || config.getProtocols().contains(protocol), "protocol");
         return protocol == null ? "" : protocol;
-    }
-
-    /**
-     * Tells whether the header of the connection announces the change of protocol.
-     *
-     * @param connection The values of the header, separated by commas, {@code null} without it.
-     * @return {@code true} if announced.
-     */
-    private static boolean hasUpgrade(String connection)
-    {
-        boolean found = false;
-        for (final String value : String.valueOf(connection).split(","))
-        {
-            found = found || UPGRADE.equalsIgnoreCase(value.trim());
-        }
-        return found;
     }
 
     /**

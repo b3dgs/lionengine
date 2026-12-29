@@ -28,6 +28,7 @@ import com.b3dgs.lionengine.network.NetworkServer;
 import com.b3dgs.lionengine.network.PlayerInfo;
 import com.b3dgs.lionengine.network.PlayerList;
 import com.b3dgs.lionengine.network.PlayerListener;
+import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.showcase.bog.Board;
@@ -130,6 +131,10 @@ final class Hosting
     {
         this.maps = maps;
         host = new Host(Wire.server(name), name, lan.open(UdpTransport.DEFAULT_PORT), time, platform);
+        for (final Transport beside : lan.openBeside())
+        {
+            host.getServer().addTransport(beside);
+        }
         addresses = lan.getAddresses();
         random = new RandomSource(initial.seed());
         setup = initial;

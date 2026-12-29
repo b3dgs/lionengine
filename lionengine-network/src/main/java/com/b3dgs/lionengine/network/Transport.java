@@ -22,10 +22,11 @@ package com.b3dgs.lionengine.network;
  *
  * <p>
  * Implementations: {@link UdpTransport} (one non-blocking UDP socket), {@link StreamTransport} (TCP connections, for
- * the links that carry TCP only), the transports of a {@link LoopbackNetwork} (in process, no socket) and
+ * the links that carry TCP only), {@code WebSocketServerTransport} and {@code WebSocketTransport} of the package
+ * {@code websocket} (for a web page), the transports of a {@link LoopbackNetwork} (in process, no socket) and
  * {@link ConditionedTransport} (a wrapper adding latency, jitter, loss, duplication and reordering to what another
  * transport receives). The abstract suite {@code TransportContract} of the {@code network} test JAR (ADR-0045) checks
- * this contract on each of them.
+ * this contract on each of those whose peers have an address of their own.
  * </p>
  *
  * <ul>
