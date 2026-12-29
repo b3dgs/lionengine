@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.composition.view;
 
 import com.b3dgs.lionengine.level.LevelMaps;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.tilemap.TileLayoutView;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileMarks;
 import com.b3dgs.lionengine.traits.CollisionSystem;
@@ -46,6 +47,8 @@ final class SceneMaps
     private final CollisionSystem collision;
     /** The maps, from the bottom one. */
     private TileMap[] maps = new TileMap[0];
+    /** The views that draw the maps of a level whose grid is not square, empty when the maps draw themselves. */
+    private TileLayoutView[] views = new TileLayoutView[0];
     /** The number of maps drawn under the objects of the game. */
     private int under;
     /** The map that stops the objects, {@code null} if none. */
@@ -78,13 +81,15 @@ final class SceneMaps
         {
             map
         };
+        views = new TileLayoutView[0];
         under = 1;
         ground = map;
     }
 
     /**
      * Takes the maps of a level in place of those it had, and hands its ground to the collision system when the scene
-     * is in the stack.
+     * is in the stack. The ground of a level whose grid is not square stops no object: the shapes of its tiles are
+     * those of squares, not of its cells.
      *
      * @param level The maps of the level.
      * @param name The name of the ground layer.
@@ -93,8 +98,9 @@ final class SceneMaps
     void setLevel(LevelMaps level, String name)
     {
         final TileMap map = level.getLayers().getMap(name);
+        final boolean square = level.getViews().isEmpty();
         TileMarks groundMarks = null;
-        if (collision != null)
+        if (collision != null && square)
         {
             groundMarks = level.getMarks(name);
         }
@@ -104,8 +110,9 @@ final class SceneMaps
             exit();
         }
         maps = level.getLayers().getMaps().toArray(new TileMap[0]);
+        views = level.getViews().toArray(new TileLayoutView[0]);
         under = level.getLayers().getNames().indexOf(name) + 1;
-        ground = map;
+        ground = square ? map : null;
         marks = groundMarks;
         if (shown)
         {
@@ -195,15 +202,55 @@ final class SceneMaps
     {
         for (int i = first; i < end; i++)
         {
-            final TileMap map = maps[i];
-            final double tileSize = map.getTileSize();
-            map.render(buffer,
-                       frame.getPixelX() - toPixels(map.getOriginX(), tileSize, map.getTileWidth()),
-                       frame.getPixelY() - toPixels(map.getOriginY(), tileSize, map.getTileHeight()),
-                       frame.getWidth(),
-                       frame.getHeight(),
-                       frame.getCameraView().getMarginX(),
-                       frame.getCameraView().getMarginY());
+            if (views.length > 0)
+            {
+                render(buffer, frame, views[i]);
+            }
+            else
+            {
+                render(buffer, frame, maps[i]);
+            }
         }
+    }
+
+    /**
+     * Draws a map of square cells where it is placed.
+     *
+     * @param buffer The command buffer.
+     * @param frame The frame of the view.
+     * @param map The map.
+     */
+    private static void render(CommandBuffer buffer, ViewFrame frame, TileMap map)
+    {
+        final double tileSize = map.getTileSize();
+        map.render(buffer,
+                   frame.getPixelX() - toPixels(map.getOriginX(), tileSize, map.getTileWidth()),
+                   frame.getPixelY() - toPixels(map.getOriginY(), tileSize, map.getTileHeight()),
+                   frame.getWidth(),
+                   frame.getHeight(),
+                   frame.getCameraView().getMarginX(),
+                   frame.getCameraView().getMarginY());
+    }
+
+    /**
+     * Draws a map whose cells are not square where it is placed: a cell is one tile size wide on the image, both axes
+     * at the same scale.
+     *
+     * @param buffer The command buffer.
+     * @param frame The frame of the view.
+     * @param view The view of the map.
+     */
+    private static void render(CommandBuffer buffer, ViewFrame frame, TileLayoutView view)
+    {
+        final TileMap map = view.getMap();
+        final double tileSize = map.getTileSize();
+        final int cell = view.getLayout().getCellWidth();
+        view.render(buffer,
+                    frame.getPixelX() - toPixels(map.getOriginX(), tileSize, cell),
+                    frame.getPixelY() - toPixels(map.getOriginY(), tileSize, cell),
+                    frame.getWidth(),
+                    frame.getHeight(),
+                    frame.getCameraView().getMarginX(),
+                    frame.getCameraView().getMarginY());
     }
 }

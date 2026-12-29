@@ -74,6 +74,15 @@ Implement `CustomFilter` (an id `namespace:name` of kind `SCALING` or `POST`, a 
 
 Each frame, after the world entries: `commands.lighting(layer, ambient)` (`0xRRGGBB`, `0xFFFFFF` leaves the frame unchanged, `0x000000` is darkness), then `commands.light(x, y, radius, color, intensity)` per light (pixels relative to the current viewport, radius finite and positive, intensity finite and not negative, `1` for the color as given); the frame inside the viewport is multiplied by `min(255, ambient + sum of round(color * intensity * (1 - d / radius)²))`, the layers above the lighting stay unlit (the heads-up display, glowing parts), each lighting has its own lights, `clear()` removes them; every renderer draws them, CPU exact, GPU within 2 units; tests read them with `RecordingBackend.getStages(index)` (`RecordedStage`, `RecordedLight`) (ADR-0209, REQ-SPRITE-016)
 
+## Cast shadows: stop the lights at a wall, a crate, a character, a door, or at the solid tiles of a map
+
+- Module: `render-api`, `tilemap` (desktop: `render-awt`, `render-opengl`; phones and web: `render-opengl`; tests: `test-support`)
+- Types: `Occluder`, `CommandBuffer`, `TileShadows`
+- Example: `CaveExample`
+- Since: 11.0.0
+
+Once, a shape in pixels from its own origin, Y down: `Occluder.rectangle(x, y, width, height)`, or `new Occluder()` with `addOutline(x1, y1, x2, y2, ...)` (a solid, lit itself, its shadow behind it), `addLine(x1, y1, x2, y2)` (a thin wall) and `addFace(x1, y1, x2, y2)` (one side of a large solid, the solid on the right). Each frame, after `commands.lighting(...)` and its lights: `commands.occluder(shape, x, y)` or `occluder(shape, x, y, degrees)`, and for a map one `TileShadows walls = new TileShadows(map)` per view, `walls.render(commands, x, y, width, height, margin)` with the rectangle given to `map.render` and a margin of the radius of the lights. After `light(...)`: `.lightSize(pixels)` for a soft border (`0`, sharp, by default), `.lightShadows(false)` for a light that nothing stops. A shape is changed before the entries of the frame only; tests read `RecordedStage.occluders()` (ADR-0603, REQ-SPRITE-023)
+
 ## Give a drawn entry relief under the lights with a normal map, and a light its height
 
 - Module: `render-api` (desktop: `render-awt`, `render-opengl`; Android: `render-opengl`; tests: `test-support`)

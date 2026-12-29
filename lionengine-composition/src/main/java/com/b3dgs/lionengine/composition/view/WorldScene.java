@@ -63,7 +63,8 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  * ({@link TileMap#setLayer(int)}), then in this order. The render reads state only (REQ-LOOP-006). A tile map is drawn
  * from the camera's pixels, where it is placed ({@link TileMap#setPlacement(double, double, double)}, as
  * {@link com.b3dgs.lionengine.composition.level.LevelChange} does): the camera has as many pixels per meter as a tile
- * has pixels per tile size.
+ * has pixels per tile size. The maps of a level whose grid is not square are drawn through their views
+ * ({@link LevelMaps#getViews()}, REQ-MAP-028), each cell one tile size wide.
  * </p>
  *
  * <p>
@@ -71,9 +72,10 @@ import com.b3dgs.lionengine.traits.CollisionSystem;
  * one-way, slopes and sided cells ({@link CollisionSystem#setTiles(TileShapes)}, ADR-0083, ADR-0090, ADR-0463), then
  * plays the music ({@link Audio#play(LongSound)}); {@link #exit()} stops it ({@link LongSound#stop()}) and removes the
  * map from the collision system, if it still has it. Of a level, the map is the one of the ground, handed with its
- * marks ({@link CollisionSystem#setMarkQuery(com.b3dgs.lionengine.physics.MarkQuery)}).
- * {@link #setLevel(LevelMaps, String)} replaces the maps between two steps, after a
- * {@link com.b3dgs.lionengine.composition.level.LevelChange} for example.
+ * marks ({@link CollisionSystem#setMarkQuery(com.b3dgs.lionengine.physics.MarkQuery)}). The ground of a level whose
+ * grid is not square is not handed, since the shapes of tiles are those of squares: such a game stops its objects by
+ * cell. {@link #setLevel(LevelMaps, String)} replaces the maps between two steps, after a {@link
+ * com.b3dgs.lionengine.composition.level.LevelChange} for example.
  * </p>
  *
  * <p>

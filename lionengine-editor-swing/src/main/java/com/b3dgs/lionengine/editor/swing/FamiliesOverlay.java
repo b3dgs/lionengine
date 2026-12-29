@@ -18,6 +18,9 @@ package com.b3dgs.lionengine.editor.swing;
 
 import java.awt.Color;
 import java.awt.Graphics2D;
+import java.awt.Polygon;
+import java.awt.Rectangle;
+import java.awt.Shape;
 import java.util.List;
 
 import com.b3dgs.lionengine.debug.drawing.LevelMarkersDrawing;
@@ -64,6 +67,13 @@ final class FamiliesOverlay
     private static final float SATURATION = 0.8F;
     /** The alpha of the colors of the marks. */
     private static final int MARK_ALPHA = TileCollisionDrawing.DEFAULT_MARK_ALPHA;
+    /** The number of corners of a diamond. */
+    private static final int DIAMOND = 4;
+    /** The solid side of a diamond from each of its corners, from the lowest one to the right one and on. */
+    private static final int[] DIAMOND_SIDES =
+    {
+        TileSides.RIGHT, TileSides.TOP, TileSides.LEFT, TileSides.BOTTOM
+    };
     /** The bits of a color without alpha. */
     private static final int RGB = 0xFFFFFF;
     /** The shift of the alpha of a color. */
@@ -83,6 +93,8 @@ final class FamiliesOverlay
 
     /** The view of the level. */
     private final LevelPreview preview;
+    /** The outlines of the cells. */
+    private final CellShapes shapes;
     /** The map whose classes are kept, {@code null} for none. */
     private TileMap classified;
     /** The classes of the tileset of {@link #classified}. */
@@ -92,12 +104,14 @@ final class FamiliesOverlay
      * Creates the drawing of the families.
      *
      * @param preview The view of the level.
+     * @param shapes The outlines of its cells.
      */
-    FamiliesOverlay(LevelPreview preview)
+    FamiliesOverlay(LevelPreview preview, CellShapes shapes)
     {
         super();
 
         this.preview = preview;
+        this.shapes = shapes;
     }
 
     /**
@@ -115,7 +129,7 @@ final class FamiliesOverlay
         final TileMap map = preview.getMap(layer);
         if (map != null && (families & CELLS) != 0)
         {
-            paintCells(g, view, level, (TileLayer) level.layers().get(layer), map, families);
+            paintCells(g, view, (TileLayer) level.layers().get(layer), map, families);
         }
         if ((families & MARKERS) != 0)
         {
@@ -151,56 +165,77 @@ final class FamiliesOverlay
      *
      * @param g The graphics.
      * @param view The view.
-     * @param level The level.
      * @param tiles The tile layer of the model, which gives the own marks.
      * @param map The map of the layer.
      * @param families The families shown.
      */
-    private void paintCells(Graphics2D g, ViewPanel view, Level level, TileLayer tiles, TileMap map, int families)
+    private void paintCells(Graphics2D g, ViewPanel view, TileLayer tiles, TileMap map, int families)
     {
         final TileClasses read = getClasses(map);
-        final double size = level.tileSize();
+        final boolean square = shapes.isSquare();
         for (int ty = 0; ty < map.getHeight(); ty++)
         {
             for (int tx = 0; tx < map.getWidth(); tx++)
             {
                 final int index = read.classOf(TileClasses.valueAt(map, tx, ty));
-                final int left = toX(view, tx * size);
-                final int right = toX(view, (tx + 1) * size);
-                final int bottom = toY(view, ty * size);
-                final int top = toY(view, (ty + 1) * size);
-                if ((families & MARKS) != 0)
+                final int marks = read.getMarks(index) | tiles.getMarks(tx, ty);
+                final Shape cell = shapes.getCell(view, tx, ty);
+                if ((families & MARKS) != 0 && marks != 0)
                 {
-                    paintMarks(g, read.getMarks(index) | tiles.getMarks(tx, ty), left, top, right, bottom);
+                    g.setColor(markColor(Integer.numberOfTrailingZeros(marks)));
+                    g.fill(cell);
                 }
-                if ((families & SIDES) != 0)
+                if (square)
                 {
-                    paintSides(g, read.getSides(index), left, top, right, bottom);
+                    paintSquare(g, read, index, cell.getBounds(), families);
                 }
-                if ((families & FLOORS) != 0)
+                else if ((families & SIDES) != 0 && ((Polygon) cell).npoints == DIAMOND)
                 {
-                    paintFloor(g, read, index, left, top, right, bottom);
+                    paintSides(g, read.getSides(index), (Polygon) cell);
                 }
             }
         }
     }
 
     /**
-     * Paints the marks of a cell: filled in the color of its lowest mark.
+     * Paints the sides and the floor of a square cell.
      *
      * @param g The graphics.
-     * @param marks The marks of the cell.
-     * @param left The left of the cell.
-     * @param top The top of the cell.
-     * @param right The right of the cell.
-     * @param bottom The bottom of the cell.
+     * @param read The classes.
+     * @param index The class of the cell.
+     * @param cell The bounds of the cell.
+     * @param families The families shown.
      */
-    private static void paintMarks(Graphics2D g, int marks, int left, int top, int right, int bottom)
+    private static void paintSquare(Graphics2D g, TileClasses read, int index, Rectangle cell, int families)
     {
-        if (marks != 0)
+        final int right = cell.x + cell.width;
+        final int bottom = cell.y + cell.height;
+        if ((families & SIDES) != 0)
         {
-            g.setColor(markColor(Integer.numberOfTrailingZeros(marks)));
-            g.fillRect(left, top, right - left, bottom - top);
+            paintSides(g, read.getSides(index), cell.x, cell.y, right, bottom);
+        }
+        if ((families & FLOORS) != 0)
+        {
+            paintFloor(g, read, index, cell.x, cell.y, right, bottom);
+        }
+    }
+
+    /**
+     * Paints the solid sides of a diamond, whose columns go down to the right and whose rows go up to the right.
+     *
+     * @param g The graphics.
+     * @param sides The sides, bits of {@link TileSides}.
+     * @param cell The diamond, from its lowest corner to its right one.
+     */
+    private static void paintSides(Graphics2D g, int sides, Polygon cell)
+    {
+        g.setColor(new Color(TileCollisionDrawing.DEFAULT_SIDES, true));
+        for (int i = 0; i < DIAMOND; i++)
+        {
+            if ((sides & DIAMOND_SIDES[i]) != 0)
+            {
+                CellShapes.drawSide(g, cell, i);
+            }
         }
     }
 
@@ -321,10 +356,10 @@ final class FamiliesOverlay
      */
     void paintArea(Graphics2D g, ViewPanel view, LevelArea area, String name)
     {
-        final int left = toX(view, area.x());
-        final int right = toX(view, area.x() + area.width());
-        final int top = toY(view, area.y() + area.height());
-        final int bottom = toY(view, area.y());
+        final int left = shapes.toX(view, area.x());
+        final int right = shapes.toX(view, area.x() + area.width());
+        final int top = shapes.toY(view, area.y() + area.height());
+        final int bottom = shapes.toY(view, area.y());
         g.drawRect(left, top, Math.max(0, right - left - 1), Math.max(0, bottom - top - 1));
         if (name != null)
         {
@@ -343,37 +378,13 @@ final class FamiliesOverlay
      */
     private void paintCross(Graphics2D g, ViewPanel view, double x, double y, String name)
     {
-        final int px = toX(view, x);
-        final int py = toY(view, y);
+        final int px = shapes.toX(view, x);
+        final int py = shapes.toY(view, y);
         g.drawLine(px - CROSS, py - CROSS, px + CROSS, py + CROSS);
         g.drawLine(px - CROSS, py + CROSS, px + CROSS, py - CROSS);
         if (name != null)
         {
             g.drawString(name, px + CROSS + 1, py - CROSS);
         }
-    }
-
-    /**
-     * Converts a horizontal position into the component.
-     *
-     * @param view The view.
-     * @param meters The position, in meters.
-     * @return The position, in AWT units.
-     */
-    private int toX(ViewPanel view, double meters)
-    {
-        return view.toComponentX(preview.toFrameX(meters));
-    }
-
-    /**
-     * Converts a vertical position into the component.
-     *
-     * @param view The view.
-     * @param meters The position, in meters, Y up.
-     * @return The position, in AWT units.
-     */
-    private int toY(ViewPanel view, double meters)
-    {
-        return view.toComponentY(preview.toFrameY(meters));
     }
 }

@@ -20,6 +20,7 @@ import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.Shape;
 import java.util.List;
 import java.util.function.IntSupplier;
 
@@ -27,23 +28,21 @@ import javax.swing.JComponent;
 import javax.swing.JLayer;
 import javax.swing.plaf.LayerUI;
 
-import com.b3dgs.lionengine.editor.LevelBrush;
 import com.b3dgs.lionengine.editor.view.LevelPreview;
 import com.b3dgs.lionengine.editor.view.level.LevelItem;
 import com.b3dgs.lionengine.editor.view.level.LevelTool;
 import com.b3dgs.lionengine.editor.view.level.LevelTools;
 import com.b3dgs.lionengine.editor.view.level.PlaceItem;
 import com.b3dgs.lionengine.editor.view.level.PlaceTools;
-import com.b3dgs.lionengine.editor.view.level.TileArea;
 import com.b3dgs.lionengine.editor.view.level.TileCell;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelArea;
-import com.b3dgs.lionengine.tilemap.TileAdjacency;
 
 /**
  * The overlay of the view of a level (level-format.md, "Level view" and "Level tab", ADR-0389, ADR-0391): drawn by
  * Swing over the frame of the engine, outside its render commands, through the conversions of the {@link LevelPreview}
- * as the last frame drew the level. It draws the bounds of the level, its grid of cells when the grid is shown, the
+ * as the last frame drew the level. It draws the bounds of the level, its grid of cells when the grid is shown
+ * ({@link GridOverlay}), the
  * cells of the tile gesture in progress (the cells crossed by a paint or an erase, the rectangle of a fill, the cells
  * of a stroke of the brush or of the marks tool, the cells the last fill of the brush reported and the rectangle
  * selected for a block, {@link LevelTools}, ADR-0437), the families of the debug drawing switched on
@@ -56,17 +55,13 @@ import com.b3dgs.lionengine.tilemap.TileAdjacency;
 final class LevelOverlay extends LayerUI<ViewPanel>
 {
     /** The color of the lines of the grid. */
-    static final Color GRID = new Color(0xFF, 0xFF, 0xFF, 0x50);
+    static final Color LINES = new Color(0xFF, 0xFF, 0xFF, 0x50);
     /** The color of the bounds of the level and of the cell under the pointer. */
     static final Color MARK = SheetOverlay.MARK;
     /** The color filling the cells of the gesture in progress. */
     static final Color PENDING = SheetOverlay.CURRENT;
     /** The color of the cells the last fill of the brush reported. */
     static final Color REPORTED = new Color(0xFF, 0x30, 0x30, 0x90);
-    /** The width of the edge of a pair never seen, in AWT units. */
-    static final int UNSEEN_WIDTH = 3;
-    /** The smallest side of a cell for which the grid is drawn, in AWT units. */
-    private static final int MIN_GRID_CELL = 4;
 
     /** The view of the level. */
     private final transient LevelPreview preview;
@@ -84,6 +79,10 @@ final class LevelOverlay extends LayerUI<ViewPanel>
     private final transient FamiliesOverlay families;
     /** The drawings of the game. */
     private final transient GameDrawings game;
+    /** The outlines of the cells. */
+    private final transient CellShapes shapes;
+    /** The grid of cells. */
+    private final transient GridOverlay grid;
     /** The cell under the pointer, {@code null} if none. */
     private transient TileCell hover;
 
@@ -106,7 +105,9 @@ final class LevelOverlay extends LayerUI<ViewPanel>
         tools = sides.getTools();
         assistant = sides.getAssistant();
         objects = new ObjectOverlay(preview, tools.getObjects());
-        families = new FamiliesOverlay(preview);
+        shapes = new CellShapes(preview);
+        grid = new GridOverlay(preview, shapes);
+        families = new FamiliesOverlay(preview, shapes);
         game = new GameDrawings(preview, sides.getDrawings(), sides.getSource());
     }
 
@@ -167,43 +168,8 @@ final class LevelOverlay extends LayerUI<ViewPanel>
      */
     Rectangle getCellBounds(ViewPanel view, int tx, int ty)
     {
-        return getArea(view, new TileArea(tx, ty, 1, 1));
-    }
-
-    /**
-     * Returns the bounds of a rectangle of cells in the component of a view, as the last frame drew the level.
-     *
-     * @param view The view of the level.
-     * @param cells The rectangle of cells, from its bottom-left cell.
-     * @return The bounds, in AWT units of the component; {@code null} without a level shown.
-     */
-    Rectangle getArea(ViewPanel view, TileArea cells)
-    {
-        final Level level = preview.getLevel();
-        Rectangle area = null;
-        if (level != null)
-        {
-            area = getArea(view, level, cells);
-        }
-        return area;
-    }
-
-    /**
-     * Returns the bounds of a rectangle of cells of a level in the component of a view.
-     *
-     * @param view The view of the level.
-     * @param level The level shown.
-     * @param cells The rectangle of cells, from its bottom-left cell.
-     * @return The bounds, in AWT units of the component.
-     */
-    private Rectangle getArea(ViewPanel view, Level level, TileArea cells)
-    {
-        final double size = level.tileSize();
-        final int left = view.toComponentX(preview.toFrameX(cells.tx() * size));
-        final int right = view.toComponentX(preview.toFrameX((cells.tx() + cells.width()) * size));
-        final int top = view.toComponentY(preview.toFrameY((cells.ty() + cells.height()) * size));
-        final int bottom = view.toComponentY(preview.toFrameY(cells.ty() * size));
-        return new Rectangle(left, top, right - left, bottom - top);
+        final Shape cell = shapes.getCell(view, tx, ty);
+        return cell == null ? null : cell.getBounds();
     }
 
     @Override
@@ -212,15 +178,15 @@ final class LevelOverlay extends LayerUI<ViewPanel>
         super.paint(graphics, component);
         final ViewPanel view = (ViewPanel) ((JLayer<?>) component).getView();
         final Level level = preview.getLevel();
-        if (level != null)
+        final Rectangle bounds = shapes.getBounds(view);
+        if (level != null && bounds != null)
         {
             final Graphics2D g = (Graphics2D) graphics.create();
             try
             {
-                final Rectangle bounds = getArea(view, level, new TileArea(0, 0, level.width(), level.height()));
                 if (controls.isGrid())
                 {
-                    paintGrid(g, view, level, bounds);
+                    grid.paint(g, view, level, bounds);
                 }
                 g.setColor(MARK);
                 g.drawRect(bounds.x, bounds.y, bounds.width - 1, bounds.height - 1);
@@ -232,9 +198,8 @@ final class LevelOverlay extends LayerUI<ViewPanel>
                 final TileCell cell = hover;
                 if (cell != null)
                 {
-                    final Rectangle outline = getArea(view, level, new TileArea(cell.tx(), cell.ty(), 1, 1));
                     g.setColor(MARK);
-                    g.drawRect(outline.x, outline.y, outline.width - 1, outline.height - 1);
+                    CellShapes.draw(g, shapes.getCell(view, cell.tx(), cell.ty()));
                 }
             }
             finally
@@ -279,41 +244,6 @@ final class LevelOverlay extends LayerUI<ViewPanel>
     }
 
     /**
-     * Paints the lines between the cells of the level, when a cell is large enough.
-     *
-     * @param g The graphics.
-     * @param view The view.
-     * @param level The level shown.
-     * @param bounds The bounds of the level in the component.
-     */
-    private void paintGrid(Graphics2D g, ViewPanel view, Level level, Rectangle bounds)
-    {
-        final Rectangle cell = getArea(view, level, new TileArea(0, 0, 1, 1));
-        if (cell.width >= MIN_GRID_CELL && cell.height >= MIN_GRID_CELL)
-        {
-            g.setColor(GRID);
-            final Rectangle clip = bounds.intersection(new Rectangle(0, 0, view.getWidth(), view.getHeight()));
-            final double size = level.tileSize();
-            for (int tx = 1; tx < level.width(); tx++)
-            {
-                final int x = view.toComponentX(preview.toFrameX(tx * size));
-                if (x >= clip.x && x < clip.x + clip.width)
-                {
-                    g.drawLine(x, clip.y, x, clip.y + clip.height - 1);
-                }
-            }
-            for (int ty = 1; ty < level.height(); ty++)
-            {
-                final int y = view.toComponentY(preview.toFrameY(ty * size));
-                if (y >= clip.y && y < clip.y + clip.height)
-                {
-                    g.drawLine(clip.x, y, clip.x + clip.width - 1, y);
-                }
-            }
-        }
-    }
-
-    /**
      * Paints the cells of the gesture in progress filled, the cells reported by the brush and the rectangle selected
      * for a block.
      *
@@ -324,55 +254,18 @@ final class LevelOverlay extends LayerUI<ViewPanel>
     private void paintGesture(Graphics2D g, ViewPanel view, Level level)
     {
         g.setColor(PENDING);
-        final TileArea fill = tools.getPainter().getFill();
-        if (fill != null)
-        {
-            final Rectangle area = getArea(view, level, fill);
-            g.fillRect(area.x, area.y, area.width, area.height);
-        }
-        paintCells(g, view, level, tools.getPainter().getStroke());
-        paintCells(g, view, level, tools.getCells().getStroke());
-        paintCells(g, view, level, tools.getBrush().getStroke());
+        shapes.fill(g, view, tools.getPainter().getFill());
+        paintCells(g, view, tools.getPainter().getStroke());
+        paintCells(g, view, tools.getCells().getStroke());
+        paintCells(g, view, tools.getBrush().getStroke());
         g.setColor(REPORTED);
-        paintCells(g, view, level, tools.getBrush().getReported());
+        paintCells(g, view, tools.getBrush().getReported());
         if (controls.getTool() == LevelTool.BRUSH)
         {
-            paintUnseen(g, view, level, assistant.getUnseen(level, layer.getAsInt()));
+            grid.paintUnseen(g, view, assistant.getUnseen(level, layer.getAsInt()));
         }
-        final TileArea selection = tools.getBlocks().getSelection();
-        if (selection != null)
-        {
-            final Rectangle area = getArea(view, level, selection);
-            g.setColor(MARK);
-            g.drawRect(area.x, area.y, area.width - 1, area.height - 1);
-        }
-    }
-
-    /**
-     * Paints in red the edge between the two cells of each pair never seen (ADR-0447), {@value #UNSEEN_WIDTH} units
-     * wide.
-     *
-     * @param g The graphics.
-     * @param view The view.
-     * @param level The level shown.
-     * @param pairs The pairs never seen.
-     */
-    private void paintUnseen(Graphics2D g, ViewPanel view, Level level, List<LevelBrush.UnseenPair> pairs)
-    {
-        g.setColor(REPORTED);
-        for (int i = 0; i < pairs.size(); i++)
-        {
-            final LevelBrush.UnseenPair pair = pairs.get(i);
-            final Rectangle cell = getArea(view, level, new TileArea(pair.tx(), pair.ty(), 1, 1));
-            if (pair.direction() == TileAdjacency.HORIZONTAL)
-            {
-                g.fillRect(cell.x + cell.width - UNSEEN_WIDTH / 2, cell.y, UNSEEN_WIDTH, cell.height);
-            }
-            else
-            {
-                g.fillRect(cell.x, cell.y - UNSEEN_WIDTH / 2, cell.width, UNSEEN_WIDTH);
-            }
-        }
+        g.setColor(MARK);
+        shapes.draw(g, view, tools.getBlocks().getSelection());
     }
 
     /**
@@ -380,16 +273,14 @@ final class LevelOverlay extends LayerUI<ViewPanel>
      *
      * @param g The graphics.
      * @param view The view.
-     * @param level The level shown.
      * @param stroke The cells.
      */
-    private void paintCells(Graphics2D g, ViewPanel view, Level level, List<TileCell> stroke)
+    private void paintCells(Graphics2D g, ViewPanel view, List<TileCell> stroke)
     {
         for (int i = 0; i < stroke.size(); i++)
         {
             final TileCell point = stroke.get(i);
-            final Rectangle cell = getArea(view, level, new TileArea(point.tx(), point.ty(), 1, 1));
-            g.fillRect(cell.x, cell.y, cell.width, cell.height);
+            g.fill(shapes.getCell(view, point.tx(), point.ty()));
         }
     }
 

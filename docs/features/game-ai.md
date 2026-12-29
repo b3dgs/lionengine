@@ -21,7 +21,7 @@ The game owns its grid, map and world points; it adapts its data to `CostGrid` a
 ### A* paths
 
 - `CostGrid` extends `PathGrid` with `getCost(x, y)`, the cost of entering a passable cell: finite, at least `1`, `1` by default. The cost of an impassable cell is not read.
-- `GridMoves`: `FOUR` (left, right, down, up) or `EIGHT` (these and the diagonals). A diagonal needs both cells it passes beside to be passable. With `setWrap(x, y)`, off by default, a move off an edge reaches the opposite one, corners by the same rule.
+- `GridMoves`: `FOUR` (left, right, down, up) or `EIGHT` (these and the diagonals), or the six neighbors of a hexagon by one of the four `HEXAGON_` constants ([`map-shapes.md`](map-shapes.md)). A diagonal needs both cells it passes beside to be passable. With `setWrap(x, y)`, off by default, a move off an edge reaches the opposite one, corners by the same rule.
 - Entering a cell costs `getCost` by a straight move and `getCost * sqrt(2)` by a diagonal (`GridPathFinder.DIAGONAL`). The start costs nothing.
 - The heuristic is the Manhattan distance for `FOUR`, the octile distance `max(dx, dy) + (sqrt(2) - 1) * min(dx, dy)` for `EIGHT`, each axis the short way round when it wraps. It never overestimates: the path is a cheapest one.
 - The open cells are ordered by `f = g + h`, then `h`, then the cell index `y * width + x`. The neighbours are read in the order left, right, down, up, down-left, down-right, up-left, up-right. The same grid and call give the same path on every platform.

@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.tilemap;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -120,6 +121,34 @@ final class TilesetWriterTest
         assertFalse(text.contains("comment"), text);
         assertFalse(text.contains("\"empty\""), text);
         assertEquals(1, text.split("frameDurations", -1).length - 1, text);
+    }
+
+    /**
+     * The offset of the images is read, set on the tileset of a map, taken from it and written.
+     */
+    @Test
+    void testImageOffset()
+    {
+        provider.put(COPY,
+                     TiledJson.utf8(TilesetLoaderTest.MINIMAL.replace("\"version\": 1,",
+                                                                      "\"version\": 1, \"imageOffsetX\": -3,"
+                                                                                          + " \"imageOffsetY\": 5,")));
+        final TilesetDefinition definition = loader.read(COPY);
+        assertEquals(-3, definition.getImageOffsetX());
+        assertEquals(5, definition.getImageOffsetY());
+        assertNotEquals(loader.read(TilesetLoaderTest.KEY), definition);
+
+        final TilesetDefinition read = readBack(writer.write(definition));
+
+        assertEquals(definition, read);
+        assertEquals(definition.hashCode(), read.hashCode());
+        group.add(COPY, read.getImage(), read.getGrid());
+        final TileMap map = new TileMap(group, COPY, 1, 1);
+        read.apply(map.getTileset());
+        assertEquals(-3, map.getTileset().getImageOffsetX());
+        assertEquals(5, map.getTileset().getImageOffsetY());
+        assertEquals(definition, TilesetDefinition.of(map.getTileset()));
+        map.close();
     }
 
     /**

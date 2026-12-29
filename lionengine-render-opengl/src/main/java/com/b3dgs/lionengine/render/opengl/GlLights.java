@@ -36,7 +36,18 @@ import com.b3dgs.lionengine.render.RenderStage;
  * on unit {@code 0} at the fragment coordinates and multiplies the light by its diffuse factor. The quads
  * are drawn in batches of at most {@link #BATCH_LIGHTS} lights. Then the light map is drawn over the frame inside the
  * viewport with the blend function {@code (DST_COLOR, ZERO)} on the colors and {@code (ZERO, ONE)} on the alpha: the
- * frame multiplied by the light map, still opaque. The programs, the vertex buffer and the target are made at the first
+ * frame multiplied by the light map, still opaque.
+ * </p>
+ *
+ * <p>
+ * In a stage with occluders, the alpha of the map starts at {@code 0} and holds the part of one light hidden from each
+ * pixel ({@link GlShadows}, ADR-0603, REQ-SPRITE-023): a light that has a shadow is drawn alone after its shadows, its
+ * colors blended with {@code (ONE_MINUS_DST_ALPHA, ONE)} and the alpha set back to {@code 0}. The other lights keep
+ * their batches.
+ * </p>
+ *
+ * <p>
+ * The programs, the vertex buffer and the target are made at the first
  * lighting of each context, the vertex values at the first lighting. Thread: the thread of the context.
  * </p>
  */
@@ -96,6 +107,8 @@ final class GlLights
 
     /** Light map. */
     private final GlTarget map = new GlTarget();
+    /** Shadows of the lights. */
+    private final GlShadows shadows;
     /** Scratch array of names. */
     private final int[] names = new int[1];
     /** Source of the vertex shader, with its header. */
@@ -131,6 +144,7 @@ final class GlLights
      */
     GlLights(int version)
     {
+        shadows = new GlShadows(version);
         vertex = GlShaders.vertexHeader(version) + GlShaders.LIGHT_VERTEX;
         fragment = GlShaders.fragmentHeader(version) + GlShaders.LIGHT_FRAGMENT;
         normalFragment = GlShaders.fragmentHeader(version) + GlShaders.LIGHT_NORMAL_FRAGMENT;
@@ -163,13 +177,13 @@ final class GlLights
             gl.glClearColor((float) channel(ambient, RED),
                             (float) channel(ambient, GREEN),
                             (float) channel(ambient, 0),
-                            1.0F);
+                            stage.getOccluderCount() > 0 ? 0.0F : 1.0F);
             gl.glClear(GlValues.COLOR_BUFFER_BIT);
             gl.glEnable(GlValues.BLEND);
             if (stage.getLightCount() > 0)
             {
-                use(gl, normals);
-                drawLights(gl, stage);
+                begin(gl, normals);
+                drawLights(gl, stage, normals);
             }
             frame.bind(gl);
             gl.glBlendFuncSeparate(GlValues.DST_COLOR, GlValues.ZERO, GlValues.ZERO, GlValues.ONE);
@@ -179,13 +193,14 @@ final class GlLights
     }
 
     /**
-     * Draws the lights of a stage into the bound light map, in batches.
+     * Sets the state that draws the lights into the bound light map: program, blending and vertex buffer.
      *
      * @param gl The binding.
-     * @param stage The stage.
+     * @param normals The texture name of the normal image, {@link GlNormals#NONE} for none.
      */
-    private void drawLights(Gl gl, RenderStage stage)
+    private void begin(Gl gl, int normals)
     {
+        use(gl, normals);
         gl.glBlendFuncSeparate(GlValues.ONE, GlValues.ONE, GlValues.ZERO, GlValues.ONE);
         gl.glBindBuffer(GlValues.ARRAY_BUFFER, vertexBuffer);
         gl.glEnableVertexAttribArray(0);
@@ -196,6 +211,17 @@ final class GlLights
         gl.glVertexAttribPointer(COLOR_ATTRIBUTE, RGB, GlValues.FLOAT, false, STRIDE, COLOR_VALUE * FLOAT_BYTES);
         gl.glEnableVertexAttribArray(HEIGHT_ATTRIBUTE);
         gl.glVertexAttribPointer(HEIGHT_ATTRIBUTE, 1, GlValues.FLOAT, false, STRIDE, HEIGHT_VALUE * FLOAT_BYTES);
+    }
+
+    /**
+     * Draws the lights of a stage into the bound light map, in batches, those that have a shadow one by one.
+     *
+     * @param gl The binding.
+     * @param stage The stage.
+     * @param normals The texture name of the normal image, {@link GlNormals#NONE} for none.
+     */
+    private void drawLights(Gl gl, RenderStage stage, int normals)
+    {
         int quads = 0;
         for (int light = 0; light < stage.getLightCount(); light++)
         {
@@ -204,13 +230,39 @@ final class GlLights
                 draw(gl, quads);
                 quads = 0;
             }
-            if (write(stage, light, quads))
+            if (shadows.begin(stage, light, map))
+            {
+                draw(gl, quads);
+                quads = 0;
+                drawShadowed(gl, stage, light, normals);
+            }
+            else if (write(stage, light, quads))
             {
                 quads++;
             }
         }
         draw(gl, quads);
         gl.glDisableVertexAttribArray(HEIGHT_ATTRIBUTE);
+    }
+
+    /**
+     * Draws a light after its shadows. Its quad holds every pixel whose center it may reach, so that each alpha its
+     * shadows wrote is set back.
+     *
+     * @param gl The binding.
+     * @param stage The stage.
+     * @param light The light.
+     * @param normals The texture name of the normal image, {@link GlNormals#NONE} for none.
+     */
+    private void drawShadowed(Gl gl, RenderStage stage, int light, int normals)
+    {
+        shadows.draw(gl, generation, (float) (2.0 / map.getWidth()), (float) (2.0 / map.getHeight()));
+        begin(gl, normals);
+        gl.glBlendFuncSeparate(GlValues.ONE_MINUS_DST_ALPHA, GlValues.ONE, GlValues.ZERO, GlValues.ZERO);
+        write(stage, light, 0, shadows.getLeft(), shadows.getTop(), shadows.getRight(), shadows.getBottom());
+        draw(gl, 1);
+        gl.glBlendFuncSeparate(GlValues.ONE, GlValues.ONE, GlValues.ZERO, GlValues.ONE);
+        GlScissor.set(gl, stage, map.getWidth(), map.getHeight());
     }
 
     /**
@@ -262,29 +314,49 @@ final class GlLights
         final boolean inside = startX < endX && startY < endY;
         if (inside)
         {
-            final double intensity = stage.getLightIntensity(light);
-            final int color = stage.getLightColor(light);
-            final float red = (float) (channel(color, RED) * intensity);
-            final float green = (float) (channel(color, GREEN) * intensity);
-            final float blue = (float) (channel(color, 0) * intensity);
-            final float height = (float) (stage.getLightHeight(light) * zoom / radius);
-            int index = quad * LIGHT_VALUES;
-            for (int corner = 0; corner < CORNERS.length; corner += PAIR)
-            {
-                final double cornerX = CORNERS[corner] < 0 ? startX : endX;
-                final double cornerY = CORNERS[corner + 1] < 0 ? startY : endY;
-                values.put(index, (float) cornerX);
-                values.put(index + 1, (float) cornerY);
-                values.put(index + OFFSET_VALUE, (float) ((cornerX - x) / radius));
-                values.put(index + OFFSET_VALUE + 1, (float) ((cornerY - y) / radius));
-                values.put(index + COLOR_VALUE, red);
-                values.put(index + COLOR_VALUE + 1, green);
-                values.put(index + COLOR_VALUE + 2, blue);
-                values.put(index + HEIGHT_VALUE, height);
-                index += VERTEX_VALUES;
-            }
+            write(stage, light, quad, startX, startY, endX, endY);
         }
         return inside;
+    }
+
+    /**
+     * Writes a quad of a light after the quads of the batch.
+     *
+     * @param stage The stage.
+     * @param light The light.
+     * @param quad The rank of the quad in the batch.
+     * @param startX The left edge of the quad in pixels.
+     * @param startY The top edge of the quad in pixels.
+     * @param endX The right edge of the quad in pixels.
+     * @param endY The bottom edge of the quad in pixels.
+     */
+    private void write(RenderStage stage, int light, int quad, double startX, double startY, double endX, double endY)
+    {
+        final double zoom = stage.getViewportZoom();
+        final double x = stage.getPlacedLightX(light);
+        final double y = stage.getPlacedLightY(light);
+        final double radius = stage.getLightRadius(light) * zoom;
+        final double intensity = stage.getLightIntensity(light);
+        final int color = stage.getLightColor(light);
+        final float red = (float) (channel(color, RED) * intensity);
+        final float green = (float) (channel(color, GREEN) * intensity);
+        final float blue = (float) (channel(color, 0) * intensity);
+        final float height = (float) (stage.getLightHeight(light) * zoom / radius);
+        int index = quad * LIGHT_VALUES;
+        for (int corner = 0; corner < CORNERS.length; corner += PAIR)
+        {
+            final double cornerX = CORNERS[corner] < 0 ? startX : endX;
+            final double cornerY = CORNERS[corner + 1] < 0 ? startY : endY;
+            values.put(index, (float) cornerX);
+            values.put(index + 1, (float) cornerY);
+            values.put(index + OFFSET_VALUE, (float) ((cornerX - x) / radius));
+            values.put(index + OFFSET_VALUE + 1, (float) ((cornerY - y) / radius));
+            values.put(index + COLOR_VALUE, red);
+            values.put(index + COLOR_VALUE + 1, green);
+            values.put(index + COLOR_VALUE + 2, blue);
+            values.put(index + HEIGHT_VALUE, height);
+            index += VERTEX_VALUES;
+        }
     }
 
     /**

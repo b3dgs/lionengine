@@ -217,3 +217,30 @@ A mark is a number in `[0, 32)` the game names, a set of marks an `int` mask (th
 - Since: 11.0.0
 
 A value is `tile * 8 + orientation` (`TileClasses.valueOf`, `valueAt(map, tx, ty)`), `-1` empty. `new TileClasses(map.getTileset())` snapshots the collision classes (class `0` the empty value and the tiles of collision `EMPTY` without sides or marks; `classOf(value)`). `new TileAdjacency(classes).learn(map)` counts the pairs of neighbours (left-right, lower-upper) of each map of that tileset, additively (`getCount`, `getPairs`). `new TileFill(adjacency).fill(map, tx, ty, width, height, cellClasses, seed)` fills the rectangle (inside the map) in the update phase: one entry per cell, rows from the bottom, a class, `TileFill.ANY` or `TileFill.KEEP` (not filled, constrains its neighbours); each filled cell takes a seen value of its class whose four pairs were seen, drawn by the seeded random source; past `TileFill.BOUND` times the cells undone, the value with the fewest unseen pairs, reported. The `TileFillResult` lists the cells changed (`getChangedX/Y`) and reported (`getReportedX/Y`, `getUnseenSides` as `TileSides`, `isUnfilled` for a class without value). Every change goes through `set`, the listener told in order. `TileBlock.cut(name, map, marks, tx, ty, width, height)` keeps a rectangle (marks `null` for none), `withSide(TileSides.LEFT, "air")` names a side, `meets(side, other)` compares facing sides, `put(map, marks, tx, ty)` writes it back through `set`. `new TileBlocksLoader(resources).load(key)` reads a `lionengine.blocks` file (`tileset`, `blocks` of `name`, `rows` as the level file, `marks`, `sides`), `new TileBlocksWriter().write(blocks)` writes one; `blocks.find(name)` gives a block or `null`; `getSchema()` for the editor, which registers the format (REQ-MAP-024, REQ-MAP-025, ADR-0434)
+
+## Draw an isometric map: buildings that hide what is behind, a walker between them, hills, the cell under the pointer
+
+- Module: `tilemap`, `render-api`
+- Types: `IsometricLayout`, `TileLayout`, `TileLayoutView`, `TileMap`, `Tileset`
+- Example: `IsometricMapExample`
+- Since: 11.0.0
+
+Keep ordinary maps of the same size, the ground and the buildings, and one `new IsometricLayout(width, height, 32, 16)` (the size of a diamond, even). `new TileLayoutView(map, layout)` per map, then `view.render(commands, x, y, width, height)` in place of `map.render`. An image is as wide as its cell and may be taller; `map.getTileset().setImageOffset(0, -8)` for 8 pixels of earth under the ground. `buildingView.setDepthSorted(true)` with the layer of the buildings over the one of the ground, and draw a walker with `.layer(buildingView.getLayerAt(feetY))`. Place and remove with `map.set` and `map.clear`. `setHeight(tx, ty, pixels)` raises a cell, in each view. `view.getCellAt(px, py)` (map pixels, Y up) is the cell under the pointer or `TileLayout.NONE`, read by `layout.getColumn(cell)` and `getRow(cell)`; `layout.toPixelX(gx, gy)` and `toGridX(px, py)` convert positions. The collision of the engine reads squares: move by cells, or in cells. Paths: `GridMoves.FOUR` or `EIGHT` (REQ-MAP-026, ADR-0610)
+
+## Draw a map of hexagons or of staggered diamonds, and find a path on it
+
+- Module: `tilemap`, `pathfinding`, `render-api`
+- Types: `HexagonalLayout`, `TileStagger`, `TileLayoutView`, `GridMoves`, `GridPathFinder`, `CostField`
+- Example: `HexagonalMapExample`
+- Since: 11.0.0
+
+`new HexagonalLayout(columns, rows, cellWidth, cellHeight, sideLength, TileStagger.ODD_ROWS)`: points up with shifted rows, flat tops with shifted columns; a side length of `0` makes staggered diamonds. Draw and pick through a `TileLayoutView` as in the row above. `new GridPathFinder(columns, rows, GridMoves.HEXAGON_ODD_ROWS)`, the constant of the same shift, goes to the six neighbors; `CostField` takes it too. A wrap across the shift needs an even size (REQ-MAP-026, REQ-PATH-006, ADR-0610, ADR-0611)
+
+## Load an isometric, staggered or hexagonal map drawn in Tiled
+
+- Module: `tilemap`
+- Types: `TiledMapLoader`, `TiledLayers`, `TileLayoutView`
+- Example: `TiledLayersExample`
+- Since: 11.0.0
+
+`new TiledMapLoader(resources).loadLayers(group, key)` as for any map; when `level.views()` is not empty, draw each layer by its view, in their order, instead of its map (`getView("ground")` by name). The images may be larger than a cell, with the drawing offset of their tileset. `load`, which gives one square map, refuses these orientations, and the rotation of a tile by 60 degrees is refused (REQ-MAP-027, ADR-0610)

@@ -233,6 +233,26 @@ final class LevelChangeTest
     }
 
     /**
+     * The ground of a level whose grid is not square is placed, and not handed to the collision (REQ-MAP-028).
+     */
+    @Test
+    void testIsometric()
+    {
+        final String grid = "\"height\": 2, \"grid\": {\"shape\": \"ISOMETRIC\", \"cellWidth\": 16, \"cellHeight\": 8},";
+        put(SECOND, level(3, "").replace("\"height\": 2,", grid));
+        collision.setTiles((area, results) -> 0);
+        final LevelChange change = new LevelChange(world, builder, collision, "ground");
+        final LevelPreload second = preload(SECOND);
+
+        assertEquals(4, change.change(second, null, null, new LevelOffset(10.0, 2.0)).length);
+
+        assertNull(collision.getTiles());
+        assertNull(collision.getMarkQuery());
+        assertEquals(10.0, second.getMaps().getLayers().getMap("ground").getOriginX());
+        second.getMaps().getLayers().close();
+    }
+
+    /**
      * The change removes the objects of the old level, builds those of the new one at the offset, places the new maps
      * there, sets the queries of the collision to the ground map and returns the new IDs; the old maps are closed one
      * per step afterwards.

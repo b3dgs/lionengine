@@ -1,0 +1,1 @@
+index: - [`ADR-0610`](0610-a-tile-map-is-drawn-through-a-layout-of-its-cells.md) — A tile map is drawn as isometric, staggered or hexagonal cells through a `TileLayout`, by a `TileLayoutView` with depth layers and raised cells; the Tiled loader gives the views; the square maps are unchanged (ACCEPTED, 2026-12-29).

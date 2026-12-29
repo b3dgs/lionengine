@@ -240,6 +240,9 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Find the members of an auto-tiling rules file | `tilemap`, `core` | `AutoTileRulesLoader`, `Schema` | `TerrainTransitionsExample`
 - Load a tileset file of the engine and share it between maps; write the tileset of a map as a file | `tilemap` | `TilesetLoader`, `TilesetDefinition`, `TilesetWriter`, `Tileset` | `TilesetFileExample`
 - Fill a drawn shape with tiles learnt from maps: every pair of neighbours seen, the same tiles for the same seed, the cells where nothing fits reported; keep blocks of tiles with named sides in a blocks file | `tilemap`, `level` (the blocks file) | `TileClasses`, `TileAdjacency`, `TileFill`, `TileFillResult`, `TileBlock`, `TileBlocks`, `TileBlocksLoader`, `TileBlocksWriter` | `LearntTilingExample`
+- Draw an isometric map: buildings that hide what is behind, a walker between them, hills, the cell under the pointer | `tilemap`, `render-api` | `IsometricLayout`, `TileLayout`, `TileLayoutView`, `TileMap`, `Tileset` | `IsometricMapExample`
+- Draw a map of hexagons or of staggered diamonds, and find a path on it | `tilemap`, `pathfinding`, `render-api` | `HexagonalLayout`, `TileStagger`, `TileLayoutView`, `GridMoves`, `GridPathFinder`, `CostField` | `HexagonalMapExample`
+- Load an isometric, staggered or hexagonal map drawn in Tiled | `tilemap` | `TiledMapLoader`, `TiledLayers`, `TileLayoutView` | `TiledLayersExample`
 
 ## Tile and object contacts ([`areas/140-tile-and-object-contacts.md`](areas/140-tile-and-object-contacts.md))
 
@@ -293,6 +296,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Request output filters and learn which ones were applied | `platform-api`, `render-api`, `render-hqx` (optional, `HQ2X` and `HQ3X`) (desktop: `platform-awt`; tests: `test-support`) | `DisplayRequest`, `OutputFilter`, `FilterKind`, `RenderBackend`, `EffectiveResult`, `DisplayListener`, `Hqx`, `HqxRules`, `HqxTable` | `OutputFilterExample`
 - Add a custom output filter | `render-api` (desktop: `render-awt`; tests: `test-support`) | `CustomFilter`, `CpuFilter`, `OutputFilter`, `FilterKind`, `RenderBackend` | `ScanlinesExample`
 - Light a scene with an ambient color and point lights after a layer | `render-api` (desktop: `render-awt`, `render-opengl`; Android: `render-opengl`; tests: `test-support`) | `CommandBuffer`, `RenderBackend` | `LightsExample`
+- Cast shadows: stop the lights at a wall, a crate, a character, a door, or at the solid tiles of a map | `render-api`, `tilemap` (desktop: `render-awt`, `render-opengl`; phones and web: `render-opengl`; tests: `test-support`) | `Occluder`, `CommandBuffer`, `TileShadows` | `CaveExample`
 - Give a drawn entry relief under the lights with a normal map, and a light its height | `render-api` (desktop: `render-awt`, `render-opengl`; Android: `render-opengl`; tests: `test-support`) | `CommandBuffer`, `TextureStore` | `LightsExample`
 - Give a shader filter a vertex stage, the frame count and parameters the game tunes, and tune the CRT | `render-api` (desktop: `render-awt`, `render-opengl`; tests: `test-support`) | `FilterParameter`, `CustomFilter`, `CpuFilter`, `RenderBackend`, `OutputFilter` | `CrtExample`
 - Show the game through tuned shader filters in a desktop window drawn with OpenGL | `launcher-lwjgl`, `composition`, `render-api` | `LwjglLauncher`, `LaunchOptions`, `GameContext`, `FilterParameter`, `CustomFilter` | `CrtLwjgl`
@@ -349,6 +353,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Write a render backend: draw the entries and the stages given a line table | `render-api` (tests: `test-support`) | `LineTable`, `WrapMode`, `RenderCommand`, `RenderStage`, `StageKind`, `RecordedLineTable` | *(the example of the perspective floor)*
 - Copy a text to the clipboard of the system, or read it (a room code, an address) | `platform-api` (capability), `platform-awt`, `platform-lwjgl` | `Clipboard`, `Platform` | `TextFieldExample`
 - Write a render backend: run the shaders of the entries, draw the meshes and draw into a texture | `render-api` (tests: `test-support`) | `ShaderRegistry`, `EntryTriangles`, `TargetCommands`, `RenderCommand`, `RecordedMaterial` | *(no example: the backends of the engine)*
+- Write a render backend: draw the shadows of the lights | `render-api` (tests: `test-support`) | `LightShadows`, `RenderStage`, `Occluder` | *(no example: the backends of the engine)*
 
 ## Multiplayer ([`areas/200-multiplayer.md`](areas/200-multiplayer.md))
 
@@ -394,6 +399,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Create the tile maps of a level over its tileset files, each tile checked against its tileset at its row; make a tile layer from a tile map | `level`, `tilemap` | `LevelMaps`, `MapLayers`, `LevelLoader`, `LevelReader`, `TileLayer`, `TileMap`, `TilesetLoader` | `LevelFileExample`
 - Mark the entries, checkpoints and exits of a level in its file, the exits checked against the entries of the levels they lead to | `level` | `LevelEntry`, `LevelCheckpoint`, `LevelExit`, `LevelArea`, `Transition`, `ObjectLayer`, `LevelLoader`, `LevelReader`, `LevelWriter` | `CheckpointExample`
 - Load the next level while the current one is played: its file and tileset files read and its images decoded on workers, its textures and tile maps made one per step on the runtime thread | `level`, `graphics`, `core` | `LevelPreload`, `LevelLoader`, `LevelMaps`, `ImageCache`, `SheetGroup` | `LevelStreamingExample`
+- Give a level isometric or hexagonal cells, draw it, and find the cell of a position | `level`, `tilemap`, `composition` | `LevelGrid`, `GridShape`, `LevelCells`, `LevelMaps`, `Level` | `LevelFileExample`
 
 ## Editor ([`areas/210-editor.md`](areas/210-editor.md))
 

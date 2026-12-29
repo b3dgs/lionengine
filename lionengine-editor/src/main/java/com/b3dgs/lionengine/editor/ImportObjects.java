@@ -145,8 +145,8 @@ final class ImportObjects
     private final ImportValues values;
     /** The source file as given, for the lines of review. */
     private final String source;
-    /** The side of a tile, in meters. */
-    private final double tileSize;
+    /** Where the objects are in the level. */
+    private final ImportPlane plane;
     /** The objects, in the order of the source. */
     private final List<LevelObject> objects = new ArrayList<>();
     /** The comment of each object, {@code null} for none. */
@@ -164,16 +164,16 @@ final class ImportObjects
      * @param registry The registry of the game, its import table.
      * @param values The converter of the properties.
      * @param source The source file as given, for the lines of review.
-     * @param tileSize The side of a tile, in meters.
+     * @param plane Where the objects are in the level.
      */
-    ImportObjects(EditorRegistry registry, ImportValues values, String source, double tileSize)
+    ImportObjects(EditorRegistry registry, ImportValues values, String source, ImportPlane plane)
     {
         super();
 
         imports = registry.getLevels().getImports();
         this.values = values;
         this.source = source;
-        this.tileSize = tileSize;
+        this.plane = plane;
     }
 
     /**
@@ -200,8 +200,8 @@ final class ImportObjects
                 objects.add(new LevelObject(entry.file(),
                                             entry.id(),
                                             name,
-                                            object.centerX() * tileSize,
-                                            object.centerY() * tileSize,
+                                            plane.toX(object.centerX(), object.centerY()),
+                                            plane.toY(object.centerX(), object.centerY()),
                                             converted));
                 objectComments.add(comment(notes));
             }
@@ -294,7 +294,7 @@ final class ImportObjects
      *
      * @param object The object, with a type or a name.
      * @param notes The list receiving the notes.
-     * @return The shape: a rectangle for an object of an area, else a point at its center.
+     * @return The shape: the area of an object that has one, else a point at its center.
      */
     private LevelShape shape(SourceObject object, List<ImportNote> notes)
     {
@@ -319,20 +319,7 @@ final class ImportObjects
         {
             notes.add(note(object, array.getKey(), ImportValues.text(array.getValue())));
         }
-        final List<Double> coordinates;
-        if (object.hasArea())
-        {
-            coordinates = List.of(Double.valueOf(object.x() * tileSize),
-                                  Double.valueOf(object.y() * tileSize),
-                                  Double.valueOf(object.width() * tileSize),
-                                  Double.valueOf(object.height() * tileSize));
-        }
-        else
-        {
-            coordinates = List.of(Double.valueOf(object.centerX() * tileSize),
-                                  Double.valueOf(object.centerY() * tileSize));
-        }
-        return new LevelShape(name, object.hasArea() ? LevelShape.Kind.RECTANGLE : LevelShape.Kind.POINT, coordinates);
+        return plane.toShape(name, object);
     }
 
     /**

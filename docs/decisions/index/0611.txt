@@ -1,0 +1,1 @@
+index: - [`ADR-0611`](0611-paths-over-the-six-neighbors-of-a-hexagon.md) — A* and the cost fields go to the six neighbors of a hexagon, a `GridMoves` per stagger (ACCEPTED, 2026-12-29).

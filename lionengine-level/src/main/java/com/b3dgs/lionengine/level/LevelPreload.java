@@ -317,7 +317,7 @@ public final class LevelPreload
         if (state == AsyncState.PENDING && plan != null && isDone())
         {
             state = AsyncState.READY;
-            result = LevelMaps.of(names, maps, marks);
+            result = LevelMaps.of(plan.level(), names, maps, marks);
         }
     }
 
