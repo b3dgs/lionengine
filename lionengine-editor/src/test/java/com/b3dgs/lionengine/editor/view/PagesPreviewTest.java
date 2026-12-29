@@ -28,13 +28,15 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.EditDocument;
 import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.edit.page.PageEdits;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.view.page.PagesFile;
+import com.b3dgs.lionengine.editor.view.PagesFile;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
@@ -232,6 +234,18 @@ final class PagesPreviewTest
         assertEquals(1, preview.getPageIndex());
         assertThrows(IllegalArgumentException.class, () -> preview.reload(null));
         preview.close();
+    }
+
+    /**
+     * Tests the changes the reader refuses: a page a button opens cannot be removed.
+     */
+    @Test
+    void testRemoveOpened()
+    {
+        final EditDocument document = PagesFile.open();
+        final OperationGroup opened = PageEdits.of(document, 1).removePage();
+
+        assertThrows(DefinitionException.class, () -> document.apply(opened));
     }
 
     /**

@@ -24,8 +24,8 @@ import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
 
-import com.b3dgs.lionengine.editor.view.page.PageArrangement;
-import com.b3dgs.lionengine.editor.view.page.PageWidgetKind;
+import com.b3dgs.lionengine.edit.page.PageArrangement;
+import com.b3dgs.lionengine.edit.page.PageWidgetKind;
 
 /**
  * The controls of a page tab: the kinds to add, the widget selected removed or put earlier or later, the arrangement of

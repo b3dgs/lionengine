@@ -16,11 +16,13 @@
  */
 package com.b3dgs.lionengine.editor.view;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.edit.page.PageArea;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.PagesData;
 import com.b3dgs.lionengine.editor.Problem;
@@ -222,6 +224,22 @@ public final class PagesPreview implements ViewScene
     public List<Widget> getWidgets()
     {
         return shown.getWidgets();
+    }
+
+    /**
+     * Returns the places of the widgets of the page shown.
+     *
+     * @return Their rectangles, in the order of {@link #getWidgets()}.
+     * @throws IllegalStateException If the scene is closed.
+     */
+    public List<PageArea> getAreas()
+    {
+        final List<PageArea> areas = new ArrayList<>();
+        for (final Widget widget : getWidgets())
+        {
+            areas.add(new PageArea(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight()));
+        }
+        return areas;
     }
 
     /**

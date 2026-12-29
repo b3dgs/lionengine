@@ -25,7 +25,7 @@ import javax.swing.JComponent;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
 
-import com.b3dgs.lionengine.editor.view.page.PageHandle;
+import com.b3dgs.lionengine.edit.page.PageHandle;
 
 /**
  * The mouse and the keys of the view of a page tab: the left button selects, moves and resizes, the arrows move by one

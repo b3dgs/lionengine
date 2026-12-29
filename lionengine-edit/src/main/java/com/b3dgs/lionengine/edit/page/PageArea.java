@@ -14,11 +14,9 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.editor.view.page;
+package com.b3dgs.lionengine.edit.page;
 
 import java.util.List;
-
-import com.b3dgs.lionengine.ui.Widget;
 
 /**
  * A rectangle of a page, in pixels of the logical frame from its top left corner.
@@ -65,17 +63,6 @@ public record PageArea(int x, int y, int width, int height)
             area = new PageArea(last.x, below, last.width, last.height);
         }
         return area;
-    }
-
-    /**
-     * Returns the rectangle of a widget.
-     *
-     * @param widget The widget.
-     * @return Its rectangle.
-     */
-    public static PageArea of(Widget widget)
-    {
-        return new PageArea(widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight());
     }
 
     /**

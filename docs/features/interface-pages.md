@@ -3,7 +3,7 @@
 The pages of a menu written in a file, which a game loads and the desktop editor lays out with the mouse.
 
 - State: Available
-- Modules: `ui` (package `ui.file`), `editor` (view and changes), `editor-swing` (tab)
+- Modules: `ui` (package `ui.file`), `edit` (changes, package `edit.page`), `editor` (view), `editor-swing` (tab)
 - Requirements: `REQ-UI-010`, `REQ-EDIT-017`, `REQ-EDIT-006`, `REQ-EDIT-012`
 - Decision records (the reasons, opened by number): ADR-0594, ADR-0198, ADR-0334
 
@@ -53,13 +53,13 @@ Each error gives its line and its path: a page or a widget id given twice in the
 
 ## API
 
-Signatures: [`lionengine-ui.txt`](../agent-pack/api/lionengine-ui.txt), [`lionengine-editor.txt`](../agent-pack/api/lionengine-editor.txt). The types of `editor-swing` are package-private.
+Signatures: [`lionengine-ui.txt`](../agent-pack/api/lionengine-ui.txt), [`lionengine-edit.txt`](../agent-pack/api/lionengine-edit.txt), [`lionengine-editor.txt`](../agent-pack/api/lionengine-editor.txt). The types of `editor-swing` are package-private.
 
 | Type | Module | Role | Example |
 |---|---|---|---|
 | `PagesLoader`, `PagesDefinition`, `PagesContent`, `Pages` | `ui`, package `file` | load a file and create its pages | `PagesExample` |
 | `PagesPreview` | `editor`, package `view` | view of a file | `PagesPreviewExample` |
-| `PageEdits`, `PageArea`, `PageHandle`, `PageArrangement`, `PageWidgetKind` | `editor`, package `view.page` | the changes of a page | `PagesPreviewExample` |
+| `PageEdits`, `PageArea`, `PageHandle`, `PageArrangement`, `PageWidgetKind` | `edit`, package `page` | the changes of a page | `PagesPreviewExample` |
 | `PagesData`, `PagesTheme` | `editor` | theme and strings of the game | `PagesPreviewExample` |
 | `InspectorModel.ofElement` | `editor`, package `inspector` | inspector of one object of a list | |
 
@@ -91,7 +91,7 @@ A definition is immutable and creates its pages on several screens. `create` run
 
 ## Platforms
 
-`ui.file` is shared code: desktop, Android, iOS and web. `editor` and `editor-swing` are desktop only.
+`ui.file` and `edit.page` are shared code: desktop, Android, iOS and web. `editor` and `editor-swing` are desktop only.
 
 ## Editor impact
 
@@ -100,7 +100,7 @@ The format is registered by `EngineExtension`: `validate`, `schema`, `render` an
 ## Tests
 
 - `PagesDefinitionTest` (`ui`): each kind and member, the texts, the content missing, the draft, each refusal at its path.
-- `PagesPreviewTest`, `PageAreaTest`, `PageEditsTest`, `InspectorElementTest` (`editor`): the view with its render parity and refusals, the drags, each change undone and redone, the inspector of a widget.
+- `PagesPreviewTest`, `PageAreaTest`, `PageEditsTest`, `InspectorElementTest` (`edit`, `editor`): the view with its render parity and refusals, the drags, each change undone and redone, the inspector of a widget.
 - `PagesTabTest` (`editor-swing`), without a window: the mouse, the keys, the lists and the controls.
 - `PagesExampleTest` and `PagesPreviewExampleTest` (`examples`).
 

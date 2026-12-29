@@ -25,8 +25,8 @@ import javax.swing.JComponent;
 import javax.swing.JLayer;
 import javax.swing.plaf.LayerUI;
 
+import com.b3dgs.lionengine.edit.page.PageArea;
 import com.b3dgs.lionengine.editor.view.PagesPreview;
-import com.b3dgs.lionengine.editor.view.page.PageArea;
 
 /**
  * What the page tab draws over the view: the outline of each widget, hidden ones included, and the handles of the one

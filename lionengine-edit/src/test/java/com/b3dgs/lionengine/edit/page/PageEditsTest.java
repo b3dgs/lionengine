@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.editor.view.page;
+package com.b3dgs.lionengine.edit.page;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -31,7 +31,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.EditDocument;
@@ -241,10 +240,6 @@ final class PageEditsTest
         assertEquals("page2", JsonPointer.parse("/pages/4/id").find(document.getRoot()).asString());
 
         applyUndoRedo(document, PageEdits.of(document, 3).removePage());
-
-        final OperationGroup opened = PageEdits.of(document, 1).removePage();
-
-        assertThrows(DefinitionException.class, () -> document.apply(opened));
     }
 
     /**

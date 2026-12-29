@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.editor.view.page;
+package com.b3dgs.lionengine.edit.page;
 
 import java.util.ArrayList;
 import java.util.HashSet;

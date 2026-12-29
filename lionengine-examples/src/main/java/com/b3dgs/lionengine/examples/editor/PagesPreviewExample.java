@@ -21,14 +21,14 @@ import java.io.IOException;
 import java.util.List;
 
 import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.edit.page.PageArea;
+import com.b3dgs.lionengine.edit.page.PageEdits;
+import com.b3dgs.lionengine.edit.page.PageHandle;
+import com.b3dgs.lionengine.edit.page.PageWidgetKind;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.PagesPreview;
-import com.b3dgs.lionengine.editor.view.page.PageArea;
-import com.b3dgs.lionengine.editor.view.page.PageEdits;
-import com.b3dgs.lionengine.editor.view.page.PageHandle;
-import com.b3dgs.lionengine.editor.view.page.PageWidgetKind;
 import com.b3dgs.lionengine.graphics.FontLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -92,19 +92,19 @@ public final class PagesPreviewExample
                                                       commands.getLogicalWidth(),
                                                       commands.getLogicalHeight());
 
-        final PageArea start = PageArea.of(preview.getWidgets().get(DRAGGED));
+        final PageArea start = preview.getAreas().get(DRAGGED);
         final PageArea end = start.drag(PageHandle.BODY, MOVE, 0.0, GRID);
         workspace.apply(file, PageEdits.of(document, 0).place(DRAGGED, start, end));
         preview.reload(document);
 
-        final PageArea free = PageArea.after(preview.getWidgets().stream().map(PageArea::of).toList(),
+        final PageArea free = PageArea.after(preview.getAreas(),
                                              commands.getLogicalWidth(),
                                              commands.getLogicalHeight());
         workspace.apply(file, PageEdits.of(document, 0).add(PageWidgetKind.BUTTON, free));
         preview.reload(document);
 
         preview.render(commands, 0.0);
-        final List<PageArea> areas = preview.getWidgets().stream().map(PageArea::of).toList();
+        final List<PageArea> areas = preview.getAreas();
         preview.close();
         return areas;
     }

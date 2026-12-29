@@ -2,7 +2,7 @@
 
 - Status: ACCEPTED
 - Date: 2026-12-29
-- Decision makers: owner (request of 2026-12-29 to build the interface pages laid out in an editor the gap analysis reports as missing) and agent (the file, the tab and their limits, the option recommended to the owner)
+- Decision makers: owner (request of 2026-12-29 to build the interface pages laid out in an editor the gap analysis reports as missing); owner (choice of a page file laid out in the desktop editor and in the running game) and agent (the file, the tab and their limits)
 - Related requirements: new: `REQ-UI-010`, `REQ-EDIT-017`; kept: `REQ-UI-001`, `REQ-EDIT-001`, `REQ-EDIT-006`, `REQ-EDIT-012`
 - Open questions resolved: none
 - Supersedes / superseded by: [ADR-0334](0334-desktop-editor-on-swing-and-flatlaf.md) (in part): the module `editor` uses `ui`
@@ -22,7 +22,7 @@ The pages of a menu are written in code: each move of a button is a change of a 
 ## Options considered
 
 - **A file for the pages and another for the theme.** Not taken here: a theme is a few lines of code shared by every page of a game, and a file may be added later without a change of this one.
-- **The pages edited in the running game too.** Not taken here: the in-game editor changes objects placed in a world, and needs a selection of its own for a page.
+- **The desktop editor alone.** Not taken by the owner: the pages are edited in the running game too, by the in-game editor. The changes of a page are in `edit.page` for both; the in-game part has its own record.
 - **The editor writes Java code.** Rejected: it would own a source file a person edits too, and an editor of the engine writes only files the engine loads (`REQ-EDIT-001`).
 - **Anchors and sizes that follow the text.** Rejected for this version: `ui` has none, and the frame of a game has a fixed size.
 
@@ -30,7 +30,7 @@ The pages of a menu are written in code: each move of a button is a change of a 
 
 - Positive consequences: a menu is moved, sized and extended without a build.
 - Costs / constraints: a page file names strings the editor shows by their key without the launcher of the game.
-- Impact on modules and APIs: `ui` (package `ui.file`), `editor` (`PagesPreview`, the package `view.page`, `PagesData`, `PagesTheme`, `InspectorModel.ofElement`), `editor-swing` (the tab).
+- Impact on modules and APIs: `ui` (package `ui.file`), `edit` (the package `edit.page`), `editor` (`PagesPreview`, `PagesData`, `PagesTheme`, `InspectorModel.ofElement`), `editor-swing` (the tab).
 - Impact on tests and documentation (including Android/DEX compatibility): the format joins the round trip and the schemas of the editor; the reader uses only what `core` already uses on Android.
 
 ## Validation

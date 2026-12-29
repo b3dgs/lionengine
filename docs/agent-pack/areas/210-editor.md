@@ -256,9 +256,9 @@ A launcher gives its hook with `registry.setPlaytest(game)`: `PlaytestGame.getUp
 
 ## Lay out the interface pages of a file in the desktop editor, with the theme and the strings of the game
 
-- Module: `editor` (desktop only)
+- Module: `editor` (desktop only), `edit` (package `edit.page`)
 - Types: `PagesPreview`, `PageEdits`, `PageArea`, `PageHandle`, `PageArrangement`, `PageWidgetKind`, `PagesData`, `PagesTheme`, `EditorRegistry`, `InspectorModel`
 - Example: `PagesPreviewExample`
 - Since: 11.0.0
 
-In the extension of a launcher: `registry.getPages().setTheme((sheets, resources) -> theme)` and `setStrings(key)`; a file `lionengine.pages` then opens in a tab that shows its pages in the look of the game. Without a window: `new PagesPreview(document, registry, resources, textures, width, height)` is the `ViewScene` of a view (`selectPage`, `getWidgets`, `getWidgetAt`, `reload` after each change), `PageEdits.of(document, page)` gives each change as a group for `Workspace.apply` (`place`, `add`, `remove`, `reorder`, `arrange`, `removePage`, and `PageEdits.addPage(document)`), `PageArea.drag(handle, dx, dy, grid)` the rectangle of a drag, `InspectorModel.ofElement(workspace, file, pointer)` the inspector of one page or widget. The tab is in `features/interface-pages.md` (REQ-EDIT-017, ADR-0594)
+In the extension of a launcher: `registry.getPages().setTheme((sheets, resources) -> theme)` and `setStrings(key)`; a file `lionengine.pages` then opens in a tab that shows its pages in the look of the game. Without a window: `new PagesPreview(document, registry, resources, textures, width, height)` is the `ViewScene` of a view (`selectPage`, `getWidgets`, `getAreas`, `getWidgetAt`, `reload` after each change), `PageEdits.of(document, page)` gives each change as a group for `Workspace.apply` (`place`, `add`, `remove`, `reorder`, `arrange`, `removePage`, and `PageEdits.addPage(document)`), `PageArea.drag(handle, dx, dy, grid)` the rectangle of a drag, `InspectorModel.ofElement(workspace, file, pointer)` the inspector of one page or widget. The tab is in `features/interface-pages.md` (REQ-EDIT-017, ADR-0594)

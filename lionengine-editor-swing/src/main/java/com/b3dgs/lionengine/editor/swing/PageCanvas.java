@@ -17,22 +17,19 @@
 package com.b3dgs.lionengine.editor.swing;
 
 import java.io.File;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.Consumer;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.JsonPointer;
 import com.b3dgs.lionengine.edit.OperationGroup;
+import com.b3dgs.lionengine.edit.page.PageArea;
+import com.b3dgs.lionengine.edit.page.PageArrangement;
+import com.b3dgs.lionengine.edit.page.PageEdits;
+import com.b3dgs.lionengine.edit.page.PageHandle;
+import com.b3dgs.lionengine.edit.page.PageWidgetKind;
 import com.b3dgs.lionengine.editor.Workspace;
 import com.b3dgs.lionengine.editor.view.PagesPreview;
-import com.b3dgs.lionengine.editor.view.page.PageArea;
-import com.b3dgs.lionengine.editor.view.page.PageArrangement;
-import com.b3dgs.lionengine.editor.view.page.PageEdits;
-import com.b3dgs.lionengine.editor.view.page.PageHandle;
-import com.b3dgs.lionengine.editor.view.page.PageWidgetKind;
 import com.b3dgs.lionengine.resources.ResourceException;
-import com.b3dgs.lionengine.ui.Widget;
 
 /**
  * The selection of a page tab and the changes it makes to the file, in pixels of the logical frame (ADR-0594). A drag
@@ -262,7 +259,7 @@ final class PageCanvas
     void add(PageWidgetKind kind)
     {
         final int added = preview.getWidgets().size();
-        final PageArea area = PageArea.after(getAreas(), preview.getLogicalWidth(), preview.getLogicalHeight());
+        final PageArea area = PageArea.after(preview.getAreas(), preview.getLogicalWidth(), preview.getLogicalHeight());
         if (apply(getEdits().add(kind, area), false) && added < preview.getWidgets().size())
         {
             select(added);
@@ -314,7 +311,7 @@ final class PageCanvas
      */
     void arrange(PageArrangement arrangement)
     {
-        final OperationGroup group = getEdits().arrange(arrangement, getAreas());
+        final OperationGroup group = getEdits().arrange(arrangement, preview.getAreas());
         if (group != null)
         {
             apply(group, false);
@@ -351,22 +348,7 @@ final class PageCanvas
      */
     PageArea getArea(int widget)
     {
-        return PageArea.of(preview.getWidgets().get(widget));
-    }
-
-    /**
-     * Returns the rectangles of the widgets.
-     *
-     * @return The rectangles, in the order of the page.
-     */
-    private List<PageArea> getAreas()
-    {
-        final List<PageArea> areas = new ArrayList<>();
-        for (final Widget widget : preview.getWidgets())
-        {
-            areas.add(PageArea.of(widget));
-        }
-        return areas;
+        return preview.getAreas().get(widget);
     }
 
     /**

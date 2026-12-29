@@ -29,7 +29,7 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-import com.b3dgs.lionengine.editor.view.page.PageArea;
+import com.b3dgs.lionengine.edit.page.PageArea;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 

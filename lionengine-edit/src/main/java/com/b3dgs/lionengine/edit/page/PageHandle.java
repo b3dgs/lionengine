@@ -14,7 +14,7 @@
  * You should have received a copy of the GNU General Public License
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
-package com.b3dgs.lionengine.editor.view.page;
+package com.b3dgs.lionengine.edit.page;
 
 /**
  * The part of a widget a drag holds: its body, which moves it, or an edge or a corner, which resizes it.

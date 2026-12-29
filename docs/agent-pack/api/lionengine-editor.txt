@@ -472,6 +472,7 @@ final class PagesPreview implements ViewScene
   List<String> getPageIds()
   int getPageIndex()
   List<Widget> getWidgets()
+  List<PageArea> getAreas()
   int getWidgetAt(double frameX, double frameY)
   int getLogicalWidth()
   int getLogicalHeight()
@@ -700,32 +701,3 @@ final class TilePainter implements LevelGesture
   boolean isActive()
   List<TileCell> getStroke()
   TileArea getFill()
-
-package com.b3dgs.lionengine.editor.view.page
-
-record PageArea(int x, int y, int width, int height)
-  static PageArea after(List<PageArea> areas, int frameWidth, int frameHeight)
-  static PageArea of(Widget widget)
-  PageArea drag(PageHandle handle, double moveX, double moveY, int grid)
-enum PageArrangement
-  FREE, COLUMN, ROW, GRID
-  String getMember()
-final class PageEdits
-  static PageEdits of(EditDocument document, int page)
-  static OperationGroup addPage(EditDocument document)
-  PageArrangement getArrangement()
-  OperationGroup removePage()
-  JsonPointer getPointer(int widget)
-  OperationGroup place(int widget, PageArea from, PageArea area)
-  OperationGroup add(PageWidgetKind kind, PageArea area)
-  OperationGroup remove(int widget)
-  OperationGroup reorder(int widget, int index)
-  OperationGroup arrange(PageArrangement arrangement, List<PageArea> areas)
-enum PageHandle
-  BODY, LEFT, RIGHT, TOP, BOTTOM, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT
-  static PageHandle find(PageArea area, double x, double y, double reach)
-  int getHorizontal()
-  int getVertical()
-enum PageWidgetKind
-  LABEL, BUTTON, IMAGE_BUTTON, TOGGLE, CHOICE, SLIDER, STEPPER, TEXT_FIELD, GAUGE, LIST, CUSTOM
-  String getTitle()

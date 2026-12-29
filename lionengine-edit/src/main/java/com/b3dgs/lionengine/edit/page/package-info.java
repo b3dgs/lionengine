@@ -15,8 +15,8 @@
  * along with this program. If not, see <https://www.gnu.org/licenses/>.
  */
 /**
- * The changes of the page editor, headless (desktop-editor.md, "The page editor", ADR-0594): the handles of a widget,
- * the rectangle a drag gives it, and the operations of a page file. The tab of the desktop editor binds them to the
- * mouse and the keys; this package knows no user interface toolkit.
+ * The gestures on a file of interface pages, shared by the in-game editor and the page tab of the desktop editor
+ * (ADR-0594, REQ-EDIT-017): the handles of a widget, the rectangle a drag gives it, and the groups of operations of a
+ * page; headless, over the file alone, without the widgets of {@code ui}.
  */
-package com.b3dgs.lionengine.editor.view.page;
+package com.b3dgs.lionengine.edit.page;

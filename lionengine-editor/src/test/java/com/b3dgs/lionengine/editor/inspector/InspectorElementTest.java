@@ -32,11 +32,11 @@ import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.edit.JsonPointer;
+import com.b3dgs.lionengine.edit.page.PageEdits;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
 import com.b3dgs.lionengine.editor.Workspace;
-import com.b3dgs.lionengine.editor.view.page.PageEdits;
-import com.b3dgs.lionengine.editor.view.page.PagesFile;
+import com.b3dgs.lionengine.editor.view.PagesFile;
 
 /**
  * Tests of {@link InspectorModel#ofElement}, the inspector of one page or one widget of a file (REQ-EDIT-012,

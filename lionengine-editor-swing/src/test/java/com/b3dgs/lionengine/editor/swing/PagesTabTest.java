@@ -52,13 +52,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.edit.EditDocument;
+import com.b3dgs.lionengine.edit.page.PageArea;
+import com.b3dgs.lionengine.edit.page.PageArrangement;
+import com.b3dgs.lionengine.edit.page.PageHandle;
+import com.b3dgs.lionengine.edit.page.PageWidgetKind;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.inspector.InspectorRow;
 import com.b3dgs.lionengine.editor.view.PagesPreview;
-import com.b3dgs.lionengine.editor.view.page.PageArea;
-import com.b3dgs.lionengine.editor.view.page.PageArrangement;
-import com.b3dgs.lionengine.editor.view.page.PageHandle;
-import com.b3dgs.lionengine.editor.view.page.PageWidgetKind;
 
 /**
  * Test of the {@link PagesTab} (desktop-editor.md, "The page editor", ADR-0594): the widgets selected, moved and resized
