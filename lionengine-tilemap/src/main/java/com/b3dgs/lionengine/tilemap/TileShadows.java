@@ -115,8 +115,8 @@ public final class TileShadows
             addColumn(firstColumn + column, firstRow, rows, column, -1);
         }
         commands.occluder(borders,
-                          (float) ((long) firstColumn * tileWidth - x),
-                          (float) ((long) y + height - (long) firstRow * tileHeight));
+                          (float) ((double) firstColumn * tileWidth - x),
+                          (float) ((double) y + height - (double) firstRow * tileHeight));
     }
 
     /**
@@ -131,7 +131,7 @@ public final class TileShadows
     private void addRow(int firstColumn, int ty, int columns, int row, int side)
     {
         final int tileWidth = map.getTileWidth();
-        final double place = (double) (-(long) (row + Math.max(0, side)) * map.getTileHeight());
+        final double place = 0.0 - (double) (row + Math.max(0, side)) * map.getTileHeight();
         int start = NONE;
         for (int column = 0; column <= columns; column++)
         {
@@ -175,8 +175,8 @@ public final class TileShadows
             }
             else if (!border && start != NONE)
             {
-                final double from = (double) (-(long) start * tileHeight);
-                final double to = (double) (-(long) row * tileHeight);
+                final double from = 0.0 - (double) start * tileHeight;
+                final double to = 0.0 - (double) row * tileHeight;
                 borders.addFace(place, side > 0 ? to : from, place, side > 0 ? from : to);
                 start = NONE;
             }
