@@ -25,11 +25,13 @@ import static org.junit.Assert.assertTrue;
 import static org.junit.Assume.assumeFalse;
 import static org.junit.Assume.assumeTrue;
 
+import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.BooleanSupplier;
 import java.util.function.Supplier;
 
 import org.junit.Test;
@@ -57,11 +59,14 @@ import com.b3dgs.lionengine.showcase.ShowcaseGame;
 import com.b3dgs.lionengine.showcase.ShowcaseMenu;
 import com.b3dgs.lionengine.showcase.meadow.app.DevelopmentBuild;
 import com.b3dgs.lionengine.showcase.meadow.app.Game;
+import com.b3dgs.lionengine.showcase.ridge.Match;
+import com.b3dgs.lionengine.showcase.ridge.Phase;
 
 /**
  * Device tests of the showcase games on Android (ADR-0145): each activity starts its game on the GL thread, shows its
  * menu, plays its game scene and finishes, releasing the game, Bog and Bone by taps too (ADR-0290), Crimson Fell by taps
- * and the back key (ADR-0504); and, on the reference device only, the frame-time and allocation measurement of REQ-PERF-002 during a game (ADR-0117).
+ * and the back key (ADR-0504), Windfall Ridge by a finger pulled back and
+ * its pause button; and, on the reference device only, the frame-time and allocation measurement of REQ-PERF-002 during a game (ADR-0117).
  *
  * <p>
  * The test thread reaches the game through events posted to the inbox of its loop, delivered on the GL thread: it
@@ -109,6 +114,18 @@ public final class ShowcaseActivityTest
     private static final double FELL_ATTACK_X = 596.0;
     /** The middle of the button that attacks of Crimson Fell, in pixels of its logical frame. */
     private static final double FELL_ATTACK_Y = 316.0;
+    /** Where the finger of Windfall Ridge lands on the field, in pixels of its logical frame. */
+    private static final double RIDGE_FIELD_X = 320.0;
+    /** Where the finger of Windfall Ridge lands on the field, in pixels of its logical frame. */
+    private static final double RIDGE_FIELD_Y = 150.0;
+    /** How far to the left the finger of Windfall Ridge is pulled, in pixels of its logical frame. */
+    private static final double RIDGE_PULL_X = 30.0;
+    /** How far down the finger of Windfall Ridge is pulled, in pixels of its logical frame. */
+    private static final double RIDGE_PULL_Y = 70.0;
+    /** The middle of the pause button of Windfall Ridge, in pixels of its logical frame. */
+    private static final double RIDGE_PAUSE_X = 612.0;
+    /** The middle of the pause button of Windfall Ridge, in pixels of its logical frame. */
+    private static final double RIDGE_PAUSE_Y = 44.0;
     /** Frames of the game scene before the measurement. */
     private static final int WARMUP = 600;
     /** Duration of the measurement, in milliseconds: about 1,800 frames at 60 frames per second. */
@@ -627,6 +644,130 @@ public final class ShowcaseActivityTest
     }
 
     /**
+     * Windfall Ridge starts, plays a turn by touch and finishes: a tap on {@code PLAY} starts a match against the
+     * computer, a finger pulled back on the field and lifted fires a shot, the turn passes to the other crew, the pause
+     * button pauses and resumes the match, and the back key leaves it for the menu.
+     *
+     * @throws Exception If interrupted, or if the play scene cannot be read.
+     */
+    @Test
+    public void testWindfallRidge() throws Exception
+    {
+        try (ActivityScenario<WindfallRidgeAndroid> scenario = ActivityScenario.launch(WindfallRidgeAndroid.class))
+        {
+            final ShowcaseGame game = game(scenario);
+            waitFrames(game, SMOKE_FRAMES);
+            final Scene menu = active(game);
+            assertNotNull(menu);
+
+            tapPlay(game);
+            waitFrames(game, SMOKE_FRAMES);
+            final Scene play = active(game);
+            assertNotNull(play);
+            assertNotSame(menu, play);
+
+            final Method getMatch = accessible(play, "getMatch");
+            final Method isPaused = accessible(play, "isPaused");
+            final Match match = (Match) getMatch.invoke(play);
+            await(game, "The turn starts", () -> match.getPhase() == Phase.AIM);
+            final int crew = read(game, () -> Integer.valueOf(match.getCrew())).intValue();
+
+            pull(game);
+            await(game, "A shot flies", () -> match.getPhase() == Phase.FLIGHT);
+            await(game, "The turn passes", () -> match.getCrew() != crew);
+
+            touch(game, RIDGE_PAUSE_X, RIDGE_PAUSE_Y, 2);
+            assertTrue(read(game, () -> Boolean.valueOf(isTrue(isPaused, play))).booleanValue());
+            touch(game, RIDGE_PAUSE_X, RIDGE_PAUSE_Y, 2);
+            assertFalse(read(game, () -> Boolean.valueOf(isTrue(isPaused, play))).booleanValue());
+
+            back(game);
+            assertEquals(play, active(game));
+            back(game);
+            assertEquals(menu, active(game));
+        }
+    }
+
+    /**
+     * Returns a method of a scene that the test package cannot call.
+     *
+     * @param scene The scene.
+     * @param name The name of the method, without parameter.
+     * @return The method, made accessible.
+     * @throws NoSuchMethodException If the scene has no such method.
+     */
+    private static Method accessible(Scene scene, String name) throws NoSuchMethodException
+    {
+        final Method method = scene.getClass().getDeclaredMethod(name);
+        method.setAccessible(true);
+        return method;
+    }
+
+    /**
+     * Calls a method of a scene that tells something.
+     *
+     * @param method The method.
+     * @param scene The scene.
+     * @return What it tells.
+     */
+    private static boolean isTrue(Method method, Scene scene)
+    {
+        try
+        {
+            return ((Boolean) method.invoke(scene)).booleanValue();
+        }
+        catch (final ReflectiveOperationException exception)
+        {
+            throw new AssertionError(exception);
+        }
+    }
+
+    /**
+     * Waits until a condition of a game holds, read on the runtime thread.
+     *
+     * @param game The game.
+     * @param message What is waited for.
+     * @param condition The condition.
+     * @throws InterruptedException If interrupted.
+     */
+    private static void await(Showcase game, String message, BooleanSupplier condition) throws InterruptedException
+    {
+        final long end = SystemClock.uptimeMillis() + TIMEOUT_MILLIS;
+        while (!read(game, () -> Boolean.valueOf(condition.getAsBoolean())).booleanValue())
+        {
+            assertTrue(message, SystemClock.uptimeMillis() < end);
+            SystemClock.sleep(POLL_MILLIS);
+        }
+    }
+
+    /**
+     * Puts the first finger on the field of Windfall Ridge, pulls it back down and to the left, then lifts it.
+     *
+     * @param game The game.
+     * @throws InterruptedException If interrupted.
+     */
+    private static void pull(Showcase game) throws InterruptedException
+    {
+        onRuntime(game, () ->
+        {
+            game.getInput().setPointer(0, RIDGE_FIELD_X, RIDGE_FIELD_Y, true);
+            game.getInput().press(PointerButton.LEFT);
+        });
+        waitFrames(game, 4);
+        onRuntime(game,
+                  () -> game.getInput()
+                            .setPointer(0, RIDGE_FIELD_X - RIDGE_PULL_X, RIDGE_FIELD_Y + RIDGE_PULL_Y, true));
+        waitFrames(game, 4);
+        onRuntime(game, () ->
+        {
+            game.getInput()
+                .setPointer(0, RIDGE_FIELD_X - RIDGE_PULL_X, RIDGE_FIELD_Y + RIDGE_PULL_Y, false);
+            game.getInput().release(PointerButton.LEFT);
+        });
+        waitFrames(game, 2);
+    }
+
+    /**
      * Touches the frame with the first finger, holds it, then lifts it.
      *
      * @param game The game.
@@ -680,6 +821,7 @@ public final class ShowcaseActivityTest
         worst = Math.max(worst, measure(BogAndBoneAndroid.class, "Bog and Bone", report));
         worst = Math.max(worst, measure(CopperCoastAndroid.class, "Copper Coast", report));
         worst = Math.max(worst, measure(CrimsonFellAndroid.class, "Crimson Fell", report));
+        worst = Math.max(worst, measure(WindfallRidgeAndroid.class, "Windfall Ridge", report));
         Log.i(TAG, report.toString());
         assertTrue(report.toString(), worst <= BUDGET);
     }
