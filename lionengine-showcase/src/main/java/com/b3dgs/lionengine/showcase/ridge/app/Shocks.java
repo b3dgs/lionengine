@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.showcase.ridge.app;
 import com.b3dgs.lionengine.showcase.ridge.Cart;
 import com.b3dgs.lionengine.showcase.ridge.Events;
 import com.b3dgs.lionengine.showcase.ridge.Match;
-import com.b3dgs.lionengine.showcase.ridge.Seat;
 import com.b3dgs.lionengine.showcase.ridge.Tuning;
 import com.b3dgs.lionengine.showcase.ridge.app.input.Controls;
 
@@ -46,6 +45,8 @@ final class Shocks
 
     /** The match. */
     private final Match match;
+    /** Which crews are held from this machine. */
+    private final Hands hands;
     /** The devices. */
     private final Controls controls;
 
@@ -53,13 +54,15 @@ final class Shocks
      * Creates the shocks of a match.
      *
      * @param match The match.
+     * @param hands Which crews are held from this machine.
      * @param controls The devices.
      */
-    Shocks(Match match, Controls controls)
+    Shocks(Match match, Hands hands, Controls controls)
     {
         super();
 
         this.match = match;
+        this.hands = hands;
         this.controls = controls;
     }
 
@@ -117,7 +120,7 @@ final class Shocks
      */
     private boolean isHeld(Cart cart)
     {
-        return match.getSeat(cart.getCrew()) == Seat.PLAYER;
+        return hands.hold(cart.getCrew());
     }
 
     /**

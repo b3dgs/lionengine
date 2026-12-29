@@ -102,7 +102,7 @@ final class GamepadGameTest
     {
         final Cart own = match.getCart(match.getPlayer());
         Fixtures.tell(match, kind, x, own.getY(1.0), 1.0, Crop.APPLE, cart);
-        new Shocks(match, rig.getGame().getControls()).feel(0);
+        new Shocks(match, new Hands(match), rig.getGame().getControls()).feel(0);
         rig.frames(1);
     }
 

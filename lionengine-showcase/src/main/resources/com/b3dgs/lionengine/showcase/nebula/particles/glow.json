@@ -1,0 +1,16 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "Light of an explosion: a few large additive motes at its heart, gone almost at once.",
+  "area": {"shape": "CIRCLE", "width": 0.6, "height": 0.6},
+  "direction": {"angle": 0, "spread": 360},
+  "speed": [0.5, 2.5],
+  "life": [0.12, 0.28],
+  "drag": 2,
+  "size": {"start": [0.35, 0.7], "end": 0.1},
+  "color": {"start": "#FFF4C0", "end": "#FF6A18"},
+  "opacity": {"start": 0.7, "end": 0},
+  "easing": "QUAD_OUT",
+  "rotation": {"start": [0, 360], "spin": [-200, 200]},
+  "blend": "ADDITIVE"
+}

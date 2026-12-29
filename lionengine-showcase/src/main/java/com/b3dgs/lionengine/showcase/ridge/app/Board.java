@@ -22,7 +22,6 @@ import com.b3dgs.lionengine.showcase.ridge.Crop;
 import com.b3dgs.lionengine.showcase.ridge.Match;
 import com.b3dgs.lionengine.showcase.ridge.Phase;
 import com.b3dgs.lionengine.showcase.ridge.Pouch;
-import com.b3dgs.lionengine.showcase.ridge.Seat;
 import com.b3dgs.lionengine.showcase.ridge.Tuning;
 import com.b3dgs.lionengine.showcase.ridge.app.hud.Hud;
 
@@ -36,13 +35,15 @@ final class Board
     /** Health of a whole crew. */
     private static final double HEALTH = (double) Tuning.HEALTH * Tuning.CREW_CARTS;
     /** Keys of the names of the crews. */
-    private static final String[] CREWS =
+    static final String[] CREWS =
     {
         "crew.russets", "crew.damsons"
     };
 
     /** The game. */
     private final Game game;
+    /** Which crews are held from this machine. */
+    private final Hands hands;
     /** The crop whose name is shown, {@code null} for none. */
     private Crop named;
     /** The banner of a turn, by crew, written once so that a turn allocates nothing. */
@@ -54,12 +55,14 @@ final class Board
      * Creates the board.
      *
      * @param game The game.
+     * @param hands Which crews are held from this machine.
      */
-    Board(Game game)
+    Board(Game game, Hands hands)
     {
         super();
 
         this.game = game;
+        this.hands = hands;
     }
 
     /**
@@ -116,7 +119,7 @@ final class Board
         hud.setWind(match.getWind());
         final double power = match.isCharging() ? match.getPower() : pull;
         hud.setGauges(power, match.getCart(match.getPlayer()).getFuel() / Tuning.FUEL);
-        hud.setActive(playing && match.getSeat(match.getCrew()) == Seat.PLAYER);
+        hud.setActive(playing && hands.hold(match.getCrew()));
         updateCrops(match);
         hud.update(stepSeconds);
     }

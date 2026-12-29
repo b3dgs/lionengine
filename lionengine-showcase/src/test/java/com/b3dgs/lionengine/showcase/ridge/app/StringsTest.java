@@ -74,9 +74,33 @@ final class StringsTest
                                                       "menu.help.touch",
                                                       "play.again",
                                                       "play.again.pad",
-                                                      "play.again.touch");
+                                                      "play.again.touch",
+                                                      "net.searching",
+                                                      "net.late",
+                                                      "net.leave",
+                                                      "net.leave.pad",
+                                                      "net.leave.touch",
+                                                      "replay.help",
+                                                      "replay.help.pad",
+                                                      "replay.help.touch",
+                                                      "replay.again",
+                                                      "replay.again.pad",
+                                                      "replay.again.touch",
+                                                      "replay.different");
+    /** Lines of the panel of a match between two machines. */
+    private static final List<String> ROOM = List.of("net.waiting",
+                                                     "net.joining",
+                                                     "net.next",
+                                                     "trouble.closed",
+                                                     "trouble.full",
+                                                     "trouble.version",
+                                                     "trouble.left",
+                                                     "trouble.silent",
+                                                     "trouble.different");
+    /** How to go back to the menu from a match between two machines, written after a line of the room. */
+    private static final List<String> MENU = List.of("net.menu", "net.menu.pad", "net.menu.touch");
     /** Keys of the other texts. */
-    private static final List<String> TEXTS = List.of("menu.wins", "hud.power", "play.paused");
+    private static final List<String> TEXTS = List.of("menu.wins", "hud.power", "play.paused", "net.crew", "page.network");
     /** The values of the options and the crops. */
     private static final List<Enum<?>[]> CHOICES = List.of(Mode.values(), Skill.values(), Land.values(), Crop.values());
     /** Longest line of the panel, in pixels. */
@@ -127,7 +151,7 @@ final class StringsTest
     private static Set<String> getKeys()
     {
         final Set<String> keys = new HashSet<>(TEXTS);
-        List.of(CREWS, BANNERS, PANEL, LINES).forEach(keys::addAll);
+        List.of(CREWS, BANNERS, PANEL, LINES, ROOM, MENU).forEach(keys::addAll);
         return keys;
     }
 
@@ -163,6 +187,9 @@ final class StringsTest
             check(BANNERS, BANNER, strings.get("crew.damsons"));
             check(PANEL, PANEL_WIDTH);
             check(LINES, LINE);
+            check(ROOM, PANEL_WIDTH);
+            check(MENU, LINE - PANEL_WIDTH);
+            check(List.of("net.crew"), LINE, strings.get("crew.damsons"));
             check(List.of("menu.wins"), FRAME, "9999", "9999", "9999");
             check(List.of("hud.power"), POWER);
             check(List.of("play.paused"), LINE);

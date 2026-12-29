@@ -360,6 +360,17 @@ public final class Controls
     }
 
     /**
+     * Tells whether the player holds what fires, or a finger: a match watched then goes faster.
+     *
+     * @return {@code true} while held.
+     */
+    public boolean isRushed()
+    {
+        final InputState state = input.getState();
+        return state.isDown(Actions.CHARGE) || touchScreen && state.isDown(Actions.CLICK);
+    }
+
+    /**
      * Tells whether the pause was pressed at this step.
      *
      * @return {@code true} if pressed.

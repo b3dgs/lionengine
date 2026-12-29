@@ -40,6 +40,8 @@ Signatures: [`lionengine-input-api.txt`](../agent-pack/api/lionengine-input-api.
 |---|---|
 | `ReplayInfo`, `ReplayRecorder`, `Replay`, `ReplayPlayback`, `StateHash` | `ReplayExample` |
 
+In the showcase, Windfall Ridge keeps the last match that ended, its hash at each step, and shows it again from its menu, faster or paused.
+
 ## Files and formats
 
 `Replay.encode()` gives the bytes, `Replay.decode(bytes)` reads them; the game stores them, in its `SaveStore` for instance. The format, documented byte by byte by `ReplayFormat`: the letters `LERP`, a version, the values of `ReplayInfo`, the steps, a CRC32. Only what changed since the step before is written, and a row of steps without change is a count. A wrong start, another version, a wrong checksum, a value out of its range or a length beyond the file is refused with an `IllegalArgumentException`.

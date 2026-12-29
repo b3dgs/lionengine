@@ -35,3 +35,4 @@
 + REQ-PART-007 | Tests | `EffectsTest.testWind` of the showcase package `ridge.app.stage` (the leaves, the clods and the blast of Windfall Ridge carried by the wind of the match, ADR-0575)
 + REQ-PART-012 | Tests | `EffectsTest.testFloor` of the showcase package `ridge.app.stage` (the clods of Windfall Ridge land on the tiles of the match, where they are, ADR-0575)
 + REQ-PART-015 | Tests | `EffectsTest.testBlast` of the showcase package `ridge.app.stage` (the effect of a blast of Windfall Ridge, its size chosen by the radius, played then ended, ADR-0575)
++ REQ-PART-015 | Tests | `GameTest.testDebris` of the showcase package `nebula.app` (the burst of Star Moth in three parts, ADR-0577)

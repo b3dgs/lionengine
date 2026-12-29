@@ -20,6 +20,8 @@ import com.b3dgs.lionengine.RandomSource;
 import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.graphics.ParticleBank;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
+import com.b3dgs.lionengine.graphics.effect.ParticleEffect;
+import com.b3dgs.lionengine.graphics.effect.ParticleEffectLoader;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
@@ -31,7 +33,8 @@ import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The particles of the flight: the sparks thrown where a bolt hits a foe, the glow the engine of the moth leaves behind
- * it, and the shards thrown where an object bursts (REQ-PART-001 to REQ-PART-004, ADR-0211).
+ * it, and the bursts of the objects, each an effect of several emitters played as one: the shards, the light of the
+ * explosion, then its embers (REQ-PART-001 to REQ-PART-004, ADR-0211, ADR-0577).
  *
  * <p>
  * The look of each kind is a definition file read once with {@link ParticleBank}. Each emitter is a fixed pool drawn
@@ -45,36 +48,38 @@ final class Particles
     private static final ResourceKey SPARKS = new ResourceKey("particles/hit.json");
     /** Definition file of the glow. */
     private static final ResourceKey TRAIL = new ResourceKey("particles/trail.json");
-    /** Definition file of the shards. */
-    private static final ResourceKey DEBRIS = new ResourceKey("particles/debris.json");
+    /** Effect files of the bursts, from the smallest. */
+    private static final ResourceKey[] BURST_FILES =
+    {
+        new ResourceKey("particles/burst-small.json"), new ResourceKey("particles/burst-big.json")
+    };
+    /** Size of a burst from which it is a big one, in meters. */
+    private static final double BIG = 2.5;
+    /** Bursts of one size shown at once at most, as the capacities of the effect files. */
+    private static final int[] PLAYS =
+    {
+        16, 8
+    };
     /** Sparks alive at once at most. */
     private static final int SPARKS_CAPACITY = 256;
     /** Motes of the glow alive at once at most. */
     private static final int TRAIL_CAPACITY = 96;
-    /** Shards alive at once at most. */
-    private static final int DEBRIS_CAPACITY = 256;
     /** Emitter of the sparks. */
     private static final int SPARK = 0;
     /** Emitter of the glow. */
     private static final int GLOW = 1;
-    /** Emitter of the shards. */
-    private static final int SHARD = 2;
     /** Seed of the sparks. */
     private static final long SPARKS_SEED = 0x5AFEL;
     /** Seed of the glow. */
     private static final long TRAIL_SEED = 0x7A11L;
-    /** Seed of the shards. */
-    private static final long DEBRIS_SEED = 0xDEB5L;
+    /** Seed of the bursts. */
+    private static final long BURSTS_SEED = 0xDEB5L;
     /** Sparks thrown by a hit. */
     private static final int SPARKS_PER_HIT = 10;
     /** Motes left per second. */
     private static final double TRAIL_PER_SECOND = 40.0;
     /** Distance of the motes behind the center of the moth, in meters. */
     private static final double TRAIL_BEHIND = 0.6;
-    /** Shards thrown per meter of size of an explosion. */
-    private static final int DEBRIS_PER_METER = 5;
-    /** Shards thrown by an explosion at most. */
-    private static final int DEBRIS_PER_BURST = 24;
 
     /**
      * Loads the definitions and creates the emitters.
@@ -88,8 +93,10 @@ final class Particles
         return new Particles(resources, textures);
     }
 
-    /** The sparks of the hits, the glow of the engine of the moth and the shards of the explosions. */
+    /** The sparks of the hits and the glow of the engine of the moth. */
     private final ParticleBank bank;
+    /** The bursts, from the smallest: several emitters played as one. */
+    private final ParticleEffect[] bursts = new ParticleEffect[BURST_FILES.length];
     /** Fraction of a mote of the glow carried to the next step. */
     private double carry;
 
@@ -104,7 +111,13 @@ final class Particles
         bank = new ParticleBank(resources, textures);
         bank.add(SPARKS, SPARKS_CAPACITY, new RandomSource(SPARKS_SEED), Layers.HITS);
         bank.add(TRAIL, TRAIL_CAPACITY, new RandomSource(TRAIL_SEED), Layers.FOES);
-        bank.add(DEBRIS, DEBRIS_CAPACITY, new RandomSource(DEBRIS_SEED), Layers.BURSTS);
+        final ParticleEffectLoader loader = new ParticleEffectLoader(resources);
+        final RandomSource random = new RandomSource(BURSTS_SEED);
+        for (int i = 0; i < bursts.length; i++)
+        {
+            bursts[i] = new ParticleEffect(loader.load(BURST_FILES[i]), PLAYS[i], random, textures);
+            bursts[i].setLayer(Layers.BURSTS);
+        }
     }
 
     /**
@@ -113,6 +126,10 @@ final class Particles
     void reset()
     {
         bank.clear();
+        for (final ParticleEffect burst : bursts)
+        {
+            burst.clear();
+        }
         carry = 0.0;
     }
 
@@ -126,8 +143,12 @@ final class Particles
     {
         throwSparks(stage.getHits());
         leaveTrail(stage, seconds);
-        throwDebris(stage.getBursts());
+        burst(stage.getBursts());
         bank.update(seconds);
+        for (final ParticleEffect burst : bursts)
+        {
+            burst.update(seconds);
+        }
     }
 
     /**
@@ -164,16 +185,15 @@ final class Particles
     }
 
     /**
-     * Throws shards at the place of each explosion, in proportion to its size.
+     * Plays a burst at the place of each explosion, the small or the big one by its size.
      *
-     * @param bursts The explosions of the step.
+     * @param marks The explosions of the step.
      */
-    private void throwDebris(Marks bursts)
+    private void burst(Marks marks)
     {
-        for (int i = 0; i < bursts.getCount(); i++)
+        for (int i = 0; i < marks.getCount(); i++)
         {
-            final int shards = Math.min(DEBRIS_PER_BURST, (int) (bursts.getSize(i) * DEBRIS_PER_METER));
-            bank.burst(SHARD, shards, bursts.getX(i), bursts.getY(i));
+            bursts[marks.getSize(i) < BIG ? 0 : 1].play(marks.getX(i), marks.getY(i));
         }
     }
 
@@ -187,7 +207,10 @@ final class Particles
     void render(CommandBuffer commands, CameraView view, double alpha)
     {
         getTrail().render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
-        getDebris().render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
+        for (final ParticleEffect burst : bursts)
+        {
+            burst.render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
+        }
         getSparks().render(commands, view.getScale(), view.getOffsetX(), view.getOffsetY(), alpha);
     }
 
@@ -212,13 +235,14 @@ final class Particles
     }
 
     /**
-     * Returns the shards of the explosions, for the tests.
+     * Returns the bursts of a size, for the tests.
      *
-     * @return The emitter.
+     * @param size The rank of the size, from the smallest.
+     * @return The effect.
      */
-    ParticleEmitter getDebris()
+    ParticleEffect getBurst(int size)
     {
-        return bank.get(SHARD);
+        return bursts[size];
     }
 
     /**
@@ -226,6 +250,10 @@ final class Particles
      */
     void release()
     {
+        for (final ParticleEffect burst : bursts)
+        {
+            burst.close();
+        }
         bank.close();
     }
 }

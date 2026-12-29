@@ -75,11 +75,11 @@ final class MenuSceneTest
     void testMain()
     {
         assertEquals(Options.PLAY, menu.getSelected());
-        assertEquals(6, menu.size());
+        assertEquals(7, menu.size());
         assertEquals("1 PLAYER", menu.getValue(0));
         assertEquals("NORMAL", menu.getValue(1));
         assertEquals("RANDOM", menu.getValue(2));
-        assertTrue(menu.getFrame()[3] >= menu.getBounds(5)[1]);
+        assertTrue(menu.getFrame()[3] >= menu.getBounds(6)[1]);
         assertTrue(rig.isShown("page.main", Palette.CREAM));
         assertTrue(rig.isShown("menu.help.main", Palette.GOLD));
         assertTrue(rig.isShown("help.cart", Palette.CREAM));
@@ -169,6 +169,11 @@ final class MenuSceneTest
     void testGamepad()
     {
         rig.getPad(1).connect();
+        rig.getPad(1).press(GamepadButton.DPAD_DOWN);
+        rig.frames(2);
+        rig.getPad(1).release(GamepadButton.DPAD_DOWN);
+        rig.frames(1);
+        assertEquals(Options.NETWORK, menu.getSelected());
         rig.getPad(1).press(GamepadButton.DPAD_DOWN);
         rig.frames(2);
         rig.getPad(1).release(GamepadButton.DPAD_DOWN);
