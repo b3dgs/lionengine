@@ -42,6 +42,18 @@ final class RecordingListener implements WebInputListener
     }
 
     @Override
+    public void onKeyLabel(String code, String text)
+    {
+        calls.append("label ");
+    }
+
+    @Override
+    public void onPaste(String text)
+    {
+        calls.append("paste ");
+    }
+
+    @Override
     public void onText(String text)
     {
         calls.append("text ");

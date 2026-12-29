@@ -36,14 +36,25 @@ package com.b3dgs.lionengine.platform.lwjgl;
 public interface LwjglInputListener
 {
     /**
-     * Receives the press or the release of a key. The repeats of a key held down are not given, nor a key without a
-     * GLFW key token.
+     * Receives the press or the release of a key. The repeats of a key held down are given by
+     * {@link #onKeyRepeated(int)}, and a key without a GLFW key token is not given.
      *
      * @param key The GLFW key token, such as {@code GLFW_KEY_SPACE} ({@code 32}): a position on a US keyboard, from
      *            {@code 32} ({@code GLFW_KEY_SPACE}) to {@code 348} ({@code GLFW_KEY_LAST}).
      * @param pressed {@code true} for a press, {@code false} for a release.
      */
     void onKey(int key, boolean pressed);
+
+    /**
+     * Receives a repeat of a key held down, as the system repeats it (REQ-IN-021, ADR-0593). Does nothing by default,
+     * for a listener that edits no text.
+     *
+     * @param key The GLFW key token, pressed before.
+     */
+    default void onKeyRepeated(int key)
+    {
+        // No repeat read.
+    }
 
     /**
      * Receives a typed character: the character the keyboard layout and the modifiers give, the repeats of a key held

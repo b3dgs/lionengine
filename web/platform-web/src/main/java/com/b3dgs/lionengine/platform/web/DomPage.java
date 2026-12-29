@@ -63,8 +63,8 @@ final class DomPage implements Page
             if (same < kept.length) {
                 listenTexts(1, '', kept.length - same);
                 if (!erasing) {
-                    listenKeys('Backspace', true, '');
-                    listenKeys('Backspace', false, '');
+                    listenKeys('Backspace', true, '', '');
+                    listenKeys('Backspace', false, '', '');
                 }
             }
             if (value.length > same) {
@@ -129,6 +129,16 @@ final class DomPage implements Page
                 canvas.style.outline = 'none';
                 canvas.style.userSelect = 'none';
                 canvas.style.webkitUserSelect = 'none';
+                // What the key prints, where the event tells it: alone, or with a control or a system key.
+                function label(event, down) {
+                    var plain = down && event.key && Array.from(event.key).length === 1 && !event.altKey;
+                    return plain && !event.shiftKey && !event.getModifierState('AltGraph') ? event.key : '';
+                }
+                // The game moves the caret and selects: the field keeps its own caret at its end.
+                function isEdit(event, code) {
+                    return ['ArrowLeft', 'ArrowRight', 'Home', 'End', 'Delete'].indexOf(code) >= 0
+                           || !event.altKey && event.key.toLowerCase() === 'a';
+                }
                 function key(event, down) {
                     var command = event.ctrlKey || event.metaKey || event.altKey;
                     var typed = !command || event.getModifierState('AltGraph');
@@ -137,7 +147,7 @@ final class DomPage implements Page
                         event.preventDefault();
                     }
                     if (!event.isComposing) {
-                        keys(event.code || '', down, down && typed && single ? event.key : '');
+                        keys(event.code || '', down, down && typed && single ? event.key : '', label(event, down));
                     }
                     if (down) {
                         if (event.code === 'Backspace') {
@@ -152,11 +162,11 @@ final class DomPage implements Page
                     var text = event.isComposing || event.keyCode === 229 || event.key.length === 1;
                     if (code === 'Backspace') {
                         erasing = down;
-                    } else if (command ? code === 'KeyA' && !event.altKey : !text && event.key !== 'Dead') {
+                    } else if (command ? isEdit(event, code) : !text && event.key !== 'Dead') {
                         event.preventDefault();
                     }
                     if (!event.isComposing && code) {
-                        keys(code, down, '');
+                        keys(code, down, '', label(event, down));
                     }
                 }
                 function focused(event) {
@@ -170,6 +180,10 @@ final class DomPage implements Page
                     if (!event.isComposing) {
                         readField();
                     }
+                });
+                listen(field, 'paste', function(event) {
+                    event.preventDefault();
+                    texts(3, event.clipboardData ? event.clipboardData.getData('text/plain') : '', 0);
                 });
                 listen(field, 'compositionupdate', function(event) {
                     texts(2, event.data || '', (event.data || '').length);
@@ -329,6 +343,22 @@ final class DomPage implements Page
                 field.style.top = box.top + y / ratioY() + 'px';
                 field.style.height = Math.max(1, height / ratioY()) + 'px';
             },
+            copy: function(text) {
+                function copyEvent() {
+                    document.addEventListener('copy', function(event) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        event.clipboardData.setData('text/plain', text);
+                    }, {once: true, capture: true});
+                    document.execCommand('copy');
+                }
+                // The first one needs a page served with https, or on the computer itself.
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).catch(copyEvent);
+                } else {
+                    copyEvent();
+                }
+            },
             getCoveredHeight: function() {
                 var shown = window.visualViewport;
                 if (!shown || Math.abs(shown.scale - 1) > 0.01) {
@@ -456,11 +486,29 @@ final class DomPage implements Page
     }
 
     /**
+     * Gives a change of a key to who listens.
+     *
+     * @param listener The listener.
+     * @param code The place of the key.
+     * @param down {@code true} if pressed.
+     * @param text The character it types, empty if none.
+     * @param label The character printed on it, empty if not known.
+     */
+    private static void key(WebInputListener listener, String code, boolean down, String text, String label)
+    {
+        if (text.isEmpty() && !label.isEmpty())
+        {
+            listener.onKeyLabel(code, label);
+        }
+        listener.onKey(code, down, text);
+    }
+
+    /**
      * Gives a change of the text field to who listens.
      *
      * @param listener The listener.
      * @param kind What happened.
-     * @param text The text typed or composed.
+     * @param text The text typed, composed or pasted.
      * @param value The number of characters erased, or the caret in the text composed.
      */
     private static void change(WebInputListener listener, int kind, String text, int value)
@@ -469,6 +517,7 @@ final class DomPage implements Page
         {
             case PageCanvas.TYPED -> listener.onText(text);
             case PageCanvas.ERASED -> listener.onErase(value);
+            case PageCanvas.PASTED -> listener.onPaste(text);
             default -> listener.onComposition(text, value);
         }
     }
@@ -488,7 +537,7 @@ final class DomPage implements Page
     @Override
     public void open(WebInputListener listener, WebPointerCapture capture)
     {
-        canvas.open(listener::onKey,
+        canvas.open((code, down, text, label) -> key(listener, code, down, text, label),
                     (kind, id, x, y, buttons) -> signal(listener, capture, kind, id, x, y, buttons),
                     (kind, text, value) -> change(listener, kind, text, value));
     }
@@ -563,6 +612,12 @@ final class DomPage implements Page
     public void setCaret(int x, int y, int height)
     {
         canvas.setCaret(x, y, height);
+    }
+
+    @Override
+    public void copy(String text)
+    {
+        canvas.copy(text);
     }
 
     @Override

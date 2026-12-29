@@ -36,8 +36,8 @@ import com.b3dgs.lionengine.platform.CloseListener;
  * Key routing: the back key always goes to the built-in device as {@link Key#BACK}, whatever device sent it; a key from
  * a gamepad (its source has the gamepad class) goes to the slot of that gamepad by the gamepad table of {@link
  * AndroidCodes}, a trigger key to its trigger when that gamepad has no axis for it, any other key to the built-in
- * device by the keyboard table. A repeated key down is not a press. A key with an engine code is consumed, any other is
- * passed on, so the system keeps its keys (volume, media).
+ * device by the keyboard table. A repeated key down is not a press: it only edits a text. A key with an engine code is
+ * consumed, any other is passed on, so the system keeps its keys (volume, media).
  * </p>
  *
  * <p>
@@ -117,7 +117,14 @@ final class AndroidRouter implements CloseListener
     {
         final boolean toGamepad = gamepad && AndroidCodes.key(keyCode) != Key.BACK;
         final int code = toGamepad ? AndroidCodes.button(keyCode) : AndroidCodes.key(keyCode);
-        if (code != AndroidCodes.NONE && (!down || repeat == 0))
+        if (code != AndroidCodes.NONE && down && repeat > 0)
+        {
+            if (!toGamepad)
+            {
+                keys.repeat(code);
+            }
+        }
+        else if (code != AndroidCodes.NONE)
         {
             if (toGamepad)
             {
@@ -156,6 +163,24 @@ final class AndroidRouter implements CloseListener
      * @param text The text.
      */
     void text(String text)
+    {
+        if (text.length() > 1 && text.indexOf('\n') < 0)
+        {
+            // A word chosen, or a text of the clipboard of the keyboard.
+            keys.paste(text);
+        }
+        else
+        {
+            typeEach(text);
+        }
+    }
+
+    /**
+     * Types the characters of a text one by one.
+     *
+     * @param text The text.
+     */
+    private void typeEach(String text)
     {
         text.codePoints().forEach(codePoint ->
         {

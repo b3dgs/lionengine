@@ -225,6 +225,8 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
     private final AndroidSafeArea safeArea = new AndroidSafeArea();
     /** Text entry. */
     private final AndroidTextEntry textEntry;
+    /** Clipboard. */
+    private final AndroidClipboard clipboard;
     /** Platform told of the changes, {@code null} until the start. */
     private AndroidPlatform platform;
     /** Screen mode realized by the window. */
@@ -244,6 +246,7 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
         this.activity = activity;
         this.view = view;
         textEntry = new AndroidTextEntry(activity, view);
+        clipboard = new AndroidClipboard(activity);
         display = activity.getWindowManager().getDefaultDisplay();
         modes = readModes(display);
     }
@@ -286,6 +289,16 @@ final class AndroidScreen implements DisplayManager.DisplayListener,
     AndroidTextEntry getTextEntry()
     {
         return textEntry;
+    }
+
+    /**
+     * Returns the clipboard.
+     *
+     * @return The clipboard.
+     */
+    AndroidClipboard getClipboard()
+    {
+        return clipboard;
     }
 
     /**

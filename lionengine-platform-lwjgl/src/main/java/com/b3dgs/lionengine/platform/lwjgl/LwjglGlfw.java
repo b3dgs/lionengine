@@ -398,6 +398,18 @@ final class LwjglGlfw implements Glfw
     }
 
     @Override
+    public void setClipboard(long window, String text)
+    {
+        GLFW.glfwSetClipboardString(window, text);
+    }
+
+    @Override
+    public String getClipboard(long window)
+    {
+        return GLFW.glfwGetClipboardString(window);
+    }
+
+    @Override
     public void showWindow(long window)
     {
         GLFW.glfwShowWindow(window);

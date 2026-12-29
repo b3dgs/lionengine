@@ -96,11 +96,22 @@ final class PointerGesture
     /**
      * Creates the pointer of a screen, over no widget.
      *
-     * @param repeat The repeat times of the screen.
+     * @param delay The delay before the first repeat of a held direction or press, in seconds.
+     * @param interval The interval between two repeats, in seconds.
      */
-    PointerGesture(DirectionRepeat repeat)
+    PointerGesture(double delay, double interval)
     {
-        this.repeat = repeat;
+        repeat = new DirectionRepeat(delay, interval);
+    }
+
+    /**
+     * Returns the repeat of the held directions and presses, with the times of the screen.
+     *
+     * @return The repeat.
+     */
+    DirectionRepeat getRepeat()
+    {
+        return repeat;
     }
 
     /**
@@ -273,8 +284,8 @@ final class PointerGesture
     }
 
     /**
-     * Gives the focus to the focusable widget a hovering pointer enters, unless a widget is captured, and tells the
-     * listener when the focus changes.
+     * Gives the focus to the focusable widget a hovering pointer enters, unless a widget is captured or a field edited,
+     * and tells the listener when the focus changes.
      *
      * @param screen The screen.
      * @param over The widget under the pointer, {@code null} for none.
@@ -290,7 +301,8 @@ final class PointerGesture
         if (entered != hovered)
         {
             hovered = entered;
-            if (captured == null && entered != null && entered.isFocusable())
+            final boolean free = captured == null && screen.getEditedField() == null;
+            if (free && entered != null && entered.isFocusable())
             {
                 enter(screen, entered);
             }
@@ -298,8 +310,8 @@ final class PointerGesture
     }
 
     /**
-     * Handles a press: hides the focus without hover, then captures a focusable widget of the top page under the
-     * pointer and gives it the focus.
+     * Handles a press: hides the focus without hover, ends the editing of another widget, then captures a focusable
+     * widget of the top page under the pointer and gives it the focus.
      *
      * @param screen The screen.
      * @param over The widget under the pointer at the start of the step, {@code null} for none.
@@ -314,6 +326,7 @@ final class PointerGesture
         {
             screen.setFocusShown(false);
         }
+        screen.leave(over);
         if (over != null && isCapturable(screen, over))
         {
             captured = over;

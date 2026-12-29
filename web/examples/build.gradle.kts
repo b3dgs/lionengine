@@ -16,6 +16,7 @@ dependencies {
     "implementation"(project(":platform-web"))
     "implementation"(project(":graphics-web"))
     "implementation"("com.b3dgs.lionengine:lionengine-audio-codec-ogg:$engineVersion")
+    "implementation"("com.b3dgs.lionengine:lionengine-ui:$engineVersion")
 }
 
 /** The scenes of lionengine-examples, the same as on the desktop, copied beside this application. */
@@ -26,6 +27,9 @@ val sharedExamples = tasks.register<Sync>("sharedExamples") {
             "com/b3dgs/lionengine/examples/graphics/DesertRun.java",
             "com/b3dgs/lionengine/examples/input/TouchTargets.java",
             "com/b3dgs/lionengine/examples/audio/SoundCheck.java",
+            "com/b3dgs/lionengine/examples/ui/MenuDemoSetup.java",
+            "com/b3dgs/lionengine/examples/ui/MenuDemoThemes.java",
+            "com/b3dgs/lionengine/examples/ui/TextFieldExample.java",
         )
     }
     into(layout.buildDirectory.dir("generated/sharedExamples"))
@@ -44,6 +48,12 @@ tasks.named<Sync>("webAssets") {
     }
     from(resources.resolve("audio/sounds")) {
         into("sounds")
+    }
+    from(resources.resolve("ui/desktop")) {
+        into("text")
+    }
+    from(resources.resolve("graphics/fonts")) {
+        into("text/fonts")
     }
     exclude("**/*provenance.json")
 }

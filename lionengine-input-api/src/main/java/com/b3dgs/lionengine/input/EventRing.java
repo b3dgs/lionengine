@@ -51,11 +51,18 @@ final class EventRing
     /** Kind of event: characters erased, their number as the code. */
     static final int ERASED = 4;
 
+    /** Kind of event: repeat of a key held, that edits a text. */
+    static final int REPEATED = 5;
+    /** Kind of event: command of a text, the rank of its {@link TextEdit} as the code. */
+    static final int EDITED = 6;
+
     /** Event kind: the changes owed alone. */
-    private static final int CHANGES = 5;
+    private static final int CHANGES = 7;
 
     /** Inbox posted to. */
     private final Inbox inbox;
+    /** Runtime side of the device. */
+    private final DeviceRoute route;
     /** Ring of reused events. */
     private final DeviceEvent[] events;
     /** Number of dropped events. */
@@ -76,6 +83,7 @@ final class EventRing
     EventRing(Inbox inbox, int capacity, DeviceRoute route, PointerConversion conversion)
     {
         this.inbox = inbox;
+        this.route = route;
         events = new DeviceEvent[capacity];
         for (int i = 0; i < capacity; i++)
         {
@@ -192,12 +200,23 @@ final class EventRing
     }
 
     /**
+     * Posts a text pasted, as an event of its own.
+     *
+     * @param text The text.
+     * @return {@code true} if posted, {@code false} if dropped.
+     */
+    boolean paste(String text)
+    {
+        return send(new PasteEvent(route, text));
+    }
+
+    /**
      * Posts an event of its own after what is missing, or drops and counts it.
      *
      * @param event The event.
      * @return {@code true} if posted.
      */
-    boolean send(ComposeEvent event)
+    boolean send(InboxEvent event)
     {
         final boolean sent = retry() && inbox.post(event);
         if (!sent)
@@ -304,6 +323,8 @@ final class EventRing
                                              conversion.contains(x, y));
                 case TYPED -> route.applyTyped(code);
                 case ERASED -> route.applyErased(code);
+                case REPEATED -> route.applyRepeated(code);
+                case EDITED -> route.applyEdited(code);
                 default ->
                 {
                     // The changes alone.

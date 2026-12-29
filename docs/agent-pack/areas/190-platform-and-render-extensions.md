@@ -101,6 +101,15 @@ For backend authors, not for games (ADR-0245, ADR-0247): implement `createIndexM
 
 For backend authors (ADR-0256, ADR-0258): an entry whose `command.getLineTable()` is not `null` is drawn line by line instead of as a quad, over `getLineWidth()` pixels from the left edge of its position and one row per line of the table from its top edge, both rounded down; the pixel `x` of the line `r` shows the column `floor((table.getStart(r) + x * table.getStep(r)) / LineTable.ONE)` of the row `table.getSourceRow(r)` of its source rectangle, computed in `long`, taken modulo the width of the rectangle (`WrapMode.REPEAT`) or kept inside it (`CLAMP`) by `getLineWrap()`; a row outside the rectangle draws nothing; its tint, alpha, blend mode, layer and viewport apply, its scale, rotation, pivot, normal map and raster do not; a stage whose `getKind()` is `StageKind.LINE_SCROLL` replaces, inside its viewport, each line of the logical frame drawn so far by the frame line its row of `stage.getLineTable()` names, walked the same way with `x` the column of the logical frame, rows and columns kept inside the viewport (the buffer refuses a table of fewer lines than the logical frame); the recording backend copies the tables at the present (`RecordedCommand.getLineTable()`, `RecordedStage.lineTable()`, equal to `RecordedLineTable.of(table)`)
 
+## Copy a text to the clipboard of the system, or read it (a room code, an address)
+
+- Module: `platform-api` (capability), `platform-awt`, `platform-lwjgl`
+- Types: `Clipboard`, `Platform`
+- Example: `TextFieldExample`
+- Since: 11.0.0
+
+`platform.getCapability(Clipboard.class)`, `null` on the headless platform; `setText(text)` copies, in answer to an action of the player in a web page; `getText()` is `null` when there is no text or the platform cannot tell (a web page): call it when the player asks for a paste, never at each step. A text field copies and pastes by itself (REQ-PLATFORM-011, ADR-0593)
+
 ## Write a render backend: run the shaders of the entries, draw the meshes and draw into a texture
 
 - Module: `render-api` (tests: `test-support`)

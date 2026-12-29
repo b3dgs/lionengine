@@ -145,3 +145,12 @@ Keep one `new PinchGesture()` (dead zone `PinchGesture.DEFAULT_DEAD_ZONE` = 2 pi
 - Since: 11.0.0
 
 The simulation is deterministic: a constant step, the random source of the world seeded with `info.seed()`, nothing else read. `new ReplayRecorder(new ReplayInfo(game, version, setup, seed, stepSeconds, players, actions))` at the start; at each step, after the inputs advanced, `capture(player, state)` for each player and `addCommand(player, bytes, offset, length)` for what is not an action (an order at a place, the pointer), then the world updates, then `endStep()` or `endStep(hash)`. `recorder.toReplay().encode()` gives the bytes to save, `Replay.decode(bytes)` reads them (`IllegalArgumentException` for a damaged file). Playing: `new ReplayPlayback(replay)`, start the world from `replay.getInfo()`, then while `hasNext()`: `next()`, `advance(player, state)` in place of `state.advance()`, the commands (`getCommandCount()`, `getCommandPlayer(i)`, `getCommand(i)`), the world, `check(hash)`; `getDivergence()` is the first step that differs, or `NO_STEP`. The hash: one `StateHash`, `clear()`, `add(value)` for each value that matters, `get()` (REQ-DET-004, ADR-0560)
+
+## Edit a text with a caret in a field of your own, or write an input adapter that gives it
+
+- Module: `input-api`
+- Types: `TextEdits`, `TextEdit`, `InputState`, `DeviceEvents`, `TextSource`
+- Example: `TextFieldExample`
+- Since: 11.0.0
+
+Take `TextField` of `ui` first. Else, after `advance()`, read `state.getTextEdits()` in order, `getCount()` entries: `getKind(i)`, `getValue(i)` (the code point of `TYPE`, the number of characters of `ERASE`), `getText(i)` of `PASTE`, `isSelecting(i)` for a move with shift. The keys are fixed and repeat, whatever the bindings. Do not also apply `getTypedText()`: the same characters. An adapter calls `events.setTextSource(source)`, `repeat(code)` and `paste(text)` (REQ-IN-021, ADR-0593)

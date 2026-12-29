@@ -62,6 +62,7 @@ import com.b3dgs.lionengine.scenery.ThemeLoader;
 import com.b3dgs.lionengine.scenery.WaterLoader;
 import com.b3dgs.lionengine.tilemap.AutoTileRulesLoader;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
+import com.b3dgs.lionengine.ui.file.PagesDefinition;
 
 /**
  * Tests of the editor registry: the formats, their readers and schemas, the names refused, and the extension of the
@@ -231,6 +232,7 @@ final class EditorRegistryTest
                              "lionengine.particle-effect",
                              "lionengine.items",
                              "lionengine.panel",
+                             PagesDefinition.FORMAT,
                              "lionengine.strings",
                              SheetLoader.FORMAT,
                              SkeletonLoader.FORMAT,
@@ -251,6 +253,7 @@ final class EditorRegistryTest
         assertSame(ParticleLoader.getSchema(), registry.getSchema(ParticleLoader.FORMAT));
         assertSame(ItemCatalog.getSchema(), registry.getSchema(ItemCatalog.FORMAT));
         assertSame(PanelLayout.getSchema(), registry.getSchema(PanelLayout.FORMAT));
+        assertSame(PagesDefinition.getSchema(), registry.getSchema(PagesDefinition.FORMAT));
         assertNull(registry.getSchema(StringTable.FORMAT));
         assertSame(SheetLoader.getSchema(), registry.getSchema(SheetLoader.FORMAT));
         assertSame(SkeletonLoader.getSchema(), registry.getSchema(SkeletonLoader.FORMAT));

@@ -83,6 +83,24 @@ final class InputListeners implements WebInputListener
     }
 
     @Override
+    public void onKeyLabel(String code, String text)
+    {
+        for (final WebInputListener listener : listeners)
+        {
+            listener.onKeyLabel(code, text);
+        }
+    }
+
+    @Override
+    public void onPaste(String text)
+    {
+        for (final WebInputListener listener : listeners)
+        {
+            listener.onPaste(text);
+        }
+    }
+
+    @Override
     public void onText(String text)
     {
         for (final WebInputListener listener : listeners)

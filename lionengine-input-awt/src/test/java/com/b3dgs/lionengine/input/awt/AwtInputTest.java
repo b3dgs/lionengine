@@ -25,6 +25,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.awt.Canvas;
 import java.awt.event.FocusEvent;
 import java.awt.event.FocusListener;
+import java.awt.event.InputEvent;
 import java.awt.event.InputMethodEvent;
 import java.awt.event.InputMethodListener;
 import java.awt.event.KeyEvent;
@@ -47,6 +48,11 @@ import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.input.TextEdit;
+import com.b3dgs.lionengine.platform.Clipboard;
+import com.b3dgs.lionengine.platform.FakeClipboard;
+import com.b3dgs.lionengine.platform.FakeTextEntry;
+import com.b3dgs.lionengine.platform.TextEntry;
 import com.b3dgs.lionengine.runtime.ControllableClock;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.LoopConfig;
@@ -242,6 +248,56 @@ final class AwtInputTest
         assertTrue(state.wasPressed(JUMP));
         assertEquals("  A\u00e9" + new String(emoji) + "zy", text.toString());
         assertEquals(0L, input.getDroppedCount());
+    }
+
+    /**
+     * The repeats of an arrow edit the text and press nothing; the paste shortcut gives the clipboard while the text
+     * entry is started; a character typed with Command held is a shortcut, not a text.
+     */
+    @Test
+    void testTextEdits()
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final HeadlessPlatform platform = AwtInputFixtures.platform(canvas);
+        final FakeTextEntry entry = new FakeTextEntry();
+        final FakeClipboard clipboard = new FakeClipboard();
+        platform.setCapability(TextEntry.class, entry);
+        platform.setCapability(Clipboard.class, clipboard);
+        clipboard.setText("copied");
+        entry.start();
+        final InputState state = new InputState(BINDINGS);
+        new AwtInput(platform, inbox).attach(state);
+
+        press(KeyEvent.VK_LEFT, KeyEvent.KEY_LOCATION_STANDARD);
+        press(KeyEvent.VK_LEFT, KeyEvent.KEY_LOCATION_STANDARD);
+        press(KeyEvent.VK_META, KeyEvent.KEY_LOCATION_LEFT);
+        press(KeyEvent.VK_V, KeyEvent.KEY_LOCATION_STANDARD);
+        for (final KeyListener listener : canvas.getKeyListeners())
+        {
+            listener.keyTyped(new KeyEvent(canvas,
+                                           KeyEvent.KEY_TYPED,
+                                           0L,
+                                           InputEvent.META_DOWN_MASK,
+                                           KeyEvent.VK_UNDEFINED,
+                                           'v'));
+        }
+        inbox.deliverAll();
+        state.advance();
+
+        assertEquals(3, state.getTextEdits().getCount());
+        assertEquals(TextEdit.LEFT, state.getTextEdits().getKind(1));
+        assertEquals("copied", state.getTextEdits().getText(2));
+    }
+
+    /**
+     * Sends the press of a key to the canvas.
+     *
+     * @param code The AWT virtual key code.
+     * @param location The AWT key location.
+     */
+    private void press(int code, int location)
+    {
+        AwtInputFixtures.send(AwtInputFixtures.key(canvas, KeyEvent.KEY_PRESSED, code, location));
     }
 
     /**

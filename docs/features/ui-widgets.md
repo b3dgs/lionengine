@@ -3,13 +3,13 @@
 Menus, option pages, lists, dialogs and command panels, played with the keys, a gamepad, a mouse or a finger, the same game code on the desktop and on Android.
 
 - State: Available
-- Modules: `ui`
-- Requirements: `REQ-UI-001` to `REQ-UI-008`
-- Decision records (the reasons, opened by number): ADR-0171, ADR-0197, ADR-0198, ADR-0201, ADR-0203, ADR-0207, ADR-0216, ADR-0222, ADR-0225, ADR-0272, ADR-0276, ADR-0281, ADR-0347, ADR-0454, ADR-0467, ADR-0477, ADR-0551
+- Modules: `ui`; the package `ui.file` in [`interface-pages.md`](interface-pages.md)
+- Requirements: `REQ-UI-001` to `REQ-UI-009`
+- Decision records (the reasons, opened by number): ADR-0171, ADR-0197, ADR-0198, ADR-0201, ADR-0203, ADR-0207, ADR-0216, ADR-0222, ADR-0225, ADR-0272, ADR-0276, ADR-0281, ADR-0347, ADR-0454, ADR-0467, ADR-0477, ADR-0551, ADR-0593
 
 ## What it does
 
-- Widgets: label, button, button with an icon, on/off, choice, slider, stepper, list, gauge, and those a game writes.
+- Widgets: label, button, button with an icon, on/off, choice, slider, stepper, list, gauge, text field, and those a game writes.
 - Pages in a stack, with a focus that moves by the directions, a held one repeating, and a way back.
 - The pointer: press and release, hover, drag of a slider or a list, wheel, tooltip.
 - A look given by a theme: font, colors by state, images cut in nine parts.
@@ -26,7 +26,8 @@ Units: whole pixels of the logical frame, Y down; the pointer in `double`; simul
 - `UiActions.fill(state, input, hover)` fills it from the actions of a game, and clears the codes, the wheel and the secondary button first: the game adds these after. The pointer is the pointer `0`; an action may be `null`, never pressed then. The code `0` is refused as a shortcut.
 - A finger lifted is outside the frame at the step of its release: the screen ends the press it holds under the last position.
 - `update` returns true when the pointer is over a visible widget or the frame of the top page, or a press is held: the game then ignores that press for its world.
-- Order: the pointer, the shortcuts, the directions, `confirm`, `back`.
+- Order: the pointer, the shortcuts, the directions, `confirm`, `back`; while a text field is edited, its text, then the pointer.
+- `setText(edits, composition)` gives the text of the step, `InputState.getTextEdits()` and `getComposition()`, and `setGamepadPressed` tells that `confirm` or `back` comes from a gamepad: `UiActions` sets them, the second from the first button pressed in the step.
 
 ### Widgets
 
@@ -42,6 +43,7 @@ Units: whole pixels of the logical frame, Y down; the pointer in `double`; simul
 | `Slider` | nothing by `confirm`; the pointer sets it, below | one step, clamped |
 | `Stepper` | nothing by `confirm`; the pointer presses its parts, below | one step, clamped |
 | `ListBox` | activates the selected row | |
+| `TextField` | starts its editing, at the press for the pointer | |
 
 - `Choice` has a list of values, or a `ChoiceValues` of the game read at each use. A source whose `size()` is `ChoiceValues.UNCOUNTED` is a value the game steps itself, in `onStepped(widget, direction)`.
 - `Slider`: an `int` in `[min, max]`, `min < max`, `min` at first, a step of at least `1` (default). Its track goes from the middle of the widget to the width of the text of `max` and the padding before the right edge. A press on the track, or right of it, sets `min + round((px - trackX) / trackWidth * (max - min) / step) * step`, halves up, clamped, and the value follows the pointer while the button is held. A press more than half a knob left of the track only gives the focus. A track narrower than 1 pixel is refused when the slider is placed.
@@ -49,6 +51,20 @@ Units: whole pixels of the logical frame, Y down; the pointer in `double`; simul
 - `ListBox`: rows of a fixed height from a `ListRows` of the game, read live, `floor(height / rowHeight)` of them visible, one selected, the first at the start (`-1` in an empty list). A source that shrinks brings the selection and the first visible row back inside it. `UP` and `DOWN` move the selection without wrapping, the visible rows following; at an end, a held direction stops and a new press leaves the list. A press and release on one row selects and activates it. A vertical move of more than `ListBox.DRAG_DISTANCE` (4) pixels scrolls by whole rows and activates nothing; the wheel scrolls the enabled list under the pointer. A scroll bar is shown on demand (`setScrollBar`), while rows are hidden. The label is not drawn.
 - `CustomWidget` is the base of a widget of the game: its drawing on a `WidgetCanvas`, its focus, its activation, a direction across the axis, a drag. The other widgets are final.
 - A value set by the game tells no listener.
+
+### Text field
+
+- `TextField(id, label, maxLength)` holds one line of at most `maxLength` characters, from `1` to `TextField.MAX_LENGTH` (1024), a character outside the Basic Multilingual Plane counting for one. `setText` refuses a longer text, a control character, a line break and half a surrogate pair, and puts the caret at the end. An index is the one of a `char` of `getText()`, at the edge of a character.
+- What the player types and pastes passes the `TextFilter` of the field, never asked about a character a line cannot hold, which is left out. A character without room is dropped; a paste is cut to the room left. When no character is taken, the selection stays.
+- The editing starts by `confirm`, the shortcut code, a press, or `UiScreen.edit(field)`, the caret at the end but for a press on the text. The text of the step that starts it is not read.
+- One field is edited at a time, `UiScreen.getEditedField()`. Meanwhile the directions, `confirm`, `back` and the shortcuts are not read, nor in the step that ends it, and a mouse does not move the focus.
+- The edits are those of `TextEdit` ([`input.md`](input.md), "Text edits"). Without shift, `LEFT` and `RIGHT` leave a selection by its side; a word is a run of letters and digits. Erasing erases the selection, which counts for one character. A cut without a clipboard erases nothing.
+- Accepting ends the editing, then tells `onActivated`; cancelling gives back the text of its start. The `confirm` of a gamepad accepts, its `back` cancels. A press elsewhere, `endEdit()`, the field disabled, hidden or without the focus, another page or the close end it too, the text kept and nothing told.
+- `onChanged` is told once per step in which the player changed the text, a cancel included, before `onActivated`.
+- A press puts the caret at the nearest edge of a character and a drag selects; past the edges, it scrolls one character per step. A press on the label puts the caret at the end.
+- `UiScreen.setPlatform(platform)` gives the `TextEntry`, started while a field is edited, asked again at a press on it, and told where the caret is, and the `Clipboard`. Without them a field takes what a keyboard types.
+- The text goes from the middle of the widget, or from its left edge when the label is empty, to the right edge, less the padding, over a line in the track color. Edited, it is drawn focused: the selection in the color of a selected row, the caret one pixel wide at the scale of the theme in the knob color, shown for 0.5 s and hidden for 0.5 s, shown at each edit. It scrolls by whole characters, and goes back to its start once the editing ends.
+- The text an input method composes is drawn at the caret, in place of the selection, over a line in the knob color, and is in `getText()` once accepted.
 
 ### Pages and focus
 
@@ -116,6 +132,7 @@ Module `ui`; signatures: [`lionengine-ui.txt`](../agent-pack/api/lionengine-ui.t
 | `CustomWidget`, `WidgetCanvas` | `CustomWidgetExample` |
 | `TooltipBox`, `TooltipLines` | `TooltipBoxExample` |
 | `TouchControls` | `TouchControlsExample` |
+| `TextField`, `TextFilter`, `UiScreen.setPlatform` | `TextFieldExample`, in a window `TextFieldDesktop`, in a page `web/examples` with `?arg=text` |
 | `UiActions`, `NineSlice` | `MenuDesktop`, a demonstrator in a window ([a frame](../images/example-menu-desktop.png)) |
 
 The recipe "menus" is in [`../game-development-guide.md`](../game-development-guide.md). The menus of the showcase games share one scene over this module, `ShowcaseMenu`; the inventory screens are built on it ([`inventory-ui.md`](inventory-ui.md)).
@@ -130,28 +147,29 @@ The recipe "menus" is in [`../game-development-guide.md`](../game-development-gu
 - `new UiScreen(theme, cache, textures)` loads the images of the theme; `close()`, called by the scene that created it, releases them, those of the icons and the shapes of the fills. Pages and widgets hold nothing.
 - Runtime thread only; the first update binds it.
 - No allocation per update or frame once each icon was drawn.
-- `ui` depends on `graphics`, `render-api`, `resources`, `core`, and on `input-api` for `UiActions`; on no input adapter, `ecs` nor platform.
+- `ui` depends on `graphics`, `render-api`, `resources`, `core`, on `input-api` for `UiActions` and the text of a step, and on `platform-api` for the text entry and the clipboard; on no input adapter, platform adapter nor `ecs`.
 
 ## Platforms
 
-The same on the desktop and on Android, where a finger is the pointer `0` without hover and the game binds the back key to `back`.
+The same on the desktop and on Android, where a finger is the pointer `0` without hover and the game binds the back key to `back`. On a phone, the game keeps the field edited above the on-screen keyboard (`TextEntry.getCoveredHeight()`).
 
 ## Editor impact
 
-None: a menu is made by code and has no data file. The in-game editor is itself drawn with these widgets ([`in-game-editor.md`](in-game-editor.md)).
+The pages of a menu may be written in a file the desktop editor lays out ([`interface-pages.md`](interface-pages.md)). The in-game editor is itself drawn with these widgets ([`in-game-editor.md`](in-game-editor.md)).
 
 ## Tests
 
 - `UiScreenTest`, `PageTest`, `GridTest`, `ShortcutTest`, `WidgetTooltipTest`: the focus, the repeat, the stack, each rule of the pointer with a mouse and a finger, and the hidden focus brought back by a direction, `confirm` and a hover.
 - `ValueWidgetsTest`, `ListBoxTest`, `StepperTest`, `GaugeTest`, `ButtonActionTest`, `CustomWidgetTest`, `UiInputTest`, `UiActionsTest`, `WidgetTest`, `UiThemeTest`: each widget, its bounds and its refusals.
 - `UiScreenRenderTest`, `ValueWidgetsRenderTest`, `ListBoxRenderTest`, `StepperRenderTest`, `ImageButtonRenderTest`, `NineSliceRenderTest`, `PageFrameTest`, `TooltipBoxTest`: the commands recorded in each state, and no allocation.
+- `TextFieldTest`, `TextFieldRenderTest`: each edit, the start and the end of the editing by each means, the clipboard, the filter, the pointer; the caret, the selection, the scrolling and the composition drawn, and no allocation.
 - `TouchControlsTest`: the commands of each control, and no allocation.
 - One test per example; `MenuDesktopTest` also opens its window (tag `platform`, with a display).
 
 ## Not done
 
-- A field to type a text in: the game draws its line, `NameEntryExample`.
-- A layout that follows the size of the texts, pages described by a file, scrolling by pixels, drag and drop between widgets, right-to-left layouts, screen readers.
+- In a text field: several lines, undo, a word or the line selected by several clicks, a menu to copy and paste by touch, a hidden text for a password, the text around the caret given to the input method. A letter written with a separate accent counts for two characters. No clipboard was tried by hand on Windows, macOS or a phone.
+- A layout that follows the size of the texts, scrolling by pixels, drag and drop between widgets, right-to-left layouts, screen readers.
 - Animations and sounds: the game makes them, from what the listener tells.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

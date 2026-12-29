@@ -112,6 +112,8 @@ final class FakeGlfw implements Glfw
     private boolean preeditFollowed;
     /** Left edge, top edge and height of the caret, {@code null} until set. */
     private int[] preeditCaret;
+    /** Text of the clipboard, {@code null} if none. */
+    private String clipboard;
     /** Whether the window is shown. */
     private boolean shown;
     /** Whether the window is decorated. */
@@ -580,6 +582,18 @@ final class FakeGlfw implements Glfw
     public void setCursorCaptured(long window)
     {
         cursorCaptured = true;
+    }
+
+    @Override
+    public void setClipboard(long window, String text)
+    {
+        clipboard = text;
+    }
+
+    @Override
+    public String getClipboard(long window)
+    {
+        return clipboard;
     }
 
     @Override

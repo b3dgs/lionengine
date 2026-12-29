@@ -22,6 +22,7 @@ import org.robovm.apple.uikit.UITextAutocapitalizationType;
 import org.robovm.apple.uikit.UITextAutocorrectionType;
 import org.robovm.apple.uikit.UITextField;
 import org.robovm.apple.uikit.UITextFieldDelegateAdapter;
+import org.robovm.apple.uikit.UITextPosition;
 import org.robovm.apple.uikit.UITextRange;
 import org.robovm.apple.uikit.UITextSpellCheckingType;
 
@@ -72,6 +73,8 @@ final class IosTextEntry extends AbstractTextEntry
     private boolean returnDown;
     /** Whether the backspace key of a hardware keyboard is down. */
     private boolean backspaceDown;
+    /** Whether a key of a hardware keyboard may have moved the caret of the field. */
+    private boolean caretAway;
 
     /**
      * Creates the entry, not started.
@@ -114,6 +117,7 @@ final class IosTextEntry extends AbstractTextEntry
      */
     void key(int usage, boolean down)
     {
+        caretAway = true;
         if (usage == RETURN)
         {
             returnDown = down;
@@ -135,6 +139,11 @@ final class IosTextEntry extends AbstractTextEntry
      */
     void apply(PresentationGeometry geometry)
     {
+        if (caretAway)
+        {
+            caretAway = false;
+            keepCaret();
+        }
         if (isStarted() && (moved || !geometry.equals(placed)))
         {
             moved = false;
@@ -159,6 +168,20 @@ final class IosTextEntry extends AbstractTextEntry
                                                   top,
                                                   top + frame.getHeight(),
                                                   view.getContentScaleFactor()) : 0);
+    }
+
+    /**
+     * Keeps the caret of the field at its end, where the texts are read: the arrows move the one of the game.
+     */
+    private void keepCaret()
+    {
+        final UITextPosition end = field.getEndOfDocument();
+        final UITextRange selected = field.getSelectedTextRange();
+        if (field.getMarkedTextRange() == null && selected != null
+            && field.getOffset(selected.getStart(), end) != 0)
+        {
+            field.setSelectedTextRange(field.getTextRange(end, end));
+        }
     }
 
     /**

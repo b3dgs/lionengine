@@ -237,7 +237,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - Buttons and sticks of a touch screen play the actions (`TouchAreas`, `TouchStick`, example `ScreenPadExample`), drawn by the engine (`TouchControls` of `ui`, example `TouchControlsExample`) or by the game.
 - One finger gives taps, double taps, long presses, drags and swipes (`TouchGesture`, example `TouchControlsExample`); two give a scale, a rotation and a move (`PinchGesture`, example `PinchZoomExample`).
 - Gamepads rumble, and the phone vibrates.
-- The characters a player types, for a name or a chat line, from a keyboard, the input method of the system or the on-screen keyboard of a phone (`TextEntry`, example `NameEntryExample`), with the text being composed.
+- The characters a player types, for a name or a chat line, from a keyboard, the input method of the system or the on-screen keyboard of a phone (`TextEntry`, example `NameEntryExample`), with the text being composed; the moves of a caret, the selection and the clipboard (`TextEdits`, `Clipboard`).
 - The actions of each update are recorded and replayed. A whole run is recorded into a small file and played again step by step, the first step that differs told ([`features/replay.md`](features/replay.md), example `ReplayExample`).
 
 No physical gamepad was ever tried on macOS: an accepted limit (ADR-0572).
@@ -337,7 +337,9 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - The actions of the game drive its menus in one call (`UiActions`), and the game is told of each focus move, activation, change of value and *back*. A button may hold what it does (`Button.setAction`, example `PauseDialog`).
 - A theme gives the font, the colors of each state and images that stretch to any size.
 - Command panels: buttons with an icon and their key, tooltips, shortcut keys, gauges, and a grid (example `CommandPanelExample`).
+- Text fields with a caret, a selection and the clipboard, typed with a keyboard, an input method or the keyboard of a phone (`TextField`, example `TextFieldExample`).
 - A game writes widgets of its own (`CustomWidget`, example `CustomWidgetExample`).
+- The pages may be written in a file the desktop editor lays out with the mouse ([`features/interface-pages.md`](features/interface-pages.md), example `PagesExample`).
 
 ## Particles
 <!-- area-state: Available | phase: 5–6 -->
@@ -499,9 +501,10 @@ Desktop window, on Windows, macOS and Linux:
 - Sprite sheets with their cells and animations, and object definitions with their traits, sprite and collision shapes ([`features/object-editors.md`](features/object-editors.md), examples `SheetPreviewExample`, `ObjectPreviewExample`); a format of a game in a view of its own (example `GamePreviewExample`).
 - Levels in the format of the engine: layers painted and auto-tiled, objects, shapes, marks, entries, checkpoints and exits placed; Tiled and LDtk levels imported once ([`features/level-format.md`](features/level-format.md), examples `LevelFileExample`, `LevelPreviewExample`, `LevelImportExample`).
 - A brush that chooses the tiles, blocks of tiles, an assistant, a stage map of every level and exit, the import of a picture, and the game started at the cell under the pointer ([`features/level-editor-blocks-stage-map-and-picture-import.md`](features/level-editor-blocks-stage-map-and-picture-import.md), example `LevelToolsExample`).
+- Interface pages, their widgets moved, resized, added and ordered in the view ([`features/interface-pages.md`](features/interface-pages.md), example `PagesPreviewExample`).
 - Themes, with a grid of their colors, a preview over a level, a fade and a generator ([`features/themes.md`](features/themes.md)).
 - An image per system with its own Java runtime, those of Windows and macOS not checked ([`features/editor-distribution.md`](features/editor-distribution.md)).
-- Not built: the tabs for the lights and layer effects, the interface pages, the scene flows and state machines, the input bindings and the strings files.
+- Not built: the tabs for the lights and layer effects, the scene flows and state machines, the input bindings and the strings files.
 
 In the running game:
 

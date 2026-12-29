@@ -39,6 +39,29 @@ public interface WebInputListener
     void onKey(String code, boolean down, String text);
 
     /**
+     * Called before a key pressed that types no character by itself, because a control or a system key is held or the
+     * text field types for it, with the character printed on it. Does nothing by default.
+     *
+     * @param code The place of the key on the keyboard, as in {@link #onKey(String, boolean, String)}.
+     * @param text The character.
+     */
+    default void onKeyLabel(String code, String text)
+    {
+        // No layout read.
+    }
+
+    /**
+     * Called when the player pastes a text in the text field, while the text entry of the platform is started. Does
+     * nothing by default.
+     *
+     * @param text The text.
+     */
+    default void onPaste(String text)
+    {
+        // No text read.
+    }
+
+    /**
      * Called when a text is typed in the text field, while the text entry of the platform is started: the keys then
      * give no text to {@link #onKey(String, boolean, String)}.
      *

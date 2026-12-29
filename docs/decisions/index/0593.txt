@@ -1,0 +1,1 @@
+index: - [`ADR-0593`](0593-a-text-field-with-a-caret-a-selection-and-the-clipboard.md) — A text field with a caret, a selection and the clipboard: `TextField` and `TextFilter` of `ui`, the `TextEdits` of a step, the `Clipboard` capability, `ui` on `platform-api`; `REQ-IN-021`, `REQ-PLATFORM-011`, `REQ-UI-009` (ACCEPTED, 2026-12-29).
