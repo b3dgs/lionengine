@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.ui.file;
 
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 import com.b3dgs.lionengine.ui.Page;
@@ -51,21 +50,22 @@ final class PagesBuilder
      * Creates the pages.
      *
      * @param screen The screen of the pages.
-     * @param entries The pages of the file.
+     * @param definition The pages of the file.
      * @return The pages.
      * @throws IllegalArgumentException If the game does not give what a widget needs, a widget has an id already on
      *             the screen, or one is too narrow for the theme; no widget is left on the screen then.
      */
-    Pages create(UiScreen screen, List<PageEntry> entries)
+    Pages create(UiScreen screen, PagesDefinition definition)
     {
-        for (final PageEntry entry : entries)
+        for (final String id : definition.getPageIds())
         {
-            pages.put(entry.id(), new Page(screen));
+            pages.put(id, new Page(screen));
         }
         try
         {
-            for (final PageEntry entry : entries)
+            for (int i = 0; i < pages.size(); i++)
             {
+                final PageEntry entry = definition.getEntry(i);
                 entry.fill(pages.get(entry.id()), this);
             }
         }
@@ -74,7 +74,7 @@ final class PagesBuilder
             pages.values().forEach(Page::clear);
             throw exception;
         }
-        return new Pages(pages, widgets);
+        return new Pages(pages, widgets, definition, content);
     }
 
     /**

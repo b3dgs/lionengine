@@ -1,0 +1,1 @@
+index: - [`ADR-0595`](0595-interface-pages-laid-out-in-the-running-game.md) — Interface pages laid out in the running game: a menu that follows its file in place, `PagesReloader`, the page mode of the in-game editor; `REQ-EDIT-018` (ACCEPTED, 2026-12-29).

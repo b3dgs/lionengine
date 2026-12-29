@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.ui.Direction;
 import com.b3dgs.lionengine.ui.Page;
 import com.b3dgs.lionengine.ui.UiInput;
 import com.b3dgs.lionengine.ui.UiScreen;
@@ -49,12 +50,16 @@ import com.b3dgs.lionengine.ui.Widget;
  * Only the top page of a screen is updated and drawn, so the bar and the inspector have a screen each. The bar reads
  * the pointer only, copied into an input of its own; the inspector reads the whole input. A press that neither takes
  * selects the entry under the pointer, then goes to the level mode ({@link LevelMode}, ADR-0385), which drags an
- * object of the level or sets the point of placing. Runtime thread only; allocates nothing per update and frame while
+ * object of the level or sets the point of placing. The widgets of the page the game shows come before all of them
+ * ({@link PageMode}, ADR-0595). Runtime thread only; allocates nothing per update and frame while
  * nothing changes.
  * </p>
  */
 final class LiveInterface implements AutoCloseable
 {
+    /** The directions of the input. */
+    static final List<Direction> DIRECTIONS = List.of(Direction.UP, Direction.DOWN, Direction.LEFT, Direction.RIGHT);
+
     /** The alpha bits of a color: fully opaque. */
     private static final int OPAQUE = 0xFF000000;
 
@@ -108,7 +113,7 @@ final class LiveInterface implements AutoCloseable
         picker = new ObjectPicker(objects);
         level = new LevelMode(editor, objects, picker, panel);
         back = theme.getTooltipColor();
-        inspector = new Inspector(editor, panel, objects.getTraits(), layout, level);
+        inspector = new Inspector(editor, panel, objects, layout, level);
         bar = PlayerBar.create(editor, inspector, controls, layout);
         controls.setListener(bar);
         panel.setListener(inspector);
@@ -129,7 +134,9 @@ final class LiveInterface implements AutoCloseable
         boolean taken = controls.update(pointer, seconds);
         if (!closed)
         {
+            final boolean free = inspector.getShown() == null;
             taken = inspector.update(input, seconds) || taken;
+            inspector.getPageMode().update(input, free);
             select(input, view, taken);
             level.refresh();
             bar.refresh();
@@ -162,14 +169,33 @@ final class LiveInterface implements AutoCloseable
     {
         if (!taken && input.isPrimaryPressed() && isRead(input))
         {
-            picker.select(view, input.getPointerX(), input.getPointerY());
-            inspector.show(level.press(view, input.getPointerX(), input.getPointerY()));
+            press(view, input.getPointerX(), input.getPointerY());
         }
         level.drag(input, view);
         if (inspector.getShown() == null)
         {
             picker.clear();
             level.clear();
+        }
+    }
+
+    /**
+     * Gives a press to the page mode, then to the selection of the objects and the level mode.
+     *
+     * @param view The view of the camera.
+     * @param x The horizontal position of the pointer, in pixels of the frame.
+     * @param y The vertical position of the pointer, in pixels of the frame, Y down.
+     */
+    private void press(CameraView view, double x, double y)
+    {
+        if (inspector.getPageMode().press(x, y))
+        {
+            inspector.show(null);
+        }
+        else
+        {
+            picker.select(view, x, y);
+            inspector.show(level.press(view, x, y));
         }
     }
 
@@ -217,6 +243,7 @@ final class LiveInterface implements AutoCloseable
         {
             commands.resetViewport();
         }
+        inspector.getPageMode().draw(commands, shapes);
         panel.render(commands, layer + 1);
         controls.render(commands, layer + 1);
     }
@@ -258,13 +285,13 @@ final class LiveInterface implements AutoCloseable
     }
 
     /**
-     * Returns the file shown by the inspector.
+     * Returns the file shown by the inspector, or the file of the interface page whose widget is selected.
      *
      * @return The key, {@code null} if none.
      */
     ResourceKey getShownFile()
     {
-        return inspector.getShown();
+        return inspector.getEdited();
     }
 
     /**

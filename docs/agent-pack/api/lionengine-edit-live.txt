@@ -93,6 +93,9 @@ final class LiveObjects
   void setLevel(ResourceKey key, List<LevelObject> definitions)
   ResourceKey getLevel()
   List<LevelObject> getDefinitions()
+  void setPages(ResourceKey key, Pages pages)
+  ResourceKey getPagesKey()
+  Pages getPages()
   int addObject(ResourceKey file, long id, double x, double y, double width, double height)
   int addEffect(ResourceKey file, long id, double x, double y)
   void move(int index, double x, double y)
@@ -111,6 +114,12 @@ final class ObjectReloader implements LiveReloader
   ObjectReloader(Resources resources, TraitFactoryRegistry registry, World world)
   void add(ResourceKey key, long objectId)
   boolean remove(ResourceKey key, long objectId)
+  int getCount(ResourceKey key)
+  void reload(EditDocument document)
+final class PagesReloader implements LiveReloader
+  PagesReloader()
+  void add(ResourceKey key, Pages pages)
+  boolean remove(ResourceKey key, Pages pages)
   int getCount(ResourceKey key)
   void reload(EditDocument document)
 final class ParticleReloader implements LiveReloader

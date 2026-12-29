@@ -26,7 +26,8 @@ import com.b3dgs.lionengine.ui.Page;
 import com.b3dgs.lionengine.ui.Widget;
 
 /**
- * The pages a {@link PagesDefinition} created on a screen, found by the ids of the file (REQ-UI-010, ADR-0594).
+ * The pages a {@link PagesDefinition} created on a screen, found by the ids of the file (REQ-UI-010, ADR-0594), which
+ * follow a change of the file ({@link #follow(PagesDefinition)}, ADR-0595).
  *
  * <p>
  * They are pages and widgets as those made in code: the game opens them on their screen, sets their values and their
@@ -41,18 +42,26 @@ public final class Pages
     private final Map<String, Page> pagesById;
     /** The widgets by id. */
     private final Map<String, Widget> widgets;
+    /** Applies a new content. */
+    private final PagesUpdate update;
+    /** The content they have. */
+    private PagesDefinition current;
 
     /**
      * Creates the pages.
      *
      * @param pages The pages by id, in the order of the file; copied.
      * @param widgets The widgets by id, in the order of the file; copied.
+     * @param definition The file they were created from.
+     * @param content What the game gave to the widgets.
      */
-    Pages(Map<String, Page> pages, Map<String, Widget> widgets)
+    Pages(Map<String, Page> pages, Map<String, Widget> widgets, PagesDefinition definition, PagesContent content)
     {
         super();
         pagesById = Collections.unmodifiableMap(new LinkedHashMap<>(pages));
         this.widgets = Collections.unmodifiableMap(new LinkedHashMap<>(widgets));
+        current = definition;
+        update = new PagesUpdate(this, content);
     }
 
     /**
@@ -96,6 +105,29 @@ public final class Pages
             throw new IllegalArgumentException("Widget " + id + " is a " + widget.getClass().getSimpleName());
         }
         return type.cast(widget);
+    }
+
+    /**
+     * Gives these pages a new content of their file, on the same pages and the same widgets: the pages opened stay
+     * opened, the focus and the values of the widgets stay (ADR-0595). For a menu laid out while the game runs.
+     *
+     * <p>
+     * Followed: the axis, the wrap, the overlay, the frame and the placing of a page; the bounds, the space before, the
+     * label and the tooltip of a widget. Only what differs from the content before is set: a label the
+     * game changed stays until the file gives another. Being enabled and visible is the first state of a widget: a
+     * change of it is not applied. A page or a widget added, removed, moved in the order or of another kind, other
+     * links, another shortcut, or a page that begins or ceases to place its widgets need the menu to be created again.
+     * </p>
+     *
+     * @param definition The new content (never {@code null}).
+     * @throws IllegalArgumentException If the definition is {@code null}, needs the menu to be created again, has a
+     *             text that is not in the strings, or a widget too narrow for the theme; nothing is changed then.
+     */
+    public void follow(PagesDefinition definition)
+    {
+        Checks.notNull(definition, "Definition");
+        update.apply(current, definition);
+        current = definition;
     }
 
     /**

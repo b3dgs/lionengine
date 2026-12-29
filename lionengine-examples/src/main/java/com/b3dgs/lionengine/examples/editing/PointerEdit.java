@@ -90,8 +90,8 @@ final class PointerEdit
                                                  new SaveStore(storage),
                                                  log);
         editor.register(ObjectDefinition.FORMAT, crate.reloader(LiveEditExample.CRATE));
-        final Font font = new Font(cache);
-        editor.openInterface(font.theme,
+        final Font font = Font.create(cache);
+        editor.openInterface(font.getTheme(),
                              cache,
                              textures,
                              game.getObjects(),
@@ -109,7 +109,7 @@ final class PointerEdit
         final String document = new String(editor.getDocument(LiveEditExample.CRATE).toBytes(),
                                            StandardCharsets.UTF_8);
         editor.close();
-        font.sheets.release();
+        font.release();
         return new LiveEditExample.Selection(shown,
                                              game.getPausedSpeed(),
                                              crate.getMaxSpeed(),
@@ -149,6 +149,17 @@ final class PointerEdit
      */
     static final class Font
     {
+        /**
+         * Creates the font and its theme.
+         *
+         * @param cache The image cache holding the font image.
+         * @return The font.
+         */
+        static Font create(ImageCache cache)
+        {
+            return new Font(cache);
+        }
+
         /** The sheets of the font. */
         private final SheetGroup sheets;
         /** The theme. */
@@ -159,7 +170,7 @@ final class PointerEdit
          *
          * @param cache The image cache holding the font image.
          */
-        Font(ImageCache cache)
+        private Font(ImageCache cache)
         {
             sheets = new SheetGroup(cache);
             final BitmapFont font = new BitmapFont(sheets.add(LiveEditExample.FONT,
@@ -169,6 +180,24 @@ final class PointerEdit
                                                    LiveEditExample.FONT_CHARACTERS,
                                                    LiveEditExample.ADVANCE);
             theme = new UiTheme(font);
+        }
+
+        /**
+         * Returns the theme.
+         *
+         * @return The theme.
+         */
+        UiTheme getTheme()
+        {
+            return theme;
+        }
+
+        /**
+         * Releases the images of the font.
+         */
+        void release()
+        {
+            sheets.release();
         }
     }
 }
