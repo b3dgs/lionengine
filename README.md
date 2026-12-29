@@ -155,7 +155,7 @@ public static Scene createScene(GameContext context)
 
 Where to go next:
 
-- 🚀 **Start from a working project**: copy the [sample project](https://github.com/b3dgs/sample-project), a minimal game for desktop and Android (one scene and its game loop, the build files of both platforms), rename it with its script `rename-project.py`, and grow your game from it. Two games are built this way, each in its repository: [Lionheart Remake](https://github.com/b3dgs/lionheart-remake) and [Swell Window](https://github.com/b3dgs/swell-window).
+- 🚀 **Start from a working project**: copy the [sample project](https://github.com/b3dgs/sample-project), a minimal game for desktop, Android, iOS and the web (one scene and its game loop, the build files of each platform), rename it with its script `rename-project.py`, and grow your game from it. Two games are built this way, each in its repository: [Lionheart Remake](https://github.com/b3dgs/lionheart-remake) and [Swell Window](https://github.com/b3dgs/swell-window).
 - 📖 **Learn step by step**: the [tutorial website](https://b3dgs.github.io/lionengine/) walks from the basics to a Tic Tac Toe and a platform game, in English and French.
 - 🗺️ **Follow the path from nothing to a small game**: [`docs/game-development-guide.md`](docs/game-development-guide.md).
 - 🔎 **Find the type for a task**: [`docs/api-index.md`](docs/api-index.md).

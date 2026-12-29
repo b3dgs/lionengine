@@ -21,7 +21,7 @@ The front-end that runs a game in a web page: the platform over a canvas, the We
 ### Building an application
 
 - Java 21 sources, compiled against the browser API of TeaVM and the engine modules of `mvn -B install`.
-- An application applies the plugin `org.teavm` and gives `webMainClass` and `webTitle`, as `web/examples/build.gradle.kts` does. Its task `webPage` writes in `build/web` a folder any static server gives: the page, `game.wasm` with its runtime, `game.js`, and `assets`, the files of `src/main/assets`.
+- An application applies the plugin `org.teavm` and gives `webMainClass` and `webTitle`, as `web/examples/build.gradle.kts` does. A game in its own repository copies `web/` of the sample project, which includes this build. The task `webPage` writes in `build/web` a folder any static server gives: the page, `game.wasm` with its runtime, `game.js`, and `assets`, the files of `src/main/assets`.
 - Each folder of `assets` has its index `files.txt`, one path by line, written by the task `webAssets`.
 - The page takes WebAssembly where the browser has its garbage collection, else JavaScript; `?build=js` or `?build=wasm` in its address forces one, and each `?arg=<text>` is an argument of `main`.
 - A class or a method the Java library of TeaVM lacks fails the build, with the place that uses it. `classlib-web` has the ones the engine needs. `java.nio.file`, the thread pools of `java.util.concurrent` and `MessageDigest` for another algorithm than SHA-256 are not there: `FileStorageProvider` and `ArchiveProvider` over a file do not run in a page.
@@ -126,11 +126,10 @@ python3 -I ../scripts/verify-web.py [--browser <executable>]               # the
 ## Not done
 
 - Nothing ran on a physical phone nor in Safari: the frame time, the latency of the sound, a real gamepad and the full screen are to be watched there.
-- The network play: a browser has no datagram, and the sessions of the engine have no transport over WebSocket or WebRTC. A game reaches a web server ([`web-requests.md`](web-requests.md)). A game reaches a web server ([`web-requests.md`](web-requests.md)).
+- The network play: a browser has no datagram, and the sessions of the engine have no transport over WebSocket or WebRTC. A game reaches a web server ([`web-requests.md`](web-requests.md)).
 - The on-screen keyboard was not seen on a phone: its text and its composition are checked in Chromium on a computer.
 - The safe area of a phone with a notch.
 - The gamepads without the standard layout of the browser.
-- The sample project has no web build.
 - A page used without a network, and an update of its files under the same name: the server says how long a browser keeps them.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
