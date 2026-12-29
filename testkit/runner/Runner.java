@@ -1,0 +1,399 @@
+import java.io.File;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+import java.util.zip.ZipOutputStream;
+
+/**
+ * Runs the hardware test from a computer: {@code pc} tests this computer, {@code phone} an Android phone plugged in by
+ * USB. The results end in one file to send back. No engine class is used here.
+ */
+public final class Runner
+{
+    private static final String ENGINE = "com.b3dgs.lionengine.";
+    private static final String TOOLS = "https://dl.google.com/android/repository/platform-tools-latest-";
+    private static final boolean WINDOWS = System.getProperty("os.name").startsWith("Windows");
+    private static final boolean MAC = System.getProperty("os.name").startsWith("Mac");
+
+    private final Path home;
+    private final Path results;
+    private final Path summary;
+    private String adb;
+
+    private Runner(Path home, String name) throws IOException
+    {
+        this.home = home;
+        results = home.resolve("results-" + name);
+        if (Files.isDirectory(results))
+        {
+            try (Stream<Path> old = Files.list(results))
+            {
+                for (final Path file : old.toList())
+                {
+                    Files.delete(file);
+                }
+            }
+        }
+        Files.createDirectories(results);
+        summary = results.resolve("summary.txt");
+    }
+
+    public static void main(String[] args) throws Exception
+    {
+        final Runner runner = new Runner(Path.of(args[1]).toAbsolutePath().normalize(), args[0]);
+        if ("phone".equals(args[0]))
+        {
+            runner.phone();
+        }
+        else
+        {
+            runner.pc(args.length > 2);
+        }
+    }
+
+    private void say(String text) throws IOException
+    {
+        System.out.println(text);
+        Files.writeString(summary, text + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    }
+
+    /** Runs a command, its output in a file of the results; -1 when it takes too long. */
+    private int run(String log, int minutes, List<String> command) throws IOException, InterruptedException
+    {
+        final ProcessBuilder builder = new ProcessBuilder(command).directory(home.toFile()).redirectErrorStream(true);
+        builder.redirectOutput(ProcessBuilder.Redirect.appendTo(results.resolve(log).toFile()));
+        final Process process = builder.start();
+        if (!process.waitFor(minutes, TimeUnit.MINUTES))
+        {
+            process.destroyForcibly().waitFor();
+            return -1;
+        }
+        return process.exitValue();
+    }
+
+    // The computer
+
+    private List<String> java(boolean window, String... rest)
+    {
+        final List<String> command = new ArrayList<>();
+        command.add(Path.of(System.getProperty("java.home"), "bin", WINDOWS ? "java.exe" : "java").toString());
+        command.add("-Djdk.util.jar.version=21");
+        command.add("--enable-native-access=ALL-UNNAMED");
+        command.add("--sun-misc-unsafe-memory-access=allow");
+        if (MAC && window)
+        {
+            command.add("-XstartOnFirstThread");
+        }
+        command.addAll(List.of(rest));
+        return command;
+    }
+
+    private void tests(String title, String log, String tag, boolean window, String... jars)
+        throws IOException, InterruptedException
+    {
+        System.out.println("... " + title);
+        final String path = String.join(File.pathSeparator, "tests/*", "junit/*", "lib/*");
+        final List<String> command = java(window,
+                                          "-XX:-DoEscapeAnalysis",
+                                          "-Dlionengine.platform.required=true",
+                                          "-Dfile.encoding=UTF-8",
+                                          "-Dstdout.encoding=UTF-8",
+                                          "-cp",
+                                          path,
+                                          "org.junit.platform.console.ConsoleLauncher",
+                                          "execute",
+                                          "--include-tag",
+                                          tag,
+                                          "--details",
+                                          "tree",
+                                          "--disable-banner",
+                                          "--disable-ansi-colors");
+        for (final String jar : jars)
+        {
+            command.add("--scan-classpath");
+            command.add("tests/" + jar + "-tests.jar");
+        }
+        final int status = run(log, 6, command);
+        final String text = Files.readString(results.resolve(log));
+        final String passed = count(text, "tests successful");
+        final String failed = count(text, "tests failed");
+        final boolean good = status == 0 && "0".equals(failed);
+        final String verdict = "0".equals(passed) && good ? "NOT CHECKED, " : good ? "OK, " : "PROBLEM (status " + status + "), ";
+        say(title + ": " + verdict + passed + " passed, " + failed + " failed");
+    }
+
+    private static String count(String text, String what)
+    {
+        final Matcher matcher = Pattern.compile("(\\d+) " + what).matcher(text);
+        if (matcher.find())
+        {
+            return matcher.group(1);
+        }
+        return "?";
+    }
+
+    private void pc(boolean automaticOnly) throws IOException, InterruptedException
+    {
+        say("Computer: " + System.getProperty("os.name") + " " + System.getProperty("os.version") + " "
+            + System.getProperty("os.arch") + ", Java " + System.getProperty("java.version"));
+        System.out.println();
+        System.out.println("STEP 1 of 2. Automatic checks, about 3 minutes. Windows open and close by themselves.");
+        System.out.println("Please leave the mouse and the keyboard alone until step 2.");
+        tests("Drawing, window and input", "tests-window.txt", "platform", true, "platform-lwjgl", "launcher-lwjgl", "input-glfw");
+        tests("Same picture as the reference", "tests-picture.txt", "lwjgl", true, "examples");
+        tests("Sound output and delay", "tests-sound.txt", "audio-device", false, "audio-javasound");
+        if (!automaticOnly)
+        {
+            System.out.println();
+            System.out.println("STEP 2 of 2. The test program opens. Follow its pages, then press Finish.");
+            final int status = run("program.log", 60,
+                                   java(true, "-cp", "testkit.jar" + File.pathSeparator + "lib/*",
+                                        ENGINE + "testkit.TestKitDesktop", results.resolve("program.txt").toString()));
+            say("Test program: " + (status == 0 ? "ended normally" : "PROBLEM (status " + status + ")"));
+            if (Files.exists(results.resolve("program.txt")))
+            {
+                say(Files.readString(results.resolve("program.txt")));
+            }
+        }
+        pack("computer");
+    }
+
+    // The phone
+
+    private String output(String... arguments) throws IOException, InterruptedException
+    {
+        final List<String> command = new ArrayList<>();
+        command.add(adb);
+        command.addAll(List.of(arguments));
+        final Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
+        process.getOutputStream().close();
+        try (InputStream input = process.getInputStream())
+        {
+            final String text = new String(input.readAllBytes(), StandardCharsets.UTF_8).replace("\r", "");
+            process.waitFor();
+            return text;
+        }
+    }
+
+    private void findAdb() throws IOException
+    {
+        final String given = System.getenv("ADB");
+        final Path local = home.resolve("platform-tools").resolve(WINDOWS ? "adb.exe" : "adb");
+        if (given != null)
+        {
+            adb = given;
+            return;
+        }
+        if (!Files.exists(local))
+        {
+            System.out.println("Downloading the USB tool of Android from Google, once (8 to 15 MB)...");
+            final String system = WINDOWS ? "windows" : MAC ? "darwin" : "linux";
+            try (InputStream input = URI.create(TOOLS + system + ".zip").toURL().openStream();
+                 ZipInputStream zip = new ZipInputStream(input))
+            {
+                for (ZipEntry entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry())
+                {
+                    final Path target = home.resolve(entry.getName()).normalize();
+                    if (!entry.isDirectory() && target.startsWith(home.resolve("platform-tools")))
+                    {
+                        Files.createDirectories(target.getParent());
+                        Files.copy(zip, target, StandardCopyOption.REPLACE_EXISTING);
+                    }
+                }
+            }
+            local.toFile().setExecutable(true);
+        }
+        adb = local.toString();
+    }
+
+    private void waitPhone() throws IOException, InterruptedException
+    {
+        String told = "";
+        while (true)
+        {
+            final List<String> phones = output("devices").lines().skip(1).filter(line -> line.contains("\t")).toList();
+            final String advice;
+            if (phones.stream().anyMatch(line -> line.endsWith("unauthorized")))
+            {
+                advice = "The phone asks \"Allow USB debugging?\": accept it on its screen.";
+            }
+            else if (phones.isEmpty())
+            {
+                advice = "No phone found yet. Turn USB debugging on, plug the cable in, and unlock the phone (see README).";
+            }
+            else if (phones.size() > 1)
+            {
+                advice = "More than one phone is plugged in: leave only one.";
+            }
+            else if (phones.get(0).endsWith("\tdevice"))
+            {
+                return;
+            }
+            else
+            {
+                advice = "The phone is not ready: unlock it, or unplug and plug it again.";
+            }
+            if (!advice.equals(told))
+            {
+                System.out.println(advice);
+                told = advice;
+            }
+            Thread.sleep(2000);
+        }
+    }
+
+    private boolean install(String apk) throws IOException, InterruptedException
+    {
+        System.out.println("... installing " + apk + " (accept on the phone if it asks)");
+        final String text = output("install", "-r", "-t", home.resolve("phone").resolve(apk).toString());
+        final boolean good = text.contains("Success");
+        if (!good)
+        {
+            say("Install of " + apk + ": PROBLEM " + text.strip());
+        }
+        return good;
+    }
+
+    private void instrument(String title, String module, String log, String... options)
+        throws IOException, InterruptedException
+    {
+        System.out.println("... " + title);
+        final String name = ENGINE + module;
+        final List<String> command = new ArrayList<>(List.of(adb, "shell", "am", "instrument", "-w", "-r"));
+        command.addAll(List.of(options));
+        command.add(name + ".test/androidx.test.runner.AndroidJUnitRunner");
+        final int status = run(log, 25, command);
+        final String text = Files.readString(results.resolve(log));
+        final long passed = text.lines().filter("INSTRUMENTATION_STATUS_CODE: 0"::equals).count();
+        final long failed = text.lines().filter(line -> line.matches("INSTRUMENTATION_STATUS_CODE: -[12]")).count();
+        final boolean ended = text.contains("INSTRUMENTATION_CODE: -1");
+        say(title + ": " + (failed == 0 && ended && status == 0 ? "OK, " : "PROBLEM, ") + passed + " passed, " + failed
+            + " failed" + (ended ? "" : ", stopped before the end"));
+    }
+
+    private void phone() throws IOException, InterruptedException
+    {
+        findAdb();
+        waitPhone();
+        say("Phone: " + output("shell", "getprop", "ro.product.manufacturer").strip() + " "
+            + output("shell", "getprop", "ro.product.model").strip() + ", Android "
+            + output("shell", "getprop", "ro.build.version.release").strip() + ", "
+            + output("shell", "getprop", "ro.product.cpu.abi").strip() + ", screen "
+            + output("shell", "wm", "size").strip().replace("\n", ", "));
+        System.out.println();
+        System.out.println("STEP 1 of 2. Automatic checks, about 10 minutes. The phone opens games by itself.");
+        System.out.println("Leave it unlocked and plugged in, and do not touch it until step 2.");
+        output("shell", "svc", "power", "stayon", "usb");
+        output("shell", "input", "keyevent", "KEYCODE_WAKEUP");
+        output("logcat", "-c");
+        final boolean program = install("LionEngine-test.apk");
+        if (install("verification.apk") && install("verification-tests.apk"))
+        {
+            instrument("Drawing, input, files and sound", "android.verification", "tests-engine.txt",
+                       "-e", "benchmark", "true", "-e", "audioLatency", "true");
+        }
+        collect("log-engine.txt");
+        if (install("LionEngine-games.apk") && install("games-tests.apk"))
+        {
+            instrument("Nine games", "showcase.android", "tests-games.txt", "-e", "benchmark", "true");
+        }
+        collect("log-games.txt");
+        for (final String line : measures())
+        {
+            say(line);
+        }
+        Files.writeString(results.resolve("display.txt"), keep(output("shell", "dumpsys", "display"), "utout"));
+        for (final String module : List.of("android.verification", "android.verification.test", "showcase.android.test"))
+        {
+            output("uninstall", ENGINE + module);
+        }
+        if (program)
+        {
+            byHand();
+        }
+        output("shell", "svc", "power", "stayon", "false");
+        pack("phone");
+    }
+
+    private void byHand() throws IOException, InterruptedException
+    {
+        System.out.println();
+        System.out.println("STEP 2 of 2. The test program is open on the phone. Follow its pages to the results.");
+        output("logcat", "-c");
+        output("shell", "am", "force-stop", ENGINE + "testkit");
+        output("shell", "am", "start", "-n", ENGINE + "testkit/.TestKitActivity");
+        final long end = System.nanoTime() + TimeUnit.MINUTES.toNanos(60);
+        String text = "";
+        while (System.nanoTime() < end && !text.contains("Touch and gamepad:"))
+        {
+            Thread.sleep(2000);
+            text = output("logcat", "-d", "-v", "raw", "-s", "testkit:I");
+        }
+        Thread.sleep(1500);
+        say(text.lines().filter(line -> !line.startsWith("---")).reduce("", (all, line) -> all + line + "\n"));
+        run("results-page.png", 1, List.of(adb, "exec-out", "screencap", "-p"));
+        collect("log-program.txt");
+    }
+
+    private void collect(String log) throws IOException, InterruptedException
+    {
+        Files.writeString(results.resolve(log),
+                          output("logcat", "-d", "-v", "time", "-s", "lionengine:V", "testkit:V", "TestRunner:I", "AndroidRuntime:E"));
+        output("logcat", "-c");
+    }
+
+    /** The lines of the logs that hold a measure. */
+    private List<String> measures() throws IOException
+    {
+        final List<String> lines = new ArrayList<>();
+        for (final String log : List.of("log-engine.txt", "log-games.txt"))
+        {
+            for (final String line : Files.readAllLines(results.resolve(log)))
+            {
+                final String text = line.substring(line.indexOf("): ") + 3);
+                if (line.contains("): ") && (text.contains("edian") || text.startsWith("| ")))
+                {
+                    lines.add("  " + text);
+                }
+            }
+        }
+        return lines;
+    }
+
+    private static String keep(String text, String word)
+    {
+        return text.lines().filter(line -> line.contains(word)).map(String::strip).distinct()
+                   .reduce("", (all, line) -> all + line + "\n");
+    }
+
+    private void pack(String what) throws IOException
+    {
+        final Path file = home.resolve("SEND-THIS-" + what + ".zip");
+        try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(file));
+             Stream<Path> list = Files.list(results))
+        {
+            for (final Path one : list.sorted().toList())
+            {
+                zip.putNextEntry(new ZipEntry(one.getFileName().toString()));
+                Files.copy(one, zip);
+                zip.closeEntry();
+            }
+        }
+        System.out.println();
+        System.out.println("Done. Please send this file:");
+        System.out.println(file);
+    }
+}

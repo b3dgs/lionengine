@@ -112,3 +112,6 @@ include(
     ":examples",
     ":showcase",
 )
+
+include(":testkit")
+project(":testkit").projectDir = file("../testkit/android")

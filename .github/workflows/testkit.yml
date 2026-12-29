@@ -1,0 +1,125 @@
+# The hardware test kit (testkit/README.txt), on its own branch only: makes the kit of each computer and starts it on a
+# runner of that system, and builds the application of the iPhone, which only a Mac can link, for the simulator (run
+# here) and for a device (not signed: the person who installs it signs it with an Apple account).
+name: testkit
+
+on:
+  push:
+    branches: [claude/project-thread-72xmw9]
+    paths: [testkit/**, .github/workflows/testkit.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testkit-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {fetch-depth: 1, persist-credentials: false}
+      - uses: ./.github/actions/setup-build
+      - run: mvn -B -ntp -q -T 1C install -DskipTests -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true
+      - run: for system in windows macos-x64 macos-arm64; do bash testkit/package.sh "$system" "$RUNNER_TEMP/kit"; done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: kits
+          path: ${{ runner.temp }}/kit/*.zip
+          compression-level: 0
+          retention-days: 7
+
+  computer:
+    needs: make
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {system: windows, runner: windows-latest}
+          - {system: macos-x64, runner: macos-15-intel}
+          - {system: macos-arm64, runner: macos-26}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {fetch-depth: 1, persist-credentials: false}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: kits
+          path: ${{ runner.temp }}/kit
+      - run: cd "$RUNNER_TEMP/kit" && unzip -q LionEngine-test-${{ matrix.system }}.zip
+      - name: Start the kit
+        run: |
+          cd "$RUNNER_TEMP/kit/LionEngine-test-${{ matrix.system }}"
+          if [ "$RUNNER_OS" = Windows ]; then
+            cmd //c 1-test-this-computer.bat auto
+          else
+            clang -dynamiclib -framework AppKit -framework OpenGL -o "$RUNNER_TEMP/gl.dylib" \
+              "$GITHUB_WORKSPACE/scripts/mac-software-gl/software-gl.m"
+            JAVA_TOOL_OPTIONS="-agentpath:$RUNNER_TEMP/gl.dylib" ./1-test-this-computer.command auto
+          fi
+      - name: Report
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/kit/LionEngine-test-${{ matrix.system }}"
+          cat results-pc/summary.txt
+          grep -hE '\[X\]|✘|=>' results-pc/*.txt | cut -c1-250 | head -40 || true
+      - name: Open the test program
+        run: |
+          cd "$RUNNER_TEMP/kit/LionEngine-test-${{ matrix.system }}"
+          first=""; sep=";"
+          if [ "$RUNNER_OS" = macOS ]; then first="-XstartOnFirstThread -agentpath:$RUNNER_TEMP/gl.dylib"; sep=":"; fi
+          runtime/bin/java $first -Djdk.util.jar.version=21 --enable-native-access=ALL-UNNAMED \
+            --sun-misc-unsafe-memory-access=allow -cp "testkit.jar${sep}lib/*" \
+            com.b3dgs.lionengine.testkit.TestKitDesktop program.txt > program.log 2>&1 &
+          sleep 45
+          cat program.txt || head -20 program.log
+          kill %1 || true
+
+  iphone:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [macos-26, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: {fetch-depth: 1, persist-credentials: false}
+      - uses: ./.github/actions/setup-build
+        with: {distribution: liberica}
+      - run: mvn -B -ntp -q -T 1C install -DskipTests -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true
+      - name: Application for a device
+        run: |
+          printf '\ninclude(":testkit")\nproject(":testkit").projectDir = file("../testkit/ios")\n' >> ios/settings.gradle.kts
+          (cd ios && ./gradlew --no-daemon :testkit:iosDeviceApp)
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R testkit/ios/build/ios/arm64/LionTestKit.app "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa"
+          plutil -p Payload/LionTestKit.app/Info.plist
+          file Payload/LionTestKit.app/LionTestKit
+          ls -la Payload/LionTestKit.app
+          zip -qry LionEngine-test.ipa Payload
+          ls -la LionEngine-test.ipa
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: LionEngine-test-iphone-${{ matrix.runner }}
+          path: ${{ runner.temp }}/ipa/LionEngine-test.ipa
+          retention-days: 90
+      - name: Run in the simulator
+        run: |
+          (cd ios && ./gradlew --no-daemon :testkit:iosSimulatorApp)
+          device="$(xcrun simctl list devices available | grep -m1 iPhone | grep -oE '[0-9A-F-]{36}')"
+          xcrun simctl boot "$device" || true
+          xcrun simctl bootstatus "$device" -b > /dev/null
+          xcrun simctl install "$device" testkit/ios/build/ios/*-simulator/LionTestKit.app
+          xcrun simctl launch "$device" com.b3dgs.lionengine.testkit
+          sleep 90
+          xcrun simctl spawn "$device" log show --last 5m --style compact --predicate 'process BEGINSWITH "LionTestKit"' \
+            | grep -E 'testkit|xception|rror' | cut -c1-250 | head -40
