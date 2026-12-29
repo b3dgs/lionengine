@@ -42,7 +42,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <p>
  * The ground has the auto-tiling rules of a square map ({@link AutoTileRules}): the neighbor to the north of a diamond
  * is up to its right on the image, the one to the east down to its right. A road placed or removed joins its neighbors
- * by itself ({@link #setRoad(int, int, boolean)}).
+ * by itself ({@link #placeRoad(int, int)}).
  * </p>
  *
  * <p>
@@ -193,17 +193,27 @@ public final class IsometricMapExample
     }
 
     /**
-     * Places or removes a road on a cell; it joins the roads around it, which join it or forget it.
+     * Places a road on a cell; it joins the roads around it, which join it.
      *
      * @param tx The column.
      * @param ty The row.
-     * @param road {@code true} for a road, {@code false} for the grass.
      */
-    public void setRoad(int tx, int ty, boolean road)
+    public void placeRoad(int tx, int ty)
     {
         // #region isometric-place
-        ground.place(tx, ty, road ? ROAD_TILE : GRASS_TILE);
+        ground.place(tx, ty, ROAD_TILE);
         // #endregion isometric-place
+    }
+
+    /**
+     * Gives a cell its grass back; the roads around it forget it.
+     *
+     * @param tx The column.
+     * @param ty The row.
+     */
+    public void removeRoad(int tx, int ty)
+    {
+        ground.place(tx, ty, GRASS_TILE);
     }
 
     /**

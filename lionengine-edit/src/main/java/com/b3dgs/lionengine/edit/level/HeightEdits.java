@@ -77,7 +77,10 @@ final class HeightEdits
         final GroupBuilder builder = new GroupBuilder(root);
         if (old != null)
         {
-            setRows(builder, LevelJson.writtenHeights(level.grid(), heights), touched);
+            setRows(builder,
+                    LevelJson.writtenHeights(level.grid(), old),
+                    LevelJson.writtenHeights(level.grid(), heights),
+                    touched);
         }
         else
         {
@@ -112,11 +115,13 @@ final class HeightEdits
      * Adds the test of each row touched, then its {@code replace} when its text changes.
      *
      * @param builder The builder.
+     * @param former The former heights, as written.
      * @param written The new heights, as written.
      * @param touched The rows the gesture touched.
      */
-    private static void setRows(GroupBuilder builder, JsonObject written, boolean[] touched)
+    private static void setRows(GroupBuilder builder, JsonObject former, JsonObject written, boolean[] touched)
     {
+        final JsonArray before = former.get(LevelJson.ROWS).asArray();
         final JsonArray rows = written.get(LevelJson.ROWS).asArray();
         for (int ty = 0; ty < touched.length; ty++)
         {
@@ -124,7 +129,7 @@ final class HeightEdits
             {
                 final JsonPointer pointer = ROWS.child(ty);
                 final String text = rows.get(ty).asString();
-                if (text.equals(builder.find(pointer).asString()))
+                if (text.equals(before.get(ty).asString()))
                 {
                     builder.test(pointer);
                 }

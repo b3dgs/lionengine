@@ -55,8 +55,26 @@ final class HeightRows
      */
     static TileHeights read(Configuration entry, int width, int height)
     {
-        final int step = LevelSchema.HEIGHTS_STEP.readInt(entry);
-        final List<String> rows = LevelSchema.HEIGHTS_ROWS.read(entry);
+        return read(entry,
+                    width,
+                    height,
+                    LevelSchema.HEIGHTS_STEP.readInt(entry),
+                    LevelSchema.HEIGHTS_ROWS.read(entry));
+    }
+
+    /**
+     * Creates the heights from their members.
+     *
+     * @param entry The configuration of the heights.
+     * @param width The width of the level.
+     * @param height The height of the level.
+     * @param step The pixels of a step.
+     * @param rows The texts of the rows.
+     * @return The heights.
+     * @throws DefinitionException As {@link #read(Configuration, int, int)}.
+     */
+    private static TileHeights read(Configuration entry, int width, int height, int step, List<String> rows)
+    {
         final String name = LevelSchema.HEIGHTS_ROWS.getName();
         if (rows.size() != height)
         {

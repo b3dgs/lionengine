@@ -191,17 +191,17 @@ final class ShapedMapsExampleTest
         assertEquals(-1, town.getRoad(3, 3));
         final int[] before = draw(town);
 
-        town.setRoad(3, 3, true);
-        town.setRoad(3, 4, true);
+        town.placeRoad(3, 3);
+        town.placeRoad(3, 4);
         assertEquals(1 | east | west, town.getRoad(3, 2));
         assertEquals(1 | 4, town.getRoad(3, 3));
         assertEquals(4, town.getRoad(3, 4));
         assertFalse(Arrays.equals(before, draw(town)));
 
-        town.setRoad(3, 3, false);
+        town.removeRoad(3, 3);
         assertEquals(east | west, town.getRoad(3, 2));
         assertEquals(0, town.getRoad(3, 4));
-        town.setRoad(3, 4, false);
+        town.removeRoad(3, 4);
         assertArrayEquals(before, draw(town));
         town.close();
     }
