@@ -36,7 +36,6 @@ import com.b3dgs.lionengine.edit.Operation;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.edit.page.PageEdits;
 import com.b3dgs.lionengine.editor.EditorRegistry;
-import com.b3dgs.lionengine.editor.view.PagesFile;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
@@ -242,7 +241,6 @@ final class PagesPreviewTest
     @Test
     void testRemoveOpened()
     {
-        final EditDocument document = PagesFile.open();
         final OperationGroup opened = PageEdits.of(document, 1).removePage();
 
         assertThrows(DefinitionException.class, () -> document.apply(opened));
