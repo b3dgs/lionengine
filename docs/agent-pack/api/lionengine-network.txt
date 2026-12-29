@@ -38,6 +38,7 @@ final class ClientConfig
 final class ConditionedTransport implements Transport
   ConditionedTransport(Transport transport, NetworkConditions conditions, Clock time)
   void send(NetWriter datagram, NetAddress target)
+  void sendInformation(NetWriter datagram, NetAddress target)
   NetAddress poll(NetReader into)
   NetAddress getLocalAddress()
   int getMaxPayload()
@@ -319,6 +320,7 @@ final class StreamTransport implements Transport
   void close()
 interface Transport extends AutoCloseable
   void send(NetWriter datagram, NetAddress target)
+  default void sendInformation(NetWriter datagram, NetAddress target)
   NetAddress poll(NetReader into)
   NetAddress getLocalAddress()
   int getMaxPayload()
@@ -374,6 +376,42 @@ final class HttpResponse
   String getHeader(String name)
   byte[] getContent()
   String getText()
+
+package com.b3dgs.lionengine.network.secure
+
+final class HostKey
+  static HostKey generate()
+  static HostKey decode(byte[] data)
+  byte[] encode()
+  String getFingerprint()
+interface HostVerifier
+  static HostVerifier trusting(String... fingerprints)
+  boolean isTrusted(NetAddress server, String fingerprint)
+final class SecureServerTransport implements Transport
+  SecureServerTransport(Transport transport, HostKey key, Clock clock)
+  void send(NetWriter datagram, NetAddress target)
+  void sendInformation(NetWriter datagram, NetAddress target)
+  NetAddress poll(NetReader into)
+  int getDrops()
+  NetAddress getLocalAddress()
+  int getMaxPayload()
+  int getOversizedDrops()
+  int getSendFailures()
+  void close()
+enum SecureState
+  IDLE, CONNECTING, SECURED, REFUSED
+final class SecureTransport implements Transport
+  SecureTransport(Transport transport, HostVerifier verifier, Clock clock)
+  void send(NetWriter datagram, NetAddress target)
+  NetAddress poll(NetReader into)
+  SecureState getState()
+  String getFingerprint()
+  int getDrops()
+  NetAddress getLocalAddress()
+  int getMaxPayload()
+  int getOversizedDrops()
+  int getSendFailures()
+  void close()
 
 package com.b3dgs.lionengine.network.websocket
 

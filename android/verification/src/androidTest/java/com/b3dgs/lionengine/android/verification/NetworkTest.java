@@ -56,6 +56,11 @@ import com.b3dgs.lionengine.network.ServerConfig;
 import com.b3dgs.lionengine.network.ServerInfo;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
+import com.b3dgs.lionengine.network.secure.HostKey;
+import com.b3dgs.lionengine.network.secure.HostVerifier;
+import com.b3dgs.lionengine.network.secure.SecureServerTransport;
+import com.b3dgs.lionengine.network.secure.SecureState;
+import com.b3dgs.lionengine.network.secure.SecureTransport;
 
 /**
  * Runs the wire code path of {@code network} on Android API 26 (ADR-0039, ADR-0044, ADR-0100): the exact big-endian
@@ -651,6 +656,58 @@ public final class NetworkTest
             assertEquals(1, server.getConnectionCount());
         }
     }
+
+    /**
+     * A client joins an encrypted server over UDP on {@code 127.0.0.1}, its key read back from its bytes, and one that
+     * expects another host is refused: the platform has the algorithms of the encryption (ADR-0613).
+     */
+    @Test
+    public void testSecureSession()
+    {
+        final Clock time = System::nanoTime;
+        final HostKey key = HostKey.decode(HostKey.generate().encode());
+        final Transport transport = UdpTransport.open(NetAddress.parse(LOOPBACK, 0), UdpTransport.DEFAULT_MAX_PAYLOAD);
+        final NetAddress address = transport.getLocalAddress();
+        final SecureTransport known = secure(HostVerifier.trusting(key.getFingerprint()), time);
+        final SecureTransport other = secure(HostVerifier.trusting(HostKey.generate().getFingerprint()), time);
+        try (NetworkServer server = new NetworkServer(new ServerConfig("Device", GAME, 1),
+                                                      new SecureServerTransport(transport, key, time),
+                                                      time);
+             NetworkClient ann = new NetworkClient(new ClientConfig(address, "Ann", GAME, 1), known, time);
+             NetworkClient bob = new NetworkClient(new ClientConfig(address, "Bob", GAME, 1), other, time))
+        {
+            ann.connect();
+            bob.connect();
+            final long start = System.nanoTime();
+            while ((server.getConnectionCount() == 0 || other.getState() != SecureState.REFUSED)
+                   && System.nanoTime() - start < TIMEOUT)
+            {
+                server.update();
+                ann.update();
+                bob.update();
+                LockSupport.parkNanos(PAUSE);
+            }
+            assertEquals(ConnectionState.CONNECTED, ann.getState());
+            assertEquals(SecureState.SECURED, known.getState());
+            assertEquals(SecureState.REFUSED, other.getState());
+            assertEquals(key.getFingerprint(), other.getFingerprint());
+            assertEquals(1, server.getConnectionCount());
+        }
+    }
+
+    /**
+     * Opens the encrypted transport of a client on {@code 127.0.0.1}.
+     *
+     * @param verifier Tells the hosts to trust.
+     * @param time The time.
+     * @return The transport.
+     */
+    private static SecureTransport secure(HostVerifier verifier, Clock time)
+    {
+        final Transport below = UdpTransport.open(NetAddress.parse(LOOPBACK, 0), UdpTransport.DEFAULT_MAX_PAYLOAD);
+        return new SecureTransport(below, verifier, time);
+    }
+
     /**
      * A discovery finds a server of a loopback network by broadcast and by its address, on a controlled time.
      */

@@ -282,6 +282,13 @@ public final class ConditionedTransport implements Transport
     }
 
     @Override
+    public void sendInformation(NetWriter datagram, NetAddress target)
+    {
+        TransportChecks.checkSend(datagram, target, transport.getMaxPayload(), closed);
+        transport.sendInformation(datagram, target);
+    }
+
+    @Override
     public NetAddress poll(NetReader into)
     {
         TransportChecks.checkPoll(into, transport.getMaxPayload(), closed);

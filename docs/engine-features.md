@@ -280,9 +280,10 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - A match may run in lockstep instead: every machine runs the same world from the inputs of all, whatever its number of units, and a machine that differs is found at its step (example `LockstepExample`).
 - The standard traits and the rigid bodies are shared without writing any encoding.
 - A player in a web page joins the others over WebSocket, encrypted or not, on a server of the desktop or of Android (example `WebSocketSessionExample`).
+- A session may be encrypted, on the desktop and on Android, and a player recognizes the host by the fingerprint of its key (example `SecureSessionExample`).
 - Transports over UDP, over TCP and inside one process, and a simulated link with delay, loss and reordering, the same for the same seed (example `PingExample`).
 - A game asks a web server over HTTP (example `LeaderboardExample`) and keeps a WebSocket connection with it (example `WebSocketChatExample`), encrypted or not, on the desktop, on Android and in a page.
-- Not provided: rollback, encryption over another transport than WebSocket, matchmaking and NAT traversal on the internet, a host that hands over when it leaves.
+- Not provided: rollback, matchmaking and NAT traversal on the internet, a host that hands over when it leaves.
 
 ## Inventory
 <!-- area-state: Available | phase: 5 -->
