@@ -37,18 +37,26 @@ public final class ShadowPanel
 
     /** Width of one shadow in pixels. */
     private static final int SIDE = WIDTH / 2;
+    /** Width of the floor of one shadow. */
+    private static final float FLOOR_WIDTH = 56.0F;
+    /** Height of the floor, the one of the panel. */
+    private static final float FLOOR_HEIGHT = 40.0F;
     /** Horizontal place of the light. */
-    private static final int LIGHT = 6;
+    private static final float LIGHT = 6.0F;
+    /** Vertical place of the light, in the middle. */
+    private static final float LIGHT_ROW = 20.0F;
     /** Radius of the light in pixels. */
     private static final float RADIUS = 80.0F;
     /** Half length of the source of the soft shadow. */
     private static final float SIZE = 8.0F;
     /** Left side of the crate. */
-    private static final int CRATE = 20;
+    private static final float CRATE = 20.0F;
     /** Side of the crate. */
-    private static final int CRATE_SIDE = 8;
+    private static final float CRATE_SIDE = 8.0F;
     /** Top side of the crate. */
-    private static final int TOP = (HEIGHT - CRATE_SIDE) / 2;
+    private static final float TOP = 16.0F;
+    /** Column in the middle of the crate. */
+    private static final int INSIDE = 24;
     /** Column behind the crate where the shadows are checked. */
     private static final int BEHIND = 44;
     /** Row of the soft border, out of the sharp shadow. */
@@ -116,14 +124,14 @@ public final class ShadowPanel
     private void render(CommandBuffer commands, int x, int y, float size)
     {
         commands.setViewport(new Viewport(x, y, SIDE, HEIGHT));
-        commands.add(white, 0, 0, 1, 1).scale((float) SIDE, (float) HEIGHT).tint(FLOOR);
+        commands.add(white, 0, 0, 1, 1).scale(FLOOR_WIDTH, FLOOR_HEIGHT).tint(FLOOR);
         commands.add(white, 0, 0, 1, 1)
-                .position((float) CRATE, (float) TOP)
-                .scale((float) CRATE_SIDE, (float) CRATE_SIDE)
+                .position(CRATE, TOP)
+                .scale(CRATE_SIDE, CRATE_SIDE)
                 .tint(WOOD);
         commands.lighting(0, AMBIENT);
-        commands.light((float) LIGHT, (float) (HEIGHT / 2), RADIUS, LIGHT_COLOR, 1.0F).lightSize(size);
-        commands.occluder(shape, (float) CRATE, (float) TOP);
+        commands.light(LIGHT, LIGHT_ROW, RADIUS, LIGHT_COLOR, 1.0F).lightSize(size);
+        commands.occluder(shape, CRATE, TOP);
     }
 
     /**
@@ -142,7 +150,7 @@ public final class ShadowPanel
         check(errors, "sharp shadow", isDark(frame[middle]), frame[middle]);
         final int edge = middle - HEIGHT / 2 * width;
         check(errors, "floor lit beside it", !isDark(frame[edge]), frame[edge]);
-        final int wood = middle - BEHIND + CRATE + CRATE_SIDE / 2;
+        final int wood = middle - BEHIND + INSIDE;
         check(errors, "crate lit", !isDark(frame[wood]), frame[wood]);
 
         // Just out of the sharp shadow, the soft one already hides a part of the light.
