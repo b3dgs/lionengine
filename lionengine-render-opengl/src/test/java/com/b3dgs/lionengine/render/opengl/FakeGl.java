@@ -82,7 +82,7 @@ public final class FakeGl implements Gl
     /** Index of the destination factor of the alpha among the blend factors. */
     private static final int DESTINATION_ALPHA = 3;
     /** Texture units tracked. */
-    private static final int UNITS = 3;
+    private static final int UNITS = 4;
     /** Vertex attributes tracked, those of the sprite program. */
     private static final int ATTRIBUTES = 3;
     /** Mask of an unsigned byte. */

@@ -53,7 +53,7 @@ public interface ShaderInput
     int getHeight();
 
     /**
-     * Returns the color of the texture at the place read.
+     * Returns the color of the texture at the place read, replaced by the raster of the entry (ADR-0618).
      *
      * @return The color, packed {@code 0xAARRGGBB}, straight alpha.
      */

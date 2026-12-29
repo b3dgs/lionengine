@@ -5,7 +5,7 @@ A palette per line, line programs and a line scroll: the look of a frame changes
 - State: Available
 - Modules: `graphics`, `scenery` (the line scroll, the raster of the layers), `render-api`, `render-awt`, `render-opengl`, `test-support`, `tilemap`, `examples`
 - Requirements: `REQ-RASTER-001` to `REQ-RASTER-005`, `REQ-RASTER-008`, `REQ-RASTER-010`
-- Decision records (the reasons, opened by number): ADR-0245, ADR-0246, ADR-0247, ADR-0248, ADR-0249, ADR-0256, ADR-0259, ADR-0260, ADR-0280, ADR-0292, ADR-0452, ADR-0461, ADR-0479, ADR-0483, ADR-0485, ADR-0505
+- Decision records (the reasons, opened by number): ADR-0245, ADR-0246, ADR-0247, ADR-0248, ADR-0249, ADR-0256, ADR-0259, ADR-0260, ADR-0280, ADR-0292, ADR-0452, ADR-0461, ADR-0479, ADR-0483, ADR-0485, ADR-0505, ADR-0618 (with shaders and meshes)
 
 ## What it does
 
@@ -56,7 +56,7 @@ A **line** is a row of pixels of the logical frame, `0` at the top, counted down
 - The layers of a background file are reached by their names: `layer = background.getParallax("hills")`, then `layer.setRaster(cache.bakeIndexMap(layer.getImage(), palette), colors)`. The raster is not in the file, and a new definition keeps it.
 - A `DepthLayer` draws each sprite with the raster the sprite has, whatever its distance, and so do the objects a `DepthObjects` feeds it.
 - With the line palette of a theme cycle ([`themes.md`](themes.md)), whose source colors are those of the background and of its props, a whole stage takes the colors of the hour: `program.clear()`, `cycle.apply(program, 0)` and `cycle.getLinePalette().resolve(program)` once per frame, before the present. The line `0` of the gradation is then the top of the frame. A theme gives its tint and its raster to nothing by itself: the game chooses the layers.
-- What is drawn through a line table (a `PerspectiveLayer`, a `DepthFloor`) takes no raster: it is tinted.
+- What is drawn through a line table (a `PerspectiveLayer`, a `DepthFloor`) takes no raster: it is tinted. A ground that needs a palette per line is a mesh of one strip per line (example `GroundExample`).
 
 ### The raster of an entry
 
@@ -64,8 +64,9 @@ A **line** is a row of pixels of the logical frame, `0` at the top, counted down
 - For a pixel of line `y` drawn from a texel of slot `s`:
   - `s` is `0` outside the rectangle of the index map, and a texel of slot `0` keeps its color;
   - when `s` is at least `1`, its red, green and blue become the color `s - 1` of the line `min(y, lines - 1)` of the palette; its alpha is kept;
+  - then the shader of the entry, which reads replaced colors only, and the colors of the vertices of its mesh ([`materials-and-meshes.md`](materials-and-meshes.md));
   - then the tint, the alpha and the blend mode apply as for every entry.
-- The line is that of the pixel on the frame, also for a scaled or rotated entry and inside a viewport.
+- The line is that of the pixel on the frame, also for a scaled or rotated entry, on a mesh and inside a viewport.
 - An entry drawn through a line table ignores its raster ([`perspective-floor.md`](perspective-floor.md)). An entry whose index map or line palette is not alive, or whose two resources do not have the same number of colors, is drawn without raster. Its normal map is not changed by the raster.
 - A split screen gives each view its own line palette, written from its own camera.
 - A CPU backend rounds each channel half up; a GPU backend agrees within 2 units per channel, and exactly for an opaque texel of an untinted entry at full opacity. Where a pixel center falls exactly between two texels, a GPU may take either, with and without raster.
@@ -140,7 +141,7 @@ None: a palette is an image, and the programs and the scrolls are code. The wate
 
 - `RasterPaletteTest`, `RasterPaletteLoaderTest`, `LineProgramTest`, `LinePaletteTest`, `IndexMapTest`, `SpriteRasterTest` (`graphics`), `LineScrollTest` (`scenery`), `TileMapRasterTest` (`tilemap`: the chunks against the map drawn tile by tile).
 - `LayerRasterTest` (`scenery`): the raster on every copy and band of a parallax layer by the scroll and by a distance, on a layer of a background and on the sprites of a depth layer, the refusals, the releases, no allocation. `RasterBackgroundExampleTest` (`examples`): the pixels of `render-awt` at three hours.
-- `RasterBackendContract`, bound by `render-awt`, the recording backend, `render-opengl` over a fake OpenGL and on desktop OpenGL (platform tests, `-Pplatform-tests`): the resources and every pixel rule.
+- `RasterBackendContract`, bound by `render-awt`, the recording backend, `render-opengl` over a fake OpenGL and on desktop OpenGL (platform tests, `-Pplatform-tests`): the resources and every pixel rule. `MaterialBackendContract`: the same rules through a shader and on a mesh.
 - `AwtRasterTest`, `GlRasterTest`, `GlRastersTest`: the paths, the uploads, the medium precision simulated, no allocation. `AwtRasterBenchmarkTest`, `AwtLinesBenchmarkTest` (tag `benchmark`): the budgets.
 - `DesktopRendererParityTest`, `RasterEffectsLwjglTest` (platform tests): `render-awt` against desktop OpenGL.
 - `RasterEffectsExampleTest`, `RasterEffectsAllocationTest` (`examples`).
@@ -149,7 +150,7 @@ None: a palette is an image, and the programs and the scrolls are code. The wate
 ## Not done
 
 - A palette of the layers in the background file, or layers that take the palette of their theme by themselves.
-- A raster palette on what is drawn through a line table.
+- A raster palette on what is drawn through a line table, or on the entries drawn into a texture.
 - Color cycling as a feature (a game writes another row, or keeps several palettes), colors matched with a tolerance or a mask, a palette per column or per pixel.
 - Sub-pixel shifts by `LineScroll`, and the scroll of one layer alone.
 - A check on a hardware GPU: the tests run on software OpenGL.

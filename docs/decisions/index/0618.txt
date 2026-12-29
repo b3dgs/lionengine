@@ -1,0 +1,2 @@
+index: - [`ADR-0618`](0618-line-palettes-with-shaders-and-meshes.md) — Line palettes with shaders and meshes: the raster of an entry replaces the colors first, then its shader and its mesh apply; two programs per shader on a GPU; a ground in perspective is a mesh of one strip per line; example `GroundExample` (ACCEPTED, 2026-12-29).
+supersession: | [`ADR-0618`](0618-line-palettes-with-shaders-and-meshes.md) | [`ADR-0581`](0581-shaders-of-the-game-on-single-entries.md) decision 6 | the raster of an entry applies before its shader, in a program of its own |

@@ -140,11 +140,7 @@ final class AwtRaster
      */
     boolean draw(RenderCommand command, AffineTransform transform, AwtTextures textures, BufferedImage image)
     {
-        final int indexMap = command.getIndexMap();
-        final int linePalette = command.getLinePalette();
-        final boolean applies = textures.isIndexMap(indexMap)
-                                && textures.isLinePalette(linePalette)
-                                && textures.getColors(indexMap) == textures.getColors(linePalette);
+        final boolean applies = textures.isRaster(command.getIndexMap(), command.getLinePalette());
         if (applies)
         {
             if (frame == null)

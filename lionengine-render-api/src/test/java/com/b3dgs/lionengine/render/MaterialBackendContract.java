@@ -37,7 +37,8 @@ import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Contract suite of the shaders of the entries, of the meshes and of the drawing into a texture of a
- * {@link RenderBackend} (ADR-0581, ADR-0582, ADR-0583, REQ-SPRITE-020, REQ-SPRITE-021, REQ-SPRITE-022).
+ * {@link RenderBackend}, with and without a raster (ADR-0581, ADR-0582, ADR-0583, ADR-0618, REQ-SPRITE-020,
+ * REQ-SPRITE-021, REQ-SPRITE-022, REQ-RASTER-001).
  *
  * <p>
  * Published in the {@code render-api} test JAR: every backend that draws pixels binds it by extending this class and
@@ -72,6 +73,15 @@ public abstract class MaterialBackendContract
     {
         0xFF102030, 0xFF405060, 0xFF708090, 0xFFA0B0C0, 0xFFD0E0F0, 0xFF332211
     };
+    /** Slots of the texels of {@link #TEXELS}: the first of each row keeps its color. */
+    private static final byte[] SLOTS =
+    {
+        0, 1, 2, 0, 3, 1
+    };
+    /** Colors of a line of the palettes. */
+    private static final int COLORS = 3;
+    /** Lines of the palettes, fewer than those of the frame. */
+    private static final int LINES = 40;
 
     /** File of {@link #MIXED}. */
     private static final ResourceKey MIXED_FILE = new ResourceKey("shaders/mixed.frag");
@@ -228,6 +238,57 @@ public abstract class MaterialBackendContract
             assertTrue(Math.abs(difference) <= TOLERANCE,
                        () -> x + "," + y + ": " + Integer.toHexString(actual) + " for " + Integer.toHexString(expected));
         }
+    }
+
+    /**
+     * Returns the color of a line palette.
+     *
+     * @param line The line of the frame.
+     * @param slot The slot of the texel, positive.
+     * @return The opaque color, different for each line and slot.
+     */
+    private static int color(int line, int slot)
+    {
+        return 0xFF000000 | Math.min(line, LINES - 1) * 6 << 16 | slot * 80 << 8 | 200 - Math.min(line, LINES - 1) * 4;
+    }
+
+    /**
+     * Returns the color of a texel of {@link #TEXELS} on a line of the frame.
+     *
+     * @param texel The index of the texel.
+     * @param line The line.
+     * @return Its color, replaced when it has a slot.
+     */
+    private static int color(int texel, long line)
+    {
+        return SLOTS[texel] == 0 ? TEXELS[texel] : color((int) line, SLOTS[texel]);
+    }
+
+    /**
+     * Creates a line palette of the colors {@link #color(int, int)}.
+     *
+     * @param backend The backend.
+     * @return The handle.
+     */
+    private static int palette(RenderBackend backend)
+    {
+        final int[] rgb = new int[LINES * COLORS];
+        for (int i = 0; i < rgb.length; i++)
+        {
+            rgb[i] = color(i / COLORS, i % COLORS + 1) & 0xFFFFFF;
+        }
+        return backend.getTextureStore().createLinePalette(COLORS, LINES, rgb);
+    }
+
+    /**
+     * Creates the index map of {@link #TEXELS}.
+     *
+     * @param backend The backend.
+     * @return The handle.
+     */
+    private static int indexMap(RenderBackend backend)
+    {
+        return backend.getTextureStore().createIndexMap(0, 0, 3, 2, COLORS, SLOTS.clone());
     }
 
     /**
@@ -454,6 +515,168 @@ public abstract class MaterialBackendContract
         assertPixel(TEXELS[0], frame, 6, 4);
         assertPixel(MARK, frame, 7, 4);
         assertPixel(MARK, frame, 4, 6);
+    }
+
+    /**
+     * A flat grid with a raster draws what the entry draws with it: scaled, flipped, tinted, beyond the lines of the
+     * palette, with an index map over a part of the texture, and without a raster that does not apply.
+     */
+    @Test
+    void testMeshRaster()
+    {
+        final RenderBackend backend = createBackend(resources());
+        final TextureStore store = backend.getTextureStore();
+        final int texture = store.create(3, 2, TEXELS.clone());
+        final int palette = palette(backend);
+        final int whole = indexMap(backend);
+        final int part = store.createIndexMap(1, 1, 2, 1, COLORS, new byte[]
+        {
+            2, 3
+        });
+        final int other = store.createIndexMap(0, 0, 3, 2, COLORS + 1, SLOTS.clone());
+        final Mesh flat = Mesh.grid(4, 3, 3, 2);
+        final int[][] frames = new int[2][];
+        for (int i = 0; i < frames.length; i++)
+        {
+            final CommandBuffer commands = commands(backend);
+            final int[] maps =
+            {
+                whole, part, other
+            };
+            for (int column = 0; column < maps.length; column++)
+            {
+                for (int row = 0; row < 3; row++)
+                {
+                    commands.add(texture, 0, 0, 3, 2)
+                            .position(column * 40.0F + 13.0F, row * 20.0F + 3.0F)
+                            .scale(row == 1 ? -4.0F : 4.0F, 4.0F)
+                            .tint(row == 2 ? 0xFF80C0FF : 0xFFFFFFFF)
+                            .raster(maps[column], palette);
+                    if (i == 1)
+                    {
+                        commands.mesh(flat, WrapMode.CLAMP);
+                    }
+                }
+            }
+            frames[i] = presentAndRead(backend, commands);
+        }
+
+        for (int y = 0; y < HEIGHT; y++)
+        {
+            for (int x = 0; x < WIDTH; x++)
+            {
+                assertPixel(frames[0][y * WIDTH + x], frames[1], x, y);
+            }
+        }
+        for (int line = 3; line < 11; line++)
+        {
+            for (int column = 0; column < 12; column++)
+            {
+                assertPixel(color((line - 3) / 4 * 3 + column / 4, (long) line), frames[1], 13 + column, line);
+            }
+        }
+    }
+
+    /**
+     * The strips of a ground, one per line of the frame with a scale of its own, are one mesh: it shows the same pixels
+     * as one entry per line, each with the colors of its line.
+     */
+    @Test
+    void testGroundRaster()
+    {
+        final RenderBackend backend = createBackend(resources());
+        final int texture = backend.getTextureStore().create(3, 2, TEXELS.clone());
+        final int palette = palette(backend);
+        final int indexMap = indexMap(backend);
+        final int lines = 30;
+        final Mesh ground = new Mesh(lines * 4, lines * 2);
+        for (int line = 0; line < lines; line++)
+        {
+            final int row = line / 5 % 2;
+            final double width = 60.0 + line * 6.0;
+            final double shown = 3.0 * width / (10.0 + line);
+            final int left = ground.addVertex(-width / 2.0, line, 0.13, row);
+            final int right = ground.addVertex(width / 2.0, line, 0.13 + shown, row);
+            final int below = ground.addVertex(width / 2.0, line + 1.0, 0.13 + shown, row + 1.0);
+            final int corner = ground.addVertex(-width / 2.0, line + 1.0, 0.13, row + 1.0);
+            ground.addTriangle(left, right, below);
+            ground.addTriangle(below, corner, left);
+        }
+        final CommandBuffer commands = commands(backend);
+        commands.add(texture, 0, 0, 3, 2)
+                .position(160.0F, 5.0F)
+                .raster(indexMap, palette)
+                .mesh(ground, WrapMode.REPEAT);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        for (int line = 0; line < lines; line++)
+        {
+            final int width = 60 + line * 6;
+            for (int x = 0; x < width; x++)
+            {
+                final double point = 0.13 + (x + 0.5) * 3.0 / (10.0 + line);
+                final double side = point - Math.rint(point);
+                if (Math.abs(side) > 0.01)
+                {
+                    final int texel = line / 5 % 2 * 3 + (int) point % 3;
+                    assertPixel(color(texel, line + 5L), frame, 160 - width / 2 + x, line + 5);
+                }
+            }
+        }
+    }
+
+    /**
+     * A shader reads the colors of the line palette, for the pixel drawn and for the others it looks at; the second
+     * texture, the tint, the opacity and the mesh apply as without raster, and a raster that does not apply leaves the
+     * shader.
+     */
+    @Test
+    void testShaderRaster()
+    {
+        final RenderBackend backend = createBackend(resources());
+        backend.registerShader(MOVED);
+        backend.registerShader(MIXED);
+        assertTrue(backend.prepareShader(MOVED));
+        final int texture = backend.getTextureStore().create(3, 2, TEXELS.clone());
+        final int palette = palette(backend);
+        final int indexMap = indexMap(backend);
+        final int released = palette(backend);
+        backend.getTextureStore().release(released);
+        final Material moved = new Material(MOVED);
+        final Material mixed = new Material(MIXED);
+        mixed.setDetail(texture(backend, BLUE));
+        mixed.setValue(AMOUNT, 0.5F);
+        final CommandBuffer commands = commands(backend);
+        commands.add(texture, 0, 0, 3, 2).position(2.0F, 4.0F).raster(indexMap, palette).material(moved);
+        commands.add(texture, 0, 0, 3, 2).position(12.0F, 4.0F).raster(indexMap, palette).material(mixed);
+        commands.add(texture, 0, 0, 3, 2).position(22.0F, 4.0F).raster(indexMap, released).material(moved);
+        commands.add(texture, 0, 0, 3, 2).position(32.0F, 4.0F).raster(indexMap, palette).alpha(0.5F).material(moved);
+        commands.add(texture, 0, 0, 3, 2)
+                .position(42.0F, 30.0F)
+                .raster(indexMap, palette)
+                .material(moved)
+                .mesh(Mesh.grid(1, 1, 6, 2), WrapMode.REPEAT);
+        commands.add(texture, 0, 0, 3, 2).position(52.0F, 30.0F).raster(indexMap, palette);
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        for (int i = 0; i < 4; i++)
+        {
+            final int texel = i / 2 * 3 + i % 2 + 1;
+            final int line = 4 + i / 2;
+            assertPixel(color(texel, (long) line), frame, 2 + i % 2, line);
+            assertPixel(mix(color(texel, (long) line), BLUE, 0.5), frame, 13 + i % 2, line);
+            assertPixel(TEXELS[texel], frame, 22 + i % 2, line);
+            assertPixel(mix(MARK, color(texel, (long) line), 0.5), frame, 32 + i % 2, line);
+            assertPixel(color(texel, 30L + i / 2), frame, 53 + i % 2, 30 + i / 2);
+        }
+        assertPixel(MARK, frame, 4, 4);
+        for (int x = 0; x < 6; x++)
+        {
+            assertPixel(color((x + 1) % 3, 30L), frame, 42 + x, 30);
+            assertPixel(color(3 + (x + 1) % 3, 31L), frame, 42 + x, 31);
+        }
     }
 
     /**

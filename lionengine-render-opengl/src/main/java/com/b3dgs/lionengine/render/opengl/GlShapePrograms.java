@@ -23,14 +23,17 @@ import java.util.Map;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.render.CustomShader;
+import com.b3dgs.lionengine.render.FilterParameter;
+import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.ShaderRegistry;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * Programs of the shaders registered by the game, and those of the engine for the meshes (ADR-0581, ADR-0582), shared
- * by the passes that draw triangles. A program is compiled at its first use on a context; a shader the driver refuses
- * is told once to the log, and its entries are drawn without it.
+ * by the passes that draw triangles. Each has a second program for the entries with a raster (ADR-0618). A program is
+ * compiled at its first use on a context; a shader the driver refuses is told once to the log, and its entries are
+ * drawn without it.
  */
 final class GlShapePrograms
 {
@@ -44,8 +47,12 @@ final class GlShapePrograms
     private final ShaderRegistry registry = new ShaderRegistry();
     /** Programs of the shaders with a fragment shader. */
     private final Map<CustomShader, GlShapeProgram> programs = new IdentityHashMap<>();
+    /** Programs of the same shaders for the entries with a raster. */
+    private final Map<CustomShader, GlShapeProgram> rasterPrograms = new IdentityHashMap<>();
     /** Program of a mesh without material. */
     private final GlShapeProgram plain;
+    /** Program of a mesh with a raster, without material. */
+    private final GlShapeProgram plainRaster;
     /** Program of a mesh in the normal image. */
     private final GlShapeProgram holes;
 
@@ -62,8 +69,22 @@ final class GlShapePrograms
         this.resources = resources;
         version = context.getShadingLanguageVersion();
         sink = context.getLogSink();
-        plain = new GlShapeProgram(version, List.of(), GlShapeShaders.PLAIN, GlShapeShaders.COLORS);
-        holes = new GlShapeProgram(version, List.of(), GlShapeShaders.PLAIN, GlShapeShaders.HOLES);
+        plain = create(List.of(), GlShapeShaders.PLAIN, false);
+        plainRaster = create(List.of(), GlShapeShaders.PLAIN, true);
+        holes = new GlShapeProgram(version, List.of(), GlShapeShaders.PLAIN, GlShapeShaders.HOLES, false);
+    }
+
+    /**
+     * Creates a program that draws colors.
+     *
+     * @param parameters The parameters of the shader.
+     * @param shade The source that defines the function {@code shade}.
+     * @param rastered {@code true} to draw the entries with a raster.
+     * @return The program, not compiled.
+     */
+    private GlShapeProgram create(List<FilterParameter> parameters, String shade, boolean rastered)
+    {
+        return new GlShapeProgram(version, parameters, shade, GlShapeShaders.COLORS, rastered);
     }
 
     /**
@@ -79,11 +100,9 @@ final class GlShapePrograms
         if (file != null)
         {
             final String source = GlFilters.read(resources, file);
-            programs.put(shader,
-                         new GlShapeProgram(version,
-                                            List.copyOf(shader.getParameters()),
-                                            source,
-                                            GlShapeShaders.COLORS));
+            final List<FilterParameter> parameters = List.copyOf(shader.getParameters());
+            programs.put(shader, create(parameters, source, false));
+            rasterPrograms.put(shader, create(parameters, source, true));
         }
         registry.add(shader);
     }
@@ -100,16 +119,45 @@ final class GlShapePrograms
     }
 
     /**
-     * Makes the program of a shader, once by context, and tells whether it can draw.
+     * Makes the two programs of a shader, once by context, and tells whether it can draw.
      *
      * @param gl The binding.
      * @param shader The shader, {@code null} for none.
      * @param current The generation of the current context.
-     * @return {@code true} if it can draw.
+     * @return {@code true} if it can draw the entries with and without a raster.
      */
     boolean prepare(Gl gl, CustomShader shader, int current)
     {
-        final GlShapeProgram program = programs.get(shader);
+        return prepare(gl, shader, true, current);
+    }
+
+    /**
+     * Makes a program of a shader, once by context, and tells whether it can draw. The program of the entries with a
+     * raster is made only after the other one, so that a shader the driver refuses is told once.
+     *
+     * @param gl The binding.
+     * @param shader The shader, {@code null} for none.
+     * @param rastered {@code true} for the entries with a raster too.
+     * @param current The generation of the current context.
+     * @return {@code true} if it can draw.
+     */
+    private boolean prepare(Gl gl, CustomShader shader, boolean rastered, int current)
+    {
+        return prepare(gl, shader, programs.get(shader), current)
+               && (!rastered || prepare(gl, shader, rasterPrograms.get(shader), current));
+    }
+
+    /**
+     * Makes a program of a shader, once by context, and tells the log when the driver refuses it.
+     *
+     * @param gl The binding.
+     * @param shader The shader.
+     * @param program The program, {@code null} for none.
+     * @param current The generation of the current context.
+     * @return {@code true} if it can draw.
+     */
+    private boolean prepare(Gl gl, CustomShader shader, GlShapeProgram program, int current)
+    {
         if (program == null)
         {
             return false;
@@ -123,26 +171,33 @@ final class GlShapePrograms
     }
 
     /**
-     * Returns the program of a shader that can draw.
-     *
-     * @param shader The shader, prepared.
-     * @return Its program.
-     */
-    GlShapeProgram get(CustomShader shader)
-    {
-        return programs.get(shader);
-    }
-
-    /**
-     * Returns the program of a mesh without material.
+     * Returns the program that draws the triangles of an entry: the one of its shader when it can draw, or the one of
+     * the engine for a mesh; the one that reads its raster when it applies.
      *
      * @param gl The binding.
+     * @param command The entry.
+     * @param rasters The raster resources.
      * @param current The generation of the current context.
-     * @return The program, made.
+     * @return The program, made; {@code null} for an entry drawn without triangles.
      */
-    GlShapeProgram getPlain(Gl gl, int current)
+    GlShapeProgram choose(Gl gl, RenderCommand command, GlRasters rasters, int current)
     {
-        return made(gl, plain, current);
+        final CustomShader shader = command.getShader();
+        final boolean meshed = command.getMesh() != null;
+        GlShapeProgram program = null;
+        if (command.getLineTable() == null && (meshed || programs.containsKey(shader)))
+        {
+            final boolean rastered = rasters.isUsable(gl, command.getIndexMap(), command.getLinePalette(), current);
+            if (prepare(gl, shader, rastered, current))
+            {
+                program = rastered ? rasterPrograms.get(shader) : programs.get(shader);
+            }
+            else if (meshed)
+            {
+                program = made(gl, rastered ? plainRaster : plain, current);
+            }
+        }
+        return program;
     }
 
     /**

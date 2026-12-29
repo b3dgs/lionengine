@@ -529,6 +529,10 @@ final class AwtFrameAllocationTest
         mesh.setPosition(6, 7.0, 3.0);
         final int texture = texture();
         final int target = textures.createTarget(SIZE, SIZE);
+        final byte[] slots = new byte[SIZE * SIZE];
+        Arrays.fill(slots, (byte) 1);
+        final int indexMap = textures.createIndexMap(0, 0, SIZE, SIZE, 1, slots);
+        final int palette = textures.createLinePalette(1, 1, new int[1]);
         final CommandBuffer drawing = new CommandBuffer(SIZE, SIZE, 1);
         drawing.add(texture, 0, 0, SIZE, SIZE).alpha(0.5F);
         final Runnable round = () ->
@@ -540,6 +544,8 @@ final class AwtFrameAllocationTest
                 commands.add(texture, 0, 0, SIZE, SIZE).material(material);
                 commands.add(texture, 0, 0, SIZE, SIZE).mesh(mesh, WrapMode.REPEAT).rotation(20.0F).tint(TINTS[1]);
                 commands.add(target, 0, 0, SIZE, SIZE).position(SIZE, SIZE).blend(BlendMode.ADDITIVE).material(material);
+                commands.add(texture, 0, 0, SIZE, SIZE).mesh(mesh, WrapMode.CLAMP).raster(indexMap, palette);
+                commands.add(texture, 0, 0, SIZE, SIZE).material(material).raster(indexMap, palette);
                 frame.draw(commands, textures);
             }
         };
