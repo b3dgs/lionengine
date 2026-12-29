@@ -17,16 +17,20 @@
 # 64-bit runner), Windows ARM64, Linux ARM64 and macOS x64 (ADR-0394, ADR-0395, ADR-0552); in the build of a pull
 # request, on Windows x86 only (ADR-0530).
 #
-# Two tiers (ADR-0395, ADR-0397), chosen once by the changes job:
-# - standard: linux, desktop (windows-latest) and Android as planned. The build of a pull request that changes nothing platform
-#   sensitive.
+# Three tiers (ADR-0395, ADR-0397, ADR-0602), chosen once by the changes job:
+# - fast: the pull request of an agent, which ran the complete build before its push. Linux alone, the modules the
+#   change reaches, in parallel, without Sonar, Javadoc and the platform tests; the android job compiles the
+#   front-ends when the change touches android/, ios/ or web/. The gate builds the rest after the merge.
 # - full: the standard jobs, desktop (macos-latest), jdk25 and the architectures jobs: architectures (windows-x86)
-#   alone in the build of a pull request, the five elsewhere. The build of a pull request
-#   that matches a full-build rule (scripts/build-tier.py) or carries the label
-#   "full-build" (adding the label starts the build again), of a build started by hand, and of the gate.
-# The gate is the full tier on main: every day when main has a commit since the last green gate, and
-# when the workflow is started by hand on main. A red gate opens the issue "Full build gate failed on
-# main", or updates it, and a green one closes it (gate-report job). A release needs a green gate on its commit.
+#   alone in the build of a pull request, the five elsewhere. The gate, a build started by hand, a pull request with
+#   the label "full-build" (adding the label starts the build again) and one that changes what every job builds with
+#   (EVERY_JOB of scripts/build-tier.py).
+# - standard: linux, desktop (windows-latest) and Android as planned; full instead when a full-build rule of
+#   scripts/build-tier.py matches. The build of any other pull request, and of every pull request while the gate is red.
+# The gate is the full tier on main: after each merge that changes more than documentation, every day when main has a
+# commit since the last green gate, and by hand. One gate runs at a time; the merges made meanwhile share the next one.
+# A red gate opens the issue "Full build gate failed on main", or updates it, and a green one closes it and deploys the
+# website when what it shows changed (gate-report job). A release needs a green gate on its commit.
 # The required job is the one check that tells a build passed: it fails unless every job of the tier succeeded and
 # every other job was skipped.
 # The merge job squash-merges the pull request of an agent once the required job passes
@@ -49,9 +53,9 @@ name: build
 
 # The gate has a name of its own, by which the changes job finds the last green one; any other run keeps the default.
 run-name: >-
-  ${{ (github.event_name == 'schedule' ||
+  ${{ (github.event_name == 'schedule' || github.event_name == 'push' ||
        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
-        !inputs.after_merge && inputs.pull_request == '')) && 'full build gate' || '' }}
+        inputs.pull_request == '')) && 'full build gate' || '' }}
 
 on:
   push:
@@ -83,22 +87,16 @@ on:
       - 'website/**'
       - 'presentation/**'
       - '*.md'
-  # The gate (ADR-0395): the full tier on main, off-peak, skipped when main has no commit since the
-  # last green gate. A schedule runs on the default branch only, which main is.
+  # The gate of the day (ADR-0395), off-peak, skipped when main has no commit since the last green gate. A schedule
+  # runs on the default branch only, which main is.
   schedule:
     - cron: '23 2 * * *'
   # Started by merge-agent-pr.yml after each merge that changes more than documentation (a merge made with the
-  # workflow token starts no push build), with after_merge true; by update-agent-branches.yml on the branch of an
+  # workflow token starts no push build): the gate; by update-agent-branches.yml on the branch of an
   # agent pull request it has just updated (a push of the workflow token starts no pull_request build either), with
   # pull_request set; by hand on any branch, the full tier (on main: the gate).
   workflow_dispatch:
     inputs:
-      after_merge:
-        description: >-
-          Build after an auto-merge: linux (with Sonar) only. The planned checks ran on the merge result of
-          the pull request (merge-agent-pr.yml starts benchmark.yml beside it)
-        type: boolean
-        default: false
       pull_request:
         description: >-
           Build of the branch of this agent pull request (its number), updated by update-agent-branches.yml: the tier
@@ -109,15 +107,15 @@ on:
 permissions:
   contents: read
 
-# A new push to a pull request cancels its build still running. The builds of a branch (push, or dispatch after a
-# merge) are never cancelled and have one group per commit: a group holds one running and one pending run, and a
-# third run cancels the pending one, so a shared group would still cancel a commit's build after three quick merges.
-# Every commit of main thus gets one complete build. The gate has a group of its own. A label other than
-# "full-build" starts a run that skips every job: it has a group of its own too, so that it cancels no build.
+# A new push to a pull request cancels its build still running. The gates of main have one group, never cancelled
+# half way: a group holds one running and one pending run, and a third run replaces the pending one. The merges made
+# while a gate runs thus share the next gate, which builds the last of them (ADR-0602). A build of another branch
+# started by hand has the group of its commit. A label other than "full-build" starts a run that skips every job: it
+# has a group of its own too, so that it cancels no build.
 concurrency:
   group: >-
     build-${{ github.ref }}-${{
-      github.event_name == 'schedule' && 'gate' ||
+      github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'gate' ||
       github.event_name != 'pull_request' && github.sha ||
       github.event.action == 'labeled' && github.event.label.name != 'full-build' && format('label-{0}', github.run_id) ||
       'pull-request' }}
@@ -125,13 +123,10 @@ concurrency:
 
 jobs:
   changes:
-    # The tier of this build (ADR-0395), computed once: every other job reads it, and the required job checks that
-    # the jobs of that tier, and only they, ran and passed.
+    # The tier of this build (ADR-0395, ADR-0602), computed once: every other job reads it, and the required job
+    # checks that the jobs of that tier, and only they, ran and passed.
     # - none: the daily gate when main has no commit since the last green gate; every job is skipped.
-    # - after-merge: linux only, with Sonar, on main after an automatic merge.
-    # - standard, full: see the top of this file. A pull request is full when it carries the label "full-build" or
-    #   changes a path of .github/full-build-paths.txt; a push to main (a merge by hand), when the files it
-    #   changes do; a build started by hand and the gate always are.
+    # - fast, standard, full: see the top of this file.
     # Skipped, with every job after it, for a label other than "full-build".
     if: >
       github.event_name != 'pull_request' || github.event.action != 'labeled' ||
@@ -141,6 +136,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      issues: read
       pull-requests: read
     outputs:
       tier: ${{ steps.tier.outputs.tier }}
@@ -151,11 +147,10 @@ jobs:
       architectures: ${{ steps.tier.outputs.architectures }}
       gate: ${{ steps.tier.outputs.gate }}
       last_green: ${{ steps.tier.outputs.last_green }}
+      site: ${{ steps.tier.outputs.site }}
     env:
       GH_TOKEN: ${{ github.token }}
-      AFTER_MERGE: ${{ inputs.after_merge }}
       PULL_REQUEST: ${{ github.event.pull_request.number || inputs.pull_request }}
-      BEFORE: ${{ github.event.before }}
       PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
       PR_BASE: ${{ github.event.pull_request.base.sha }}
       CI_SCOPE: ${{ vars.CI_SCOPE || 'observe' }}
@@ -175,12 +170,11 @@ jobs:
           # gate" (run-name), and a skipped one has the commit of the green gate before it. A gate is green when its
           # run succeeded, or when its check "required (full)" did: a full build job that found no runner fails the
           # run, not the gate (ADR-0399), and such a gate must not be built again every day. The runs are asked by
-          # event, the daily ones and those started by hand, so that the builds of the merges, many more, do not
-          # push the last gate out of the page; a listing that fails stops the step.
+          # event; a listing that fails stops the step.
           last_green() {
             local runs event created id sha conclusion
             runs=
-            for event in schedule workflow_dispatch; do
+            for event in schedule workflow_dispatch push; do
               runs+=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/build.yml/runs" \
                 -f branch=main -f status=completed -f event="$event" -F per_page=100 \
                 --jq '.workflow_runs[] | select(.display_title == "full build gate")
@@ -198,9 +192,22 @@ jobs:
             done < <(sort -r <<< "$runs")
           }
           plan_range() {
-            plan=$(python3 -I scripts/build-tier.py --plan "$@")
+            plan=$(python3 -I scripts/build-tier.py "$@")
             tier=$(jq -er .tier <<< "$plan")
             reason=$(jq -er .reason <<< "$plan")
+          }
+          # An agent pull request, the ones the merge job merges by itself: keep the rules the same.
+          of_an_agent() {
+            jq -e --arg repository "$GITHUB_REPOSITORY" '.head.repo.full_name == $repository
+              and (.user.login | IN("claude[bot]", "DjThunder", "b3dgs"))
+              and (.head.ref | test("^(packet/|claude/|codex/|ccr-)"))' <<< "$pr" >/dev/null
+          }
+          # The issue gate-report opens. A listing that fails counts as a red gate: the longer build is the safe one.
+          red_gate() {
+            local open
+            open=$(gh api -X GET "repos/$GITHUB_REPOSITORY/issues" -f state=open -f 'creator=github-actions[bot]' \
+              -F per_page=100 --jq 'any(.[]; .title == "Full build gate failed on main")') || return 0
+            [ "$open" != false ]
           }
           pull_request_tier() {
             [[ "$PULL_REQUEST" =~ ^[0-9]+$ ]] || return 1
@@ -213,7 +220,15 @@ jobs:
               reason='the pull request carries the label full-build'
               tier=full
             else
-              plan_range "${PR_BASE:-$(jq -er .base.sha <<< "$pr")}" "$PR_HEAD"
+              mode=--plan
+              if of_an_agent; then
+                if red_gate; then
+                  echo "::notice::The gate of main is red: no fast build until it is green again."
+                else
+                  mode=--fast
+                fi
+              fi
+              plan_range "$mode" "${PR_BASE:-$(jq -er .base.sha <<< "$pr")}" "$PR_HEAD"
             fi
           }
           plan=
@@ -232,10 +247,7 @@ jobs:
               fi
               ;;
             workflow_dispatch)
-              if [ "$AFTER_MERGE" = "true" ]; then
-                tier=after-merge
-                reason='the build of main after an automatic merge'
-              elif [ -n "$PULL_REQUEST" ]; then
+              if [ -n "$PULL_REQUEST" ]; then
                 pull_request_tier
               else
                 tier=full
@@ -243,7 +255,7 @@ jobs:
                 if [ "$GITHUB_REF" = "refs/heads/main" ]; then
                   gate=true
                   green=$(last_green)
-                  reason="the gate, started by hand; last green gate: ${green:-none found}"
+                  reason="the gate, after a merge or by hand; last green gate: ${green:-none found}"
                 fi
               fi
               ;;
@@ -251,7 +263,10 @@ jobs:
               pull_request_tier
               ;;
             push)
-              plan_range "$BEFORE" "$GITHUB_SHA" --push
+              gate=true
+              tier=full
+              green=$(last_green)
+              reason="the gate, after a push; last green gate: ${green:-none found}"
               ;;
             *)
               echo "::error::No tier for the event $GITHUB_EVENT_NAME"
@@ -260,7 +275,7 @@ jobs:
           esac
           case "$tier" in
             full) desktop='["windows-latest", "macos-latest"]' ;;
-            standard|after-merge|none) desktop='["windows-latest"]' ;;
+            fast|standard|none) desktop='["windows-latest"]' ;;
             *) echo "::error::Not a tier: $tier"; exit 1 ;;
           esac
           # The systems of the architectures job in the full tier: one in the build of a pull request, on its event or
@@ -273,6 +288,14 @@ jobs:
             plan=$(jq -cn --arg tier "$tier" --arg android "$android" --arg reason "$reason" \
               '{tier:$tier,android:$android,reason:$reason}')
           fi
+          # Whether the website shows something else than its last deployment: the green gate then deploys it. Unknown
+          # (no deployment found, a listing that fails): it does.
+          site=false
+          if [ "$gate" = true ]; then
+            deployed=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/website.yml/runs" -f branch=main \
+              -f status=success -F per_page=1 --jq '.workflow_runs[0].head_sha // ""') || deployed=
+            site=$(python3 -I scripts/build-tier.py --site "$deployed" "$GITHUB_SHA")
+          fi
           {
             echo "plan=$plan"
             echo "group=$(jq -er '[.category // .tier, .stage // "unfiltered", .android] | join("-")' <<< "$plan")"
@@ -282,6 +305,7 @@ jobs:
             echo "architectures=$architectures"
             echo "gate=$gate"
             echo "last_green=$green"
+            echo "site=$site"
           } >> "$GITHUB_OUTPUT"
           echo "::notice::Tier of this build: $tier ($reason)"
           echo "Tier of this build: **$tier** ($reason)" >> "$GITHUB_STEP_SUMMARY"
@@ -289,7 +313,8 @@ jobs:
   linux:
     # Blocking reference job (REQ-SUPPORT-001), with the SonarCloud analysis of the master project settings when the
     # token is available (not for pull requests from forks): the scanner of the sonar profile runs in the verify phase
-    # of the same build, and a failed quality gate fails this job. In every tier.
+    # of the same build, and a failed quality gate fails this job. In every tier; in the fast one (ADR-0602), without
+    # the analysis, the Javadoc and the platform tests, the modules in parallel, and the tests of the plan only.
     needs: changes
     if: needs.changes.outputs.tier != 'none'
     runs-on: ubuntu-latest
@@ -302,7 +327,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           # The whole history, for the new-code detection of Sonar.
-          fetch-depth: 0
+          fetch-depth: ${{ needs.changes.outputs.tier == 'fast' && 1 || 0 }}
           persist-credentials: false
 
       - name: Restore the cache
@@ -319,11 +344,19 @@ jobs:
         uses: ./.github/actions/setup-build
 
       - name: OpenGL driver for the platform tests of platform-lwjgl (Mesa llvmpipe under Xvfb, ADR-0124)
+        if: needs.changes.outputs.tier != 'fast'
         run: |
           sudo apt-get -o Acquire::Retries=3 update -q
           sudo apt-get -o Acquire::Retries=3 install -y -q --no-install-recommends libgl1 libglx-mesa0 libgl1-mesa-dri
 
+      - name: Build, checkstyle, package rule and tests of the modules changed, in parallel (fast tier)
+        if: needs.changes.outputs.tier == 'fast'
+        env:
+          CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
+        run: python3 -I scripts/ci-maven.py -B -ntp -T 1C verify -Pci-editor -Dmaven.javadoc.skip=true
+
       - name: Build, checkstyle, package rule, tests including the platform tests (Xvfb display), Javadoc, Sonar
+        if: needs.changes.outputs.tier != 'fast'
         env:
           CACHE_HIT: ${{ steps.cache.outputs.cache-hit }}
           # Given to this step only: no other step of the job, nor an action it uses, reads the token.
@@ -650,6 +683,7 @@ jobs:
     # Android/DEX verification (ADR-0012, ADR-0044, REQ-TECH-006, REQ-TECH-007), blocking: the modules installed by
     # Maven are checked by lint NewApi from their sources, dexed by D8 (debug) and R8 (release), and run on an API 26
     # emulator by the instrumentation tests of android/verification. Commands: docs/android-compatibility.md.
+    # In the fast tier (ADR-0602) the scope is "compile": no browser and no emulator, for a change of a front-end only.
     # Shared production code gets complete Android verification. JVM-only fixtures do not need a device.
     needs: changes
     env:
@@ -718,8 +752,12 @@ jobs:
       # ADR-0545: the web front-end, in a real browser of the runner image, for each of its two builds.
       - name: Tests of the web modules, verification page in a browser, web examples, API index
         id: web
+        env:
+          SCOPE: ${{ needs.changes.outputs.android }}
         run: |
           (cd web && ./gradlew --no-daemon check :verification:webPage :examples:webPage :showcase:webPage)
+          python3 -I scripts/check-api-index.py --web
+          if [ "$SCOPE" = compile ]; then exit 0; fi
           python3 -I scripts/verify-web.py
           # Firefox gives no WebGL without a display, and starts no sound without an output: a virtual one of each.
           sudo apt-get -o Acquire::Retries=3 update -q
@@ -727,7 +765,6 @@ jobs:
             libgl1 libglx-mesa0 libgl1-mesa-dri pulseaudio
           pulseaudio -n --daemonize=yes --exit-idle-time=-1 -L module-null-sink -L module-native-protocol-unix
           xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python3 -I scripts/verify-web.py --browser firefox
-          python3 -I scripts/check-api-index.py --web
 
       - name: Enable KVM for the emulator
         if: needs.changes.outputs.android == 'complete'
@@ -773,7 +810,7 @@ jobs:
         run: |
           test "$COMPATIBILITY" = success && test "$API" = success || exit 1
           case "$SCOPE/$EMULATOR" in
-            compatibility/skipped|complete/success) ;;
+            compile/skipped|compatibility/skipped|complete/success) ;;
             *) echo "::error::Android checks do not match the plan"; exit 1 ;;
           esac
 
@@ -847,7 +884,8 @@ jobs:
             full/complete) wanted='linux android desktop jdk25 architectures' ;;
             standard/complete|standard/compatibility) wanted='linux android desktop' ;;
             standard/omit) wanted='linux desktop' ;;
-            after-merge/omit) wanted='linux' ;;
+            fast/compile) wanted='linux android' ;;
+            fast/omit) wanted='linux' ;;
             *) echo "::error::Invalid tier and Android scope"; exit 1 ;;
           esac
           status=0
@@ -932,7 +970,8 @@ jobs:
   gate-report:
     # The gate made visible (ADR-0395): a red gate opens the issue "Full build gate failed on main" with the
     # jobs that failed and the commits since the last green gate, or updates the open one, never a second one; a green
-    # gate closes it. Runs no code of the repository.
+    # gate closes it. While the issue is open, no pull request has the fast tier (ADR-0602). A green gate also deploys
+    # the website when what it shows changed since its last deployment. Runs no code of the repository.
     needs: [changes, required]
     if: >-
       ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.gate == 'true' &&
@@ -940,7 +979,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      actions: read
+      actions: write
+      contents: read
       issues: write
     env:
       GH_TOKEN: ${{ github.token }}
@@ -948,7 +988,12 @@ jobs:
       LAST_GREEN: ${{ needs.changes.outputs.last_green }}
       TITLE: Full build gate failed on main
     steps:
+      - name: Deploy the website that a green gate proved (ADR-0350, ADR-0602)
+        if: needs.required.result == 'success' && needs.changes.outputs.site == 'true'
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/website.yml/dispatches" -f ref=main
+
       - name: Open, update or close the issue of the gate
+        if: "!cancelled()"
         run: |
           run="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           number=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" \
@@ -970,7 +1015,10 @@ jobs:
                   | "- `\(.name)`: \(.conclusion), \(.html_url)"')
           if [ -n "$LAST_GREEN" ]; then
             range="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$LAST_GREEN...$GITHUB_SHA"
-            since="Commits since the last green gate (\`$LAST_GREEN\`): $range"
+            # One line for each merge, with the number of its pull request: the failure is in one of them.
+            merges=$(gh api "repos/$GITHUB_REPOSITORY/compare/$LAST_GREEN...$GITHUB_SHA" \
+              --jq '.commits[] | "- " + .sha[:8] + " " + (.commit.message | split("\n")[0])') || merges=
+            since=$(printf '%s\n' "Commits since the last green gate (\`$LAST_GREEN\`): $range" "$merges")
           else
             since="No green gate was found before this one: the commit that broke it is not bounded."
           fi
@@ -979,7 +1027,7 @@ jobs:
             "Jobs that did not pass:" \
             "${failed:-- none listed: read the run}" \
             "$since" \
-            "Fix the cause in a pull request with the label \`full-build\`. The next green gate closes this issue; a release needs a green gate on its commit.")
+            "Until a green gate closes this issue, no pull request has the fast build. Fix the cause in a pull request with the label \`full-build\`, or revert the commit that broke it; a release needs a green gate on its commit.")
           if [ -z "$number" ]; then
             gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="$TITLE" -f body="$body" \
               --jq '"Issue \(.number) opened."'
@@ -991,7 +1039,8 @@ jobs:
 
   merge:
     # Squash-merge of an agent pull request (branches packet/*, claude/*, codex/* and ccr-*, authors in the allow-list) once
-    # the required job passed on its merge result: in the standard tier the linux job (build, tests, Sonar quality
+    # the required job passed on its merge result: in the fast tier (ADR-0602) the linux job on the modules changed, and
+    # the front-ends compiled when they changed; in the standard tier the linux job (build, tests, Sonar quality
     # gate, documentation and structural checks), Android as planned and the Windows desktop job; in the full tier also
     # the macOS desktop job (ADR-0152), the jdk25 job (ADR-0393) and the architectures jobs (Windows x86,
     # Windows ARM64, Linux ARM64, ADR-0394; Linux x86, ADR-0395; macOS x64, ADR-0552). A pull request of documentation

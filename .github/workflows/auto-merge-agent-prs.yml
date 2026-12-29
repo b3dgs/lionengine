@@ -7,7 +7,7 @@
 # build of the merged branch; its notes hold the rules of the merge):
 # - build.yml, job "merge": a pull request of an agent branch (packet/*, claude/*, codex/*, ccr-*) that changes more than
 #   documentation, once the "required" job of that same run passes on its merge result: every job of the tier of
-#   the build (ADR-0395, ADR-0397). Standard runs Linux, Windows and Android as planned. Full adds macOS,
+#   the build (ADR-0395, ADR-0397, ADR-0602). Fast runs Linux on the modules changed. Standard runs Linux, Windows and Android as planned. Full adds macOS,
 #   "jdk25" and the "architectures" jobs and requires complete Android. "linux" fails with
 #   the build, the tests, the Sonar quality gate (its build runs the analysis), the documentation check or a
 #   structural check, "android" when the shared modules fail lint NewApi, D8, R8 or the API 26 emulator tests
@@ -151,7 +151,8 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       SHA: ${{ github.event.pull_request.head.sha }}
     steps:
-      # The check is named after its tier, "required (standard)" or "required (full)" (ADR-0395): the last one
+      # The check is named after its tier, "required (fast)", "required (standard)" or
+      # "required (full)" (ADR-0395): the last one
       # started on the head commit counts, so the full build a label started replaces the standard one before it. A
       # skipped one is not a result: the run of a label other than "full-build" skips every job. A build whose
       # "changes" job started after the last required check is still running: its required check is waited for.
@@ -164,7 +165,7 @@ jobs:
             fi
             result=$(gh api --paginate "repos/$GITHUB_REPOSITORY/commits/$SHA/check-runs?per_page=100" \
               --jq '.check_runs[]
-                    | select((.name == "changes" or (.name | test("^required \\((standard|full)\\)$")))
+                    | select((.name == "changes" or (.name | test("^required \\((fast|standard|full)\\)$")))
                              and .conclusion != "skipped")
                     | "\(.started_at) \(.name): \(.status) \(.conclusion)"' | sort | tail -n 1 | cut -d' ' -f2-)
             case "$result" in

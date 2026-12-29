@@ -379,6 +379,7 @@ class WorkflowTest(unittest.TestCase):
         for scope, emulator, api, expected in [
             ("complete", "skipped", "success", 1), ("complete", "success", "success", 0),
             ("compatibility", "skipped", "success", 0), ("compatibility", "success", "success", 1),
+            ("compile", "skipped", "success", 0), ("compile", "success", "success", 1),
             ("compatibility", "skipped", "skipped", 1), ("omit", "skipped", "success", 1)
         ]:
             env = dict(os.environ, SCOPE=scope, EMULATOR=emulator, API=api, COMPATIBILITY="success")
@@ -393,11 +394,12 @@ class WorkflowTest(unittest.TestCase):
             ("standard", "omit", "success", 1), ("standard", "omit", "skipped", 0),
             ("standard", "complete", "success", 0), ("standard", "compatibility", "success", 0),
             ("full", "omit", "skipped", 1), ("full", "complete", "success", 0),
-            ("after-merge", "omit", "skipped", 0), ("standard", "", "skipped", 1),
+            ("fast", "omit", "skipped", 0), ("fast", "compile", "success", 0), ("fast", "compile", "skipped", 1),
+            ("fast", "omit", "success", 1), ("fast", "complete", "success", 1), ("standard", "", "skipped", 1),
         ]:
             extra = "success" if tier == "full" else "skipped"
             env = dict(os.environ, TIER=tier, ANDROID_SCOPE=scope, ANDROID=android, LINUX="success",
-                       DESKTOP="skipped" if tier == "after-merge" else "success", JDK25=extra, ARCHITECTURES=extra)
+                       DESKTOP="skipped" if tier == "fast" else "success", JDK25=extra, ARCHITECTURES=extra)
             result = subprocess.run(["bash", "-ec", script], env=env, capture_output=True)
             self.assertEqual(expected, result.returncode, (tier, scope, android, result.stdout, result.stderr))
 
@@ -443,23 +445,22 @@ class WorkflowTest(unittest.TestCase):
             # found no runner is green (ADR-0399). The newest green one counts, whatever its event.
             old, new = "2026-12-01\t1\told\tsuccess", "2026-12-02\t2\tnew\tsuccess"
             lost = "2026-12-02\t2\tnew\tfailure\n" + old
-            for event, after, pr, runs, manual, required, expected in [
-                ("workflow_dispatch", "false", "", old, "", "false", "full"),
-                ("workflow_dispatch", "true", "", old, "", "false", "after-merge"),
-                ("schedule", "", "", old, "", "false", "full"), ("schedule", "", "", new, "", "false", "none"),
-                ("schedule", "", "", old, new, "false", "none"), ("schedule", "", "", new, old, "false", "none"),
-                ("schedule", "", "", lost, "", "true", "none"), ("schedule", "", "", lost, "", "false", "full"),
-                ("schedule", "", "", "", "", "false", "full"), ("schedule", "", "", old, "", "false", "fails"),
-                ("pull_request", "", "12", "", "", "false", "full"),
-                ("workflow_dispatch", "false", "12", "", "", "false", "full"),
-                ("push", "", "", "", "", "false", "full")
+            for event, pr, runs, manual, required, expected in [
+                ("workflow_dispatch", "", old, "", "false", "full"),
+                ("schedule", "", old, "", "false", "full"), ("schedule", "", new, "", "false", "none"),
+                ("schedule", "", old, new, "false", "none"), ("schedule", "", new, old, "false", "none"),
+                ("schedule", "", lost, "", "true", "none"), ("schedule", "", lost, "", "false", "full"),
+                ("schedule", "", "", "", "false", "full"), ("schedule", "", old, "", "false", "fails"),
+                ("pull_request", "12", "", "", "false", "full"),
+                ("workflow_dispatch", "12", "", "", "false", "full"),
+                ("push", "", "", "", "false", "full")
             ]:
                 path = Path(tmp, "out")
                 path.write_text("", encoding="utf-8")
                 reply = json.dumps({"head": {"sha": "new"}, "labels": [{"name": "full-build"}]}) if pr else runs
                 env = dict(os.environ, GITHUB_EVENT_NAME=event, GITHUB_REF="refs/heads/main",
                            GITHUB_REPOSITORY="sample/test", GITHUB_SHA="new", PR_HEAD="new",
-                           PULL_REQUEST=pr, AFTER_MERGE=after, BEFORE="", GITHUB_OUTPUT=str(path),
+                           PULL_REQUEST=pr, GITHUB_OUTPUT=str(path),
                            GITHUB_STEP_SUMMARY=tmp + "/summary", REPLY=reply, MANUAL=manual, REQUIRED=required,
                            LISTING="1" if expected == "fails" else "0")
                 stub = ('gh() { case "$*" in */jobs\\?*) echo "$REQUIRED" ;; *event=workflow_dispatch*) echo "$MANUAL" ;;'
@@ -474,6 +475,7 @@ class WorkflowTest(unittest.TestCase):
                 self.assertEqual(expected, output["tier"], (event, runs, manual, required))
                 self.assertEqual(expected, json.loads(output["plan"])["tier"])
                 self.assertEqual("complete" if expected == "full" else "omit", output["android"])
+                self.assertEqual("false" if pr else "true", output["gate"])
                 self.assertEqual(["windows-x86"] if pr else self.SYSTEMS, json.loads(output["architectures"]),
                                  (event, pr))
 
@@ -780,12 +782,98 @@ class BenchmarkWorkflowTest(unittest.TestCase):
         self.assertIn("    needs: changes\n    if: needs.changes.outputs.measure == 'true'\n", self.BENCHMARK)
 
 
+class FastTierTest(unittest.TestCase):
+    """The fast check of an agent pull request (ADR-0602)."""
+
+    MODULE = "lionengine-physics/src/main/java/Shape.java"
+
+    @staticmethod
+    def plan(*paths):
+        return TIER["fast"](list(paths))
+
+    def test_modules_reached_and_games_touched(self):
+        plan = self.plan(self.MODULE)
+        self.assertEqual(("fast", "omit", []), (plan["tier"], plan["android"], plan["games"]))
+        self.assertTrue({"physics", "tilemap", "traits", "showcase"} <= set(plan["modules"]))
+        self.assertNotIn("audio-mixer", plan["modules"])
+        self.assertEqual(["bog"], self.plan(self.MODULE, GAME + "bog/Menu.java")["games"])
+        self.assertEqual(TIER["GAMES"], set(self.plan(GAME + "Display.java")["games"]))
+
+    def test_platform_sensitive_paths_stay_fast(self):
+        for path in ("lionengine-core/src/main/java/A.java", "lionengine-render-opengl/src/main/java/A.java",
+                     "lionengine-ui/pom.xml", "scripts/test-ci.py", "scripts/mac-run.sh"):
+            with self.subTest(path=path):
+                self.assertEqual("full", planned(path)["tier"])
+                self.assertEqual(("fast", "omit"), tuple(self.plan(path)[key] for key in ("tier", "android")))
+        self.assertIn("ui", self.plan("lionengine-ui/pom.xml")["modules"])
+        for path in ("android/verification/build.gradle.kts", "ios/A.java", "web/A.java"):
+            self.assertEqual("compile", self.plan(path, self.MODULE)["android"], path)
+
+    def test_the_build_itself_and_an_unknown_scope_do_not(self):
+        for path in ("pom.xml", ".mvn/maven.config", ".github/workflows/build.yml", ".github/actions/a/action.yml",
+                     "scripts/ci-maven.py", "unknown", "lionengine-physics/AGENTS.md", "lionengine-none/pom.xml"):
+            self.assertIsNone(self.plan(self.MODULE, path), path)
+        self.assertIsNone(self.plan())
+
+    def test_site(self):
+        for path in ("website/src/index.md", GAME + "bog/Menu.java", EXAMPLE + "A.java", "web/A.java"):
+            self.assertTrue(TIER["site_changed"](["README.md", path]), path)
+        self.assertFalse(TIER["site_changed"]([self.MODULE]))
+        self.assertTrue(TIER["site_changed"]([]), "an unknown change")
+        website = (ROOT / ".github/workflows/website.yml").read_text(encoding="utf-8")
+        self.assertIn("\non:\n  workflow_dispatch:\n\npermissions:", website)
+
+    def tier_of(self, author="claude[bot]", ref="claude/a", repository="sample/test", red="false", labels=()):
+        """Run the step of the changes job on a pull request of two commits that changes the core."""
+        body = BUILD.split("      - name: Tier of the build", 1)[1]
+        script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n  linux:", 1)[0])
+        reply = json.dumps({"head": {"sha": "new", "ref": ref, "repo": {"full_name": repository}},
+                            "user": {"login": author}, "labels": [{"name": name} for name in labels]})
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp, "out")
+            env = dict(os.environ, GITHUB_EVENT_NAME="pull_request", GITHUB_REF="refs/pull/12/merge", GITHUB_SHA="x",
+                       GITHUB_REPOSITORY="sample/test", PR_HEAD="new", PR_BASE="base", PULL_REQUEST="12",
+                       GITHUB_OUTPUT=str(path), GITHUB_STEP_SUMMARY=tmp + "/summary", REPLY=reply, RED=red)
+            stub = ('gh() { case "$*" in */issues*) [ "$RED" != fails ] || return 1; echo "$RED" ;;'
+                    ' *) echo "$REPLY" ;; esac; }\n'
+                    'python3() { echo lionengine-core/src/main/java/A.java'
+                    ' | CI_SCOPE=all command python3 -I scripts/build-tier.py "$3"; }\n')
+            result = subprocess.run(["bash", "-ec", stub + script], cwd=ROOT, env=env, capture_output=True, text=True)
+            self.assertEqual(0, result.returncode, result.stderr)
+            return dict(line.split("=", 1) for line in path.read_text().splitlines())["tier"]
+
+    def test_who_has_it(self):
+        """An agent pull request, unless the gate is red or the label asks for the full build."""
+        self.assertEqual("fast", self.tier_of())
+        for case in ({"author": "someone"}, {"ref": "fix/a"}, {"ref": "local/a"}, {"repository": "fork/test"},
+                     {"red": "true"}, {"red": "fails"}, {"labels": ("full-build",)}):
+            with self.subTest(case=case):
+                self.assertEqual("full", self.tier_of(**case))
+
+    def test_the_gates_of_main_share_one_group(self):
+        group = BUILD.split("concurrency:\n", 1)[1].split("\njobs:", 1)[0]
+        self.assertIn("github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && 'gate' ||", group)
+        self.assertIn("cancel-in-progress: ${{ github.event_name == 'pull_request' }}", group)
+
+    def test_red_gate_names_the_merges(self):
+        body = BUILD.split("      - name: Open, update or close the issue of the gate", 1)[1]
+        script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n  merge:", 1)[0])
+        stub = ('gh() { case "$*" in *"-X POST"*) printf "%s\\n" "$@" ;; *compare/*) echo "- 12345678 feat: a (#1)" ;;'
+                ' *jobs*) echo "- linux: failure" ;; esac; }\n')
+        env = dict(os.environ, GITHUB_REPOSITORY="sample/test", GITHUB_RUN_ID="1", GITHUB_RUN_ATTEMPT="1",
+                   GITHUB_SERVER_URL="https://github.com", GITHUB_SHA="new", LAST_GREEN="old", RESULT="failure",
+                   TITLE="Full build gate failed on main")
+        result = subprocess.run(["bash", "-ec", stub + script], env=env, capture_output=True, text=True)
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("compare/old...new\n- 12345678 feat: a (#1)", result.stdout)
+        self.assertIn("- linux: failure", result.stdout)
+
+
 class MergeWorkflowPathsTest(unittest.TestCase):
     """The workflow merge-agent-pr.yml: the changes of a pull request of any size are read, a failed reading is told."""
 
     TEXT = (ROOT / ".github/workflows/merge-agent-pr.yml").read_text(encoding="utf-8")
     FLAG = "Flag pull requests that validate a decision"
-    WEBSITE = "Start the website deployment of the merged branch"
     PRESENTATION = "Start the presentation export of the merged branch"
 
     def run_step(self, name, reply):
@@ -803,17 +891,13 @@ class MergeWorkflowPathsTest(unittest.TestCase):
         return result.stdout
 
     def test_changed_paths_start_their_workflow(self):
-        for name, workflow, path in [(self.WEBSITE, "website", "lionengine-showcase/src/main/java/A.java"),
-                                     (self.PRESENTATION, "presentation", "presentation/deck.md")]:
-            dispatch = f"dispatch repos/sample/test/actions/workflows/{workflow}.yml/dispatches"
-            self.assertIn(dispatch, self.run_step(name, f"seq 1 330; echo {path}; seq 1 20000"))
-            self.assertNotIn("dispatch ", self.run_step(name, "seq 1 330"))
+        dispatch = "dispatch repos/sample/test/actions/workflows/presentation.yml/dispatches"
+        self.assertIn(dispatch, self.run_step(self.PRESENTATION, "seq 1 330; echo presentation/deck.md; seq 1 20000"))
+        self.assertNotIn("dispatch ", self.run_step(self.PRESENTATION, "seq 1 330"))
+        self.assertNotIn("website.yml", self.TEXT)
 
     def test_failed_reading_is_a_warning(self):
         partial = "echo presentation/deck.md; return 1"
-        website = self.run_step(self.WEBSITE, partial)
-        self.assertIn("::warning::", website)
-        self.assertIn("workflows/website.yml/dispatches", website)
         for name in (self.PRESENTATION, self.FLAG):
             output = self.run_step(name, partial)
             self.assertIn("::warning::", output)
@@ -848,6 +932,7 @@ class AutoMergeWorkflowTest(unittest.TestCase):
         body = self.TEXT.split("      - name: Wait for the required check", 1)[1]
         script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n\n", 1)[0])
         for last, seconds, expected in [("required (standard): completed success", 0, 0),
+                                        ("required (fast): completed success", 0, 0),
                                         ("required (full): completed success", 0, 0),
                                         ("required (full): completed failure", 0, 1),
                                         ("changes: completed success", 2400, 1), ("", 2400, 1)]:

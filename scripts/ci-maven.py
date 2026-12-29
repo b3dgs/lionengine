@@ -120,7 +120,7 @@ def run(arguments, root, directory, plan):
     required, excluded = set(), set()
     platform = any("platform-tests" in a for a in arguments)
     candidate = plan.get("candidate") if "verify" in arguments else None
-    if plan.get("tier") == "standard" and "verify" in arguments:
+    if plan.get("tier") in ("standard", "fast") and "verify" in arguments:
         required, excluded = selection(root, plan, platform)
         if excluded:
             path = directory / "ci-exclusions.txt"

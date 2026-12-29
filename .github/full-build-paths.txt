@@ -1,4 +1,5 @@
-# Paths whose change runs the full tier of build.yml on a pull request (ADR-0395, ADR-0397): every system and JDK it
+# Paths whose change runs the full tier of build.yml on a pull request (ADR-0395, ADR-0397). The pull request of an
+# agent has the fast tier instead, but for the patterns of EVERY_JOB in build-tier.py (ADR-0602). Full: every system and JDK it
 # claims, but four architectures the gate builds (ADR-0530, ADR-0552). ADR-0397 permits only the tested Android instrumentation
 # exception in build-tier.py. A path this list does not name and build-tier.py does not recognize is full too; the
 # scripts and workflows no build job runs on another system than Linux are recognized there (CHECKERS, ADR-0526). Read

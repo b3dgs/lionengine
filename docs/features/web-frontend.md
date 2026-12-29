@@ -43,7 +43,7 @@ The front-end that runs a game in a web page: the platform over a canvas, the We
 - One page runs the nine games from the sources of `lionengine-showcase`, their desktop classes left out: `?arg=` takes the title in lower case with dashes (`fox-hop`), Fox Hop without it. It loads the files of the chosen game only.
 - The touch buttons show where the first pointer of the device is a finger. Bog and Bone joins a match hosted on a computer ([`real-time-strategy.md`](real-time-strategy.md#network-play)); Windfall Ridge has no network match. The settings and the records are kept in the browser.
 - Quitting a game goes back to the page the player came from, or starts it again in a tab opened for it.
-- The website gives this page under `play/`, and `website.yml` builds it, on a change of the website, of `web/` or of the showcase; a change of the engine alone reaches the games with the next of them.
+- The website gives this page under `play/`, and `website.yml` builds it, after a green gate that holds a change of the website, of the examples, of `web/` or of the showcase, or by hand ([ADR-0602](../decisions/0602-a-fast-check-before-the-merge-and-a-gate-after-it.md)); a change of the engine alone reaches the games with the next of them.
 
 ### Platform object (`platform-web`)
 
