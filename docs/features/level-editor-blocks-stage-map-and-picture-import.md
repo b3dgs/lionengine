@@ -125,6 +125,7 @@ This is the editor. It adds no member to a file of the engine: what a launcher g
 
 - A block is edited by cutting it again or as text, not in the window.
 - The links of the stage map are edited on their exit, not by drawing arrows, and its boxes cannot be moved.
+- The brush and its assistant on the six neighbors of hexagons: they read the rows and columns.
 - One picture, one tile layer and one tileset at a time; no random level made of blocks.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
