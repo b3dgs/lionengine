@@ -112,7 +112,7 @@ final class AwtLinesTest
     /** Textures. */
     private final AwtTextures textures = new AwtTextures();
     /** Frame. */
-    private final AwtFrame frame = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT));
+    private final AwtFrame frame = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT), new AwtShapes());
     /** Commands. */
     private final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 16);
 

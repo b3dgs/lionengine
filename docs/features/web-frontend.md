@@ -120,7 +120,7 @@ python3 -I ../scripts/verify-web.py [--browser <executable>]               # the
 ```
 
 - JVM, in the `android` job of `build.yml`: `platform-web` over a page of the test (`PlatformContract`, `PointerCaptureContract`, `SystemCursorContract`, `WindowAppearanceContract`), `input-web` (`InputDeviceContract`, `WheelDeviceContract`, touches, gamepads), `resources-web` (`ResourceProviderContract`, `WritableProviderContract`), the pace of `audio-web`, and `classlib-web` against the classes of the JDK.
-- Browser, in the same job: `web/verification` draws a frame and reads it back, checks the files, the images, the saves, the replaced classes, a key and a touch, the sound, an HTTP request, a WebSocket connection, a game session over WebSocket, and a second launch.
+- Browser, in the same job: `web/verification` draws a frame, with a shader, a mesh and a texture drawn into, and reads it back, checks the files, the images, the saves, the replaced classes, a key and a touch, the sound, an HTTP request, a WebSocket connection, a game session over WebSocket, and a second launch.
 - Showcase games: the `android` job compiles them; the smoke test of the website (`website/tests/smoke.mjs`) starts each one in Chromium from its link.
 - To look at an example: serve `web/examples/build/web` (`python3 -m http.server`) and open it, with `?arg=desert`, `?arg=rectangle`, `?arg=sound` or `?arg=text` for another one.
 

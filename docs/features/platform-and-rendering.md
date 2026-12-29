@@ -51,7 +51,7 @@ Screen modes and scaling: [`display-modes.md`](display-modes.md); filters: [`out
 | `blend(mode)` | `NORMAL` | blend mode |
 
 - An entry is scaled, rotated, then moved, about its pivot. Entries are presented by ascending layer, then in the order of submission. Sampling is nearest neighbor.
-- Normal maps, lights and effect stages are in [`lights-and-layer-effects.md`](lights-and-layer-effects.md), rasters, line scrolls and the guard band (`setGuard`) in [`raster-effects.md`](raster-effects.md), line tables in [`perspective-floor.md`](perspective-floor.md).
+- Normal maps, lights and effect stages are in [`lights-and-layer-effects.md`](lights-and-layer-effects.md), rasters, line scrolls and the guard band (`setGuard`) in [`raster-effects.md`](raster-effects.md), line tables in [`perspective-floor.md`](perspective-floor.md), materials, meshes and textures drawn into in [`materials-and-meshes.md`](materials-and-meshes.md).
 - `clear()` starts a frame. When it is full the buffer doubles its capacity at the next `add`, never while a backend reads it.
 - A backend reads an entry whole with `read(rank, command)` in the order of drawing, a test or a tool with `readEntry(entry, command)` in the order of submission, into a `RenderCommand` it keeps. The left edge of the viewport it gives includes the guard band.
 

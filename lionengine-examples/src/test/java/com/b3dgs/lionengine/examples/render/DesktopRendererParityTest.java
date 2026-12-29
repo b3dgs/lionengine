@@ -37,6 +37,8 @@ import org.junit.jupiter.api.condition.OS;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.PlatformRequirement;
+import com.b3dgs.lionengine.examples.material.DissolveShader;
+import com.b3dgs.lionengine.examples.material.MaterialPanel;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
@@ -973,6 +975,78 @@ final class DesktopRendererParityTest
             assertEquals(0, different, "Frame " + frame + ": " + mismatches);
             assertFalse(Arrays.equals(awt.get(frame), awt.get((frame + 1) % FLOORS.length)), "Frame " + frame);
         }
+    }
+
+    /**
+     * Draws the panel of the shaders, the meshes and the textures drawn into, then reads the logical frame.
+     *
+     * @param platform The platform.
+     * @param backend The renderer, attached to it.
+     * @return The frame, of {@value #FLOOR_WIDTH} by {@value #FLOOR_HEIGHT} pixels.
+     */
+    private static int[] runMaterials(Platform platform, RenderBackend backend)
+    {
+        final CommandBuffer commands = new CommandBuffer(FLOOR_WIDTH, FLOOR_HEIGHT, 16);
+        final int[] frame = new int[FLOOR_WIDTH * FLOOR_HEIGHT];
+        final GameLoop[] loop = new GameLoop[1];
+        final MaterialPanel panel = new MaterialPanel(backend);
+        loop[0] = new GameLoop(LoopConfig.DEFAULT, new Log(), step ->
+        {
+            // Nothing to update: the frame is fixed.
+        }, (alpha, delta) ->
+        {
+            commands.clear();
+            panel.render(commands, BARS, BARS);
+            backend.present(commands);
+            backend.capture(FrameSource.LOGICAL, frame);
+            loop[0].stop();
+        });
+        platform.start(loop[0], loop[0].getInbox());
+        return frame;
+    }
+
+    /**
+     * A shader with a second texture and a parameter, a bent mesh with colored vertices and a texture drawn into look the
+     * same on both renderers, within the tolerance (ADR-0581, ADR-0582, ADR-0583, REQ-SPRITE-020 to REQ-SPRITE-022).
+     */
+    @Test
+    void testMaterials()
+    {
+        PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
+        final DisplayRequest request = new DisplayRequest(ScreenMode.WINDOWED,
+                                                          null,
+                                                          new WindowSize(FLOOR_WIDTH, FLOOR_HEIGHT),
+                                                          ScalingPolicy.INTEGER,
+                                                          List.of());
+        final AwtPlatform awtPlatform = new AwtPlatform(FLOOR_WIDTH, FLOOR_HEIGHT, request, new Log().getSink());
+        final AwtRenderBackend awtBackend = new AwtRenderBackend(awtPlatform);
+        awtPlatform.attach(awtBackend);
+        final int[] awt = runMaterials(awtPlatform, awtBackend);
+        final LwjglPlatform glPlatform;
+        try
+        {
+            glPlatform = new LwjglPlatform(FLOOR_WIDTH, FLOOR_HEIGHT, request, new Log().getSink());
+        }
+        catch (final IllegalStateException exception)
+        {
+            Assumptions.abort("GLFW cannot start here: " + exception.getMessage());
+            return;
+        }
+        final GlRenderBackend glBackend = new GlRenderBackend(glPlatform, DissolveShader.createResources());
+        glPlatform.attach(glBackend);
+        final int[] gl = runMaterials(glPlatform, glBackend);
+        assertEquals("", MaterialPanel.check(awt, FLOOR_WIDTH, BARS, BARS));
+        assertEquals("", MaterialPanel.check(gl, FLOOR_WIDTH, BARS, BARS));
+        final List<String> mismatches = new ArrayList<>();
+        for (int i = 0; i < awt.length; i++)
+        {
+            if (difference(awt[i], gl[i]) > TOLERANCE)
+            {
+                mismatches.add(i % FLOOR_WIDTH + "," + i / FLOOR_WIDTH + ": awt " + Integer.toHexString(awt[i]) + " gl "
+                               + Integer.toHexString(gl[i]));
+            }
+        }
+        assertEquals(List.of(), mismatches);
     }
 
     /**

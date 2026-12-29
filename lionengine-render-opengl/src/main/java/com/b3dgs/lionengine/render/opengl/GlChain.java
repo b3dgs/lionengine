@@ -121,6 +121,8 @@ final class GlChain
     private final GlTarget second = new GlTarget();
     /** Output of the effect stages, of the logical frame size. */
     private final GlTarget effect = new GlTarget();
+    /** Target of the logical frame copied out of the frame drawn with a guard band (ADR-0452). */
+    private final GlTarget logical = new GlTarget();
     /** Lighting stages. */
     private final GlLights lights;
     /** Filters of the backend. */
@@ -230,10 +232,10 @@ final class GlChain
      * @param gl The binding.
      * @param drawn The target drawn on, wider than the logical frame by twice the guard.
      * @param guard The columns of the guard band on each side (positive).
-     * @param logical The target of the logical frame, made for the logical size here.
      * @param current The generation of the current context.
+     * @return The target of the logical frame.
      */
-    void crop(Gl gl, GlTarget drawn, int guard, GlTarget logical, int current)
+    GlTarget crop(Gl gl, GlTarget drawn, int guard, int current)
     {
         final int logicalWidth = drawn.getWidth() - 2 * guard;
         presenter.prepare(gl, current);
@@ -243,6 +245,7 @@ final class GlChain
         gl.glDisable(GlValues.SCISSOR_TEST);
         gl.glDisable(GlValues.BLEND);
         presenter.draw(gl, drawn.getTexture(), GlValues.NEAREST);
+        return logical;
     }
 
     /**

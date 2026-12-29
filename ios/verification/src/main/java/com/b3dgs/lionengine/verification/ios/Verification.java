@@ -27,6 +27,8 @@ import com.b3dgs.lionengine.audio.ios.IosAudioBackend;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.composition.LoopHook;
+import com.b3dgs.lionengine.examples.material.DissolveShader;
+import com.b3dgs.lionengine.examples.material.MaterialPanel;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.launcher.ios.GameApplication;
@@ -37,6 +39,7 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.TextEntry;
 import com.b3dgs.lionengine.platform.ios.IosLogSink;
 import com.b3dgs.lionengine.platform.ios.IosPlatform;
+import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.runtime.Scene;
@@ -58,6 +61,10 @@ public final class Verification extends GameApplication
     static final int COLOR = 0xFF3080F0;
     /** Black, opaque. */
     static final int BLACK = 0xFF000000;
+    /** Left side of the panel of the shaders and the meshes. */
+    private static final int PANEL_X = 40;
+    /** Top side of this panel. */
+    private static final int PANEL_Y = 40;
     /** Frames drawn before the capture. */
     private static final int CAPTURE_FRAME = 30;
     /** Frames drawn before the end of a run. */
@@ -106,6 +113,7 @@ public final class Verification extends GameApplication
         return LaunchOptions.of("LionEngine - verification", WIDTH, HEIGHT)
                             .withDisplay(DisplayRequest.of(ScreenMode.FULL_WINDOW))
                             .withStorage("verification")
+                            .withShaders(DissolveShader.createResources())
                             .withLog(new Log(new IosLogSink()));
     }
 
@@ -131,6 +139,8 @@ public final class Verification extends GameApplication
         list.check("square drawn, top left pixel", logical[0] == COLOR, Integer.toHexString(logical[0]));
         final int below = logical[SIDE * WIDTH];
         list.check("black below the square", below == BLACK, Integer.toHexString(below));
+        final String errors = MaterialPanel.check(logical, WIDTH, PANEL_X, PANEL_Y);
+        list.check("shader, mesh and texture drawn into", errors.isEmpty(), errors);
 
         final Platform platform = context.getPlatform();
         final int width = platform.getSurfaceWidth();
@@ -183,6 +193,8 @@ public final class Verification extends GameApplication
         private final Watch watch;
         /** Texture. */
         private int texture;
+        /** Shaders, meshes and texture drawn into. */
+        private MaterialPanel panel;
 
         /**
          * Creates the scene.
@@ -204,6 +216,7 @@ public final class Verification extends GameApplication
             Arrays.fill(pixels, COLOR);
             final TextureStore textures = context.getRenderer().getTextureStore();
             texture = textures.create(SIDE, SIDE, pixels);
+            panel = new MaterialPanel(context.getRenderer());
         }
 
         @Override
@@ -215,12 +228,15 @@ public final class Verification extends GameApplication
         @Override
         public void render(double alpha, double unscaledDeltaSeconds)
         {
-            context.getWiring().getCommands().add(texture, 0, 0, SIDE, SIDE).position(0.0f, 0.0f);
+            final CommandBuffer commands = context.getWiring().getCommands();
+            commands.add(texture, 0, 0, SIDE, SIDE).position(0.0f, 0.0f);
+            panel.render(commands, PANEL_X, PANEL_Y);
         }
 
         @Override
         public void exit()
         {
+            panel.close();
             context.getRenderer().getTextureStore().release(texture);
         }
     }

@@ -94,6 +94,8 @@
 | Lockstep | A network mode where every machine runs the same world from the inputs of all players, step by step; optional beside the server authority (ADR-0562). |
 | Logical resolution | Resolution in pixels of the frame the game renders, independent of the output display mode. |
 | Long sound | Music or ambient sound, streamed by default and then decoded on the decoder thread of its loader (ADR-0473), released when no longer needed (ADR-0004, ADR-0027). |
+| Material | A shader of the game with the values of its parameters and a second texture, given to single entries: `Material` of `render-api` (ADR-0581). |
+| Mesh | Triangles on which an entry draws its picture instead of its rectangle, their vertices moved by the game: `Mesh` of `render-api` (ADR-0582). |
 | Network id | `int` identifying a replicated object in a session, assigned by the server from 1 and never reused; clients map it to their local object ID (ADR-0038). |
 | Nine-slice image | An image cut by four borders into nine parts (`NineSlice`): the corners drawn at their size times the scale, the edges and the center stretched, so that one image frames a widget of any size (ADR-0222). |
 | Normal map | A texture giving for each pixel of an image the direction its surface faces (OpenGL convention: red right, green up, blue toward the viewer), set on a render entry so that the point lights shade it (ADR-0209, ADR-0223). |
@@ -174,6 +176,7 @@
 | Test JAR | The published test sources of a module (Maven classifier `tests`): the fakes and abstract contract suites of its contracts, used in test scope by the modules that depend on it (ADR-0045). |
 | Text entry | The capability of a platform by which the player types a text with the input method of the system and, on a phone, its on-screen keyboard (`TextEntry`, ADR-0550). |
 | Texture atlas | Images packed by the image cache, or when the game is built by the editor command `pack`, into the shared textures of a few pages (`ImageCache.pack`, `AtlasLoader`, `ImageAtlas`), so that sprites of several images in one layer draw without a texture change (ADR-0228). |
+| Texture drawn into | A texture made by `TextureStore.createTarget`, in which render commands are drawn with `RenderBackend.draw` or `drawOver` (ADR-0583). |
 | Texture store | `TextureStore` of `render-api`: creates textures from primitive ARGB data shared read-only, prepares and releases them by `int` handle (ADR-0047). |
 | Tick | Number of a simulation step in a network session, counted as an `int` from 0 at session start (ADR-0038). |
 | Tile | Cell or graphic element of a tileset. |

@@ -22,6 +22,7 @@ import java.nio.ByteOrder;
 import java.nio.IntBuffer;
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.RasterResources;
 import com.b3dgs.lionengine.render.TextureStore;
 
@@ -53,6 +54,8 @@ final class GlTextures implements TextureStore
     private static final int GREEN = 0x0000FF00;
     /** Mask of a channel. */
     private static final int CHANNEL = 0xFF;
+    /** Pixels of the textures that commands are drawn into: held by the context only (ADR-0583). */
+    private static final int[] DRAWN = new int[0];
     /** Message of a texture that is not alive. */
     private static final String ERROR_NOT_ALIVE = "Texture not alive: ";
 
@@ -99,6 +102,8 @@ final class GlTextures implements TextureStore
     private int[] textures = new int[INITIAL_SLOTS];
     /** Generation of the context of each upload, {@code 0} until uploaded. */
     private int[] generations = new int[INITIAL_SLOTS];
+    /** Generation of the context that holds the pixels drawn into each texture, by handle, {@code 0} for none. */
+    private int[] drawnIn = new int[INITIAL_SLOTS];
     /** Last handle given. */
     private int last;
     /** Bytes of the last upload, grown when needed, {@code null} until the first upload. */
@@ -168,6 +173,51 @@ final class GlTextures implements TextureStore
     }
 
     /**
+     * Returns the GL name of a texture bound on the current context.
+     *
+     * @param texture The handle.
+     * @return The name.
+     */
+    int getName(int texture)
+    {
+        return textures[texture];
+    }
+
+    /**
+     * Tells whether a handle is the one of a living texture made to be drawn into (ADR-0583).
+     *
+     * @param texture The handle.
+     * @return {@code true} if commands can be drawn into it.
+     */
+    boolean isTarget(int texture)
+    {
+        return isAlive(texture) && pixels[texture] == DRAWN;
+    }
+
+    /**
+     * Tells a texture that commands were drawn into it.
+     *
+     * @param texture The handle.
+     * @param generation The generation of the context that holds its pixels.
+     */
+    void setDrawn(int texture, int generation)
+    {
+        drawnIn[texture] = generation;
+    }
+
+    /**
+     * Tells whether the current context holds the pixels drawn into a texture.
+     *
+     * @param texture The handle.
+     * @return {@code true} if they were drawn since the context was made.
+     */
+    boolean isDrawn(int texture)
+    {
+        final int generation = context.getGeneration();
+        return generation > 0 && isTarget(texture) && drawnIn[texture] == generation;
+    }
+
+    /**
      * Binds a texture to the active unit, uploaded first if it is not in the current context.
      *
      * @param gl The binding.
@@ -231,9 +281,16 @@ final class GlTextures implements TextureStore
             converted = new int[count];
         }
         final int[] argb = pixels[texture];
-        for (int i = 0; i < count; i++)
+        if (argb == DRAWN)
         {
-            converted[i] = toRgba(argb[i]);
+            Arrays.fill(converted, 0, count, 0);
+        }
+        else
+        {
+            for (int i = 0; i < count; i++)
+            {
+                converted[i] = toRgba(argb[i]);
+            }
         }
         uploadView.clear();
         uploadWords.put(converted, 0, count);
@@ -265,6 +322,17 @@ final class GlTextures implements TextureStore
         return texture;
     }
 
+    @Override
+    public int createTarget(int width, int height)
+    {
+        Checks.positive(width, height, "Texture");
+        final int texture = next();
+        pixels[texture] = DRAWN;
+        widths[texture] = width;
+        heights[texture] = height;
+        return texture;
+    }
+
     /**
      * Takes the next handle, growing the arrays when full.
      *
@@ -281,6 +349,7 @@ final class GlTextures implements TextureStore
             heights = Arrays.copyOf(heights, slots);
             textures = Arrays.copyOf(textures, slots);
             generations = Arrays.copyOf(generations, slots);
+            drawnIn = Arrays.copyOf(drawnIn, slots);
         }
         return last;
     }

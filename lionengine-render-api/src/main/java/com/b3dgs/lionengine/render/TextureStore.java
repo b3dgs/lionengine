@@ -62,6 +62,24 @@ public interface TextureStore
     int create(int width, int height, int[] argb);
 
     /**
+     * Creates a texture that commands are drawn into with {@link RenderBackend#draw(int, CommandBuffer)} and
+     * {@link RenderBackend#drawOver(int, CommandBuffer)} (ADR-0583, REQ-SPRITE-022). Its handle is the one of a
+     * texture: an entry draws it, whole or in part, with a material or a mesh. It is transparent until it is drawn, and
+     * after a graphics context was lost, since its pixels exist nowhere else ({@link RenderBackend#isDrawn(int)}). No
+     * GPU work happens here.
+     *
+     * @param width The width in pixels (positive).
+     * @param height The height in pixels (positive).
+     * @return The texture handle, positive, valid until {@link #release(int)}.
+     * @throws IllegalArgumentException If a size is not positive.
+     * @throws UnsupportedOperationException If the store holds no such texture (this default).
+     */
+    default int createTarget(int width, int height)
+    {
+        throw new UnsupportedOperationException(TargetCommands.ERROR_UNSUPPORTED + this);
+    }
+
+    /**
      * Creates an index map (ADR-0245, REQ-RASTER-001): the slot of each texel of a rectangle of a texture, for the
      * raster of the entries drawn from that texture ({@link CommandBuffer#raster(int, int)}). A slot is {@code 0} for
      * a texel left as drawn, or {@code 1} to {@code colors} for a texel that takes the color {@code slot - 1} of a line

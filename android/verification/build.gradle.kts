@@ -20,7 +20,10 @@
  *   sources of the module (AdPlugTest);
  * - the decoder of audio-codec-adlmidi runs with the native library of the AAR android of com.b3dgs:adlmidi
  *   (ADR-0369), in place of its plain JAR, on the test music that the task sharedAdlMidiMusic copies from the test
- *   sources of the module (AdlMidiTest).
+ *   sources of the module (AdlMidiTest);
+ * - the shaders, the meshes and the textures drawn into run on the driver of the device with the panel of
+ *   lionengine-examples, whose sources and shader the tasks sharedMaterials and sharedShaders copy
+ *   (AndroidMaterialTest, ADR-0581).
  */
 import com.android.build.api.artifact.SingleArtifact
 import com.android.build.api.variant.BuiltArtifactsLoader
@@ -270,6 +273,23 @@ val sharedAdlMidiMusic = tasks.register<SharedTestSources>("sharedAdlMidiMusic")
     output.set(layout.buildDirectory.dir("generated/sharedAdlMidiMusic"))
 }
 
+/** The panel of the shaders, the meshes and the textures drawn into, from lionengine-examples (ADR-0581). */
+val sharedMaterials = tasks.register<SharedTestSources>("sharedMaterials") {
+    val paths = listOf("DissolveExample", "DissolveShader", "FlagExample", "MaterialPanel", "MinimapExample")
+        .map { "com/b3dgs/lionengine/examples/material/$it.java" }
+    sources.from(paths.map { repositoryRoot.resolve("lionengine-examples/src/main/java/$it") })
+    targets.set(paths)
+    output.set(layout.buildDirectory.dir("generated/sharedMaterials"))
+}
+
+/** The shader of this panel. */
+val sharedShaders = tasks.register<SharedTestSources>("sharedShaders") {
+    val path = "com/b3dgs/lionengine/examples/material/dissolve.frag"
+    sources.from(repositoryRoot.resolve("lionengine-examples/src/main/resources/$path"))
+    targets.set(listOf(path))
+    output.set(layout.buildDirectory.dir("generated/sharedShaders"))
+}
+
 androidComponents {
     onVariants { variant ->
         (variant as? HasDeviceTests)?.deviceTests?.values?.forEach { test ->
@@ -277,6 +297,8 @@ androidComponents {
             test.sources.java?.addGeneratedSourceDirectory(sharedSc68Music, SharedTestSources::output)
             test.sources.java?.addGeneratedSourceDirectory(sharedAdPlugMusic, SharedTestSources::output)
             test.sources.java?.addGeneratedSourceDirectory(sharedAdlMidiMusic, SharedTestSources::output)
+            test.sources.java?.addGeneratedSourceDirectory(sharedMaterials, SharedTestSources::output)
+            test.sources.resources?.addGeneratedSourceDirectory(sharedShaders, SharedTestSources::output)
         }
         val name = variant.name.replaceFirstChar { it.uppercase() }
         tasks.register<VerifyDex>("verify${name}Dex") {

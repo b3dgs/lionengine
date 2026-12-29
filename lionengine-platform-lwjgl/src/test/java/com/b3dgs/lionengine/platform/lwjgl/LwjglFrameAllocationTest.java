@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.platform.lwjgl;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -34,10 +35,16 @@ import com.b3dgs.lionengine.platform.DisplayRequest;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.platform.WindowSize;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.CustomShader;
+import com.b3dgs.lionengine.render.FilterParameter;
+import com.b3dgs.lionengine.render.Material;
+import com.b3dgs.lionengine.render.Mesh;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
+import com.b3dgs.lionengine.render.WrapMode;
 import com.b3dgs.lionengine.render.opengl.GlRenderBackend;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
@@ -52,6 +59,8 @@ import com.b3dgs.lionengine.resources.Resources;
 @Tag(LwjglFixtures.PLATFORM)
 final class LwjglFrameAllocationTest
 {
+    /** File of the shader. */
+    private static final ResourceKey SHADER = new ResourceKey("shaders/amount.frag");
     /** Logical frame width. */
     private static final int WIDTH = 64;
     /** Logical frame height. */
@@ -73,6 +82,44 @@ final class LwjglFrameAllocationTest
     {
         final String failure = LwjglFixtures.getDisplayFailure();
         PlatformRequirement.require(failure.isEmpty(), failure);
+    }
+
+    /**
+     * Returns the resources holding the shader of the tests.
+     *
+     * @return The resources.
+     */
+    private static Resources resources()
+    {
+        final FakeResourceProvider provider = new FakeResourceProvider(false);
+        provider.put(SHADER, "vec4 shade(vec2 p, vec4 c) { return c * amount; }".getBytes(StandardCharsets.UTF_8));
+        return new Resources(provider);
+    }
+
+    /**
+     * Creates a material whose shader has a parameter.
+     *
+     * @param backend The backend.
+     * @return The material.
+     */
+    private static Material material(GlRenderBackend backend)
+    {
+        final CustomShader shader = new CustomShader()
+        {
+            @Override
+            public ResourceKey getFragmentShader()
+            {
+                return SHADER;
+            }
+
+            @Override
+            public List<FilterParameter> getParameters()
+            {
+                return List.of(new FilterParameter("amount", 1.0F, 0.0F, 1.0F));
+            }
+        };
+        backend.registerShader(shader);
+        return new Material(shader);
     }
 
     /** Platform of the test. */
@@ -107,7 +154,7 @@ final class LwjglFrameAllocationTest
                                      LwjglFixtures.SINK,
                                      new LwjglGlfw(),
                                      true);
-        final GlRenderBackend backend = new GlRenderBackend(platform, new Resources(new FakeResourceProvider(false)));
+        final GlRenderBackend backend = new GlRenderBackend(platform, resources());
         platform.attach(backend);
         final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 2);
         final int texture = backend.getTextureStore()
@@ -116,7 +163,11 @@ final class LwjglFrameAllocationTest
         {
             commands.add(texture, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE).position((float) i, (float) i).layer(i % 2);
         }
-        final DrawingDriver driver = new DrawingDriver(backend, commands);
+        final Mesh mesh = Mesh.grid(2, 2, TEXTURE_SIZE, TEXTURE_SIZE);
+        final int target = backend.getTextureStore().createTarget(TEXTURE_SIZE, TEXTURE_SIZE);
+        commands.add(texture, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE).mesh(mesh, WrapMode.REPEAT);
+        commands.add(target, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE).material(material(backend));
+        final DrawingDriver driver = new DrawingDriver(backend, commands, target);
         platform.start(driver, new InboxSpy());
         final Runnable round = () ->
         {
@@ -145,6 +196,10 @@ final class LwjglFrameAllocationTest
         private final GlRenderBackend backend;
         /** Commands of each frame. */
         private final CommandBuffer commands;
+        /** Texture drawn into at each iteration. */
+        private final int target;
+        /** Commands drawn into it. */
+        private final CommandBuffer content = new CommandBuffer(TEXTURE_SIZE, TEXTURE_SIZE, 1);
         /** {@code true} to present the commands at each iteration. */
         private boolean drawing = true;
 
@@ -153,11 +208,13 @@ final class LwjglFrameAllocationTest
          *
          * @param backend The backend.
          * @param commands The commands of each frame.
+         * @param target The texture drawn into.
          */
-        DrawingDriver(GlRenderBackend backend, CommandBuffer commands)
+        DrawingDriver(GlRenderBackend backend, CommandBuffer commands, int target)
         {
             this.backend = backend;
             this.commands = commands;
+            this.target = target;
         }
 
         @Override
@@ -166,6 +223,7 @@ final class LwjglFrameAllocationTest
             manual.iterate();
             if (drawing)
             {
+                backend.drawOver(target, content);
                 backend.present(commands);
             }
         }
