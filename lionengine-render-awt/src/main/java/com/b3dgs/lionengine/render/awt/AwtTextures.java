@@ -23,6 +23,7 @@ import java.awt.image.Raster;
 import java.awt.image.WritableRaster;
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.RasterResources;
 import com.b3dgs.lionengine.render.TextureStore;
 
@@ -44,6 +45,10 @@ import com.b3dgs.lionengine.render.TextureStore;
  */
 final class AwtTextures implements TextureStore
 {
+    /** State of a texture made to be drawn into, before the first drawing. */
+    private static final byte EMPTY = 1;
+    /** State of a texture drawn into. */
+    private static final byte DRAWN = 2;
     /** Initial number of texture slots. */
     private static final int INITIAL_SLOTS = 16;
     /** Masks of the alpha, red, green and blue channels of a packed {@code 0xAARRGGBB} pixel. */
@@ -68,6 +73,8 @@ final class AwtTextures implements TextureStore
     private int[] originsY = new int[INITIAL_SLOTS];
     /** Numbers of colors of the index maps and of the line palettes by handle, {@code 0} for a texture. */
     private int[] colors = new int[INITIAL_SLOTS];
+    /** State of the textures made to be drawn into, by handle. */
+    private byte[] targets = new byte[INITIAL_SLOTS];
     /** Last handle given. */
     private int last;
 
@@ -232,6 +239,7 @@ final class AwtTextures implements TextureStore
             originsX = Arrays.copyOf(originsX, capacity);
             originsY = Arrays.copyOf(originsY, capacity);
             colors = Arrays.copyOf(colors, capacity);
+            targets = Arrays.copyOf(targets, capacity);
         }
         return last;
     }
@@ -248,6 +256,47 @@ final class AwtTextures implements TextureStore
         widths[texture] = width;
         heights[texture] = height;
         return texture;
+    }
+
+    @Override
+    public int createTarget(int width, int height)
+    {
+        Checks.positive(width, height, "Texture");
+        final int texture = create(width, height, new int[width * height]);
+        targets[texture] = EMPTY;
+        return texture;
+    }
+
+    /**
+     * Tells whether a handle is the one of a living texture made to be drawn into (ADR-0583).
+     *
+     * @param texture The handle.
+     * @return {@code true} if commands can be drawn into it.
+     */
+    boolean isTarget(int texture)
+    {
+        return isAlive(texture) && targets[texture] != 0;
+    }
+
+    /**
+     * Tells a texture that commands were drawn into it.
+     *
+     * @param texture The handle.
+     */
+    void setDrawn(int texture)
+    {
+        targets[texture] = DRAWN;
+    }
+
+    /**
+     * Tells whether a texture holds pixels drawn into it.
+     *
+     * @param texture The handle.
+     * @return {@code true} if commands were drawn into it.
+     */
+    boolean isDrawn(int texture)
+    {
+        return isAlive(texture) && targets[texture] == DRAWN;
     }
 
     @Override

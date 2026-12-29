@@ -129,6 +129,17 @@ final class AwtEffects
     }
 
     /**
+     * Returns the normals an entry changes.
+     *
+     * @param command The entry.
+     * @return The normals of the frame, {@code null} when the entry writes none.
+     */
+    int[] getNormals(RenderCommand command)
+    {
+        return normals.getCovered(command);
+    }
+
+    /**
      * Draws an entry given a line table on the frame (ADR-0256, REQ-FLOOR-002), and covers the normals under it for
      * the lighting stages after it, as an entry without normal map (ADR-0209).
      *

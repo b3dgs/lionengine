@@ -157,7 +157,7 @@ final class AwtFrameAllocationTest
     /** Filters, with the inverting effect registered. */
     private final AwtFilters filters = new AwtFilters(WIDTH, HEIGHT);
     /** Frame. */
-    private final AwtFrame frame = new AwtFrame(WIDTH, HEIGHT, filters);
+    private final AwtFrame frame = new AwtFrame(WIDTH, HEIGHT, filters, new AwtShapes());
     /** Commands. */
     private final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, ENTRIES);
 

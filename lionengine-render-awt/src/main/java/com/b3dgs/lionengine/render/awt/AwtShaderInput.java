@@ -1,0 +1,219 @@
+/*
+ * Copyright (C) 2013-2026 Byron 3D Games Studio (www.b3dgs.com) Pierre-Alexandre (contact@b3dgs.com)
+ * 
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ * 
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ * 
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <https://www.gnu.org/licenses/>.
+ */
+package com.b3dgs.lionengine.render.awt;
+
+import com.b3dgs.lionengine.render.CpuShader;
+import com.b3dgs.lionengine.render.Material;
+import com.b3dgs.lionengine.render.RenderCommand;
+import com.b3dgs.lionengine.render.ShaderInput;
+import com.b3dgs.lionengine.render.WrapMode;
+
+/**
+ * Picture of an entry read by its pixels, with the maths of the shaders of the OpenGL backend (ADR-0581).
+ */
+final class AwtShaderInput implements ShaderInput
+{
+    /** Color of a point of the second picture when the material has none. */
+    private static final int WHITE = 0xFFFFFFFF;
+    /** Distance kept from the right and bottom sides of the picture, in pixels. */
+    private static final double INSIDE = 1.0 / 256.0;
+
+    /** Entry drawn. */
+    private RenderCommand command;
+    /** Shader of the entry, {@code null} for none. */
+    private CpuShader shader;
+    /** Pixels of the texture. */
+    private int[] pixels;
+    /** Width of the texture in pixels. */
+    private int textureWidth;
+    /** Height of the texture in pixels. */
+    private int textureHeight;
+    /** Left side of the picture in the texture. */
+    private int left;
+    /** Top side of the picture in the texture. */
+    private int top;
+    /** Width of the picture in pixels. */
+    private int width;
+    /** Height of the picture in pixels. */
+    private int height;
+    /** Whether the picture is repeated. */
+    private boolean repeated;
+    /** Pixels of the second picture, {@code null} for none. */
+    private int[] details;
+    /** Width of the second picture in pixels. */
+    private int detailWidth;
+    /** Height of the second picture in pixels. */
+    private int detailHeight;
+    /** Horizontal position of the pixel in the picture. */
+    private float pointX;
+    /** Vertical position of the pixel in the picture. */
+    private float pointY;
+    /** Color of the picture at the pixel. */
+    private int color;
+
+    /**
+     * Creates the input.
+     */
+    AwtShaderInput()
+    {
+        super();
+    }
+
+    /**
+     * Reads the picture of an entry.
+     *
+     * @param entry The entry, its texture alive.
+     * @param textures The textures.
+     * @param entryShader The shader that colors it, {@code null} for none.
+     */
+    void read(RenderCommand entry, AwtTextures textures, CpuShader entryShader)
+    {
+        command = entry;
+        shader = entryShader;
+        final int texture = entry.getTexture();
+        pixels = textures.getPixels(texture);
+        textureWidth = textures.getWidth(texture);
+        textureHeight = textures.getHeight(texture);
+        left = entry.getSourceX();
+        top = entry.getSourceY();
+        width = entry.getSourceWidth();
+        height = entry.getSourceHeight();
+        repeated = entry.getMeshWrap() == WrapMode.REPEAT;
+        final int detail = entry.getDetail();
+        final boolean detailed = detail != Material.NO_DETAIL && textures.isAlive(detail);
+        details = detailed ? textures.getPixels(detail) : null;
+        detailWidth = detailed ? textures.getWidth(detail) : 0;
+        detailHeight = detailed ? textures.getHeight(detail) : 0;
+    }
+
+    /**
+     * Returns the color of a point of the picture, by the shader when there is one.
+     *
+     * @param u The horizontal position in the picture, in pixels.
+     * @param v The vertical position in the picture, in pixels.
+     * @return The straight color.
+     */
+    int shade(double u, double v)
+    {
+        final double x = inside(u, width);
+        final double y = inside(v, height);
+        color = pixel((int) x, (int) y);
+        if (shader == null)
+        {
+            return color;
+        }
+        pointX = (float) x;
+        pointY = (float) y;
+        return shader.shade(this);
+    }
+
+    /**
+     * Brings a position inside the picture.
+     *
+     * @param position The position in pixels.
+     * @param size The size of the picture in pixels.
+     * @return The position from {@code 0} to {@code size}, excluded.
+     */
+    private double inside(double position, int size)
+    {
+        final double place = repeated ? position - Math.floor(position / size) * size : position;
+        return Math.clamp(place, 0.0, size - INSIDE);
+    }
+
+    /**
+     * Reads a pixel of the picture; the side of the texture is repeated outside it.
+     *
+     * @param x The horizontal position in the picture.
+     * @param y The vertical position in the picture.
+     * @return The straight color.
+     */
+    private int pixel(int x, int y)
+    {
+        final int column = Math.clamp((long) left + x, 0, textureWidth - 1);
+        final int row = Math.clamp((long) top + y, 0, textureHeight - 1);
+        return pixels[row * textureWidth + column];
+    }
+
+    @Override
+    public float getX()
+    {
+        return pointX;
+    }
+
+    @Override
+    public float getY()
+    {
+        return pointY;
+    }
+
+    @Override
+    public int getWidth()
+    {
+        return width;
+    }
+
+    @Override
+    public int getHeight()
+    {
+        return height;
+    }
+
+    @Override
+    public int getColor()
+    {
+        return color;
+    }
+
+    @Override
+    public int getTexel(float x, float y)
+    {
+        final int column = (int) Math.floor(x);
+        final int row = (int) Math.floor(y);
+        final int result;
+        if (repeated)
+        {
+            result = pixel(Math.floorMod(column, width), Math.floorMod(row, height));
+        }
+        else if (column >= 0 && row >= 0 && column < width && row < height)
+        {
+            result = pixel(column, row);
+        }
+        else
+        {
+            result = 0;
+        }
+        return result;
+    }
+
+    @Override
+    public int getDetail(float u, float v)
+    {
+        if (details == null)
+        {
+            return WHITE;
+        }
+        final int x = Math.min((int) ((u - Math.floor(u)) * detailWidth), detailWidth - 1);
+        final int y = Math.min((int) ((v - Math.floor(v)) * detailHeight), detailHeight - 1);
+        return details[y * detailWidth + x];
+    }
+
+    @Override
+    public float getValue(int index)
+    {
+        return command.getValue(index);
+    }
+}

@@ -69,6 +69,24 @@ final class GlFilters
         return new Resources();
     }
 
+    /**
+     * Reads a shader file.
+     *
+     * @param resources The resources.
+     * @param key The key of the file.
+     * @return Its text.
+     * @throws IllegalArgumentException If it is larger than {@value #MAX_SHADER_SIZE} bytes (ADR-0163).
+     */
+    static String read(Resources resources, ResourceKey key)
+    {
+        final byte[] bytes = resources.readBytes(key, MAX_SHADER_SIZE);
+        if (bytes.length > MAX_SHADER_SIZE)
+        {
+            throw new IllegalArgumentException(ERROR_SIZE + key);
+        }
+        return new String(bytes, StandardCharsets.UTF_8);
+    }
+
     /** Resources holding the shaders. */
     private final Resources resources;
     /** Shading language version of the contexts. */
@@ -149,8 +167,8 @@ final class GlFilters
         else if (shader != null)
         {
             final ResourceKey vertex = filter.getVertexShader();
-            final String fragmentSource = read(shader);
-            final String vertexSource = vertex == null ? null : read(vertex);
+            final String fragmentSource = read(resources, shader);
+            final String vertexSource = vertex == null ? null : read(resources, vertex);
             programs.put(id,
                          GlPassFilter.single(new GlFilterProgram(vertexSource, fragmentSource, version, parameters)));
         }
@@ -171,7 +189,7 @@ final class GlFilters
         for (int i = 0; i < passPrograms.length; i++)
         {
             final FilterPass pass = passes.get(i);
-            final String text = read(pass.shader());
+            final String text = read(resources, pass.shader());
             if (pass.format() == FilterPass.Format.LIBRETRO)
             {
                 final String alias = i > 0 ? passes.get(i - 1).alias() : null;
@@ -180,7 +198,7 @@ final class GlFilters
             else
             {
                 final ResourceKey vertex = pass.vertexShader();
-                final String vertexSource = vertex == null ? null : read(vertex);
+                final String vertexSource = vertex == null ? null : read(resources, vertex);
                 passPrograms[i] = new GlFilterProgram(vertexSource, text, version, parameters);
             }
         }
@@ -198,24 +216,6 @@ final class GlFilters
     FilterValues getValues(OutputFilter filter)
     {
         return registry.getValues(filter);
-    }
-
-    /**
-     * Reads a shader as UTF-8 text.
-     *
-     * @param key The shader key.
-     * @return The text.
-     * @throws ResourceException If the shader is missing or cannot be read.
-     * @throws IllegalArgumentException If the shader is larger than {@link #MAX_SHADER_SIZE}.
-     */
-    private String read(ResourceKey key)
-    {
-        final byte[] bytes = resources.readBytes(key, MAX_SHADER_SIZE);
-        if (bytes.length > MAX_SHADER_SIZE)
-        {
-            throw new IllegalArgumentException(ERROR_SIZE + key);
-        }
-        return new String(bytes, StandardCharsets.UTF_8);
     }
 
     /**

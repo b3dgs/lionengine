@@ -16,8 +16,13 @@
  */
 package com.b3dgs.lionengine.testsupport;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.CustomShader;
+import com.b3dgs.lionengine.render.Mesh;
 import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.render.WrapMode;
@@ -71,6 +76,12 @@ public final class RecordedCommand
     private final int normalMap;
     /** Index-map handle. */
     private final int indexMap;
+    /** Material, {@code null} for none. */
+    private final RecordedMaterial material;
+    /** Mesh, {@code null} for none. */
+    private final Mesh mesh;
+    /** What the mesh shows beyond the source rectangle. */
+    private final WrapMode meshWrap;
     /** Line-palette handle. */
     private final int linePalette;
     /** Viewport. */
@@ -120,6 +131,50 @@ public final class RecordedCommand
         lineTable = read.getLineTable() == null ? null : RecordedLineTable.of(read.getLineTable());
         lineWidth = read.getLineWidth();
         lineWrap = read.getLineWrap();
+        material = material(read);
+        mesh = read.getMesh() == null ? null : copy(read.getMesh());
+        meshWrap = read.getMeshWrap();
+    }
+
+    /**
+     * Copies the material of an entry.
+     *
+     * @param read The entry.
+     * @return The copy, {@code null} for none.
+     */
+    private static RecordedMaterial material(RenderCommand read)
+    {
+        final CustomShader shader = read.getShader();
+        if (shader == null)
+        {
+            return null;
+        }
+        final List<Float> values = new ArrayList<>();
+        for (int i = 0; i < shader.getParameters().size(); i++)
+        {
+            values.add(Float.valueOf(read.getValue(i)));
+        }
+        return new RecordedMaterial(shader, read.getDetail(), values);
+    }
+
+    /**
+     * Copies a mesh, the one of an entry being read again at the next frame.
+     *
+     * @param mesh The mesh.
+     * @return The copy.
+     */
+    private static Mesh copy(Mesh mesh)
+    {
+        final Mesh copy = new Mesh(Math.max(1, mesh.getVertexCount()), Math.max(1, mesh.getTriangleCount()));
+        for (int i = 0; i < mesh.getVertexCount(); i++)
+        {
+            copy.setColor(copy.addVertex(mesh.getX(i), mesh.getY(i), mesh.getU(i), mesh.getV(i)), mesh.getColor(i));
+        }
+        for (int i = 0; i < mesh.getTriangleCount(); i++)
+        {
+            copy.addTriangle(mesh.getVertex(i, 0), mesh.getVertex(i, 1), mesh.getVertex(i, 2));
+        }
+        return copy;
     }
 
     /**
@@ -340,6 +395,36 @@ public final class RecordedCommand
     public WrapMode getLineWrap()
     {
         return lineWrap;
+    }
+
+    /**
+     * Returns the material of the entry (ADR-0581, REQ-SPRITE-020).
+     *
+     * @return The copy of the material as it was at the present, {@code null} for none.
+     */
+    public RecordedMaterial getMaterial()
+    {
+        return material;
+    }
+
+    /**
+     * Returns the mesh the entry is drawn on (ADR-0582, REQ-SPRITE-021).
+     *
+     * @return A copy of the mesh as it was at the present, {@code null} for an entry drawn as a rectangle.
+     */
+    public Mesh getMesh()
+    {
+        return mesh;
+    }
+
+    /**
+     * Returns what a mesh shows beyond the source rectangle.
+     *
+     * @return The wrap mode, {@link WrapMode#CLAMP} for an entry without mesh.
+     */
+    public WrapMode getMeshWrap()
+    {
+        return meshWrap;
     }
 
     /**
