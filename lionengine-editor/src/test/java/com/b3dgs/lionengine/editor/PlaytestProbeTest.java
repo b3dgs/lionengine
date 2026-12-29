@@ -32,6 +32,12 @@ import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.platform.Platform;
+import com.b3dgs.lionengine.render.RenderBackend;
+import com.b3dgs.lionengine.resources.ResourceKey;
+import com.b3dgs.lionengine.resources.Resources;
+
 /**
  * Test of the values of the playtest hook (playtest-bots.md, "Probes", ADR-0420): the probes, the context and the hook
  * of the registry refuse what is not valid.
@@ -123,41 +129,21 @@ final class PlaytestProbeTest
                                          context.platform(),
                                          context.backend(),
                                          context.log()));
+        final ResourceKey level = context.level();
+        final Resources resources = context.resources();
+        final Platform platform = context.platform();
+        final RenderBackend backend = context.backend();
+        final Log log = context.log();
         assertThrows(IllegalArgumentException.class,
-                     () -> new PlaytestContext(null,
-                                               context.resources(),
-                                               null,
-                                               context.platform(),
-                                               context.backend(),
-                                               context.log()));
+                     () -> new PlaytestContext(null, resources, null, platform, backend, log));
         assertThrows(IllegalArgumentException.class,
-                     () -> new PlaytestContext(context.level(),
-                                               null,
-                                               null,
-                                               context.platform(),
-                                               context.backend(),
-                                               context.log()));
+                     () -> new PlaytestContext(level, null, null, platform, backend, log));
         assertThrows(IllegalArgumentException.class,
-                     () -> new PlaytestContext(context.level(),
-                                               context.resources(),
-                                               null,
-                                               null,
-                                               context.backend(),
-                                               context.log()));
+                     () -> new PlaytestContext(level, resources, null, null, backend, log));
         assertThrows(IllegalArgumentException.class,
-                     () -> new PlaytestContext(context.level(),
-                                               context.resources(),
-                                               null,
-                                               context.platform(),
-                                               null,
-                                               context.log()));
+                     () -> new PlaytestContext(level, resources, null, platform, null, log));
         assertThrows(IllegalArgumentException.class,
-                     () -> new PlaytestContext(context.level(),
-                                               context.resources(),
-                                               null,
-                                               context.platform(),
-                                               context.backend(),
-                                               null));
+                     () -> new PlaytestContext(level, resources, null, platform, backend, null));
     }
 
     /**

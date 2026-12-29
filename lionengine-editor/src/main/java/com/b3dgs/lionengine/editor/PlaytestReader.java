@@ -157,30 +157,65 @@ final class PlaytestReader implements FormatReader
         final String action = PlaytestSchema.EVENT_ACTION.read(entry);
         final ActionKind kind = getKind(entry, actions, action);
         final int change = PlaytestSchema.EVENT_CHANGE.read(entry);
-        final PlaytestScript.Event event;
-        if (change == 1)
+        final PlaytestScript.Event event = switch (change)
         {
-            final double value = PlaytestSchema.EVENT_VALUE.readDouble(entry);
-            checkKind(entry, PlaytestSchema.VALUE_NAME, kind, ActionKind.ANALOG, action);
-            event = new PlaytestScript.Event(step, action, PlaytestScript.Change.VALUE, value);
-        }
-        else if (change == 0)
-        {
-            final boolean down = PlaytestSchema.EVENT_DOWN.readBoolean(entry);
-            checkKind(entry, PlaytestSchema.DOWN_NAME, kind, ActionKind.DIGITAL, action);
-            event = new PlaytestScript.Event(step,
-                                             action,
-                                             down ? PlaytestScript.Change.DOWN : PlaytestScript.Change.UP,
-                                             0.0);
-        }
-        else
-        {
-            checkTrue(entry, PlaytestSchema.EVENT_TAP.readBoolean(entry), PlaytestSchema.TAP_NAME);
-            checkKind(entry, PlaytestSchema.TAP_NAME, kind, ActionKind.DIGITAL, action);
-            event = new PlaytestScript.Event(step, action, PlaytestScript.Change.TAP, 0.0);
-        }
+            case 1 -> readValue(entry, step, action, kind);
+            case 0 -> readDown(entry, step, action, kind);
+            default -> readTap(entry, step, action, kind);
+        };
         entry.checkAllRead();
         return event;
+    }
+
+    /**
+     * Reads an event that gives a value to an analog action.
+     *
+     * @param entry The event.
+     * @param step The step.
+     * @param action The id of the action.
+     * @param kind The kind of the action, {@code null} when the actions are not checked.
+     * @return The event.
+     */
+    private static PlaytestScript.Event readValue(Configuration entry, int step, String action, ActionKind kind)
+    {
+        final double value = PlaytestSchema.EVENT_VALUE.readDouble(entry);
+        checkKind(entry, PlaytestSchema.VALUE_NAME, kind, ActionKind.ANALOG, action);
+        return new PlaytestScript.Event(step, action, PlaytestScript.Change.VALUE, value);
+    }
+
+    /**
+     * Reads an event that presses or releases a digital action.
+     *
+     * @param entry The event.
+     * @param step The step.
+     * @param action The id of the action.
+     * @param kind The kind of the action, {@code null} when the actions are not checked.
+     * @return The event.
+     */
+    private static PlaytestScript.Event readDown(Configuration entry, int step, String action, ActionKind kind)
+    {
+        final boolean down = PlaytestSchema.EVENT_DOWN.readBoolean(entry);
+        checkKind(entry, PlaytestSchema.DOWN_NAME, kind, ActionKind.DIGITAL, action);
+        return new PlaytestScript.Event(step,
+                                        action,
+                                        down ? PlaytestScript.Change.DOWN : PlaytestScript.Change.UP,
+                                        0.0);
+    }
+
+    /**
+     * Reads an event that presses and releases a digital action in one step.
+     *
+     * @param entry The event.
+     * @param step The step.
+     * @param action The id of the action.
+     * @param kind The kind of the action, {@code null} when the actions are not checked.
+     * @return The event.
+     */
+    private static PlaytestScript.Event readTap(Configuration entry, int step, String action, ActionKind kind)
+    {
+        checkTrue(entry, PlaytestSchema.EVENT_TAP.readBoolean(entry), PlaytestSchema.TAP_NAME);
+        checkKind(entry, PlaytestSchema.TAP_NAME, kind, ActionKind.DIGITAL, action);
+        return new PlaytestScript.Event(step, action, PlaytestScript.Change.TAP, 0.0);
     }
 
     /**

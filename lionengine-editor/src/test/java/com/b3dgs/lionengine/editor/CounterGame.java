@@ -157,7 +157,7 @@ final class CounterGame implements PlaytestGame, EditorExtension
     private final class Run implements PlaytestRun
     {
         /** The context. */
-        private final PlaytestContext context;
+        private final PlaytestContext started;
         /** The counter. */
         private int count;
         /** The push. */
@@ -172,7 +172,7 @@ final class CounterGame implements PlaytestGame, EditorExtension
          */
         Run(PlaytestContext context)
         {
-            this.context = context;
+            started = context;
         }
 
         @Override
@@ -210,13 +210,13 @@ final class CounterGame implements PlaytestGame, EditorExtension
         public void draw()
         {
             final CommandBuffer commands = new CommandBuffer(32, 16, 1);
-            final int pixel = context.backend().getTextureStore().create(1, 1, new int[]
+            final int pixel = started.backend().getTextureStore().create(1, 1, new int[]
             {
                 0xFFFFFFFF
             });
-            commands.add(pixel, 0, 0, 1, 1).scale(count, 1.0F);
-            context.backend().present(commands);
-            context.backend().getTextureStore().release(pixel);
+            commands.add(pixel, 0, 0, 1, 1).scale((float) count, 1.0F);
+            started.backend().present(commands);
+            started.backend().getTextureStore().release(pixel);
         }
 
         @Override

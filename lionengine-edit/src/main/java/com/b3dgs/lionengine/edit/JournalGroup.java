@@ -34,6 +34,8 @@ import com.b3dgs.lionengine.Checks;
  *
  * @since 11.0.0
  */
+// Not a record: it would give the value equality the operation group has not (S6206)
+@SuppressWarnings("java:S6206")
 public final class JournalGroup
 {
     /** Resource key of the document. */

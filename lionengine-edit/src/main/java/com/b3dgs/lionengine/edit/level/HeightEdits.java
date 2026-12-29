@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.edit.level;
 import java.util.List;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.edit.JsonPointer;
@@ -121,8 +122,8 @@ final class HeightEdits
      */
     private static void setRows(GroupBuilder builder, JsonObject former, JsonObject written, boolean[] touched)
     {
-        final JsonArray before = former.get(LevelJson.ROWS).asArray();
-        final JsonArray rows = written.get(LevelJson.ROWS).asArray();
+        final JsonArray before = new Configuration(former).getArray(LevelJson.ROWS);
+        final JsonArray rows = new Configuration(written).getArray(LevelJson.ROWS);
         for (int ty = 0; ty < touched.length; ty++)
         {
             if (touched[ty])

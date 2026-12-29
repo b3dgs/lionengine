@@ -26,7 +26,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Random;
+import java.util.SplittableRandom;
 
 import org.junit.jupiter.api.Test;
 
@@ -313,7 +313,7 @@ final class OggVorbisDecoderTest
     @Test
     void testCorruptedPackets() throws IOException
     {
-        final Random random = new Random(42L);
+        final SplittableRandom random = new SplittableRandom(42L);
         final byte[] sound = OggFiles.ogg(OggFiles.MONO_22050);
         for (int run = 0; run < CORRUPTIONS; run++)
         {

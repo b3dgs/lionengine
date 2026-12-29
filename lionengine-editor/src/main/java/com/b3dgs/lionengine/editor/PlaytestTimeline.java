@@ -111,22 +111,8 @@ final class PlaytestTimeline
         }
         switch (event.change())
         {
-            case DOWN ->
-            {
-                if (!down[index])
-                {
-                    edges[index] |= PRESSED;
-                }
-                down[index] = true;
-            }
-            case UP ->
-            {
-                if (down[index])
-                {
-                    edges[index] |= RELEASED;
-                }
-                down[index] = false;
-            }
+            case DOWN -> press(index);
+            case UP -> release(index);
             case TAP ->
             {
                 edges[index] |= PRESSED | RELEASED;
@@ -134,5 +120,33 @@ final class PlaytestTimeline
             }
             default -> values[index] = event.value();
         }
+    }
+
+    /**
+     * Holds an action down, pressed in this step if it was up.
+     *
+     * @param index The place of the action.
+     */
+    private void press(int index)
+    {
+        if (!down[index])
+        {
+            edges[index] |= PRESSED;
+        }
+        down[index] = true;
+    }
+
+    /**
+     * Lets an action go, released in this step if it was down.
+     *
+     * @param index The place of the action.
+     */
+    private void release(int index)
+    {
+        if (down[index])
+        {
+            edges[index] |= RELEASED;
+        }
+        down[index] = false;
     }
 }

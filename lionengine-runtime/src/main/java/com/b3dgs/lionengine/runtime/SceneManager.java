@@ -339,6 +339,8 @@ public final class SceneManager implements UpdateCallback, RenderCallback
      * @param scene The scene to enter.
      * @param id The id of the scene, {@code null} for a scene no flow entered.
      */
+    // An error too must exit the scene and go on unchanged: catching the exceptions only would leak it (S1181)
+    @SuppressWarnings("java:S1181")
     private void enter(Scene scene, String id)
     {
         try
@@ -371,6 +373,8 @@ public final class SceneManager implements UpdateCallback, RenderCallback
      * @param scene The scene.
      * @param failure The failure of its enter, which receives the one of its exit as suppressed.
      */
+    // An error of the exit must not hide the one of the enter: it is added to it (S1181)
+    @SuppressWarnings("java:S1181")
     private static void exitFailed(Scene scene, Throwable failure)
     {
         try
