@@ -155,7 +155,7 @@ final class ShadowExamplesTest
             {
                 commands.clear();
                 cave.update(0.01);
-                cave.render(commands, i % CaveExample.WIDTH, TORCH_Y);
+                cave.render(commands, (float) (i % CaveExample.WIDTH), TORCH_Y);
             }
         };
         frames.run();

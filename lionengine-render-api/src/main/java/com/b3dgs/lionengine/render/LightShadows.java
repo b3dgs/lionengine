@@ -55,23 +55,11 @@ public final class LightShadows
     private static final double MIN_RUN = 1.0E-9;
     /** Smallest square of the length of an edge that casts a shadow, in square pixels. */
     private static final double MIN_LENGTH = 1.0E-6;
-    /** Width of the band kept around the polygon of a shadow in pixels, for the rounding of its borders. */
-    private static final double MARGIN = 1.0;
-    /** Points of a rectangle. */
-    private static final int RECTANGLE = 4;
     /** No outline read yet. */
     private static final int NO_OUTLINE = Integer.MIN_VALUE;
 
-    /** Horizontal places of the polygon. */
-    private double[] pointsX = new double[MAX_POINTS + 1];
-    /** Vertical places of the polygon. */
-    private double[] pointsY = new double[MAX_POINTS + 1];
-    /** Horizontal places of the polygon being cut. */
-    private double[] cutX = new double[MAX_POINTS + 1];
-    /** Vertical places of the polygon being cut. */
-    private double[] cutY = new double[MAX_POINTS + 1];
-    /** Number of points of the polygon. */
-    private int pointCount;
+    /** Pixels the edge may hide the light from. */
+    private final ShadowPolygon polygon = new ShadowPolygon();
     /** Stage of the light. */
     private RenderStage stage;
     /** Horizontal place of the light in the view. */
@@ -187,7 +175,7 @@ public final class LightShadows
      */
     public int getPointCount()
     {
-        return pointCount;
+        return polygon.getCount();
     }
 
     /**
@@ -198,7 +186,7 @@ public final class LightShadows
      */
     public double getPointX(int point)
     {
-        return pointsX[point];
+        return polygon.getX(point);
     }
 
     /**
@@ -209,7 +197,7 @@ public final class LightShadows
      */
     public double getPointY(int point)
     {
-        return pointsY[point];
+        return polygon.getY(point);
     }
 
     /**
@@ -371,28 +359,11 @@ public final class LightShadows
         endX = stage.viewport.placeX(viewEndX, viewEndY) - placedX;
         endY = stage.viewport.placeY(viewEndX, viewEndY) - placedY;
 
-        pointCount = RECTANGLE;
-        set(0, left, top);
-        set(1, right, top);
-        set(2, right, bottom);
-        set(RECTANGLE - 1, left, bottom);
+        polygon.set(left, top, right, bottom);
         cutBeyond();
         cutBorder(startX, startY, endX, endY);
         cutBorder(endX, endY, startX, startY);
-        return pointCount > 2;
-    }
-
-    /**
-     * Sets a point of the polygon.
-     *
-     * @param point The point.
-     * @param x The horizontal place.
-     * @param y The vertical place.
-     */
-    private void set(int point, double x, double y)
-    {
-        pointsX[point] = x;
-        pointsY[point] = y;
+        return polygon.getCount() > 2;
     }
 
     /**
@@ -407,7 +378,7 @@ public final class LightShadows
         if (Math.abs(distance) >= size)
         {
             final double sign = Math.signum(distance);
-            keep(-dy / length * sign, dx / length * sign, Math.abs(distance));
+            polygon.keep(-dy / length * sign, dx / length * sign, Math.abs(distance));
         }
     }
 
@@ -431,47 +402,8 @@ public final class LightShadows
             final double normalY = (y * sine + x * cosine) / distance;
             if (normalX * otherX + normalY * otherY >= size)
             {
-                keep(normalX, normalY, size);
+                polygon.keep(normalX, normalY, size);
             }
         }
-    }
-
-    /**
-     * Keeps the part of the polygon on one side of a line, with a band of {@value #MARGIN} pixel on the other side.
-     *
-     * @param normalX The horizontal part of the direction kept, of length one with the vertical one.
-     * @param normalY The vertical part of the direction kept.
-     * @param distance The distance from the light to the line in that direction.
-     */
-    private void keep(double normalX, double normalY, double distance)
-    {
-        final double limit = distance - MARGIN;
-        int kept = 0;
-        for (int point = 0; point < pointCount; point++)
-        {
-            final int next = (point + 1) % pointCount;
-            final double from = pointsX[point] * normalX + pointsY[point] * normalY - limit;
-            final double to = pointsX[next] * normalX + pointsY[next] * normalY - limit;
-            if (from >= 0.0)
-            {
-                cutX[kept] = pointsX[point];
-                cutY[kept] = pointsY[point];
-                kept++;
-            }
-            if (from >= 0.0 != to >= 0.0)
-            {
-                final double part = from / (from - to);
-                cutX[kept] = pointsX[point] + (pointsX[next] - pointsX[point]) * part;
-                cutY[kept] = pointsY[point] + (pointsY[next] - pointsY[point]) * part;
-                kept++;
-            }
-        }
-        final double[] oldX = pointsX;
-        final double[] oldY = pointsY;
-        pointsX = cutX;
-        pointsY = cutY;
-        cutX = oldX;
-        cutY = oldY;
-        pointCount = kept;
     }
 }

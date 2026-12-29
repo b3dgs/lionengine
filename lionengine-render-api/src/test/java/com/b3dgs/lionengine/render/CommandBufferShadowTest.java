@@ -111,7 +111,7 @@ final class CommandBufferShadowTest
         buffer.light(0.0F, 0.0F, 1.0F, 0, 1.0F);
         for (int i = 0; i < 20; i++)
         {
-            buffer.occluder(second, i, 3.0F, i * 10.0F);
+            buffer.occluder(second, (float) i, 3.0F, i * 10.0F);
         }
         buffer.lighting(1, 0);
         buffer.lighting(2, 0);
@@ -328,7 +328,7 @@ final class CommandBufferShadowTest
                 light();
                 for (int i = 0; i < 10; i++)
                 {
-                    buffer.occluder(crate, i * 6.0F, i * 5.0F, frame);
+                    buffer.occluder(crate, i * 6.0F, i * 5.0F, (float) frame);
                 }
                 total[0] += count();
             }

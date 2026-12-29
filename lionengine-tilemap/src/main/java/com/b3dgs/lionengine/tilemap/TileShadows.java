@@ -113,8 +113,8 @@ public final class TileShadows
             addColumn(firstColumn + column, firstRow, rows, column, -1);
         }
         commands.occluder(borders,
-                          (long) firstColumn * tileWidth - x,
-                          (long) y + height - (long) firstRow * tileHeight);
+                          (float) ((long) firstColumn * tileWidth - x),
+                          (float) ((long) y + height - (long) firstRow * tileHeight));
     }
 
     /**
@@ -129,7 +129,7 @@ public final class TileShadows
     private void addRow(int firstColumn, int ty, int columns, int row, int side)
     {
         final int tileWidth = map.getTileWidth();
-        final long place = -(long) (row + Math.max(0, side)) * map.getTileHeight();
+        final double place = (double) (-(long) (row + Math.max(0, side)) * map.getTileHeight());
         int start = NONE;
         for (int column = 0; column <= columns; column++)
         {
@@ -141,8 +141,8 @@ public final class TileShadows
             }
             else if (!border && start != NONE)
             {
-                final long from = (long) start * tileWidth;
-                final long to = (long) column * tileWidth;
+                final double from = (double) start * tileWidth;
+                final double to = (double) column * tileWidth;
                 borders.addFace(side > 0 ? from : to, place, side > 0 ? to : from, place);
                 start = NONE;
             }
@@ -161,7 +161,7 @@ public final class TileShadows
     private void addColumn(int tx, int firstRow, int rows, int column, int side)
     {
         final int tileHeight = map.getTileHeight();
-        final long place = (long) (column + Math.max(0, side)) * map.getTileWidth();
+        final double place = (double) (column + Math.max(0, side)) * map.getTileWidth();
         int start = NONE;
         for (int row = 0; row <= rows; row++)
         {
@@ -173,8 +173,8 @@ public final class TileShadows
             }
             else if (!border && start != NONE)
             {
-                final long from = -(long) start * tileHeight;
-                final long to = -(long) row * tileHeight;
+                final double from = (double) (-(long) start * tileHeight);
+                final double to = (double) (-(long) row * tileHeight);
                 borders.addFace(place, side > 0 ? to : from, place, side > 0 ? from : to);
                 start = NONE;
             }

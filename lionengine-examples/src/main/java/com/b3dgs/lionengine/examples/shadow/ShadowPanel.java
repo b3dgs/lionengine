@@ -47,6 +47,8 @@ public final class ShadowPanel
     private static final int CRATE = 20;
     /** Side of the crate. */
     private static final int CRATE_SIDE = 8;
+    /** Top side of the crate. */
+    private static final int TOP = (HEIGHT - CRATE_SIDE) / 2;
     /** Column behind the crate where the shadows are checked. */
     private static final int BEHIND = 44;
     /** Row of the soft border, out of the sharp shadow. */
@@ -54,7 +56,7 @@ public final class ShadowPanel
     /** Color where no light goes. */
     private static final int AMBIENT = 0x202020;
     /** Color of the light. */
-    private static final int WHITE = 0xFFFFFF;
+    private static final int LIGHT_COLOR = 0xFFFFFF;
     /** Color of the floor. */
     private static final int FLOOR = 0xFFC0C0C0;
     /** Color of the crate. */
@@ -71,7 +73,7 @@ public final class ShadowPanel
     /** The white texel. */
     private final int white;
     /** The crate. */
-    private final Occluder crate = Occluder.rectangle(0.0, 0.0, CRATE_SIDE, CRATE_SIDE);
+    private final Occluder shape = Occluder.rectangle(0.0, 0.0, CRATE_SIDE, CRATE_SIDE);
 
     /**
      * Creates the panel.
@@ -113,13 +115,15 @@ public final class ShadowPanel
      */
     private void render(CommandBuffer commands, int x, int y, float size)
     {
-        final int top = (HEIGHT - CRATE_SIDE) / 2;
         commands.setViewport(new Viewport(x, y, SIDE, HEIGHT));
-        commands.add(white, 0, 0, 1, 1).scale(SIDE, HEIGHT).tint(FLOOR);
-        commands.add(white, 0, 0, 1, 1).position(CRATE, top).scale(CRATE_SIDE, CRATE_SIDE).tint(WOOD);
+        commands.add(white, 0, 0, 1, 1).scale((float) SIDE, (float) HEIGHT).tint(FLOOR);
+        commands.add(white, 0, 0, 1, 1)
+                .position((float) CRATE, (float) TOP)
+                .scale((float) CRATE_SIDE, (float) CRATE_SIDE)
+                .tint(WOOD);
         commands.lighting(0, AMBIENT);
-        commands.light(LIGHT, HEIGHT / 2.0F, RADIUS, WHITE, 1.0F).lightSize(size);
-        commands.occluder(crate, CRATE, top);
+        commands.light((float) LIGHT, (float) (HEIGHT / 2), RADIUS, LIGHT_COLOR, 1.0F).lightSize(size);
+        commands.occluder(shape, (float) CRATE, (float) TOP);
     }
 
     /**
