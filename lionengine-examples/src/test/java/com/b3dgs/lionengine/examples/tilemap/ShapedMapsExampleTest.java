@@ -16,10 +16,14 @@
  */
 package com.b3dgs.lionengine.examples.tilemap;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Canvas;
+import java.util.Arrays;
 import java.util.Collections;
 
 import org.junit.jupiter.api.AfterEach;
@@ -41,7 +45,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
  * Runs {@link IsometricMapExample} and {@link HexagonalMapExample} on the pixels of the AWT renderer, without display
- * (REQ-DOC-001, REQ-MAP-026, REQ-PATH-006).
+ * (REQ-DOC-001, REQ-MAP-026, REQ-MAP-029, REQ-MAP-030, REQ-PATH-006).
  */
 final class ShapedMapsExampleTest
 {
@@ -157,10 +161,10 @@ final class ShapedMapsExampleTest
         assertEquals(whole, count(draw(town), WALKER));
 
         final TileLayout layout = town.getLayout();
-        for (final int place : new int[] {2, IsometricMapExample.HILL_START + 1})
+        for (final int place : new int[] {2, IsometricMapExample.HILL_TOP})
         {
             final double x = layout.getCellLeft(place, place) + layout.getCellWidth() / 2.0;
-            final int raised = place >= IsometricMapExample.HILL_START ? IsometricMapExample.HILL : 0;
+            final int raised = place == IsometricMapExample.HILL_TOP ? 2 * IsometricMapExample.HILL : 0;
             final double y = IsometricMapExample.HEIGHT
                              - ShapedTiles.EARTH
                              - layout.getCellBottom(place, place)
@@ -171,6 +175,55 @@ final class ShapedMapsExampleTest
         }
         assertEquals(TileLayout.NONE, town.pick(0.0, 0.0));
         town.close();
+    }
+
+    /**
+     * A road placed joins the roads around it, and one removed is forgotten by them; the grass never joins a road.
+     */
+    @Test
+    void testRoads()
+    {
+        prepare(IsometricMapExample.WIDTH, IsometricMapExample.HEIGHT);
+        final IsometricMapExample town = new IsometricMapExample(group);
+        final int east = 2;
+        final int west = 8;
+        assertEquals(east | west, town.getRoad(3, 2));
+        assertEquals(-1, town.getRoad(3, 3));
+        final int[] before = draw(town);
+
+        town.setRoad(3, 3, true);
+        town.setRoad(3, 4, true);
+        assertEquals(1 | east | west, town.getRoad(3, 2));
+        assertEquals(1 | 4, town.getRoad(3, 3));
+        assertEquals(4, town.getRoad(3, 4));
+        assertFalse(Arrays.equals(before, draw(town)));
+
+        town.setRoad(3, 3, false);
+        assertEquals(east | west, town.getRoad(3, 2));
+        assertEquals(0, town.getRoad(3, 4));
+        town.setRoad(3, 4, false);
+        assertArrayEquals(before, draw(town));
+        town.close();
+    }
+
+    /**
+     * A hexagon is deep once water is on its six sides, and the unit goes round it.
+     */
+    @Test
+    void testFlood()
+    {
+        prepare(1, 1);
+        final HexagonalMapExample map = new HexagonalMapExample(group);
+        for (final int[] cell : new int[][] {{1, 1}, {2, 1}, {1, 0}, {2, 0}, {0, 1}, {1, 2}})
+        {
+            assertFalse(map.isDeep(1, 1));
+            map.flood(cell[0], cell[1]);
+        }
+        assertFalse(map.isDeep(1, 1));
+        map.flood(2, 2);
+        assertTrue(map.isDeep(1, 1));
+        assertEquals(0, click(map, 1, 1).getLength());
+        map.close();
     }
 
     /**

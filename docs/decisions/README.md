@@ -581,6 +581,8 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0610`](0610-a-tile-map-is-drawn-through-a-layout-of-its-cells.md) — A tile map is drawn as isometric, staggered or hexagonal cells through a `TileLayout`, by a `TileLayoutView` with depth layers and raised cells; the Tiled loader gives the views; the square maps are unchanged (ACCEPTED, 2026-12-29).
 - [`ADR-0611`](0611-paths-over-the-six-neighbors-of-a-hexagon.md) — A* and the cost fields go to the six neighbors of a hexagon, a `GridMoves` per stagger (ACCEPTED, 2026-12-29).
 - [`ADR-0612`](0612-a-level-file-gives-the-shape-of-its-cells.md) — The optional member `grid` of a level file gives the shape of its cells; positions are on the image; the editor imports, shows and edits such levels; no collision of the engine on them (ACCEPTED, 2026-12-29).
+- [`ADR-0616`](0616-auto-tiling-over-the-six-neighbors-of-a-hexagon.md) — The auto-tiling rules join the six neighbors of a hexagon when the tileset has the stagger of the layout; an isometric map uses the rules of a square one (ACCEPTED, 2026-12-29).
+- [`ADR-0617`](0617-the-heights-of-the-ground-are-stored-with-the-level.md) — The heights of the ground are whole steps, in the member `heights` of a level file, in a tile layer of Tiled with `heightStep`, and under a tool of the editor (ACCEPTED, 2026-12-29).
 
 <!-- generated:end accepted-decisions -->
 

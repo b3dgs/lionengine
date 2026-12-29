@@ -182,6 +182,35 @@ final class TileLayoutViewTest
     }
 
     /**
+     * The heights of the whole map replace those of its cells, and raise the tiles and the cell under a point.
+     */
+    @Test
+    void testSetHeights()
+    {
+        fill();
+        final IsometricLayout layout = new IsometricLayout(WIDTH, HEIGHT, TILE_WIDTH, CELL_HEIGHT);
+        final TileLayoutView view = new TileLayoutView(map, layout);
+        view.setHeight(0, 0, 40);
+        final int[] steps = new int[WIDTH * HEIGHT];
+        steps[WIDTH - 1] = 3;
+        view.setHeights(new TileHeights(WIDTH, HEIGHT, 5, steps));
+
+        final double px = layout.getCellLeft(WIDTH - 1, 0) + TILE_WIDTH / 2.0;
+        final double py = layout.getCellBottom(WIDTH - 1, 0) + CELL_HEIGHT / 2.0;
+        assertAll(() -> assertEquals(0, view.getHeight(0, 0)),
+                  () -> assertEquals(15, view.getHeight(WIDTH - 1, 0)),
+                  () -> assertEquals(WIDTH - 1, view.getCellAt(px, py + 15.0)));
+
+        final TileHeights other = new TileHeights(HEIGHT, WIDTH, 5, steps);
+        assertThrows(IllegalArgumentException.class, () -> view.setHeights(other));
+        assertEquals(15, view.getHeight(WIDTH - 1, 0));
+
+        view.setHeights(null);
+        assertEquals(0, view.getHeight(WIDTH - 1, 0));
+        assertEquals(WIDTH - 1, view.getCellAt(px, py));
+    }
+
+    /**
      * The tiles of an isometric map are drawn from the farthest to the nearest, their images from the bottom of their
      * cell up.
      */

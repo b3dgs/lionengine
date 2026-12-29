@@ -301,7 +301,7 @@ public final class TileMap implements TileShapes
         tileCount = sheet.getCellCount();
         this.tileset = new Tileset(tileset, sheet, handle);
         queries = new TileQueries(cells, width, height, this.tileset);
-        autoTiling = new TileAutoTiling(cells, width, height);
+        autoTiling = new TileAutoTiling(cells, width, height, this.tileset);
     }
 
     /**

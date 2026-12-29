@@ -44,8 +44,8 @@ import com.b3dgs.lionengine.level.LevelArea;
  * as the last frame drew the level. It draws the bounds of the level, its grid of cells when the grid is shown
  * ({@link GridOverlay}), the
  * cells of the tile gesture in progress (the cells crossed by a paint or an erase, the rectangle of a fill, the cells
- * of a stroke of the brush or of the marks tool, the cells the last fill of the brush reported and the rectangle
- * selected for a block, {@link LevelTools}, ADR-0437), the families of the debug drawing switched on
+ * of a stroke of the brush, of the marks tool or of the heights tool, the cells the last fill of the brush reported and
+ * the rectangle selected for a block, {@link LevelTools}, ADR-0437), the families of the debug drawing switched on
  * ({@link FamiliesOverlay}: sides, floors, marks, entries, checkpoints and exits, REQ-EDIT-015, ADR-0436), the area
  * being drawn and the selection of the {@link PlaceTools}, the object layers ({@link ObjectOverlay}: the shapes, the
  * markers, the selection and the gesture of the object tools), the drawings of the game while their toggle is on
@@ -257,6 +257,7 @@ final class LevelOverlay extends LayerUI<ViewPanel>
         shapes.fill(g, view, tools.getPainter().getFill());
         paintCells(g, view, tools.getPainter().getStroke());
         paintCells(g, view, tools.getCells().getStroke());
+        paintCells(g, view, tools.getHeights().getStroke());
         paintCells(g, view, tools.getBrush().getStroke());
         g.setColor(REPORTED);
         paintCells(g, view, tools.getBrush().getReported());

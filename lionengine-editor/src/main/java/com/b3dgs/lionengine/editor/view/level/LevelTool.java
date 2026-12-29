@@ -23,7 +23,8 @@ import com.b3dgs.lionengine.level.LevelShape;
  * and a release of the left button do in the view. Each gesture is one group of the level document, applied through
  * the workspace: the tile tools on a tile layer ({@link TilePainter}), the object and shape tools on an object layer
  * ({@link ObjectTools}); the marks tool on a tile layer ({@link CellTools}), the tools of the entries, the
- * checkpoints and the exits on an object layer ({@link PlaceTools}, REQ-EDIT-015, ADR-0436).
+ * checkpoints and the exits on an object layer ({@link PlaceTools}, REQ-EDIT-015, ADR-0436), the heights tool on the
+ * ground of the level ({@link HeightTools}, REQ-MAP-030, ADR-0617).
  *
  * @since 11.0.0
  */
@@ -61,6 +62,11 @@ public enum LevelTool
     POLYLINE("Polyline", LevelShape.Kind.POLYLINE),
     /** Adds the selected mark to each cell the drag crosses, or removes it with the modifier of the system. */
     MARKS("Marks", Group.MARKS),
+    /**
+     * Raises the ground of each cell the drag crosses by one step, or lowers it with the modifier of the system, on a
+     * grid that is not square (ADR-0617).
+     */
+    HEIGHTS("Heights", Group.HEIGHTS),
     /** Adds an entry at the point clicked. */
     ENTRY("Entry", Group.PLACES),
     /** Adds a checkpoint: a drag for its area, then a click for its restart point. */
@@ -142,6 +148,8 @@ public enum LevelTool
         BLOCKS,
         /** The marks tool, by the {@link CellTools}. */
         MARKS,
+        /** The heights tool, by the {@link HeightTools}. */
+        HEIGHTS,
         /** The object and shape tools, by the {@link ObjectTools}. */
         OBJECTS,
         /** The entry, checkpoint and exit tools, by the {@link PlaceTools}. */

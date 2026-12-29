@@ -261,7 +261,11 @@ public final class TiledMapLoader
      * cell and moved by the drawing offset of the tileset ({@code tileoffset}, {@link Tileset#setImageOffset(int,
      * int)}). Refused there: an odd tile size on an isometric map, the rotation flags of the tiles of a hexagonal map
      * (bits {@code 28} and {@code 29}), a {@code staggeraxis}, {@code staggerindex} or {@code hexsidelength} that is
-     * not valid.
+     * not valid. The auto-tiling of a map of shifted rows or columns follows its six neighbors ({@link
+     * Tileset#setStagger(TileStagger)}). One tile layer of such a map may give the heights of its ground (REQ-MAP-030,
+     * ADR-0617): the one with the custom property {@code heightStep}, of type {@code int}, the pixels of a step. The
+     * number of the tile of a cell in its tileset, from {@code 0}, is the number of steps of the cell, {@code 0} for an
+     * empty one. That layer gives no tile map, its image is not read, and every view is raised by it.
      * </p>
      *
      * @param group The sheet group of the caller, receiving the tileset sheet.
@@ -288,7 +292,11 @@ public final class TiledMapLoader
         final Prepared prepared = prepare(group, key, map);
         // Read before the sheets enter the group and the maps are open: a name that is not a text is refused.
         final List<String> names = TiledObjects.readNames(map.getTileLayers());
-        return TiledObjects.layers(names, build(group, prepared, map), objects, map.getGrid());
+        return TiledObjects.layers(names,
+                                   build(group, prepared, map),
+                                   objects,
+                                   map.getGrid(),
+                                   prepared.heights());
     }
 
     /**
@@ -335,7 +343,7 @@ public final class TiledMapLoader
         {
             sheet.check(group, resources);
         }
-        return new Prepared(sheets, layers, used);
+        return new Prepared(sheets, layers, used, TiledLayer.readHeights(map, ranges));
     }
 
     /**
@@ -486,8 +494,12 @@ public final class TiledMapLoader
      * @param sheets The sheets of the tilesets, with the properties of their tiles, in the order of the file.
      * @param layers The tile layers, their cells decoded, in the order of the file.
      * @param used The sheets used by the layers, each once, in the order of their first layer.
+     * @param heights The heights of the ground, {@code null} for none.
      */
-    private record Prepared(List<TilesetSheet> sheets, List<TiledLayer> layers, List<TilesetSheet> used)
+    private record Prepared(List<TilesetSheet> sheets,
+                            List<TiledLayer> layers,
+                            List<TilesetSheet> used,
+                            TileHeights heights)
     {
         // Value type of the loader.
     }

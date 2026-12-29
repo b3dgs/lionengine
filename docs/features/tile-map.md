@@ -33,6 +33,7 @@ Units: cells from the bottom-left one, Y up; pixels of the logical frame for the
 - A rule is `neighbors`, `care` and `tile`: the bits of the 8 neighbours, bit `0` the north then clockwise (`AutoTileRules.NORTH` to `NORTH_WEST`). The first rule with `(mask & care) == (neighbors & care)` gives the tile. In the mask of a cell, a neighbour that is not empty or is outside the map counts.
 - `destroy(tx, ty)` empties a cell, then gives each non-empty neighbour, from the north clockwise, the tile of its rule, upright; no match leaves it. It goes no further than the 8 neighbours. An empty cell is left as it is.
 - The rules belong to the tileset (`Tileset.setAutoTileRules`), `AutoTileRules.NONE` by default; a rule whose tile is outside the tileset is refused.
+- On a hexagonal grid the neighbours are six, once the tileset has its stagger (`Tileset.setStagger`, [`map-shapes.md`](map-shapes.md), "Joining tiles").
 
 ### Listeners
 

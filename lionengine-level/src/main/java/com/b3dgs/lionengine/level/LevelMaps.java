@@ -28,10 +28,12 @@ import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.tilemap.MapLayers;
+import com.b3dgs.lionengine.tilemap.TileHeights;
 import com.b3dgs.lionengine.tilemap.TileLayout;
 import com.b3dgs.lionengine.tilemap.TileLayoutView;
 import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.tilemap.TileMarks;
+import com.b3dgs.lionengine.tilemap.TileStagger;
 import com.b3dgs.lionengine.tilemap.TilesetDefinition;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
@@ -371,7 +373,10 @@ public final class LevelMaps
         {
             for (final TileMap map : maps)
             {
-                views.add(new TileLayoutView(map, layout));
+                final TileLayoutView view = new TileLayoutView(map, layout);
+                view.setHeights(level.heights());
+                views.add(view);
+                map.getTileset().setStagger(TileStagger.of(layout));
             }
         }
         return new LevelMaps(names, maps, marks, List.copyOf(views));
@@ -442,6 +447,28 @@ public final class LevelMaps
             throw new IllegalStateException("No view on a level of square cells: " + name);
         }
         return views.get(layers.getNames().indexOf(name));
+    }
+
+    /**
+     * Raises the ground of a level whose grid is not square, over the heights it had, in the update phase (REQ-MAP-030,
+     * ADR-0617): every view takes them, as {@link TileLayoutView#setHeights(TileHeights)}. The maps of a level with
+     * heights are created raised.
+     *
+     * @param heights The heights, {@code null} for a flat ground.
+     * @throws IllegalArgumentException If the heights are not of the size of the level; nothing is changed.
+     * @throws IllegalStateException If the cells of the level are square and heights are given.
+     * @since 11.0.0
+     */
+    public void setHeights(TileHeights heights)
+    {
+        if (heights != null && views.isEmpty() && !layers.getMaps().isEmpty())
+        {
+            throw new IllegalStateException(Level.ERROR_HEIGHTS);
+        }
+        for (final TileLayoutView view : views)
+        {
+            view.setHeights(heights);
+        }
     }
 
     /**

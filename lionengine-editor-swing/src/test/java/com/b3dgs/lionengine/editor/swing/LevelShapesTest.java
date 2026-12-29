@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Point;
@@ -47,6 +48,7 @@ import com.b3dgs.lionengine.editor.view.level.TileCell;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelCells;
 import com.b3dgs.lionengine.level.LevelGrid;
+import com.b3dgs.lionengine.tilemap.TileHeights;
 import com.b3dgs.lionengine.tilemap.TileOrientation;
 
 /**
@@ -197,6 +199,43 @@ final class LevelShapesTest
         final LevelTab columns = open(temp, COLUMNS);
         checkCells(columns);
         checkDrawn(columns);
+    }
+
+    /**
+     * Test the heights tool: a drag raises the cells crossed by a step as one group, the pointer finds the raised
+     * cells, the modifier lowers them, and a square level has no heights.
+     *
+     * @param temp The copy of the project.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testHeights(@TempDir Path temp) throws IOException
+    {
+        final LevelTab tab = open(temp, ISOMETRIC);
+        tab.getControls().setTool(LevelTool.HEIGHTS);
+        final BufferedImage flat = LevelFiles.paint(tab);
+        assertTrue(LevelTabTest.drag(tab, new int[] {2, 0}, new int[] {4, 0}));
+        final TileHeights heights = tab.getPreview().getLevel().heights();
+        assertEquals(8, heights.getStep());
+        assertEquals(1, heights.getSteps(2, 0));
+        assertEquals(1, heights.getSteps(3, 0));
+        assertEquals(1, heights.getSteps(4, 0));
+        assertEquals(0, heights.getSteps(5, 0));
+        run(tab);
+        assertNotEquals(0, LevelMarkersTest.differences(flat, LevelFiles.paint(tab)));
+
+        final Point point = LevelTabTest.center(tab, 3, 0);
+        tab.getCanvas().hover(point.x, point.y);
+        assertEquals(new TileCell(3, 0), tab.getCanvas().getOverlay().getHover());
+        assertTrue(LevelTabTest.drag(tab, new int[] {3, 0}, new int[] {3, 0}));
+        assertEquals(2, tab.getPreview().getLevel().heights().getSteps(3, 0));
+        tab.getCanvas().press(point.x, point.y - 8, 1, true);
+        tab.getCanvas().release(point.x, point.y - 8);
+        assertEquals(1, tab.getPreview().getLevel().heights().getSteps(3, 0));
+        shell.undo();
+        shell.undo();
+        shell.undo();
+        assertNull(tab.getPreview().getLevel().heights());
     }
 
     /**

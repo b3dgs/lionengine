@@ -136,6 +136,8 @@ public final class Tileset
     private AutoTileRules autoTileRules = AutoTileRules.NONE;
     /** The key of the file the auto-tiling rules were read from, {@code null} for none. */
     private ResourceKey autoTileRulesKey;
+    /** The shifted rows or columns of a hexagonal grid, {@code null} for none. */
+    private TileStagger stagger;
     /** The collision property of each tile, indexed by tile. */
     private final TileCollision[] collisions;
     /** The height of the surface at the left edge of each slope tile, indexed by tile, {@code 0} for other tiles. */
@@ -552,6 +554,49 @@ public final class Tileset
     {
         checkOpen();
         return offsetY;
+    }
+
+    /**
+     * Gives the auto-tiling the six neighbors of a hexagonal grid, in the update phase (REQ-MAP-029, ADR-0616): the
+     * stagger is the one of the {@link HexagonalLayout} that draws the map. The bits of {@link AutoTileRules} keep
+     * their directions. With shifted rows a cell has the neighbors {@link AutoTileRules#NORTH_EAST},
+     * {@link AutoTileRules#EAST}, {@link AutoTileRules#SOUTH_EAST}, {@link AutoTileRules#SOUTH_WEST},
+     * {@link AutoTileRules#WEST} and {@link AutoTileRules#NORTH_WEST}; with shifted columns
+     * {@link AutoTileRules#NORTH} and {@link AutoTileRules#SOUTH} replace the east and the west. The bits of the
+     * two other directions are never set. An isometric map has the neighbors of a square one and needs no stagger.
+     *
+     * @param stagger The shifted rows or columns, {@code null} for the eight neighbors of rows and columns, the
+     *            default.
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public void setStagger(TileStagger stagger)
+    {
+        checkOpen();
+        this.stagger = stagger;
+    }
+
+    /**
+     * Returns the stagger the auto-tiling follows.
+     *
+     * @return The shifted rows or columns, {@code null} for the eight neighbors of rows and columns.
+     * @throws IllegalStateException If the map is closed.
+     * @since 11.0.0
+     */
+    public TileStagger getStagger()
+    {
+        checkOpen();
+        return stagger;
+    }
+
+    /**
+     * Returns the stagger without the check of an open map, for the auto-tiling.
+     *
+     * @return The shifted rows or columns, {@code null} for none.
+     */
+    TileStagger getShift()
+    {
+        return stagger;
     }
 
     /**

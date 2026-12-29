@@ -30,6 +30,10 @@ Positions and sizes are in meters, Y up, from the bottom-left corner of the cell
 - `grid`, optional, gives cells that are not square ([`map-shapes.md`](map-shapes.md)): `shape`, `SQUARE` by default, `ISOMETRIC` or `HEXAGONAL`; `cellWidth` and `cellHeight`, the size of the box of a cell in pixels, even, required for the two last; `sideLength`, `0` by default, and `stagger`, `ODD_ROWS` by default, `EVEN_ROWS`, `ODD_COLUMNS` or `EVEN_COLUMNS`, for `HEXAGONAL` only. A side length of `0` makes a staggered map of diamonds.
 - The tilesets of such a level may have cells of different sizes, larger than the box. `tileSize` is the width of the box in meters, and the positions are on the image, from the bottom-left corner of the drawn level.
 
+### Heights of the ground
+
+- `heights`, optional, on a grid that is not square only: `step`, the pixels of a step, `1` or more, and `rows`, one text a row from the bottom, as many as the height of the level, its cells separated by one space: `.` for a flat cell, else its number of steps without leading zero. `"heights": {"step": 8, "rows": [". 1 12", ". . 3"]}` is a level of three by two cells. Without it the ground is flat ([`map-shapes.md`](map-shapes.md)).
+
 ### Rows of a tile layer
 
 - `rows[ty]` is the row `ty` of the map, so `rows[0]` is the bottom one. A row is one text of `width` cells separated by exactly one space.
@@ -80,7 +84,7 @@ Positions and sizes are in meters, Y up, from the bottom-left corner of the cell
 
 ### Operations of a level document
 
-- `LevelEdits`, over the root of an edit document at one revision, gives one group of operations per gesture: cells and marks set, the level resized from its bottom-left cell (the positions of an isometric level follow their cells), objects, shapes, places and layers added, removed, moved and changed, a layer renamed, a value set or reset.
+- `LevelEdits`, over the root of an edit document at one revision, gives one group of operations per gesture: cells, marks and heights of the ground set, the level resized from its bottom-left cell (the positions of an isometric level follow their cells), objects, shapes, places and layers added, removed, moved and changed, a layer renamed, a value set or reset.
 - Each group carries the `test` of what it replaces, so a journal applies to a changed level only where it still holds the same. A reset removes the member and the enclosing objects it leaves empty; an element of a list is set whole.
 - Cells set to what they are, and a resize to the same size, give a group of tests only. A rectangle has two points to move, its bottom-left and top-right corners.
 - The tile size, the properties and the references of a level are not changed by `LevelEdits`, but through the fields of the document.
@@ -210,7 +214,7 @@ This page describes the level editor. `lionengine.level` and `lionengine.tileset
 ## Not done
 
 - No light in a level: the engine has no light file to name.
-- No water file nor strings file named by a level, no render layer of its layers, no layer on another grid than the level, no height of the ground.
+- No water file nor strings file named by a level, no render layer of its layers, no layer on another grid than the level.
 - The importers carry neither the shapes that the Tiled loader refuses (polygons, polylines, texts, rotations) nor the rules of a wang set; they keep no layer of the objects. An import goes into the resource root of its source, where the images are.
 - No export to Tiled or LDtk.
 - A tab does not rename an object. A running game is given the shapes, properties and references of a changed level, but its editor does not edit them.

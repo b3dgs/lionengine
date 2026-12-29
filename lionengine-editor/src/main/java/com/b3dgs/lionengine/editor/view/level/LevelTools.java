@@ -28,8 +28,9 @@ import com.b3dgs.lionengine.editor.view.LevelPreview;
 /**
  * The tools of a level, created here, and the one place that gives the pointer to the gesture of the selected tool
  * ({@link LevelTool.Group}, ADR-0469, ADR-0480): the tile tools ({@link TilePainter}), the brush ({@link BrushTools}),
- * the blocks ({@link BlockTools}), the marks tool ({@link CellTools}), the object and shape tools ({@link ObjectTools})
- * and the tools of the entries, checkpoints and exits ({@link PlaceTools}).
+ * the blocks ({@link BlockTools}), the marks tool ({@link CellTools}), the heights tool ({@link HeightTools}), the
+ * object and shape tools ({@link ObjectTools}) and the tools of the entries, checkpoints and exits ({@link
+ * PlaceTools}).
  *
  * <p>
  * The select tool picks a place first, then an object or a shape, then starts the selection of a rectangle of cells
@@ -49,6 +50,8 @@ public final class LevelTools implements LevelGesture
     private final BlockTools blocks;
     /** The marks tool. */
     private final CellTools cells;
+    /** The heights tool. */
+    private final HeightTools heights;
     /** The object and shape tools. */
     private final ObjectTools objects;
     /** The place tools. */
@@ -90,6 +93,7 @@ public final class LevelTools implements LevelGesture
         brush = BrushTools.create(preview, choices.classes(), workspace, file, post);
         blocks = new BlockTools(preview, choices.blocks(), dialogs, workspace, file, post);
         cells = new CellTools(preview, choices.mark(), post);
+        heights = new HeightTools(preview, post);
         objects = new ObjectTools(preview, dialogs, choices.definition(), post, selected);
         places = new PlaceTools(preview, dialogs, document.getKey(), post, selected);
         gestures = Map.of(LevelTool.Group.TILES,
@@ -100,11 +104,13 @@ public final class LevelTools implements LevelGesture
                           blocks,
                           LevelTool.Group.MARKS,
                           cells,
+                          LevelTool.Group.HEIGHTS,
+                          heights,
                           LevelTool.Group.OBJECTS,
                           objects,
                           LevelTool.Group.PLACES,
                           places);
-        all = List.of(painter, brush, blocks, cells, objects, places);
+        all = List.of(painter, brush, blocks, cells, heights, objects, places);
     }
 
     @Override
@@ -254,6 +260,16 @@ public final class LevelTools implements LevelGesture
     public CellTools getCells()
     {
         return cells;
+    }
+
+    /**
+     * Returns the heights tool.
+     *
+     * @return The tool.
+     */
+    public HeightTools getHeights()
+    {
+        return heights;
     }
 
     /**

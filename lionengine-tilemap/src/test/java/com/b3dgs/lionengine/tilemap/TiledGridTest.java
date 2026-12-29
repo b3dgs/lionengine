@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertAll;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -213,6 +214,90 @@ final class TiledGridTest
         assertEquals(y, object.y(), 1.0e-12);
         assertEquals(width, object.width(), 1.0e-12);
         assertEquals(height, object.height(), 1.0e-12);
+    }
+
+    /**
+     * Loads a map of 3 columns and 2 rows with a layer of heights before the layer of the ground.
+     *
+     * @param orientation The orientation.
+     * @param step The value of the property {@code heightStep}.
+     * @param data The global tile ids of the heights, the top row first.
+     * @param more Another layer, followed by a comma, or an empty text.
+     * @return The layers.
+     */
+    private TiledLayers loadHeights(String orientation, String step, String data, String more)
+    {
+        final String layer = """
+            "layers": [%s{"name": "heights", "type": "tilelayer", "data": [%s],
+                          "properties": [{"name": "heightStep", "type": "int", "value": %s}]},""";
+        final String json = String.format(Locale.ROOT, JSON, orientation, 2, "", "1, 0, 0, 0, 0, 0");
+        provider.put(MAP,
+                     TiledJson.utf8(json.replace("\"layers\": [",
+                                                 String.format(Locale.ROOT, layer, more, data, step))));
+        return loader.loadLayers(group, MAP);
+    }
+
+    /**
+     * A layer with the property of the heights raises the views, is no map, and its cells count the tiles of their
+     * tileset; the auto-tiling of a hexagonal map has its stagger.
+     */
+    @Test
+    void testHeights()
+    {
+        final TiledLayers layers = loadHeights("hexagonal", "8", "2, 0, 1, 0, 0, 2", "");
+        final TileHeights heights = layers.heights();
+        final TileLayoutView view = layers.getView("ground");
+        assertAll(() -> assertEquals(1, layers.layers().getMaps().size()),
+                  () -> assertEquals(new TileHeights(3, 2, 8, new int[] {0, 0, 1, 1, 0, 0}), heights),
+                  () -> assertEquals(8, view.getHeight(0, 1)),
+                  () -> assertEquals(0, view.getHeight(2, 1)),
+                  () -> assertEquals(8, view.getHeight(2, 0)),
+                  () -> assertEquals(TileStagger.of(view.getLayout()), view.getMap().getTileset().getStagger()));
+        layers.layers().close();
+    }
+
+    /**
+     * A map without that layer is flat, and an isometric map has no stagger.
+     */
+    @Test
+    void testFlat()
+    {
+        final TiledLayers layers = load("isometric", 2, "", "1");
+        assertNull(layers.heights());
+        assertNull(layers.views().get(0).getMap().getTileset().getStagger());
+        layers.layers().close();
+    }
+
+    /**
+     * The property means nothing on an orthogonal map: the layer is a tile layer.
+     */
+    @Test
+    void testHeightsOrthogonal()
+    {
+        provider.put(IMAGE, PngWriter.rgba(48, 32, new int[48 * 32]).write());
+        final String layer = "\"type\": \"tilelayer\",";
+        final String property = " \"properties\": [{\"name\": \"heightStep\", \"type\": \"int\", \"value\": 8}],";
+        provider.put(MAP, TiledJson.utf8(TiledJson.map().replace(layer, layer + property)));
+        final TiledLayers layers = loader.loadLayers(group, MAP);
+        assertNull(layers.heights());
+        assertEquals(1, layers.layers().getMaps().size());
+        layers.layers().close();
+    }
+
+    /**
+     * A step that is not positive or too large, and a second layer of heights, are refused.
+     */
+    @Test
+    void testHeightsRefused()
+    {
+        final String second = "{\"type\": \"tilelayer\", \"properties\": [{\"name\": \"heightStep\"}]}, ";
+        final String data = "0, 0, 0, 0, 0, 0";
+        assertThrows(DefinitionException.class, () -> loadHeights("isometric", "0", data, ""));
+        assertThrows(DefinitionException.class, () -> loadHeights("isometric", "8.5", data, ""));
+        final DefinitionException exception = assertThrows(DefinitionException.class,
+                                                           () -> loadHeights("isometric", "8", data, second));
+        assertTrue(exception.getMessage().startsWith("Several layers of heights"), exception.getMessage());
+        assertFalse(group.has(MAP));
     }
 
     /**

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.editor.view.level;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelCells;
 
@@ -60,7 +62,8 @@ final class CellSnap
     {
         super();
 
-        final LevelCells cells = new LevelCells(level);
+        // The first cells of a flat ground: the heights of the level and its size do not change the scale.
+        final LevelCells cells = new LevelCells(new Level(2, 2, level.tileSize(), List.of(), null, null, level.grid()));
         if (cells.getLayout() == null)
         {
             originX = 0.0;

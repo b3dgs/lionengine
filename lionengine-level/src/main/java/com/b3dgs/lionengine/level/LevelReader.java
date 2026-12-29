@@ -73,6 +73,13 @@ import com.b3dgs.lionengine.tilemap.TilesetLoader;
  * </p>
  *
  * <p>
+ * <b>Heights</b> (REQ-MAP-030, ADR-0617). {@code heights}, for a grid that is not square, left out for a flat ground,
+ * is an object of the {@code step}, a positive number of pixels, and of the {@code rows}: {@code height} texts from the
+ * bottom, each the {@code width} cells of its row separated by one space, a cell {@code .} when it is not raised, else
+ * its number of steps without leading zero ({@link com.b3dgs.lionengine.tilemap.TileHeights}).
+ * </p>
+ *
+ * <p>
  * <b>Layers.</b> {@code layers}, in drawing order from the bottom, each with a {@code name} unique in the level, is a
  * tile layer or an object layer. A tile layer gives the resource key of its tileset file ({@code tileset}) and its
  * cells ({@code rows}): {@code height} texts, {@code rows[ty]} the row {@code ty} from the bottom, each the

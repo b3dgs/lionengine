@@ -35,13 +35,13 @@ public final class ShapedTiles
 {
     /** Folder of the class path the keys are relative to. */
     public static final String ROOT = "com/b3dgs/lionengine/examples/tilemap/shapes";
-    /** The ground of the isometric map: a grass, then a road, blocks of earth under a diamond. */
+    /** The ground of the isometric map: a grass, then the 16 roads by the sides they go to, blocks of earth. */
     public static final ResourceKey GROUND = new ResourceKey("ground.png");
     /** The buildings of the isometric map: a house, then a tower that hides what is behind. */
     public static final ResourceKey BUILDINGS = new ResourceKey("buildings.png");
     /** The walker of the isometric map. */
     public static final ResourceKey WALKER = new ResourceKey("walker.png");
-    /** The tiles of the hexagonal map: a grass, a forest, a water, then the mark of a way. */
+    /** The tiles of the hexagonal map: a grass, a forest, a water, the mark of a way, then a deep water. */
     public static final ResourceKey HEXAGONS = new ResourceKey("hexagons.png");
     /** Width of a diamond, in pixels. */
     public static final int DIAMOND_WIDTH = 32;
