@@ -151,12 +151,12 @@ several documents. To find the stale mentions, grep before editing, for example
 - [ ] Branch from `origin/main`; one pull request against `main`, opened once, ready for review,
   when the batch is complete, with the headings of `PULL_REQUEST_TEMPLATE.md`; then subscribe to its activity.
 - [ ] Behind `main` or conflicting: `python3 -I scripts/update-branch.py` merges the base, regenerates the generated
-  regions and re-runs the structural checks; then `mvn -B verify` when it says the merge brought code, and push. Only
+  regions and re-runs the structural checks; then the tests of the modules both sides changed when it says the merge brought code, and push. Only
   its exit code 2 (a real conflict, listed) needs a hand resolution.
-- [ ] Tier (`AGENTS.md` section 6, ADR-0395, ADR-0397): check it before the push with
-  `git diff --no-renames --name-only origin/main... | python3 -I scripts/build-tier.py`, and add the label `full-build` when
-  the scope is platform related (timing, memory, file paths, natives, a JVM option, a fix of the gate) and the tier
-  comes out standard. A pull request builds one architecture, Windows x86: a fix for Windows ARM64, Linux ARM64,
+- [ ] Tier (`AGENTS.md` section 6, ADR-0602): fast, Linux only. Read its plan before the push with
+  `git diff --no-renames --name-only origin/main... | python3 -I scripts/build-tier.py --fast`, and add the label `full-build`
+  when a defect of another system is likely (timing, memory, file paths, natives, a JVM option) or for a fix of the gate.
+  The full tier of a pull request builds one architecture, Windows x86: a fix for Windows ARM64, Linux ARM64,
   Linux x86 or macOS x64 is proved by `build.yml` started by hand on its branch (ADR-0530, ADR-0552).
   The benchmarks do not run on a pull request: a batch that touches a benchmarked path starts the
   workflow `benchmark.yml` by hand on its branch to read them (ADR-0269).
@@ -166,8 +166,9 @@ several documents. To find the stale mentions, grep before editing, for example
   runs no
   `build.yml`: `.github/workflows/auto-merge-agent-prs.yml` merges it after `check-docs.py`. Merge by hand only in the
   runner case of `AGENTS.md` section 6; close only if the pull request must not be merged.
-- [ ] After the merge: the head branch is gone, and the `build` run of `main` for the merge commit is green with no
-  cancelled job (it runs `linux` only; the other jobs of the tier ran on the pull request), and the `benchmark` run of
+- [ ] After the merge: the head branch is gone, the gate of `main` (the `build` run named `full build gate`) that
+  holds the merge commit is running or pending, and is looked at when it ends (the coordinator does for a set of
+  branches; a pending gate cancelled by a later merge is normal, the later one holds the commit), and the `benchmark` run of
   that commit (`benchmark.yml`) has its report when the merge changed a benchmarked module or one of its dependencies
   (its job is skipped otherwise, ADR-0530). A Maven Central
   429 in a setup step is not a code failure: re-run the failed jobs once. A branch ruleset can refuse the deletion (HTTP

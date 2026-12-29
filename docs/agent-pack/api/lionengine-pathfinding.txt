@@ -38,7 +38,8 @@ final class GridDistances
   boolean isWrapX()
   boolean isWrapY()
 enum GridMoves
-  FOUR, EIGHT
+  FOUR, EIGHT, HEXAGON_ODD_ROWS, HEXAGON_EVEN_ROWS, HEXAGON_ODD_COLUMNS, HEXAGON_EVEN_COLUMNS
+  boolean isHexagonal()
 final class GridPath
   GridPath(int capacity)
   int getCapacity()

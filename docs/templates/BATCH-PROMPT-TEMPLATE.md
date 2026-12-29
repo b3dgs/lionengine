@@ -20,7 +20,7 @@ Files you may edit (declared set, docs/agent-workflow.md "Running batches in par
 
 Reserved IDs: ADR-<NNNN> to ADR-<NNNN>; OQ-<NNN> to OQ-<NNN> | none.
 
-Build tier: <standard, chosen from the files | full: add the label full-build to the pull request (<the platform-related reason: timing, memory, file paths, natives, a JVM option, a fix of the gate>)> (AGENTS.md section 6).
+Build tier: <fast, the one of an agent pull request | full: add the label full-build to the pull request (<the platform-related reason: timing, memory, file paths, natives, a JVM option, a fix of the gate>)> (AGENTS.md section 6).
 
 Files to read (exact; nothing else up front):
 • docs/features/<feature>.md: <sections>

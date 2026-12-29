@@ -18,6 +18,8 @@ from ci_tests import check_reports, compare_candidate, reports, selection
 GOAL = re.compile(r"--- ([\w-]+):[^ ]+ (?:\([^)]+\) )?@ (lionengine[\w-]*) ---")
 REACTOR = re.compile(r"\[INFO\] (LionEngine.*?) \.+ (?:SUCCESS|FAILURE) \[\s*(?:(\d+):)?([\d.]+) (s|min)\]")
 SUMMARY = re.compile(r"Tests run: (\d+), Failures: \d+, Errors: \d+, Skipped: (\d+)\s*$")
+GOAL_FAILED = b"Failed to execute goal "
+SCANNER = b"Failed to execute goal org.sonarsource.scanner.maven:"
 SUITE = re.compile(r"Time elapsed: ([\d.]+) s -- in ([\w.$]+)\s*$")
 
 
@@ -120,7 +122,7 @@ def run(arguments, root, directory, plan):
     required, excluded = set(), set()
     platform = any("platform-tests" in a for a in arguments)
     candidate = plan.get("candidate") if "verify" in arguments else None
-    if plan.get("tier") == "standard" and "verify" in arguments:
+    if plan.get("tier") in ("standard", "fast") and "verify" in arguments:
         required, excluded = selection(root, plan, platform)
         if excluded:
             path = directory / "ci-exclusions.txt"
@@ -129,15 +131,27 @@ def run(arguments, root, directory, plan):
     before = reports(root) if required or candidate else {}
     start = time.monotonic()
     events = []
+    failed, analysis = False, False
     with subprocess.Popen([shutil.which("mvn") or "mvn", *arguments], stdout=subprocess.PIPE,
                           stderr=subprocess.STDOUT) as process:
         for raw in process.stdout:
             sys.stdout.buffer.write(raw)
             sys.stdout.buffer.flush()
+            if GOAL_FAILED in raw:
+                analysis |= SCANNER in raw
+                failed |= SCANNER not in raw
             if any(mark in raw for mark in (b"--- ", b"Reactor Summary", b"SUCCESS [", b"FAILURE [", b"Tests run:")):
                 events.append((time.monotonic(), re.sub(r"\x1b\[[\d;]*m", "", raw.decode(errors="replace").strip())))
         status = process.wait()
     elapsed = round(time.monotonic() - start, 3)
+    # The scanner is the last goal of the build: when it alone failed (quality gate or service), every gate and test
+    # passed. An analysis stops no merge: gate-report opens an issue for main (ADR-0602).
+    if status and analysis and not failed:
+        print("::warning::The build passed. Its Sonar analysis did not: fix it in the next pull request.")
+        status = 0
+    if any("sonar" in a.removeprefix("-P").split(",") for a in arguments if a.startswith("-P")) and not status:
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+            print("sonar=" + ("failed" if analysis else "passed"), file=output)
     if not status and required:
         try:
             check_reports(root, required, excluded, before)

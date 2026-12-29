@@ -40,7 +40,7 @@ What must be settled before a release. Each question is answered, or its assumpt
 
 | Release | Open item | What is needed |
 |---|---|---|
-| Any release of the engine or of a game | the full build of its commit (ADR-0395) | a green gate of `build.yml` on that commit of `main` (its run named `full build gate`), the issue `Full build gate failed on main` closed |
+| Any release of the engine or of a game | the full build of its commit (ADR-0395) | a green gate of `build.yml` on that commit of `main` (its run named `full build gate`), the issues `Full build gate failed on main` and `Sonar quality gate failed on main` closed |
 | The first release of the engine | `b3dgs-parent`, `sc68`, `adplug` and `adlmidi` are snapshots ([`dependencies.md`](dependencies.md)) | a released version of each |
 
 ## Mac run checklist

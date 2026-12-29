@@ -134,9 +134,13 @@ Parallel branches tend to finish together, and each merge then makes the others 
 - **During the work.** Announce early an interface change that another branch depends on; the coordinator passes it on. Edit shared lists, indexes, the README and generated files last.
 - **Ready.** A finished branch says that it is ready, names the shared files and interfaces it touches, and holds its pull request (an open agent pull request may be merged at any time) until its turn.
 - **Order.** The branch closest to done first, a small documentation change early, then the branches others depend on; branches of the same module one after the other.
-- **On its turn.** Merge `main` in once (`python3 -I scripts/update-branch.py`), run the full checks once, open the pull request, see it merged, and say that it landed. The coordinator gives the next turn at once; while a small change lands, the next branch may already merge `main` and run its checks. Generated files are regenerated, never resolved by hand.
+- **Before its turn.** The complete local build and the Sonar check ([`../AGENTS.md`](../AGENTS.md) section 6) run once, when the branch is finished, not again at each merge of `main`.
+- **On its turn.** Merge `main` in once (`python3 -I scripts/update-branch.py`, which runs the structural checks), run the tests of the modules both sides changed, open the pull request, see it merged, and say that it landed. The fast check builds the merge result ([`change-process.md`](change-process.md), "The tiers of the build"). The coordinator gives the next turn at once. Generated files are regenerated, never resolved by hand.
+- **Several at once.** Branches whose declared files are disjoint, but for the generated regions, may have their turn together: `update-agent-branches.yml` merges `main` into the one the other leaves in conflict.
+- **The gate follows.** The merges start the gate of `main` by themselves, one gate for those made while another runs. The next turn does not wait for it. When it is red, only its fix lands (`change-process.md`, "A red gate"). A set is finished when the gate of its last commit is green: the coordinator checks it, and says it with that commit.
+- **One pull request for a whole set** is for one session with subagents (below), whose batches share a subject. Branches of separate sessions keep a pull request each, so that each feature has its commit on `main`, which one can revert or bisect.
 - **A stuck job** (no runner) does not hold the queue: apply "Merging" of [`../AGENTS.md`](../AGENTS.md) section 6, or let another branch go first.
-- **Game repositories.** When an engine change affects them, one branch per game repository owns the update, and it lands after the engine change.
+- **Game repositories.** When an engine change affects them, one branch per game repository owns the update, and it lands after the engine change, on a commit of `main` whose gate is green (its check `required (full)` passed).
 
 One session with subagents needs no queue: its batches share one branch and one pull request ("Single-session orchestration" below).
 
