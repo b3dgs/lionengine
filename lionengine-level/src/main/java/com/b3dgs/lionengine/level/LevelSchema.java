@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.Unit;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TileStagger;
 
 /**
  * The parameters of a level file, declared once: names, types, units, ranges and defaults, read through them by the
@@ -46,6 +47,8 @@ final class LevelSchema
     private static final String NAME = "name";
     /** Member of an object and an emitter: its file. */
     private static final String FILE = "file";
+    /** The kind of a shape, and the member of a grid: its shape. */
+    private static final String SHAPE_TEXT = "shape";
     /** Member of an object and an emitter: its horizontal position. */
     private static final String X = "x";
     /** Member of an object and an emitter: its vertical position. */
@@ -128,7 +131,7 @@ final class LevelSchema
                                                                             + " more, in meters, Y up.")
                                                                .required();
     /** The kind of a shape, in the order of {@link LevelShape.Kind}. */
-    static final Alternatives SHAPE_KIND = SHAPE.alternatives("shape")
+    static final Alternatives SHAPE_KIND = SHAPE.alternatives(SHAPE_TEXT)
                                                 .description("Kind of the shape.")
                                                 .alternative(POINT.getName(), POINT)
                                                 .alternative(RECTANGLE.getName(), RECTANGLE)
@@ -335,6 +338,51 @@ final class LevelSchema
                                                              EXITS)
                                                 .required();
 
+    /** The members of the grid (REQ-MAP-028, ADR-0612). */
+    static final Schema GRID = new Schema();
+    /** The shape of the grid, a name of {@link GridShape} but the square one. */
+    static final Parameter<String> GRID_SHAPE = GRID.choice(SHAPE_TEXT,
+                                                            GridShape.ISOMETRIC.name(),
+                                                            GridShape.HEXAGONAL.name())
+                                                    .description("Shape of the cells: isometric diamonds, or hexagons"
+                                                                 + " and staggered diamonds.")
+                                                    .required();
+    /** The width of a cell. */
+    static final Parameter<Integer> GRID_CELL_WIDTH = GRID.integer("cellWidth")
+                                                          .unit(Unit.PIXELS)
+                                                          .description("Width of the box of a cell, even; it is"
+                                                                       + " tileSize meters wide in the level.")
+                                                          .min(2)
+                                                          .step(2)
+                                                          .required();
+    /** The height of a cell. */
+    static final Parameter<Integer> GRID_CELL_HEIGHT = GRID.integer("cellHeight")
+                                                           .unit(Unit.PIXELS)
+                                                           .description("Height of the box of a cell, even.")
+                                                           .min(2)
+                                                           .step(2)
+                                                           .required();
+    /** The length of the sides of a hexagon. */
+    static final Parameter<Integer> GRID_SIDE_LENGTH = GRID.integer("sideLength")
+                                                           .unit(Unit.PIXELS)
+                                                           .description("Hexagonal cells only: length of the sides"
+                                                                        + " along the axis of the stagger, even; 0"
+                                                                        + " for staggered diamonds.")
+                                                           .min(0)
+                                                           .step(2)
+                                                           .defaultValue(0);
+    /** The stagger, a name of {@link TileStagger}. */
+    static final Parameter<String> GRID_STAGGER = GRID.choice("stagger",
+                                                              TileStagger.ODD_ROWS.name(),
+                                                              TileStagger.EVEN_ROWS.name(),
+                                                              TileStagger.ODD_COLUMNS.name(),
+                                                              TileStagger.EVEN_COLUMNS.name())
+                                                      .description("Hexagonal cells only: the rows shifted by half a"
+                                                                   + " cell to the right, or the columns shifted up,"
+                                                                   + " counted from 0 at the bottom left; ODD_ROWS"
+                                                                   + " when left out.")
+                                                      .optional();
+
     /** The members of the file. */
     static final Schema SCHEMA = new Schema();
     /** The header of the file. */
@@ -357,9 +405,15 @@ final class LevelSchema
     /** The tile size of the level. */
     static final Parameter<Double> TILE_SIZE = SCHEMA.real("tileSize")
                                                      .unit(Unit.METERS)
-                                                     .description("Side of a tile, in meters.")
+                                                     .description("Side of a tile, in meters; the width of a cell"
+                                                                  + " of a grid that is not square.")
                                                      .min(Double.MIN_VALUE)
                                                      .defaultValue(TileMap.DEFAULT_TILE_SIZE);
+    /** The grid of the level. */
+    static final Parameter<Configuration> GRID_MEMBER = SCHEMA.object("grid", GRID)
+                                                              .dottedNames()
+                                                              .description("Shape of the cells, square when left out.")
+                                                              .optional();
     /** The layers of the level. */
     static final Parameter<List<Configuration>> LAYERS = SCHEMA.object("layers", LAYER)
                                                                .dottedNames()
