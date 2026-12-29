@@ -1,0 +1,1 @@
+index: - [`ADR-0588`](0588-nested-states-instead-of-behavior-trees.md) — Nested states instead of behavior trees (owner's request): `StateMachineBuilder.nest`, handlers and transitions shared by the states held, the outer state deciding first, a machine without nesting unchanged (ACCEPTED, 2026-12-29).

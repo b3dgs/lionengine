@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine;
 
-import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
 
@@ -28,7 +27,18 @@ import java.util.Map;
  * A state without a handler does nothing and keeps itself. A transition is allowed only once declared: from a state to
  * another with {@link #allow(Enum, Enum)}, between every two different states with {@link #allowAll()}; re-entry,
  * from a state to itself, which leaves and enters it again, is allowed only by {@link #allow(Enum, Enum)} with the
- * same state twice. The builder may go on after {@link #build()}: the machines it built do not change. Not
+ * same state twice.
+ * </p>
+ *
+ * <p>
+ * A state may hold others, with {@link #nest(Enum, Enum)}: what they share is then written once, a handler that runs in
+ * all of them and the transitions that leave any of them (ADR-0588). A transition allowed from a state is allowed from
+ * every state it holds, at any depth, but the re-entry of one of these, which it declares itself. A transition to a
+ * state that holds others enters the first one nested in it.
+ * </p>
+ *
+ * <p>
+ * The builder may go on after {@link #build()}: the machines it built do not change. Not
  * thread-safe; one builder per thread.
  * </p>
  *
@@ -38,12 +48,21 @@ import java.util.Map;
  */
 public final class StateMachineBuilder<S extends Enum<S>, C>
 {
+    /** Separator of the two states in a message. */
+    private static final String SEPARATOR = ", ";
+
     /** The states, in their declaration order. */
     private final S[] states;
     /** Handlers by state. */
     private final Map<S, StateHandler<S, C>> handlers;
-    /** Allowed transitions, {@code from.ordinal() * states.length + to.ordinal()}. */
+    /** Declared transitions, {@code from.ordinal() * states.length + to.ordinal()}. */
     private final boolean[] allowed;
+    /** The state that holds each nested state. */
+    private final Map<S, S> parents;
+    /** The first state nested in each state that holds others. */
+    private final Map<S, S> initials;
+    /** {@code true} if every change between two different states is allowed. */
+    private boolean all;
 
     /**
      * Creates a builder with no handler and no allowed transition.
@@ -61,6 +80,8 @@ public final class StateMachineBuilder<S extends Enum<S>, C>
         }
         states = type.getEnumConstants();
         handlers = new EnumMap<>(type);
+        parents = new EnumMap<>(type);
+        initials = new EnumMap<>(type);
         allowed = new boolean[states.length * states.length];
     }
 
@@ -87,6 +108,35 @@ public final class StateMachineBuilder<S extends Enum<S>, C>
     }
 
     /**
+     * Nests a state in another, which may be nested in a third one. The first state nested in a state is the one
+     * entered when a change, a request or a start names the state that holds it.
+     *
+     * @param parent The state that holds the other, not {@code null}.
+     * @param child The state held, not {@code null}, held by no state yet.
+     * @return This builder.
+     * @throws IllegalArgumentException If a state is {@code null}, the child is already nested, or it is the parent or
+     *             holds it.
+     */
+    public StateMachineBuilder<S, C> nest(S parent, S child)
+    {
+        if (parent == null || child == null)
+        {
+            throw new IllegalArgumentException("Nested states must not be null: " + parent + SEPARATOR + child);
+        }
+        if (parents.containsKey(child))
+        {
+            throw new IllegalArgumentException("State already nested: " + child);
+        }
+        if (holds(child, parent))
+        {
+            throw new IllegalArgumentException("State nested in itself: " + child);
+        }
+        parents.put(child, parent);
+        initials.putIfAbsent(parent, child);
+        return this;
+    }
+
+    /**
      * Allows the change from a state to another, or the re-entry of a state when both are the same. Allowing a
      * transition twice changes nothing.
      *
@@ -99,7 +149,7 @@ public final class StateMachineBuilder<S extends Enum<S>, C>
     {
         if (from == null || to == null)
         {
-            throw new IllegalArgumentException("Transition states must not be null: " + from + ", " + to);
+            throw new IllegalArgumentException("Transition states must not be null: " + from + SEPARATOR + to);
         }
         allowed[from.ordinal() * states.length + to.ordinal()] = true;
         return this;
@@ -107,32 +157,68 @@ public final class StateMachineBuilder<S extends Enum<S>, C>
 
     /**
      * Allows every change between two different states. Re-entry stays allowed only where declared with
-     * {@link #allow(Enum, Enum)}.
+     * {@link #allow(Enum, Enum)}, and so does the change from a state to one that holds it, which enters it again.
      *
      * @return This builder.
      */
     public StateMachineBuilder<S, C> allowAll()
     {
-        for (final S from : states)
-        {
-            for (final S to : states)
-            {
-                if (from != to)
-                {
-                    allowed[from.ordinal() * states.length + to.ordinal()] = true;
-                }
-            }
-        }
+        all = true;
         return this;
     }
 
     /**
-     * Builds the machine from the handlers and transitions declared so far.
+     * Builds the machine from the handlers, the nested states and the transitions declared so far.
      *
      * @return The machine, immutable.
      */
     public StateMachine<S, C> build()
     {
-        return new StateMachine<>(states.length, new EnumMap<>(handlers), Arrays.copyOf(allowed, allowed.length));
+        final boolean[] transitions = new boolean[allowed.length];
+        for (final S from : states)
+        {
+            for (final S to : states)
+            {
+                transitions[from.ordinal() * states.length + to.ordinal()] = isAllowed(from, to);
+            }
+        }
+        return new StateMachine<>(new EnumMap<>(handlers), new StateTree<>(states, parents, initials), transitions);
+    }
+
+    /**
+     * Returns whether a state holds another, at any depth, or is the same.
+     *
+     * @param holder The state that may hold the other.
+     * @param state The other state.
+     * @return {@code true} if it does.
+     */
+    private boolean holds(S holder, S state)
+    {
+        S current = state;
+        while (current != null && !current.equals(holder))
+        {
+            current = parents.get(current);
+        }
+        return current != null;
+    }
+
+    /**
+     * Returns whether a transition is declared from a state or from one that holds it, the entered state being the last
+     * one looked at: what is declared above it says nothing of its re-entry.
+     *
+     * @param from The state left.
+     * @param to The state entered.
+     * @return {@code true} if the machine allows it.
+     */
+    private boolean isAllowed(S from, S to)
+    {
+        boolean found = all && !holds(to, from);
+        S current = from;
+        while (current != null && !found)
+        {
+            found = allowed[current.ordinal() * states.length + to.ordinal()];
+            current = current.equals(to) ? null : parents.get(current);
+        }
+        return found;
     }
 }

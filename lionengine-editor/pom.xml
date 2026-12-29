@@ -109,6 +109,12 @@
             <artifactId>lionengine-inventory-ui</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- desktop-editor.md, "The page editor" (ADR-0594): the page files of the interface and their view. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-ui</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- desktop-editor.md, "Views of the engine" (ADR-0364): the loop of a view of the engine. -->
         <dependency>
             <groupId>${project.groupId}</groupId>

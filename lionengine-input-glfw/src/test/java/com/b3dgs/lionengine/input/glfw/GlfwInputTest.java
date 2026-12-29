@@ -36,6 +36,11 @@ import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.input.TextEdit;
+import com.b3dgs.lionengine.platform.Clipboard;
+import com.b3dgs.lionengine.platform.FakeClipboard;
+import com.b3dgs.lionengine.platform.FakeTextEntry;
+import com.b3dgs.lionengine.platform.TextEntry;
 import com.b3dgs.lionengine.platform.lwjgl.LwjglInputListener;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.runtime.ControllableClock;
@@ -172,6 +177,38 @@ final class GlfwInputTest
                      state.getTypedText().appendTo(new StringBuilder()).toString());
         step();
         assertEquals(0, state.getTypedText().getCount());
+    }
+
+    /**
+     * The repeats of an arrow edit the text and press nothing; the paste shortcut gives the clipboard only while the
+     * text entry is started.
+     */
+    @Test
+    void testTextEdits()
+    {
+        final HeadlessPlatform platform = GlfwInputFixtures.platform();
+        final FakeTextEntry entry = new FakeTextEntry();
+        final FakeClipboard clipboard = new FakeClipboard();
+        platform.setCapability(TextEntry.class, entry);
+        platform.setCapability(Clipboard.class, clipboard);
+        clipboard.setText("copied");
+        new GlfwInput(platform, inbox, hook, GlfwInputFixtures.NAMES).attach(state);
+        final LwjglInputListener listener = hook.getListener();
+
+        listener.onKey(GLFW.GLFW_KEY_LEFT, true);
+        listener.onKeyRepeated(GLFW.GLFW_KEY_LEFT);
+        listener.onKeyRepeated(GLFW.GLFW_KEY_KP_EQUAL);
+        listener.onKey(GLFW.GLFW_KEY_LEFT_CONTROL, true);
+        listener.onKey(GLFW.GLFW_KEY_V, true);
+        step();
+        assertEquals(2, state.getTextEdits().getCount());
+        assertEquals(TextEdit.LEFT, state.getTextEdits().getKind(1));
+
+        entry.start();
+        listener.onKey(GLFW.GLFW_KEY_V, false);
+        listener.onKey(GLFW.GLFW_KEY_V, true);
+        step();
+        assertEquals("copied", state.getTextEdits().getText(0));
     }
 
     /**

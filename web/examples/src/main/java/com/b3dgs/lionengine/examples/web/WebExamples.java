@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.examples.audio.SoundCheck;
 import com.b3dgs.lionengine.examples.graphics.DesertRun;
 import com.b3dgs.lionengine.examples.input.TouchTargets;
 import com.b3dgs.lionengine.examples.render.MovingRectangle;
+import com.b3dgs.lionengine.examples.ui.TextFieldExample;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.web.BrowserImageDecoder;
 import com.b3dgs.lionengine.input.InputState;
@@ -38,7 +39,7 @@ import com.b3dgs.lionengine.runtime.Scene;
 /**
  * Runs the scenes of the desktop examples, unchanged, in a web page: {@link TouchTargets}, or the one the address
  * names, {@code ?arg=desert} for {@link DesertRun}, {@code ?arg=rectangle} for {@link MovingRectangle},
- * {@code ?arg=sound} for {@link SoundCheck} (REQ-DOC-001, REQ-PLATFORM-009, ADR-0545).
+ * {@code ?arg=sound} for {@link SoundCheck}, {@code ?arg=text} for {@link TextFieldExample} (REQ-DOC-001, REQ-PLATFORM-009, ADR-0545).
  *
  * <p>
  * Only the wiring is of the web: {@link WebLauncher} opens the canvas, the devices and the sound, the files are beside
@@ -69,6 +70,7 @@ public final class WebExamples
             case "desert" -> LaunchOptions.of("LionEngine - desert", DesertRun.WIDTH, DesertRun.HEIGHT);
             case "rectangle" -> LaunchOptions.of("LionEngine - rectangle", RECTANGLE_WIDTH, RECTANGLE_HEIGHT);
             case "sound" -> LaunchOptions.of("LionEngine - sound check", SoundCheck.WIDTH, SoundCheck.HEIGHT);
+            case "text" -> LaunchOptions.of("LionEngine - text", TextFieldExample.WIDTH, TextFieldExample.HEIGHT);
             default -> LaunchOptions.of("LionEngine - touch targets", TouchTargets.WIDTH, TouchTargets.HEIGHT);
         };
         WebLauncher.launch(options.withLog(new Log(new WebLogSink())), context -> create(example, context));
@@ -114,6 +116,7 @@ public final class WebExamples
                                            open("sounds"),
                                            context.getRenderer().getTextureStore(),
                                            context.getWiring().getCommands());
+            case "text" -> createText(context);
             default -> createTargets(context);
         };
     }
@@ -129,6 +132,27 @@ public final class WebExamples
         final ImageCache cache = new ImageCache(open("desert"), context.getRenderer().getTextureStore());
         cache.setDecoder("jpg", new BrowserImageDecoder(MAX_PIXELS));
         return new DesertRun(cache, context.getWiring().getCommands());
+    }
+
+    /**
+     * Creates the text fields, typed with a keyboard, an input method or an on-screen keyboard.
+     *
+     * @param context The game.
+     * @return The scene.
+     */
+    private static Scene createText(GameContext context)
+    {
+        final InputState input = new InputState(TextFieldExample.bindings());
+        // The scene advances its input state itself, as the targets.
+        context.getDevice().attach(input);
+        context.getGamepads().getGamepad(0).attach(input);
+        final Resources resources = open("text");
+        return new TextFieldExample(context.getPlatform(),
+                                    input,
+                                    resources,
+                                    new ImageCache(resources, context.getRenderer().getTextureStore()),
+                                    context.getWiring().getCommands(),
+                                    context.getRenderer().getTextureStore());
     }
 
     /**

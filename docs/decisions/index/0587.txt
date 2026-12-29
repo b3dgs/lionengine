@@ -1,0 +1,1 @@
+index: - [`ADR-0587`](0587-a-profiler-of-the-frame-fed-by-the-loop-hook-and-the-world.md) — A profiler of the frame (owner's request): `Profiler` in `debug`, nested sections over the last frames, each system through `World.setSystemListener`, the rest through the `LoopHook`; shown by the overlay or written as text (ACCEPTED, 2026-12-29).

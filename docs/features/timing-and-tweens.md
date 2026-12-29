@@ -1,15 +1,16 @@
 # Tweens, timers and easing
 
-One deterministic way to change a value over time and to wait: a tween, a timer, and the easing curves every module shares.
+One deterministic way to change a value over time and to wait: a tween, a sequence of them, a timer, and the easing curves every module shares.
 
 - State: Available
 - Modules: `core`
-- Requirements: `REQ-TWEEN-001` to `REQ-TWEEN-003`
-- Decision records (the reasons, opened by number): ADR-0017, ADR-0194, ADR-0292, ADR-0458
+- Requirements: `REQ-TWEEN-001` to `REQ-TWEEN-004`
+- Decision records (the reasons, opened by number): ADR-0017, ADR-0194, ADR-0292, ADR-0458, ADR-0586
 
 ## What it does
 
 - Moves a `double` from a value to another over a duration, along a curve.
+- Chains moves of one or several values, once, several times or without end.
 - Counts a delay, a repeating period or a cooldown, in simulated time.
 - Gives 11 curves, also used by the zoom of a camera, the screen flash and the particles.
 
@@ -35,6 +36,16 @@ Units: seconds; an easing fraction has none. Every value is a `double`.
 - Refused with an `IllegalArgumentException`, the tween unchanged: a value not finite, a duration or a step negative or not finite, a `null` easing.
 - The same time split in other steps gives the same value within `1.0E-9`.
 
+### `TweenSequence`
+
+- A `TweenSequenceBuilder(start)` holds the first track, a value with its start; `track(start)` adds one and returns its index. `build()` may be called again: each sequence is independent.
+- Steps follow each other. `to` begins one that moves a track, `with` moves another track in the same one, `hold(seconds)` waits. A step lasts as long as its longest move.
+- A move goes from the value its track has to the target, along its curve. A track is exactly at its target from the end of its move and keeps it until its next move.
+- `rounds(n)` or `loop()` play it again, each round from the start values; one round by default. A sequence without end that lasts `0` is refused.
+- `update(seconds)` returns the number of steps that ended. The time a step or a round leaves goes to the next one, so the length and the values do not depend on the updates, within `1.0E-9`.
+- `getStep()` is the index of the step that runs, the number of steps once finished; `getRound()` the round; `getOverflow()` the time left after the end.
+- `setStart(track, value)` changes a start for the next `restart()` or round.
+
 ### `Timer`
 
 - A new timer is stopped. `start(seconds)` fires once, then stops; `startRepeating(periodSeconds)` fires at each period. Starting a running timer starts it again.
@@ -50,6 +61,7 @@ Module `core`; signatures: [`lionengine-core.txt`](../agent-pack/api/lionengine-
 | Type | Example |
 |---|---|
 | `Tween`, `Easing` | `TweenExample` |
+| `TweenSequence`, `TweenSequenceBuilder` | `TweenSequenceExample` |
 | `Timer` | `TimerExample` |
 
 In the showcase, the messages of Star Moth fall into their place and its score counts up to its value with tweens.
@@ -64,17 +76,18 @@ Plain objects owned by the game, with nothing to close; runtime thread only. Aft
 
 ## Editor impact
 
-None: a tween and a timer have no data file. A curve named by a file, as in a particle definition, is a choice of the schema of that file.
+None: a tween, a sequence and a timer have no data file. A curve named by a file, as in a particle definition, is a choice of the schema of that file.
 
 ## Tests
 
 - `EasingTest`: each curve at `0`, `0.25`, `0.5`, `0.75` and `1`, monotony, refusals.
 - `TweenTest`, `TimerTest`: the end, the split of the time, the catch-up, the stopped and one-shot cases, refusals.
-- `TweenAllocationTest`, `TimerAllocationTest`, `EasingSineAllocationTest`: no allocation. `TweenExampleTest`, `TimerExampleTest`.
+- `TweenSequenceTest`: the steps, the tracks, the rounds, the time left over, the split of the time, refusals.
+- `TweenAllocationTest`, `TweenSequenceAllocationTest`, `TimerAllocationTest`, `EasingSineAllocationTest`: no allocation. `TweenExampleTest`, `TweenSequenceExampleTest`, `TimerExampleTest`.
 
 ## Not done
 
-- Sequences or branches of tweens: a game chains two by reading `isFinished()`.
+- A round played backwards, a delay between the objects of a list, a sequence inside another.
 - A tween over a field of an object by its name.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

@@ -10,6 +10,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Draw with render commands: textures, positions, layers, viewports | `render-api` | `CommandBuffer`, `RenderBackend`, `TextureStore`, `Viewport` | `MovingRectangle`
 - Capture the frame presented last, for a screenshot or a test | `render-api` (`render-awt`, `render-opengl`) | `RenderBackend`, `FrameSource` | `ScreenshotExample`, `ScreenshotDesktop`
 - Show a debug overlay: frame times and rate, draw calls, memory and allocation per frame, collision shapes, the last log lines | `debug` (`render-api`, `render-awt`, `render-opengl`) | `DebugOverlay`, `FrameStats`, `LogConsole`, `DebugLine`, `WorldDrawing`, `CollisionBoxes`, `BodyOutlines`, `AllocationCounter`, `RenderBackend` | `DebugOverlayExample`, `DebugOverlayDesktop`
+- Find what takes the time of a frame: a profiler of the systems and of the parts of a frame | `debug`, `ecs`, `composition` | `Profiler`, `DebugOverlay`, `SystemListener`, `World`, `LoopHook` | `DebugOverlayDesktop`
 - Draw over the game what the collision sees of a tile map and what a level holds: solid sides, floors, cell marks, areas, paths, entries, checkpoints, exits, with their names | `debug` (`tilemap`, `level`, `physics`, `render-api`, `camera`) | `WorldDrawing`, `TileCollisionDrawing`, `LevelMarkersDrawing`, `TileMap`, `TileMarks`, `Level`, `CameraView`, `Shapes`, `CommandBuffer` | `DebugTilesExample`
 - Add light or darken with an image: glows, fire, sparks, shadows, light maps | `render-api` | `BlendMode`, `CommandBuffer`, `RenderCommand` | `GlowExample`
 - Draw one sprite with a shader of the game: a hit flash, a dissolve, an outline, a distortion | `render-api`, `graphics` (`render-awt`, `render-opengl`; tests: `test-support`) | `CustomShader`, `CpuShader`, `ShaderInput`, `Material`, `FilterParameter`, `Sprite`, `Skeleton`, `RenderBackend` | `DissolveExample`
@@ -39,10 +40,12 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Write a JSON document, such as a save file, or change one member of a document read | `core` | `JsonWriter`, `JsonValue`, `JsonObject` | `JsonWriterExample`
 - Log messages | `core` | `Log`, `LogLevel`, `LogSink` | `DefinitionExample`
 - Move a value over time along an easing curve (a slide, a fade, a pulse) | `core` | `Tween`, `Easing` | `TweenExample`
+- Chain moves of one or several values: a banner that comes, stays and goes, a pulse without end | `core` | `TweenSequence`, `TweenSequenceBuilder` | `TweenSequenceExample`
 - Follow a value smoothly, go around a period, draw between two steps, mix two colors: the small operations of a game | `core`, `graphics` | `Values`, `Argb` | `ValuesExample`
 - Compute a sine or a cosine that is the same on every platform and never allocates | `core` | `Angles`, `EighthTurn` | `RopeBridgeExample` (a point of a turned plank), `RasterEffectsExample` (the functions by eighth of a turn: the swings of its camera, tide and hero)
 - Wait, repeat or gate an ability in simulated time (a delay, a spawner, a cooldown) | `core` | `Timer` | `TimerExample`
 - Drive the behavior of an object by states (a guard that patrols, chases, attacks and gives up; a character's idle, run and jump) | `core` | `StateMachine`, `StateMachineBuilder`, `StateHandler`, `StateTrack` | `StateMachineExample`
+- Share a behavior between several states: ground states that all jump, air states that all fall | `core` | `StateMachine`, `StateMachineBuilder`, `StateHandler`, `StateTrack` | `NestedStatesExample`
 - Show the texts of the game in the player's language, with plural forms and placeholders | `core`, `resources` | `StringTable`, `StringTableBuilder`, `PluralRule`, `PluralCategory`, `StringTableLoader` | `LocalizationExample`
 - Draw reproducible random numbers | `core` | `RandomSource` | `RandomExample`
 - Check a registry id or a name given by a player, a file or a network peer | `core` | `RegistryIds` | *(no example: the engine checks the ids it is given)*
@@ -130,6 +133,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Bind the mouse wheel and the `+` and `-` keys (zoom, weapon change, scroll) | `input-api`, `input-awt`, `input-glfw`, `platform-lwjgl` (hook) | `PointerButton`, `Key`, `DeviceEvents`, `BindingsBuilder`, `InputState`, `LwjglInputListener` | `ZoomedViewExample`
 - Read a pinch of two fingers on a touch screen (zoom, rotate, move a map, scale a selection) | `input-api` | `PinchGesture`, `PointerFilter`, `InputState` | `PinchZoomExample`
 - Record a run into a file and play it again: a ghost, an attract mode, a match to watch, a bug to reproduce, a test | `input-api`, `core` | `ReplayInfo`, `ReplayRecorder`, `Replay`, `ReplayPlayback`, `StateHash` | `ReplayExample`
+- Edit a text with a caret in a field of your own, or write an input adapter that gives it | `input-api` | `TextEdits`, `TextEdit`, `InputState`, `DeviceEvents`, `TextSource` | `TextFieldExample`
 
 ## Ecs and traits ([`areas/070-ecs-and-traits.md`](areas/070-ecs-and-traits.md))
 
@@ -190,6 +194,8 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Give a button what it does, without a choice by the id of the widget in the listener | `ui` | `Button`, `ImageButton`, `ButtonAction`, `UiListener` | `PauseDialog`, `CommandPanelExample`
 - Draw a tooltip of the game in the look of its menus: colored lines over the color or the image of the theme | `ui` | `TooltipBox`, `TooltipLines`, `UiTheme`, `Shapes` | `TooltipBoxExample`
 - Draw the buttons and the sticks of a touch screen | `ui` | `TouchControls`, `UiTheme` | `TouchControlsExample`
+- Let the player type and edit a text: a name, an address, a chat line, with a caret, a selection and the clipboard | `ui`, `platform-api` (capabilities), `input-api` | `TextField`, `TextFilter`, `UiScreen`, `UiInput`, `UiActions`, `TextEntry`, `Clipboard` | `TextFieldExample`, `TextFieldDesktop`
+- Write the pages of a menu in a file, laid out in the desktop editor | `ui` (package `ui.file`) | `PagesLoader`, `PagesDefinition`, `PagesContent`, `Pages` | `PagesExample`
 
 ## Standard traits ([`areas/120-standard-traits.md`](areas/120-standard-traits.md))
 
@@ -337,6 +343,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Write a render backend: register the custom filters and find the entries a lighting reads | `render-api` | `FilterRegistry`, `LitEntries`, `CustomFilter`, `FilterValues`, `RenderBackend` | *(no example: the backends of the engine)*
 - Write a render backend: hold the index maps and line palettes of the rasters and draw the entries that name them | `render-api` (tests: `test-support`) | `TextureStore`, `RasterResources`, `RenderCommand`, `RecordedIndexMap`, `RecordedLinePalette` | *(the example of the raster effects)*
 - Write a render backend: draw the entries and the stages given a line table | `render-api` (tests: `test-support`) | `LineTable`, `WrapMode`, `RenderCommand`, `RenderStage`, `StageKind`, `RecordedLineTable` | *(the example of the perspective floor)*
+- Copy a text to the clipboard of the system, or read it (a room code, an address) | `platform-api` (capability), `platform-awt`, `platform-lwjgl` | `Clipboard`, `Platform` | `TextFieldExample`
 - Write a render backend: run the shaders of the entries, draw the meshes and draw into a texture | `render-api` (tests: `test-support`) | `ShaderRegistry`, `EntryTriangles`, `TargetCommands`, `RenderCommand`, `RecordedMaterial` | *(no example: the backends of the engine)*
 
 ## Multiplayer ([`areas/200-multiplayer.md`](areas/200-multiplayer.md))
@@ -413,6 +420,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Check that a level of a game plays as intended without a person at the controls: an input script of the game's actions run headless at the fixed step, its expectations reported passed or failed with their step, the values of the game and pictures | `editor` (desktop only) | `PlaytestGame`, `PlaytestRun`, `PlaytestValues`, `PlaytestContext`, `PlaytestProbe`, `EditorRegistry`, `ViewPlatform` | `PlaytestExample`
 - Let an agent read and change the data files of a game through the Model Context Protocol: the files, their JSON text, their schemas, their problems, the objects of a level, checked changes with undo, their picture and their save, as a person does in the editor | `editor` (desktop only) | `EditorLauncher`, `EditorExtension`, `EditorRegistry` | `LevelServerExample`
 - Generate a theme file from a few key colors (the sky from `skyTop` to `skyHorizon`, each source color of a raster palette moved toward `light` at the top of the level and toward `shade` at the bottom by a `contrast` in [0, 1], optionally at 4 bits per component), the same colors giving the same bytes | `editor` (desktop only) | `ThemeGenerator` | `ThemeGenerateExample`
+- Lay out the interface pages of a file in the desktop editor, with the theme and the strings of the game | `editor` (desktop only), `edit` (package `edit.page`) | `PagesPreview`, `PageEdits`, `PageArea`, `PageHandle`, `PageArrangement`, `PageWidgetKind`, `PagesData`, `PagesTheme`, `EditorRegistry`, `InspectorModel` | `PagesPreviewExample`
 
 ## Tutorials ([`areas/990-tutorials.md`](areas/990-tutorials.md))
 

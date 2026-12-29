@@ -97,6 +97,18 @@ final class WebRouter implements WebInputListener
     }
 
     @Override
+    public void onKeyLabel(String code, String text)
+    {
+        labels.learn(code, text);
+    }
+
+    @Override
+    public void onPaste(String text)
+    {
+        events.paste(text);
+    }
+
+    @Override
     public void onText(String text)
     {
         text.codePoints().filter(TypedText::isTypable).forEach(events::type);

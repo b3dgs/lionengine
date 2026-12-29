@@ -48,14 +48,14 @@ The front-end that runs a game on an iPhone, an iPad or the iOS simulator, from 
 - The surface is the size of the view in device pixels, the four sides included. The screen mode is `FULL_WINDOW` and the vertical synchronization is on; another request is reported in the effective result.
 - Leaving the application posts `BACKGROUND` and stops the loop before iOS suspends it; the return posts `FOREGROUND` and goes on without catching up. A call or the control center takes the focus only.
 - There is no close request: iOS has no back key.
-- Capabilities: `GlContext`, `SafeArea` (the safe area of iOS, in device pixels), `HardwareKeyboard`, `TextEntry` (a text field the player does not see takes the keys of the view while the entry is started, which shows the on-screen keyboard; ADR-0550).
+- Capabilities: `GlContext`, `SafeArea` (the safe area of iOS, in device pixels), `HardwareKeyboard`, `TextEntry` (a text field the player does not see takes the keys of the view while the entry is started, which shows the on-screen keyboard; ADR-0550), `Clipboard` (the general pasteboard; iOS may ask the player before a read, ADR-0593).
 - The graphics context is never lost: its generation is `1`.
 - `IosLogSink` writes to the log of the system, each message led by `lionengine`.
 
 ### Input (`input-ios`)
 
 - `IosInput` is the device `0` for the keys and the touches; `getGamepad(slot)` gives 15 gamepads.
-- Keys: the engine key at the same position. A key types its character once, at the press. While the text entry is started, the text field types, composes and erases, repeats included; the return and backspace keys of the on-screen keyboard click `Key.ENTER` and `Key.BACKSPACE`.
+- Keys: the engine key at the same position. A key types its character once, at the press. While the text entry is started, the text field types, composes and erases, repeats included; the return and backspace keys of the on-screen keyboard click `Key.ENTER` and `Key.BACKSPACE`, and its paste gives the text pasted. The arrows move the caret of the game.
 - Touches: a finger takes the lowest free pointer index of `[0, 10)`; pointer `0` is also `PointerButton.LEFT`. A touch iOS cancels ends as a lifted one.
 - Gamepads: those with the extended profile, by position, the menu button as `START` and the options button as `BACK`. A gamepad takes the lowest free slot and is read before each iteration.
 - Focus loss: everything held is released.

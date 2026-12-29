@@ -36,14 +36,14 @@ A desktop platform beside the AWT one: a GLFW window with an OpenGL context, thr
 ### Renderer
 
 - The platform gives the `GlContext` capability: the OpenGL functions, the shading language version `120`, a generation of `1` on the thread of the loop while the window exists and `0` otherwise, and the log of the platform.
-- `TextEntry` follows the composition of the input method (the preedit of GLFW) and places its choices at the caret, while the entry is started. On X11, an input method that draws the composition itself gives the text accepted only (ADR-0550).
+- `TextEntry` follows the composition of the input method (the preedit of GLFW) and places its choices at the caret, while the entry is started. On X11, an input method that draws the composition itself gives the text accepted only (ADR-0550). `Clipboard` is the clipboard of GLFW (ADR-0593).
 - A game that wires its platform itself attaches `new GlRenderBackend(platform)`, or `new GlRenderBackend(platform, resources)` when it has shaders of its own.
 - `GlRenderBackend` accepts the versions `100` (OpenGL ES 2.0) and `120` only, and compiles each shader with the header of its version ([`output-filtering.md`](output-filtering.md)).
 - It draws the pixels of `render-awt` within 2 units per channel (`DesktopRendererParityTest`). A pixel center within rounding of an edge or of a texel boundary of a rotated entry may take either side: that test keeps its rotated entries off these boundaries, so no test checks them.
 
 ### Keyboard and mouse
 
-- `LwjglPlatform.addInputListener` and `removeInputListener`: the hook of an input adapter, called on the thread of the loop while the events are read, in the order of addition. A `LwjglInputListener` receives plain numbers: the GLFW token of a key without its repeats, the character typed, the backspace key with its repeats, the text the input method composes, the button, the cursor in device pixels and its exit, the focus, the wheel.
+- `LwjglPlatform.addInputListener` and `removeInputListener`: the hook of an input adapter, called on the thread of the loop while the events are read, in the order of addition. A `LwjglInputListener` receives plain numbers: the GLFW token of a key, its repeats told apart, the character typed, the backspace key with its repeats, the text the input method composes, the button, the cursor in device pixels and its exit, the focus, the wheel.
 - `GlfwInput(platform, inbox)` is the `InputDevice`. The keys are read by position, as on `input-awt`: letters, digits, `F1` to `F24`, the arrows, the edition and navigation keys, the left and right modifiers, the numeric keypad, the punctuation, caps lock, print screen, pause, menu and the super keys; another key is dropped. The buttons are `LEFT`, `RIGHT` and `MIDDLE`, the wheel `WHEEL_UP` and `WHEEL_DOWN`.
 - The mouse is the pointer `0`, converted with the presentation geometry when it is delivered. A loss of the focus releases everything held and keeps the position.
 - The input of a frame reaches the steps of that frame. `getKeyCharacter(code)` gives the character of a key on the keyboard of the player, or `null`.

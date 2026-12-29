@@ -82,7 +82,10 @@ final class DeviceEvents implements InputDevice
   DeviceEvents(Inbox inbox, PointerConversion conversion)
   DeviceEvents(Inbox inbox, int index, boolean connected)
   DeviceEvents(Inbox inbox, int capacity, PointerConversion conversion, int index, boolean connected)
+  void setTextSource(TextSource source)
   boolean press(int code)
+  boolean repeat(int code)
+  boolean paste(String text)
   boolean release(int code)
   boolean wheel(double notches)
   boolean axis(int axis, double value)
@@ -168,10 +171,13 @@ final class InputState
   void setHeld(Action action, boolean down)
   void setValue(Action action, double value)
   void press(int code)
+  void repeat(int code)
+  void edit(TextEdit command)
+  void paste(String pasted)
   void release(int code)
   void type(int codePoint)
   void erase(int characters)
-  void compose(String text, int caret)
+  void compose(String composed, int caret)
   void setAxis(int axis, double value)
   void setPointer(int pointer, double x, double y, boolean inside)
   void connect(int index)
@@ -181,6 +187,7 @@ final class InputState
   void capture(ActionFrame frame)
   TypedText getTypedText()
   Composition getComposition()
+  TextEdits getTextEdits()
   boolean wasConnected(int index)
   boolean wasDisconnected(int index)
   int getPressedCode()
@@ -357,6 +364,18 @@ interface PointerFilter
   boolean accept(int pointer)
 enum SwipeDirection
   NONE, LEFT, RIGHT, UP, DOWN
+enum TextEdit
+  TYPE, PASTE, ERASE, DELETE, LEFT, RIGHT, WORD_LEFT, WORD_RIGHT, START, END, SELECT_ALL, COPY, CUT, ACCEPT, CANCEL
+final class TextEdits
+  static final int CAPACITY
+  int getCount()
+  TextEdit getKind(int index)
+  int getValue(int index)
+  String getText(int index)
+  boolean isSelecting(int index)
+interface TextSource
+  String getKeyCharacter(int code)
+  String getClipboardText()
 final class TouchAreas
   static final int NONE
   int add(Action action, double x, double y, double width, double height)

@@ -78,7 +78,7 @@ final class PointerPositions
      */
     void set(int pointer, double x, double y, boolean inside)
     {
-        InputState.checkPointer(pointer);
+        checkPointer(pointer);
         Checks.finite(x, y, "Pointer position");
         pendingX[pointer] = x;
         pendingY[pointer] = y;
@@ -247,7 +247,7 @@ final class PointerPositions
      */
     double getX(int pointer)
     {
-        InputState.checkPointer(pointer);
+        checkPointer(pointer);
         return stepX[pointer];
     }
 
@@ -260,7 +260,7 @@ final class PointerPositions
      */
     double getY(int pointer)
     {
-        InputState.checkPointer(pointer);
+        checkPointer(pointer);
         return stepY[pointer];
     }
 
@@ -273,7 +273,21 @@ final class PointerPositions
      */
     boolean isInside(int pointer)
     {
-        InputState.checkPointer(pointer);
+        checkPointer(pointer);
         return stepInside[pointer];
+    }
+
+    /**
+     * Checks a pointer index.
+     *
+     * @param pointer The index.
+     * @throws IllegalArgumentException If out of {@code [0, }{@link InputState#POINTERS}{@code )}.
+     */
+    static void checkPointer(int pointer)
+    {
+        if (pointer < 0 || pointer >= InputState.POINTERS)
+        {
+            throw new IllegalArgumentException(InputState.ERROR_POINTER + pointer);
+        }
     }
 }

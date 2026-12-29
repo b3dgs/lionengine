@@ -29,13 +29,15 @@ import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.scenery.ThemeLoader;
+import com.b3dgs.lionengine.ui.file.PagesDefinition;
 
 /**
  * The one table of the views of the engine by format (ADR-0469): a level by {@link LevelPreview}, an object definition
- * by {@link ObjectPreview}, a sprite sheet by {@link SheetPreview}, a particle file by {@link ParticlePreview} and a
- * theme by {@link LevelThemePreview}. The tabs of the window, the command {@code render} and the agent server create
- * their views here, so a format shown by one is shown by all. A format of a game has the view it registered
- * ({@link EditorRegistry#addPreview}, ADR-0480), through a {@link GamePreview}.
+ * by {@link ObjectPreview}, a sprite sheet by {@link SheetPreview}, a particle file by {@link ParticlePreview}, a theme
+ * by {@link LevelThemePreview} and a file of interface pages by {@link PagesPreview}. The tabs of the window, the
+ * command {@code render} and the agent server create their views here, so a format shown by one is shown by all. A
+ * format of a game has the view it registered ({@link EditorRegistry#addPreview}, ADR-0480), through a
+ * {@link GamePreview}.
  *
  * @since 11.0.0
  */
@@ -64,7 +66,9 @@ public final class PreviewScenes
                       ParticleLoader.FORMAT,
                       particles,
                       ThemeLoader.FORMAT,
-                      LevelThemePreview::new);
+                      LevelThemePreview::new,
+                      PagesDefinition.FORMAT,
+                      PagesPreview::new);
     }
 
     /**

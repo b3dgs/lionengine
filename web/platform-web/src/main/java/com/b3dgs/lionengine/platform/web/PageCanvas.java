@@ -52,6 +52,8 @@ interface PageCanvas extends JSObject
     int ERASED = 1;
     /** Text: composed. */
     int COMPOSED = 2;
+    /** Text: pasted. */
+    int PASTED = 3;
 
     /**
      * Told the keys.
@@ -65,8 +67,9 @@ interface PageCanvas extends JSObject
          * @param code The place of the key.
          * @param down {@code true} if pressed.
          * @param text The character it types, empty if none.
+         * @param label The character printed on it, empty if not known.
          */
-        void key(String code, boolean down, String text);
+        void key(String code, boolean down, String text, String label);
     }
 
     /**
@@ -79,7 +82,7 @@ interface PageCanvas extends JSObject
          * Called at each change.
          *
          * @param kind What happened, such as {@link #TYPED}.
-         * @param text The text typed or composed.
+         * @param text The text typed, composed or pasted.
          * @param value The number of characters erased, or the caret in the text composed.
          */
         void change(int kind, String text, int value);
@@ -204,6 +207,13 @@ interface PageCanvas extends JSObject
      * @param height The height in device pixels.
      */
     void setCaret(int x, int y, int height);
+
+    /**
+     * Copies a text to the clipboard, which the browser accepts shortly after an action of the player.
+     *
+     * @param text The text.
+     */
+    void copy(String text);
 
     /**
      * Returns the height the on-screen keyboard covers at the bottom of the canvas.

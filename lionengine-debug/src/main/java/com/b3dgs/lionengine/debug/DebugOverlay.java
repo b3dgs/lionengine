@@ -30,7 +30,7 @@ import com.b3dgs.lionengine.render.Shapes;
 
 /**
  * Debug overlay: a panel drawn over the logical frame with the frame times, the draw calls, the memory and the last log
- * messages (ADR-0215, REQ-DEBUG-001 to REQ-DEBUG-003).
+ * messages (ADR-0215, REQ-DEBUG-001 to REQ-DEBUG-003), and what takes the time of a frame (REQ-DEBUG-006, ADR-0587).
  *
  * <p>
  * In the render callback, after the game has written its frame and before {@code present}, the game calls
@@ -49,6 +49,9 @@ import com.b3dgs.lionengine.render.Shapes;
  * {@link Runtime#freeMemory()}, in mebibytes), and the bytes the {@link AllocationCounter} counted since the previous
  * drawing, a whole loop iteration ({@code -} without counter or on the first drawing after it was set or shown);</li>
  * <li>the lines of the game, in the order of their addition ({@link #addLine(DebugLine)}, ADR-0467);</li>
+ * <li>the sections of the {@link Profiler}, if any ({@link #setProfiler(Profiler)}), as
+ * {@link Profiler#writeSection(StringBuilder, int)} writes them, in the order of their tree; the
+ * {@value #MAX_SECTIONS} that take the most time when there are more;</li>
  * <li>a graph of the frame times of the window, the newest on the right, one bar of one pixel per frame (the last
  * {@value #MAX_BARS} at most), the frame budget at half its height, a bar within the budget in green and above it in
  * red;</li>
@@ -63,8 +66,8 @@ import com.b3dgs.lionengine.render.Shapes;
  * </p>
  *
  * <p>
- * Runtime thread only; drawing allocates nothing (the lines are written into builders made by the constructor and by
- * {@link #addLine(DebugLine)}).
+ * Runtime thread only; drawing allocates nothing (the lines are written into builders made by the constructor, by
+ * {@link #addLine(DebugLine)} and by {@link #setProfiler(Profiler)}).
  * </p>
  *
  * @since 11.0.0
@@ -93,6 +96,8 @@ public final class DebugOverlay
     public static final int BUDGET_LINE = 0x80FFFFFF;
     /** Largest number of bars of the graph. */
     public static final int MAX_BARS = 120;
+    /** Largest number of sections of the profiler drawn. */
+    public static final int MAX_SECTIONS = 16;
     /** Height of the graph, in pixels. */
     public static final int GRAPH_HEIGHT = 24;
     /** Space between the edge of the panel and its content, and between the graph and the text, in pixels. */
@@ -146,6 +151,10 @@ public final class DebugOverlay
     private final List<StringBuilder> statLines = new ArrayList<>();
     /** Lines of the game, in the order of their addition. */
     private final List<DebugLine> gameLines = new ArrayList<>();
+    /** Texts of the sections of the profiler, under {@link #statLines}. */
+    private final List<StringBuilder> sectionLines = new ArrayList<>();
+    /** Profiler shown, {@code null} if none. */
+    private Profiler profiler;
     /** Lines of the console, as many as it keeps. */
     private final StringBuilder[] consoleLines;
     /** Levels of the lines of the console. */
@@ -211,6 +220,34 @@ public final class DebugOverlay
         Checks.notNull(line, "Line");
         gameLines.add(line);
         statLines.add(new StringBuilder(STAT_COLUMNS));
+    }
+
+    /**
+     * Sets the profiler, whose sections are drawn under the lines of the game, above the graph. The panel grows with
+     * them.
+     *
+     * @param value The profiler, whose frames the game ends, {@code null} to draw none.
+     */
+    public void setProfiler(Profiler value)
+    {
+        profiler = value;
+        if (value != null)
+        {
+            while (sectionLines.size() < MAX_SECTIONS)
+            {
+                sectionLines.add(new StringBuilder(STAT_COLUMNS));
+            }
+        }
+    }
+
+    /**
+     * Returns the profiler drawn.
+     *
+     * @return The profiler, {@code null} if none.
+     */
+    public Profiler getProfiler()
+    {
+        return profiler;
     }
 
     /**
@@ -345,14 +382,15 @@ public final class DebugOverlay
         {
             writeStats(commands.size(), backend.getDrawCalls());
             writeGameLines();
-            final int texts = statLines.size();
+            final int sections = writeSections();
+            final int texts = statLines.size() + sections;
             final int lines = readConsole();
             final int lineHeight = font.getLineHeight();
             final int bars = Math.min(stats.getCapacity(), MAX_BARS);
             int width = bars;
             for (int i = 0; i < texts; i++)
             {
-                width = Math.max(width, font.getWidth(statLines.get(i), 1));
+                width = Math.max(width, font.getWidth(getText(i), 1));
             }
             for (int i = 0; i < lines; i++)
             {
@@ -363,21 +401,22 @@ public final class DebugOverlay
             final int panelWidth = width + PADDING + PADDING;
             shapes.layer(layer).blend(BlendMode.NORMAL).width(1.0F).color(BACKGROUND);
             shapes.fillRectangle(commands, (float) x, (float) y, (float) panelWidth, (float) height);
-            drawText(commands, lines, lineHeight);
+            drawText(commands, texts, lines, lineHeight);
             final int graphTop = y + statsHeight;
             drawGraph(commands, bars, graphTop);
         }
     }
 
     /**
-     * Returns a line above the graph written by the last drawing: the statistics, then the lines of the game.
+     * Returns a line above the graph written by the last drawing: the statistics, the lines of the game, then the
+     * sections of the profiler.
      *
      * @param index The index of the line, from {@code 0}.
      * @return The line, valid until the next drawing.
      */
     CharSequence getStatLine(int index)
     {
-        return statLines.get(index);
+        return getText(index);
     }
 
     /**
@@ -432,6 +471,43 @@ public final class DebugOverlay
     }
 
     /**
+     * Writes the sections of the profiler, those that take the most time when there are more than the lines.
+     *
+     * @return The number of lines written.
+     */
+    private int writeSections()
+    {
+        int lines = 0;
+        if (profiler != null)
+        {
+            final int count = profiler.getCount();
+            for (int i = 0; i < count; i++)
+            {
+                if (count <= MAX_SECTIONS || profiler.isAmongLongest(i, MAX_SECTIONS))
+                {
+                    final StringBuilder text = sectionLines.get(lines);
+                    text.setLength(0);
+                    profiler.writeSection(text, i);
+                    lines++;
+                }
+            }
+        }
+        return lines;
+    }
+
+    /**
+     * Returns a line above the graph.
+     *
+     * @param index The index of the line, from the statistics to the profiler.
+     * @return The line.
+     */
+    private StringBuilder getText(int index)
+    {
+        final int stat = statLines.size();
+        return index < stat ? statLines.get(index) : sectionLines.get(index - stat);
+    }
+
+    /**
      * Writes the bytes allocated since the previous drawing, or {@code -} when not known, and keeps the count.
      *
      * @param memory The line of the memory.
@@ -474,21 +550,21 @@ public final class DebugOverlay
     }
 
     /**
-     * Draws the lines of statistics, of the game and of the console.
+     * Draws the lines of statistics, of the game, of the profiler and of the console.
      *
      * @param commands The command buffer.
+     * @param texts The lines above the graph.
      * @param lines The lines of the console.
      * @param lineHeight The height of a line.
      */
-    private void drawText(CommandBuffer commands, int lines, int lineHeight)
+    private void drawText(CommandBuffer commands, int texts, int lines, int lineHeight)
     {
         final int left = x + PADDING;
         int top = y + PADDING;
         style.tint(TEXT).layer(layer);
-        final int texts = statLines.size();
         for (int i = 0; i < texts; i++)
         {
-            font.draw(commands, statLines.get(i), left, top, style);
+            font.draw(commands, getText(i), left, top, style);
             top += lineHeight;
         }
         top += PADDING + GRAPH_HEIGHT + PADDING;

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine;
 
+import java.util.Arrays;
+
 /**
  * The state of one object in a {@link StateMachine}: its current and previous states, the time in its current state,
  * a pending request and whether the last call entered its state (REQ-FSM-001, ADR-0230, ADR-0235).
@@ -26,6 +28,11 @@ package com.b3dgs.lionengine;
  * handlers of its states; only the machine changes it, through {@link StateMachine#start(StateTrack, Object, Enum)},
  * {@link StateMachine#update(StateTrack, Object, double)} and {@link StateMachine#request(StateTrack, Enum)}. A new
  * or cleared track is not started. Runtime thread only; no call allocates.
+ * </p>
+ *
+ * <p>
+ * In a machine with nested states, the state of a track is always one that holds no other: the states that hold it are
+ * known by the machine ({@link StateMachine#isIn(StateTrack, Enum)}, {@link StateMachine#getTime(StateTrack, Enum)}).
  * </p>
  *
  * @param <S> The type of the states, an enum.
@@ -41,6 +48,10 @@ public final class StateTrack<S extends Enum<S>>
     private S request;
     /** Time in the current state, in seconds. */
     private double time;
+    /** Time in each state that holds the current one, the outermost first, without {@link #pending}. */
+    private double[] outerTimes;
+    /** Seconds of the last update, not yet added to {@link #outerTimes}. */
+    private double pending;
     /** Entered flag: the last call of the machine entered the current state. */
     private boolean entered;
 
@@ -63,6 +74,7 @@ public final class StateTrack<S extends Enum<S>>
         request = null;
         time = 0.0;
         entered = false;
+        clearOuterTimes(0);
     }
 
     /**
@@ -131,9 +143,15 @@ public final class StateTrack<S extends Enum<S>>
      * Sets the state at the start: no previous state, no request, a time of {@code 0}, the entered flag set.
      *
      * @param initial The initial state.
+     * @param levels The most states that hold another one in the machine, {@code 0} without nested states.
      */
-    void begin(S initial)
+    void begin(S initial, int levels)
     {
+        if (levels > 0 && (outerTimes == null || outerTimes.length < levels))
+        {
+            outerTimes = new double[levels];
+        }
+        clearOuterTimes(0);
         state = initial;
         previous = null;
         request = null;
@@ -152,27 +170,88 @@ public final class StateTrack<S extends Enum<S>>
     }
 
     /**
-     * Sets the time in the current state and the entered flag, before or after an update of the handler.
+     * Advances the time in the current state and in the states that hold it, and clears the entered flag, before an
+     * update of the handlers.
      *
-     * @param seconds The time in the current state.
-     * @param enteredFlag The entered flag.
+     * @param seconds The step.
      */
-    void setTime(double seconds, boolean enteredFlag)
+    void advance(double seconds)
     {
+        commit(0.0);
+        pending = seconds;
+        time += seconds;
+        entered = false;
+    }
+
+    /**
+     * Takes back the last {@link #advance(double)}.
+     *
+     * @param seconds The time in the current state before it.
+     * @param enteredFlag The entered flag before it.
+     */
+    void takeBack(double seconds, boolean enteredFlag)
+    {
+        pending = 0.0;
         time = seconds;
         entered = enteredFlag;
+    }
+
+    /**
+     * Returns the time in a state that holds the current one.
+     *
+     * @param level The level of the state, {@code 0} for the outermost.
+     * @return The time, in seconds.
+     */
+    double getOuterTime(int level)
+    {
+        return outerTimes[level] + pending;
     }
 
     /**
      * Changes the state: the previous state set, the time {@code 0}, the entered flag set.
      *
      * @param next The new state.
+     * @param kept The number of states, from the outermost, that hold both the state left and the new one.
+     * @param seconds The seconds to add to the time in the states kept.
      */
-    void change(S next)
+    void change(S next, int kept, double seconds)
     {
+        commit(seconds);
+        clearOuterTimes(kept);
         previous = state;
         state = next;
         time = 0.0;
         entered = true;
+    }
+
+    /**
+     * Adds the seconds of the last update to the time in the states that hold the current one.
+     *
+     * @param seconds More seconds to add.
+     */
+    private void commit(double seconds)
+    {
+        if (outerTimes != null)
+        {
+            for (int i = 0; i < outerTimes.length; i++)
+            {
+                outerTimes[i] += pending + seconds;
+            }
+        }
+        pending = 0.0;
+    }
+
+    /**
+     * Sets to {@code 0} the time in the states that hold the current one.
+     *
+     * @param first The first level cleared.
+     */
+    private void clearOuterTimes(int first)
+    {
+        if (outerTimes != null)
+        {
+            Arrays.fill(outerTimes, first, outerTimes.length, 0.0);
+        }
+        pending = 0.0;
     }
 }

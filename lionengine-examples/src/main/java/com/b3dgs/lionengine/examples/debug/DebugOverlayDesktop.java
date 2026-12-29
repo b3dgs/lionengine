@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.composition.GameWiring;
+import com.b3dgs.lionengine.debug.Profiler;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -33,8 +34,9 @@ import com.b3dgs.lionengine.runtime.LoopConfig;
 /**
  * Shows {@link DebugOverlayExample} in a desktop window: {@code F3} shows and hides the overlay, which counts the
  * bytes allocated per frame with the counter of the JDK ({@link JdkAllocationCounter}) and the draw calls of the AWT
- * renderer; the log is at {@link LogLevel#INFO}, so the bounces of the crates reach the console (REQ-DEBUG-001 to
- * REQ-DEBUG-004, REQ-DOC-001, ADR-0215).
+ * renderer, and tells what takes the time of a frame with a {@link Profiler} fed by the loop hook ({@code
+ * FrameProfiling}); the log is at {@link LogLevel#INFO}, so the bounces of the crates reach the console (REQ-DEBUG-001
+ * to REQ-DEBUG-004, REQ-DEBUG-006, REQ-DOC-001, ADR-0215, ADR-0587).
  *
  * @since 11.0.0
  */
@@ -101,8 +103,8 @@ public final class DebugOverlayDesktop
                        InputState input)
     {
         /**
-         * Wires the game: the font, the example with the allocation counter of the JDK, the keyboard, and a loop
-         * hook that toggles the overlay on {@code F3}.
+         * Wires the game: the font, the example with the allocation counter of the JDK, the keyboard, and the loop
+         * hook that measures the frame and toggles the overlay on {@code F3}.
          *
          * @param platform The platform, not started, with an AWT surface.
          * @param backend The renderer attached to the platform.
@@ -121,7 +123,9 @@ public final class DebugOverlayDesktop
             example.getOverlay().setAllocationCounter(new JdkAllocationCounter());
             final InputState input = DebugKeys.createInput();
             wiring.addInput(input);
-            wiring.setLoopHook(DebugKeys.createToggle(input, example.getOverlay()));
+            final Profiler profiler = new Profiler();
+            example.setProfiler(profiler);
+            wiring.setLoopHook(new FrameProfiling(profiler, example.getOverlay(), input));
             DebugKeys.attach(platform, wiring.getInbox(), input);
             return new Game(platform, wiring, example, font, input);
         }

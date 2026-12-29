@@ -48,9 +48,20 @@ import java.util.Map;
  * </p>
  *
  * <p>
+ * States may be nested ({@link StateMachineBuilder#nest(Enum, Enum)}, ADR-0588). The state of a track is then always
+ * one that holds no other, and the object is in the states that hold it too ({@link #isIn(StateTrack, Enum)}). An
+ * update runs the handlers from the outermost state to the state of the track and stops at the first one that returns a
+ * change: a state that holds others decides before them. A change exits the states left from the innermost to the
+ * outermost, then enters the new ones from the outermost to the innermost; a state that holds both the state left and
+ * the state named is neither left nor entered. Naming a state that holds others enters the first one nested in it, and
+ * naming one the object is in leaves it and enters it again.
+ * </p>
+ *
+ * <p>
  * The machine holds no state of an object and may be shared by any number of tracks. Runtime thread only, with its
  * tracks; {@link #start(StateTrack, Object, Enum)}, {@link #update(StateTrack, Object, double)} and
- * {@link #request(StateTrack, Enum)} allocate nothing.
+ * {@link #request(StateTrack, Enum)} allocate nothing, but for the first start of a track in a machine with nested
+ * states, which makes room for the times in the states that hold others.
  * </p>
  *
  * @param <S> The type of the states, an enum.
@@ -66,28 +77,33 @@ public final class StateMachine<S extends Enum<S>, C>
     /** Name of the argument in the message of a check. */
     private static final String TRACK_NAME = "Track";
     /** Name of the argument in the message of a check. */
+    private static final String STATE_NAME = "State";
+    /** Name of the argument in the message of a check. */
     private static final String CONTEXT_NAME = "Context";
 
     /** Number of states. */
     private final int count;
     /** Handlers by state; a state without one does nothing and keeps itself. */
     private final Map<S, StateHandler<S, C>> handlers;
+    /** Nested states. */
+    private final StateTree<S> tree;
     /** Allowed transitions, {@code from.ordinal() * count + to.ordinal()}. */
     private final boolean[] allowed;
 
     /**
      * Creates a machine; built by {@link StateMachineBuilder#build()}.
      *
-     * @param count The number of states.
      * @param handlers The handlers by state, owned by the machine.
+     * @param tree The nested states; its size is the number of states.
      * @param allowed The allowed transitions, owned by the machine.
      */
-    StateMachine(int count, Map<S, StateHandler<S, C>> handlers, boolean[] allowed)
+    StateMachine(Map<S, StateHandler<S, C>> handlers, StateTree<S> tree, boolean[] allowed)
     {
         super();
 
-        this.count = count;
+        count = tree.size();
         this.handlers = handlers;
+        this.tree = tree;
         this.allowed = allowed;
     }
 
@@ -110,11 +126,13 @@ public final class StateMachine<S extends Enum<S>, C>
     /**
      * Starts a track in a state: sets the state, clears the previous state, the time and the request, sets the
      * entered flag, then calls {@link StateHandler#enter(StateTrack, Object)} of the state. A track already started is
-     * started again, its state left without {@link StateHandler#exit(StateTrack, Object)}. Allocates nothing.
+     * started again, its state left without {@link StateHandler#exit(StateTrack, Object)}. With nested states, the
+     * states that hold the state are entered before it. Allocates nothing, but for the first start of a track in a
+     * machine with nested states.
      *
      * @param track The track of the object, not {@code null}.
      * @param context The context given to the handler, not {@code null}.
-     * @param initial The initial state, not {@code null}.
+     * @param initial The initial state, not {@code null}; the first state nested in it is entered if it holds others.
      * @throws IllegalArgumentException If an argument is {@code null}; the track is then unchanged.
      */
     public void start(StateTrack<S> track, C context, S initial)
@@ -122,12 +140,9 @@ public final class StateMachine<S extends Enum<S>, C>
         Checks.notNull(track, TRACK_NAME);
         Checks.notNull(context, CONTEXT_NAME);
         Checks.notNull(initial, "Initial state");
-        track.begin(initial);
-        final StateHandler<S, C> handler = handlers.get(initial);
-        if (handler != null)
-        {
-            handler.enter(track, context);
-        }
+        final S entered = tree.getEntered(initial);
+        track.begin(entered, tree.getDepth());
+        enter(track, context, entered, null);
     }
 
     /**
@@ -156,7 +171,7 @@ public final class StateMachine<S extends Enum<S>, C>
         {
             checkAllowed(track.getState(), request);
             track.setRequest(null);
-            change(track, context, request);
+            change(track, context, request, stepSeconds);
         }
     }
 
@@ -179,8 +194,52 @@ public final class StateMachine<S extends Enum<S>, C>
     }
 
     /**
+     * Returns whether an object is in a state: the state of its track, or one that holds it.
+     *
+     * @param track The track of the object, started.
+     * @param state The state, not {@code null}.
+     * @return {@code true} if the object is in the state.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the track is not started.
+     */
+    public boolean isIn(StateTrack<S> track, S state)
+    {
+        checkStarted(track);
+        return tree.holds(Checks.notNull(state, STATE_NAME), track.getState());
+    }
+
+    /**
+     * Returns the time spent in a state the object is in: since the state was entered, whatever the changes among the
+     * states it holds. It grows at each update that keeps the state, also when a request is applied.
+     *
+     * @param track The track of the object, started by this machine.
+     * @param state The state, not {@code null}.
+     * @return The time in the state, in seconds: {@link StateTrack#getTime()} for the state of the track, {@code 0} for
+     *         a state the object is not in.
+     * @throws IllegalArgumentException If an argument is {@code null}.
+     * @throws IllegalStateException If the track is not started.
+     */
+    public double getTime(StateTrack<S> track, S state)
+    {
+        final double time;
+        if (!isIn(track, state))
+        {
+            time = 0.0;
+        }
+        else if (state.equals(track.getState()))
+        {
+            time = track.getTime();
+        }
+        else
+        {
+            time = track.getOuterTime(tree.getLevel(state));
+        }
+        return time;
+    }
+
+    /**
      * Returns whether the machine allows a change from a state to another, or the re-entry of a state when both are
-     * the same.
+     * the same. A transition declared from a state that holds {@code from} counts.
      *
      * @param from The state left, not {@code null}.
      * @param to The state entered, not {@code null}.
@@ -197,7 +256,7 @@ public final class StateMachine<S extends Enum<S>, C>
     }
 
     /**
-     * Advances the time in the state and runs the handler's update, then applies the state it returns.
+     * Advances the time in the state and runs the updates of the handlers, then applies the state returned.
      *
      * @param track The track, started.
      * @param context The context.
@@ -207,18 +266,46 @@ public final class StateMachine<S extends Enum<S>, C>
      */
     private void advance(StateTrack<S> track, C context, double stepSeconds)
     {
-        final StateHandler<S, C> handler = handlers.get(track.getState());
         final double time = track.getTime();
         final boolean entered = track.isEntered();
-        track.setTime(time + stepSeconds, false);
-        if (handler != null)
+        track.advance(stepSeconds);
+        final S current = track.getState();
+        final S next = update(track, context, stepSeconds, current);
+        if (next != current)
         {
-            final S next = handler.update(track, context, stepSeconds);
-            if (next != track.getState())
+            applyReturned(track, context, next, time, entered);
+        }
+    }
+
+    /**
+     * Runs the updates of the handlers of the states that hold a state, the outermost first, then its own, until one
+     * returns a change.
+     *
+     * @param track The track, started, its time advanced.
+     * @param context The context.
+     * @param stepSeconds The step, in seconds.
+     * @param state The state.
+     * @return The state returned by the last handler run, the current one to stay.
+     */
+    private S update(StateTrack<S> track, C context, double stepSeconds, S state)
+    {
+        final S current = track.getState();
+        final S parent = tree.getParent(state);
+        S next = current;
+        if (parent != null)
+        {
+            next = update(track, context, stepSeconds, parent);
+        }
+        final StateHandler<S, C> handler = handlers.get(state);
+        if (current.equals(next) && handler != null)
+        {
+            next = handler.update(track, context, stepSeconds);
+            if (state.equals(next))
             {
-                applyReturned(track, context, next, time, entered);
+                next = current;
             }
         }
+        return next;
     }
 
     /**
@@ -236,31 +323,57 @@ public final class StateMachine<S extends Enum<S>, C>
         final S current = track.getState();
         if (next == null || !allowed[current.ordinal() * count + next.ordinal()])
         {
-            track.setTime(time, entered);
+            track.takeBack(time, entered);
             throw new IllegalStateException(ERROR_TRANSITION + current + ARROW + next);
         }
-        change(track, context, next);
+        change(track, context, next, 0.0);
     }
 
     /**
-     * Applies a change: the exit of the state left, the new state set, the entry of the new state.
+     * Applies a change: the exit of the states left, the new state set, the entry of the new states.
      *
      * @param track The track, started.
      * @param context The context.
-     * @param next The new state, allowed from the current one.
+     * @param next The state named by the change, allowed from the current one.
+     * @param keptSeconds The seconds to add to the time in the states that are neither left nor entered.
      */
-    private void change(StateTrack<S> track, C context, S next)
+    private void change(StateTrack<S> track, C context, S next, double keptSeconds)
     {
-        final StateHandler<S, C> left = handlers.get(track.getState());
-        if (left != null)
+        final S kept = tree.getKept(track.getState(), next);
+        S left = track.getState();
+        while (left != kept)
         {
-            left.exit(track, context);
+            final StateHandler<S, C> handler = handlers.get(left);
+            if (handler != null)
+            {
+                handler.exit(track, context);
+            }
+            left = tree.getParent(left);
         }
-        track.change(next);
-        final StateHandler<S, C> entered = handlers.get(next);
-        if (entered != null)
+        final S entered = tree.getEntered(next);
+        track.change(entered, kept == null ? 0 : tree.getLevel(kept) + 1, keptSeconds);
+        enter(track, context, entered, kept);
+    }
+
+    /**
+     * Calls the entry of a state and, before it, of the states that hold it, the outermost first.
+     *
+     * @param track The track, in its new state.
+     * @param context The context.
+     * @param state The state entered.
+     * @param kept The state that holds it and is not entered, {@code null} if none.
+     */
+    private void enter(StateTrack<S> track, C context, S state, S kept)
+    {
+        final S parent = tree.getParent(state);
+        if (parent != kept)
         {
-            entered.enter(track, context);
+            enter(track, context, parent, kept);
+        }
+        final StateHandler<S, C> handler = handlers.get(state);
+        if (handler != null)
+        {
+            handler.enter(track, context);
         }
     }
 

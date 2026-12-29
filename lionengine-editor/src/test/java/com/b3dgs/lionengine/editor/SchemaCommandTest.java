@@ -50,6 +50,7 @@ final class SchemaCommandTest
         "lionengine.particle-effect",
         "lionengine.items",
         "lionengine.panel",
+        "lionengine.pages",
         "lionengine.sheet",
         "lionengine.skeleton",
         "lionengine.background",

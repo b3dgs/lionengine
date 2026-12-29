@@ -32,7 +32,7 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
  * The recording backend, an image cache and a monospaced font of 8 by 8 glyphs advancing 6 pixels, built in memory for
  * the tests of the module; {@link #close()} releases the font.
  */
-final class UiFixture implements AutoCloseable
+public final class UiFixture implements AutoCloseable
 {
     /** Characters of the font: the capital letters, the digits and the value markers. */
     static final String CHARACTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<>";
@@ -59,7 +59,7 @@ final class UiFixture implements AutoCloseable
     /**
      * Creates the backend, the cache and the font.
      */
-    UiFixture()
+    public UiFixture()
     {
         final int width = GLYPH * CHARACTERS.length();
         provider.put(FONT_IMAGE, PngWriter.rgba(width, GLYPH, new int[width * GLYPH]).write());
@@ -117,7 +117,7 @@ final class UiFixture implements AutoCloseable
      *
      * @return The screen, to close.
      */
-    UiScreen createScreen()
+    public UiScreen createScreen()
     {
         return new UiScreen(new UiTheme(font), cache, backend);
     }

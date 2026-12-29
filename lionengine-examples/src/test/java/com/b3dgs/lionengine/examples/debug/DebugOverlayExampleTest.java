@@ -33,6 +33,7 @@ import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.debug.DebugOverlay;
 import com.b3dgs.lionengine.debug.LogConsole;
+import com.b3dgs.lionengine.debug.Profiler;
 import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -49,7 +50,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Runs the debug overlay example headless: over the recording backend, then wired as on the desktop over the AWT
- * renderer drawing into images in memory (REQ-DEBUG-001 to REQ-DEBUG-004, REQ-DOC-001, ADR-0215).
+ * renderer drawing into images in memory (REQ-DEBUG-001 to REQ-DEBUG-004, REQ-DEBUG-006, REQ-DOC-001,
+ * ADR-0215).
  */
 final class DebugOverlayExampleTest
 {
@@ -162,8 +164,9 @@ final class DebugOverlayExampleTest
     }
 
     /**
-     * Wired as on the desktop, the AWT renderer counts its draw calls, the counter of the JDK counts allocations, and
-     * {@code F3} hides the overlay.
+     * Wired as on the desktop, the AWT renderer counts its draw calls, the counter of the JDK counts allocations, the
+     * profiler measures the parts of the frame and the systems of the crates, and {@code F3} hides the overlay and
+     * stops the measures.
      */
     @Test
     void testDesktopKey()
@@ -193,6 +196,16 @@ final class DebugOverlayExampleTest
         assertTrue(overlay.getAllocationCounter().getAllocatedBytes() > 0L);
         assertTrue(backend.getDrawCalls() > 0);
 
+        final Profiler profiler = overlay.getProfiler();
+        final StringBuilder sections = new StringBuilder();
+        for (int i = 0; i < profiler.getCount(); i++)
+        {
+            sections.append(profiler.getDepth(i)).append(profiler.getName(i)).append(' ');
+        }
+        assertEquals("0draw 0present 0update 1TransformCaptureSystem 1MovementSystem ", sections.toString());
+        assertTrue(profiler.getFrames() > 0);
+        assertTrue(profiler.isEnabled());
+
         game.input().press(Key.F3);
         clock.advance(FRAME_NANOS);
         platform.iterate();
@@ -201,6 +214,7 @@ final class DebugOverlayExampleTest
         platform.iterate();
 
         assertFalse(overlay.isVisible());
+        assertFalse(profiler.isEnabled());
         game.close();
     }
 }

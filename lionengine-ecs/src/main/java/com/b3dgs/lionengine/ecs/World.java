@@ -615,6 +615,19 @@ public final class World
     }
 
     /**
+     * Sets the listener told before and after each system of {@link #update(double)}, for example the profiler of a
+     * development build. Without one, the default, a system costs nothing more.
+     *
+     * @param listener The listener, {@code null} for none.
+     * @throws IllegalStateException If called during an update or a flush, or if the world failed.
+     */
+    public void setSystemListener(SystemListener listener)
+    {
+        checkIdle();
+        systems.setListener(listener);
+    }
+
+    /**
      * Registers an object listener, called after the listeners registered before it.
      *
      * <p>

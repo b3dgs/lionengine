@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.ui;
 
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.input.Action;
+import com.b3dgs.lionengine.input.InputCodes;
 import com.b3dgs.lionengine.input.InputState;
 
 /**
@@ -84,7 +85,8 @@ public record UiActions(Action up, Action down, Action left, Action right, Actio
     /**
      * Fills the input of a step from the actions, after {@link InputState#advance()}: the four directions held, or
      * pressed in this step so that a tap shorter than a step still moves once; {@code confirm} and {@code back} pressed
-     * in this step; the pointer {@code 0} with the edges of its button. Replaces every value of the input, the shortcut
+     * in this step, and whether a gamepad button was the first one pressed in it; the text typed, for a {@link
+     * TextField}; the pointer {@code 0} with the edges of its button. Replaces every value of the input, the shortcut
      * codes, the scroll and the secondary button included: a game with shortcuts, a wheel or a secondary button adds
      * the codes of the step, sets the rows scrolled and the secondary press after this call. Allocates nothing.
      *
@@ -108,6 +110,8 @@ public record UiActions(Action up, Action down, Action left, Action right, Actio
         input.setHeld(Direction.RIGHT, isHeld(state, right));
         input.setConfirmPressed(isPressed(state, confirm));
         input.setBackPressed(isPressed(state, back));
+        input.setGamepadPressed(InputCodes.isGamepad(state.getPressedCode()));
+        input.setText(state.getTextEdits(), state.getComposition());
         input.setPointer(state.getPointerX(POINTER),
                          state.getPointerY(POINTER),
                          state.isPointerInside(POINTER),

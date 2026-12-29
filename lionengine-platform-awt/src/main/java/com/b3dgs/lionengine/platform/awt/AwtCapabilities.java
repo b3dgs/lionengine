@@ -17,8 +17,10 @@
 package com.b3dgs.lionengine.platform.awt;
 
 import java.awt.EventQueue;
+import java.awt.Toolkit;
 import java.util.function.Supplier;
 
+import com.b3dgs.lionengine.platform.Clipboard;
 import com.b3dgs.lionengine.platform.PointerCapture;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.platform.SystemCursor;
@@ -28,8 +30,9 @@ import com.b3dgs.lionengine.platform.WindowAppearance;
 /**
  * Capabilities of the AWT platform (ADR-0020): its surface ({@link AwtSurface}), the title and the icon of its window
  * ({@link WindowAppearance}, ADR-0139), the system cursor over its canvas ({@link SystemCursor}, ADR-0277), the
- * capture of the pointer to it ({@link PointerCapture}, ADR-0306) and the text entry with the input method
- * ({@link TextEntry}, ADR-0550), all usable from the creation of the platform.
+ * capture of the pointer to it ({@link PointerCapture}, ADR-0306), the text entry with the input method
+ * ({@link TextEntry}, ADR-0550) and the clipboard ({@link Clipboard}, ADR-0593), all usable from the creation of the
+ * platform.
  */
 final class AwtCapabilities
 {
@@ -43,6 +46,8 @@ final class AwtCapabilities
     private final AwtPointerCapture capture;
     /** Text entry. */
     private final AwtTextEntry textEntry;
+    /** Clipboard. */
+    private final AwtClipboard clipboard = new AwtClipboard(() -> Toolkit.getDefaultToolkit().getSystemClipboard());
 
     /**
      * Creates the capabilities of a window.
@@ -88,6 +93,10 @@ final class AwtCapabilities
         else if (TextEntry.class.equals(type))
         {
             capability = type.cast(textEntry);
+        }
+        else if (Clipboard.class.equals(type))
+        {
+            capability = type.cast(clipboard);
         }
         else
         {

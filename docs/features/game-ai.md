@@ -4,14 +4,14 @@ Tools for the behavior of the objects of a game: cheapest paths on a grid, for o
 
 - State: Available
 - Modules: `pathfinding`, `core`, `graphics`, `traits`
-- Requirements: `REQ-PATH-002` to `REQ-PATH-005`, `REQ-FSM-001`, `REQ-ANIM-004`, `REQ-STD-019` to `REQ-STD-021`
-- Decision records (the reasons, opened by number): ADR-0141, ADR-0230, ADR-0232, ADR-0235, ADR-0238, ADR-0255, ADR-0262, ADR-0265, ADR-0271, ADR-0272, ADR-0274, ADR-0278, ADR-0279, ADR-0292, ADR-0462, ADR-0463, ADR-0471, ADR-0475
+- Requirements: `REQ-PATH-002` to `REQ-PATH-005`, `REQ-FSM-001`, `REQ-FSM-002`, `REQ-ANIM-004`, `REQ-STD-019` to `REQ-STD-021`
+- Decision records (the reasons, opened by number): ADR-0141, ADR-0230, ADR-0232, ADR-0235, ADR-0238, ADR-0255, ADR-0262, ADR-0265, ADR-0271, ADR-0272, ADR-0274, ADR-0278, ADR-0279, ADR-0292, ADR-0462, ADR-0463, ADR-0471, ADR-0475, ADR-0588
 
 ## What it does
 
 - Finds a cheapest path with A* between two cells, or toward an area, over several steps if asked, or to the closest cell that can be reached.
 - Computes a field of costs from one or more goals, and the destinations of a group around a target.
-- Runs the states of an enemy or of a character, and plays the animation of each.
+- Runs the states of an enemy or of a character, states that hold others included, and plays the animation of each.
 - Turns a target, a path, the neighbours and the obstacles into the velocity of a `Movable`.
 
 The game owns its grid, map and world points; it adapts its data to `CostGrid` and computes the world points of a path from the cells.
@@ -59,6 +59,16 @@ The game owns its grid, map and world points; it adapts its data to `CostGrid` a
 - `request(track, next)` records a change for the next update; the last one wins. It is checked when it is made and when it is taken.
 - A transition not allowed, or `null` returned by a handler, is an `IllegalStateException`, `Transition not allowed: <from> -> <to>`, and the state stays. So is a track not started. A `null` argument and a step that is negative or not finite are an `IllegalArgumentException`.
 
+### Nested states
+
+- `builder.nest(parent, child)` puts a state in another, at any depth; a state is in one other at most, never in itself, else an `IllegalArgumentException`.
+- The track is always in a state that holds no other. A start, a change or a request that names a holder enters the first state nested in it.
+- `machine.isIn(track, state)` is true for the current state and for those that hold it; `machine.getTime(track, state)` is the time since that state was entered.
+- The handlers are updated from the outermost to the innermost. The first one that returns a state it is not in makes the change, and the ones after it are not updated in that step.
+- A transition allowed from a holder is allowed from every state in it, but the re-entry of one of these or of the state itself, which is declared.
+- A change calls `exit` from the innermost and `enter` from the outermost, for the states that differ only: the holders kept go on, with their time.
+- The first start of a track on a machine with nested states allocates its times; nothing does after.
+
 ### Animation states
 
 - `AnimationStates<S>`, built by `AnimationStatesBuilder` and immutable, gives the `Animation` of each state; a state without one leaves the animator as it is.
@@ -103,7 +113,7 @@ The game owns its grid, map and world points; it adapts its data to `CostGrid` a
 | `GoalArea`, `GoalReach`, `SearchResult` | `pathfinding` | `GoalAreaExample` |
 | `CostField` | `pathfinding` | `GroupMoveExample`, `GoHomeExample` |
 | `GridDistances`, `PathGrid`: distances in steps to one cell ([`pathfinding.md`](pathfinding.md)) | `pathfinding` | `PathExample` |
-| `StateMachine`, `StateMachineBuilder`, `StateHandler`, `StateTrack` | `core` | `StateMachineExample` |
+| `StateMachine`, `StateMachineBuilder`, `StateHandler`, `StateTrack` | `core` | `StateMachineExample`, `NestedStatesExample` |
 | `AnimationStates`, `AnimationStatesBuilder` | `graphics` | `AnimationStatesExample` |
 | `Steerer`, `Steering`, `NeighbourGrid` | `traits` | `SteeringExample`, `FlockExample` |
 
@@ -130,7 +140,7 @@ Arrays and arithmetic, the same on the desktop and on Android. The wander takes 
 ## Tests
 
 - `GridPathFinderTest`, `GridAreaSearchTest`, `CostFieldTest`, `GoalBoundsTest`: the costs, against a Dijkstra or a brute-force reference on seeded random grids, with walls, both moves, the wrap, the budgets and the closest cell.
-- `StateMachineTest`, `AnimationStatesTest`: the order of the calls, the requests, the refusals.
+- `StateMachineTest`, `StateMachineNestedTest`, `AnimationStatesTest`: the order of the calls, the requests, the refusals.
 - `SteeringTest`, `SteeringFlockTest`, `SteeringAvoidTest`, `SteeringWorldTest`, `FlockTest`: each formula against values computed by hand, the arrival at 30, 60 and 120 steps per second, a flock that enters no pillar.
 - `NeighbourGridTest`, `NeighbourGridFlockTest`: equal bits to the walk of the whole flock.
 - `SteererTest`, `SteererFactoryContractTest`; `StateMachineAllocationTest`, `AnimationStatesAllocationTest`, `SteeringAllocationTest`, `FlockAllocationTest`: nothing allocated.
@@ -139,7 +149,7 @@ Arrays and arithmetic, the same on the desktop and on Android. The wander takes 
 ## Not done
 
 - Jump points, hierarchical or smoothed paths, and a path repaired as the grid changes.
-- Behavior trees, nested or parallel states, transitions read from a file, a blend between two animations.
+- Behavior trees: nested states share and interrupt behaviors. Parallel states: a track per region. The last state of a holder remembered, transitions read from a file, a blend between two animations.
 - A system that steers by itself, behaviors by priority, steering in 3D, and a codec of the steering for `multiplayer`: the AI runs where the world is authoritative.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

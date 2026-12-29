@@ -57,6 +57,7 @@ final class EditorRegistry
   void addObjectSprite(ResourceKey object, ResourceKey sheet, String animation)
   ObjectSprite getObjectSprite(ResourceKey object)
   LevelData getLevels()
+  PagesData getPages()
   World getWorld()
   TraitFactoryRegistry getTraits()
 final class EngineExtension implements EditorExtension
@@ -121,6 +122,13 @@ interface LevelPen
   void sprite(ObjectSprite sprite, int frame, double x, double y, boolean mirror)
 record LevelShown(ResourceKey key, Resources resources, Level level, LevelObject selected)
 record ObjectSprite(ResourceKey sheet, String animation)
+final class PagesData
+  void setTheme(PagesTheme theme)
+  PagesTheme getTheme()
+  void setStrings(ResourceKey key)
+  ResourceKey getStrings()
+interface PagesTheme
+  UiTheme create(SheetGroup sheets, Resources resources)
 final class PictureImporter
   static final String PNG
   static final int NO_BACKGROUND
@@ -257,6 +265,7 @@ package com.b3dgs.lionengine.editor.inspector
 final class InspectorModel
   InspectorModel(Workspace workspace, File file)
   static InspectorModel ofObject(Workspace workspace, File file, int layer, int object)
+  static InspectorModel ofElement(Workspace workspace, File file, JsonPointer pointer)
   File getFile()
   int getRevision()
   List<InspectorRow> getRows()
@@ -448,6 +457,25 @@ final class ObjectPreview implements ViewScene
   void setZoom(int value)
   int getZoom()
   double getScale()
+  void setBackground(int rgb)
+  int getBackground()
+  void update(double stepSeconds)
+  void render(CommandBuffer buffer, double alpha)
+  void close()
+final class PagesPreview implements ViewScene
+  static final int NO_WIDGET
+  static final int NO_BACKGROUND
+  PagesPreview(EditDocument document, EditorRegistry registry, Resources resources, TextureStore textures, int logicalWidth, int logicalHeight)
+  boolean reload(EditDocument document)
+  boolean selectPage(int index)
+  String getRefusal()
+  List<String> getPageIds()
+  int getPageIndex()
+  List<Widget> getWidgets()
+  List<PageArea> getAreas()
+  int getWidgetAt(double frameX, double frameY)
+  int getLogicalWidth()
+  int getLogicalHeight()
   void setBackground(int rgb)
   int getBackground()
   void update(double stepSeconds)

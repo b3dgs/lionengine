@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.ui;
 import java.util.Arrays;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.input.Composition;
+import com.b3dgs.lionengine.input.TextEdits;
 
 /**
  * The input of one update step of a {@link UiScreen}, filled by the game from its own actions and handed to {@link
@@ -35,21 +37,20 @@ import com.b3dgs.lionengine.Checks;
  * origin top-left, Y down, the unit of the pointer positions of the input; whether it is inside the frame; whether it
  * hovers ({@code true} for a mouse, {@code false} for a finger, which is seen only while it touches). A finger lifted
  * is outside the frame at the step of its release, its position still the last one it touched: give the input as it is,
- * the screen reads the widget under that position to end the press it holds (ADR-0467);</li>
- * <li>the primary button ({@link #setPrimary(boolean, boolean, boolean)}): pressed in this step, held, released in this
- * step;</li>
- * <li>the secondary button pressed in this step ({@link #setSecondaryPressed(boolean)}), a right click or a long press:
- * a {@link UiScreen} does not read it, the inventory interface uses an item with it (ADR-0477);</li>
- * <li>the rows the mouse wheel scrolls in this step ({@link #setScroll(int)}), for the {@link ListBox} under the
- * pointer;</li>
- * <li>the four directions held ({@link #setHeld(Direction, boolean)}): the screen repeats a held direction itself, so
- * the game gives the held state, not the press edge, but for a tap shorter than a step, which is held for the step of
- * its press;</li>
- * <li>{@code confirm} and {@code back} pressed in this step ({@link #setConfirmPressed(boolean)},
- * {@link #setBackPressed(boolean)});</li>
- * <li>the shortcut codes pressed in this step ({@link #addShortcut(int)}, {@value #MAX_SHORTCUTS} at most, in the
- * order given, the others ignored; {@link #clearShortcuts()} before the codes of the next step): the game turns its key
- * presses into the codes it gave its widgets ({@link Widget#setShortcut(int)}, REQ-UI-007, ADR-0276).</li>
+ * the screen reads the widget under that position to end the press it holds (ADR-0467);</li> <li>the primary button
+ * ({@link #setPrimary(boolean, boolean, boolean)}): pressed in this step, held, released in this step;</li> <li>the
+ * secondary button pressed in this step ({@link #setSecondaryPressed(boolean)}), a right click or a long press: a
+ * {@link UiScreen} does not read it, the inventory interface uses an item with it (ADR-0477);</li> <li>the rows the
+ * mouse wheel scrolls in this step ({@link #setScroll(int)}), for the {@link ListBox} under the pointer;</li> <li>the
+ * four directions held ({@link #setHeld(Direction, boolean)}): the screen repeats a held direction itself, so the game
+ * gives the held state, not the press edge, but for a tap shorter than a step, which is held for the step of its
+ * press;</li> <li>{@code confirm} and {@code back} pressed in this step ({@link #setConfirmPressed(boolean)}, {@link
+ * #setBackPressed(boolean)});</li> <li>the shortcut codes pressed in this step ({@link #addShortcut(int)}, {@value
+ * #MAX_SHORTCUTS} at most, in the order given, the others ignored; {@link #clearShortcuts()} before the codes of the
+ * next step): the game turns its key presses into the codes it gave its widgets ({@link Widget#setShortcut(int)},
+ * REQ-UI-007, ADR-0276);</li> <li>the text of the step ({@link #setText(TextEdits, Composition)}), for the {@link
+ * TextField} being edited, and whether {@code confirm} or {@code back} comes from a gamepad ({@link
+ * #setGamepadPressed(boolean)}), which then accepts or cancels its text (REQ-UI-009, ADR-0593).</li>
  * </ul>
  *
  * <p>
@@ -98,6 +99,12 @@ public final class UiInput
     private final int[] shortcuts = new int[MAX_SHORTCUTS];
     /** The number of shortcut codes pressed in this step. */
     private int shortcutCount;
+    /** {@code true} if confirm or back was pressed on a gamepad. */
+    private boolean gamepadPressed;
+    /** What the player did to a text in this step, {@code null} if not given. */
+    private TextEdits textEdits;
+    /** The text the player composes, {@code null} if not given. */
+    private Composition composition;
 
     /**
      * Creates an input with nothing pressed or held, the pointer at {@code (0, 0)}, outside the frame, not hovering, no
@@ -317,6 +324,60 @@ public final class UiInput
     }
 
     /**
+     * Sets whether {@code confirm} or {@code back} was pressed on a gamepad in this step. A {@link TextField} being
+     * edited reads those of a gamepad only, since a key that confirms may also type.
+     *
+     * @param pressed {@code true} on the step of the press.
+     */
+    public void setGamepadPressed(boolean pressed)
+    {
+        gamepadPressed = pressed;
+    }
+
+    /**
+     * Tells whether {@code confirm} or {@code back} was pressed on a gamepad in this step.
+     *
+     * @return {@code true} on the step of the press.
+     */
+    public boolean isGamepadPressed()
+    {
+        return gamepadPressed;
+    }
+
+    /**
+     * Sets the text of the step: {@code InputState.getTextEdits()} and {@code InputState.getComposition()} of the input
+     * of the game, read during the update and kept until set again.
+     *
+     * @param edits What the player did to a text in the step, {@code null} for nothing.
+     * @param composed The text an input method composes, {@code null} for none.
+     */
+    public void setText(TextEdits edits, Composition composed)
+    {
+        textEdits = edits;
+        composition = composed;
+    }
+
+    /**
+     * Returns what the player did to a text in this step.
+     *
+     * @return The edits, {@code null} if none was given.
+     */
+    public TextEdits getTextEdits()
+    {
+        return textEdits;
+    }
+
+    /**
+     * Returns the text an input method composes in this step.
+     *
+     * @return The composition, {@code null} if none was given.
+     */
+    public Composition getComposition()
+    {
+        return composition;
+    }
+
+    /**
      * Adds a shortcut code pressed in this step, after the others. The number of keys that go down in a step is up to
      * the player, so a code past the maximum is ignored.
      *
@@ -342,7 +403,8 @@ public final class UiInput
 
     /**
      * Clears the input: nothing pressed, held, released or scrolled, the pointer outside the frame at its last
-     * position, no shortcut code. For a step in which the interface must read nothing, such as the capture of a key.
+     * position, no shortcut code, no text. For a step in which the interface must read nothing, such as the capture of
+     * a key.
      */
     public void clear()
     {
@@ -354,6 +416,8 @@ public final class UiInput
         confirmPressed = false;
         backPressed = false;
         shortcutCount = 0;
+        gamepadPressed = false;
+        setText(null, null);
     }
 
     /**

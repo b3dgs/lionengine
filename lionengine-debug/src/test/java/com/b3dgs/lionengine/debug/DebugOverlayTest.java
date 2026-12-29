@@ -222,6 +222,54 @@ final class DebugOverlayTest
     }
 
     /**
+     * The sections of the profiler follow the lines of the game, in the order of their tree, and move the graph down;
+     * the longest ones only when there are too many; none once the profiler is removed (REQ-DEBUG-006, ADR-0587).
+     */
+    @Test
+    void testProfiler()
+    {
+        try (DebugFixture fixture = new DebugFixture())
+        {
+            final long[] now = new long[1];
+            final Profiler profiler = new Profiler(() -> now[0], 1);
+            final DebugOverlay overlay = new DebugOverlay(fixture.getFont(),
+                                                          fixture.getShapes(),
+                                                          new FrameStats(),
+                                                          null);
+            overlay.addLine(target -> target.append("GAME"));
+            overlay.setProfiler(profiler);
+            assertSame(profiler, overlay.getProfiler());
+            for (int i = 0; i <= DebugOverlay.MAX_SECTIONS; i++)
+            {
+                profiler.begin("S" + i);
+                now[0] += i == 1 ? 1L : 2_000_000L;
+                profiler.end();
+            }
+            profiler.frame();
+            final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+            final RecordingBackend backend = fixture.getBackend();
+
+            overlay.draw(commands, backend);
+            backend.present(commands);
+
+            assertEquals("GAME", overlay.getStatLine(4).toString());
+            assertEquals("S0  2.00 ms  max 2.00 ms  x1", overlay.getStatLine(5).toString());
+            assertEquals("S2  2.00 ms  max 2.00 ms  x1", overlay.getStatLine(6).toString());
+            final int lines = (1 + DebugOverlay.MAX_SECTIONS) * DebugFixture.GLYPH;
+            RecordedCommand budget = tinted(backend.getLastFrame(), DebugOverlay.BUDGET_LINE).get(0);
+            assertEquals(GRAPH_BOTTOM - DebugOverlay.GRAPH_HEIGHT / 2 + lines, budget.getY(), EPSILON);
+
+            overlay.setProfiler(null);
+            assertNull(overlay.getProfiler());
+            commands.clear();
+            overlay.draw(commands, backend);
+            backend.present(commands);
+            budget = tinted(backend.getLastFrame(), DebugOverlay.BUDGET_LINE).get(0);
+            assertEquals(GRAPH_BOTTOM - DebugOverlay.GRAPH_HEIGHT / 2 + DebugFixture.GLYPH, budget.getY(), EPSILON);
+        }
+    }
+
+    /**
      * The lines of the console follow the graph, an error in red, a warning in yellow, the others in the color of the
      * text; the panel grows with them.
      */
@@ -337,6 +385,13 @@ final class DebugOverlayTest
             final long[] bytes = new long[1];
             overlay.setAllocationCounter(() -> bytes[0]);
             overlay.addLine(target -> target.append("bytes ").append(bytes[0]));
+            final Profiler profiler = new Profiler();
+            for (int i = 0; i <= DebugOverlay.MAX_SECTIONS; i++)
+            {
+                profiler.begin("S" + i);
+                profiler.end();
+            }
+            overlay.setProfiler(profiler);
             final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1024);
             final RenderBackend backend = fixture.getBackend();
 
@@ -348,7 +403,10 @@ final class DebugOverlayTest
                     stats.frame(0.016 + i * 0.0001);
                     bytes[0] += i;
                     commands.clear();
+                    profiler.begin("S0");
                     overlay.draw(commands, backend);
+                    profiler.end();
+                    profiler.frame();
                 }
             }, ALLOCATION_TOLERANCE);
 

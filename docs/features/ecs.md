@@ -5,7 +5,7 @@ The object model of the engine: a world creates and removes objects by ID, gives
 - State: Available
 - Modules: `ecs`
 - Requirements: `REQ-ECS-001` to `REQ-ECS-013`, `REQ-WORLD-001`, `REQ-OBJ-001`, `REQ-OBJ-002`, `REQ-DET-001`, `REQ-DET-003`, `REQ-RT-007`, `REQ-DEF-001`, `REQ-DEF-002`, `REQ-EDIT-004`, `REQ-EDIT-008`, `REQ-EDIT-012`
-- Decision records (the reasons, opened by number): ADR-0011, ADR-0018, ADR-0021, ADR-0030, ADR-0032, ADR-0034, ADR-0074, ADR-0075, ADR-0076, ADR-0077, ADR-0078, ADR-0079, ADR-0117, ADR-0134, ADR-0145, ADR-0157, ADR-0299, ADR-0331, ADR-0335, ADR-0338, ADR-0372, ADR-0373, ADR-0379, ADR-0463
+- Decision records (the reasons, opened by number): ADR-0011, ADR-0018, ADR-0021, ADR-0030, ADR-0032, ADR-0034, ADR-0074, ADR-0075, ADR-0076, ADR-0077, ADR-0078, ADR-0079, ADR-0117, ADR-0134, ADR-0145, ADR-0157, ADR-0299, ADR-0331, ADR-0335, ADR-0338, ADR-0372, ADR-0373, ADR-0379, ADR-0463, ADR-0587
 
 ## What it does
 
@@ -65,8 +65,9 @@ The object model of the engine: a world creates and removes objects by ID, gives
 - Slots of the standard systems, each the `SLOT` of its class: the captures of the previous state `Integer.MIN_VALUE`, `Jump` 1000, `Gravity` 2000, `Movement` 3000, `Track` 3100, `Hang` 3200, `Dynamics` 3500, `Collision` 4000, `Projectile` 4500, `Lifetime` 5000. Recommended to a game: input below 1000, decisions that set velocities between 1000 and 2000, reactions to collisions between 4000 and 5000, bookkeeping after 5000.
 - `World.update(stepSeconds)` applies the requested enabled flags, runs the enabled systems with the constant step, then flushes once: a change is visible from the next step, and the state is stable between two updates. A step that is not positive and finite is an `IllegalArgumentException` and nothing runs.
 - `setSystemEnabled` takes effect at the next update, also from a system or a listener.
+- `setSystemListener(listener)` tells one `SystemListener` before and after each system that runs, to measure it ([`debug-overlay.md`](debug-overlay.md), "Profiler"); `null` removes it. It changes nothing in the world, and is not told of the flush nor of the end of a system that throws.
 - A `null` or already registered system, and an unknown one, are an `IllegalArgumentException`.
-- From a system, `flush`, `update`, `reseed`, `addSystem` and `removeSystem` are an `IllegalStateException`.
+- From a system, `flush`, `update`, `reseed`, `addSystem`, `removeSystem` and `setSystemListener` are an `IllegalStateException`.
 
 ### Events
 
@@ -140,7 +141,7 @@ The editor edits `lionengine.object` files through `ObjectDefinition.getSchema()
 
 ## Tests
 
-- `ObjectTableTest`, `WorldTest`, `WorldConfigTest`, `WorldStorageTest`, `TraitStorageTest`, `TraitStagedTest`, `QueryTest`, `TraitReaderTest`, `WorldEventTest`, `WorldSystemTest`, `WorldRandomTest`: the rules above.
+- `ObjectTableTest`, `WorldTest`, `WorldConfigTest`, `WorldStorageTest`, `TraitStorageTest`, `TraitStagedTest`, `QueryTest`, `TraitReaderTest`, `WorldEventTest`, `WorldSystemTest`, `SystemListenerTest`, `WorldRandomTest`: the rules above.
 - `WorldFlushOrderTest`, `TraitFlushOrderTest`: the regression sets of the flush order, the same over two identical runs.
 - `TraitFactoryRegistryTest`, `TraitFactoryRegistryCopyTest`, `TraitFactoryRegistrySchemaTest`, `ObjectDefinitionTest`, `ObjectDefinitionValuesTest`, `ObjectDefinitionReplaceTest`: the definition files.
 - The `*AllocationTest` suites: less than 1 KiB allocated over about 1,000 steps of 1,000 objects.
