@@ -294,6 +294,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Request output filters and learn which ones were applied | `platform-api`, `render-api`, `render-hqx` (optional, `HQ2X` and `HQ3X`) (desktop: `platform-awt`; tests: `test-support`) | `DisplayRequest`, `OutputFilter`, `FilterKind`, `RenderBackend`, `EffectiveResult`, `DisplayListener`, `Hqx`, `HqxRules`, `HqxTable` | `OutputFilterExample`
 - Add a custom output filter | `render-api` (desktop: `render-awt`; tests: `test-support`) | `CustomFilter`, `CpuFilter`, `OutputFilter`, `FilterKind`, `RenderBackend` | `ScanlinesExample`
 - Light a scene with an ambient color and point lights after a layer | `render-api` (desktop: `render-awt`, `render-opengl`; Android: `render-opengl`; tests: `test-support`) | `CommandBuffer`, `RenderBackend` | `LightsExample`
+- Cast shadows: stop the lights at a wall, a crate, a character, a door, or at the solid tiles of a map | `render-api`, `tilemap` (desktop: `render-awt`, `render-opengl`; phones and web: `render-opengl`; tests: `test-support`) | `Occluder`, `CommandBuffer`, `TileShadows` | `CaveExample`
 - Give a drawn entry relief under the lights with a normal map, and a light its height | `render-api` (desktop: `render-awt`, `render-opengl`; Android: `render-opengl`; tests: `test-support`) | `CommandBuffer`, `TextureStore` | `LightsExample`
 - Give a shader filter a vertex stage, the frame count and parameters the game tunes, and tune the CRT | `render-api` (desktop: `render-awt`, `render-opengl`; tests: `test-support`) | `FilterParameter`, `CustomFilter`, `CpuFilter`, `RenderBackend`, `OutputFilter` | `CrtExample`
 - Show the game through tuned shader filters in a desktop window drawn with OpenGL | `launcher-lwjgl`, `composition`, `render-api` | `LwjglLauncher`, `LaunchOptions`, `GameContext`, `FilterParameter`, `CustomFilter` | `CrtLwjgl`
@@ -350,6 +351,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Write a render backend: draw the entries and the stages given a line table | `render-api` (tests: `test-support`) | `LineTable`, `WrapMode`, `RenderCommand`, `RenderStage`, `StageKind`, `RecordedLineTable` | *(the example of the perspective floor)*
 - Copy a text to the clipboard of the system, or read it (a room code, an address) | `platform-api` (capability), `platform-awt`, `platform-lwjgl` | `Clipboard`, `Platform` | `TextFieldExample`
 - Write a render backend: run the shaders of the entries, draw the meshes and draw into a texture | `render-api` (tests: `test-support`) | `ShaderRegistry`, `EntryTriangles`, `TargetCommands`, `RenderCommand`, `RecordedMaterial` | *(no example: the backends of the engine)*
+- Write a render backend: draw the shadows of the lights | `render-api` (tests: `test-support`) | `LightShadows`, `RenderStage`, `Occluder` | *(no example: the backends of the engine)*
 
 ## Multiplayer ([`areas/200-multiplayer.md`](areas/200-multiplayer.md))
 

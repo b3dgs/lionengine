@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-examples/src/assets/generate-cave.py, deterministic",
+  "model": "none: drawn by the script, no AI model, no third-party material",
+  "date": "2026-12-29",
+  "comment": "Tiles of the cave of the shadow example CaveExample (ADR-0603): a rock then the floor, 8 by 8 pixels each, as PNG."
+}

@@ -35,6 +35,7 @@ import com.b3dgs.lionengine.render.FilterKind;
 import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.Material;
 import com.b3dgs.lionengine.render.Mesh;
+import com.b3dgs.lionengine.render.Occluder;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.Viewport;
 import com.b3dgs.lionengine.render.WrapMode;
@@ -357,6 +358,26 @@ final class AwtFrameAllocationTest
         commands.setViewport(new Viewport(4, 4, 20, 10));
         commands.lighting(1, 0x808080);
         commands.light(18.0F, 5.0F, 8.0F, 0xFFFFFF, 1.0F);
+
+        final long allocated = measure(texture, true, false, true);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
+    }
+
+    /**
+     * Lights stopped by occluders, with a sharp and a soft shadow, allocate nothing once the arrays of the shadows
+     * exist (ADR-0603, REQ-SPRITE-023).
+     */
+    @Test
+    void testShadowsAllocateNothing()
+    {
+        final int texture = texture();
+        final Occluder crate = Occluder.rectangle(-3.0, -3.0, 6.0, 6.0);
+        commands.lighting(0, 0x202020);
+        commands.light(10.0F, 12.0F, 16.0F, 0xFFC080, 1.5F);
+        commands.light(40.5F, 30.5F, 24.0F, 0x4080FF, 0.75F).lightSize(4.0F);
+        commands.occluder(crate, 18.0F, 12.0F);
+        commands.occluder(crate, 30.0F, 25.0F, 30.0F);
 
         final long allocated = measure(texture, true, false, true);
 

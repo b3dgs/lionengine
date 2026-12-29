@@ -39,6 +39,7 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.examples.material.DissolveShader;
 import com.b3dgs.lionengine.examples.material.MaterialPanel;
+import com.b3dgs.lionengine.examples.shadow.ShadowPanel;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.PixelBuffer;
@@ -151,6 +152,8 @@ final class DesktopRendererParityTest
     {
         0.6F, 0.5F, 0.12F, 0.4F
     };
+    /** Top side of the panel of the shadows. */
+    private static final int SHADOWS = 80;
     /** Logical frame width of the frames of the perspective floor: the one of the showcase games. */
     private static final int FLOOR_WIDTH = 640;
     /** Logical frame height of the frames of the perspective floor. */
@@ -978,7 +981,8 @@ final class DesktopRendererParityTest
     }
 
     /**
-     * Draws the panel of the shaders, the meshes and the textures drawn into, then reads the logical frame.
+     * Draws the panel of the shaders, the meshes and the textures drawn into and that of the shadows, then reads the
+     * logical frame.
      *
      * @param platform The platform.
      * @param backend The renderer, attached to it.
@@ -990,6 +994,7 @@ final class DesktopRendererParityTest
         final int[] frame = new int[FLOOR_WIDTH * FLOOR_HEIGHT];
         final GameLoop[] loop = new GameLoop[1];
         final MaterialPanel panel = new MaterialPanel(backend);
+        final ShadowPanel shadows = new ShadowPanel(backend);
         loop[0] = new GameLoop(LoopConfig.DEFAULT, new Log(), step ->
         {
             // Nothing to update: the frame is fixed.
@@ -997,6 +1002,7 @@ final class DesktopRendererParityTest
         {
             commands.clear();
             panel.render(commands, BARS, BARS);
+            shadows.render(commands, BARS, SHADOWS);
             backend.present(commands);
             backend.capture(FrameSource.LOGICAL, frame);
             loop[0].stop();
@@ -1006,8 +1012,9 @@ final class DesktopRendererParityTest
     }
 
     /**
-     * A shader with a second texture and a parameter, a bent mesh with colored vertices and a texture drawn into look the
-     * same on both renderers, within the tolerance (ADR-0581, ADR-0582, ADR-0583, REQ-SPRITE-020 to REQ-SPRITE-022).
+     * A shader with a second texture and a parameter, a bent mesh with colored vertices, a texture drawn into and a sharp
+     * and a soft shadow look the same on both renderers, within the tolerance (ADR-0581, ADR-0582, ADR-0583, ADR-0603,
+     * REQ-SPRITE-020 to REQ-SPRITE-023).
      */
     @Test
     void testMaterials()
@@ -1037,6 +1044,8 @@ final class DesktopRendererParityTest
         final int[] gl = runMaterials(glPlatform, glBackend);
         assertEquals("", MaterialPanel.check(awt, FLOOR_WIDTH, BARS, BARS));
         assertEquals("", MaterialPanel.check(gl, FLOOR_WIDTH, BARS, BARS));
+        assertEquals("", ShadowPanel.check(awt, FLOOR_WIDTH, BARS, SHADOWS));
+        assertEquals("", ShadowPanel.check(gl, FLOOR_WIDTH, BARS, SHADOWS));
         final List<String> mismatches = new ArrayList<>();
         for (int i = 0; i < awt.length; i++)
         {

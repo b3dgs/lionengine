@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.render;
 
+import java.util.Arrays;
+
 /**
  * Point lights of the lighting stages of a {@link CommandBuffer}, in preallocated parallel arrays grown like its
  * entries (ADR-0209, REQ-SPRITE-016, REQ-SPRITE-017).
@@ -46,6 +48,10 @@ final class CommandLights
     private float[] intensities = new float[CAPACITY];
     /** Heights in pixels above the frame plane (REQ-SPRITE-017). */
     private float[] heights = new float[CAPACITY];
+    /** Half lengths of the sources in pixels (REQ-SPRITE-023). */
+    private float[] sizes = new float[CAPACITY];
+    /** Whether the occluders stop each light (REQ-SPRITE-023). */
+    private boolean[] shadowed = new boolean[CAPACITY];
     /** Number of lights. */
     private int size;
 
@@ -84,6 +90,8 @@ final class CommandLights
             radiuses = ArrayGrowth.grow(radiuses, capacity);
             colors = ArrayGrowth.grow(colors, capacity);
             intensities = ArrayGrowth.grow(intensities, capacity);
+            sizes = ArrayGrowth.grow(sizes, capacity);
+            shadowed = Arrays.copyOf(shadowed, capacity);
             heights = ArrayGrowth.grow(heights, capacity);
         }
         positionX[size] = x;
@@ -92,6 +100,8 @@ final class CommandLights
         colors[size] = color;
         intensities[size] = intensity;
         heights[size] = (float) (radius * HALF);
+        sizes[size] = 0.0F;
+        shadowed[size] = true;
         size++;
     }
 
@@ -103,11 +113,50 @@ final class CommandLights
      */
     void setHeight(float height)
     {
+        heights[last()] = height;
+    }
+
+    /**
+     * Sets the size of the source of the last light.
+     *
+     * @param lightSize The half length in pixels, not negative.
+     * @throws IllegalArgumentException If the size is larger than the radius of the light; nothing is changed.
+     * @throws IllegalStateException If there is no light.
+     */
+    void setSize(float lightSize)
+    {
+        final int light = last();
+        if (lightSize > radiuses[light])
+        {
+            throw new IllegalArgumentException("Light size larger than its radius: " + lightSize);
+        }
+        sizes[light] = lightSize;
+    }
+
+    /**
+     * Sets whether the occluders stop the last light.
+     *
+     * @param enabled {@code true} if they do.
+     * @throws IllegalStateException If there is no light.
+     */
+    void setShadowed(boolean enabled)
+    {
+        shadowed[last()] = enabled;
+    }
+
+    /**
+     * Returns the last light.
+     *
+     * @return The light index.
+     * @throws IllegalStateException If there is no light.
+     */
+    private int last()
+    {
         if (size == 0)
         {
             throw new IllegalStateException("No light added since the last clear");
         }
-        heights[size - 1] = height;
+        return size - 1;
     }
 
     /**
@@ -184,5 +233,27 @@ final class CommandLights
     float getHeight(int light)
     {
         return heights[light];
+    }
+
+    /**
+     * Returns the size of the source of a light.
+     *
+     * @param light The light index.
+     * @return The half length in pixels, {@code 0} unless set.
+     */
+    float getSize(int light)
+    {
+        return sizes[light];
+    }
+
+    /**
+     * Tells whether the occluders stop a light.
+     *
+     * @param light The light index.
+     * @return {@code true} unless set otherwise.
+     */
+    boolean isShadowed(int light)
+    {
+        return shadowed[light];
     }
 }

@@ -118,3 +118,12 @@ For backend authors (ADR-0256, ADR-0258): an entry whose `command.getLineTable()
 - Since: 11.0.0
 
 For backend authors, not for games (ADR-0581 to ADR-0583): `ShaderRegistry.add(shader)` in `registerShader`; an entry whose `command.getShader()` runs, or whose `getMesh()` is not `null`, without line table, is drawn from `EntryTriangles.read(command, textureWidth, textureHeight)`: the triangles placed on the frame, their points of the picture and their colors, tint and opacity applied; `getValue(index)` and `getDetail()` give the material, `getMaterial()` a number to group the entries. `TargetCommands.check(commands, width, height)` first in `draw` and `drawOver`. The contract suite is `MaterialBackendContract` of the `render-api` test JAR
+
+## Write a render backend: draw the shadows of the lights
+
+- Module: `render-api` (tests: `test-support`)
+- Types: `LightShadows`, `RenderStage`, `Occluder`
+- Example: *(no example: the backends of the engine)*
+- Since: 11.0.0
+
+For backend authors, not for games (ADR-0603): keep one `LightShadows`; when `stage.getOccluderCount()` is not `0`, for each light `begin(stage, light, left, top, right, bottom)` with the pixels it may change, then while `next()`: the polygon `getPointX(i)`, `getPointY(i)` for `i` below `getPointCount()` holds every pixel the edge hides the light from, relative to the light, and `getHidden(x, y)` gives the part hidden, which a shader computes from `getStartX()` to `getEndY()` and `getSize()`; add the parts up, `1` at most, and multiply what the light adds by the rest. The contract suite is `ShadowBackendContract` (REQ-SPRITE-023)

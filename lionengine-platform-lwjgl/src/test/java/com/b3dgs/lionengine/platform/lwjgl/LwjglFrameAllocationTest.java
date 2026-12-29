@@ -39,6 +39,7 @@ import com.b3dgs.lionengine.render.CustomShader;
 import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.Material;
 import com.b3dgs.lionengine.render.Mesh;
+import com.b3dgs.lionengine.render.Occluder;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.render.WrapMode;
@@ -138,8 +139,8 @@ final class LwjglFrameAllocationTest
     }
 
     /**
-     * Frames drawing entries with a scaling filter, then frames drawing nothing, allocate nothing, measured in steady
-     * state by {@link AllocationMeasure}.
+     * Frames drawing entries and a light with its shadows, with a scaling filter, then frames drawing nothing, allocate
+     * nothing, measured in steady state by {@link AllocationMeasure}.
      */
     @Test
     void testFrameAllocatesNothing()
@@ -167,6 +168,9 @@ final class LwjglFrameAllocationTest
         final int target = backend.getTextureStore().createTarget(TEXTURE_SIZE, TEXTURE_SIZE);
         commands.add(texture, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE).mesh(mesh, WrapMode.REPEAT);
         commands.add(target, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE).material(material(backend));
+        commands.lighting(1, 0x404040);
+        commands.light(8.0F, 8.0F, 40.0F, 0xFFFFFF, 1.0F).lightSize(2.0F);
+        commands.occluder(Occluder.rectangle(-2.0, -2.0, 4.0, 4.0), 20.0F, 16.0F, 30.0F);
         final DrawingDriver driver = new DrawingDriver(backend, commands, target);
         platform.start(driver, new InboxSpy());
         final Runnable round = () ->
