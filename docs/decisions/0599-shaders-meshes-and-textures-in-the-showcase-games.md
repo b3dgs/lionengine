@@ -27,7 +27,7 @@ The engine draws single sprites with a shader, pictures on moving triangles and 
 | Copper Coast | the body of the roadster leans on its wheels in the bends and shakes on its springs |
 | Pearl Puff | the sea behind the maze sways |
 | Fox Hop | an iris closes on the fox at the end of a life, and opens on the next one |
-| Moonlit Colonnade | the walkers and the columns are drawn into a texture, shown upside down in the wet floor by a mesh whose rows waver |
+| Moonlit Colonnade | the scene is drawn into a texture, shown upside down in the wet floor by a mesh whose rows waver |
 
 3. **The wind of Windfall Ridge is read on the flags**, beside its gauge: they hang in a still air and stream on the side of the wind. The pennant leaves the pictures of the carts.
 4. **One mesh for each shape of a frame.** A command buffer refers to its meshes until the frame is shown: the six flags are six meshes.
