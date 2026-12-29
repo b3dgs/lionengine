@@ -24,12 +24,14 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.launcher.web.WebLauncher;
+import com.b3dgs.lionengine.network.web.BrowserWebSockets;
 import com.b3dgs.lionengine.platform.web.WebLogSink;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.web.WebFiles;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.Showcase;
 import com.b3dgs.lionengine.showcase.ShowcaseSetup;
+import com.b3dgs.lionengine.showcase.bog.app.Game;
 
 /**
  * Runs the games of the showcase, unchanged, in a web page: the one the address names, {@code ?arg=fox-hop}, or Fox Hop
@@ -38,6 +40,12 @@ import com.b3dgs.lionengine.showcase.ShowcaseSetup;
  * <p>
  * Only the wiring is of the web: {@link WebLauncher} opens the canvas, the devices and the sound, and the files of the
  * game are beside the page. The buttons of the touch screen show where the first pointer of the device is a finger.
+ * </p>
+ *
+ * <p>
+ * Bog and Bone joins the match of a computer over WebSocket (ADR-0580): {@code ?arg=bog-and-bone&arg=wss://host} opens
+ * it with the address of its host.
+ * </p>
  *
  * @since 11.0.0
  */
@@ -62,9 +70,17 @@ public final class WebShowcase
     private static native void leave();
 
     /**
+     * Tells whether the page is read over an encrypted connection.
+     *
+     * @return {@code true} over {@code https://}.
+     */
+    @JSBody(script = "return location.protocol === 'https:';")
+    private static native boolean isSecure();
+
+    /**
      * Starts the page.
      *
-     * @param arguments The name of the game, none for Fox Hop.
+     * @param arguments The name of the game, none for Fox Hop, then the address of a host to join in Bog and Bone.
      * @throws IOException If the server does not give the files.
      */
     public static void main(String[] arguments) throws IOException
@@ -78,7 +94,11 @@ public final class WebShowcase
         final LaunchOptions options = LaunchOptions.of(game.getTitle(), WebGame.WIDTH, WebGame.HEIGHT)
                                                    .withStorage(ShowcaseSetup.STORAGE)
                                                    .withLog(new Log(new WebLogSink()));
-        WebLauncher.launch(options, context -> create(game, context, new Resources(files, common)));
+        WebLauncher.launch(options, context ->
+        {
+            final String host = arguments.length > 1 ? arguments[1] : "";
+            return create(game, context, new Resources(files, common), host);
+        });
         leave();
     }
 
@@ -100,11 +120,16 @@ public final class WebShowcase
      * @param game The game.
      * @param context What the launcher gives.
      * @param resources The files of the game.
+     * @param host The address of a host to join, empty for none.
      * @return Its first scene.
      */
-    private static Scene create(WebGame game, GameContext context, Resources resources)
+    private static Scene create(WebGame game, GameContext context, Resources resources, String host)
     {
         final Showcase showcase = game.create(context, resources);
+        if (showcase instanceof Game bog)
+        {
+            bog.joinFromPage(new BrowserWebSockets(), host, isSecure());
+        }
         if (isTouchFirst())
         {
             showcase.enableTouch();

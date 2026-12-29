@@ -41,14 +41,8 @@ enum WebGame
         com.b3dgs.lionengine.showcase.rally.app.Game.create(context, resources, context.getClock().nanoTime())),
     /** Grim Hollow. */
     GRIM_HOLLOW("Grim Hollow", "hollow", com.b3dgs.lionengine.showcase.hollow.app.Game::create),
-    /** Bog and Bone, without its network play: a page opens no socket. */
-    BOG_AND_BONE("Bog and Bone", "bog", (context, resources) ->
-    {
-        final com.b3dgs.lionengine.showcase.bog.app.Game game =
-            com.b3dgs.lionengine.showcase.bog.app.Game.create(context, resources);
-        game.disableNetwork();
-        return game;
-    }),
+    /** Bog and Bone, whose network play joins a host over WebSocket ({@link WebShowcase}). */
+    BOG_AND_BONE("Bog and Bone", "bog", com.b3dgs.lionengine.showcase.bog.app.Game::create),
     /** Copper Coast. */
     COPPER_COAST("Copper Coast", "coast", com.b3dgs.lionengine.showcase.coast.app.Game::create),
     /** Crimson Fell. */

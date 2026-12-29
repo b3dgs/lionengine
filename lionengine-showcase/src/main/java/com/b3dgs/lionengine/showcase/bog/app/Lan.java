@@ -24,10 +24,13 @@ import java.util.ArrayList;
 import java.util.Enumeration;
 import java.util.List;
 
+import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LogLevel;
+import com.b3dgs.lionengine.network.NetAddress;
 import com.b3dgs.lionengine.network.Transport;
 import com.b3dgs.lionengine.network.UdpTransport;
+import com.b3dgs.lionengine.network.websocket.WebSockets;
 
 /**
  * Where the transports of network play come from (ADR-0288): the UDP sockets of the machine in the game
@@ -70,6 +73,20 @@ interface Lan
                 return Lan.findAddresses(log);
             }
         };
+    }
+
+    /**
+     * Returns the connections of a web page (ADR-0580).
+     *
+     * @param sockets The connections of the page.
+     * @param link The address of the host the page was opened with, empty for none.
+     * @param secure {@code true} for a page read over {@code https://}.
+     * @param time The time.
+     * @return The transports.
+     */
+    static Lan page(WebSockets sockets, String link, boolean secure, Clock time)
+    {
+        return new WebLan(sockets, link, secure, time);
     }
 
     /**
@@ -149,4 +166,56 @@ interface Lan
      * @return The addresses, as text.
      */
     List<String> getAddresses();
+
+    /**
+     * Opens what a host listens on beside its port, such as WebSocket for the players in a web page (ADR-0580).
+     *
+     * @return The transports, none by default.
+     */
+    default List<Transport> openBeside()
+    {
+        return List.of();
+    }
+
+    /**
+     * Tells whether the player may host and search the local network, which a web page may not.
+     *
+     * @return {@code true} by default.
+     */
+    default boolean isLocal()
+    {
+        return true;
+    }
+
+    /**
+     * Returns the address the game was started with, joined without typing it.
+     *
+     * @return The address, empty by default.
+     */
+    default String getLink()
+    {
+        return "";
+    }
+
+    /**
+     * Returns the characters of an address typed.
+     *
+     * @return The characters, those of an IP literal and a port by default.
+     */
+    default String getCharacters()
+    {
+        return Typist.ADDRESS;
+    }
+
+    /**
+     * Reads the address of a host, reached by the next transport opened.
+     *
+     * @param text The address typed.
+     * @return The address to join.
+     * @throws IllegalArgumentException If it is no address.
+     */
+    default NetAddress resolve(String text)
+    {
+        return Lobby.parse(text);
+    }
 }
