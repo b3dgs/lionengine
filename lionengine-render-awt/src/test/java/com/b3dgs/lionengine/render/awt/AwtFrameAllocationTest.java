@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -27,10 +28,16 @@ import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CpuFilter;
+import com.b3dgs.lionengine.render.CpuShader;
 import com.b3dgs.lionengine.render.CustomFilter;
+import com.b3dgs.lionengine.render.CustomShader;
 import com.b3dgs.lionengine.render.FilterKind;
+import com.b3dgs.lionengine.render.FilterParameter;
+import com.b3dgs.lionengine.render.Material;
+import com.b3dgs.lionengine.render.Mesh;
 import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.Viewport;
+import com.b3dgs.lionengine.render.WrapMode;
 
 /**
  * Tests of {@link AwtFrame}: entries alternating between tints, opacities and blend modes allocate nothing in steady
@@ -156,8 +163,10 @@ final class AwtFrameAllocationTest
     private final AwtTextures textures = new AwtTextures();
     /** Filters, with the inverting effect registered. */
     private final AwtFilters filters = new AwtFilters(WIDTH, HEIGHT);
+    /** Shaders and textures drawn into. */
+    private final AwtShapes shapes = new AwtShapes();
     /** Frame. */
-    private final AwtFrame frame = new AwtFrame(WIDTH, HEIGHT, filters);
+    private final AwtFrame frame = new AwtFrame(WIDTH, HEIGHT, filters, shapes);
     /** Commands. */
     private final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, ENTRIES);
 
@@ -470,5 +479,51 @@ final class AwtFrameAllocationTest
                 target[i] = 0xFF000000 | (~source[i] & 0xFFFFFF);
             }
         }
+    }
+
+    /**
+     * Entries drawn by a shader, on a mesh and from a texture drawn into allocate nothing, and drawing into the texture
+     * neither (ADR-0581, ADR-0582, ADR-0583).
+     */
+    @Test
+    void testMaterialsAllocateNothing()
+    {
+        final CustomShader shader = new CustomShader()
+        {
+            @Override
+            public CpuShader getCpuShader()
+            {
+                return input -> input.getTexel(input.getX() + input.getValue(0), input.getY());
+            }
+
+            @Override
+            public List<FilterParameter> getParameters()
+            {
+                return List.of(new FilterParameter("offset", 1.0F, 0.0F, 4.0F));
+            }
+        };
+        shapes.register(shader);
+        final Material material = new Material(shader);
+        final Mesh mesh = Mesh.grid(4, 4, SIZE, SIZE);
+        mesh.setPosition(6, 7.0, 3.0);
+        final int texture = texture();
+        final int target = textures.createTarget(SIZE, SIZE);
+        final CommandBuffer drawing = new CommandBuffer(SIZE, SIZE, 1);
+        drawing.add(texture, 0, 0, SIZE, SIZE).alpha(0.5F);
+        final Runnable round = () ->
+        {
+            for (int i = 0; i < FRAMES; i++)
+            {
+                shapes.draw(target, drawing, textures, i % 2 == 0);
+                commands.clear();
+                commands.add(texture, 0, 0, SIZE, SIZE).material(material);
+                commands.add(texture, 0, 0, SIZE, SIZE).mesh(mesh, WrapMode.REPEAT).rotation(20.0F).tint(TINTS[1]);
+                commands.add(target, 0, 0, SIZE, SIZE).position(SIZE, SIZE).blend(BlendMode.ADDITIVE).material(material);
+                frame.draw(commands, textures);
+            }
+        };
+        final long allocated = AllocationMeasure.steadyState(round, ALLOCATION_TOLERANCE);
+
+        assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
     }
 }

@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.audio.web.WebAudioBackend;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.composition.LoopHook;
+import com.b3dgs.lionengine.examples.material.MaterialPanel;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
 import com.b3dgs.lionengine.input.BindingsBuilder;
@@ -36,8 +37,10 @@ import com.b3dgs.lionengine.launcher.web.WebLauncher;
 import com.b3dgs.lionengine.platform.Platform;
 import com.b3dgs.lionengine.platform.TextEntry;
 import com.b3dgs.lionengine.platform.web.WebLogSink;
+import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.FrameSource;
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.web.WebFiles;
 import com.b3dgs.lionengine.runtime.Scene;
 
@@ -59,6 +62,10 @@ public final class Verification
     static final int COLOR = 0xFF3080F0;
     /** Black, opaque. */
     static final int BLACK = 0xFF000000;
+    /** Left side of the panel of the shaders and the meshes. */
+    private static final int PANEL_X = 40;
+    /** Top side of this panel. */
+    private static final int PANEL_Y = 40;
     /** Frame of the capture. */
     private static final int CAPTURE_FRAME = 10;
     /** Frame of the key and of the press. */
@@ -132,7 +139,7 @@ public final class Verification
         list.check("files loaded", last[0] == last[1] && last[0] > 0, last[0] + " of " + last[1]);
         BrowserChecks.run(list, files);
         NetworkChecks.run(list);
-        final Verification verification = new Verification(list);
+        final Verification verification = new Verification(list, files);
         for (int run = 1; run <= 2; run++)
         {
             final int expected = run;
@@ -143,6 +150,8 @@ public final class Verification
 
     /** Results. */
     private final Checklist list;
+    /** Files of the page. */
+    private final WebFiles files;
     /** Launches of the game. */
     private int launches;
 
@@ -150,10 +159,12 @@ public final class Verification
      * Creates the checks of the game.
      *
      * @param list The results.
+     * @param files The files of the page.
      */
-    private Verification(Checklist list)
+    private Verification(Checklist list, WebFiles files)
     {
         super();
+        this.files = files;
         this.list = list;
     }
 
@@ -167,6 +178,7 @@ public final class Verification
     {
         WebLauncher.launch(LaunchOptions.of("LionEngine - verification", WIDTH, HEIGHT)
                                         .withStorage(BrowserChecks.GAME)
+                                        .withShaders(new Resources(files))
                                         .withLog(new Log(new WebLogSink())),
                            context ->
                            {
@@ -195,6 +207,8 @@ public final class Verification
         list.check("square drawn, top left pixel", logical[0] == COLOR, Integer.toHexString(logical[0]));
         final int below = logical[SIDE * WIDTH];
         list.check("black below the square", below == BLACK, Integer.toHexString(below));
+        final String errors = MaterialPanel.check(logical, WIDTH, PANEL_X, PANEL_Y);
+        list.check("shader, mesh and texture drawn into", errors.isEmpty(), errors);
 
         final Platform platform = context.getPlatform();
         final int width = platform.getSurfaceWidth();
@@ -230,6 +244,8 @@ public final class Verification
         private final Watch watch;
         /** Texture. */
         private int texture;
+        /** Shaders, meshes and texture drawn into. */
+        private MaterialPanel panel;
 
         /**
          * Creates the scene.
@@ -251,6 +267,7 @@ public final class Verification
             Arrays.fill(pixels, COLOR);
             final TextureStore textures = context.getRenderer().getTextureStore();
             texture = textures.create(SIDE, SIDE, pixels);
+            panel = new MaterialPanel(context.getRenderer());
         }
 
         @Override
@@ -262,12 +279,15 @@ public final class Verification
         @Override
         public void render(double alpha, double unscaledDeltaSeconds)
         {
-            context.getWiring().getCommands().add(texture, 0, 0, SIDE, SIDE).position(0.0f, 0.0f);
+            final CommandBuffer commands = context.getWiring().getCommands();
+            commands.add(texture, 0, 0, SIDE, SIDE).position(0.0f, 0.0f);
+            panel.render(commands, PANEL_X, PANEL_Y);
         }
 
         @Override
         public void exit()
         {
+            panel.close();
             context.getRenderer().getTextureStore().release(texture);
         }
     }

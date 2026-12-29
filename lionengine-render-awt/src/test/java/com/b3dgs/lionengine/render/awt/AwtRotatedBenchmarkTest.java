@@ -116,8 +116,8 @@ final class AwtRotatedBenchmarkTest
     void testSprites() throws IOException
     {
         final AwtTextures textures = new AwtTextures();
-        final AwtFrame looped = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT));
-        final AwtFrame java2d = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT));
+        final AwtFrame looped = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT), new AwtShapes());
+        final AwtFrame java2d = new AwtFrame(WIDTH, HEIGHT, new AwtFilters(WIDTH, HEIGHT), new AwtShapes());
         java2d.setEntryLoop(false);
         final int texture = AwtScaledBenchmarkTest.sprite(textures);
         final CommandBuffer[] scenes =

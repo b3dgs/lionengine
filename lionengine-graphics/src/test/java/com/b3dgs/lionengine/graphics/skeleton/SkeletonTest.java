@@ -35,6 +35,8 @@ import com.b3dgs.lionengine.graphics.ColorTransform;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.render.CustomShader;
+import com.b3dgs.lionengine.render.Material;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 
@@ -417,6 +419,33 @@ final class SkeletonTest
         assertEquals(2, fixture.present().size());
         figure.setSlotVisible("back", true);
         assertTrue(figure.isSlotVisible("back"));
+    }
+
+    /**
+     * Every attachment and the sprite of a slot have the material of the figure, until it is taken back.
+     */
+    @Test
+    void testMaterial()
+    {
+        final CustomShader shader = new CustomShader()
+        {
+            // Recorded, never run.
+        };
+        final Material material = new Material(shader);
+        final Skeleton figure = fixture.create(SkeletonFixture.figure());
+
+        assertNull(figure.getMaterial());
+        figure.setMaterial(material);
+        assertSame(material, figure.getMaterial());
+        assertSame(material, figure.createSprite("front").getMaterial());
+        figure.render(fixture.commands);
+        for (final RecordedCommand entry : fixture.present())
+        {
+            assertSame(shader, entry.getMaterial().shader());
+        }
+        figure.setMaterial(null);
+        figure.render(fixture.commands);
+        assertNull(fixture.present().get(0).getMaterial());
     }
 
     /**

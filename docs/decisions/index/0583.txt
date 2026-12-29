@@ -1,0 +1,1 @@
+index: - [`ADR-0583`](0583-commands-drawn-into-a-texture.md) — Commands drawn into a texture: `TextureStore.createTarget`, `RenderBackend.draw`, `drawOver` and `isDrawn`; straight alpha, lost with the graphics context; `REQ-SPRITE-022`; example `MinimapExample` (ACCEPTED, 2026-12-29).

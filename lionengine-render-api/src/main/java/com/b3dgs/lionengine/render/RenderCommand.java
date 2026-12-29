@@ -76,6 +76,8 @@ public final class RenderCommand
     WrapMode lineWrap;
     /** The viewport values, held once for the life of the instance so that a read allocates nothing. */
     final ReadViewport viewport = new ReadViewport();
+    /** The mesh and the material, held once as the viewport. */
+    final ReadShape shape = new ReadShape();
 
     /**
      * Creates a command holder, to be filled by {@link CommandBuffer#read(int, RenderCommand)} or
@@ -305,6 +307,73 @@ public final class RenderCommand
     public WrapMode getLineWrap()
     {
         return lineTable == null ? WrapMode.REPEAT : lineWrap;
+    }
+
+    /**
+     * Returns the mesh the entry is drawn through (ADR-0582).
+     *
+     * @return The mesh, {@code null} for an entry drawn as a rectangle.
+     */
+    public Mesh getMesh()
+    {
+        return shape.mesh;
+    }
+
+    /**
+     * Returns what a vertex of the mesh shows beyond the source rectangle.
+     *
+     * @return The wrap mode, {@link WrapMode#CLAMP} for an entry without mesh.
+     */
+    public WrapMode getMeshWrap()
+    {
+        return shape.mesh == null ? WrapMode.CLAMP : shape.wrap;
+    }
+
+    /**
+     * Returns the number of the material in the buffer (ADR-0581): two entries with the same number have the same
+     * shader, values and second texture, and can be drawn together.
+     *
+     * @return The number, positive, or {@code 0} for an entry without material.
+     */
+    public int getMaterial()
+    {
+        return shape.material;
+    }
+
+    /**
+     * Returns the shader of the material.
+     *
+     * @return The shader, {@code null} for an entry without material.
+     */
+    public CustomShader getShader()
+    {
+        return shape.shader;
+    }
+
+    /**
+     * Returns the second texture of the material.
+     *
+     * @return The texture handle, {@link Material#NO_DETAIL} for none or for an entry without material.
+     */
+    public int getDetail()
+    {
+        return shape.shader == null ? Material.NO_DETAIL : shape.detail;
+    }
+
+    /**
+     * Returns the value a parameter of the shader had when the material was given to the entry.
+     *
+     * @param index The index of the parameter in {@link CustomShader#getParameters()}.
+     * @return The value.
+     * @throws IndexOutOfBoundsException If the entry has no material, or its shader no parameter of that index.
+     */
+    public float getValue(int index)
+    {
+        if (shape.shader == null || index < 0 || index >= shape.valueCount)
+        {
+            throw new IndexOutOfBoundsException("Value " + index + " of the shader " + shape.shader);
+        }
+        return shape.values[shape.firstValue + index];
     }
 
     /**

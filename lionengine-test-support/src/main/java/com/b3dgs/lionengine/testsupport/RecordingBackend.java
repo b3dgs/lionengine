@@ -18,14 +18,14 @@ package com.b3dgs.lionengine.testsupport;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.CustomFilter;
+import com.b3dgs.lionengine.render.CustomShader;
 import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.FilterRegistry;
 import com.b3dgs.lionengine.render.FilterValues;
@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.render.OutputFilter;
 import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.RenderStage;
+import com.b3dgs.lionengine.render.ShaderRegistry;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
@@ -66,9 +67,15 @@ import com.b3dgs.lionengine.render.TextureStore;
  * for the life of the backend. Bounded or not, a frame keeps its index, its rank among the frames presented.
  * </p>
  *
+ * <p>
+ * An entry is recorded with its mesh and its material (ADR-0581, ADR-0582, REQ-SPRITE-020, REQ-SPRITE-021). The entries
+ * drawn into a texture are recorded with the texture, never as a frame: {@link #getDrawing(int)} gives those it shows
+ * (ADR-0583, REQ-SPRITE-022).
+ * </p>
+ *
  * @since 11.0.0
  */
-public final class RecordingBackend implements RenderBackend, TextureStore
+public final class RecordingBackend extends RecordingTextures implements RenderBackend
 {
     /**
      * Checks a filter.
@@ -90,24 +97,18 @@ public final class RecordingBackend implements RenderBackend, TextureStore
     private final FilterRegistry registry = new FilterRegistry();
     /** Filters refused at their preparation. */
     private final Set<OutputFilter> refused = new HashSet<>();
+    /** Registered shaders. */
+    private final ShaderRegistry shaders = new ShaderRegistry();
+    /** Shaders refused at their preparation. */
+    private final Set<CustomShader> refusedShaders = new HashSet<>();
     /** Recorded frames kept, oldest first. */
     private final List<List<RecordedCommand>> frames = new ArrayList<>();
     /** Stages of the recorded frames kept, oldest first. */
     private final List<List<RecordedStage>> stages = new ArrayList<>();
     /** Holder of the stages read. */
     private final RenderStage stage = new RenderStage();
-    /** Pixels of the live textures by handle. */
-    private final Map<Integer, int[]> textures = new HashMap<>();
-    /** Sizes of the live textures by handle: width, then height. */
-    private final Map<Integer, int[]> sizes = new HashMap<>();
-    /** Prepared textures and raster resources. */
-    private final Set<Integer> prepared = new HashSet<>();
-    /** Index maps and line palettes. */
-    private final RecordingRasters rasters = new RecordingRasters();
     /** Entry read as a backend reads it. */
     private final RenderCommand read = new RenderCommand();
-    /** Last texture handle. */
-    private int lastHandle;
     /** Number of frames kept at most. */
     private int kept = Integer.MAX_VALUE;
     /** Number of frames dropped: the index of the oldest frame kept. */
@@ -244,124 +245,6 @@ public final class RecordingBackend implements RenderBackend, TextureStore
     }
 
     /**
-     * Tells whether a texture is created and not released.
-     *
-     * @param texture The texture handle.
-     * @return {@code true} if the texture is alive.
-     */
-    public boolean isAlive(int texture)
-    {
-        return textures.containsKey(Integer.valueOf(texture));
-    }
-
-    /**
-     * Tells whether a live texture, index map or line palette was prepared.
-     *
-     * @param texture The handle.
-     * @return {@code true} if the resource is alive and was prepared.
-     */
-    public boolean isPrepared(int texture)
-    {
-        return prepared.contains(Integer.valueOf(texture));
-    }
-
-    /**
-     * Returns the pixels of a live texture, as given at its creation.
-     *
-     * @param texture The texture handle.
-     * @return The shared pixels, {@code null} if the texture is not alive.
-     */
-    public int[] getPixels(int texture)
-    {
-        return textures.get(Integer.valueOf(texture));
-    }
-
-    /**
-     * Returns the width of a live texture.
-     *
-     * @param texture The texture handle.
-     * @return The width in pixels.
-     * @throws IllegalArgumentException If the texture is not alive.
-     */
-    public int getTextureWidth(int texture)
-    {
-        return size(texture)[0];
-    }
-
-    /**
-     * Returns the height of a live texture.
-     *
-     * @param texture The texture handle.
-     * @return The height in pixels.
-     * @throws IllegalArgumentException If the texture is not alive.
-     */
-    public int getTextureHeight(int texture)
-    {
-        return size(texture)[1];
-    }
-
-    /**
-     * Returns the description of a live index map (ADR-0245).
-     *
-     * @param indexMap The index-map handle.
-     * @return Its rectangle and its number of colors, {@code null} if the handle is not a living index map.
-     */
-    public RecordedIndexMap getIndexMap(int indexMap)
-    {
-        return rasters.getIndexMap(indexMap);
-    }
-
-    /**
-     * Returns the slots of a live index map, as given at its creation.
-     *
-     * @param indexMap The index-map handle.
-     * @return The shared slots, {@code null} if the handle is not a living index map.
-     */
-    public byte[] getSlots(int indexMap)
-    {
-        return rasters.getSlots(indexMap);
-    }
-
-    /**
-     * Returns the description of a live line palette (ADR-0245).
-     *
-     * @param linePalette The line-palette handle.
-     * @return Its sizes and the number of its updates so far, {@code null} if the handle is not a living line palette.
-     */
-    public RecordedLinePalette getLinePalette(int linePalette)
-    {
-        return rasters.getLinePalette(linePalette);
-    }
-
-    /**
-     * Returns the colors of a live line palette: the array given at its creation, which its owner rewrites.
-     *
-     * @param linePalette The line-palette handle.
-     * @return The shared colors, {@code null} if the handle is not a living line palette.
-     */
-    public int[] getLineColors(int linePalette)
-    {
-        return rasters.getColors(linePalette);
-    }
-
-    /**
-     * Returns the size of a live texture.
-     *
-     * @param texture The texture handle.
-     * @return The width and the height.
-     * @throws IllegalArgumentException If the texture is not alive.
-     */
-    private int[] size(int texture)
-    {
-        final int[] size = sizes.get(Integer.valueOf(texture));
-        if (size == null)
-        {
-            throw new IllegalArgumentException("Texture not alive: " + texture);
-        }
-        return size;
-    }
-
-    /**
      * Refuses a filter at its preparation, from now on (ADR-0479): {@link #prepare(OutputFilter)} answers
      * {@code false}, as a GPU backend whose graphics driver does not compile its shaders, while
      * {@link #isSupported(OutputFilter)} still answers as before.
@@ -455,6 +338,50 @@ public final class RecordingBackend implements RenderBackend, TextureStore
     }
 
     @Override
+    public void registerShader(CustomShader shader)
+    {
+        shaders.add(shader);
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * Nothing is compiled: the answer is {@code true} for every registered shader but those given to
+     * {@link #refuseShader(CustomShader)}.
+     * </p>
+     */
+    @Override
+    public boolean prepareShader(CustomShader shader)
+    {
+        return shaders.contains(shader) && !refusedShaders.contains(shader);
+    }
+
+    /**
+     * Refuses a shader at its preparation, from now on (ADR-0581), as a graphics driver that does not compile it.
+     *
+     * @param shader The shader (never {@code null}).
+     * @throws IllegalArgumentException If {@code shader} is {@code null}.
+     */
+    public void refuseShader(CustomShader shader)
+    {
+        Checks.notNull(shader, "Shader");
+        refusedShaders.add(shader);
+    }
+
+    @Override
+    public void draw(int target, CommandBuffer commands)
+    {
+        addDrawing(target, commands, false);
+    }
+
+    @Override
+    public void drawOver(int target, CommandBuffer commands)
+    {
+        addDrawing(target, commands, true);
+    }
+
+    @Override
     public void present(CommandBuffer commands)
     {
         if (commands == null)
@@ -477,62 +404,4 @@ public final class RecordingBackend implements RenderBackend, TextureStore
         drop();
     }
 
-    @Override
-    public int create(int width, int height, int[] argb)
-    {
-        if (width <= 0 || height <= 0 || argb == null || argb.length < (long) width * height)
-        {
-            throw new IllegalArgumentException("Invalid texture: " + width + 'x' + height);
-        }
-        lastHandle++;
-        final Integer handle = Integer.valueOf(lastHandle);
-        textures.put(handle, argb);
-        sizes.put(handle, new int[]
-        {
-            width, height
-        });
-        return lastHandle;
-    }
-
-    @Override
-    public int createIndexMap(int x, int y, int width, int height, int colors, byte[] slots)
-    {
-        rasters.addIndexMap(lastHandle + 1, new RecordedIndexMap(x, y, width, height, colors), slots);
-        lastHandle++;
-        return lastHandle;
-    }
-
-    @Override
-    public int createLinePalette(int colors, int lines, int[] rgb)
-    {
-        rasters.addLinePalette(lastHandle + 1, colors, lines, rgb);
-        lastHandle++;
-        return lastHandle;
-    }
-
-    @Override
-    public void update(int linePalette)
-    {
-        rasters.update(linePalette);
-    }
-
-    @Override
-    public void prepare(int texture)
-    {
-        if (!rasters.has(texture))
-        {
-            size(texture);
-        }
-        prepared.add(Integer.valueOf(texture));
-    }
-
-    @Override
-    public void release(int texture)
-    {
-        final Integer handle = Integer.valueOf(texture);
-        textures.remove(handle);
-        sizes.remove(handle);
-        prepared.remove(handle);
-        rasters.release(texture);
-    }
 }

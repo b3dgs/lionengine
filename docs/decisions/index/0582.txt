@@ -1,0 +1,1 @@
+index: - [`ADR-0582`](0582-entries-drawn-on-a-mesh.md) — Entries drawn on a mesh: `Mesh`, indexed triangles in the space of the picture with a color per vertex, moved by the game, takes the place of the rectangle of an entry; `REQ-SPRITE-021`; example `FlagExample` (ACCEPTED, 2026-12-29).

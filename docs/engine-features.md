@@ -120,7 +120,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 ## Window, display and rendering
 <!-- area-state: Available | phase: 1–2 -->
 
-[`features/platform-and-rendering.md`](features/platform-and-rendering.md), [`features/display-modes.md`](features/display-modes.md), [`features/output-filtering.md`](features/output-filtering.md)
+[`features/platform-and-rendering.md`](features/platform-and-rendering.md), [`features/display-modes.md`](features/display-modes.md), [`features/output-filtering.md`](features/output-filtering.md), [`features/materials-and-meshes.md`](features/materials-and-meshes.md)
 
 - The game draws at a fixed logical resolution (for example 320 × 180), scaled to the window with its aspect ratio kept, by whole multiples only, or stretched. On a high-density screen the scaling works on device pixels.
 - Window, borderless full window or exclusive full screen; the display modes of the monitor are listed and the nearest one is taken; the window size is chosen. What was applied, and why, is told to the game (examples `ScreenModeExample`, `DisplayModeExample`, `WindowSizeExample`). The vertical synchronization is turned on or off with OpenGL (`VerticalSyncExample`). The default monitor is always used.
@@ -129,6 +129,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 - A game adds its own filters, on the CPU or as shaders of one or several passes (example `ScanlinesExample`), and loads the GLSL shaders and presets of libretro (`render-libretro`, example `LibretroExample`). It asks first whether the graphics card accepts one.
 - Drawing is done by commands in layers; several views share the screen, and a view is drawn zoomed by any factor or turned by any angle while the heads-up display keeps its size (examples `ZoomedViewExample`, `TurnedViewExample`).
 - An image covers what is under it, adds its light or darkens it (example `GlowExample`); lines, rectangles, circles and polygons, outlined or filled (`Shapes`, example `DebugShapesExample`). The pixels are the same on every renderer.
+- A game writes its own shaders for single sprites or figures, such as a flash, a dissolve or an outline (`Material`, example `DissolveExample`), bends a picture on triangles that it moves (`Mesh`, example `FlagExample`), and draws a scene into a texture that it shows as a picture, such as a minimap (example `MinimapExample`).
 - The window tells its resize, focus, background and close, which the game may refuse. The title and the icon are set at any time; macOS and Wayland ignore the icon, and without one the engine icon is shown (`WindowIcon.getEngineIcon()`). A game reads its icon from a PNG image in one call (`WindowIcons`, example `WindowIconExample`).
 
 ## Images, sprites and animations

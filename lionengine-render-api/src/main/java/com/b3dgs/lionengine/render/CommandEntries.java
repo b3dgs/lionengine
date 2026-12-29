@@ -60,6 +60,12 @@ final class CommandEntries
     long[] rasters;
     /** Viewport index of each entry in {@link #viewports}. */
     int[] entryViewports;
+    /** Line tables of the entries drawn through one. */
+    final CommandLines lines = new CommandLines();
+    /** Meshes of the entries drawn through one. */
+    final CommandMeshes meshes = new CommandMeshes();
+    /** Materials of the entries drawn with one. */
+    final CommandMaterials materials = new CommandMaterials();
 
     /**
      * Creates the empty arrays; {@link #allocate(int)} gives them their capacity.
@@ -95,5 +101,77 @@ final class CommandEntries
         normalMaps = ArrayGrowth.grow(normalMaps, capacity);
         rasters = ArrayGrowth.grow(rasters, capacity);
         entryViewports = ArrayGrowth.grow(entryViewports, capacity);
+        lines.allocate(capacity);
+        meshes.allocate(capacity);
+        materials.allocate(capacity);
+    }
+
+    /**
+     * Lets go of the line tables, the meshes and the materials.
+     */
+    void clear()
+    {
+        lines.clear();
+        meshes.clear();
+        materials.clear();
+    }
+
+    /**
+     * Gives a new entry the default values, but its texture, its source rectangle and its viewport.
+     *
+     * @param entry The entry.
+     */
+    void reset(int entry)
+    {
+        positionX[entry] = 0.0F;
+        positionY[entry] = 0.0F;
+        scaleX[entry] = 1.0F;
+        scaleY[entry] = 1.0F;
+        rotations[entry] = 0.0F;
+        pivotX[entry] = 0.0F;
+        pivotY[entry] = 0.0F;
+        tints[entry] = CommandBuffer.NO_TINT;
+        alphas[entry] = 1.0F;
+        layers[entry] = 0;
+        blends[entry] = (byte) BlendMode.NORMAL.ordinal();
+        normalMaps[entry] = CommandBuffer.NO_NORMAL_MAP;
+        rasters[entry] = CommandBuffer.NO_RASTER;
+        lines.reset(entry);
+        meshes.reset(entry);
+        materials.reset(entry);
+    }
+
+    /**
+     * Reads every value of an entry into a holder.
+     *
+     * @param entry The entry.
+     * @param viewports The viewports of the buffer.
+     * @param guard The columns of the guard band.
+     * @param target The holder.
+     */
+    void read(int entry, CommandViewports viewports, int guard, RenderCommand target)
+    {
+        target.texture = textures[entry];
+        target.sourceX = sourceX[entry];
+        target.sourceY = sourceY[entry];
+        target.sourceWidth = sourceWidth[entry];
+        target.sourceHeight = sourceHeight[entry];
+        target.x = positionX[entry];
+        target.y = positionY[entry];
+        target.scaleX = scaleX[entry];
+        target.scaleY = scaleY[entry];
+        target.rotation = rotations[entry];
+        target.pivotX = pivotX[entry];
+        target.pivotY = pivotY[entry];
+        target.tint = tints[entry];
+        target.alpha = alphas[entry];
+        target.layer = layers[entry];
+        target.blend = BlendMode.of(blends[entry]);
+        target.normalMap = normalMaps[entry];
+        target.raster = rasters[entry];
+        target.viewport.read(viewports, entryViewports[entry], guard);
+        lines.read(entry, target);
+        meshes.read(entry, target);
+        materials.read(entry, target);
     }
 }

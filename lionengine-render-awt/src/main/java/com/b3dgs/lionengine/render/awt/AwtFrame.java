@@ -110,6 +110,8 @@ final class AwtFrame
     private final AwtEffects effects;
     /** Entries drawn by a loop over the pixels of the frame: those with a raster and the scaled ones. */
     private final AwtEntryLoops loops;
+    /** Shaders and meshes. */
+    private final AwtShapes shapes;
     /** Opacities of {@link #composites}. */
     private final float[] opacities = new float[MAX_COMPOSITES];
     /** Composite of each opacity of {@link #opacities}, the first {@link #composited} entries. */
@@ -139,10 +141,11 @@ final class AwtFrame
      * @param width The logical frame width in pixels.
      * @param height The logical frame height in pixels.
      * @param filters The filters of the backend, for the effect stages.
+     * @param shapes The shaders and the meshes.
      */
-    AwtFrame(int width, int height, AwtFilters filters)
+    AwtFrame(int width, int height, AwtFilters filters, AwtShapes shapes)
     {
-        this(width, height, 0, filters);
+        this(width, height, 0, filters, shapes);
     }
 
     /**
@@ -152,12 +155,14 @@ final class AwtFrame
      * @param height The logical frame height in pixels.
      * @param guard The columns of the guard band on each side, {@code 0} for none.
      * @param filters The filters of the backend, for the effect stages.
+     * @param shapes The shaders and the meshes.
      */
-    AwtFrame(int logicalWidth, int height, int guard, AwtFilters filters)
+    AwtFrame(int logicalWidth, int height, int guard, AwtFilters filters, AwtShapes shapes)
     {
         width = logicalWidth + 2 * guard;
         this.height = height;
         this.guard = guard;
+        this.shapes = shapes;
         blend = new AwtBlend(width, height);
         effects = new AwtEffects(filters, width, height);
         loops = new AwtEntryLoops(width, height, blend);
@@ -228,20 +233,44 @@ final class AwtFrame
             }
             else if (texture != null)
             {
-                if (loops.takes(command))
-                {
-                    drawLooped(texture, textures);
-                }
-                else
-                {
-                    drawEntry(texture);
-                }
-                effects.drawNormals(command, transform, textures);
+                drawTextured(texture, textures);
                 drawn++;
             }
         }
         effects.runRest(canvas);
         crop();
+    }
+
+    /**
+     * Draws the entry read, without line table, and its normals.
+     *
+     * @param texture The image of its texture.
+     * @param textures The textures.
+     */
+    private void drawTextured(BufferedImage texture, AwtTextures textures)
+    {
+        if (shapes.takes(command))
+        {
+            place();
+            final int[] data = ((DataBufferInt) canvas.getRaster().getDataBuffer()).getData();
+            shapes.draw(command, textures, data, width, height);
+        }
+        else if (loops.takes(command))
+        {
+            drawLooped(texture, textures);
+        }
+        else
+        {
+            drawEntry(texture);
+        }
+        if (command.getMesh() == null)
+        {
+            effects.drawNormals(command, transform, textures);
+        }
+        else
+        {
+            shapes.hideNormals(command, textures, effects.getNormals(command), width, height);
+        }
     }
 
     /**

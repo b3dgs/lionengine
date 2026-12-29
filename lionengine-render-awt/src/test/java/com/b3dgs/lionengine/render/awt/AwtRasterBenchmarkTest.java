@@ -253,8 +253,8 @@ final class AwtRasterBenchmarkTest
     private static double measure(int[] size, StringBuilder report)
     {
         final AwtTextures textures = new AwtTextures();
-        final AwtFrame java2d = new AwtFrame(size[0], size[1], new AwtFilters(size[0], size[1]));
-        final AwtFrame rastered = new AwtFrame(size[0], size[1], new AwtFilters(size[0], size[1]));
+        final AwtFrame java2d = new AwtFrame(size[0], size[1], new AwtFilters(size[0], size[1]), new AwtShapes());
+        final AwtFrame rastered = new AwtFrame(size[0], size[1], new AwtFilters(size[0], size[1]), new AwtShapes());
         final int[] sources = new int[COLORS];
         Arrays.setAll(sources, i -> 0xFF000000 | i * 16 << 16 | (255 - i * 9) << 8 | i * 5 + 40);
         final int[] pixels = new int[SHEET * SHEET];

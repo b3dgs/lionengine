@@ -90,6 +90,8 @@ final class SurfaceGame
     volatile AndroidPlatform platform;
     /** Request to apply on the GL thread, {@code null} if none. */
     private volatile DisplayRequest next;
+    /** Run on the GL thread before each present, {@code null} for commands that never change; set before the start. */
+    volatile Runnable beforePresent;
     /** Whether the next frame is captured. */
     private volatile boolean capture;
     /** Surface captured, ARGB from the top-left corner, {@code null} until read. */
@@ -187,6 +189,11 @@ final class SurfaceGame
         {
             next = null;
             platform.apply(applied);
+        }
+        final Runnable refresh = beforePresent;
+        if (refresh != null)
+        {
+            refresh.run();
         }
         backend.present(commands);
         result = platform.getEffectiveResult();
