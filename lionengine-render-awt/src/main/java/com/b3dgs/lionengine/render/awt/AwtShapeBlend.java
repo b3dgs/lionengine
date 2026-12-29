@@ -159,7 +159,8 @@ final class AwtShapeBlend
      */
     private static int over(int target, int color)
     {
-        return AwtPixels.over(target, color, color >>> ALPHA_SHIFT);
+        final int alpha = color >>> ALPHA_SHIFT;
+        return alpha == MAX ? color : AwtPixels.over(target, color, alpha);
     }
 
     /**

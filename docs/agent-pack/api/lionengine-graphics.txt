@@ -514,6 +514,8 @@ final class Sprite
   IndexMap getIndexMap()
   LinePalette getLinePalette()
   void setRaster(IndexMap indexMap, LinePalette linePalette)
+  Material getMaterial()
+  void setMaterial(Material material)
   void render(CommandBuffer commands)
   void render(CommandBuffer commands, double x, double y)
 final class SpriteSheet
@@ -630,6 +632,8 @@ final class Skeleton
   void setAlpha(double value)
   int getLayer()
   void setLayer(int value)
+  Material getMaterial()
+  void setMaterial(Material value)
   void setVariant(ResourceKey sheet, Image variant)
   String getAttachment(String slot)
   void setAttachment(String slot, String attachment)
