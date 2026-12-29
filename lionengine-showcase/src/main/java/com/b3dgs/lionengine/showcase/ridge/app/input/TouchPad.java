@@ -255,7 +255,8 @@ final class TouchPad
     void render(CommandBuffer commands, Image white, SpriteSheet icons, GameText text, int layer)
     {
         final TouchAreas areas = state.getTouchAreas();
-        for (int button = 0; button < COUNT && buttons.isEnabled(); button++)
+        final int shown = buttons.isEnabled() ? Math.min(COUNT, areas.getCount()) : 0;
+        for (int button = 0; button < shown; button++)
         {
             if (areas.isEnabled(button))
             {
