@@ -779,6 +779,50 @@ class BenchmarkWorkflowTest(unittest.TestCase):
         self.assertIn("    needs: changes\n    if: needs.changes.outputs.measure == 'true'\n", self.BENCHMARK)
 
 
+class MergeWorkflowPathsTest(unittest.TestCase):
+    """The workflow merge-agent-pr.yml: the changes of a pull request of any size are read, a failed reading is told."""
+
+    TEXT = (ROOT / ".github/workflows/merge-agent-pr.yml").read_text(encoding="utf-8")
+    FLAG = "Flag pull requests that validate a decision"
+    WEBSITE = "Start the website deployment of the merged branch"
+    PRESENTATION = "Start the presentation export of the merged branch"
+
+    def run_step(self, name, reply):
+        """Run a step with a stub of gh: reply answers the reading of the files, a dispatch prints its workflow."""
+        body = self.TEXT.split("      - name: " + name + "\n", 1)[1]
+        script = textwrap.dedent(body.split("run: |\n", 1)[1].split("\n\n", 1)[0])
+        stub = ('gh() { case "$*" in\n'
+                '"api --paginate repos/sample/test/pulls/12/files?per_page=100 --jq "*) ' + reply + ';;\n'
+                '"api -X POST "*) echo "dispatch $4";;\n'
+                '*) echo "unexpected: $*" >&2; exit 9;;\nesac; }\n')
+        result = subprocess.run(["bash", "-ec", stub + script], capture_output=True, text=True,
+                                env=dict(os.environ, URL="https://github.com/sample/test/pull/12", BASE="main",
+                                         GITHUB_REPOSITORY="sample/test"))
+        self.assertEqual(0, result.returncode, result.stderr)
+        return result.stdout
+
+    def test_changed_paths_start_their_workflow(self):
+        for name, workflow, path in [(self.WEBSITE, "website", "lionengine-showcase/src/main/java/A.java"),
+                                     (self.PRESENTATION, "presentation", "presentation/deck.md")]:
+            dispatch = f"dispatch repos/sample/test/actions/workflows/{workflow}.yml/dispatches"
+            self.assertIn(dispatch, self.run_step(name, f"seq 1 330; echo {path}; seq 1 20000"))
+            self.assertNotIn("dispatch ", self.run_step(name, "seq 1 330"))
+
+    def test_failed_reading_is_a_warning(self):
+        partial = "echo presentation/deck.md; return 1"
+        website = self.run_step(self.WEBSITE, partial)
+        self.assertIn("::warning::", website)
+        self.assertIn("workflows/website.yml/dispatches", website)
+        for name in (self.PRESENTATION, self.FLAG):
+            output = self.run_step(name, partial)
+            self.assertIn("::warning::", output)
+            self.assertNotIn("dispatch ", output)
+
+    def test_validated_decision_is_flagged(self):
+        self.assertIn("::notice::", self.run_step(self.FLAG, "printf '%s\\n' '@@ -0,0 +1 @@' '+- Status: ACCEPTED'"))
+        self.assertEqual("", self.run_step(self.FLAG, "echo '-- Status: ACCEPTED'"))
+
+
 class AutoMergeWorkflowTest(unittest.TestCase):
     """The workflow auto-merge-agent-prs.yml: no second build, and no merge without the required check."""
 
