@@ -73,7 +73,7 @@ The pictures were not filmed from a screen: the game ran without a window, frame
 | Game loop and scenes | Fixed-step loop, pause, slow motion, background loading with progress; scenes, overlays (pause menu) and a declared scene flow |
 | Rendering | A logical resolution scaled to any window (fit, whole multiples, stretch), layers and views, windowed, borderless and exclusive full screen, output filters (smooth, pixel-art scaler, CRT, custom and libretro shaders) |
 | Images and sprites | PNG and GIF everywhere (JPEG, BMP, WebP per platform), sprite sheets from JSON, tint, fade, flash, team colors, animations, bitmap text, parallax backgrounds, screen flash and fade |
-| Audio | Short sounds on voices with priorities, random variants, streamed music and playlists, volume groups with fades; WAV, OGG Vorbis and MP3 on desktop, Android, iOS and web |
+| Audio | Short sounds on voices with priorities, random variants, streamed music and playlists, volume groups with fades, echoes of a place; WAV, OGG Vorbis and MP3 on desktop, Android, iOS and web |
 | Objects | Objects with composable traits and ordered systems, queries, objects described in JSON; ready-made movement, gravity, jump (coyote time, jump buffer), collision with layers and triggers, lifetime |
 | Tile maps and camera | Tiled maps (JSON) with object layers, auto-tiling, destroyable and one-way tiles, tile collision; a camera that follows, zooms, shakes and stays inside the level |
 | Input | Actions bound to keys, mouse, touch and gamepads, rebinding, several local players, recording and replay, of a step or of a whole run into a file |

@@ -746,6 +746,42 @@ public abstract class AudioBackendContract extends AudioBackendRefusalContract
     }
 
     /**
+     * The reverberation changes no time: a voice sent to it ends as one that is not, whatever goes on of its echoes.
+     */
+    @Test
+    void testReverbInTime()
+    {
+        final InboxSpy inbox = new InboxSpy();
+        final AudioBackend backend = createBackend(inbox);
+        final List<Integer> ended = new ArrayList<>();
+        backend.setVoiceListener(ended::add);
+        backend.setReverb(Reverb.HALL);
+        final int voice = backend.play(sound(PITCH_FRAMES),
+                                       1.0,
+                                       Audio.CENTER_PAN,
+                                       Audio.NORMAL_PITCH,
+                                       Audio.NO_LOW_PASS,
+                                       Audio.MAX_REVERB_SEND,
+                                       false);
+        final int stream = backend.play(new CountingStream(PITCH_FRAMES),
+                                        1.0,
+                                        Audio.CENTER_PAN,
+                                        Audio.NORMAL_PITCH,
+                                        Audio.NO_LOW_PASS,
+                                        Audio.MAX_REVERB_SEND);
+        backend.setReverbSend(voice, Audio.MIN_REVERB_SEND);
+
+        advance(backend, PITCH_FRAMES - MARGIN);
+        inbox.deliverAll();
+        assertTrue(ended.isEmpty());
+        advance(backend, 2 * MARGIN);
+        inbox.deliverAll();
+
+        assertEquals(List.of(Integer.valueOf(voice), Integer.valueOf(stream)), ended);
+        backend.close();
+    }
+
+    /**
      * The pan and the low-pass cutoff change no time: a voice played at a side, filtered, ends as a centered one.
      */
     @Test

@@ -65,6 +65,15 @@ Every `Audio` has `MixerGroup.MUSIC`, `EFFECTS` and `UI`; `audio.addGroup(id)` a
 
 `new SoundEmitter()` per object that makes sounds; `emitter.setPan(pan)` (`Audio.MIN_PAN` -1 to `MAX_PAN` 1, a balance: `CENTER_PAN` 0 leaves both channels at full gain), `emitter.setPitch(pitch)` (`MIN_PITCH` 0.5 to `MAX_PITCH` 2, the playback rate, `NORMAL_PITCH` 1); `audio.play(shortSound, priority, emitter)`, `play(variantSet, priority, emitter)`, `playAll(variantSet, priority, emitter, voices)`, `play(longSound, emitter)` start with its values and the voices follow its changes while they play (`null` emitter: centered, normal pitch); `emitter.setPosition(x, y)` in meters, Y up, makes it positional until `clearPosition()`: pan = horizontal offset from `audio.setListener(x, y)` (the camera center, each update) over the far distance, clamped; gain × a distance factor, 1 within the near distance, linear to 0 at the far one (`audio.setSpatialRange(near, far)`, `DEFAULT_NEAR_DISTANCE` 5, `DEFAULT_FAR_DISTANCE` 20); `group.setLowPass(hertz)` muffles every voice of a group with a one-pole filter (`Audio.NO_LOW_PASS` removes it), with `group.fade(gain, seconds)` to duck; out of range and NaN values refused with `IllegalArgumentException`; runtime thread; no allocation; backends implement `play(buffer, gain, pan, pitch, lowPass, looping)`, `play(stream, gain, pan, pitch, lowPass)`, `setPan`, `setPitch`, `setLowPass`; tests: `FakeAudioBackend` `getPan(voice)`, `getPitch(voice)`, `getLowPass(voice)`, a voice moving by its pitch (REQ-AUDIO-014 to REQ-AUDIO-016, ADR-0213)
 
+## Make sounds echo: a room, a hall, a cave
+
+- Module: `audio-api` (tests: its test JAR)
+- Types: `Reverb`, `Audio`, `MixerGroup`
+- Example: `ReverbExample`
+- Since: 11.0.0
+
+`audio.setReverb(Reverb.CAVE)` (`ROOM` at first, `HALL`, `CAVE`, or `new Reverb(decaySeconds, dampingHertz)`, decay at most `Reverb.MAX_DECAY` 20) when the player enters a place, then `audio.getGroup(MixerGroup.EFFECTS).setReverbSend(send)`, 0 to 1, 0 by default (no echo until a game asks for it), 0.2 to 0.5 for most sounds: the group echoes, the other groups (music, interface) do not; the echoes go on after their sound; `setReverbSend(Audio.MIN_REVERB_SEND)` outside; one place at a time; the same on every platform; runtime thread; no allocation; out of range and NaN values refused with `IllegalArgumentException`; tests: `FakeAudioBackend` `getReverb()`, `getReverbSend(voice)` (REQ-AUDIO-018, ADR-0597)
+
 ## Play sounds on the desktop speakers
 
 - Module: `audio-javasound` (desktop only)

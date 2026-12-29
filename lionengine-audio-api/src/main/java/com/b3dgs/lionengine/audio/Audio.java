@@ -25,8 +25,8 @@ import com.b3dgs.lionengine.Checks;
  * {@link AudioBackend}, with priorities and an overflow policy, and long sounds, with their gain, looping, pause,
  * mixer groups and fades, and with the pan, pitch and position of their emitter and the low-pass filter of their group
  * (ADR-0004, ADR-0018, ADR-0027, ADR-0031, ADR-0033, ADR-0065, ADR-0066, ADR-0067, ADR-0068, ADR-0069, ADR-0071,
- * ADR-0213, REQ-AUDIO-001, REQ-AUDIO-003, REQ-AUDIO-004, REQ-AUDIO-005, REQ-AUDIO-007, REQ-AUDIO-010, REQ-AUDIO-011,
- * REQ-AUDIO-012, REQ-AUDIO-014 to REQ-AUDIO-016).
+ * ADR-0213, ADR-0597, REQ-AUDIO-001, REQ-AUDIO-003, REQ-AUDIO-004, REQ-AUDIO-005, REQ-AUDIO-007, REQ-AUDIO-010,
+ * REQ-AUDIO-011, REQ-AUDIO-012, REQ-AUDIO-014 to REQ-AUDIO-016, REQ-AUDIO-018).
  *
  * <p>
  * The game creates one {@code Audio} over its backend and keeps it for its whole life: it is the only user of the
@@ -91,6 +91,9 @@ import com.b3dgs.lionengine.Checks;
  * centered and at its own pitch.</li>
  * <li>Low-pass (ADR-0213): the low-pass filter of a {@link MixerGroup} ({@link MixerGroup#setLowPass(double)}) is
  * applied to every voice of the group, from its first frame.</li>
+ * <li>Reverberation (ADR-0597): {@link #setReverb(Reverb)} gives the place the player is in, and
+ * {@link MixerGroup#setReverbSend(double)} the part of each group that echoes in it, none by default. The echoes go on
+ * when their sound ended or was stopped, and are held by the master pause.</li>
  * </ul>
  *
  * <p>
@@ -131,6 +134,10 @@ public final class Audio
     public static final double MAX_PITCH = 2.0;
     /** Cutoff of no low-pass filter, the default: every frequency passes (ADR-0213). */
     public static final double NO_LOW_PASS = Double.POSITIVE_INFINITY;
+    /** Lowest part of a group sent to the reverberation, the default: no echoes (ADR-0597). */
+    public static final double MIN_REVERB_SEND = 0.0;
+    /** Highest part of a group sent to the reverberation (ADR-0597). */
+    public static final double MAX_REVERB_SEND = 1.0;
     /** Default near distance of the positional sounds, in meters: full gain within it (ADR-0213). */
     public static final double DEFAULT_NEAR_DISTANCE = 5.0;
     /** Default far distance of the positional sounds, in meters: silent from it, full pan at it (ADR-0213). */
@@ -161,6 +168,8 @@ public final class Audio
     private FadeListener fadeListener;
     /** {@code true} while the output is paused. */
     private boolean masterPaused;
+    /** The reverberation. */
+    private Reverb reverb = Reverb.ROOM;
     /** {@code true} if the backend plays nothing. */
     private final boolean silent;
 
@@ -599,6 +608,29 @@ public final class Audio
     public double getMasterGain()
     {
         return table.getMasterGain();
+    }
+
+    /**
+     * Sets the reverberation, the echoes of the place the player is in, at once; the echoes already heard go on in it.
+     * It is heard on the groups that send to it ({@link MixerGroup#setReverbSend(double)}), none by default (ADR-0597).
+     *
+     * @param reverb The reverberation, {@link Reverb#ROOM} at first (never {@code null}).
+     * @throws IllegalArgumentException If {@code reverb} is {@code null}; nothing changes then.
+     */
+    public void setReverb(Reverb reverb)
+    {
+        backend.setReverb(reverb);
+        this.reverb = reverb;
+    }
+
+    /**
+     * Returns the reverberation.
+     *
+     * @return The reverberation, never {@code null}.
+     */
+    public Reverb getReverb()
+    {
+        return reverb;
     }
 
     /**

@@ -285,6 +285,22 @@ final class AudioVoices
     }
 
     /**
+     * Gives the voices of a mixer group the part of it sent to the reverberation.
+     *
+     * @param group The group.
+     */
+    void updateReverbSend(MixerGroup group)
+    {
+        for (int i = 0; i < total; i++)
+        {
+            if (table[i].getGroup() == group)
+            {
+                backend.setReverbSend(table[i].getVoice(), group.getReverbSend());
+            }
+        }
+    }
+
+    /**
      * Gives the voices of a sound or of a mixer group their new gain, at a change of its gain.
      *
      * @param source The short sound, the long sound or the group.
@@ -439,7 +455,7 @@ final class AudioVoices
                                       effective(group, sound.getGain(), emitter),
                                       pan(emitter),
                                       pitch(emitter),
-                                      group.getLowPass(),
+                                      group,
                                       loop || sound.isLooping());
         if (voice != AudioBackend.NO_VOICE)
         {
@@ -660,6 +676,7 @@ final class AudioVoices
                                  pan(emitter),
                                  pitch(emitter),
                                  group.getLowPass(),
+                                 group.getReverbSend(),
                                  sound.isLooping());
             if (voice != AudioBackend.NO_VOICE)
             {

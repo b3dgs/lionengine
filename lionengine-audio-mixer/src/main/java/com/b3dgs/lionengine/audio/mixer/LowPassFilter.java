@@ -29,6 +29,27 @@ package com.b3dgs.lionengine.audio.mixer;
  */
 final class LowPassFilter
 {
+    /**
+     * Returns the coefficient of a one-pole low-pass filter.
+     *
+     * @param cutoff The cutoff, in Hz, positive.
+     * @param outputRate The output rate, in Hz.
+     * @return The coefficient, {@code 1} for a filter that lets everything pass.
+     */
+    static double coefficient(double cutoff, int outputRate)
+    {
+        final double value;
+        if (cutoff * 2.0 >= outputRate)
+        {
+            value = 1.0;
+        }
+        else
+        {
+            value = 1.0 - Math.exp(-Math.TAU * cutoff / outputRate);
+        }
+        return value;
+    }
+
     /** The coefficient, {@code 1} when bypassed, set under the lock. */
     private double coefficient = 1.0;
     /** The coefficient for the buffer being mixed, latched. */
@@ -54,14 +75,7 @@ final class LowPassFilter
      */
     void setCutoff(double cutoff, int outputRate)
     {
-        if (cutoff * 2.0 >= outputRate)
-        {
-            coefficient = 1.0;
-        }
-        else
-        {
-            coefficient = 1.0 - Math.exp(-Math.TAU * cutoff / outputRate);
-        }
+        coefficient = coefficient(cutoff, outputRate);
     }
 
     /**

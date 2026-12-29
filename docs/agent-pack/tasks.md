@@ -309,6 +309,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Set the volume, loop a sound, pause and resume sounds | `audio-api` (tests: its test JAR) | `Audio`, `ShortSound`, `LongSound`, `Playlist` | `AudioControlsExample`
 - Group sounds (music, effects, interface), set a group volume, fade a sound or a group | `audio-api` (tests: its test JAR) | `MixerGroup`, `FadeListener`, `Audio`, `ShortSound`, `LongSound` | `MixerGroupExample`
 - Place sounds in the world, pan them, bend their pitch, muffle a group (a pause menu) | `audio-api` (tests: its test JAR) | `SoundEmitter`, `Audio`, `MixerGroup`, `AudioBackend` | `SpatialSoundExample`
+- Make sounds echo: a room, a hall, a cave | `audio-api` (tests: its test JAR) | `Reverb`, `Audio`, `MixerGroup` | `ReverbExample`
 - Play sounds on the desktop speakers | `audio-javasound` (desktop only) | `JavaSoundBackend`, `SilentAudioBackend`, `AudioBackend`, `Audio` | `JavaSoundExample`, `SoundCheckDesktop`
 - Play OGG Vorbis music and effects on desktop and Android | `audio-codec-ogg` (shared; tests: the `audio-api` test JAR) | `OggVorbisDecoder`, `AudioDecoders`, `AudioStreamDecoder`, `ShortSoundCache`, `LongSoundLoader`, `AudioDecodingException` | `OggVorbisExample`, `SoundCheck`
 - Play MP3 music and effects on every platform | `audio-codec-mp3` (shared; tests: the `audio-api` test JAR) | `Mp3Decoder`, `AudioDecoders`, `AudioStreamDecoder`, `AudioDecodingException` | `Mp3Example`
