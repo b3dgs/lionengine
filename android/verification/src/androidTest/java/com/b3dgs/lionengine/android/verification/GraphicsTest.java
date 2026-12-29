@@ -28,6 +28,7 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Base64;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.zip.CRC32;
@@ -67,6 +68,8 @@ import com.b3dgs.lionengine.graphics.VerticalAlign;
 import com.b3dgs.lionengine.graphics.skeleton.Skeleton;
 import com.b3dgs.lionengine.graphics.skeleton.SkeletonDefinition;
 import com.b3dgs.lionengine.graphics.skeleton.SkeletonLoader;
+import com.b3dgs.lionengine.graphics.truetype.TrueTypeLoader;
+import com.b3dgs.lionengine.graphics.truetype.TrueTypeSettings;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -98,6 +101,15 @@ public final class GraphicsTest
     private static final int RGBA = 6;
     /** Number of filter types; row {@code y} uses the filter type {@code y % FILTERS}. */
     private static final int FILTERS = 5;
+    /** The font file of the tests of the desktop: a square, a glyph made of two parts and a round one. */
+    private static final String SQUARE_FONT = "AAEAAAAHAAAAAAAAY21hcAAAAAAAAAB8AAAAOmdseWYAAAAAAAAAtgAAAFBoZWFkAAAA"
+                                              + "AAAAAQYAAAA2aGhlYQAAAAAAAAE8AAAAJGhtdHgAAAAAAAABYAAAABRsb2NhAAAAAAAA"
+                                              + "AXQAAAAMbWF4cAAAAAAAAAGAAAAABgAAAAEAAwABAAAADAAEADAAAAAGAAAAAAAAACAA"
+                                              + "Q///AAAAIABB////4QAAAAEAAAAEAAAAAgADAAQAAQAKAAAAMgAoAAMAAAkDAAoAAAAo"
+                                              + "AAAAAAAoAAD/2P//AAoAAABLACgAIgACAAAACwACADIACiAAAAEAAAAAACgAKAADAAAw"
+                                              + "MjQiKCgoAAAAAAAAAAAAAAAAAAAAAAAAAABkAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+                                              + "AAAAAAAAAAAAAAABAAAAUP/sAAoAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABQAyAAAA"
+                                              + "HgAAADwACgBQAAoAKAAAAAAAAAAAABAAHQAoAAEAAAAF";
     /** Signature of a PNG stream. */
     private static final byte[] SIGNATURE =
     {
@@ -738,6 +750,42 @@ public final class GraphicsTest
         assertEquals(2.0F, command.getScaleX(), 0.0F);
         commands.readEntry(1, command);
         assertEquals(4, command.getLayer());
+        group.release();
+    }
+
+    /**
+     * A TrueType font read from a small file gives the pixels and the measures of the desktop: a square of half a pixel
+     * at each side (REQ-TEXT-005, TrueTypeLoaderTest).
+     *
+     * @throws IOException If a resource cannot be written.
+     */
+    @Test
+    public void testTrueTypeFont() throws IOException
+    {
+        final ResourceKey file = new ResourceKey("fonts/square.ttf");
+        final MemoryProvider memory = new MemoryProvider();
+        try (OutputStream output = memory.openWrite(file))
+        {
+            output.write(Base64.getDecoder().decode(SQUARE_FONT));
+        }
+        final Resources resources = new Resources(memory);
+        final SheetGroup group = new SheetGroup(new ImageCache(resources, new Textures()));
+        final BitmapFont font = new TrueTypeLoader(resources).load(group,
+                                                                   new ResourceKey("fonts/square-5"),
+                                                                   file,
+                                                                   new TrueTypeSettings(5, TrueTypeSettings.LATIN));
+
+        assertEquals(3 + 2, font.getWidth("A ", 1));
+        assertTrue(font.has('A'));
+        assertFalse(font.has('D'));
+        final CommandBuffer commands = new CommandBuffer(32, 16, 1);
+        font.draw(commands, "A", 0.0, 0.0, new TextStyle());
+        final RenderCommand command = new RenderCommand();
+        commands.readEntry(0, command);
+        assertEquals(3, command.getSourceWidth());
+        final Image image = font.getSheet().getImage();
+        assertEquals(0x80FFFFFF, image.getPixel(command.getSourceX(), command.getSourceY()));
+        assertEquals(0xFFFFFFFF, image.getPixel(command.getSourceX() + 1, command.getSourceY()));
         group.release();
     }
 

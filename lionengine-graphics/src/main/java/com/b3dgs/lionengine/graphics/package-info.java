@@ -37,6 +37,11 @@
  * </p>
  *
  * <p>
+ * The fonts read from TrueType files are in the package {@code com.b3dgs.lionengine.graphics.truetype}, over this one
+ * (ADR-0606).
+ * </p>
+ *
+ * <p>
  * The scenery of a level (backgrounds, parallax, waters, themes) is in the package {@code com.b3dgs.lionengine.scenery}
  * of its own module, over this one (ADR-0483).
  * </p>

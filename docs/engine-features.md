@@ -327,6 +327,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 [`features/text.md`](features/text.md)
 
 - A monospaced font cut from the cells of a sheet (example `BitmapFontExample`), or a font whose letters have their widths and kerning, read from the text file of BMFont, Hiero or Littera (example `ProportionalFontExample`).
+- A TrueType font (`.ttf`) read while the game runs, at any size and for the characters the game chooses, with its kerning (example `TrueTypeFontExample`).
 - A text is laid out in a box: wrapped, aligned, spaced, scaled, measured before it is drawn, and paged when it is longer than its box (`TextBox`, example `TextBoxExample`).
 - The layout is the same on every platform.
 

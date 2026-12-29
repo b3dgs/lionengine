@@ -94,8 +94,14 @@ final class BitmapFont
   int getAdvance(char character)
   int getLineHeight()
   int getGlyph(char character)
+  boolean has(char character)
   int getWidth(CharSequence text, int scale)
   void draw(CommandBuffer commands, CharSequence text, double x, double y, TextStyle style)
+final class BitmapFontBuilder
+  BitmapFontBuilder(int lineHeight)
+  BitmapFontBuilder glyph(char character, FontGlyph glyph)
+  BitmapFontBuilder kerning(char first, char second, int amount)
+  BitmapFont build(SpriteSheet sheet)
 final class BuiltAtlas
   byte[] toBytes()
   List<ResourceKey> getPageKeys()
@@ -142,6 +148,7 @@ final class ColorTransform
   boolean equals(Object object)
   int hashCode()
   String toString()
+record FontGlyph(int x, int y, int width, int height, int offsetX, int offsetY, int advance)
 final class FontLoader
   FontLoader(Resources resources)
   BitmapFont load(SheetGroup group, ResourceKey key)
@@ -466,6 +473,7 @@ final class SheetGroup
   SpriteSheet add(ResourceKey id, ResourceKey image, SheetGrid grid, double pivotX, double pivotY)
   SpriteSheet add(ResourceKey id, ResourceKey image, SheetFrames frames)
   SpriteSheet add(ResourceKey id, ResourceKey image, SheetFrames frames, double pivotX, double pivotY)
+  SpriteSheet add(ResourceKey id, String discriminator, PixelBuffer pixels, SheetGrid grid)
   SpriteSheet get(ResourceKey id)
   boolean has(ResourceKey id)
   int size()
@@ -709,3 +717,16 @@ record SkeletonSlot(String name, String bone, Map<String, SkeletonPicture> attac
   SkeletonSlot(String name, String bone, SkeletonPicture picture)
 enum SkeletonTurn
   SHORTEST, AS_WRITTEN
+
+package com.b3dgs.lionengine.graphics.truetype
+
+final class TrueTypeLoader
+  static final int MAX_FILE_SIZE
+  TrueTypeLoader(Resources resources)
+  BitmapFont load(SheetGroup group, ResourceKey id, ResourceKey file, TrueTypeSettings settings)
+record TrueTypeSettings(int size, String characters, boolean smooth)
+  static final int MAX_SIZE
+  static final String ASCII
+  static final String LATIN
+  static String range(char first, char last)
+  TrueTypeSettings(int size, String characters)
