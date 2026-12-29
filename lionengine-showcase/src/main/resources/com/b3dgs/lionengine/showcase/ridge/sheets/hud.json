@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The display in cells of 24 by 24 pixels: 0 the place of a crop (22 by 22), 1 the one of the crop chosen, 2 the case of the clock, 3 and 4 the pennants of the two crews, 5 a heart, 6 a wheel for the fuel, 7 a crop never used up, 8 the arrow of the wind, 9 and 10 the touch arrows to the left and to the right, 11 pause, 12 and 13 a large and a small dot of the aim, 14 the mark over the cart that plays, 15 the sight.",
+  "image": "images/hud.png",
+  "cellWidth": 24,
+  "cellHeight": 24
+}

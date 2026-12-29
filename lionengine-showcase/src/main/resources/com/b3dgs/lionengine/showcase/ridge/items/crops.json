@@ -108,7 +108,7 @@
         "wind": 1.0
       },
       "icon": {
-        "image": "sheets/crops.png",
+        "image": "images/crops.png",
         "x": 0,
         "y": 0,
         "width": 24,
@@ -135,7 +135,7 @@
         "berryPush": 3
       },
       "icon": {
-        "image": "sheets/crops.png",
+        "image": "images/crops.png",
         "x": 24,
         "y": 0,
         "width": 24,
@@ -160,7 +160,7 @@
         "fuse": 3.0
       },
       "icon": {
-        "image": "sheets/crops.png",
+        "image": "images/crops.png",
         "x": 48,
         "y": 0,
         "width": 24,
@@ -186,7 +186,7 @@
         "boreRadius": 0.3
       },
       "icon": {
-        "image": "sheets/crops.png",
+        "image": "images/crops.png",
         "x": 72,
         "y": 0,
         "width": 24,
@@ -209,7 +209,7 @@
         "wind": 0.4
       },
       "icon": {
-        "image": "sheets/crops.png",
+        "image": "images/crops.png",
         "x": 96,
         "y": 0,
         "width": 24,
@@ -232,7 +232,7 @@
         "wind": 0.8
       },
       "icon": {
-        "image": "sheets/crops.png",
+        "image": "images/crops.png",
         "x": 120,
         "y": 0,
         "width": 24,
@@ -252,7 +252,7 @@
         "wind": 0
       },
       "icon": {
-        "image": "sheets/crops.png",
+        "image": "images/crops.png",
         "x": 144,
         "y": 0,
         "width": 24,

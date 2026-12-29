@@ -3,7 +3,7 @@
   "version": 1,
   "source": "generated",
   "author": "LionEngine project",
-  "license": "CC0-1.0",
+  "license": "GPL-3.0-or-later",
   "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-ridge-assets.py, deterministic (fixed seeds)",
   "model": "none: drawn and written by the script, no generative model, no third-party material; the script itself was written with an AI coding agent",
   "date": "2026-12-28",

@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-ridge-assets.py, deterministic (fixed seeds)",
+  "model": "none: drawn and written by the script, no generative model, no third-party material; the script itself was written with an AI coding agent",
+  "date": "2026-12-28",
+  "comment": "The images of the Windfall Ridge showcase game: for each landscape its sky, its clouds and its far and near lines, which repeat sideways; the windmill and its sails, the crest of the water; the cart with its scarecrow, its barrel, the crops, the supply crate and its parachute; a round light, a white pixel; the display, its gauges, its frames and its banner; the font sheet, whose 5 by 7 glyphs come from the Neon Rally script. No picture holds letters or words but the font. Run the script again to regenerate everything."
+}
