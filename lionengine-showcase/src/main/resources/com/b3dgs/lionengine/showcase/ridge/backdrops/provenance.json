@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Claude Code, the coding agent of the project: numbers written by hand for the pictures of the game and set from screenshots",
+  "model": "a Claude model through Claude Code; no model identifier recorded",
+  "date": "2026-12-29",
+  "comment": "The backdrops of the three landscapes of the Windfall Ridge showcase game (lionengine.background): the pictures of images/ placed in parallax."
+}

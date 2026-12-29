@@ -47,6 +47,7 @@ import com.b3dgs.lionengine.showcase.meadow.app.FoxHop;
 import com.b3dgs.lionengine.showcase.nebula.app.StarMoth;
 import com.b3dgs.lionengine.showcase.rally.app.NeonRally;
 import com.b3dgs.lionengine.showcase.reef.app.PearlPuff;
+import com.b3dgs.lionengine.showcase.ridge.app.WindfallRidge;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
@@ -68,7 +69,8 @@ final class GameIconTest
                                                         BogAndBone.class,
                                                         MoonlitColonnade.class,
                                                         CopperCoast.class,
-                                                        CrimsonFell.class);
+                                                        CrimsonFell.class,
+                                                        WindfallRidge.class);
 
     /**
      * Creates a headless platform.
