@@ -139,7 +139,7 @@ No file. The layouts of the wire, documented byte by byte by the classes named:
 
 - Runtime thread only. The game builds the schema at startup, makes the session, then a `ServerWorld` or a `ClientWorld` per level, and closes it at the end of the level; the session stays open.
 - `register(trait)` gives the storage of a replicated trait; the first update registers those left.
-- In steady state the capture, the differences, the application, the interpolation, the prediction and the inputs allocate nothing, but for the replicated rigid bodies that are circles or boxes, whose shape is created at each reading.
+- In steady state the capture, the differences, the application, the interpolation, the prediction and the inputs allocate nothing, the replicated rigid bodies included, whatever their shape.
 - `multiplayer` depends on `core`, `network`, `ecs`, `traits`, `input-api` and `platform-api`, and optionally on `dynamics`; no module depends on it but the examples and the games.
 
 ## Platforms

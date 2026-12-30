@@ -115,6 +115,19 @@ final class BodyShape
     }
 
     /**
+     * Sets a box centered on the center of mass.
+     *
+     * @param halfWidth The half width, in meters, positive.
+     * @param halfHeight The half height, in meters, positive.
+     * @throws IllegalArgumentException If a half extent is not positive and finite; the shape is left unchanged.
+     */
+    void setBox(double halfWidth, double halfHeight)
+    {
+        box.set(0.0, 0.0, halfWidth, halfHeight, 0.0);
+        use(box, null);
+    }
+
+    /**
      * Sets a box centered on the center of mass, or a polygon recentered on its centroid.
      *
      * @param shape The box or the polygon; copied, its pose ignored.
@@ -124,11 +137,7 @@ final class BodyShape
     {
         switch (shape)
         {
-            case final OrientedBox other ->
-            {
-                box.set(0.0, 0.0, other.getHalfWidth(), other.getHalfHeight(), 0.0);
-                use(box, null);
-            }
+            case final OrientedBox other -> setBox(other.getHalfWidth(), other.getHalfHeight());
             case final ConvexPolygon other ->
             {
                 setPolygon(other);

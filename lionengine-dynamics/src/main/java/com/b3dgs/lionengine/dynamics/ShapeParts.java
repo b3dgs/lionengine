@@ -18,7 +18,11 @@ package com.b3dgs.lionengine.dynamics;
 
 import java.util.Arrays;
 
+import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.physics.Circle;
 import com.b3dgs.lionengine.physics.ConvexPolygon;
+import com.b3dgs.lionengine.physics.ConvexShape;
+import com.b3dgs.lionengine.physics.OrientedBox;
 
 /**
  * The parts of the polygon or the compound of a {@link RigidBody} as the body keeps them, value by value: what a codec
@@ -35,6 +39,11 @@ import com.b3dgs.lionengine.physics.ConvexPolygon;
  * Owned by a body: {@link #get(RigidBody)} gives the parts of its shape, read only, and {@link #edit(RigidBody)} an
  * instance to fill, applied by {@link #apply(RigidBody)}. The values are taken as they come, checked when they are
  * applied. Allocates only to hold more values than ever before. Not thread-safe.
+ * </p>
+ *
+ * <p>
+ * A circle and a box have no parts to read, their sizes are enough: {@link #setCircle(RigidBody, double)} and
+ * {@link #setBox(RigidBody, double, double)} give them to a body without a shape to copy (ADR-0625).
  * </p>
  *
  * @since 11.0.0
@@ -86,6 +95,36 @@ public final class ShapeParts
     public static boolean apply(RigidBody body)
     {
         return body.geometry.apply(body.getDensity());
+    }
+
+    /**
+     * Sets the shape of a body to a circle centered on its center of mass, as {@link RigidBody#setShape(Circle)} does,
+     * in place. Allocates nothing.
+     *
+     * @param body The body.
+     * @param radius The radius, in meters, positive and finite.
+     * @throws IllegalArgumentException If the radius is not positive and finite; the shape is left unchanged.
+     */
+    public static void setCircle(RigidBody body, double radius)
+    {
+        Checks.positive(radius, "Circle radius");
+        body.geometry.setCircle(radius);
+        body.geometry.compute(body.getDensity());
+    }
+
+    /**
+     * Sets the shape of a body to a box centered on its center of mass at the angle of the body, as
+     * {@link RigidBody#setShape(ConvexShape)} does with an {@link OrientedBox}, in place. Allocates nothing.
+     *
+     * @param body The body.
+     * @param halfWidth The half width, in meters, positive and finite.
+     * @param halfHeight The half height, in meters, positive and finite.
+     * @throws IllegalArgumentException If a half extent is not positive and finite; the shape is left unchanged.
+     */
+    public static void setBox(RigidBody body, double halfWidth, double halfHeight)
+    {
+        body.geometry.setBox(halfWidth, halfHeight);
+        body.geometry.compute(body.getDensity());
     }
 
     /** The vertices of each part, {@code 0} for a circle. */
