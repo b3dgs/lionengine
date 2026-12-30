@@ -200,6 +200,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Draw the buttons and the sticks of a touch screen | `ui` | `TouchControls`, `UiTheme` | `TouchControlsExample`
 - Let the player type and edit a text: a name, an address, a chat line, with a caret, a selection and the clipboard | `ui`, `platform-api` (capabilities), `input-api` | `TextField`, `TextFilter`, `UiScreen`, `UiInput`, `UiActions`, `TextEntry`, `Clipboard` | `TextFieldExample`, `TextFieldDesktop`
 - Write the pages of a menu in a file, laid out in the desktop editor | `ui` (package `ui.file`) | `PagesLoader`, `PagesDefinition`, `PagesContent`, `Pages` | `PagesExample`
+- Turn a menu the other way round for a language read from right to left, Arabic or Hebrew: places, alignment, pointer and left and right keys | `ui`, `inventory-ui` | `UiScreen`, `WidgetCanvas`, `TooltipBox`, `InventoryUi` | `MirroredMenuExample`
 
 ## Standard traits ([`areas/120-standard-traits.md`](areas/120-standard-traits.md))
 

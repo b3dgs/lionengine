@@ -343,6 +343,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - A theme gives the font, the colors of each state and images that stretch to any size.
 - Command panels: buttons with an icon and their key, tooltips, shortcut keys, gauges, and a grid (example `CommandPanelExample`).
 - Text fields with a caret, a selection and the clipboard, typed with a keyboard, an input method or the keyboard of a phone (`TextField`, example `TextFieldExample`).
+- For Arabic or Hebrew, one call turns a whole menu the other way round, places, alignment, pointer and left and right keys, without a second page (`UiScreen.setMirror`, example `MirroredMenuExample`); the panels of an inventory change sides too (`InventoryUi.setMirror`).
 - A game writes widgets of its own (`CustomWidget`, example `CustomWidgetExample`).
 - The pages may be written in a file the desktop editor lays out with the mouse ([`features/interface-pages.md`](features/interface-pages.md), example `PagesExample`).
 

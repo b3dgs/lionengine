@@ -51,7 +51,7 @@ Units: pixels of the logical frame, Y down, whole numbers at scale `1`; a scale 
 A text that has a letter read from right to left, a letter of a script the font shapes, a picture or a character never drawn is laid out by a `GlyphLine`; any other text is drawn by the rules above, at the same cost.
 
 - The order is the one of the Unicode Bidirectional Algorithm (UAX 9, characters of Unicode 15): the words of each direction in their order, numbers from left to right, brackets mirrored. `TextDirection.AUTO` takes the direction of the first letter, `LEFT_TO_RIGHT` and `RIGHT_TO_LEFT` impose one, on a `TextStyle` or a `TextBox`. Set it for a text that starts with a name in another language.
-- The direction does not change the alignment: a menu in Arabic is aligned to the right by the game (`TextAlign.RIGHT`), and the widgets of a page are not mirrored.
+- The direction does not change the alignment: a text in Arabic is aligned to the right by the game (`TextAlign.RIGHT`), or by the mirror of its menu ([`ui-widgets.md`](ui-widgets.md), "Mirror").
 - A TrueType font shapes the Arabic, Hebrew and Devanagari (Hindi, Marathi, Nepali) letters among its characters with its own rules (tables `GSUB`, `GPOS` and `GDEF`): letters joined by their place in the word, ligatures, marks and vowel signs over, under or before their letter. Give `TrueTypeSettings` the texts or the letters of the language: the joined forms follow by themselves. The advance of a shaped letter is rounded to a whole pixel, and its picture drawn at that width, so that the letters touch.
 - One font file is read per font: a file without Latin letters does not draw the ones of a mixed text. Choose a file that has both, or draw the texts apart.
 - A font of an image (a `.fnt` file, a grid) is ordered but not shaped: enough for Hebrew without points, not for Arabic nor Hindi.
@@ -159,7 +159,7 @@ A refusal is a `DefinitionException` with the file and, as path, the table; noth
 
 `fonts/free-sans.ttf`, for `TrueTypeFontExample`, is FreeSans of GNU FreeFont (GPL), cut to the characters of `LATIN`.
 
-`fonts/noto-sans-arabic.ttf`, `fonts/noto-sans-hebrew.ttf` and `fonts/noto-sans-devanagari.ttf`, for `ScriptTextExample`, are Noto Sans (OFL-1.1), cut to the letters of its texts; `fonts/icons.png` is written by `lionengine-examples/src/assets/generate-text-icons.py`.
+`fonts/noto-sans-arabic.ttf`, `fonts/noto-sans-hebrew.ttf` and `fonts/noto-sans-devanagari.ttf`, for `ScriptTextExample`, are Noto Sans (OFL-1.1), cut to the letters of its texts, the Hebrew one to the alphabet and the digits for `MirroredMenuExample` too; `fonts/icons.png` is written by `lionengine-examples/src/assets/generate-text-icons.py`.
 
 ## Lifecycle and threads
 
@@ -194,7 +194,6 @@ None: a `.fnt` file is written by the font tools, not by the editor, and has no 
 - Fonts of PostScript outlines (`.otf`), collections (`.ttc`), the axes of a variable font, hints, and glyphs added to a font once it is loaded.
 - Other scripts that need shaping (Bengali, Tamil, Thai, Khmer…), forms that depend on the language, several font files behind one font, color emoji fonts.
 - The dotted circle under a vowel sign without letter: the sign is drawn alone. Hebrew points in a font without `GPOS` are not placed.
-- An interface mirrored for a language read from right to left.
 - Styles inside one text, clipping of a glyph at the edge of a box.
 - The XML and binary forms of BMFont, and fonts of several pages.
 

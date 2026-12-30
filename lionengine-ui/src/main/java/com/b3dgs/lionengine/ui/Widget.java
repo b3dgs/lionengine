@@ -48,6 +48,12 @@ import com.b3dgs.lionengine.graphics.TextAlign;
  * </p>
  *
  * <p>
+ * On a mirrored screen ({@link UiScreen#setMirror(int)}), the rectangle stays the one given: the widget is drawn, and
+ * pressed, on the other side of the frame ({@link UiScreen#mirrorX(int, int)}), and what is drawn at its left goes to
+ * its right (REQ-UI-011, ADR-0626).
+ * </p>
+ *
+ * <p>
  * Every widget may have a tooltip text ({@link #setTooltip(CharSequence)}) and a shortcut code
  * ({@link #setShortcut(int)}), unique in its page (REQ-UI-007, ADR-0276).
  * </p>
@@ -549,8 +555,11 @@ public abstract class Widget
         {
             final int gap = MARKER_GAP * theme.getScale();
             final int before = right - canvas.getTextWidth(value) - gap;
-            canvas.drawText(MARKER_BEFORE, before, top, TextAlign.RIGHT, theme.getMarkerColor());
-            canvas.drawText(MARKER_AFTER, right + gap, top, TextAlign.LEFT, theme.getMarkerColor());
+            final boolean mirrored = canvas.isMirrored();
+            final String first = mirrored ? MARKER_AFTER : MARKER_BEFORE;
+            final String second = mirrored ? MARKER_BEFORE : MARKER_AFTER;
+            canvas.drawText(first, before, top, TextAlign.RIGHT, theme.getMarkerColor());
+            canvas.drawText(second, right + gap, top, TextAlign.LEFT, theme.getMarkerColor());
         }
     }
 

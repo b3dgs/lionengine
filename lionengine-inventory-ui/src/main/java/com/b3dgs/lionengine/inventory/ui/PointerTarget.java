@@ -177,7 +177,7 @@ final class PointerTarget
                 final InventoryPanel candidate = panels.get(i);
                 final PanelLayout layout = candidate.getLayout();
                 if (candidate.isVisible()
-                    && contains(x - candidate.getX(), y - candidate.getY(), layout.width(), layout.height()))
+                    && contains(x - candidate.getShownX(), y - candidate.getY(), layout.width(), layout.height()))
                 {
                     panel = candidate;
                 }
@@ -185,7 +185,7 @@ final class PointerTarget
         }
         if (panel != null)
         {
-            final double px = x - panel.getX();
+            final double px = x - panel.getShownX();
             final double py = y - panel.getY();
             locateSlot(px, py);
             if (kind == NONE)
@@ -480,7 +480,7 @@ final class PointerTarget
             final ItemDefinition definition = held.getDefinition();
             column = aim(px - grid.x(), grid.cellWidth(), definition.getWidth());
             row = aim(py - grid.y(), grid.cellHeight(), definition.getHeight());
-            left = panel.getX() + grid.x() + column * grid.cellWidth();
+            left = panel.getShownX() + grid.x() + column * grid.cellWidth();
             top = panel.getY() + grid.y() + row * grid.cellHeight();
             width = definition.getWidth() * grid.cellWidth();
             height = definition.getHeight() * grid.cellHeight();
@@ -490,7 +490,7 @@ final class PointerTarget
         else if (kind == SLOT)
         {
             final PanelArea slot = panel.getLayout().slots().get(index);
-            left = panel.getX() + slot.x();
+            left = panel.getShownX() + slot.x();
             top = panel.getY() + slot.y();
             width = slot.width();
             height = slot.height();

@@ -23,7 +23,9 @@ package com.b3dgs.lionengine.ui;
  * <p>
  * Along the axis of a page ({@link Page.Axis}), {@link #UP} and {@link #LEFT} go to the previous focusable widget,
  * {@link #DOWN} and {@link #RIGHT} to the next one; across the axis, a direction goes to the focused widget. A link
- * set on a widget for a direction ({@link Page#link(Widget, Direction, Widget)}) overrides both.
+ * set on a widget for a direction ({@link Page#link(Widget, Direction, Widget)}) overrides both. On a mirrored screen
+ * ({@link UiScreen#setMirror(int)}), the game still gives what the player holds, and the page and its widgets read
+ * {@link #LEFT} for a {@link #RIGHT} held and the reverse, so that the focus goes where the player points.
  * </p>
  *
  * @since 11.0.0

@@ -117,6 +117,15 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * </p>
  *
  * <p>
+ * Mirror (REQ-UI-011, ADR-0626): with {@link #setMirror(int)}, for a language read from right to left, the screen is
+ * drawn turned about the middle of the frame: every rectangle goes to the other side, a text aligned to the left ends
+ * at the right, and the pointer, {@link Direction#LEFT} and {@link Direction#RIGHT} are turned the same way before a
+ * page or a widget reads them. Nothing the game set changes: the rectangles, the links, the frames and what a {@link
+ * CustomWidget} draws and is told stay those of the page as it was written. Letters, icons and the images of the theme
+ * are moved, never turned over.
+ * </p>
+ *
+ * <p>
  * Text fields (REQ-UI-009, ADR-0593): {@code confirm} on a {@link TextField}, its shortcut code, a press on it or
  * {@link #edit(TextField)} starts its editing, from the step after this one. While a field is edited, the update first
  * applies the text of the input ({@link UiInput#setText}) to it, then handles the pointer, and reads neither the
@@ -245,6 +254,8 @@ public final class UiScreen implements AutoCloseable
     private final TooltipTracker tooltips = pointer.getTooltips();
     /** The editing of a text field. */
     private final TextEditing editing = new TextEditing(this);
+    /** The mirror of the canvas, off at first. */
+    private final Mirror mirror;
     /** The check of the runtime thread. */
     private final ThreadConfinement confinement = new ThreadConfinement("UiScreen");
     /** The listener. */
@@ -294,6 +305,7 @@ public final class UiScreen implements AutoCloseable
             throw exception;
         }
         canvas = new WidgetCanvas(theme, shapes, images, cache);
+        mirror = canvas.getMirror();
     }
 
     /**
@@ -445,6 +457,60 @@ public final class UiScreen implements AutoCloseable
     public double getTooltipDelay()
     {
         return tooltips.getDelay();
+    }
+
+    /**
+     * Mirrors the screen for a language read from right to left, from the next update and frame on. It may be called at
+     * any time: when the language changes, and again when the width of the frame does.
+     *
+     * @param frameWidth The width of the logical frame, in pixels (at least {@code 1}): its left edge and its right
+     *            edge change places.
+     * @throws IllegalArgumentException If the width is below {@code 1}; nothing changes then.
+     * @throws IllegalStateException If the screen is closed.
+     * @since 11.0.0
+     */
+    public void setMirror(int frameWidth)
+    {
+        checkOpen();
+        Checks.positive(frameWidth, "Frame width");
+        mirror.setFrameWidth(frameWidth);
+    }
+
+    /**
+     * Draws the screen as its pages are written again, the default.
+     *
+     * @throws IllegalStateException If the screen is closed.
+     * @since 11.0.0
+     */
+    public void removeMirror()
+    {
+        checkOpen();
+        mirror.setFrameWidth(0);
+    }
+
+    /**
+     * Tells whether the screen is mirrored.
+     *
+     * @return {@code true} after {@link #setMirror(int)}, {@code false} by default.
+     * @since 11.0.0
+     */
+    public boolean isMirrored()
+    {
+        return mirror.isActive();
+    }
+
+    /**
+     * Returns where a rectangle of a page is in the frame, for a game that draws beside a widget; the same call turns
+     * a place of the frame into one of the page.
+     *
+     * @param x The left edge in the page.
+     * @param width The width of the rectangle, {@code 0} for a point.
+     * @return The left edge in the frame, {@code x} on a screen without mirror.
+     * @since 11.0.0
+     */
+    public int mirrorX(int x, int width)
+    {
+        return mirror.place(x, width);
     }
 
     /**
@@ -620,7 +686,7 @@ public final class UiScreen implements AutoCloseable
             }
             renderPage(commands, stack.get(top), pageLayer);
             final int color = theme.getTextColor(WidgetState.NORMAL);
-            tooltips.render(commands, images.getTooltip(), color, stack.get(top), pageLayer);
+            tooltips.render(commands, images.getTooltip(), color, stack.get(top), pageLayer, mirror);
         }
     }
 
@@ -641,6 +707,28 @@ public final class UiScreen implements AutoCloseable
             pointer.close();
             closed = true;
         }
+    }
+
+    /**
+     * Returns the place of the pointer in the page.
+     *
+     * @param input The input of a step.
+     * @return The horizontal position, in pixels of the page.
+     */
+    double getPointerX(UiInput input)
+    {
+        return turnX(input.getPointerX());
+    }
+
+    /**
+     * Turns a pointer position from the frame to the page, or back.
+     *
+     * @param px The horizontal position.
+     * @return The position on the other side, {@code px} on a screen without mirror.
+     */
+    double turnX(double px)
+    {
+        return mirror.point(px);
     }
 
     /**
@@ -982,7 +1070,7 @@ public final class UiScreen implements AutoCloseable
     private void act(UiInput input, int moves)
     {
         applyShortcuts(input);
-        final Direction direction = repeat.getActive();
+        final Direction direction = mirror.turn(repeat.getActive());
         if (direction != null && moves > 0)
         {
             focusShown = true;

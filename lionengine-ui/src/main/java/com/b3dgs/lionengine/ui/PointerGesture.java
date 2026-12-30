@@ -46,7 +46,7 @@ final class PointerGesture
     private static boolean isOverFrame(Page page, UiInput input)
     {
         final boolean inside = page != null && input.isPointerInside();
-        return inside && page.isInFrame(input.getPointerX(), input.getPointerY());
+        return inside && page.isInFrame(page.getScreen().getPointerX(input), input.getPointerY());
     }
 
     /**
@@ -229,7 +229,7 @@ final class PointerGesture
         Widget over = null;
         if (page != null && isPointerRead(input))
         {
-            over = page.getWidgetAt(input.getPointerX(), input.getPointerY());
+            over = page.getWidgetAt(page.getScreen().getPointerX(input), input.getPointerY());
         }
         return over;
     }
@@ -331,7 +331,7 @@ final class PointerGesture
         {
             captured = over;
             over.getPage().setFocus(over);
-            over.pressAt(input.getPointerX(), input.getPointerY());
+            over.pressAt(screen.getPointerX(input), input.getPointerY());
         }
     }
 
@@ -349,7 +349,7 @@ final class PointerGesture
         final Widget target = captured;
         if (!screen.isClosed() && target != null && isDragging(input))
         {
-            final double px = input.getPointerX();
+            final double px = screen.getPointerX(input);
             final double py = input.getPointerY();
             if (target.drag(px, py, screen.getTheme()))
             {
@@ -405,7 +405,7 @@ final class PointerGesture
         holding = false;
         if (target != null && target == over)
         {
-            target.releaseAt(screen, input.getPointerX(), input.getPointerY());
+            target.releaseAt(screen, screen.getPointerX(input), input.getPointerY());
         }
     }
 }
