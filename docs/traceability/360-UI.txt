@@ -40,3 +40,5 @@
 + REQ-UI-007 | Tests | `TooltipBoxTest`, `TooltipBoxExampleTest` (the box shared by the screen, the inventory and a game, ADR-0477)
 + REQ-UI-004 | ADR | ADR-0498
 + REQ-UI-004 | Tests | `UiScreenTest.testHoverShowsFocus` (the focus hidden by the press of a finger, brought back by a mouse entering a focusable widget, the focused one too, not by a label nor beside the widgets)
++ REQ-UI-011 | ADR | ADR-0627
++ REQ-UI-011 | Tests | `GameTest.testMirroredMenu`, `testMirroredInput`, `testLanguages` and `testMirroredDisplay` of `nebula.app` (Star Moth in Arabic and Hebrew: the menu and its frame, the directions, the mouse, the display of a flight, ADR-0627)

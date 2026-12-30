@@ -151,7 +151,7 @@ Module `ui`; signatures: [`lionengine-ui.txt`](../agent-pack/api/lionengine-ui.t
 | `UiScreen.setMirror`, `mirrorX` | `MirroredMenuExample` |
 | `UiActions`, `NineSlice` | `MenuDesktop`, a demonstrator in a window ([a frame](../images/example-menu-desktop.png)) |
 
-The recipe "menus" is in [`../game-development-guide.md`](../game-development-guide.md). The menus of the showcase games share one scene over this module, `ShowcaseMenu`; the inventory screens are built on it ([`inventory-ui.md`](inventory-ui.md)). The line of the chat of Bog and Bone is a `TextField`.
+The recipe "menus" is in [`../game-development-guide.md`](../game-development-guide.md). The menus of the showcase games share one scene over this module, `ShowcaseMenu`, mirrored in Arabic and Hebrew, which Star Moth offers (ADR-0627); the inventory screens are built on it ([`inventory-ui.md`](inventory-ui.md)). The line of the chat of Bog and Bone is a `TextField`.
 
 ### Controls of a touch screen
 
