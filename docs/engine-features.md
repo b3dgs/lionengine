@@ -387,7 +387,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 
 - A filter of the game is applied to the frame drawn so far, after a chosen layer and inside a view: the world is blurred, the heads-up display stays sharp (`CommandBuffer.effect`).
 - An ambient color darkens a scene and colored lights that move light it; the layers drawn after stay unlit (`CommandBuffer.lighting`, `light`).
-- The walls of a tile map, a crate or a door stop the lights and cast shadows, sharp or soft with the size of the light (`Occluder`, `TileShadows`, example `CaveExample`).
+- The walls of a tile map, a crate or a door stop the lights and cast shadows, sharp or soft with the size of the light (`Occluder`, `TileShadows`, example `CaveExample`). The buildings of an isometric or hexagonal map do too, from their foot to their roof (`IsometricMapExample`).
 - A normal map on a sprite or on tiles makes a light follow the direction they face (`Sprite.setNormalMap`, `TileMap.setNormalMap`).
 - All of it in a dark room with a torch, the same pixels on every renderer: example `LightsExample`.
 

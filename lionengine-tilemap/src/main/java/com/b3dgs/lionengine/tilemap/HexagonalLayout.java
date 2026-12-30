@@ -40,6 +40,22 @@ import com.b3dgs.lionengine.Checks;
  */
 public final class HexagonalLayout extends TileLayout
 {
+    /** The neighbors by side of a staggered diamond. */
+    private static final int[] DIAMOND_SIDES =
+    {
+        3, 1, 7, 5
+    };
+    /** The neighbors by side of a hexagon with vertical sides. */
+    private static final int[] ROW_SIDES =
+    {
+        3, 2, 1, 7, 6, 5
+    };
+    /** The neighbors by side of a hexagon with horizontal sides. */
+    private static final int[] COLUMN_SIDES =
+    {
+        4, 3, 1, 0, 7, 5
+    };
+
     /** The shifted rows or columns. */
     private final TileStagger stagger;
     /** Length of the side along the axis of the stagger, in pixels. */
@@ -224,6 +240,21 @@ public final class HexagonalLayout extends TileLayout
     int getLineStep()
     {
         return stagger.isRows() ? 1 : 2;
+    }
+
+    @Override
+    int[] getSides()
+    {
+        final int[] sides;
+        if (sideLength == 0)
+        {
+            sides = DIAMOND_SIDES;
+        }
+        else
+        {
+            sides = stagger.isRows() ? ROW_SIDES : COLUMN_SIDES;
+        }
+        return sides;
     }
 
     /**

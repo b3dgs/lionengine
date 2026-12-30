@@ -392,8 +392,18 @@ public final class TileLayoutView
      * @param cell The index of the cell.
      * @return The pixels it is raised by.
      */
-    private int heightOf(int cell)
+    int heightOf(int cell)
     {
         return heights == null ? 0 : heights[cell];
+    }
+
+    /**
+     * Returns a bound of the heights of the cells.
+     *
+     * @return The pixels no cell is raised over.
+     */
+    int getMaxHeight()
+    {
+        return maxHeight;
     }
 }

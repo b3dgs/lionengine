@@ -61,7 +61,7 @@ The table and the list below are generated from the head and the `batch-status` 
 | [`audio-codec-adlmidi.md`](audio-codec-adlmidi.md) | Available | `audio-codec-adlmidi` | `REQ-AUDIO-002`, `REQ-AUDIO-006`, `REQ-AUDIO-009` |
 | [`debug-overlay.md`](debug-overlay.md) | Available | `debug`, `render-api`, `ecs` | `REQ-DEBUG-001` to `REQ-DEBUG-004`, `REQ-DEBUG-006`, `REQ-PERF-001`, `REQ-SPRITE-015`, `REQ-CORE-006` |
 | [`tile-map-extensions.md`](tile-map-extensions.md) | Available | `tilemap`, `physics`, `traits` | `REQ-MAP-012` to `REQ-MAP-019`, `REQ-STD-018`, `REQ-MAP-004`, `REQ-MAP-011` |
-| [`map-shapes.md`](map-shapes.md) | Available | none of its own; extends `tilemap`, `pathfinding`, `level`, `composition`, `edit`, `edit-live`, `editor`, `editor-swing` | `REQ-MAP-026` to `REQ-MAP-030`, `REQ-PATH-006` |
+| [`map-shapes.md`](map-shapes.md) | Available | none of its own; extends `tilemap`, `pathfinding`, `level`, `composition`, `edit`, `edit-live`, `editor`, `editor-swing` | `REQ-MAP-026` to `REQ-MAP-030`, `REQ-PATH-006`, `REQ-SPRITE-023` |
 | [`review-follow-ups.md`](review-follow-ups.md) | Available | `audio-mixer`, `input-api`, `render-awt`, `render-opengl`, `core` (its test JAR), the structural scripts | `REQ-PERF-001`, `REQ-PERF-002`, `REQ-CORE-005`, `REQ-TECH-006` |
 | [`game-ai.md`](game-ai.md) | Available | `pathfinding`, `core`, `graphics`, `traits` | `REQ-PATH-002` to `REQ-PATH-005`, `REQ-FSM-001`, `REQ-FSM-002`, `REQ-ANIM-004`, `REQ-STD-019` to `REQ-STD-021` |
 | [`raster-effects.md`](raster-effects.md) | Available | `graphics`, `scenery` (the line scroll, the raster of the layers), `render-api`, `render-awt`, `render-opengl`, `test-support`, `tilemap`, `examples` | `REQ-RASTER-001` to `REQ-RASTER-005`, `REQ-RASTER-008`, `REQ-RASTER-010` |

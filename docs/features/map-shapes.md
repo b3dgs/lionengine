@@ -4,13 +4,14 @@ Tile maps drawn as diamonds, staggered diamonds or hexagons: their drawing order
 
 - State: Available
 - Modules: none of its own; extends `tilemap`, `pathfinding`, `level`, `composition`, `edit`, `edit-live`, `editor`, `editor-swing`
-- Requirements: `REQ-MAP-026` to `REQ-MAP-030`, `REQ-PATH-006`
-- Decision records (the reasons, opened by number): ADR-0610, ADR-0611, ADR-0612, ADR-0616, ADR-0617
+- Requirements: `REQ-MAP-026` to `REQ-MAP-030`, `REQ-PATH-006`, `REQ-SPRITE-023`
+- Decision records (the reasons, opened by number): ADR-0610, ADR-0611, ADR-0612, ADR-0616, ADR-0617, ADR-0628
 
 ## What it does
 
 - Draws any tile map through a layout: isometric, staggered or hexagonal, by rows or by columns. A square map draws itself as before.
 - Hides what is behind a tall image, a moving object included, and raises cells for a ground of several levels.
+- Stops the lights at the solid tiles, which cast shadows from their foot and their top.
 - Finds the cell under a point, the raised ground included.
 - Joins roads and edges by themselves when a cell is placed or removed, over the six neighbors of a hexagon too.
 - Keeps the heights of the ground in a level file or in a Tiled map.
@@ -43,6 +44,13 @@ Units: cells from the bottom-left one of the grid; map pixels from the bottom-le
 - `TileHeights(width, height, step, steps)` holds a whole number of steps a cell, `0` or more, row by row from the bottom, and the pixels of a step, `1` or more. It is immutable. `getSteps(tx, ty)` is what a game compares, `getPixels(tx, ty)` what a view draws. The heights are never solid: the game tells what a unit climbs and where a building stands.
 - `TileLayout.getCellAt(px, py, heights)` is the cell under a point without a view.
 - Nothing joins two heights by itself: the image of a tile, taller than its cell, gives the side of the cliff.
+
+### Shadows
+
+- `new TileShadows(view, wallHeight)`, then `render(commands, x, y, width, height, margin)` with the rectangle given to the view, gives the last lighting the borders of the solid tiles (`TileCollision.SOLID`) of the map of this view, on the shape of its cells. The rest is as for a square map ([`lights-and-layer-effects.md`](lights-and-layer-effects.md), "Shadows"): a solid is lit itself, its shadow starts behind it, and the tiles are read again at each call.
+- The wall height is the pixels the image of a solid tile rises over its cell, `0` or more; `setWallHeight(tile, pixels)` changes it for one tile of the tileset. The whole image, from the foot to the top, is one solid: a light in front of a wall lights its face. With `0` a solid is as flat as the ground, as a map seen from above.
+- The borders are raised with their cells, as the view raises them. A solid whose cells or walls are not of the same height stays closed: no light passes between them. A raised cell that is not solid stops no light.
+- A light is where the game puts it on the image, usually at a place of the ground, and is a circle there.
 
 ### Joining tiles
 
@@ -86,6 +94,7 @@ Units: cells from the bottom-left one of the grid; map pixels from the bottom-le
 | Type | Module | Example |
 |---|---|---|
 | `TileLayout`, `IsometricLayout`, `TileLayoutView`, `TileHeights` | `tilemap` | `IsometricMapExample` |
+| `TileShadows` | `tilemap` | `IsometricMapExample.renderNight` |
 | `HexagonalLayout`, `TileStagger` | `tilemap` | `HexagonalMapExample` |
 | `Tileset`, `AutoTileRules` | `tilemap` | both |
 | `GridMoves`, `GridPathFinder`, `CostField` | `pathfinding` | `HexagonalMapExample` |
@@ -108,7 +117,7 @@ The editor imports, shows and edits these levels, above. `imageOffsetX` and `ima
 
 ## Tests
 
-- `tilemap`: `TileLayoutContractTest` (each layout against its outlines), `TileLayoutViewTest`, `TileHeightsTest`, `TileNeighborsTest` (the masks and the visits of each stagger), `TiledGridTest`.
+- `tilemap`: `TileLayoutContractTest` (each layout against its outlines and its neighbors), `TileLayoutViewTest`, `TileLayoutShadowsTest` (the borders of random solids against the shapes of the cells, closed at every height), `TileHeightsTest`, `TileNeighborsTest` (the masks and the visits of each stagger), `TiledGridTest`.
 - `pathfinding`: `HexagonPathTest` (random grids with walls, costs, areas and wraps against a reference).
 - `level`: `LevelGridTest`, `LevelSchemaContractTest`. `composition`: `WorldSceneLevelTest.testIsometric`, `LevelChangeTest.testIsometric`. `edit`: `LevelPlaceEditsTest` (`testResizeIsometric`, `testHeights`, `testHeightsRefused`). `edit-live`: `LevelReloaderTest` (`testTilesetRefused`, `testHeights`).
 - `editor`: `LevelImporterTest` (`testIsometric`, `testHeights`, `testHexagonal`), `LevelPreviewTest.testIsometric`, `CellSnapTest`. `editor-swing`: `LevelShapesTest` (each cell under the pointer, a paint, a fill, the heights raised and lowered, the drawings of the overlay).
@@ -117,7 +126,8 @@ The editor imports, shows and edits these levels, above. `imageOffsetX` and `ima
 ## Not done
 
 - The collision, slopes and bodies of the engine on cells that are not square.
-- The shadows of the solid tiles (`TileShadows`), which take the borders of rectangles: a game gives the walls as faces of an `Occluder`.
+- A light behind a wall lights the face the player sees, since a solid is lit as a whole, and no light passes over a low wall.
+- The shadow of the ground itself: a hill stops no light.
 - The cached chunks of a map (`TileMapChunks`) and the shape of the cells in its overview (`TileMapOverview`), which stays a pixel per cell.
 - The learnt tiling and the brush over six neighbors: their neighbors are those of the rows and columns. The wang sets of Tiled give the rules of eight neighbors, not those of a hexagon.
 - Objects that rise with the ground when its height is edited. The front of a cliff and a building belong, under the pointer, to the cells behind them.
