@@ -66,7 +66,7 @@ final class MenuScene extends ShowcaseMenu<Game>
     /** Key of the text of the help line of the other pages. */
     private static final String HELP = "menu.help";
     /** Where the options are put. */
-    private static final MenuLayout LAYOUT = new MenuLayout(2, 100, 19, 160, 480);
+    private static final MenuLayout LAYOUT = new MenuLayout(2, 104, 19, 160, 480);
     /** Key of the text of the help line of the game: the keys of the slots are {@code {0}} to {@code {6}}. */
     private static final String HUNT_KEYS = "menu.hunt";
     /** Key of the text of the help line of the shield, above the help line of the game. */
@@ -81,15 +81,15 @@ final class MenuScene extends ShowcaseMenu<Game>
     /** Top of the title image, in pixels. */
     private static final int TITLE_Y = 26;
     /** Height of the heading, in pixels. */
-    private static final int HEADING_Y = 80;
+    private static final int HEADING_Y = 84;
     /** Height of the help line of the zoom, in pixels. */
-    private static final int ZOOM_Y = 290;
+    private static final int ZOOM_Y = 294;
     /** Height of the help line of the shield, in pixels. */
-    private static final int GUARD_Y = 306;
+    private static final int GUARD_Y = 310;
     /** Height of the help line of the game, in pixels. */
-    private static final int KEYS_Y = 322;
+    private static final int KEYS_Y = 326;
     /** Height of the help line of the menu, in pixels. */
-    private static final int HELP_Y = 338;
+    private static final int HELP_Y = 342;
     /** Color of an option that does not apply. */
     private static final int DIM = 0xFF5C5648;
     /** Layer of the backdrop. */

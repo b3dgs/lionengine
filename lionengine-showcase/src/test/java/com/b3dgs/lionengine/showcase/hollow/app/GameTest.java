@@ -90,7 +90,7 @@ final class GameTest
     /** Seed of the hunts. */
     private static final long SEED = 4L;
     /** Height of the first row of the menu, in pixels. */
-    private static final double FIRST_Y = 100.0;
+    private static final double FIRST_Y = 104.0;
     /** Height of a row of the menu, in pixels. */
     private static final double ROW = 19.0;
     /** A display mode of the monitor. */
@@ -472,6 +472,21 @@ final class GameTest
         assertEquals("MONSTERS", menu().getChosen());
         tap(Key.UP);
         assertEquals(QUIT, menu().getChosen());
+    }
+
+    /**
+     * A mouse left at the middle of the frame, where the pointer of a desktop rests, is over the hunt: Enter starts it.
+     */
+    @Test
+    void testRestingPointer()
+    {
+        point(Game.WIDTH / 2.0, Game.HEIGHT / 2.0);
+
+        assertEquals(PLAY, menu().getChosen());
+
+        tap(Key.ENTER);
+
+        assertInstanceOf(PlayScene.class, game.getScenes().getActive());
     }
 
     /**
