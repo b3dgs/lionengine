@@ -323,6 +323,7 @@ dependencies {
         "inventory-ui",
         "ui",
         "audio-codec-ogg",
+        "audio-codec-mp3",
         "composition",
         "network",
         "multiplayer",

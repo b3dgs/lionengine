@@ -1,0 +1,1 @@
+index: - [`ADR-0626`](0626-an-interface-mirrored-for-a-language-read-from-right-to-left.md) — An interface mirrored for a language read from right to left: `UiScreen.setMirror` and `InventoryUi.setMirror`, the places, the alignment, the pointer and the directions turned at the edge of the screen, the pages unchanged; `REQ-UI-011` (ACCEPTED, 2026-12-30).

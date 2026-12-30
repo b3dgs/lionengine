@@ -34,6 +34,7 @@ import com.b3dgs.lionengine.render.FilterParameter;
 import com.b3dgs.lionengine.render.Material;
 import com.b3dgs.lionengine.render.Mesh;
 import com.b3dgs.lionengine.render.ShaderInput;
+import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.WrapMode;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -43,7 +44,7 @@ import com.b3dgs.lionengine.resources.Resources;
 /**
  * Tests of the shaders, the meshes and the textures drawn into of the OpenGL renderer, by the calls it makes: a shader
  * the driver refuses, the entries drawn in one call, and the loss of the context (REQ-SPRITE-020, REQ-SPRITE-021,
- * REQ-SPRITE-022, ADR-0581, ADR-0582, ADR-0583).
+ * REQ-SPRITE-022, ADR-0581, ADR-0582, ADR-0583, ADR-0618).
  */
 final class GlShapesTest
 {
@@ -172,6 +173,74 @@ final class GlShapesTest
         final int plain = gl.getDraws().get(0).program();
         assertEquals(plain, gl.getDraws().get(2).program());
         assertNotEquals(plain, gl.getDraws().get(1).program());
+    }
+
+    /**
+     * The entries of a shader with a raster are drawn by a program of their own, with the index map and the line
+     * palette on the units of the raster program; those with the same raster are drawn at once, and a raster that does
+     * not apply breaks no batch.
+     */
+    @Test
+    void testRaster()
+    {
+        final TextureStore store = backend.getTextureStore();
+        final int map = store.createIndexMap(0, 0, 2, 2, 3, new byte[4]);
+        final int palette = store.createLinePalette(3, HEIGHT, new int[3 * HEIGHT]);
+        final int other = store.createLinePalette(3, HEIGHT, new int[3 * HEIGHT]);
+        final int absent = store.createLinePalette(2, HEIGHT, new int[2 * HEIGHT]);
+        final Material same = new Material(register(SAME));
+        add().raster(map, palette).material(same);
+        add().raster(map, palette).material(same);
+        add().raster(map, other).material(same);
+        add().material(same);
+        add().raster(map, absent).material(same);
+        add().raster(map, other).mesh(Mesh.grid(1, 1, 2, 2), WrapMode.CLAMP);
+
+        assertEquals(4, present());
+
+        final List<FakeGl.Draw> draws = gl.getDraws();
+        final int program = draws.get(0).program();
+        assertEquals(12, draws.get(0).count());
+        assertEquals(program, draws.get(1).program());
+        assertNotEquals(program, draws.get(2).program());
+        assertEquals(12, draws.get(2).count());
+        assertEquals(draws.get(0).texture1(), draws.get(1).texture1());
+        assertNotEquals(draws.get(0).texture2(), draws.get(1).texture2());
+        assertEquals(draws.get(1).texture2(), draws.get(3).texture2());
+        assertEquals(1.0F, gl.getUniform(program, GlShaders.INDEX_MAP)[0]);
+        assertEquals(2.0F, gl.getUniform(program, GlShaders.PALETTE)[0]);
+        assertEquals(3.0F, gl.getUniform(program, GlShapeShaders.DETAIL)[0]);
+        assertEquals(HEIGHT, gl.getUniform(program, GlShaders.LINE)[0]);
+        assertTrue(gl.getFragmentSource(program).startsWith(GlShaders.rasterFragmentHeader(GlShaders.ES_100)));
+        assertFalse(gl.getFragmentSource(draws.get(2).program()).contains(GlShaders.INDEX_MAP));
+    }
+
+    /**
+     * An entry whose shader is refused keeps its raster, on a mesh and on its rectangle; the error is told once.
+     */
+    @Test
+    void testRefusedShaderRaster()
+    {
+        final TextureStore store = backend.getTextureStore();
+        final int map = store.createIndexMap(0, 0, 2, 2, 3, new byte[4]);
+        final int palette = store.createLinePalette(3, HEIGHT, new int[3 * HEIGHT]);
+        add();
+        present();
+        final CustomShader shader = register(SAME);
+        gl.setCompileError("bad shader");
+        assertFalse(backend.prepareShader(shader));
+        gl.setCompileError(null);
+        commands.clear();
+        add().raster(map, palette).material(new Material(shader));
+        add().raster(map, palette).material(new Material(shader)).mesh(Mesh.grid(1, 1, 2, 2), WrapMode.CLAMP);
+
+        assertEquals(2, present());
+
+        for (int i = 0; i < 2; i++)
+        {
+            assertTrue(gl.getFragmentSource(gl.getDraws().get(i).program()).contains(GlShaders.INDEX_MAP));
+        }
+        assertEquals(1, context.getMessages().stream().filter(message -> message.contains("Shader")).count());
     }
 
     /**

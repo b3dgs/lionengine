@@ -22,8 +22,8 @@ import com.b3dgs.lionengine.render.FilterParameter;
 
 /**
  * Program that draws the triangles of the entries with one shader (ADR-0581, ADR-0582): the one of a
- * {@link com.b3dgs.lionengine.render.CustomShader}, or the engine's for a mesh without material. Made again after a
- * lost context; a program the driver refuses is not compiled again before.
+ * {@link com.b3dgs.lionengine.render.CustomShader}, or the engine's for a mesh without material; with a raster or
+ * without one (ADR-0618). Made again after a lost context; a program the driver refuses is not compiled again before.
  */
 final class GlShapeProgram
 {
@@ -36,7 +36,8 @@ final class GlShapeProgram
     private static final String[] UNIFORMS =
     {
         GlShaders.FRAME, GlShaders.TEXTURE, GlShaders.TEXEL, GlShapeShaders.DETAIL, GlShapeShaders.DETAILED,
-        GlShapeShaders.REPEAT
+        GlShapeShaders.REPEAT, GlShaders.INDEX_MAP, GlShaders.PALETTE, GlShapeShaders.MAP_SHIFT, GlShaders.MAP_TEXEL,
+        GlShaders.LINE
     };
     /** Index of the frame uniform. */
     private static final int FRAME = 0;
@@ -50,6 +51,20 @@ final class GlShapeProgram
     private static final int DETAILED = 4;
     /** Index of the uniform telling whether the picture repeats. */
     private static final int REPEAT = 5;
+    /** Index of the uniform of the index map. */
+    private static final int INDEX_MAP = 6;
+    /** Index of the uniform of the line palette. */
+    private static final int PALETTE = 7;
+    /** Index of the uniform of the place of the texture in the index map. */
+    private static final int MAP_SHIFT = 8;
+    /** Index of the uniform of the size of a texel of the index map. */
+    private static final int MAP_TEXEL = 9;
+    /** Index of the uniform of the lines. */
+    private static final int LINE = 10;
+    /** Unit of the line palette, after the texture and the index map as in the raster program. */
+    private static final int PALETTE_UNIT = 2;
+    /** Unit of the second texture, after those of a raster. */
+    private static final int DETAIL_UNIT = 3;
 
     /** Vertex shader. */
     private final String vertex;
@@ -57,7 +72,9 @@ final class GlShapeProgram
     private final String fragment;
     /** Parameters of the shader. */
     private final List<FilterParameter> parameters;
-    /** Locations of the uniforms of the engine. */
+    /** Whether it draws the entries with a raster. */
+    private final boolean rastered;
+    /** Locations of the uniforms of the engine, {@code -1} for those the program does not use. */
     private final int[] locations = new int[UNIFORMS.length];
     /** Locations of the parameters. */
     private final int[] parameterLocations;
@@ -73,15 +90,17 @@ final class GlShapeProgram
      * @param parameters The parameters of the shader.
      * @param shade The source that defines the function {@code shade}.
      * @param end The end of the fragment shader.
+     * @param rastered {@code true} to draw the entries with a raster.
      */
-    GlShapeProgram(int version, List<FilterParameter> parameters, String shade, String end)
+    GlShapeProgram(int version, List<FilterParameter> parameters, String shade, String end, boolean rastered)
     {
         super();
 
+        this.rastered = rastered;
         this.parameters = parameters;
         parameterLocations = new int[parameters.size()];
         vertex = GlShaders.vertexHeader(version) + GlShapeShaders.VERTEX;
-        fragment = GlShapeShaders.fragment(version, parameters, shade, end);
+        fragment = GlShapeShaders.fragment(version, parameters, shade, end, rastered);
     }
 
     /**
@@ -119,6 +138,16 @@ final class GlShapeProgram
     }
 
     /**
+     * Tells whether the program draws the entries with a raster.
+     *
+     * @return {@code true} if it reads an index map and a line palette.
+     */
+    boolean isRastered()
+    {
+        return rastered;
+    }
+
+    /**
      * Reads the locations of the uniforms.
      *
      * @param gl The binding.
@@ -136,7 +165,8 @@ final class GlShapeProgram
     }
 
     /**
-     * Uses the program, reading the texture on the first unit and the second texture of the material on the next.
+     * Uses the program, reading the texture on the first unit, the raster on the two next ones and the second texture
+     * of the material after them.
      *
      * @param gl The binding.
      * @param width The width of the drawing target in pixels.
@@ -147,7 +177,12 @@ final class GlShapeProgram
         gl.glUseProgram(program);
         gl.glUniform2f(locations[FRAME], (float) (2.0 / width), (float) (2.0 / height));
         gl.glUniform1i(locations[TEXTURE], 0);
-        gl.glUniform1i(locations[DETAIL], 1);
+        gl.glUniform1i(locations[DETAIL], DETAIL_UNIT);
+        if (rastered)
+        {
+            gl.glUniform1i(locations[INDEX_MAP], 1);
+            gl.glUniform1i(locations[PALETTE], PALETTE_UNIT);
+        }
     }
 
     /**
@@ -164,6 +199,26 @@ final class GlShapeProgram
         gl.glUniform2f(locations[TEXEL], (float) (1.0 / width), (float) (1.0 / height));
         gl.glUniform1f(locations[REPEAT], repeated ? 1.0F : 0.0F);
         gl.glUniform1f(locations[DETAILED], detailed ? 1.0F : 0.0F);
+    }
+
+    /**
+     * Gives a program with a raster where it reads the slots and the colors.
+     *
+     * @param gl The binding.
+     * @param rasters The raster resources, both textures bound.
+     * @param indexMap The index-map handle.
+     * @param linePalette The line-palette handle.
+     * @param height The height of the drawing target in pixels.
+     */
+    void setRaster(Gl gl, GlRasters rasters, int indexMap, int linePalette, int height)
+    {
+        gl.glUniform2f(locations[MAP_SHIFT],
+                       (float) rasters.getMapShiftX(indexMap),
+                       (float) rasters.getMapShiftY(indexMap));
+        gl.glUniform2f(locations[MAP_TEXEL],
+                       (float) (1.0 / rasters.getMapWidth(indexMap)),
+                       (float) (1.0 / rasters.getMapHeight(indexMap)));
+        gl.glUniform2f(locations[LINE], (float) height, (float) (1.0 / rasters.getPaletteHeight(linePalette)));
     }
 
     /**

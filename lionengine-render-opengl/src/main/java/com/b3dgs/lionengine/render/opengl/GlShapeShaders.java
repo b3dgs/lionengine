@@ -23,7 +23,8 @@ import com.b3dgs.lionengine.render.FilterParameter;
 /**
  * Sources of the shape programs, which draw the triangles of the entries with a mesh or a material (ADR-0581,
  * ADR-0582): the vertex shader, and around the function {@code shade} of the game, the functions it may call and the
- * {@code main} that applies the tint and the opacity.
+ * {@code main} that applies the tint and the opacity. The program of an entry with a raster reads each texel with the
+ * color of its slot on the line of the fragment (ADR-0618), as the raster program does (ADR-0248).
  *
  * <p>
  * A fragment reads a texel at its center, computed from a whole number, so that no rounding of the device reaches the
@@ -41,6 +42,11 @@ final class GlShapeShaders
     static final String DETAILED = "u_detailed";
     /** Uniform: {@code 1} when the picture repeats beyond its rectangle, {@code 0} when its edge does. */
     static final String REPEAT = "u_repeat";
+    /**
+     * Uniform of the entries with a raster: the place of the first texel of their texture in the texture of the index
+     * map, in texels.
+     */
+    static final String MAP_SHIFT = "u_mapShift";
     /** Attributes, by index. */
     static final String[] ATTRIBUTES =
     {
@@ -93,11 +99,40 @@ final class GlShapeShaders
                 gl_FragColor = vec4(0.0);
             }
             """;
-    /** Uniforms, varyings and functions before the function of the game. */
-    private static final String BEFORE = """
+    /** Texture of the entries. */
+    private static final String PICTURE = """
             uniform sampler2D u_texture;
-            uniform sampler2D u_detail;
             uniform vec2 u_texel;
+            """;
+    /** Function that reads the texel of the texture around a center. */
+    private static final String READ = """
+            vec4 u_read(vec2 center)
+            {
+                return texture2D(u_texture, center * u_texel);
+            }
+            """;
+    /**
+     * The same function with a raster: the slot of the texel is the column of the line palette, the line of the
+     * fragment its row, and the alpha of the palette tells whether the color is replaced (ADR-0248).
+     */
+    private static final String READ_RASTER = """
+            uniform sampler2D u_indexMap;
+            uniform sampler2D u_palette;
+            uniform vec2 u_mapShift;
+            uniform vec2 u_mapTexel;
+            uniform vec2 u_line;
+            vec4 u_read(vec2 center)
+            {
+                vec4 color = texture2D(u_texture, center * u_texel);
+                float slot = texture2D(u_indexMap, (center + u_mapShift) * u_mapTexel).r;
+                float line = (u_line.x - gl_FragCoord.y) * u_line.y;
+                vec4 replaced = texture2D(u_palette, vec2(slot, line));
+                return vec4(mix(color.rgb, replaced.rgb, replaced.a), color.a);
+            }
+            """;
+    /** Uniforms, varyings and functions before the function of the game, after the one that reads a texel. */
+    private static final String BEFORE = """
+            uniform sampler2D u_detail;
             uniform float u_repeat;
             uniform float u_detailed;
             varying vec2 v_texCoord;
@@ -122,7 +157,7 @@ final class GlShapeShaders
                     kept = floor(mod(cell + 0.5, inside.zw));
                     shown = 1.0;
                 }
-                return texture2D(u_texture, (inside.xy + kept + 0.5) * u_texel) * shown;
+                return u_read(inside.xy + kept + 0.5) * shown;
             }
             vec4 detail(vec2 coord)
             {
@@ -153,11 +188,15 @@ final class GlShapeShaders
      * @param parameters The parameters of the shader.
      * @param shade The source that defines the function {@code shade}.
      * @param end The end of the source, {@link #COLORS} or {@link #HOLES}.
+     * @param rastered {@code true} for the entries with a raster.
      * @return The source.
      */
-    static String fragment(int version, List<FilterParameter> parameters, String shade, String end)
+    static String fragment(int version, List<FilterParameter> parameters, String shade, String end, boolean rastered)
     {
-        final StringBuilder source = new StringBuilder(GlShaders.fragmentHeader(version)).append(BEFORE);
+        final String header = rastered ? GlShaders.rasterFragmentHeader(version) : GlShaders.fragmentHeader(version);
+        final StringBuilder source = new StringBuilder(header).append(PICTURE)
+                                                              .append(rastered ? READ_RASTER : READ)
+                                                              .append(BEFORE);
         for (final FilterParameter parameter : parameters)
         {
             source.append("uniform float ").append(parameter.name()).append(";\n");

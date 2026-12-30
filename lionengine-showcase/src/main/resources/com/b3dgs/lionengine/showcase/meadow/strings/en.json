@@ -33,6 +33,7 @@
     "edit.object.bat": "BAT",
     "edit.object.post": "POST",
     "edit.object.light-crate": "CRATE",
+    "edit.object.bench": "BENCH",
     "level.monster.kind": "KIND",
     "edit.skipped": {"one": "{n} CHANGE NO LONGER APPLIES", "other": "{n} CHANGES NO LONGER APPLY"}
   }

@@ -73,7 +73,7 @@ final class LiveLevelTest
     /** Monsters of the level. */
     private static final int MONSTERS = 12;
     /** Bodies of the level. */
-    private static final int BODIES = 4;
+    private static final int BODIES = 5;
     /** Where the first monster is moved, so that it is seen at the start, in meters. */
     private static final double SEEN_X = 6.5;
     /** Where the first monster is moved again, in meters. */

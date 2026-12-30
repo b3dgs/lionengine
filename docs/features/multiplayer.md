@@ -5,7 +5,7 @@ The same game played on several machines with the server as the only reference: 
 - State: Available
 - Modules: `multiplayer`, `traits` (the exclusion of the proxies)
 - Requirements: `REQ-MP-002`, `REQ-MP-004` to `REQ-MP-015`, `REQ-MP-018`, `REQ-MP-019`, `REQ-STD-011`, `REQ-DET-001`, `REQ-DET-002`
-- Decision records (the reasons, opened by number): ADR-0024, ADR-0035, ADR-0038, ADR-0039, ADR-0113, ADR-0115, ADR-0117, ADR-0118, ADR-0123, ADR-0125, ADR-0128, ADR-0130, ADR-0257, ADR-0466, ADR-0474, ADR-0485, ADR-0520, ADR-0563
+- Decision records (the reasons, opened by number): ADR-0024, ADR-0035, ADR-0038, ADR-0039, ADR-0113, ADR-0115, ADR-0117, ADR-0118, ADR-0123, ADR-0125, ADR-0128, ADR-0130, ADR-0257, ADR-0466, ADR-0474, ADR-0485, ADR-0520, ADR-0563, ADR-0621
 
 ## What it does
 
@@ -98,10 +98,12 @@ sequenceDiagram
 - The view is at most `setMaxRewind(seconds)` old, 0.5 s by default, `[0, 1]`, and within the captures; `0` turns the compensation off. A client that lies about its view gains no more than this. A longer rewind lets a target be hit longer after it took cover.
 - The candidates are chosen by the game: a grid or a tree of the present holds the present positions, and is searched with a margin of the distance a target covers during the longest rewind.
 
+In the showcase, the host of Bog and Bone reads where a distant player saw the unit it attacks, when this unit has left the sight of its side meanwhile ([`real-time-strategy.md`](real-time-strategy.md#network-play)).
+
 ### Codecs of the engine
 
 - `StandardCodecs`: `Transformable` (position, previous position and size, the positions interpolated linearly), `Movable`, `Gravity`, `Jumpable`, `Collidable` (shape, offset, layer, mask, trigger, swept, role) and `Lifetime`, every `double` exact. A value the trait refuses fails the reader.
-- `DynamicsCodecs.RIGID_BODY` for a game that depends on `dynamics` itself.
+- `DynamicsCodecs.RIGID_BODY` for a game that depends on `dynamics` itself: every field of a body, its shape included, whatever it is ([`rigid-bodies.md`](rigid-bodies.md), "In multiplayer").
 
 ### Host, levels and time
 
@@ -122,6 +124,7 @@ Signatures: [`lionengine-multiplayer.txt`](../agent-pack/api/lionengine-multipla
 | `PlayerViewReader` | `ShootingExample` |
 | `ClientWorldStats` | `TickAlignmentExample`, `StepRateExample` |
 | interpolation, prediction | `InterpolationExample`, `PredictionExample` |
+| `DynamicsCodecs` | `ThrownToolsExample` |
 | `Host`, `StandardCodecs` | `PlatformerExample`, `OrdersExample` (1,000 units and commands) |
 
 ## Files and formats
@@ -136,7 +139,7 @@ No file. The layouts of the wire, documented byte by byte by the classes named:
 
 - Runtime thread only. The game builds the schema at startup, makes the session, then a `ServerWorld` or a `ClientWorld` per level, and closes it at the end of the level; the session stays open.
 - `register(trait)` gives the storage of a replicated trait; the first update registers those left.
-- In steady state the capture, the differences, the application, the interpolation, the prediction and the inputs allocate nothing.
+- In steady state the capture, the differences, the application, the interpolation, the prediction and the inputs allocate nothing, but for the replicated rigid bodies that are circles or boxes, whose shape is created at each reading.
 - `multiplayer` depends on `core`, `network`, `ecs`, `traits`, `input-api` and `platform-api`, and optionally on `dynamics`; no module depends on it but the examples and the games.
 
 ## Platforms

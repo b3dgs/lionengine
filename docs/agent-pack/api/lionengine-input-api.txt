@@ -29,6 +29,7 @@ final class ActionSet
   Action analog(String name)
   List<Action> getActions()
 abstract class AdapterDevice implements InputDevice
+  protected AdapterDevice(DeviceEvents events)
   long getDroppedCount()
   void attach(InputState state)
   void share(InputState state)

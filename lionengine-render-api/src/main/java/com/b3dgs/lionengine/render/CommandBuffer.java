@@ -480,12 +480,12 @@ public final class CommandBuffer
      * texture of the entry a slot, {@code 0} or {@code 1} to the number of colors; the line palette gives that many
      * colors for each line of the logical frame. At a pixel of the frame line {@code y} drawn from a texel of slot
      * {@code s} of at least {@code 1}, the red, green and blue of the texel become the color {@code s - 1} of the line
-     * {@code min(y, lines - 1)} of the palette, its alpha kept; then the tint, the alpha and the blend mode of the
-     * entry apply as for every entry. A texel of slot {@code 0}, or outside the rectangle of the index map, is drawn
-     * unchanged. The line is the one of the pixel on the logical frame, {@code 0} at the top, whatever the viewport,
-     * the scale and the rotation of the entry. An entry whose index map or line palette is not alive, or whose two
-     * resources do not have the same number of colors, is drawn without raster. The normal map of the entry is
-     * unchanged by its raster. A backend reads the raster of an entry with {@link RenderCommand#getIndexMap()} and
+     * {@code min(y, lines - 1)} of the palette, its alpha kept; then the material, the tint, the alpha and the blend
+     * mode of the entry apply as for every entry. A texel of slot {@code 0}, or outside the rectangle of the index map,
+     * is drawn unchanged. The line is the one of the pixel on the logical frame, {@code 0} at the top, whatever the
+     * viewport, the scale and the rotation of the entry. An entry whose index map or line palette is not alive, or
+     * whose two resources do not have the same number of colors, is drawn without raster. The normal map of the entry
+     * is unchanged by its raster. A backend reads the raster of an entry with {@link RenderCommand#getIndexMap()} and
      * {@link RenderCommand#getLinePalette()} after {@link #read(int, RenderCommand)}; the buffer has no checked getter
      * for it.
      *
@@ -536,13 +536,15 @@ public final class CommandBuffer
     /**
      * Draws the last entry through the triangles of a mesh instead of its rectangle (ADR-0582, REQ-SPRITE-021). The
      * places of the vertices are pixels from the top-left corner of the source rectangle: the pivot, the scale, the
-     * rotation, the position, the viewport, the tint, the opacity, the layer, the blend mode and the material of the
-     * entry apply as for its rectangle. A line table given to the same entry is used instead of the mesh.
+     * rotation, the position, the viewport, the tint, the opacity, the layer, the blend mode, the material and the
+     * raster of the entry apply as for its rectangle: a pixel takes the color of its texel on the line of the frame
+     * where it is drawn (ADR-0618), so that a mesh of one strip per line draws a ground in perspective with a palette
+     * per line. A line table given to the same entry is used instead of the mesh.
      *
      * <p>
-     * The normal map and the raster of the entry are not used: under a lighting stage, a pixel covered by a mesh has no
-     * normal and is lit evenly. The buffer refers to the mesh until the next {@link #clear()}: its owner changes it
-     * before the present and not between the entries of a frame.
+     * The normal map of the entry is not used: under a lighting stage, a pixel covered by a mesh has no normal and is
+     * lit evenly. The buffer refers to the mesh until the next {@link #clear()}: its owner changes it before the
+     * present and not between the entries of a frame.
      * </p>
      *
      * @param mesh The mesh (never {@code null}).
@@ -567,9 +569,10 @@ public final class CommandBuffer
      *
      * <p>
      * An entry whose shader this backend cannot run ({@link RenderBackend#prepareShader(CustomShader)}) is drawn as if
-     * it had no material. The raster of the entry is not used with a material that runs; its normal map is, the shader
-     * changing neither the normals nor the pixels that have one. The material of an entry with a line table is not
-     * used.
+     * it had no material. The shader of an entry with a raster receives and reads the colors of the line palette, those
+     * of the line of the frame it draws (ADR-0618); the second texture is unchanged. The normal map of the entry is
+     * used, the shader changing neither the normals nor the pixels that have one. The material of an entry with a line
+     * table is not used.
      * </p>
      *
      * @param material The material (never {@code null}).

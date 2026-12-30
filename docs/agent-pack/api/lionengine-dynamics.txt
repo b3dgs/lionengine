@@ -167,4 +167,16 @@ final class RigidContact
 interface RigidContactListener
   default void onBegin(RigidContact contact)
   default void onEnd(RigidContact contact)
+final class ShapeParts
+  static ShapeParts get(RigidBody body)
+  static ShapeParts edit(RigidBody body)
+  static boolean apply(RigidBody body)
+  void clear(boolean compound)
+  void addPart(int vertexCount)
+  void addValue(double value)
+  boolean isCompound()
+  int getPartCount()
+  int getVertexCount(int part)
+  int getValueCount()
+  double getValue(int index)
 final class WeldJoint extends Joint

@@ -214,6 +214,7 @@ final class AwtTriangles
         for (int y = top; y < bottom; y++)
         {
             final double down = (double) y - top;
+            input.setLine(y);
             fillRow(area, output, pixels, y * width + left, right - left, startU + downU * down, startV + downV * down);
             move(starts, stepsY);
         }

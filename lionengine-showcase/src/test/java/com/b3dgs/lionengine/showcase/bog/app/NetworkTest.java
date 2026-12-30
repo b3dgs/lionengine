@@ -41,6 +41,7 @@ import com.b3dgs.lionengine.showcase.bog.Level;
 import com.b3dgs.lionengine.showcase.bog.MapChoice;
 import com.b3dgs.lionengine.showcase.bog.Match;
 import com.b3dgs.lionengine.showcase.bog.MatchProbe;
+import com.b3dgs.lionengine.showcase.bog.Mirror;
 import com.b3dgs.lionengine.showcase.bog.NetworkProbe;
 import com.b3dgs.lionengine.showcase.bog.Order;
 import com.b3dgs.lionengine.showcase.bog.OrderType;
@@ -49,6 +50,7 @@ import com.b3dgs.lionengine.showcase.bog.Referee;
 import com.b3dgs.lionengine.showcase.bog.Side;
 import com.b3dgs.lionengine.showcase.bog.Wire;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * Network play (real-time-strategy.md, "Network play"; ADR-0288): a host and a player that joined it play a scripted
@@ -70,6 +72,22 @@ final class NetworkTest
     private static final double DISTANT_LAG = 0.3;
     /** The share of the steps whose events are heard at 100 ms, 5 % lost, at least (94 % measured). */
     private static final double DISTANT_HEARD = 0.85;
+    /** The latency of the attack judged as its player saw it, in seconds. */
+    private static final double DELAY = 0.1;
+
+    /**
+     * Tells whether a side sees a unit.
+     *
+     * @param match The match.
+     * @param side The side.
+     * @param unit The unit.
+     * @return {@code true} if seen.
+     */
+    private static boolean sees(Match match, int side, long unit)
+    {
+        final Transformable place = match.getBoard().getPosition(unit);
+        return match.getSight().sees(side, place.getX(), place.getY());
+    }
 
     /**
      * Returns the nearest tree a side has explored around its start.
@@ -240,6 +258,46 @@ final class NetworkTest
         assertTrue(guest.getError() <= DISTANT_ERROR, guest::toString);
         assertTrue(guest.getLag() <= DISTANT_LAG, guest::toString);
         assertTrue(run.guestHeard() >= run.told() * DISTANT_HEARD, run.guestHeard() + " of " + run.told());
+    }
+
+    /**
+     * An attack at 100 ms of a unit that leaves the sight of the player: the player still sees it, the server no more;
+     * the soldier goes fighting to where the player saw it, instead of a refusal.
+     */
+    @Test
+    void testAttackAsSeen()
+    {
+        try (Duel duel = new Duel(NetworkConditions.PERFECT.withLatency(DELAY, 0.0)))
+        {
+            duel.meet(SEED);
+            duel.start();
+            final Referee referee = duel.getHost().getHosting().getReferee();
+            final Match rules = NetworkProbe.rulesOf(referee);
+            final Mirror mirror = duel.getGuest().getMirror();
+            final Match view = mirror.getMatch();
+            final int side = Side.COUNT;
+            final long runner = Duel.units(rules, 1)[0];
+            final long worker = Duel.units(rules, side)[0];
+            final double startX = rules.getBoard().getPosition(worker).getX();
+            final double startY = rules.getBoard().getPosition(worker).getY();
+            rules.getBoard().getPosition(runner).setPosition(startX, startY);
+            duel.steps(Duel.SECOND);
+            rules.give(new Order(OrderType.MOVE, 1, new long[]
+            {
+                runner
+            }, Level.SIZE / 2.0, Level.SIZE / 2.0));
+            final long shown = NetworkProbe.find(mirror, NetworkProbe.networkIdOf(referee, runner));
+            duel.until(() -> !sees(rules, side, runner) && sees(view, side, shown));
+            final double seenX = view.getBoard().getPosition(shown).getX();
+            final double seenY = view.getBoard().getPosition(shown).getY();
+            view.give(Order.toward(OrderType.ATTACK, side, Arrays.copyOf(Duel.units(view, side), 1), shown));
+            final int received = NetworkProbe.receivedBy(referee);
+            duel.until(() -> NetworkProbe.receivedBy(referee) > received);
+            duel.steps(2);
+            assertTrue(MatchProbe.isAdvancing(rules, worker));
+            assertEquals(seenX, MatchProbe.destinationX(rules, worker), 1.0);
+            assertEquals(seenY, MatchProbe.destinationY(rules, worker), 1.0);
+        }
     }
 
     /**

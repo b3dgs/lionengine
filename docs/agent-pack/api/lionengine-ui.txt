@@ -23,6 +23,15 @@ interface ChoiceValues
   int size()
   void get(int index, StringBuilder builder)
 abstract class CustomWidget extends Widget
+  protected CustomWidget(String id, CharSequence label)
+  protected boolean canFocus()
+  protected void onActivate()
+  protected boolean onShift(Direction direction, boolean pressed)
+  protected boolean onDrag(double px, double py, boolean pressed)
+  protected void prepare(WidgetCanvas canvas)
+  protected void draw(WidgetCanvas canvas, WidgetState state)
+  protected final void tellActivated()
+  protected final void tellChanged()
 enum Direction
   UP, DOWN, LEFT, RIGHT
 final class Gauge extends Widget
@@ -124,6 +133,8 @@ final class TooltipBox implements AutoCloseable
   TooltipBox(UiTheme theme, ImageCache cache, Shapes shapes)
   int getWidth(TooltipLines lines)
   int getHeight(TooltipLines lines)
+  void setMirrored(boolean mirrored)
+  boolean isMirrored()
   void draw(CommandBuffer commands, TooltipLines lines, int x, int y, int boxLayer, int textLayer)
   void close()
 interface TooltipLines
@@ -196,6 +207,10 @@ final class UiScreen implements AutoCloseable
   double getRepeatInterval()
   void setTooltipDelay(double seconds)
   double getTooltipDelay()
+  void setMirror(int frameWidth)
+  void removeMirror()
+  boolean isMirrored()
+  int mirrorX(int x, int width)
   void setTooltipBounds(int x, int y, int width, int height)
   void open(Page page)
   void closePage()
@@ -290,6 +305,8 @@ final class WidgetCanvas
   UiTheme getTheme()
   CommandBuffer getCommands()
   int getLayer()
+  boolean isMirrored()
+  int mirrorX(int x, int width)
   void fill(int x, int y, int width, int height, int argb)
   void drawText(CharSequence text, int x, int y, TextAlign align, int argb)
   int getTextTop(int y, int height)

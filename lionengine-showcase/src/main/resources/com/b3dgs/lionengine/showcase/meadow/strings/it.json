@@ -33,6 +33,7 @@
     "edit.object.bat": "PIPISTRELLO",
     "edit.object.post": "PALO",
     "edit.object.light-crate": "CASSA",
+    "edit.object.bench": "PANCA",
     "level.monster.kind": "SPECIE",
     "edit.skipped": {"one": "{n} MODIFICA NON SI APPLICA PIÙ", "other": "{n} MODIFICHE NON SI APPLICANO PIÙ"}
   }

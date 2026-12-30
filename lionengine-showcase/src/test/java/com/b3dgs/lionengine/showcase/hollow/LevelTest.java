@@ -350,4 +350,36 @@ final class LevelTest
         assertEquals(0, stage.getKills());
         bare.close();
     }
+
+    /**
+     * The hollow has a house of boards and a paved chapel, their insides sheltered; the start, the walls and what is
+     * outside the map are not, and only the cells of the map that hold a wall are walls.
+     */
+    @Test
+    void testShelter()
+    {
+        final Level level = fixtures.getLevel();
+        int house = 0;
+        int chapel = 0;
+        int walls = 0;
+        for (int y = 0; y < HEIGHT; y++)
+        {
+            for (int x = 0; x < WIDTH; x++)
+            {
+                final Shelter shelter = level.getShelter(x + 0.5, y + 0.5);
+                house += shelter == Shelter.HOUSE ? 1 : 0;
+                chapel += shelter == Shelter.CHAPEL ? 1 : 0;
+                walls += level.isWall(x, y) ? 1 : 0;
+            }
+        }
+        assertTrue(house > LAIRS);
+        assertTrue(chapel > LAIRS);
+        assertTrue(walls > house + chapel);
+        assertTrue(house + chapel < WIDTH * HEIGHT / LAIRS);
+        assertEquals(Shelter.NONE, level.getShelter(START_X, START_Y));
+        assertEquals(Shelter.NONE, level.getShelter(-1.0, START_Y));
+        assertEquals(Shelter.NONE, level.getShelter(START_X, HEIGHT));
+        assertFalse(level.isWall(-1, 0));
+        assertFalse(level.isWall(0, HEIGHT));
+    }
 }

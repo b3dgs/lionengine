@@ -18,8 +18,10 @@ package com.b3dgs.lionengine.examples.material;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
@@ -38,8 +40,8 @@ import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Runs {@link DissolveExample}, {@link FlagExample} and {@link MinimapExample} on the recording backend of
- * {@code test-support} (REQ-DOC-001, REQ-SPRITE-020, REQ-SPRITE-021, REQ-SPRITE-022).
+ * Runs {@link DissolveExample}, {@link FlagExample}, {@link MinimapExample} and {@link GroundExample} on the recording
+ * backend of {@code test-support} (REQ-DOC-001, REQ-SPRITE-020, REQ-SPRITE-021, REQ-SPRITE-022, REQ-RASTER-001).
  */
 final class MaterialExamplesTest
 {
@@ -124,6 +126,46 @@ final class MaterialExamplesTest
         }, ALLOCATION_TOLERANCE);
         assertTrue(bytes <= ALLOCATION_TOLERANCE, "Allocated: " + bytes);
         flag.close();
+    }
+
+    /**
+     * The ground is one entry with a mesh and a raster, a strip per line; moving forward changes the picture its strips
+     * show, not their places, and allocates nothing.
+     */
+    @Test
+    void testGround()
+    {
+        final GroundExample ground = new GroundExample(backend, 20);
+        ground.render(commands, 10.0F, 20.0F);
+        backend.present(commands);
+        final RecordedCommand first = backend.getLastFrame().get(0);
+        commands.clear();
+        ground.update(0.25);
+        ground.render(commands, 10.0F, 20.0F);
+        backend.present(commands);
+        final RecordedCommand second = backend.getLastFrame().get(0);
+
+        assertEquals(1, backend.getLastFrame().size());
+        assertEquals(WrapMode.REPEAT, first.getMeshWrap());
+        assertEquals(GroundExample.HEIGHT * 2, first.getMesh().getTriangleCount());
+        assertNotEquals(CommandBuffer.NO_RASTER, first.getIndexMap());
+        assertNotEquals(CommandBuffer.NO_RASTER, first.getLinePalette());
+        assertEquals(first.getMesh().getY(5), second.getMesh().getY(5), 0.0F);
+        assertEquals(6.0F, second.getMesh().getV(5) - first.getMesh().getV(5), 0.001F);
+        final long bytes = AllocationMeasure.steadyState(() ->
+        {
+            for (int i = 0; i < 100; i++)
+            {
+                commands.clear();
+                ground.update(0.01);
+                ground.render(commands, 0.0F, 20.0F);
+            }
+        }, ALLOCATION_TOLERANCE);
+        assertTrue(bytes <= ALLOCATION_TOLERANCE, "Allocated: " + bytes);
+        ground.close();
+        assertFalse(backend.isAlive(first.getTexture()));
+        final int linePalette = first.getLinePalette();
+        assertThrows(IllegalArgumentException.class, () -> backend.update(linePalette));
     }
 
     /**

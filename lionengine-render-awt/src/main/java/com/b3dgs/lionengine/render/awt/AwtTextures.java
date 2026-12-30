@@ -176,6 +176,18 @@ final class AwtTextures implements TextureStore
     }
 
     /**
+     * Tells whether a raster applies: a living index map and a living line palette of the same number of colors.
+     *
+     * @param indexMap The index-map handle of an entry.
+     * @param linePalette The line-palette handle of an entry.
+     * @return {@code true} if the entry is drawn with its raster.
+     */
+    boolean isRaster(int indexMap, int linePalette)
+    {
+        return isIndexMap(indexMap) && isLinePalette(linePalette) && colors[indexMap] == colors[linePalette];
+    }
+
+    /**
      * Returns the slots of a living index map.
      *
      * @param indexMap The index-map handle, alive.

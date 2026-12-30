@@ -29,6 +29,7 @@ import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.PackagedResources;
+import com.b3dgs.lionengine.showcase.ScriptFonts;
 
 /**
  * The images of the game, loaded once and shared by its scenes, and the resources they come from.
@@ -67,6 +68,8 @@ final class Assets
     static final ResourceKey WHITE = new ResourceKey("images/white.png");
     /** Font file, a proportional BMFont (ADR-0195). */
     static final ResourceKey FONT = new ResourceKey("fonts/proportional.fnt");
+    /** Font file of Arabic, Hebrew and Hindi, with the Latin letters met in their texts (ADR-0621). */
+    static final ResourceKey SCRIPTS = new ResourceKey("fonts/noto-sans-scripts.ttf");
     /** Sound of a shot. */
     static final ResourceKey SHOT = new ResourceKey("sounds/shot.wav");
     /** Sound of a foe hit. */
@@ -125,6 +128,8 @@ final class Assets
     private final Image whiteImage;
     /** Font. */
     private final BitmapFont bitmapFont;
+    /** Fonts of Arabic, Hebrew and Hindi. */
+    private final ScriptFonts scriptFonts;
     /** Moth. */
     private final SpriteSheet mothSheet;
     /** Foes. */
@@ -151,6 +156,7 @@ final class Assets
         effectSheet = loader.load(sheets, EFFECTS);
         waspImage = cache.bake(foeSheet.getImage(), ColorTransform.NONE.withMapping(foeSheet.getTemplate(WASP)));
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
+        scriptFonts = ScriptFonts.load(resources, sheets, SCRIPTS);
         layers = new Image[]
         {
             cache.load(NEBULA), cache.load(STARS_FAR), cache.load(STARS_NEAR)
@@ -274,5 +280,15 @@ final class Assets
     BitmapFont getFont()
     {
         return bitmapFont;
+    }
+
+    /**
+     * Returns the fonts of Arabic, Hebrew and Hindi.
+     *
+     * @return The fonts.
+     */
+    ScriptFonts getScripts()
+    {
+        return scriptFonts;
     }
 }

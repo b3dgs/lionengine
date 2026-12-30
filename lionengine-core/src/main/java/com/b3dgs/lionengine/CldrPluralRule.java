@@ -74,6 +74,28 @@ enum CldrPluralRule implements PluralRule
             return isMillions(count) ? PluralCategory.MANY : PluralCategory.OTHER;
         }
     },
+    /** {@code one} for 0 and 1. */
+    ZERO_ONE("hi")
+    {
+        @Override
+        public PluralCategory select(long count)
+        {
+            return isSmall(count, 0L) || isSmall(count, 1L) ? PluralCategory.ONE : PluralCategory.OTHER;
+        }
+    },
+    /** {@code one} for 1, {@code two} for 2. */
+    ONE_TWO("he")
+    {
+        @Override
+        public PluralCategory select(long count)
+        {
+            if (isSmall(count, 1L))
+            {
+                return PluralCategory.ONE;
+            }
+            return isSmall(count, 2L) ? PluralCategory.TWO : PluralCategory.OTHER;
+        }
+    },
     /** {@code one}, {@code few} and {@code many} by the last digits. */
     EAST_SLAVIC("ru", "uk")
     {

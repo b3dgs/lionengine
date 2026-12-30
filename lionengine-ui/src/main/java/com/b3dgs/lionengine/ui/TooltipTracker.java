@@ -40,7 +40,8 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * A widget no longer visible or no longer on the top page hides its tooltip ({@link #validate(Page)}). The {@link
  * TooltipBox} holds the lines of the text, split at {@code '\n'}; it is placed above the widget, its left edge at the
  * widget's, moved left to stay inside the bounds, and below the widget when there is no room above; then kept inside
- * the bounds, at their top and left edges first. Box on {@code layer + 2}, text on {@code layer + 3}.
+ * the bounds, at their top and left edges first. On a mirrored screen, its right edge is at the
+ * widget's. Box on {@code layer + 2}, text on {@code layer + 3}.
  * </p>
  */
 final class TooltipTracker
@@ -195,14 +196,16 @@ final class TooltipTracker
      * @param color The color of the text, packed {@code 0xAARRGGBB}.
      * @param page The page drawn.
      * @param layer The layer of the fills of the widgets.
+     * @param mirror The mirror of the screen.
      */
-    void render(CommandBuffer commands, TooltipBox box, int color, Page page, int layer)
+    void render(CommandBuffer commands, TooltipBox box, int color, Page page, int layer, Mirror mirror)
     {
         final Widget widget = getShown();
         if (widget != null && widget.isVisible() && widget.getPage() == page && !Widget.isEmpty(widget.getTooltip()))
         {
             lines.set(widget.getTooltip(), color);
-            final int left = placeLeft(widget, box.getWidth(lines));
+            box.setMirrored(mirror.isActive());
+            final int left = placeLeft(widget, box.getWidth(lines), mirror);
             final int top = placeTop(widget, box.getHeight(lines));
             box.draw(commands, lines, left, top, layer + BOX_LAYER, layer + TEXT_LAYER);
         }
@@ -311,18 +314,23 @@ final class TooltipTracker
     }
 
     /**
-     * Returns the left edge of the box: the left edge of the widget, moved left to end inside the bounds, then kept
-     * inside their left edge.
+     * Returns the left edge of the box: the left edge of the widget, or the one that puts the right edges together on a
+     * mirrored screen, moved left to end inside the bounds, then kept inside their left edge.
      *
      * @param widget The widget.
      * @param boxWidth The width of the box.
-     * @return The left edge.
+     * @param mirror The mirror of the screen.
+     * @return The left edge, in the frame.
      */
-    private int placeLeft(Widget widget, int boxWidth)
+    private int placeLeft(Widget widget, int boxWidth, Mirror mirror)
     {
         final long right = (long) boundsX + boundsWidth;
         final long width = boxWidth;
-        long left = widget.getX();
+        long left = mirror.place(widget.getX(), widget.getWidth());
+        if (mirror.isActive())
+        {
+            left += widget.getWidth() - width;
+        }
         if (left + width > right)
         {
             left = right - width;

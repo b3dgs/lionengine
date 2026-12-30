@@ -21,7 +21,7 @@ The table and the list below are generated from the head and the `batch-status` 
 | [`sprite.md`](sprite.md) | Available | `graphics`, `scenery` (`ParallaxLayer`), `render-api`, `examples` | `REQ-SPRITE-001` to `REQ-SPRITE-013`, `REQ-SPR-001` |
 | [`animated-sprite.md`](animated-sprite.md) | Available | `graphics` | `REQ-ANIM-001` to `REQ-ANIM-003`, `REQ-SPR-002` |
 | [`skeleton.md`](skeleton.md) | Available | `graphics` (package `graphics.skeleton`), `examples` | `REQ-SKEL-001` to `REQ-SKEL-007` |
-| [`materials-and-meshes.md`](materials-and-meshes.md) | Available | `render-api`, `render-awt`, `render-opengl`, `graphics`, `test-support`, `examples` | `REQ-SPRITE-020`, `REQ-SPRITE-021`, `REQ-SPRITE-022` |
+| [`materials-and-meshes.md`](materials-and-meshes.md) | Available | `render-api`, `render-awt`, `render-opengl`, `graphics`, `test-support`, `examples` | `REQ-SPRITE-020`, `REQ-SPRITE-021`, `REQ-SPRITE-022`; with a raster, `REQ-RASTER-001` |
 | [`display-modes.md`](display-modes.md) | Available | `platform-api`, `render-api`, `platform-awt`, `platform-lwjgl`, `platform-android` | `REQ-DISPLAY-001` to `REQ-DISPLAY-013`, `REQ-PLATFORM-001`, `REQ-PLATFORM-002` |
 | [`output-filtering.md`](output-filtering.md) | Available | `render-api`, `render-awt`, `render-opengl`, `render-libretro`, `render-hqx` (optional), with `platform-api` (chain of a display request) | `REQ-FILTER-001` to `REQ-FILTER-008`, `REQ-DISPLAY-004`, `REQ-DISPLAY-005`, `REQ-DISPLAY-008` |
 | [`audio-short-and-long-sounds.md`](audio-short-and-long-sounds.md) | Available | `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android`, `audio-codec-ogg`, `audio-codec-mp3` | `REQ-AUDIO-001` to `REQ-AUDIO-013`, `REQ-AUDIO-017`, `REQ-RES-004`, `REQ-RES-005` |
@@ -42,11 +42,11 @@ The table and the list below are generated from the head and the `batch-status` 
 | [`multiplayer.md`](multiplayer.md) | Available | `multiplayer`, `traits` (the exclusion of the proxies) | `REQ-MP-002`, `REQ-MP-004` to `REQ-MP-015`, `REQ-MP-018`, `REQ-MP-019`, `REQ-STD-011`, `REQ-DET-001`, `REQ-DET-002` |
 | [`lockstep.md`](lockstep.md) | Available | `multiplayer` (`com.b3dgs.lionengine.multiplayer.lockstep`) | `REQ-MP-016`, `REQ-MP-017`, `REQ-DET-001`, `REQ-DET-002` |
 | [`inventory.md`](inventory.md) | Available | `inventory` | `REQ-INV-001` to `REQ-INV-010`, `REQ-INV-016` |
-| [`inventory-ui.md`](inventory-ui.md) | Available | `inventory-ui` | `REQ-INV-011` to `REQ-INV-015` |
+| [`inventory-ui.md`](inventory-ui.md) | Available | `inventory-ui` | `REQ-INV-011` to `REQ-INV-015`, `REQ-UI-011` |
 | [`save-data.md`](save-data.md) | Available | `core` (JSON writer, parameters that write), `resources`, `resources-android`, `composition`, `showcase` | `REQ-SAVE-001` to `REQ-SAVE-008` |
 | [`timing-and-tweens.md`](timing-and-tweens.md) | Available | `core` | `REQ-TWEEN-001` to `REQ-TWEEN-004` |
 | [`text.md`](text.md) | Available | `graphics`, `core` (the order of a text) | `REQ-TEXT-001` to `REQ-TEXT-009`, `REQ-SPRITE-011` |
-| [`ui-widgets.md`](ui-widgets.md) | Available | `ui`; the package `ui.file` in [`interface-pages.md`](interface-pages.md) | `REQ-UI-001` to `REQ-UI-009` |
+| [`ui-widgets.md`](ui-widgets.md) | Available | `ui`; the package `ui.file` in [`interface-pages.md`](interface-pages.md) | `REQ-UI-001` to `REQ-UI-009`, `REQ-UI-011` |
 | [`interface-pages.md`](interface-pages.md) | Available | `ui` (package `ui.file`), `edit` (changes, package `edit.page`), `edit-live` (in the running game), `editor` (view), `editor-swing` (tab) | `REQ-UI-010`, `REQ-EDIT-017`, `REQ-EDIT-018`, `REQ-EDIT-006`, `REQ-EDIT-012` |
 | [`frame-capture.md`](frame-capture.md) | Available | `render-api`, `render-awt`, `render-opengl`, `graphics` | `REQ-FE-004`, `REQ-FE-003`, `REQ-DISPLAY-006`, `REQ-DISPLAY-010`, `REQ-SAVE-002`, `REQ-PERF-001` |
 | [`localization.md`](localization.md) | Available | `core` (the table, the plural rules), `resources` (the loader) | `REQ-L10N-001` to `REQ-L10N-003` |
@@ -61,13 +61,13 @@ The table and the list below are generated from the head and the `batch-status` 
 | [`audio-codec-adlmidi.md`](audio-codec-adlmidi.md) | Available | `audio-codec-adlmidi` | `REQ-AUDIO-002`, `REQ-AUDIO-006`, `REQ-AUDIO-009` |
 | [`debug-overlay.md`](debug-overlay.md) | Available | `debug`, `render-api`, `ecs` | `REQ-DEBUG-001` to `REQ-DEBUG-004`, `REQ-DEBUG-006`, `REQ-PERF-001`, `REQ-SPRITE-015`, `REQ-CORE-006` |
 | [`tile-map-extensions.md`](tile-map-extensions.md) | Available | `tilemap`, `physics`, `traits` | `REQ-MAP-012` to `REQ-MAP-019`, `REQ-STD-018`, `REQ-MAP-004`, `REQ-MAP-011` |
-| [`map-shapes.md`](map-shapes.md) | Available | none of its own; extends `tilemap`, `pathfinding`, `level`, `composition`, `edit`, `edit-live`, `editor`, `editor-swing` | `REQ-MAP-026` to `REQ-MAP-030`, `REQ-PATH-006` |
+| [`map-shapes.md`](map-shapes.md) | Available | none of its own; extends `tilemap`, `pathfinding`, `level`, `composition`, `edit`, `edit-live`, `editor`, `editor-swing` | `REQ-MAP-026` to `REQ-MAP-030`, `REQ-PATH-006`, `REQ-SPRITE-023` |
 | [`review-follow-ups.md`](review-follow-ups.md) | Available | `audio-mixer`, `input-api`, `render-awt`, `render-opengl`, `core` (its test JAR), the structural scripts | `REQ-PERF-001`, `REQ-PERF-002`, `REQ-CORE-005`, `REQ-TECH-006` |
 | [`game-ai.md`](game-ai.md) | Available | `pathfinding`, `core`, `graphics`, `traits` | `REQ-PATH-002` to `REQ-PATH-005`, `REQ-FSM-001`, `REQ-FSM-002`, `REQ-ANIM-004`, `REQ-STD-019` to `REQ-STD-021` |
 | [`raster-effects.md`](raster-effects.md) | Available | `graphics`, `scenery` (the line scroll, the raster of the layers), `render-api`, `render-awt`, `render-opengl`, `test-support`, `tilemap`, `examples` | `REQ-RASTER-001` to `REQ-RASTER-005`, `REQ-RASTER-008`, `REQ-RASTER-010` |
 | [`two-and-a-half-d.md`](two-and-a-half-d.md) | Available | `camera`, `scenery`, `traits`, `composition` | `REQ-DEPTH-001` to `REQ-DEPTH-006` |
 | [`perspective-floor.md`](perspective-floor.md) | Available | `scenery`, `render-api`, `render-awt`, `render-opengl`, `test-support` | `REQ-FLOOR-001` to `REQ-FLOOR-004`, `REQ-RASTER-002` |
-| [`real-time-strategy.md`](real-time-strategy.md) | Available | `showcase` (package `bog`), `android/showcase`; the game uses `network` and `multiplayer` | `REQ-PATH-003` to `REQ-PATH-005`, `REQ-STD-021`, `REQ-MAP-004`, `REQ-MAP-011`, `REQ-MAP-016`, `REQ-MAP-017`, `REQ-UI-007`, `REQ-UI-008`, `REQ-PLATFORM-004`, `REQ-PLATFORM-005` |
+| [`real-time-strategy.md`](real-time-strategy.md) | Available | `showcase` (package `bog`), `android/showcase`; the game uses `network` and `multiplayer` | `REQ-PATH-003` to `REQ-PATH-005`, `REQ-STD-021`, `REQ-MAP-004`, `REQ-MAP-011`, `REQ-MAP-016`, `REQ-MAP-017`, `REQ-UI-007`, `REQ-UI-008`, `REQ-UI-009`, `REQ-UI-010`, `REQ-PLATFORM-004`, `REQ-PLATFORM-005` |
 | [`editor.md`](editor.md) | Available | `level`, `edit`, `edit-live`, `edit-session`, `editor`, `editor-swing`, `showcase-editor` | `REQ-EDIT-001` to `REQ-EDIT-018` |
 | [`parameter-schemas.md`](parameter-schemas.md) | Available | `core`, with the schemas of `ecs`, `traits`, `dynamics`, `graphics`, `tilemap`, `scenery`, `level`, `inventory`, `inventory-ui`, `input-api`, `edit` | `REQ-EDIT-002`, `REQ-DEF-001`, `REQ-DEF-002`, `REQ-DEF-003`, `REQ-RT-007` |
 | [`editor-command-line.md`](editor-command-line.md) | Available | `editor`, `showcase-editor`, `examples`; the format readers of the engine modules publish their schema | `REQ-EDIT-010`, `REQ-EDIT-001`, `REQ-EDIT-012` |

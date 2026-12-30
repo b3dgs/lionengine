@@ -27,7 +27,8 @@ import com.b3dgs.lionengine.showcase.hollow.Tuning;
 
 /**
  * Game options chosen in the menu: the monsters to slay, the hollow hunted in, the share of the loot, the weather,
- * the volumes and the keys of the hunt (ADR-0188), the zoom of the camera included: {@code +} and {@code -} by default,
+ * the day or the night (ADR-0619), the volumes and the keys of the hunt (ADR-0188), the zoom of the camera included:
+ * {@code +} and {@code -} by default,
  * a key or a notch of the mouse wheel (ADR-0352). The display options belong to
  * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in the settings file of the game between two runs
  * (REQ-SAVE-006, ADR-0193): the options by their name, then the keys.
@@ -64,6 +65,8 @@ final class Settings implements SettingsContent
     private static final String MEMBER_RANDOM = "random";
     /** Member of the settings file: whether the weather changes. */
     private static final String MEMBER_WEATHER = "weather";
+    /** Member of the settings file: whether the hunt takes place at night. */
+    private static final String MEMBER_NIGHT = "night";
     /** Member of the settings file: the music volume. */
     private static final String MEMBER_MUSIC = "music";
     /** Member of the settings file: the effects volume. */
@@ -83,6 +86,10 @@ final class Settings implements SettingsContent
     private static final String HOLLOW = "map.hollow";
     /** Key of the text of a random hollow. */
     private static final String RANDOM_KEY = "map.random";
+    /** Key of the text of a hunt by day. */
+    private static final String DAY_KEY = "hour.day";
+    /** Key of the text of a hunt at night. */
+    private static final String NIGHT_KEY = "hour.night";
     /** Labels of the values, from {@code 0} to the most monsters, so that the menu allocates nothing. */
     private static final String[] LABELS = new String[Tuning.MAX_FOES + 1];
 
@@ -123,6 +130,8 @@ final class Settings implements SettingsContent
     private boolean random;
     /** {@code true} for a weather that changes. */
     private boolean weather = true;
+    /** {@code true} to hunt at night. */
+    private boolean night = true;
     /** Music volume. */
     private int music = DEFAULT_MUSIC;
     /** Effects volume. */
@@ -147,6 +156,8 @@ final class Settings implements SettingsContent
               .value(random)
               .name(MEMBER_WEATHER)
               .value(weather)
+              .name(MEMBER_NIGHT)
+              .value(night)
               .name(MEMBER_MUSIC)
               .value(music)
               .name(MEMBER_EFFECTS)
@@ -161,6 +172,7 @@ final class Settings implements SettingsContent
         loot = reader.getInt(MEMBER_LOOT, loot, Tuning.LOOT_STEP, Tuning.MAX_LOOT, Tuning.LOOT_STEP);
         random = reader.getBoolean(MEMBER_RANDOM, random);
         weather = reader.getBoolean(MEMBER_WEATHER, weather);
+        night = reader.getBoolean(MEMBER_NIGHT, night);
         music = reader.getInt(MEMBER_MUSIC, music, 0, MAX_VOLUME);
         effects = reader.getInt(MEMBER_EFFECTS, effects, 0, MAX_VOLUME);
         keys.read(reader, MEMBER_KEYS);
@@ -203,6 +215,14 @@ final class Settings implements SettingsContent
     void toggleWeather()
     {
         weather = !weather;
+    }
+
+    /**
+     * Switches between a hunt by day and a hunt at night.
+     */
+    void toggleNight()
+    {
+        night = !night;
     }
 
     /**
@@ -303,6 +323,26 @@ final class Settings implements SettingsContent
     String getWeatherKey()
     {
         return weather ? DisplayOptions.KEY_ON : DisplayOptions.KEY_OFF;
+    }
+
+    /**
+     * Tells whether the hunt takes place at night.
+     *
+     * @return {@code true} at night, {@code false} by day.
+     */
+    boolean isNight()
+    {
+        return night;
+    }
+
+    /**
+     * Returns the key of the text of the hour of the hunt.
+     *
+     * @return The key, {@code hour.night} or {@code hour.day}.
+     */
+    String getHourKey()
+    {
+        return night ? NIGHT_KEY : DAY_KEY;
     }
 
     /**

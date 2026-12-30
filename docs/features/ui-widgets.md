@@ -4,8 +4,8 @@ Menus, option pages, lists, dialogs and command panels, played with the keys, a 
 
 - State: Available
 - Modules: `ui`; the package `ui.file` in [`interface-pages.md`](interface-pages.md)
-- Requirements: `REQ-UI-001` to `REQ-UI-009`
-- Decision records (the reasons, opened by number): ADR-0171, ADR-0197, ADR-0198, ADR-0201, ADR-0203, ADR-0207, ADR-0216, ADR-0222, ADR-0225, ADR-0272, ADR-0276, ADR-0281, ADR-0347, ADR-0454, ADR-0467, ADR-0477, ADR-0551, ADR-0593
+- Requirements: `REQ-UI-001` to `REQ-UI-009`, `REQ-UI-011`
+- Decision records (the reasons, opened by number): ADR-0171, ADR-0197, ADR-0198, ADR-0201, ADR-0203, ADR-0207, ADR-0216, ADR-0222, ADR-0225, ADR-0272, ADR-0276, ADR-0281, ADR-0347, ADR-0454, ADR-0467, ADR-0477, ADR-0551, ADR-0593, ADR-0626
 
 ## What it does
 
@@ -13,6 +13,7 @@ Menus, option pages, lists, dialogs and command panels, played with the keys, a 
 - Pages in a stack, with a focus that moves by the directions, a held one repeating, and a way back.
 - The pointer: press and release, hover, drag of a slider or a list, wheel, tooltip.
 - A look given by a theme: font, colors by state, images cut in nine parts.
+- Turns a whole screen the other way round for a language read from right to left.
 - Tells the game what the player did.
 - Draws the buttons and the sticks of a touch screen over the game.
 
@@ -101,6 +102,19 @@ Units: whole pixels of the logical frame, Y down; the pointer in `double`; simul
 - `withImage(state, nineSlice)` draws an image in place of the fill: the corners at their size times the scale, the edges and the center stretched; in a widget smaller than two borders, they share it in proportion. A state without image takes the one of `NORMAL`, under its fill. The tooltip and the frame may have one too. Borders that leave no center pixel are refused. The images of a theme are loaded when the screen is created: a missing file fails there.
 - `render(commands, layer)` draws the fills on `layer` and the texts on `layer + 1`; an overlay two layers above the page under it; the tooltip on `layer + 2` and `layer + 3` of the top page.
 
+### Mirror
+
+For a language read from right to left ([`text.md`](text.md), "Right to left, and joined letters").
+
+- `UiScreen.setMirror(frameWidth)` turns the screen about the middle of the frame, at any time; `removeMirror()` puts it back. Off by default. The game calls it for the languages it knows to be read from right to left, and again when the width of its frame changes: the engine deduces nothing from a text nor from the system.
+- A page is written once, from the left. A rectangle at `x` is drawn at `frameWidth - x - width`; a text aligned to the left is aligned to the right, and back; a centered one stays so. A row then has its label at the right and its value at the left, a slider and a gauge grow from the right, the `+` of a stepper and the scroll bar of a list are at the left, the tooltip ends where its widget ends.
+- The pointer is turned the same way, and `LEFT` and `RIGHT` change places: the direction pressed goes where the player sees it go. The links, `onStepped`, `onShift` and `onDrag` give the directions and the places of the page as it was written.
+- The letters, the icons and the images of the theme are moved, never turned over: the game gives another icon when one shows a direction.
+- What the game reads back is what it set. `UiScreen.mirrorX(x, width)` gives the place in the frame of a rectangle of a page, and the reverse. A `CustomWidget` that adds commands of its own to the buffer places them with `WidgetCanvas.mirrorX(x, width)`; the methods of the canvas do it.
+- A text field changes sides; its text keeps the direction of its first letter, and starts at the right edge while it is empty.
+- `TooltipBox.setMirrored(true)` aligns the lines of a box to the right; the game still gives its place.
+- `TouchControls` are not mirrored: they stay under the thumbs.
+
 ### Command panels
 
 - `ImageButton` draws its `Icon`, a rectangle of an image, in its middle at the scale of the theme, and a key hint in its bottom-right corner; its label and its value text are not drawn. The images of a page are acquired when it opens, where a missing file fails, and that of an icon set later when it is first drawn; an icon outside its image is then an `IllegalStateException` that names the key, and the page stays closed.
@@ -134,9 +148,10 @@ Module `ui`; signatures: [`lionengine-ui.txt`](../agent-pack/api/lionengine-ui.t
 | `TooltipBox`, `TooltipLines` | `TooltipBoxExample` |
 | `TouchControls` | `TouchControlsExample` |
 | `TextField`, `TextFilter`, `UiScreen.setPlatform` | `TextFieldExample`, in a window `TextFieldDesktop`, in a page `web/examples` with `?arg=text` |
+| `UiScreen.setMirror`, `mirrorX` | `MirroredMenuExample` |
 | `UiActions`, `NineSlice` | `MenuDesktop`, a demonstrator in a window ([a frame](../images/example-menu-desktop.png)) |
 
-The recipe "menus" is in [`../game-development-guide.md`](../game-development-guide.md). The menus of the showcase games share one scene over this module, `ShowcaseMenu`; the inventory screens are built on it ([`inventory-ui.md`](inventory-ui.md)).
+The recipe "menus" is in [`../game-development-guide.md`](../game-development-guide.md). The menus of the showcase games share one scene over this module, `ShowcaseMenu`; the inventory screens are built on it ([`inventory-ui.md`](inventory-ui.md)). The line of the chat of Bog and Bone is a `TextField`.
 
 ### Controls of a touch screen
 
@@ -164,13 +179,15 @@ The pages of a menu may be written in a file the desktop editor lays out ([`inte
 - `ValueWidgetsTest`, `ListBoxTest`, `StepperTest`, `GaugeTest`, `ButtonActionTest`, `CustomWidgetTest`, `UiInputTest`, `UiActionsTest`, `WidgetTest`, `UiThemeTest`: each widget, its bounds and its refusals.
 - `UiScreenRenderTest`, `ValueWidgetsRenderTest`, `ListBoxRenderTest`, `StepperRenderTest`, `ImageButtonRenderTest`, `NineSliceRenderTest`, `PageFrameTest`, `TooltipBoxTest`: the commands recorded in each state, and no allocation.
 - `TextFieldTest`, `TextFieldRenderTest`: each edit, the start and the end of the editing by each means, the clipboard, the filter, the pointer; the caret, the selection, the scrolling and the composition drawn, and no allocation.
+- `MirrorTest`: the commands of each widget against those of the same page without mirror, the pointer and the directions on each widget, the tooltip, a widget of a game, the way back, and no allocation.
 - `TouchControlsTest`: the commands of each control, and no allocation.
 - One test per example; `MenuDesktopTest` also opens its window (tag `platform`, with a display).
 
 ## Not done
 
 - In a text field: several lines, undo, a word or the line selected by several clicks, a menu to copy and paste by touch, a hidden text for a password, the text around the caret given to the input method. A letter written with a separate accent counts for two characters. No clipboard was tried by hand on Windows, macOS or a phone.
-- A layout that follows the size of the texts, scrolling by pixels, drag and drop between widgets, right-to-left layouts, screen readers.
+- A layout that follows the size of the texts, scrolling by pixels, drag and drop between widgets, screen readers.
+- One page of a mirrored screen left as it is written: the mirror is that of the screen. No player of a language read from right to left tried it.
 - Animations and sounds: the game makes them, from what the listener tells.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

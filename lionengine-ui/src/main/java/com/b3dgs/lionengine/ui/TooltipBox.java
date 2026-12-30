@@ -20,6 +20,7 @@ import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ImageCache;
 import com.b3dgs.lionengine.graphics.ImageDecodingException;
+import com.b3dgs.lionengine.graphics.TextAlign;
 import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
@@ -56,6 +57,8 @@ public final class TooltipBox implements AutoCloseable
     private final Shapes shapes;
     /** The style of the text. */
     private final TextStyle style = new TextStyle();
+    /** {@code true} if the lines end at the right of the box. */
+    private boolean mirrored;
     /** The image of the box, {@code null} for none or once closed. */
     private SliceImage image;
     /** {@code true} once closed. */
@@ -124,7 +127,30 @@ public final class TooltipBox implements AutoCloseable
     }
 
     /**
-     * Draws the box and its lines, from the left, each in its color.
+     * Chooses the side of the lines: aligned to the left of the box, the default, or to its right, for a language read
+     * from right to left. The size of the box does not change.
+     *
+     * @param mirrored {@code true} for the right.
+     * @since 11.0.0
+     */
+    public void setMirrored(boolean mirrored)
+    {
+        this.mirrored = mirrored;
+    }
+
+    /**
+     * Tells which side the lines are aligned to.
+     *
+     * @return {@code true} for the right, {@code false} for the left, the default.
+     * @since 11.0.0
+     */
+    public boolean isMirrored()
+    {
+        return mirrored;
+    }
+
+    /**
+     * Draws the box and its lines, each in its color, aligned to the side of {@link #setMirrored(boolean)}.
      *
      * @param commands The command buffer of the frame (never {@code null}).
      * @param lines The lines (never {@code null}).
@@ -156,13 +182,23 @@ public final class TooltipBox implements AutoCloseable
         }
         final BitmapFont font = theme.getFont();
         final int lineHeight = getLineHeight();
-        final int left = x + theme.getPadding();
+        final int edge;
+        if (mirrored)
+        {
+            edge = x + width - theme.getPadding();
+            style.align(TextAlign.RIGHT);
+        }
+        else
+        {
+            edge = x + theme.getPadding();
+            style.align(TextAlign.LEFT);
+        }
         final int count = lines.size();
         style.scale(theme.getScale()).layer(textLayer);
         for (int i = 0; i < count; i++)
         {
             final int top = y + theme.getPadding() + i * lineHeight;
-            font.draw(commands, lines.getText(i), left, top, style.tint(lines.getColor(i)));
+            font.draw(commands, lines.getText(i), edge, top, style.tint(lines.getColor(i)));
         }
     }
 

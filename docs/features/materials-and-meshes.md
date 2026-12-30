@@ -4,8 +4,8 @@ A shader of the game on single sprites, pictures drawn on moving triangles, and 
 
 - State: Available
 - Modules: `render-api`, `render-awt`, `render-opengl`, `graphics`, `test-support`, `examples`
-- Requirements: `REQ-SPRITE-020`, `REQ-SPRITE-021`, `REQ-SPRITE-022`
-- Decision records (the reasons, opened by number): ADR-0581, ADR-0582, ADR-0583, ADR-0599 (the showcase games)
+- Requirements: `REQ-SPRITE-020`, `REQ-SPRITE-021`, `REQ-SPRITE-022`; with a raster, `REQ-RASTER-001`
+- Decision records (the reasons, opened by number): ADR-0581, ADR-0582, ADR-0583, ADR-0599 (the showcase games), ADR-0618 (with a raster)
 
 ## What it does
 
@@ -13,7 +13,7 @@ A shader of the game on single sprites, pictures drawn on moving triangles, and 
 - **A mesh.** A picture is drawn on triangles whose corners the game moves: a flag, a cape, water, a rope, a road that bends.
 - **A texture drawn into.** Entries are drawn once into a texture, which is then drawn as any picture: a minimap, a background baked from many tiles, a mirror, tracks left on the ground.
 
-The three combine: a texture drawn into takes a shader or a mesh, and its own entries too.
+The three combine: a texture drawn into takes a shader or a mesh, and its own entries too. A sprite or a ground whose colors come from a palette per line ([`raster-effects.md`](raster-effects.md)) takes a shader and a mesh as any other.
 
 ## Rules
 
@@ -36,16 +36,18 @@ The three combine: a texture drawn into takes a shader or a mesh, and its own en
 - A `Material` is a shader with values (`setValue(name, value)`, refused outside the range of the parameter) and a second texture (`setDetail(texture)`). `CommandBuffer.material(material)` copies them into the last entry, so that one material draws several entries with different values. `Sprite.setMaterial(material)` and `Skeleton.setMaterial(material)` keep it and give it to each entry they draw; `null` takes it back.
 - The time is a parameter that the game writes: the effect stops with the pause.
 - An entry whose shader cannot run (not registered, no implementation for this renderer, refused by the graphics driver) is drawn without it, with everything else it has. `RenderBackend.prepareShader(shader)` compiles it while loading and tells whether it runs; the error of the driver is written once to the log, as a warning.
-- The raster of an entry is not used while its shader runs, its normal map is. The material of an entry with a line table is not used.
+- The raster of an entry comes first: `color` and `texel(point)` give the colors of the line palette, all those of the line of the frame being drawn, wherever the texel read is. The colors of `detail(coord)` are not replaced. A raster that does not apply leaves the shader, and a shader that cannot run leaves the raster.
+- The normal map of the entry is used. The material of an entry with a line table is not.
 
 ### Meshes
 
 - `new Mesh(vertices, triangles)` is empty, its capacities growing when needed; `addVertex(x, y, u, v)` gives the index of a vertex and `addTriangle(first, second, third)` joins three of them, in any order of turning. `Mesh.grid(columns, rows, width, height)` covers a rectangle with cells of two triangles, its vertices row by row.
 - `x` and `y` are pixels from the top left corner of the source rectangle, `y` down, `u` and `v` the point of the picture shown there. `setPosition`, `setPicture` and `setColor` change a vertex at each frame. The colors, opaque white by default, multiply the picture between the vertices.
-- `CommandBuffer.mesh(mesh, wrap)` draws the last entry on the mesh. The pivot, the scale, the rotation, the viewport, the tint, the opacity, the layer, the blend mode and the material apply as for its rectangle. A point outside the source rectangle shows the picture repeated (`WrapMode.REPEAT`) or its edge (`WrapMode.CLAMP`).
+- `CommandBuffer.mesh(mesh, wrap)` draws the last entry on the mesh. The pivot, the scale, the rotation, the viewport, the tint, the opacity, the layer, the blend mode, the material and the raster apply as for its rectangle. A point outside the source rectangle shows the picture repeated (`WrapMode.REPEAT`) or its edge (`WrapMode.CLAMP`).
 - A pixel is drawn when its center is inside a triangle. Two triangles that share an edge leave no gap and draw no pixel twice.
 - The buffer refers to the mesh until its next `clear()`: two shapes in one frame are two meshes, and a mesh changes before the entries of a frame are given, or after the present.
-- The normal map and the raster of the entry are not used. Under a lighting stage, a pixel covered by a mesh with an opacity of at least one half is lit evenly.
+- With a raster, a pixel takes the color of its texel on the line of the frame where it is drawn, then the colors of the vertices apply. A ground in perspective with a palette per line is so one entry: a strip of the mesh for each line, two triangles whose points of the picture give the zoom of the line, with the index map of the picture and one line palette.
+- The normal map of the entry is not used. Under a lighting stage, a pixel covered by a mesh with an opacity of at least one half is lit evenly.
 - With a line table, the entry is drawn through it and the mesh is not used.
 
 ### Textures drawn into
@@ -62,11 +64,11 @@ The three combine: a texture drawn into takes a shader or a mesh, and its own en
 |---|---|---|---|
 | `CustomShader`, `CpuShader`, `ShaderInput`, `Material` | `render-api` | a shader and its values | `DissolveExample` |
 | `CommandBuffer.material`, `Sprite.setMaterial`, `Skeleton.setMaterial` | `render-api`, `graphics` | what is drawn with it | `DissolveExample` |
-| `Mesh`, `CommandBuffer.mesh` | `render-api` | triangles that move | `FlagExample` |
+| `Mesh`, `CommandBuffer.mesh` | `render-api` | triangles that move, or strips with a palette per line | `FlagExample`, `GroundExample` |
 | `TextureStore.createTarget`, `RenderBackend.draw`, `drawOver`, `isDrawn` | `render-api` | a texture drawn into | `MinimapExample` |
 | `RecordedMaterial`, `RecordedCommand.getMaterial`, `getMesh`, `RecordingBackend.getDrawing`, `refuseShader` | `test-support` | what a test reads | `MaterialExamplesTest` |
 
-Signatures: [`lionengine-render-api.txt`](../agent-pack/api/lionengine-render-api.txt), [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.txt), [`lionengine-test-support.txt`](../agent-pack/api/lionengine-test-support.txt). `MaterialPanel` draws the three examples side by side.
+Signatures: [`lionengine-render-api.txt`](../agent-pack/api/lionengine-render-api.txt), [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.txt), [`lionengine-test-support.txt`](../agent-pack/api/lionengine-test-support.txt). `MaterialPanel` draws the four examples together.
 
 The showcase games use the three in complete scenes: `GameShader` holds a flash, an outline and a dissolve, and [ADR-0599](../decisions/0599-shaders-meshes-and-textures-in-the-showcase-games.md) lists what each game draws.
 
@@ -74,7 +76,7 @@ The showcase games use the three in complete scenes: `GameShader` holds a flash,
 
 - `registerShader` and `prepareShader` have a default that runs no shader; `createTarget`, `draw` and `drawOver` one that throws `UnsupportedOperationException`. `ShaderRegistry` holds the refusals of the shaders, `TargetCommands` those of the commands of a texture.
 - `RenderCommand` gives the mesh, the shader, the second texture and the values of an entry; `getMaterial()` is a number that changes with each material given, to group the entries. `EntryTriangles` gives the triangles of an entry, placed on the frame, with their colors.
-- `render-opengl` draws the entries of the same shader, texture and values in one call, in batches of 512 triangles. An entry with a shader or a mesh between two sprites splits their batch.
+- `render-opengl` compiles each shader twice, for the entries without and with a raster; `prepareShader` is `true` when both run. It draws the entries of the same shader, texture, raster and values in one call, in batches of 512 triangles. An entry with a shader or a mesh between two sprites splits their batch.
 
 ## Lifecycle and threads
 
@@ -92,8 +94,8 @@ None: shaders, meshes and textures drawn into are given by code, no data file na
 
 ## Tests
 
-- `MaterialBackendContract` (test JAR of `render-api`): the pixels of the shaders, of the meshes and of the textures drawn into, their combinations and their refusals; bound by `render-awt`, `render-opengl` over a fake OpenGL (pixels skipped) and on desktop OpenGL (platform tests).
-- `MeshTest`, `MaterialTest`, `EntryTrianglesTest` (`render-api`), `SpriteMaterialTest`, `SkeletonTest.testMaterial` (`graphics`), `RecordingMaterialTest` (`test-support`), `GlShapesTest` (`render-opengl`: the batches, a refused shader, a lost context).
+- `MaterialBackendContract` (test JAR of `render-api`): the pixels of the shaders, of the meshes and of the textures drawn into, their combinations between them and with a raster, a ground of one strip per line, and their refusals; bound by `render-awt`, `render-opengl` over a fake OpenGL (pixels skipped) and on desktop OpenGL (platform tests).
+- `MeshTest`, `MaterialTest`, `EntryTrianglesTest` (`render-api`), `SpriteMaterialTest`, `SkeletonTest.testMaterial` (`graphics`), `RecordingMaterialTest` (`test-support`), `GlShapesTest` (`render-opengl`: the batches, the rasters, a refused shader, a lost context).
 - `AwtFrameAllocationTest`, `LwjglFrameAllocationTest`: no allocation.
 - `MaterialExamplesTest`, and `DesktopRendererParityTest.testMaterials` (platform test): the panel of the examples on both desktop renderers.
 - `GameShaderTest` and `GameShaderParityTest` (platform test) of `showcase`: its three shaders on the CPU and on both desktop renderers.
@@ -101,8 +103,7 @@ None: shaders, meshes and textures drawn into are given by code, no data file na
 
 ## Not done
 
-- A material, a mesh or a texture drawn into together with a raster: a shader reads the color of the texture, before the palette per line. A picture recolored by a line palette keeps it only as a plain entry.
-- Line tables, stages, lights and normal maps in a texture drawn into.
+- Rasters, line tables, stages, lights and normal maps in a texture drawn into.
 - A vertex shader of the game: the game moves the vertices.
 - Shaders supplied by the engine: the examples hold one to copy.
 - Skeletons whose pictures bend: they are not a feature of the engine, which gives the pieces to build them.

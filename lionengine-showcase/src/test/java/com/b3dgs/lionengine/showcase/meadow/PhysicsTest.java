@@ -49,8 +49,14 @@ final class PhysicsTest
 {
     /** Step of the game, in seconds. */
     private static final double STEP = LevelFixture.STEP;
-    /** Bodies of the level: the post, then the crates from the bottom. */
+    /** The post and the crates: the first bodies of the level, the post, then the crates from the bottom. */
     private static final int BODIES = 4;
+    /** Rank of the bench in the bodies of the level. */
+    private static final int BENCH = BODIES;
+    /** Top of the platform of the bench, in meters. */
+    private static final double PLATFORM = 6.0;
+    /** Mass of the bench: its three boards, of 10 kilograms per square meter. */
+    private static final double BENCH_MASS = 9.25;
     /** Ground of both places, in meters. */
     private static final double GROUND = 2.0;
     /** Column of the crates, in meters. */
@@ -217,12 +223,13 @@ final class PhysicsTest
                                              .filter(object -> object.file() != null)
                                              .map(LevelObject::file)
                                              .toList();
-        assertEquals(BODIES, files.size());
+        assertEquals(BODIES + 1, files.size());
         assertEquals("levels/post.json", files.get(0).path());
         assertEquals("levels/light-crate.json", files.get(1).path());
         final Stage stage = play();
         final long[] ids = bodies(stage);
-        assertEquals(BODIES, ids.length);
+        assertEquals("levels/bench.json", files.get(BENCH).path());
+        assertEquals(BODIES + 1, ids.length);
 
         final RigidBody post = body(stage, ids[0]);
         assertEquals(BodyType.DYNAMIC, post.getType());
@@ -242,6 +249,36 @@ final class PhysicsTest
             assertEquals(CRATES, at(stage, ids[i]).getX());
             assertEquals(GROUND + i - 0.5, at(stage, ids[i]).getY());
         }
+    }
+
+    /**
+     * The bench is one body of three boards standing on its platform; the fox pushes it off the edge, it turns over as
+     * one piece and comes to rest on the ground.
+     */
+    @Test
+    void testBench()
+    {
+        final Stage stage = play();
+        final long id = bodies(stage)[BENCH];
+        final RigidBody bench = body(stage, id);
+        assertTrue(bench.isCompound());
+        assertEquals(3, bench.getCompoundShape().getPartCount());
+        assertEquals(BENCH_MASS, bench.getMass(), 1.0e-6);
+        stage.update(0, false, STEP);
+        assertEquals(PLATFORM, bench.getCompoundShape().getMinY(), 1.0e-3);
+        final Transformable fox = at(stage, stage.getActors().getHero());
+        fox.setPosition(15.6, PLATFORM + Tuning.HERO_HEIGHT / 2.0);
+        fox.setPreviousPosition(fox.getX(), fox.getY());
+        double turned = 0.0;
+        for (int step = 0; step < LONGEST; step++)
+        {
+            stage.update(fox.getX() < 18.5 ? 1 : 0, false, STEP);
+            turned = Math.max(turned, Math.min(bench.getAngle(), 360.0 - bench.getAngle()));
+        }
+        assertTrue(at(stage, id).getX() > 20.0, () -> "Bench at " + at(stage, id).getX());
+        final double turn = turned;
+        assertTrue(turn > 20.0, () -> "Turned by " + turn);
+        assertEquals(GROUND, bench.getCompoundShape().getMinY(), 0.05);
     }
 
     /**
@@ -277,7 +314,7 @@ final class PhysicsTest
             assertFalse(stage.getActors().getWorld().isAlive(ids[i]), "Crate not in the pit: " + i);
         }
         assertTrue(stage.getActors().getWorld().isAlive(ids[0]));
-        assertEquals(1, stage.getActors().getPhysics().getQuery().getCount());
+        assertEquals(2, stage.getActors().getPhysics().getQuery().getCount());
     }
 
     /**
@@ -306,9 +343,9 @@ final class PhysicsTest
 
     /**
      * The probe of the column of crates: the fox runs right from 21 starts before the column and jumps at each of the
-     * first 30 steps, a short hop or a full jump, for two seconds; in none of the 1260 runs is it lifted faster than its
-     * jump or thrown aside by more than 0.3 m in one step. Regression (ADR-0307): the fox thrown out of the box of a
-     * crate it was squeezed into, up to 1.9 m.
+     * first 30 steps, a short hop or a full jump, for two seconds; in none of the 1260 runs is it lifted faster than
+     * its jump or thrown aside by more than 0.3 m in one step. Regression (ADR-0307): the fox thrown out of the box of
+     * a crate it was squeezed into, up to 1.9 m.
      */
     @Test
     void testNoLiftAgainstColumn()
@@ -390,12 +427,13 @@ final class PhysicsTest
         assertEquals(Tuning.GRAVITY * steps * STEP, body(stage, crate).getVelocityY(), 0.01);
         int count = 0;
         final Physics physics = stage.getActors().getPhysics();
-        while (physics.getQuery().getCount() == BODIES && count < LONGEST)
+        final int bodies = physics.getQuery().getCount();
+        while (physics.getQuery().getCount() == bodies && count < LONGEST)
         {
             stage.update(0, false, STEP);
             count++;
         }
-        assertEquals(BODIES - 1, physics.getQuery().getCount());
+        assertEquals(bodies - 1, physics.getQuery().getCount());
         assertFalse(stage.getActors().getWorld().isAlive(crate));
 
         final Actors first = stage.getActors();
@@ -407,7 +445,7 @@ final class PhysicsTest
         }
         assertNotSame(first, stage.getActors());
         final long[] again = bodies(stage);
-        assertEquals(BODIES, again.length);
+        assertEquals(BODIES + 1, again.length);
         assertTrue(body(stage, again[1]).isSleeping());
         assertEquals(GROUND + 0.5, at(stage, again[1]).getY());
     }

@@ -78,8 +78,22 @@ public final class ConvexPolygon extends ConvexShape
      */
     public void setVertices(double[] coordinates)
     {
-        checkVertices(coordinates);
-        getHull().setLocal(coordinates, coordinates.length / 2);
+        Checks.notNull(coordinates, "Polygon coordinates");
+        setVertices(coordinates, coordinates.length);
+    }
+
+    /**
+     * Sets the local vertices from the first values of an array, keeping the pose. Allocates nothing.
+     *
+     * @param coordinates The local vertices, {@code x0, y0, x1, y1, ...}, in meters; copied.
+     * @param length The number of values read, at most the length of the array.
+     * @throws IllegalArgumentException If the values do not form a strictly convex counter-clockwise polygon of 3 to 8
+     *             vertices with finite coordinates; the polygon is left unchanged.
+     */
+    void setVertices(double[] coordinates, int length)
+    {
+        checkVertices(coordinates, length);
+        getHull().setLocal(coordinates, length / 2);
         place(getX(), getY(), getAngle());
     }
 
@@ -121,13 +135,12 @@ public final class ConvexPolygon extends ConvexShape
      * Checks the local vertices of a polygon.
      *
      * @param coordinates The coordinates.
+     * @param length The number of values read.
      * @throws IllegalArgumentException If they do not form a strictly convex counter-clockwise polygon of 3 to 8
      *             vertices with finite coordinates.
      */
-    private static void checkVertices(double[] coordinates)
+    private static void checkVertices(double[] coordinates, int length)
     {
-        Checks.notNull(coordinates, "Polygon coordinates");
-        final int length = coordinates.length;
         if (length % 2 != 0 || length < MIN_VERTICES * 2 || length > MAX_VERTICES * 2)
         {
             throw new IllegalArgumentException("Polygon needs 3 to 8 vertices as x, y pairs: " + length + " values");

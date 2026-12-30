@@ -28,9 +28,16 @@ import com.b3dgs.lionengine.render.Occluder;
  * A cell is solid when its tile is {@link TileCollision#SOLID}; one-way platforms and slopes stop no light. A solid
  * cell is lit itself, and so are the solid cells behind it: the shadow starts where the light leaves the solid. Two
  * solid cells side by side have no border between them, and the borders in line are one edge. The outside of the map is
- * not solid. The cells are the rectangles {@link TileMap#render(CommandBuffer, int, int, int, int)} draws: a map drawn
- * by a {@link TileLayoutView} on isometric or hexagonal cells has other borders, which the game gives as faces of an
- * {@link Occluder}.
+ * not solid.
+ * </p>
+ *
+ * <p>
+ * Created with a {@link TileMap}, it takes the rectangles {@link TileMap#render(CommandBuffer, int, int, int, int)}
+ * draws. Created with a {@link TileLayoutView}, it takes the diamonds or the hexagons of the view, raised as the view
+ * raises them ({@link TileLayoutView#setHeights(TileHeights)}). A wall drawn standing on such a cell also has a height,
+ * the pixels its image rises over the cell: the whole image is lit as one solid, and its shadow starts behind its
+ * foot and its top. Without it, the light in front of a wall leaves its face in the dark. The height of a wall is a
+ * matter of drawing: no light passes over a low one (ADR-0628).
  * </p>
  *
  * <p>
@@ -44,6 +51,8 @@ import com.b3dgs.lionengine.render.Occluder;
  */
 public final class TileShadows
 {
+    /** Name of the height of a wall, in a message. */
+    private static final String WALL_HEIGHT = "Wall height";
     /** Start of a run of borders when there is none. */
     private static final int NONE = -1;
 
@@ -51,6 +60,8 @@ public final class TileShadows
     private final TileMap map;
     /** The borders of the solid cells of the last view, from the bottom-left corner of its first cell. */
     private final Occluder borders = new Occluder();
+    /** The borders of the cells of a view, {@code null} for the rectangles of the map. */
+    private final TileLayoutBorders shapes;
 
     /**
      * Creates the shadows of a map.
@@ -64,13 +75,53 @@ public final class TileShadows
 
         Checks.notNull(map, "Map");
         this.map = map;
+        shapes = null;
+    }
+
+    /**
+     * Creates the shadows of a map drawn on isometric or hexagonal cells.
+     *
+     * @param view The view that draws the solid tiles (never {@code null}), its map open.
+     * @param wallHeight The pixels the image of a solid tile rises over its cell, {@code 0} for solids as flat as the
+     *            ground, as a map seen from above; {@link #setWallHeight(int, int)} changes it for a tile.
+     * @throws IllegalArgumentException If the view is {@code null} or the height is negative.
+     * @throws IllegalStateException If the map is closed.
+     */
+    public TileShadows(TileLayoutView view, int wallHeight)
+    {
+        super();
+
+        Checks.notNull(view, "View");
+        Checks.notNegative(wallHeight, WALL_HEIGHT);
+        map = view.getMap();
+        shapes = new TileLayoutBorders(view, wallHeight);
+    }
+
+    /**
+     * Sets the height of the walls of a solid tile, for a tileset whose walls are not of the same height, in the update
+     * phase.
+     *
+     * @param tile The index of the tile in the tileset.
+     * @param pixels The pixels its image rises over its cell, zero or positive.
+     * @throws IllegalArgumentException If the height is negative; nothing is changed.
+     * @throws IndexOutOfBoundsException If the tile is not in the tileset; nothing is changed.
+     * @throws IllegalStateException If these are the shadows of a map drawn on rectangles, whose walls have no height.
+     */
+    public void setWallHeight(int tile, int pixels)
+    {
+        Checks.notNegative(pixels, WALL_HEIGHT);
+        if (shapes == null)
+        {
+            throw new IllegalStateException("Wall height on a map without a layout");
+        }
+        shapes.setWallHeight(tile, pixels);
     }
 
     /**
      * Gives the last lighting stage the borders of the solid cells of a visible rectangle of the map and of a margin
-     * around it, at the place {@link TileMap#render(CommandBuffer, int, int, int, int)} draws these cells. A solid cell
-     * outside the rectangle and its margin stops no light: the margin is the distance at which a wall out of view still
-     * casts its shadow into the view, at most the largest radius of the lights.
+     * around it, at the place {@link TileMap#render(CommandBuffer, int, int, int, int)}, or the view, draws these
+     * cells. A solid cell outside the rectangle and its margin stops no light: the margin is the distance at which a
+     * wall out of view still casts its shadow into the view, at most the largest radius of the lights.
      *
      * @param commands The command buffer of the frame, its last stage a lighting (never {@code null}).
      * @param x The left edge of the visible rectangle, in map pixels from the left edge of the map (any value).
@@ -91,6 +142,30 @@ public final class TileShadows
         Checks.positive(height, "Shadow height");
         Checks.notNegative(margin, "Shadow margin");
 
+        borders.clear();
+        if (shapes == null)
+        {
+            renderRectangles(commands, x, y, width, height, margin);
+        }
+        else
+        {
+            shapes.add(borders, x, y, width, height, margin);
+            commands.occluder(borders, 0.0F, 0.0F);
+        }
+    }
+
+    /**
+     * Gives the lighting the borders of rectangular cells.
+     *
+     * @param commands The command buffer.
+     * @param x The left edge of the visible rectangle.
+     * @param y The bottom edge of the visible rectangle.
+     * @param width The width of the visible rectangle.
+     * @param height The height of the visible rectangle.
+     * @param margin The pixels also covered around it.
+     */
+    private void renderRectangles(CommandBuffer commands, int x, int y, int width, int height, int margin)
+    {
         final int tileWidth = map.getTileWidth();
         final int tileHeight = map.getTileHeight();
         final long left = (long) x - margin;
@@ -103,7 +178,6 @@ public final class TileShadows
         final int rows = (int) TileCells.lastTile(bottom, height + 2L * margin, tileHeight, 0, map.getHeight())
                          - firstRow
                          + 1;
-        borders.clear();
         for (int row = 0; row < rows; row++)
         {
             addRow(firstColumn, firstRow + row, columns, row, 1);

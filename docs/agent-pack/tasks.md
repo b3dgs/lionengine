@@ -14,7 +14,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Draw over the game what the collision sees of a tile map and what a level holds: solid sides, floors, cell marks, areas, paths, entries, checkpoints, exits, with their names | `debug` (`tilemap`, `level`, `physics`, `render-api`, `camera`) | `WorldDrawing`, `TileCollisionDrawing`, `LevelMarkersDrawing`, `TileMap`, `TileMarks`, `Level`, `CameraView`, `Shapes`, `CommandBuffer` | `DebugTilesExample`
 - Add light or darken with an image: glows, fire, sparks, shadows, light maps | `render-api` | `BlendMode`, `CommandBuffer`, `RenderCommand` | `GlowExample`
 - Draw one sprite with a shader of the game: a hit flash, a dissolve, an outline, a distortion | `render-api`, `graphics` (`render-awt`, `render-opengl`; tests: `test-support`) | `CustomShader`, `CpuShader`, `ShaderInput`, `Material`, `FilterParameter`, `Sprite`, `Skeleton`, `RenderBackend` | `DissolveExample`
-- Bend a picture: a flag, a cape, water, a rope, a road | `render-api` | `Mesh`, `CommandBuffer`, `WrapMode` | `FlagExample`
+- Bend a picture: a flag, a cape, water, a rope, a road, a ground in perspective with a palette per line | `render-api` | `Mesh`, `CommandBuffer`, `WrapMode` | `FlagExample`, `GroundExample`
 - Draw into a texture and show it: a minimap, a baked background, a mirror, tracks on the ground | `render-api` | `TextureStore`, `RenderBackend`, `CommandBuffer`, `TargetCommands` | `MinimapExample`
 - Draw lines, rectangles, circles and polygons: debug boxes, ranges, paths, frames, bars, a field of view | `render-api` | `Shapes`, `CommandBuffer` | `DebugShapesExample`
 - Draw the world zoomed under a heads-up display at its own size (a strategy or hack and slash view) | `render-api`, `camera` | `Viewport`, `CommandBuffer`, `RenderCommand`, `RenderStage`, `Camera` | `ZoomedViewExample`
@@ -200,6 +200,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Draw the buttons and the sticks of a touch screen | `ui` | `TouchControls`, `UiTheme` | `TouchControlsExample`
 - Let the player type and edit a text: a name, an address, a chat line, with a caret, a selection and the clipboard | `ui`, `platform-api` (capabilities), `input-api` | `TextField`, `TextFilter`, `UiScreen`, `UiInput`, `UiActions`, `TextEntry`, `Clipboard` | `TextFieldExample`, `TextFieldDesktop`
 - Write the pages of a menu in a file, laid out in the desktop editor | `ui` (package `ui.file`) | `PagesLoader`, `PagesDefinition`, `PagesContent`, `Pages` | `PagesExample`
+- Turn a menu the other way round for a language read from right to left, Arabic or Hebrew: places, alignment, pointer and left and right keys | `ui`, `inventory-ui` | `UiScreen`, `WidgetCanvas`, `TooltipBox`, `InventoryUi` | `MirroredMenuExample`
 
 ## Standard traits ([`areas/120-standard-traits.md`](areas/120-standard-traits.md))
 
@@ -367,7 +368,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Keep each client's inputs arriving just before the server needs them | `multiplayer` | `ClientWorld`, `ClientWorldStats` | `TickAlignmentExample`
 - Tell a client whose loop runs at another step rate than its server | `multiplayer` | `ClientWorld`, `ServerWorld` | `StepRateExample`
 - Make the local player's own objects respond at once, corrected by the server | `multiplayer` | `ReplicationSchemaBuilder`, `ClientWorld`, `NetProxy`, `InputState` | `PredictionExample`
-- Replicate the standard traits without writing codecs; check a codec of your own | `multiplayer` | `StandardCodecs`, `DynamicsCodecs`, `ReplicatedTrait`, `TraitCodec`, `ReplicationSchemaBuilder`, `RigidBody` | `PlatformerExample`
+- Replicate the standard traits without writing codecs; check a codec of your own | `multiplayer` | `StandardCodecs`, `DynamicsCodecs`, `ReplicatedTrait`, `TraitCodec`, `ReplicationSchemaBuilder`, `RigidBody`, `ShapeParts` | `PlatformerExample`, `ThrownToolsExample`
 - Host a game: the server and the hosting player's own client in one program, levels numbered by world epoch | `multiplayer`, `network`, `platform-api` | `Host`, `ServerWorld`, `ClientWorld`, `MulticastLock`, `Platform` | `PlatformerExample`
 - Run a dedicated server and move many units with orders | `multiplayer`, `network`, `runtime` | `ServerWorld`, `StandardCodecs`, `MessageType`, `Delivery`, `Scene` | `OrdersExample`
 - Judge a shot by what the shooter saw (lag compensation) | `multiplayer` | `PlayerViewReader`, `ServerWorld` | `ShootingExample`

@@ -68,6 +68,25 @@ final class Tooltip implements TooltipLines
     }
 
     /**
+     * Returns the left edge of the box on a mirrored screen.
+     *
+     * @param x The horizontal position, in pixels of the frame.
+     * @param width The width of the box.
+     * @param frame The width of the frame.
+     * @return The left edge: left of the position, else right of it, inside the frame, {@code 0} for a box wider than
+     *         the frame.
+     */
+    static int leftMirrored(int x, int width, int frame)
+    {
+        int left = x - GAP - width;
+        if (left < 0)
+        {
+            left = x + GAP;
+        }
+        return Math.clamp(left, 0, Math.max(0, frame - width));
+    }
+
+    /**
      * Returns the top edge of the box.
      *
      * @param y The vertical position, in pixels of the frame.
@@ -212,7 +231,9 @@ final class Tooltip implements TooltipLines
     {
         if (!lines.isEmpty())
         {
-            final int left = left((int) Math.floor(x), box.getWidth(this), width);
+            final int at = (int) Math.floor(x);
+            final int boxWidth = box.getWidth(this);
+            final int left = box.isMirrored() ? leftMirrored(at, boxWidth, width) : left(at, boxWidth, width);
             final int top = top((int) Math.floor(y), box.getHeight(this), height);
             box.draw(commands, this, left, top, layer, layer);
         }

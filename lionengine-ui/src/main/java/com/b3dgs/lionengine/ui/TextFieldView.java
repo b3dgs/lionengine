@@ -115,7 +115,7 @@ final class TextFieldView
      * Returns the left edge of the area of the text.
      *
      * @param theme The theme.
-     * @return The left edge, in pixels of the logical frame.
+     * @return The left edge, in pixels of the page.
      */
     int getLeft(UiTheme theme)
     {
@@ -148,14 +148,14 @@ final class TextFieldView
      * it over its right half. A position off the area gives the character beside its edge, so that a drag held there
      * scrolls the text.
      *
-     * @param px The horizontal position, in pixels of the logical frame.
+     * @param px The horizontal position, in pixels of the page.
      * @param theme The theme.
      * @return The index in the text.
      */
     int getIndexAt(double px, UiTheme theme)
     {
         lay(theme, buffer.getChars());
-        final double scaled = (px - getX(theme, 0)) / theme.getScale();
+        final double scaled = (field.getPage().getScreen().getMirror().point(px) - getX(theme, 0)) / theme.getScale();
         final double distance = line.isRightToLeft() ? line.getWidth() - scaled : scaled;
         final double at;
         if (distance < first)
@@ -253,7 +253,7 @@ final class TextFieldView
         }
         if (caretShown)
         {
-            canvas.fill(getCaretX(theme), top, theme.getScale(), height, theme.getKnobColor());
+            canvas.fillFrame(getCaretX(theme), top, theme.getScale(), height, theme.getKnobColor());
         }
     }
 
@@ -277,7 +277,7 @@ final class TextFieldView
         {
             final int left = getX(theme, Math.clamp(line.getLeft(i), from, to));
             final int right = getX(theme, Math.clamp(line.getRight(i), from, to));
-            canvas.fill(left, y, right - left, height, color);
+            canvas.fillFrame(left, y, right - left, height, color);
         }
     }
 
@@ -291,14 +291,15 @@ final class TextFieldView
     private int getX(UiTheme theme, int x)
     {
         final int scale = theme.getScale();
+        final int left = field.getPage().getScreen().mirrorX(getLeft(theme), getAreaWidth(theme));
         final int place;
         if (line.isRightToLeft())
         {
-            place = getLeft(theme) + getAreaWidth(theme) - scale - (line.getWidth() - first - x) * scale;
+            place = left + getAreaWidth(theme) - scale - (line.getWidth() - first - x) * scale;
         }
         else
         {
-            place = getLeft(theme) + (x - first) * scale;
+            place = left + (x - first) * scale;
         }
         return place;
     }
@@ -316,14 +317,20 @@ final class TextFieldView
     }
 
     /**
-     * Lays out a text, unless it is the one of the line.
+     * Lays out a text, unless it is the one of the line. An empty text of a mirrored screen is read from right to left:
+     * its caret waits at the right.
      *
      * @param theme The theme.
      * @param text The text.
      */
     private void lay(UiTheme theme, CharSequence text)
     {
-        line.layout(theme.getFont(), text, TextDirection.AUTO);
+        TextDirection direction = TextDirection.AUTO;
+        if (Widget.isEmpty(text) && field.getPage().getScreen().isMirrored())
+        {
+            direction = TextDirection.RIGHT_TO_LEFT;
+        }
+        line.layout(theme.getFont(), text, direction);
     }
 
     /**

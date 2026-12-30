@@ -48,9 +48,9 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  *
  * <p>
  * {@code pixel} is the place read in the source rectangle of the entry, in texels from its top-left corner, {@code y}
- * down; {@code color} is the color of the texture there. Both the color received and the one returned have straight
- * alpha, each channel in {@code [0, 1]}, before the tint, the opacity and the blend mode of the entry, which the
- * engine applies to the result. The file may call:
+ * down; {@code color} is the color of the texture there, replaced by the raster of the entry (ADR-0618). Both the color
+ * received and the one returned have straight alpha, each channel in {@code [0, 1]}, before the tint, the opacity and
+ * the blend mode of the entry, which the engine applies to the result. The file may call:
  * </p>
  * <ul>
  * <li>{@code vec4 texel(vec2 pixel)}: the color of another texel of the source rectangle, transparent outside it (or

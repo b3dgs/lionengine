@@ -86,7 +86,7 @@ final class StringsTest
     void testMenu()
     {
         final GameStrings strings = game.getStrings();
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             for (final MenuOption<Game> option : Options.all())
@@ -116,7 +116,7 @@ final class StringsTest
     {
         final Settings settings = new Settings();
         final Hud hud = new Hud(game.getText(), game.getStrings());
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             game.getStrings().setLanguage(language);
             for (final Settings.Mode mode : Settings.Mode.values())

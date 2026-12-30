@@ -5,7 +5,7 @@ The pages of a menu written in a file, which a game loads, and which the desktop
 - State: Available
 - Modules: `ui` (package `ui.file`), `edit` (changes, package `edit.page`), `edit-live` (in the running game), `editor` (view), `editor-swing` (tab)
 - Requirements: `REQ-UI-010`, `REQ-EDIT-017`, `REQ-EDIT-018`, `REQ-EDIT-006`, `REQ-EDIT-012`
-- Decision records (the reasons, opened by number): ADR-0594, ADR-0595, ADR-0198, ADR-0334
+- Decision records (the reasons, opened by number): ADR-0594, ADR-0595, ADR-0198, ADR-0334, ADR-0619 (a showcase game), ADR-0626 (the mirror)
 
 ## What it does
 
@@ -60,6 +60,7 @@ The game registers a `PagesReloader` for `PagesDefinition.FORMAT`, adds its `Pag
 - A drag moves the widget; from an edge or a corner, held within 3 pixels with a mouse and 8 by touch, it resizes it. The outline moves; the change is posted at the release, by whole pixels, and the menu follows at the next turn.
 - While the inspector shows nothing, confirm selects the next widget, back drops the selection, and a press of a direction moves the widget by one pixel; the moves of one widget in a row are undone at once.
 - In a column, a row or a grid, one widget carries the others, as in the desktop editor.
+- On a mirrored menu ([`ui-widgets.md`](ui-widgets.md), "Mirror"), the outline, the drag and the directions follow what is on the screen, and the file keeps the places written from the left.
 - The line of the bar shows the id, the place and the size of the widget. Undo and redo act on the file of the pages. The bar goes to the bottom of the frame when it hides more widgets at the top, the selected one counting more than the others.
 
 `Pages.follow(definition)` gives a menu a new content of its file, on the same pages and widgets:
@@ -80,6 +81,8 @@ Signatures: [`lionengine-ui.txt`](../agent-pack/api/lionengine-ui.txt), [`lionen
 | `PageEdits`, `PageArea`, `PageHandle`, `PageArrangement`, `PageWidgetKind` | `edit`, package `page` | the changes of a page | `PagesPreviewExample` |
 | `PagesData`, `PagesTheme` | `editor` | theme and strings of the game | `PagesPreviewExample` |
 | `InspectorModel.ofElement` | `editor`, package `inspector` | inspector of one object of a list | |
+
+The pause page of the showcase game Bog and Bone is such a file, shown in the editor with the theme and the texts its launcher gives (`BogAndBoneEditor`).
 
 ## Files and formats
 
@@ -120,12 +123,13 @@ The format is registered by `EngineExtension`: `validate`, `schema`, `render` an
 - `PagesDefinitionTest` (`ui`): each kind and member, the texts, the content missing, the draft, each refusal at its path.
 - `PagesPreviewTest`, `PageAreaTest`, `PageEditsTest`, `InspectorElementTest` (`edit`, `editor`): the view with its render parity and refusals, the drags, each change undone and redone, the inspector of a widget.
 - `PagesTabTest` (`editor-swing`), without a window: the mouse, the keys, the lists and the controls.
-- `PagesFollowTest` (`ui`): what a menu follows and each content refused whole. `PageModeTest` (`edit-live`): the gestures with a mouse, by touch and with the keys, undo, the bar, nothing allocated.
+- `PagesFollowTest` (`ui`): what a menu follows and each content refused whole. `PageModeTest` (`edit-live`): the gestures with a mouse, by touch and with the keys, undo, the bar, a mirrored menu, nothing allocated.
 - `PagesExampleTest`, `PagesPreviewExampleTest` and `PagesEditExampleTest` (`examples`).
 
 ## Not done
 
 - The theme is written in code: no file describes it.
+- The mirror of a screen is not in the file, and the view of the desktop editor shows the pages as they are written: the running game shows them mirrored.
 - In the running game, no widget is added, removed nor ordered, and its texts are not changed; a file saved by another tool is not reloaded in it.
 - Several widgets are not selected together, copied nor aligned to each other.
 - No place follows the size of the texts or of the frame.

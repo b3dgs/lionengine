@@ -39,9 +39,9 @@ final class MatchScene implements Scene
     /** Width of the view, in meters: 16 pixels a tile. */
     static final double VIEW_WIDTH = 40.0;
     /** Horizontal center of the view: the center of the maze. */
-    private static final double CENTER_X = Maze.WIDTH / 2.0;
+    static final double CENTER_X = Maze.WIDTH / 2.0;
     /** Vertical center of the view: the maze at the bottom of the frame. */
-    private static final double CENTER_Y = Game.HEIGHT / 2.0 / (Game.WIDTH / VIEW_WIDTH);
+    static final double CENTER_Y = Game.HEIGHT / 2.0 / (Game.WIDTH / VIEW_WIDTH);
     /** Shake of the camera when the computer eats a player, in meters. */
     private static final double SHAKE_AMPLITUDE = 0.35;
     /** Frequency of the shake, in hertz. */
@@ -94,6 +94,7 @@ final class MatchScene implements Scene
         round.start(game.getSettings().toRoundOptions(), seed);
         seed++;
         paused = false;
+        board.setProjection(game.getSettings().getProjection());
         game.getAssets().getFlash().clear();
         camera.setPosition(CENTER_X, CENTER_Y);
         camera.snap();

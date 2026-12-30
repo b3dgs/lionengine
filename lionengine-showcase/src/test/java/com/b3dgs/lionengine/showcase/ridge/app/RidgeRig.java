@@ -125,6 +125,7 @@ final class RidgeRig implements AutoCloseable
         {
             game.keepSettings(saves.getStore());
         }
+        game.enableNetwork();
         game.enableCrt();
         if (touch)
         {

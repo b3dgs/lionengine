@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -33,7 +34,9 @@ import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.LogSink;
 import com.b3dgs.lionengine.debug.DebugOverlay;
 import com.b3dgs.lionengine.debug.LogConsole;
+import com.b3dgs.lionengine.debug.Profiler;
 import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
+import com.b3dgs.lionengine.dynamics.DynamicsSystem;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
@@ -205,6 +208,29 @@ final class DebugTest
         assertEquals(0L, overlay());
         assertEquals(0L, tinted(CollisionBoxes.DEFAULT_SOLID));
         assertFalse(((DebugProbe) game.getProbe()).getOverlay().isVisible());
+    }
+
+    /**
+     * The profiler measures the systems of the world while the overlay is shown, and nothing while it is hidden.
+     */
+    @Test
+    void testProfiler()
+    {
+        play(true);
+        final Profiler profiler = ((DebugProbe) game.getProbe()).getProfiler();
+        assertFalse(profiler.isEnabled());
+        assertEquals(0, profiler.getCount());
+        tap(Key.F3);
+        frames(3);
+        assertTrue(profiler.isEnabled());
+        final List<String> names = new ArrayList<>();
+        for (int i = 0; i < profiler.getCount(); i++)
+        {
+            names.add(profiler.getName(i));
+        }
+        assertTrue(names.contains(DynamicsSystem.class.getSimpleName()), names.toString());
+        tap(Key.F3);
+        assertFalse(profiler.isEnabled());
     }
 
     /**

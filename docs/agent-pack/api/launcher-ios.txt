@@ -5,6 +5,8 @@ package com.b3dgs.lionengine.launcher.ios
 
 abstract class GameApplication extends UIApplicationDelegateAdapter implements GameFactory
   static <T extends GameApplication> void launch(String[] arguments, Class<T> game)
+  protected GameApplication()
+  protected abstract LaunchOptions createOptions()
   UISceneConfiguration getConfigurationForConnectingSceneSession(UIApplication application, UISceneSession session, UISceneConnectionOptions options)
   void willTerminate(UIApplication application)
 final class GameScene extends UIWindowSceneDelegateAdapter

@@ -168,6 +168,18 @@ final class LwjglFrameAllocationTest
         final int target = backend.getTextureStore().createTarget(TEXTURE_SIZE, TEXTURE_SIZE);
         commands.add(texture, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE).mesh(mesh, WrapMode.REPEAT);
         commands.add(target, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE).material(material(backend));
+        final int indexMap = backend.getTextureStore()
+                                    .createIndexMap(0,
+                                                    0,
+                                                    TEXTURE_SIZE,
+                                                    TEXTURE_SIZE,
+                                                    1,
+                                                    new byte[TEXTURE_SIZE * TEXTURE_SIZE]);
+        final int palette = backend.getTextureStore().createLinePalette(1, 1, new int[1]);
+        commands.add(texture, 0, 0, TEXTURE_SIZE, TEXTURE_SIZE)
+                .material(material(backend))
+                .mesh(mesh, WrapMode.CLAMP)
+                .raster(indexMap, palette);
         commands.lighting(1, 0x404040);
         commands.light(8.0F, 8.0F, 40.0F, 0xFFFFFF, 1.0F).lightSize(2.0F);
         commands.occluder(Occluder.rectangle(-2.0, -2.0, 4.0, 4.0), 20.0F, 16.0F, 30.0F);

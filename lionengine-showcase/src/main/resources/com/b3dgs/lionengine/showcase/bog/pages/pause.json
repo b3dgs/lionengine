@@ -1,0 +1,37 @@
+{
+  "format": "lionengine.pages",
+  "version": 1,
+  "pages": [
+    {
+      "id": "pause",
+      "column": {
+        "x": 330,
+        "y": 169,
+        "width": 120,
+        "height": 19
+      },
+      "widgets": [
+        {
+          "id": "resume",
+          "label": "@option.resume",
+          "button": {}
+        },
+        {
+          "id": "surrender",
+          "label": "@option.surrender",
+          "button": {}
+        },
+        {
+          "id": "quit",
+          "label": "@pause.quit",
+          "button": {}
+        },
+        {
+          "id": "leave",
+          "label": "@option.leave",
+          "button": {}
+        }
+      ]
+    }
+  ]
+}

@@ -434,6 +434,52 @@ final class TooltipTest
     }
 
     /**
+     * On a mirrored screen the panel is at the other side of the frame with its inside unchanged, a press picks what is
+     * drawn under it, the box opens at the left of the pointer with its lines at its right, or at its right without
+     * room; removing the mirror brings the panel back (REQ-UI-011).
+     */
+    @Test
+    void testMirror()
+    {
+        final int place = PANEL_X - CELL;
+        final double swordX = SWORD_X - CELL;
+        panel.setPosition(place, PANEL_Y);
+        final int shift = WIDTH - 2 * place - ReferencePanel.layout().width();
+        ui.setMirror(WIDTH);
+        assertTrue(ui.isMirrored());
+        assertEquals(place, panel.getX());
+        final int x = (int) swordX + shift;
+        hover(x, SWORD_Y);
+        assertSame(sword, ui.getTooltipItem());
+        final List<RecordedCommand> top = frame(WIDTH, HEIGHT);
+        final int right = x - Tooltip.GAP;
+        assertBox(top.get(0), right - BOX_WIDTH, (int) SWORD_Y);
+        final int line = right - PADDING - "Level: 4".length() * ReferencePanel.ADVANCE;
+        final int lineTop = (int) SWORD_Y + PADDING + ReferencePanel.GLYPH;
+        assertGlyph(top.get(11), 'L', line, lineTop, ReferencePanel.LEVEL_COLOR);
+        assertEquals((float) (place + shift), backend.getLastFrame().get(0).getX());
+        assertEquals(10, Tooltip.leftMirrored(6, 10, 30));
+        assertEquals(12, Tooltip.leftMirrored(26, 10, 30));
+
+        press(x, SWORD_Y);
+        assertSame(sword, ui.getHeld());
+        ui.cancel();
+        ui.removeMirror();
+        assertFalse(ui.isMirrored());
+        hover(swordX, SWORD_Y);
+        assertSame(sword, ui.getTooltipItem());
+        assertBox(frame(WIDTH, HEIGHT).get(0), (int) swordX + Tooltip.GAP, (int) SWORD_Y);
+
+        ui.setMirror(WIDTH);
+        ui.remove(panel);
+        assertEquals(place, panel.getShownX());
+        ui.add(panel);
+        assertEquals(place + shift, panel.getShownX());
+        assertThrows(IllegalArgumentException.class, () -> ui.setMirror(0));
+        assertTrue(ui.isMirrored());
+    }
+
+    /**
      * The lines are described once while the pointer moves over one item, again for another item, for the same item
      * after another one, and when the count, a number or a text of the item changes, or the describer is another one.
      */

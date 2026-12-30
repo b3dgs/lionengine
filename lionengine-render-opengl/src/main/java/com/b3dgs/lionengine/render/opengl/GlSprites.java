@@ -378,9 +378,8 @@ final class GlSprites implements GlStrips, GlScroller
      */
     private void add(Gl gl, GlTextures textures, int current)
     {
-        final boolean lined = command.getLineTable() != null;
-        final boolean shaded = !lined && programs.prepare(gl, command.getShader(), current);
-        change(gl, shaded || !lined && command.getMesh() != null, textures, current);
+        final GlShapeProgram shape = programs.choose(gl, command, textures.getRasters(), current);
+        change(gl, shape != null, textures, current);
         final BlendMode mode = command.getBlend();
         if (mode != blend)
         {
@@ -390,11 +389,11 @@ final class GlSprites implements GlStrips, GlScroller
         }
         if (shaped)
         {
-            addTriangles(gl, textures, current, shaded);
+            addTriangles(gl, textures, current, shape);
         }
         else
         {
-            addQuads(gl, textures, current, lined);
+            addQuads(gl, textures, current, command.getLineTable() != null);
         }
     }
 
@@ -430,12 +429,11 @@ final class GlSprites implements GlStrips, GlScroller
      * @param gl The binding.
      * @param textures The textures.
      * @param current The generation of the current context.
-     * @param shaded {@code true} to draw it with the shader of its material.
+     * @param shape The program that draws it.
      */
-    private void addTriangles(Gl gl, GlTextures textures, int current, boolean shaded)
+    private void addTriangles(Gl gl, GlTextures textures, int current, GlShapeProgram shape)
     {
-        final GlShapeProgram chosen = shaded ? programs.get(command.getShader()) : programs.getPlain(gl, current);
-        drawCalls += triangles.select(gl, command, chosen, textures, current);
+        drawCalls += triangles.select(gl, command, shape, textures, current);
         if (triangles.isDrawable())
         {
             clip(gl);

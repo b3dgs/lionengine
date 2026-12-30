@@ -11,6 +11,13 @@ interface MixOutput
   long getPlayedFrames()
   void close()
 abstract class MixedBackend implements AudioBackend
+  protected MixedBackend(SoftwareMixer mixer, MixOutput output, String threadName)
+  protected final void start()
+  protected void enterThread()
+  protected void prepareVoice()
+  protected void releaseOutput()
+  protected final SoftwareMixer getMixer()
+  protected final boolean isThreadAlive()
   final int getMaxVoices()
   final void setVoiceListener(VoiceListener listener)
   final void setFadeListener(FadeListener listener)

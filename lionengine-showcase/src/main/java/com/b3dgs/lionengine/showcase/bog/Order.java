@@ -198,6 +198,19 @@ public final class Order
     }
 
     /**
+     * Creates the attack-move of the units of this order to a point: an attack of a unit gone, in network play
+     * (ADR-0621).
+     *
+     * @param toX The horizontal coordinate of the point, in meters.
+     * @param toY The vertical coordinate of the point, in meters.
+     * @return The order.
+     */
+    Order advanceTo(double toX, double toY)
+    {
+        return new Order(OrderType.ATTACK_MOVE, side, units, toX, toY, Board.NONE, null);
+    }
+
+    /**
      * Returns the type.
      *
      * @return The type.

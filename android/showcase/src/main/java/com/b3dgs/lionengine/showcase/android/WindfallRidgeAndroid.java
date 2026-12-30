@@ -42,6 +42,8 @@ public final class WindfallRidgeAndroid extends ShowcaseActivity
     @Override
     protected Showcase createGame(GameContext context, Resources resources)
     {
-        return Game.create(context, resources);
+        final Game game = Game.create(context, resources);
+        game.enableNetwork();
+        return game;
     }
 }

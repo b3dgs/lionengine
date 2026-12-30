@@ -5,7 +5,7 @@ A game lights its world and changes the look of part of its frame, with the same
 - State: Available
 - Modules: `render-api`, `render-awt`, `render-opengl`, `graphics` and `tilemap` (the helpers, the shadows of the walls), `test-support` (the recording)
 - Requirements: `REQ-FILTER-009`, `REQ-SPRITE-016`, `REQ-SPRITE-017`, `REQ-SPRITE-023`
-- Decision records (the reasons, opened by number): ADR-0026, ADR-0131, ADR-0135, ADR-0156, ADR-0158, ADR-0196, ADR-0199, ADR-0209, ADR-0223, ADR-0226, ADR-0228, ADR-0256, ADR-0460, ADR-0461, ADR-0603
+- Decision records (the reasons, opened by number): ADR-0026, ADR-0131, ADR-0135, ADR-0156, ADR-0158, ADR-0196, ADR-0199, ADR-0209, ADR-0223, ADR-0226, ADR-0228, ADR-0256, ADR-0460, ADR-0461, ADR-0603, ADR-0619 (a showcase game)
 
 ## What it does
 
@@ -51,7 +51,7 @@ Positions, radii and heights are in pixels of the logical frame; colors are `0xR
 - `lightShadows(false)` keeps the last light from casting any shadow.
 - At a pixel, the source is a segment of twice this size, centered on the light, across the line from the light to the pixel. What the light adds is multiplied by `1 - h`, with `h` the sum of the parts of the segment that the edges hide, each rounded to `1 / 255`, `1` at most. The ambient color stays, and the normal map applies too.
 - A buffer refers to a shape until its next `clear()`: two shapes in a frame are two instances, while one shape is placed many times.
-- `TileShadows` gives a lighting the borders of the solid tiles (`TileCollision.SOLID`) of a visible rectangle of a `TileMap` and of a margin around it, at the place `TileMap.render` draws them, read again at each call. The margin is how far a wall out of view still casts a shadow into it. One instance serves one view of the frame. It knows only the rectangles of `TileMap.render`: a map does not know the `TileLayoutView` which draws it on an isometric or hexagonal layout ([map-shapes.md](map-shapes.md)), so do not use it there, and give the walls of such a map as `Occluder` faces.
+- `TileShadows` gives a lighting the borders of the solid tiles (`TileCollision.SOLID`) of a visible rectangle of a `TileMap` and of a margin around it, at the place `TileMap.render` draws them, read again at each call. The margin is how far a wall out of view still casts a shadow into it. One instance serves one view of the frame. A map drawn by a `TileLayoutView`, on isometric or hexagonal cells, gives this view instead: `new TileShadows(view, wallHeight)` ([map-shapes.md](map-shapes.md), "Shadows").
 - A lighting without occluder is drawn as if shadows did not exist, at the same cost.
 
 ### Normal maps
@@ -75,6 +75,8 @@ Signatures: [`lionengine-render-api.txt`](../agent-pack/api/lionengine-render-ap
 
 A renderer reads the shadows of a light with `LightShadows`: a polygon for each edge that hides a part of it, and the part hidden from each pixel.
 
+The showcase game Grim Hollow is lit this way at night: a lantern on the soldier, fires with soft shadows, and shapes for the walls, the trees, the barrels and the walkers ([ADR-0619](../decisions/0619-shadows-echoes-and-interface-files-in-the-showcase-games.md)).
+
 ## Lifecycle and threads
 
 - The stages are written on the runtime thread with the entries and read in `present`.
@@ -94,7 +96,7 @@ None: no file format and no parameter schema. A light has no file, so a level ca
 
 - `RenderBackendContract`, on `render-awt`, on `render-opengl` over a fake and on desktop OpenGL (tag `platform`): the pixels of each stage, the viewport, the order, the formulas.
 - `ShadowBackendContract`, on the same renderers: each pixel of a shadow against rays counted one by one, sharp and soft, for each kind of edge, with a viewport, a zoom and normal maps.
-- `OccluderTest`, `CommandBufferShadowTest`, `GlShadowsTest`, `TileShadowsTest`; `ShadowExamplesTest`; `ShadowPanel` drawn and checked on each platform (`AndroidShadowTest`, the pages of `web/verification` and `ios/verification`).
+- `OccluderTest`, `CommandBufferShadowTest`, `GlShadowsTest`, `TileShadowsTest`, `TileLayoutShadowsTest`; `ShadowExamplesTest`; `ShadowPanel` drawn and checked on each platform (`AndroidShadowTest`, the pages of `web/verification` and `ios/verification`).
 - `DesktopRendererParityTest` compares AWT and OpenGL; `AndroidRenderParityTest` compares the emulator with the formulas.
 - `CommandBufferTest`, `AwtFrameAllocationTest`; `SpriteNormalMapTest`, `TileMapNormalMapTest`; `LightsExampleTest`.
 
@@ -102,7 +104,7 @@ None: no file format and no parameter schema. A light has no file, so a level ca
 
 - No cone light, directional light, specular term, light texture nor high dynamic range (ADR-0209).
 - A shape is not read from the opacity of a picture: the game gives it.
-- A sprite is lit as a flat picture: a shape has no height, so a light cannot pass over a low wall.
+- A sprite is lit as a flat picture: a shape has no height, so a light cannot pass over a low wall. The wall height of `TileShadows` is the one of its image.
 - The half-shadows of two shapes one behind the other add up: they are a little darker than in reality.
 - The slopes and the one-way platforms of a tile map cast no shadow, and a light inside a solid tile does not leave it.
 - A standard filter (`BILINEAR`, `HQ2X`, `CRT` and the others) is an output filter only.

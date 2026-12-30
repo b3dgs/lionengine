@@ -49,3 +49,7 @@
 + REQ-NET-017 | ADR | ADR-0485
 + REQ-NET-014 | ADR | ADR-0498
 + REQ-NET-014 | ADR | ADR-0613
++ REQ-NET-019 | ADR | ADR-0621
++ REQ-NET-019 | Tests | `TargetsTest` of the showcase package `coast.app` (the scores to beat of Copper Coast, ADR-0621)
++ REQ-NET-022 | ADR | ADR-0621
++ REQ-NET-022 | Tests | `DuelSceneTest` of the showcase package `ridge.app` (the encrypted match of Windfall Ridge, ADR-0621)

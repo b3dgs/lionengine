@@ -45,7 +45,8 @@ import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
  * Runs {@link IsometricMapExample} and {@link HexagonalMapExample} on the pixels of the AWT renderer, without display
- * (REQ-DOC-001, REQ-MAP-026, REQ-MAP-029, REQ-MAP-030, REQ-PATH-006).
+ * (REQ-DOC-001, REQ-MAP-026, REQ-MAP-029, REQ-MAP-030, REQ-SPRITE-023,
+ * REQ-PATH-006).
  */
 final class ShapedMapsExampleTest
 {
@@ -53,6 +54,11 @@ final class ShapedMapsExampleTest
     private static final int WALKER = 0xFFD03040;
     /** The color of the way. */
     private static final int WAY = 0xFFF0D060;
+
+    /** Horizontal place of the lamp: the middle of the cell {@code (3, 3)}. */
+    private static final int LAMP_X = 112;
+    /** Vertical place of the lamp: 32 pixels under the lowest corner of this cell. */
+    private static final int LAMP_Y = IsometricMapExample.HEIGHT - ShapedTiles.EARTH - 56 + 32;
 
     /** The renderer. */
     private AwtRenderBackend backend;
@@ -175,6 +181,58 @@ final class ShapedMapsExampleTest
         }
         assertEquals(TileLayout.NONE, town.pick(0.0, 0.0));
         town.close();
+    }
+
+    /**
+     * At night the face of a tower in front of the lamp is lit up to its top, the ground behind it is dark, and lit
+     * again without the tower.
+     */
+    @Test
+    void testNight()
+    {
+        prepare(IsometricMapExample.WIDTH, IsometricMapExample.HEIGHT);
+        final IsometricMapExample town = new IsometricMapExample(group);
+        final int[] open = drawNight(town);
+        town.build(3, 3, IsometricMapExample.TOWER);
+        town.build(1, 4, IsometricMapExample.HOUSE);
+        town.build(5, 5, IsometricMapExample.HOUSE);
+        final int[] built = drawNight(town);
+        town.close();
+
+        // The middle of the tower, 4 pixels under the top of its walls, then the ground behind its roof.
+        final int middle = LAMP_X;
+        final int foot = LAMP_Y - 32;
+        final int face = red(built, middle - 4, foot - 20);
+        final int behind = red(built, middle, foot - 52);
+        assertTrue(face > 70, "Face: " + face);
+        final int lit = red(open, middle, foot - 52);
+        assertTrue(lit > 2 * behind, "Behind: " + behind + ", without the tower: " + lit);
+    }
+
+    /**
+     * Draws the town at night, the lamp in front of the cell {@code (3, 3)}.
+     *
+     * @param town The town.
+     * @return The pixels.
+     */
+    private int[] drawNight(IsometricMapExample town)
+    {
+        final CommandBuffer commands = new CommandBuffer(IsometricMapExample.WIDTH, IsometricMapExample.HEIGHT, 128);
+        town.renderNight(commands, LAMP_X, LAMP_Y);
+        return capture(commands);
+    }
+
+    /**
+     * Returns the red of a pixel of the town.
+     *
+     * @param pixels The pixels.
+     * @param x The horizontal place.
+     * @param y The vertical place, Y down.
+     * @return The red.
+     */
+    private static int red(int[] pixels, int x, int y)
+    {
+        return pixels[y * IsometricMapExample.WIDTH + x] >> 16 & 0xFF;
     }
 
     /**

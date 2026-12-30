@@ -31,6 +31,7 @@ import com.b3dgs.lionengine.edit.live.LiveReloader;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.level.LevelReader;
 import com.b3dgs.lionengine.level.ValuesCheck;
+import com.b3dgs.lionengine.physics.CompoundShape;
 import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
@@ -188,7 +189,7 @@ final class LiveLevel implements LiveReloader, LevelGame
 
     /**
      * Lists the living rigid bodies of the level with the keys of their definition files and their ids in the world of
-     * the life; a body whose shape is no box is not listed. The list is not cleared.
+     * the life. The list is not cleared.
      *
      * @param objects The list.
      * @param actors The actors of the stage.
@@ -200,7 +201,7 @@ final class LiveLevel implements LiveReloader, LevelGame
         for (int i = 0; i < placed.size() && i < ids.length; i++)
         {
             final ResourceKey file = placed.get(i).file();
-            if (file != null && actors.getWorld().isAlive(ids[i]) && getBox(actors, ids[i]) != null)
+            if (file != null && actors.getWorld().isAlive(ids[i]))
             {
                 addBox(objects, file, ids[i], actors, ids[i]);
             }
@@ -209,7 +210,7 @@ final class LiveLevel implements LiveReloader, LevelGame
 
     /**
      * Adds an object of the level to a list, at its place in the world of the life: its box is that of its rigid body,
-     * or of its position for a monster.
+     * the bounds of the parts for a body of several shapes, or that of its position for a monster.
      *
      * @param objects The list.
      * @param file The file to list the object with.
@@ -220,26 +221,25 @@ final class LiveLevel implements LiveReloader, LevelGame
     private static void addBox(LiveObjects objects, ResourceKey file, long id, Actors actors, long object)
     {
         final Transformable position = actors.getTransformables().get(object);
-        final OrientedBox box = getBox(actors, object);
-        objects.addObject(file,
-                          id,
-                          position.getX(),
-                          position.getY(),
-                          box == null ? position.getWidth() : 2.0 * box.getHalfWidth(),
-                          box == null ? position.getHeight() : 2.0 * box.getHalfHeight());
-    }
-
-    /**
-     * Returns the box of a rigid body.
-     *
-     * @param actors The actors of the stage.
-     * @param object The object, alive.
-     * @return The box, {@code null} for an object without rigid body, or whose shape is no box.
-     */
-    private static OrientedBox getBox(Actors actors, long object)
-    {
         final TraitStorage<RigidBody> bodies = actors.getPhysics().getBodies();
-        return bodies.has(object) && bodies.get(object).getConvexShape() instanceof OrientedBox box ? box : null;
+        double width = position.getWidth();
+        double height = position.getHeight();
+        if (bodies.has(object))
+        {
+            final RigidBody body = bodies.get(object);
+            if (body.isCompound())
+            {
+                final CompoundShape shape = body.getCompoundShape();
+                width = shape.getMaxX() - shape.getMinX();
+                height = shape.getMaxY() - shape.getMinY();
+            }
+            else if (body.getConvexShape() instanceof OrientedBox box)
+            {
+                width = 2.0 * box.getHalfWidth();
+                height = 2.0 * box.getHalfHeight();
+            }
+        }
+        objects.addObject(file, id, position.getX(), position.getY(), width, height);
     }
 
     /**

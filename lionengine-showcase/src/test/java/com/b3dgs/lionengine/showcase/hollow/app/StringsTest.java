@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.SilentAudioBackend;
+import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.inventory.DescriptionLine;
 import com.b3dgs.lionengine.inventory.Item;
@@ -52,9 +53,7 @@ final class StringsTest
     /** Duration of a frame, in nanoseconds: one update step per frame. */
     private static final long FRAME = 16_666_667L;
     /** Row of the language in the options, without the CRT. */
-    private static final int LANGUAGE_ROW = 6;
-    /** Scale of the messages of the display. */
-    private static final int MESSAGE_SCALE = 3;
+    private static final int LANGUAGE_ROW = 7;
     /** Keys of the messages of the display, drawn large. */
     private static final String[] MESSAGES =
     {
@@ -149,7 +148,7 @@ final class StringsTest
     {
         final GameStrings strings = game.getStrings();
         final MenuScene menu = menu();
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             for (int row = 0; row < menu.size(); row++)
@@ -187,17 +186,20 @@ final class StringsTest
     {
         final GameStrings strings = game.getStrings();
         final StringBuilder line = new StringBuilder();
+        final BitmapFont font = game.getAssets().getMessageFont();
         final String[] keys = new String[Settings.KEY_COUNT];
         for (int slot = 0; slot < keys.length; slot++)
         {
             keys[slot] = game.getSettings().getKeys().getLabel(slot);
         }
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             for (final String key : MESSAGES)
             {
-                assertTrue(game.getText().width(strings.get(key), MESSAGE_SCALE) <= Game.WIDTH, language + " " + key);
+                final String text = strings.get(key);
+                assertTrue(font.getWidth(text, 1) <= Game.WIDTH, language + " " + key);
+                assertTrue(text.chars().allMatch(c -> font.has((char) c)), language + " " + key);
             }
             for (final String key : TEXTS)
             {
@@ -230,7 +232,7 @@ final class StringsTest
         final ItemStrings items = game.getItems();
         final ItemCatalog catalog = game.getAssets().getWares().getCatalog();
         final ItemDescriber describer = ItemDescriber.createDefault(catalog, items);
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             for (final ItemDefinition definition : catalog.getDefinitions())

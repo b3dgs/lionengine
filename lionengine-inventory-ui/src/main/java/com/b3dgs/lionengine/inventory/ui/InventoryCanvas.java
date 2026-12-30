@@ -146,6 +146,16 @@ final class InventoryCanvas implements AutoCloseable
     }
 
     /**
+     * Chooses the side of the pointer the tooltip opens on, and the one its lines are aligned to.
+     *
+     * @param mirrored {@code true} for a mirrored screen.
+     */
+    void setMirrored(boolean mirrored)
+    {
+        box.setMirrored(mirrored);
+    }
+
+    /**
      * Adds the box and the lines of the tooltip, if it shows an item with at least one line.
      *
      * @param commands The command buffer.

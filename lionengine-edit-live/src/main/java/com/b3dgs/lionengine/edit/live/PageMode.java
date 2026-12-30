@@ -269,16 +269,43 @@ final class PageMode
     }
 
     /**
+     * Tells whether the menu open is mirrored: its places in the file are then on the other side of the frame.
+     *
+     * @return {@code true} if it is.
+     */
+    private boolean isMirrored()
+    {
+        return open >= 0 && pages[open].getScreen().isMirrored();
+    }
+
+    /**
+     * Turns a position of the pointer from the frame to the page open.
+     *
+     * @param px The horizontal position in the frame, in pixels.
+     * @return The position in the page, just below the mirrored one, so that the first pixel of a widget is in it.
+     */
+    private double turnX(double px)
+    {
+        double x = px;
+        if (isMirrored())
+        {
+            x = Math.nextDown(pages[open].getScreen().mirrorX(0, 0) - px);
+        }
+        return x;
+    }
+
+    /**
      * Takes a press that no screen took: holds the selected widget, or selects the one under the pointer.
      *
-     * @param x The horizontal position of the pointer, in pixels.
+     * @param px The horizontal position of the pointer, in pixels.
      * @param y The vertical position of the pointer, in pixels.
      * @return {@code true} if a widget is held; the selection is cleared otherwise.
      */
-    boolean press(double x, double y)
+    boolean press(double px, double y)
     {
         if (open >= 0)
         {
+            final double x = turnX(px);
             handle = selected == null ? null : PageHandle.find(area, x, y, reach);
             if (handle == null)
             {
@@ -326,7 +353,7 @@ final class PageMode
     {
         if (handle != null)
         {
-            final double x = input.getPointerX();
+            final double x = turnX(input.getPointerX());
             final double y = input.getPointerY();
             if (Double.compare(x, lastX) != 0 || Double.compare(y, lastY) != 0)
             {
@@ -410,7 +437,8 @@ final class PageMode
     private void nudge()
     {
         final PageArea from = areaOf(selected);
-        final int x = from.x() + towards(Direction.RIGHT) - towards(Direction.LEFT);
+        final int across = towards(Direction.RIGHT) - towards(Direction.LEFT);
+        final int x = from.x() + (isMirrored() ? -across : across);
         final int y = from.y() + towards(Direction.DOWN) - towards(Direction.UP);
         place(from, new PageArea(x, y, from.width(), from.height()), nudged);
         nudged = true;
@@ -523,15 +551,16 @@ final class PageMode
     {
         if (area != null)
         {
+            final int left = selected.getPage().getScreen().mirrorX(area.x(), area.width());
             shapes.color(ObjectPicker.OUTLINE);
-            shapes.rectangle(commands, (float) area.x(), (float) area.y(), (float) area.width(), (float) area.height());
+            shapes.rectangle(commands, (float) left, (float) area.y(), (float) area.width(), (float) area.height());
             final int right = area.width() - HANDLE_SIZE;
             final int bottom = area.height() - HANDLE_SIZE;
             for (int i = 0; i < STOPS * STOPS; i++)
             {
                 if (i != STOPS + 1)
                 {
-                    final int x = area.x() + right * (i % STOPS) / 2;
+                    final int x = left + right * (i % STOPS) / 2;
                     final int y = area.y() + bottom * (i / STOPS) / 2;
                     shapes.fillRectangle(commands, (float) x, (float) y, HANDLE_SIZE, HANDLE_SIZE);
                 }

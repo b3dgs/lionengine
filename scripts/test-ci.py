@@ -25,6 +25,7 @@ MAVEN = runpy.run_path(str(ROOT / "scripts/ci-maven.py"))
 TREND = runpy.run_path(str(ROOT / "scripts/ci-trend.py"))
 DOCS = runpy.run_path(str(ROOT / "scripts/generate-docs.py"))
 CHECK_MODULES = runpy.run_path(str(ROOT / "scripts/check-modules.py"))
+AGENT_PACK = runpy.run_path(str(ROOT / "scripts/generate-agent-pack.py"))
 CHECK_DOCS = runpy.run_path(str(ROOT / "scripts/check-docs.py"))
 GAME = "lionengine-showcase/src/main/java/com/b3dgs/lionengine/showcase/"
 EXAMPLE = "lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/"
@@ -995,6 +996,39 @@ class AutoMergeWorkflowTest(unittest.TestCase):
             result = subprocess.run(["bash", "-ec", stub + script], capture_output=True, text=True,
                                     env=dict(os.environ, GITHUB_REPOSITORY="sample/test", SHA="new"))
             self.assertEqual(expected, result.returncode, (last, result.stdout, result.stderr))
+
+
+class AgentPackTest(unittest.TestCase):
+    """The signatures of the agent pack: the public members, and the protected ones of a class that a game may extend
+    (ADR-0405, ADR-0620)."""
+
+    BODY = """{
+        protected static final int LIMIT = 3;
+        private int hidden;
+        protected Sample(int size) { }
+        public void open() { }
+        protected abstract void onOpen(String name);
+        void inside() { }
+        protected static class Part { protected void move() { } }
+        protected static final class End { protected void stop() { } public void go() { } }
+    }"""
+
+    def lines(self, declaration):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "Sample.java")
+            path.write_text("package sample;\n" + declaration + self.BODY, encoding="utf-8")
+            return AGENT_PACK["signatures"](str(path), "Sample.java")[1]
+
+    def test_protected_members_of_an_extensible_class(self):
+        self.assertEqual(["abstract class Sample", "  protected static final int LIMIT", "  protected Sample(int size)",
+                          "  void open()", "  protected abstract void onOpen(String name)",
+                          "  protected static class Part", "    protected void move()",
+                          "  protected static final class End", "    void go()"],
+                         self.lines("public abstract class Sample"))
+
+    def test_no_protected_member_of_a_class_that_cannot_be_extended(self):
+        for declaration in ("final class Sample", "sealed class Sample permits Other"):
+            self.assertEqual([declaration, "  void open()"], self.lines("public " + declaration), declaration)
 
 
 class DispatchCheckTest(unittest.TestCase):

@@ -83,13 +83,13 @@ final class MenuScene extends ShowcaseMenu<Game>
     /** Height of the heading, in pixels. */
     private static final int HEADING_Y = 84;
     /** Height of the help line of the zoom, in pixels. */
-    private static final int ZOOM_Y = 290;
+    private static final int ZOOM_Y = 294;
     /** Height of the help line of the shield, in pixels. */
-    private static final int GUARD_Y = 306;
+    private static final int GUARD_Y = 310;
     /** Height of the help line of the game, in pixels. */
-    private static final int KEYS_Y = 322;
+    private static final int KEYS_Y = 326;
     /** Height of the help line of the menu, in pixels. */
-    private static final int HELP_Y = 338;
+    private static final int HELP_Y = 342;
     /** Color of an option that does not apply. */
     private static final int DIM = 0xFF5C5648;
     /** Layer of the backdrop. */
@@ -130,6 +130,9 @@ final class MenuScene extends ShowcaseMenu<Game>
                                MenuOption.value("option.weather",
                                                 g -> g.getStrings().get(g.getSettings().getWeatherKey()),
                                                 (g, step) -> g.getSettings().toggleWeather()),
+                               MenuOption.value("option.hour",
+                                                g -> g.getStrings().get(g.getSettings().getHourKey()),
+                                                (g, step) -> g.getSettings().toggleNight()),
                                StandardOptions.display(),
                                StandardOptions.resolution(),
                                MenuOption.value("option.music",

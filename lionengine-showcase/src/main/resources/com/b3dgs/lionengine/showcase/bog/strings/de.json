@@ -122,6 +122,7 @@
     "option.chat": "CHATTEN",
     "option.start": "STARTEN",
     "option.leave": "VERLASSEN",
+    "pause.quit": "BEENDEN",
     "lobby.yes": "JA",
     "lobby.no": "NEIN",
     "lobby.ready": "BEREIT",
@@ -141,7 +142,7 @@
     "lobby.gone": "DER HOST IST GEGANGEN",
     "lobby.lost": "VERBINDUNG VERLOREN",
     "chat.line": "{0}: {1}",
-    "chat.typed": "> {0}_",
+    "chat.prompt": ">",
     "message.left": "DEIN GEGNER IST GEGANGEN"
   }
 }

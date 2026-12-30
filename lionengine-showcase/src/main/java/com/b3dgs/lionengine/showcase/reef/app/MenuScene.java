@@ -35,9 +35,9 @@ import com.b3dgs.lionengine.ui.UiActions;
  *
  * <p>
  * Pages: the main page (the players, their side, the jellies, the maze, the skill of the computer and the lives,
- * then, after one empty row, play, options, quit), the options (the display, the volumes, the CRT, the language and
- * the keys), the CRT page and the keys page of both players. The CRT row turns the CRT on and off and, activated,
- * opens its page. Display and volume changes apply at once.
+ * then, after one empty row, play, options, quit), the options (the display, the volumes, the CRT, the
+ * language, the view of the maze and the keys), the CRT page and the keys page of both players. The CRT row turns the
+ * CRT on and off and, activated, opens its page. Display and volume changes apply at once.
  * </p>
  */
 final class MenuScene extends ShowcaseMenu<Game>
@@ -122,6 +122,9 @@ final class MenuScene extends ShowcaseMenu<Game>
                                                 }),
                                StandardOptions.crtSwitch(CRT),
                                StandardOptions.language(),
+                               MenuOption.value("option.view",
+                                                g -> g.getStrings().getChoice(g.getSettings().getProjection()),
+                                                (g, step) -> g.getSettings().cycleProjection(step)),
                                MenuOption.page("option.keys", KEYS),
                                back),
                        StandardOptions.crtPage(back),

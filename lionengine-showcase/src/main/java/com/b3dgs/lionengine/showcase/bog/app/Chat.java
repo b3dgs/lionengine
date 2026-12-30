@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.showcase.bog.app;
 
-import java.util.function.Consumer;
-
 import com.b3dgs.lionengine.network.ChatListener;
 import com.b3dgs.lionengine.network.ChatMessage;
 import com.b3dgs.lionengine.showcase.GameStrings;
@@ -25,9 +23,8 @@ import com.b3dgs.lionengine.showcase.GameText;
 
 /**
  * The chat of a network match (real-time-strategy.md, "Network play"; ADR-0288): the lines received from the server,
- * the last {@value #LINES} shown {@value #SHOWN} s each at the bottom of the view, in the lobby and in play, and the
- * line the player types ({@code ENTER} opens it, {@code ENTER} sends it, {@code ESC} drops it, at most {@value #LENGTH}
- * characters).
+ * the last {@value #LINES} shown {@value #SHOWN} s each at the bottom of the view, in the lobby and in play. The line
+ * the player types is a {@link ChatLine}.
  */
 final class Chat implements ChatListener
 {
@@ -35,14 +32,10 @@ final class Chat implements ChatListener
     static final int LINES = 4;
     /** The time a line is shown, in seconds. */
     static final double SHOWN = 8.0;
-    /** The most characters of a line typed. */
-    static final int LENGTH = 60;
     /** The height of a line, in pixels. */
     static final int ROW = 11;
     /** The key of a line: the name, then the text. */
     private static final String LINE = "chat.line";
-    /** The key of the line typed. */
-    private static final String TYPED = "chat.typed";
 
     /** The names of the senders, the oldest first. */
     private final String[] names = new String[LINES];
@@ -52,8 +45,6 @@ final class Chat implements ChatListener
     private final double[] left = new double[LINES];
     /** The line drawn. */
     private final StringBuilder drawn = new StringBuilder();
-    /** The line typed. */
-    private final Typist typist = new Typist();
     /** The lines shown. */
     private int count;
     /** The lines received. */
@@ -107,16 +98,6 @@ final class Chat implements ChatListener
     }
 
     /**
-     * Returns the line typed.
-     *
-     * @return The typist.
-     */
-    Typist getTypist()
-    {
-        return typist;
-    }
-
-    /**
      * Returns the lines shown.
      *
      * @return The count, at most {@value #LINES}.
@@ -148,61 +129,7 @@ final class Chat implements ChatListener
     }
 
     /**
-     * Opens the line typed, empty.
-     */
-    void open()
-    {
-        typist.open("", GameText.CHARACTERS, LENGTH);
-    }
-
-    /**
-     * Types the line of the chat in play: {@code ENTER} opens it, {@code ENTER} sends it, {@code ESC} drops it; while
-     * it is open, the keys give no order (ADR-0288). It does not open while the platform tells that no hardware
-     * keyboard is attached; a line already open is typed and left as before (ADR-0291 decision 5, ADR-0296).
-     *
-     * @param controls The input.
-     * @param send What sends a line.
-     * @return {@code true} while the line is open, and at the step it closes.
-     */
-    boolean type(Controls controls, Consumer<String> send)
-    {
-        boolean typing = edit(controls, send);
-        if (!typing && controls.wasPressed(Controls.CONFIRM) && controls.canType())
-        {
-            open();
-            typing = true;
-        }
-        return typing;
-    }
-
-    /**
-     * Edits the line when it is open: takes the characters typed, {@code ENTER} sends it, {@code ESC} drops it.
-     *
-     * @param controls The input.
-     * @param send What sends a line.
-     * @return {@code true} if the line was open.
-     */
-    boolean edit(Controls controls, Consumer<String> send)
-    {
-        final boolean typing = typist.isOpen();
-        if (typing)
-        {
-            typist.type(controls.getTyped(), controls.wasPressed(Controls.ERASE));
-            final boolean sent = controls.wasPressed(Controls.CONFIRM);
-            if (sent && !typist.getText().isEmpty())
-            {
-                send.accept(typist.getText());
-            }
-            if (sent || controls.wasPressed(Controls.BACK))
-            {
-                typist.close();
-            }
-        }
-        return typing;
-    }
-
-    /**
-     * Draws the lines shown and the line typed, the last line at a height.
+     * Draws the lines shown, the last line at a height.
      *
      * @param text The text drawer.
      * @param strings The texts.
@@ -211,19 +138,12 @@ final class Chat implements ChatListener
      */
     void render(GameText text, GameStrings strings, double x, double bottom)
     {
-        final int typed = typist.isOpen() ? 1 : 0;
         for (int i = 0; i < count; i++)
         {
             drawn.setLength(0);
             strings.append(drawn, LINE, names[i], texts[i]);
-            final int row = count - 1 - i + typed;
+            final int row = count - 1 - i;
             text.draw(drawn, x, bottom - (double) ROW * row, 1, Paint.BONE);
-        }
-        if (typist.isOpen())
-        {
-            drawn.setLength(0);
-            strings.append(drawn, TYPED, typist.getLine());
-            text.draw(drawn, x, bottom, 1, Paint.EMBER);
         }
     }
 }

@@ -246,6 +246,8 @@ final class SettingsSaveTest
         tap(Key.RIGHT);
         choose("WEATHER");
         tap(Key.RIGHT);
+        choose("TIME OF DAY");
+        tap(Key.RIGHT);
         game.getSettings().getKeys().set(Settings.SWING, Key.ENTER);
         game.getSettings().getKeys().set(Settings.ZOOM_IN, PointerButton.WHEEL_DOWN);
         game.getDisplay().cycleResolution(1);
@@ -265,6 +267,7 @@ final class SettingsSaveTest
         assertEquals(Tuning.DEFAULT_LOOT + Tuning.LOOT_STEP, game.getSettings().getLoot());
         assertTrue(game.getSettings().isRandom());
         assertFalse(game.getSettings().isWeather());
+        assertFalse(game.getSettings().isNight());
         assertEquals(Key.ENTER, game.getSettings().getKeys().get(Settings.SWING));
         assertEquals(PointerButton.WHEEL_DOWN, game.getSettings().getKeys().get(Settings.ZOOM_IN));
         assertEquals("1920X1080", game.getDisplay().getResolutionLabel(game.getStrings()));
@@ -387,6 +390,7 @@ final class SettingsSaveTest
         assertEquals(Tuning.DEFAULT_LOOT, game.getSettings().getLoot());
         assertFalse(game.getSettings().isRandom());
         assertFalse(game.getSettings().isWeather());
+        assertTrue(game.getSettings().isNight(), "Saved before the option");
         assertEquals(6, game.getSettings().getMusic());
         assertEquals(2, game.getSettings().getEffects());
         assertEquals(Key.SPACE, game.getSettings().getKeys().get(Settings.SWING));

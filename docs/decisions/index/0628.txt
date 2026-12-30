@@ -1,0 +1,1 @@
+index: - [`ADR-0628`](0628-shadows-of-the-tiles-of-isometric-and-hexagonal-maps.md) — `TileShadows` on isometric and hexagonal maps: the solid tiles of a `TileLayoutView`, raised with their ground, from their foot to the top of their wall (ACCEPTED, 2026-12-30).
