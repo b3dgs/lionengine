@@ -4,6 +4,20 @@
 package com.b3dgs.lionengine.platform
 
 abstract class AbstractPlatform implements Platform
+  protected static void checkArguments(int logicalWidth, int logicalHeight, DisplayRequest request, LogSink logSink)
+  protected AbstractPlatform(DisplayState display, LogSink logSink)
+  protected final void begin(LoopDriver loop, Inbox events)
+  protected final void checkStarted()
+  protected final boolean takeRequest()
+  protected final boolean post(PlatformEvent.Kind kind, int surfaceWidth, int surfaceHeight)
+  protected final boolean post(PlatformEvent event)
+  protected final void retryEvents()
+  protected final void deliver(PlatformEvent event)
+  protected final boolean isBackground()
+  protected final DisplayState getDisplay()
+  protected final LogSink getLogSink()
+  protected final LoopDriver getDriver()
+  protected final Inbox getInbox()
   final void attach(RenderBackend backend)
   final void addCloseListener(CloseListener listener)
   final void removeCloseListener(CloseListener listener)
@@ -26,6 +40,10 @@ abstract class AbstractPlatform implements Platform
   final int getSurfaceWidth()
   final int getSurfaceHeight()
 abstract class AbstractTextEntry implements TextEntry
+  protected AbstractTextEntry()
+  protected abstract void onStarted()
+  protected abstract void onStopped()
+  protected abstract void onCaretMoved()
   final void setCoveredHeight(int height)
   final int getCaretX(PresentationGeometry geometry)
   final int getCaretY(PresentationGeometry geometry)

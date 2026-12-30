@@ -4,3 +4,7 @@
 package com.b3dgs.lionengine.launcher.android
 
 abstract class GameActivity extends Activity implements GameFactory
+  protected GameActivity()
+  protected abstract LaunchOptions createOptions()
+  protected void onCreate(Bundle state)
+  protected void onDestroy()

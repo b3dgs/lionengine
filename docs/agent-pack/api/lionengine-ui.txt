@@ -23,6 +23,15 @@ interface ChoiceValues
   int size()
   void get(int index, StringBuilder builder)
 abstract class CustomWidget extends Widget
+  protected CustomWidget(String id, CharSequence label)
+  protected boolean canFocus()
+  protected void onActivate()
+  protected boolean onShift(Direction direction, boolean pressed)
+  protected boolean onDrag(double px, double py, boolean pressed)
+  protected void prepare(WidgetCanvas canvas)
+  protected void draw(WidgetCanvas canvas, WidgetState state)
+  protected final void tellActivated()
+  protected final void tellChanged()
 enum Direction
   UP, DOWN, LEFT, RIGHT
 final class Gauge extends Widget

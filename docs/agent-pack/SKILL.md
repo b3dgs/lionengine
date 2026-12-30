@@ -54,14 +54,14 @@ Searching is cheaper than reading: `grep -n "Animator" tasks.md api/*.txt`, then
 ## Checking a signature
 
 `api/<module>.txt` lists, under each public type, its public members as declared (`public` left out; a nested line
-belongs to the type above it). Only public members are listed: the protected methods to override in a class made to be
-extended (`CustomWidget`, `GameActivity`) are in its source and in its example. The notes of a task in `areas/` give
-the order of the calls and the pitfalls; the full contract of a member (ranges, exceptions, ownership) is its Javadoc,
-which is not in the pack. Read it in the one source file of the type, at the pinned revision:
+belongs to the type above it). A `protected` member is for a class of the game that extends the type (`CustomWidget`,
+`GameActivity`): override it, or call it when it is final. The notes of a task in `areas/` give the order of the calls
+and the pitfalls; the full contract of a member (ranges, exceptions, ownership) is its Javadoc, which is not in the
+pack. Read it in the one source file of the type, at the pinned revision:
 `<engine>/<module>/src/main/java/com/b3dgs/lionengine/<package>/<Type>.java`, the modules of the phone and web
 frontends being in `android/`, `ios/` and `web/`; `<engine>` is the checkout the game installs the engine from, else
-`https://raw.githubusercontent.com/b3dgs/lionengine/<revision>`. The feature pages (`features/`) that notes name are in
-`docs/` of the same place.
+`https://raw.githubusercontent.com/b3dgs/lionengine/<revision>`. The feature pages (`features/`) that notes name are
+in `docs/` of the same place.
 
 ## Reading one example
 
