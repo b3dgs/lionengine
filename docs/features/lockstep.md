@@ -5,7 +5,7 @@ The network carries what the players do, never the state of the world: every mac
 - State: Available
 - Modules: `multiplayer` (`com.b3dgs.lionengine.multiplayer.lockstep`)
 - Requirements: `REQ-MP-016`, `REQ-MP-017`, `REQ-DET-001`, `REQ-DET-002`
-- Decision records (the reasons, opened by number): ADR-0562, ADR-0038, ADR-0560
+- Decision records (the reasons, opened by number): ADR-0562, ADR-0038, ADR-0560, ADR-0621
 
 ## What it does
 
@@ -54,7 +54,7 @@ Signatures: [`lionengine-multiplayer.txt`](../agent-pack/api/lionengine-multipla
 |---|---|
 | `LockstepConfig`, `LockstepServer`, `LockstepClient`, `LockstepMatch` | `LockstepExample` |
 
-In the showcase, two machines of a local network play Windfall Ridge in lockstep: the host waits in a room that the guest finds, each sends the commands of its crew, and the hash of the match is compared at every step.
+In the showcase, two machines of a local network play Windfall Ridge in lockstep: the host waits in a room that the guest finds, each sends the commands of its crew over an encrypted session, and the hash of the match is compared at every step.
 
 ## Files and formats
 

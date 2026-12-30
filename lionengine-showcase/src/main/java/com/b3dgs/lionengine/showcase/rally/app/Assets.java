@@ -59,8 +59,8 @@ final class Assets
     static final ResourceKey GRID_IMAGE = new ResourceKey("images/grid.png");
     /** Grid sheet. */
     static final ResourceKey GRID = new ResourceKey("sheets/grid");
-    /** Music, an Ogg Vorbis loop. */
-    static final ResourceKey MUSIC = new ResourceKey("sounds/music.ogg");
+    /** Music, an MP3 loop (ADR-0621). */
+    static final ResourceKey MUSIC = new ResourceKey("sounds/music.mp3");
     /** Font file, a proportional BMFont (ADR-0195). */
     static final ResourceKey FONT = new ResourceKey("fonts/proportional.fnt");
     /** Sound of a paddle return. */

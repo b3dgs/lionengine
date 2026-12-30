@@ -79,7 +79,7 @@ final class StringsTest
     {
         final GameStrings strings = harness.getGame().getStrings();
         final MenuScene menu = harness.menu();
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             for (int row = 0; row < menu.size(); row++)
@@ -122,7 +122,7 @@ final class StringsTest
         {
             keys[slot] = harness.getGame().getSettings().getKeys().getLabel(slot);
         }
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             for (final String key : NAMES)

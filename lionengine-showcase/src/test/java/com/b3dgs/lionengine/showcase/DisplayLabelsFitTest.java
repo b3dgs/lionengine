@@ -96,7 +96,7 @@ final class DisplayLabelsFitTest
                                                                                               new RecordingBackend())),
                                                                FONT);
         final int markers = font.getWidth(MARKER, SCALE) + 5 * SCALE;
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             final StringTable strings = read(language);
             final int screen = font.getWidth(strings.get("option.display"), SCALE);

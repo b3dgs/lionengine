@@ -53,7 +53,7 @@ public final class LevelKinds
     /** Definition files of the rigid bodies the level may place, {@code levels/<name>.json}. */
     private static final String[] BODIES =
     {
-        "post", "light-crate"
+        "post", "light-crate", "bench"
     };
     /** The schema of the values of a monster. */
     private static final Schema MONSTER_SCHEMA = new Schema();

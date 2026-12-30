@@ -30,8 +30,8 @@ import com.b3dgs.lionengine.showcase.reef.Side;
 import com.b3dgs.lionengine.showcase.reef.Tuning;
 
 /**
- * Game options chosen in the menu: who plays, the side, the jellies, the maze, the difficulty, the lives, the volumes
- * and the keys of the two players. The display options belong to
+ * Game options chosen in the menu: who plays, the side, the jellies, the maze, the difficulty, the lives, the view, the
+ * volumes and the keys of the two players. The display options belong to
  * {@link com.b3dgs.lionengine.showcase.DisplayOptions}. Kept in the settings file of the game between two runs
  * (REQ-SAVE-006, ADR-0193): the options by their name, the side and the difficulty by the name of their constant,
  * then the keys.
@@ -68,6 +68,8 @@ final class Settings implements SettingsContent
     private static final String MEMBER_DIFFICULTY = "difficulty";
     /** Member of the settings file: the lives. */
     private static final String MEMBER_LIVES = "lives";
+    /** Member of the settings file: how the maze is seen, by its name. */
+    private static final String MEMBER_PROJECTION = "projection";
     /** Member of the settings file: the music volume. */
     private static final String MEMBER_MUSIC = "music";
     /** Member of the settings file: the effects volume. */
@@ -118,6 +120,8 @@ final class Settings implements SettingsContent
     private Difficulty difficulty = Difficulty.NORMAL;
     /** Lives at the start. */
     private int lives = Tuning.DEFAULT_LIVES;
+    /** How the maze is seen. */
+    private Projection projection = Projection.ABOVE;
     /** Music volume, from {@code 0} to {@value #MAX_VOLUME}. */
     private int music = DEFAULT_MUSIC;
     /** Effects volume, from {@code 0} to {@value #MAX_VOLUME}. */
@@ -146,6 +150,8 @@ final class Settings implements SettingsContent
               .value(difficulty.name())
               .name(MEMBER_LIVES)
               .value(lives)
+              .name(MEMBER_PROJECTION)
+              .value(projection.name())
               .name(MEMBER_MUSIC)
               .value(music)
               .name(MEMBER_EFFECTS)
@@ -162,6 +168,7 @@ final class Settings implements SettingsContent
         maze = reader.getInt(MEMBER_MAZE, maze, 0, MazeLayouts.RANDOM);
         difficulty = reader.getEnum(MEMBER_DIFFICULTY, Difficulty.class, difficulty);
         lives = reader.getInt(MEMBER_LIVES, lives, 1, Tuning.MAX_LIVES);
+        projection = reader.getEnum(MEMBER_PROJECTION, Projection.class, projection);
         music = reader.getInt(MEMBER_MUSIC, music, 0, MAX_VOLUME);
         effects = reader.getInt(MEMBER_EFFECTS, effects, 0, MAX_VOLUME);
         keys.read(reader, MEMBER_KEYS);
@@ -227,6 +234,17 @@ final class Settings implements SettingsContent
     void cycleLives(int step)
     {
         lives = cycle(lives, step, 1, Tuning.MAX_LIVES);
+    }
+
+    /**
+     * Changes how the maze is seen.
+     *
+     * @param step {@code 1} or {@code -1}.
+     */
+    void cycleProjection(int step)
+    {
+        final Projection[] values = Projection.values();
+        projection = values[Math.floorMod(projection.ordinal() + step, values.length)];
     }
 
     /**
@@ -337,6 +355,16 @@ final class Settings implements SettingsContent
     int getLives()
     {
         return lives;
+    }
+
+    /**
+     * Returns how the maze is seen.
+     *
+     * @return The projection.
+     */
+    Projection getProjection()
+    {
+        return projection;
     }
 
     /**

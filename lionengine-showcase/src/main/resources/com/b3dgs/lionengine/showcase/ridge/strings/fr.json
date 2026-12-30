@@ -61,6 +61,7 @@
     "net.waiting": "EN ATTENTE D'UN ADVERSAIRE...",
     "net.joining": "CONNEXION...",
     "net.crew": "VOUS MENEZ LES {0}",
+    "net.code": "CODE {0}",
     "net.late": "EN ATTENTE DE L'ADVERSAIRE...",
     "net.next": "L'HÔTE LANCE LE MATCH SUIVANT",
     "net.menu": "ÉCHAP : MENU",

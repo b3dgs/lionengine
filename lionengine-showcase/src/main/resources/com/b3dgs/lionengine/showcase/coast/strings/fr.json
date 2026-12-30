@@ -5,9 +5,13 @@
   "comment": "The texts of Copper Coast in French (ADR-0204): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
   "strings": {
     "option.difficulty": "DIFFICULTÉ",
+    "option.target": "SCORE À BATTRE",
     "difficulty.easy": "FACILE",
     "difficulty.normal": "NORMAL",
     "difficulty.hard": "DIFFICILE",
+    "target.ask": "DEMANDER",
+    "target.wait": "ATTENTE",
+    "target.offline": "HORS LIGNE",
     "menu.best": "RECORD {0}",
     "menu.drive": "FLÈCHES : CONDUIRE   ESPACE : TURBO   P : PAUSE",
     "menu.help.touch": "TOUCHEZ UNE OPTION POUR LA CHOISIR",

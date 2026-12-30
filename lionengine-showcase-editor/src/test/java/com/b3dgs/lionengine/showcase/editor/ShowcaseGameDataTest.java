@@ -132,6 +132,11 @@ final class ShowcaseGameDataTest
                                              "definition",
                                              "light-crate",
                                              new ResourceKey("levels/light-crate.json"),
+                                             null),
+                             new LevelImport("body",
+                                             "definition",
+                                             "bench",
+                                             new ResourceKey("levels/bench.json"),
                                              null)),
                      registry.getLevels().getImports());
     }

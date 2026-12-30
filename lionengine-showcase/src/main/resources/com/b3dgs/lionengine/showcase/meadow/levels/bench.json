@@ -1,0 +1,32 @@
+{
+  "format": "lionengine.object",
+  "version": 1,
+  "comment": "A bench of 2.4 by 0.9 meters and 9 kilograms made of three boards in one body, a seat on two legs, asleep until touched: the fox stands on it, pushes it and tips it off its platform, and it turns over as one piece (ADR-0621). Its place in the level is its center of mass, 0.62 meters above its feet. In the layer of the props (8), meeting the fox (1), the monsters (2) and the other bodies (8).",
+  "traits": {
+    "lionengine:rigid-body": {
+      "parts": [
+        {
+          "halfWidth": 1.2,
+          "halfHeight": 0.125,
+          "y": 0.325
+        },
+        {
+          "halfWidth": 0.125,
+          "halfHeight": 0.325,
+          "x": -0.85,
+          "y": -0.125
+        },
+        {
+          "halfWidth": 0.125,
+          "halfHeight": 0.325,
+          "x": 0.85,
+          "y": -0.125
+        }
+      ],
+      "density": 10.0,
+      "sleeping": true,
+      "layer": 8,
+      "mask": 11
+    }
+  }
+}

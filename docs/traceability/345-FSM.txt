@@ -2,3 +2,5 @@
 | REQ-FSM-002 | Should | VALIDATED | ADR-0588 | — | `StateMachineNestedTest` (the state entered, the order of the calls, the outer state first, the transitions of the holders, the times, the requests, re-entry, refusals, no allocation), `NestedStatesExampleTest`; classes and examples: `StateMachineBuilder` (`core`), `NestedStatesExample` | verified by tests |
 + REQ-DOC-001 | Tests | `StateMachineExampleTest` (the states of a guard and the step of each entry in `StateMachineExample`, ADR-0235)
 + REQ-FSM-001 | Tests | `RivalTest` (the computer player of Bog and Bone: its five phases on one `StateMachine` shared by the computer players, a track each updated at each decision, the opening then growing or massing, an attack sent, the defense entered and left 15 s after the last blow, ADR-0287)
++ REQ-FSM-002 | ADR | ADR-0621
++ REQ-FSM-002 | Tests | `MindMachineTest` of the showcase package `hollow` (the calm states of the monsters of Grim Hollow, ADR-0621)

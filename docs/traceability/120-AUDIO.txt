@@ -56,3 +56,5 @@
 + REQ-AUDIO-017 | Tests | `JavaSoundBackendTest.testSilentToldInOneLine` and, on the JVM, `AndroidAudioBackendTest.testSilentToldInOneLine` (one warning line that ends with the reason, without the exception; ADR-0542)
 + REQ-AUDIO-002 | ADR | ADR-0596
 + REQ-AUDIO-002 | Tests | `audio-codec-mp3` (ADR-0596): `Mp3DecoderContractTest` (the `AudioDecoderContract` suite), `Mp3DecoderTest` (files of each version against ffmpeg within one step, tags, limits, refused, truncated and corrupted files), `Mp3SourceTest` (reading in pieces, allocation), `Mp3AudioTest` (short sound, streamed, looping without gap, decoded, in a playlist), `Mp3ExampleTest`; device test `Mp3Test` of `android/verification`; the MP3 checks of `web/verification` and `ios/verification`
++ REQ-AUDIO-002 | ADR | ADR-0621
++ REQ-AUDIO-002 | Tests | `GameTest` of the showcase package `rally.app` (the music of Neon Rally in MP3, ADR-0621)

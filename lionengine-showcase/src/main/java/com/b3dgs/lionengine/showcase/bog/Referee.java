@@ -20,7 +20,9 @@ import java.util.Arrays;
 
 import com.b3dgs.lionengine.ecs.TraitListener;
 import com.b3dgs.lionengine.ecs.World;
+import com.b3dgs.lionengine.multiplayer.PlayerViewReader;
 import com.b3dgs.lionengine.multiplayer.ServerWorld;
+import com.b3dgs.lionengine.multiplayer.StandardCodecs;
 import com.b3dgs.lionengine.network.DisconnectReason;
 import com.b3dgs.lionengine.network.MessageListener;
 import com.b3dgs.lionengine.network.NetworkServer;
@@ -28,6 +30,7 @@ import com.b3dgs.lionengine.network.PlayerInfo;
 import com.b3dgs.lionengine.network.PlayerListener;
 import com.b3dgs.lionengine.tilemap.TileChangedListener;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.traits.Transformable;
 
 /**
  * The rules of a network match on the host (real-time-strategy.md, "Network play"; ADR-0038 section 2; ADR-0288): the
@@ -37,6 +40,8 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <li>The rules are held until the tick of the start ({@link #update()}); the snapshots carry the start meanwhile.</li>
  * <li>Every order of a player ({@code bog:order}, the host's own included) is translated from network ids to the
  * objects of the server and given to the rules with the side of its sender, in the step it is received.</li>
+ * <li>A player sees the units in the past, and its order arrives later still: an attack of a unit that left the sight
+ * of its side meanwhile is judged where the player saw it ({@link #judge(int, Order)}, ADR-0621).</li>
  * <li>At each step: the events cleared at the first slot, before the orders; at the last, after the end of the
  * match, the time of the match advanced, the replicated sides copied, and the events of the step sent to every player
  * ({@code bog:events}).</li>
@@ -74,6 +79,10 @@ public final class Referee implements TraitListener
     private final int start;
     /** The type id of the replication marks. */
     private final int marks;
+    /** The places of the units as the players saw them. */
+    private final PlayerViewReader<Transformable> views;
+    /** The place of a unit as a player saw it. */
+    private final Transformable seen = Transformable.TYPE.create();
     /** The orders received. */
     private final MessageListener<OrderMessage> orders = this::receive;
     /** The players leaving. */
@@ -126,6 +135,7 @@ public final class Referee implements TraitListener
         this.level = level;
         this.players = players.clone();
         this.start = start.tick();
+        views = serverWorld.createViewReader(StandardCodecs.TRANSFORMABLE);
         marks = serverWorld.getReplicated().getTypeId();
         Arrays.fill(objects, Board.NONE);
     }
@@ -251,14 +261,63 @@ public final class Referee implements TraitListener
             {
                 units = Arrays.copyOf(units, count);
             }
-            match.give(Order.received(command.getType(),
-                                      side,
-                                      units,
-                                      command.getX(),
-                                      command.getY(),
-                                      objectOf(command.getTarget()),
-                                      command.getKind()));
+            match.give(judge(playerId,
+                             Order.received(command.getType(),
+                                            side,
+                                            units,
+                                            command.getX(),
+                                            command.getY(),
+                                            objectOf(command.getTarget()),
+                                            command.getKind())));
         }
+    }
+
+    /**
+     * Judges an attack as its player saw it: a unit of the other side the side no longer sees, but that it saw where
+     * the player clicked it, sends the units fighting to that place instead of a refusal. The player learns nothing it
+     * did not see: the place is one its side still sees.
+     *
+     * @param playerId The player.
+     * @param order The order received.
+     * @return The order to give.
+     */
+    private Order judge(int playerId, Order order)
+    {
+        final long target = order.getTarget();
+        Order judged = order;
+        if (isAttackOfGone(order)
+            && views.read(playerId, target, seen)
+            && isSeen(order.getSide(), seen))
+        {
+            judged = order.advanceTo(seen.getX(), seen.getY());
+        }
+        return judged;
+    }
+
+    /**
+     * Tells whether an order attacks a unit alive its side does not see.
+     *
+     * @param order The order.
+     * @return {@code true} if the target is out of sight.
+     */
+    private boolean isAttackOfGone(Order order)
+    {
+        final Board board = match.getBoard();
+        final long id = order.getTarget();
+        final boolean unit = id != Board.NONE && board.isUnit(id) && board.isTarget(id);
+        return unit && order.getType() == OrderType.ATTACK && !isSeen(order.getSide(), board.getPosition(id));
+    }
+
+    /**
+     * Tells whether a side sees a place.
+     *
+     * @param side The side.
+     * @param place The place.
+     * @return {@code true} if seen.
+     */
+    private boolean isSeen(int side, Transformable place)
+    {
+        return match.getSight().sees(side, place.getX(), place.getY());
     }
 
     /**

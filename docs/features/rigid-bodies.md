@@ -5,7 +5,7 @@ Bodies with a mass that turn, slide with friction, bounce, pile up and hang from
 - State: Available
 - Modules: `physics` (shapes, mass, manifolds), `dynamics` (optional), `traits`, `multiplayer` (the codec), `examples`; `showcase` (Fox Hop, Windfall Ridge)
 - Requirements: `REQ-PHYS-003`, `REQ-PHYS-004`, `REQ-DYN-001` to `REQ-DYN-007`
-- Decision records (the reasons, opened by number): ADR-0016, ADR-0082, ADR-0210, ADR-0221, ADR-0224, ADR-0227, ADR-0233, ADR-0239, ADR-0257, ADR-0266, ADR-0271, ADR-0307, ADR-0463, ADR-0476, ADR-0590, ADR-0591
+- Decision records (the reasons, opened by number): ADR-0016, ADR-0082, ADR-0210, ADR-0221, ADR-0224, ADR-0227, ADR-0233, ADR-0239, ADR-0257, ADR-0266, ADR-0271, ADR-0307, ADR-0463, ADR-0476, ADR-0590, ADR-0591, ADR-0621
 
 ## What it does
 
@@ -142,7 +142,7 @@ Signatures: [`lionengine-physics.txt`](../agent-pack/api/lionengine-physics.txt)
 | `CompoundShape` (`physics`), `RigidBody.setShape(CompoundShape)` | several shapes, a concave outline | `SledgeHillExample` |
 | `OrientedBox`, `ConvexPolygon`, `ConvexShape`, `MassData`, `ContactManifold` (`physics`) | shapes | `BoxStackExample` |
 
-Fox Hop shows them in a level: a column of crates to knock over and a post that falls across a pit. In the showcase, Windfall Ridge has a chestnut that bounces until it bursts and supply crates under a parachute, both beside its kinematic carts.
+Fox Hop shows them in a level: a column of crates to knock over, a post that falls across a pit, and a bench of three boards in one body to stand on or to tip over. In the showcase, Windfall Ridge has a chestnut that bounces until it bursts and supply crates under a parachute, both beside its kinematic carts.
 
 ## Files and formats
 

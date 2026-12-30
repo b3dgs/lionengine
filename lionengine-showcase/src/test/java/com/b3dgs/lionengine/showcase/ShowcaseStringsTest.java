@@ -40,6 +40,8 @@ final class ShowcaseStringsTest
 {
     /** Start of the folders of the showcase in the class path. */
     private static final String ROOT = "com/b3dgs/lionengine/showcase/";
+    /** The folders with the languages written with {@link ScriptFonts}. */
+    private static final List<String> SCRIPTS = List.of("common", "nebula");
     /** The counts tried on a plural entry, enough to reach every form of the languages of the showcase. */
     private static final long[] COUNTS =
     {
@@ -55,22 +57,22 @@ final class ShowcaseStringsTest
      * Reads the strings files of a folder, without fallback.
      *
      * @param folder The folder, under the showcase package.
-     * @return The tables, by the ordinal of their language.
+     * @param languages The languages to read.
+     * @return The tables, in the order of the languages.
      */
-    private static StringTable[] read(String folder)
+    private static List<StringTable> read(String folder, List<Language> languages)
     {
         final ClassLoader classes = ShowcaseStringsTest.class.getClassLoader();
         final StringTableLoader loader = new StringTableLoader(new Resources(new ClassPathProvider(classes,
                                                                                                     ROOT + folder)));
         final String prefix = "common".equals(folder) ? GameStrings.COMMON : "";
-        final Language[] languages = Language.values();
-        final StringTable[] tables = new StringTable[languages.length];
+        final List<StringTable> tables = new ArrayList<>();
         for (final Language language : languages)
         {
-            tables[language.ordinal()] = loader.load(new ResourceKey(GameStrings.FOLDER
-                                                                     + prefix
-                                                                     + language.getTag()
-                                                                     + GameStrings.EXTENSION));
+            tables.add(loader.load(new ResourceKey(GameStrings.FOLDER
+                                                   + prefix
+                                                   + language.getTag()
+                                                   + GameStrings.EXTENSION)));
         }
         return tables;
     }
@@ -101,7 +103,7 @@ final class ShowcaseStringsTest
     }
 
     /**
-     * Every language has the keys of English, no other key, of the same kind and with the same arguments.
+     * Every language of a game has the keys of English, no other key, of the same kind and with the same arguments.
      *
      * @param folder The folder of the files.
      */
@@ -112,11 +114,12 @@ final class ShowcaseStringsTest
     })
     void testComplete(String folder)
     {
-        final StringTable[] tables = read(folder);
-        final StringTable english = tables[Language.ENGLISH.ordinal()];
-        for (final Language language : Language.values())
+        final List<Language> languages = SCRIPTS.contains(folder) ? List.of(Language.values()) : Language.EVERY_GAME;
+        final List<StringTable> tables = read(folder, languages);
+        final StringTable english = tables.get(0);
+        for (final Language language : languages)
         {
-            final StringTable table = tables[language.ordinal()];
+            final StringTable table = tables.get(languages.indexOf(language));
             final String where = folder + " " + language.getTag();
             assertEquals(language.getTag(), table.getLanguage(), where);
             assertEquals(List.of(), table.findProblems(english), where);
@@ -136,7 +139,7 @@ final class ShowcaseStringsTest
     })
     void testCharacters(String folder)
     {
-        for (final StringTable table : read(folder))
+        for (final StringTable table : read(folder, Language.EVERY_GAME))
         {
             for (final String key : table.getKeys())
             {

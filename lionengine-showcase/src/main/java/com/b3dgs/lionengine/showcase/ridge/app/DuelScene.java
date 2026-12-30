@@ -53,8 +53,10 @@ final class DuelScene implements Scene
     };
     /** Time from the end of a match until another one can be asked for, in seconds. */
     private static final double AGAIN_DELAY = 1.5;
-    /** Time the crew of the player is told at the start of a match, in seconds. */
-    private static final double INTRO = 4.0;
+    /** Time the crew of the player and the code of the match are told at the start of a match, in seconds. */
+    private static final double INTRO = 8.0;
+    /** Between two parts of the line. */
+    private static final String GAP = "   ";
     /** Time without a step before the player is told that the other machine is late, in seconds. */
     private static final double LATE_TIME = 0.5;
 
@@ -337,6 +339,8 @@ final class DuelScene implements Scene
         else if (time < INTRO)
         {
             strings.append(line, "net.crew", strings.get(Board.CREWS[duels.getRoom().getCrew()]));
+            line.append(GAP);
+            strings.append(line, "net.code", duels.getCode());
         }
     }
 
@@ -348,7 +352,7 @@ final class DuelScene implements Scene
      */
     private void write(String status, String keys)
     {
-        line.append(status).append("   ").append(keys);
+        line.append(status).append(GAP).append(keys);
     }
 
     @Override

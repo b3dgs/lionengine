@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
@@ -42,7 +43,8 @@ import com.b3dgs.lionengine.resources.StringTableLoader;
  *
  * <p>
  * The language is kept in the settings file of the game (member {@value #MEMBER_LANGUAGE}, by its name); a first run
- * takes the language of the system ({@link Language#fromSystem()}). Reading a text allocates nothing; runtime thread
+ * takes the language of the system ({@link Language#fromSystem()}), or English when the game does not offer it.
+ * Reading a text allocates nothing; runtime thread
  * only.
  * </p>
  *
@@ -93,7 +95,9 @@ public final class GameStrings implements SettingsContent
                + choice.name().toLowerCase(Locale.ROOT);
     }
 
-    /** The tables of the languages, by ordinal, each with its fallbacks. */
+    /** The languages the game offers, English first. */
+    private final List<Language> languages;
+    /** The tables of the languages, by ordinal, each with its fallbacks, {@code null} for one not offered. */
     private final StringTable[] tables = new StringTable[Language.values().length];
     /** The keys of the choices, built once per choice. */
     private final Map<Enum<?>, String> choiceKeys = new HashMap<>();
@@ -105,7 +109,8 @@ public final class GameStrings implements SettingsContent
     private int revision;
 
     /**
-     * Reads the strings files of a game and of the showcase, in every language, and takes the language of the system.
+     * Reads the strings files of a game and of the showcase, in the languages of every game, and takes the language of
+     * the system.
      *
      * @param resources The resources of the game, serving the folder of the game then the common folder.
      * @throws ResourceException If a strings file is missing or cannot be read.
@@ -113,10 +118,26 @@ public final class GameStrings implements SettingsContent
      */
     public GameStrings(Resources resources)
     {
+        this(resources, Language.EVERY_GAME);
+    }
+
+    /**
+     * Reads the strings files of a game and of the showcase, in the languages the game offers, and takes the language
+     * of the system when it is one of them.
+     *
+     * @param resources The resources of the game, serving the folder of the game then the common folder.
+     * @param languages The languages the game offers, English among them, in the order of the menu.
+     * @throws ResourceException If a strings file is missing or cannot be read.
+     * @throws DefinitionException If a strings file is invalid.
+     */
+    public GameStrings(Resources resources, List<Language> languages)
+    {
+        this.languages = List.copyOf(languages);
         final StringTableLoader loader = new StringTableLoader(resources);
         final StringTable commonEnglish = loader.load(commonKey(Language.ENGLISH));
-        final StringTable english = loader.load(gameKey(Language.ENGLISH)).withFallback(commonEnglish);
-        for (final Language other : Language.values())
+        final StringTable own = loader.load(gameKey(Language.ENGLISH));
+        final StringTable english = own.withFallback(commonEnglish);
+        for (final Language other : languages)
         {
             if (other == Language.ENGLISH)
             {
@@ -128,7 +149,27 @@ public final class GameStrings implements SettingsContent
                 tables[other.ordinal()] = loader.load(gameKey(other)).withFallback(common);
             }
         }
-        setLanguage(Language.fromSystem());
+        setOffered(Language.fromSystem());
+    }
+
+    /**
+     * Changes the language to one the game may not offer, English then.
+     *
+     * @param wanted The language wanted.
+     */
+    private void setOffered(Language wanted)
+    {
+        setLanguage(languages.contains(wanted) ? wanted : Language.ENGLISH);
+    }
+
+    /**
+     * Returns the languages the game offers.
+     *
+     * @return The languages, in the order of the menu.
+     */
+    public List<Language> getLanguages()
+    {
+        return languages;
     }
 
     /**
@@ -160,8 +201,7 @@ public final class GameStrings implements SettingsContent
      */
     public void cycle(int step)
     {
-        final Language[] languages = Language.values();
-        setLanguage(languages[Math.floorMod(language.ordinal() + step, languages.length)]);
+        setLanguage(languages.get(Math.floorMod(languages.indexOf(language) + step, languages.size())));
     }
 
     /**
@@ -247,6 +287,6 @@ public final class GameStrings implements SettingsContent
     @Override
     public void read(SettingsReader reader)
     {
-        setLanguage(reader.getEnum(MEMBER_LANGUAGE, Language.class, language));
+        setOffered(reader.getEnum(MEMBER_LANGUAGE, Language.class, language));
     }
 }

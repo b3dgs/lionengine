@@ -44,7 +44,7 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * <p>
  * The image cache belongs to the thread that loads the assets (ADR-0018): on the desktop the loop runs on its own
  * thread, so everything the cache checks is done here, at the load and at the release, never while the game runs. The
- * tile map of the walls is created here once, and filled again for each maze.
+ * tile maps of the walls are created here once, and filled again for each maze.
  * </p>
  */
 final class Assets
@@ -61,6 +61,12 @@ final class Assets
     private static final ResourceKey WALLS_IMAGE = new ResourceKey("images/walls.png");
     /** Walls sheet: the tileset of the maze. */
     private static final ResourceKey WALLS = new ResourceKey("sheets/walls");
+    /** Floor of the maze seen from a corner. */
+    private static final ResourceKey ISOMETRIC_FLOOR = new ResourceKey("images/isometric-floor.png");
+    /** Walls image, seen from a corner. */
+    private static final ResourceKey ISOMETRIC_IMAGE = new ResourceKey("images/isometric-walls.png");
+    /** Walls sheet, seen from a corner: the tileset of the maze. */
+    private static final ResourceKey ISOMETRIC_WALLS = new ResourceKey("sheets/isometric-walls");
     /** Puffers image. */
     private static final ResourceKey PUFFS_IMAGE = new ResourceKey("images/puffs.png");
     /** Puffers sheet. */
@@ -102,6 +108,8 @@ final class Assets
     private final Image backgroundImage;
     /** Floor of the maze. */
     private final Image floorImage;
+    /** Floor of the maze seen from a corner. */
+    private final Image isometricFloorImage;
     /** Light beam. */
     private final Image rayImage;
     /** Flash of the screen. */
@@ -120,6 +128,8 @@ final class Assets
     private final SpriteSheet bubbleSheet;
     /** Walls of the maze, over the walls sheet. */
     private final TileMap wallMap;
+    /** Walls of the maze seen from a corner, over their own sheet. */
+    private final TileMap isometricMap;
 
     /**
      * Loads the images.
@@ -133,14 +143,19 @@ final class Assets
         sheets = new SheetGroup(cache);
         final SheetGrid grid = new SheetGrid(CELL, CELL);
         sheets.add(WALLS, WALLS_IMAGE, grid);
+        sheets.add(ISOMETRIC_WALLS,
+                   ISOMETRIC_IMAGE,
+                   new SheetGrid(IsometricMazeView.CELL_WIDTH, IsometricMazeView.WALL_HEIGHT));
         puffSheet = sheets.add(PUFFS, PUFFS_IMAGE, grid);
         jellySheet = sheets.add(JELLIES, JELLIES_IMAGE, grid);
         itemSheet = sheets.add(ITEMS, ITEMS_IMAGE, grid);
         bubbleSheet = sheets.add(BUBBLES, BUBBLES_IMAGE, new SheetGrid(BUBBLE, BUBBLE));
         wallMap = new TileMap(sheets, WALLS, Maze.WIDTH, Maze.HEIGHT);
+        isometricMap = new TileMap(sheets, ISOMETRIC_WALLS, Maze.WIDTH, Maze.HEIGHT);
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
         backgroundImage = cache.load(BACKGROUND);
         floorImage = cache.load(FLOOR);
+        isometricFloorImage = cache.load(ISOMETRIC_FLOOR);
         rayImage = cache.load(RAY);
         whiteImage = cache.load(WHITE);
         flash = new ScreenFlash(textures);
@@ -152,9 +167,11 @@ final class Assets
     void release()
     {
         wallMap.close();
+        isometricMap.close();
         sheets.release();
         backgroundImage.release();
         floorImage.release();
+        isometricFloorImage.release();
         rayImage.release();
         whiteImage.release();
         flash.close();
@@ -168,6 +185,26 @@ final class Assets
     TileMap getWalls()
     {
         return wallMap;
+    }
+
+    /**
+     * Returns the walls of the maze seen from a corner.
+     *
+     * @return The tile map, filled for each maze.
+     */
+    TileMap getIsometricWalls()
+    {
+        return isometricMap;
+    }
+
+    /**
+     * Returns the floor of the maze seen from a corner.
+     *
+     * @return The image, the size of the maze drawn.
+     */
+    Image getIsometricFloor()
+    {
+        return isometricFloorImage;
     }
 
     /**

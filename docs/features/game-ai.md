@@ -5,7 +5,7 @@ Tools for the behavior of the objects of a game: cheapest paths on a grid, for o
 - State: Available
 - Modules: `pathfinding`, `core`, `graphics`, `traits`
 - Requirements: `REQ-PATH-002` to `REQ-PATH-005`, `REQ-FSM-001`, `REQ-FSM-002`, `REQ-ANIM-004`, `REQ-STD-019` to `REQ-STD-021`
-- Decision records (the reasons, opened by number): ADR-0141, ADR-0230, ADR-0232, ADR-0235, ADR-0238, ADR-0255, ADR-0262, ADR-0265, ADR-0271, ADR-0272, ADR-0274, ADR-0278, ADR-0279, ADR-0292, ADR-0462, ADR-0463, ADR-0471, ADR-0475, ADR-0588
+- Decision records (the reasons, opened by number): ADR-0141, ADR-0230, ADR-0232, ADR-0235, ADR-0238, ADR-0255, ADR-0262, ADR-0265, ADR-0271, ADR-0272, ADR-0274, ADR-0278, ADR-0279, ADR-0292, ADR-0462, ADR-0463, ADR-0471, ADR-0475, ADR-0588, ADR-0621
 
 ## What it does
 
@@ -119,7 +119,7 @@ The game owns its grid, map and world points; it adapts its data to `CostGrid` a
 
 Signatures: [`lionengine-pathfinding.txt`](../agent-pack/api/lionengine-pathfinding.txt), [`lionengine-core.txt`](../agent-pack/api/lionengine-core.txt), [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.txt), [`lionengine-traits.txt`](../agent-pack/api/lionengine-traits.txt).
 
-In the showcase, the monsters of Grim Hollow and the jellies of Pearl Puff run on `StateMachine`, and the units of Bog and Bone on the paths for many units.
+In the showcase, the monsters of Grim Hollow and the jellies of Pearl Puff run on `StateMachine`, the calm states of the monsters nested in one that watches for the soldier, and the units of Bog and Bone on the paths for many units.
 
 ## Lifecycle and threads
 

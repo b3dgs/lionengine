@@ -35,6 +35,8 @@ final class Wire
     static final int DELAY = 6;
     /** The commands of both players at each step, without the state of their devices. */
     static final LockstepConfig LOCKSTEP = new LockstepConfig(List.of()).withInputDelay(DELAY);
+    /** The version of what the machines say to each other: the rules of the match, over an encrypted line. */
+    static final int VERSION = 1000 + Setup.RULES;
     /** The name of the host among the players. */
     static final String HOST_NAME = "HOST";
     /** The name of the machine that joins. */
@@ -48,7 +50,7 @@ final class Wire
      */
     static ServerConfig host(String name)
     {
-        return LOCKSTEP.configure(new ServerConfig(name, Setup.GAME, Setup.RULES).withMaxPlayers(Tuning.CREWS));
+        return LOCKSTEP.configure(new ServerConfig(name, Setup.GAME, VERSION).withMaxPlayers(Tuning.CREWS));
     }
 
     /**
@@ -59,7 +61,7 @@ final class Wire
      */
     static ClientConfig join(NetAddress address)
     {
-        return LOCKSTEP.configure(new ClientConfig(address, GUEST, Setup.GAME, Setup.RULES));
+        return LOCKSTEP.configure(new ClientConfig(address, GUEST, Setup.GAME, VERSION));
     }
 
     /**
