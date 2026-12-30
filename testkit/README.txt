@@ -44,8 +44,8 @@ Before, once:
 
  4. The phone asks "Allow USB debugging?": accept.
  5. If the games are already on the phone, from another source, the window asks
-    to remove them first, with their saved games: type y, then Enter. Any
-    other answer skips the games.
+    at the start to remove them, with their saved games: type y, then Enter.
+    Any other answer skips the games.
  6. The checks install applications and open games by themselves. Leave the
     phone unlocked and do not touch it until the window says STEP 2.
  7. Then follow the four pages on the phone, up to the results page.

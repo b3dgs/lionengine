@@ -287,6 +287,11 @@ public final class Runner
         System.out.print(question + " Type y then Enter, or only Enter for no: ");
         System.out.flush();
         final int answer = System.in.read();
+        int rest = answer;
+        while (rest != '\n' && rest != -1)
+        {
+            rest = System.in.read();
+        }
         return answer == 'y' || answer == 'Y' || answer == 'o' || answer == 'O';
     }
 
@@ -294,7 +299,7 @@ public final class Runner
     {
         System.out.println("... installing " + apk + " (accept on the phone if it asks)");
         String text = output("install", "-r", "-t", home.resolve("phone").resolve(apk).toString());
-        final Matcher other = Pattern.compile("INSTALL_FAILED_UPDATE_INCOMPATIBLE.*package (\\S+) signatures").matcher(text);
+        final Matcher other = Pattern.compile("INSTALL_FAILED_UPDATE_INCOMPATIBLE.*[Pp]ackage (\\S+) signatures").matcher(text);
         if (other.find() && confirm("The phone has " + other.group(1) + " from another source. Remove it, with its saved"
                                     + " games, to test this one?"))
         {
@@ -405,13 +410,16 @@ public final class Runner
         output("shell", "input", "keyevent", "KEYCODE_WAKEUP");
         output("logcat", "-c");
         final boolean program = install("LionEngine-test.apk");
-        if (install("verification.apk") && install("verification-tests.apk"))
+        // Everything first: a question comes while somebody is there.
+        final boolean engine = install("verification.apk") && install("verification-tests.apk");
+        final boolean games = install("LionEngine-games.apk") && install("games-tests.apk");
+        if (engine)
         {
             instrument("Drawing, input, files and sound", "android.verification", "tests-engine.txt",
                        "-e", "benchmark", "true", "-e", "audioLatency", "true");
         }
         collect("log-engine.txt");
-        if (install("LionEngine-games.apk") && install("games-tests.apk"))
+        if (games)
         {
             instrument("Nine games", "showcase.android", "tests-games.txt", "-e", "benchmark", "true");
         }
