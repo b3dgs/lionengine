@@ -37,8 +37,8 @@ public final class Runner
     private static final String STATUS = "INSTRUMENTATION_STATUS: ";
     /** Tests which may stop the others before the runner gives up. */
     private static final int STOPS = 6;
-    /** Time without a word after which a test is taken as blocked. */
-    private static final int SILENCE_MINUTES = 4;
+    /** Time without a word after which a test is taken as blocked; the longest, the nine games measured, takes 6 minutes. */
+    private static final int SILENCE_MINUTES = 12;
 
     private String adb;
 
@@ -303,7 +303,7 @@ public final class Runner
         final List<String> stops = new ArrayList<>();
         final long began = System.nanoTime();
         boolean ended = false;
-        while (!ended && stops.size() < STOPS && System.nanoTime() - began < TimeUnit.MINUTES.toNanos(40))
+        while (!ended && stops.size() < STOPS && System.nanoTime() - began < TimeUnit.MINUTES.toNanos(50))
         {
             final List<String> command = new ArrayList<>(List.of(adb, "shell", "am", "instrument", "-w", "-r"));
             command.addAll(List.of(options));

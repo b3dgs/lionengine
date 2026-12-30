@@ -3,6 +3,10 @@
 # the log as text, since a session of an agent reads the logs only.
 set -u
 cd "$1"
+# The change of language restarts Android a while after its first boot.
+sleep 90
+until [ "$(adb shell getprop sys.boot_completed)" = 1 ] && adb shell pm path android > /dev/null 2>&1; do sleep 5; done
+sleep 20
 adb shell getprop persist.sys.locale
 adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall
 adb shell settings put secure immersive_mode_confirmations confirmed
