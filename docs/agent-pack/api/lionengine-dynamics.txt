@@ -171,6 +171,8 @@ final class ShapeParts
   static ShapeParts get(RigidBody body)
   static ShapeParts edit(RigidBody body)
   static boolean apply(RigidBody body)
+  static void setCircle(RigidBody body, double radius)
+  static void setBox(RigidBody body, double halfWidth, double halfHeight)
   void clear(boolean compound)
   void addPart(int vertexCount)
   void addValue(double value)

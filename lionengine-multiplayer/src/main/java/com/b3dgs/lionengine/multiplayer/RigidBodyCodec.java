@@ -21,14 +21,13 @@ import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.dynamics.ShapeParts;
 import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
-import com.b3dgs.lionengine.physics.Circle;
 import com.b3dgs.lionengine.physics.ConvexPolygon;
 import com.b3dgs.lionengine.physics.ConvexShape;
 import com.b3dgs.lionengine.physics.OrientedBox;
 
 /**
  * The standard codec of {@link RigidBody} of the optional module {@code dynamics} (REQ-MP-013, REQ-DYN-005,
- * REQ-DYN-006, ADR-0130, ADR-0221, ADR-0257, ADR-0624).
+ * REQ-DYN-006, ADR-0130, ADR-0221, ADR-0257, ADR-0624, ADR-0625).
  *
  * <p>
  * Its fields, all {@code double} values exact:
@@ -47,15 +46,14 @@ import com.b3dgs.lionengine.physics.OrientedBox;
  * </ol>
  *
  * <p>
- * 107 bytes for a box, 99 for a circle, 91 without shape, 92 and 16 per vertex for a polygon, and for a compound 92 (93
- * from 128 parts) then 25 per circle and 1 and 16 per vertex for each polygon. The vertices and the parts are those the
- * body keeps ({@link ShapeParts}), so that the body read has the same shape bit for bit. Reading sets a shape only when
- * it differs from the one of the trait, and a polygon or a compound in place, so that a steady state of these
- * allocates nothing; a kind of {@code 0} read into a trait that has a shape resets it first (the reset of
- * {@link RigidBody#TYPE}, which removes the shape), its other fields then read. The angle is
- * interpolated along the shorter arc, normalized to {@code [0, 360)} (ADR-0016); the other fields keep the older value.
- * A type or kind byte out of range, a flag byte above {@code 15}, a radius or half extent not positive and finite,
- * parts that {@link ShapeParts#apply(RigidBody)} refuses, a
+ * 107 bytes for a box, 99 for a circle, 91 without shape, 92 and 16 per vertex for a polygon, and for a compound 92
+ * (93 from 128 parts) then 25 per circle and 1 and 16 per vertex for each polygon. The vertices and the parts are
+ * those the body keeps ({@link ShapeParts}), so that the body read has the same shape bit for bit. Reading sets a
+ * shape only when it differs from the one of the trait, and in place, so that a steady state allocates nothing; a kind
+ * of {@code 0} read into a trait that has a shape resets it first (the reset of {@link RigidBody#TYPE}, which removes
+ * the shape), its other fields then read. The angle is interpolated along the shorter arc, normalized to {@code [0,
+ * 360)} (ADR-0016); the other fields keep the older value. A type or kind byte out of range, a flag byte above {@code
+ * 15}, a radius or half extent not positive and finite, parts that {@link ShapeParts#apply(RigidBody)} refuses, a
  * density, friction, restitution or damping negative or not finite, a density of {@code 0} for a dynamic body, or a
  * gravity scale, an angle or a velocity not finite, is refused: the reader fails at the first group of values (the
  * shape and the type, the material and the flags, the motion) that has one, the groups before it applied.
@@ -439,11 +437,11 @@ final class RigidBodyCodec implements TraitCodec<RigidBody>
         }
         else if (kind == CIRCLE && !isCircle(trait, first))
         {
-            trait.setShape(new Circle(0.0, 0.0, first));
+            ShapeParts.setCircle(trait, first);
         }
         else if (kind == BOX && !isBox(trait, first, second))
         {
-            trait.setShape(new OrientedBox(0.0, 0.0, first, second, 0.0));
+            ShapeParts.setBox(trait, first, second);
         }
         return applied;
     }

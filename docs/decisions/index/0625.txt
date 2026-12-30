@@ -1,0 +1,1 @@
+index: - [`ADR-0625`](0625-a-circle-and-a-box-set-from-their-sizes.md) — A circle and a box set from their sizes: `ShapeParts.setCircle` and `setBox` set them in place, so that a client reads any rigid body without allocation (ACCEPTED, 2026-12-30).
