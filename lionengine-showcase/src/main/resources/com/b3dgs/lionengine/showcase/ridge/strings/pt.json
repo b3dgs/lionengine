@@ -61,6 +61,7 @@
     "net.waiting": "ESPERANDO UM ADVERSÁRIO...",
     "net.joining": "CONECTANDO...",
     "net.crew": "VOCÊ LIDERA AS {0}",
+    "net.code": "CÓDIGO {0}",
     "net.late": "ESPERANDO O ADVERSÁRIO...",
     "net.next": "O ANFITRIÃO COMEÇA A PRÓXIMA",
     "net.menu": "ESC: MENU",

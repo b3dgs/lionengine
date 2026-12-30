@@ -143,6 +143,11 @@
           "file": "levels/light-crate.json",
           "x": 131.5,
           "y": 4.5
+        },
+        {
+          "file": "levels/bench.json",
+          "x": 17.5,
+          "y": 6.617
         }
       ],
       "shapes": [

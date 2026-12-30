@@ -22,6 +22,8 @@ import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.dynamics.RigidBody;
 import com.b3dgs.lionengine.ecs.Query;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
+import com.b3dgs.lionengine.physics.CompoundShape;
+import com.b3dgs.lionengine.physics.ConvexPolygon;
 import com.b3dgs.lionengine.physics.OrientedBox;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.GameText;
@@ -282,7 +284,8 @@ final class View
     }
 
     /**
-     * Draws the rigid bodies, turned at their angle: a square one as a crate, a longer one as a beam.
+     * Draws the rigid bodies, turned at their angle: a square one as a crate, a longer one as a beam, one of
+     * several boards as its beams.
      *
      * @param stage The stage.
      * @param view The view of the frame.
@@ -297,7 +300,11 @@ final class View
             final long id = query.getId(i);
             final Transformable position = stage.getActors().getTransformables().get(id);
             final RigidBody body = physics.getBodies().get(id);
-            if (body.getConvexShape() instanceof final OrientedBox box)
+            if (body.isCompound())
+            {
+                renderParts(body.getCompoundShape(), view, position, alpha);
+            }
+            else if (body.getConvexShape() instanceof final OrientedBox box)
             {
                 final float x = (float) view.toScreenX(x(position, alpha));
                 final float y = (float) view.toScreenY(y(position, alpha));
@@ -308,7 +315,12 @@ final class View
                 }
                 else
                 {
-                    renderBeam(box, x, y, angle);
+                    final boolean upright = box.getHalfHeight() > box.getHalfWidth();
+                    renderBeam(Math.max(box.getHalfWidth(), box.getHalfHeight()),
+                               2.0 * Math.min(box.getHalfWidth(), box.getHalfHeight()),
+                               x,
+                               y,
+                               upright ? angle + QUARTER : angle);
                 }
             }
         }
@@ -337,23 +349,49 @@ final class View
     }
 
     /**
-     * Draws a beam body: the board of a plank in pieces of one meter at most along its long side, as thick as its
-     * short side, each piece turned around the center of the body.
+     * Draws a body of several boards, each as a beam, where the shapes of the body place them.
      *
-     * @param box The box of the body.
+     * @param shape The shapes of the body, each a box, placed at the last step of the dynamics.
+     * @param view The view of the frame.
+     * @param position The position of the body.
+     * @param alpha The presentation factor of the loop.
+     */
+    private void renderParts(CompoundShape shape, CameraView view, Transformable position, double alpha)
+    {
+        final double moveX = x(position, alpha) - shape.getX();
+        final double moveY = y(position, alpha) - shape.getY();
+        for (int i = 0; i < shape.getPartCount(); i++)
+        {
+            final ConvexPolygon board = shape.getPolygon(i);
+            final double x0 = board.getVertexX(0);
+            final double y0 = board.getVertexY(0);
+            final double first = Math.hypot(board.getVertexX(1) - x0, board.getVertexY(1) - y0);
+            final double second = Math.hypot(board.getVertexX(2) - board.getVertexX(1),
+                                             board.getVertexY(2) - board.getVertexY(1));
+            final double angle = Math.toDegrees(Math.atan2(board.getVertexY(1) - y0, board.getVertexX(1) - x0));
+            renderBeam(Math.max(first, second) / 2.0,
+                       Math.min(first, second),
+                       (float) view.toScreenX((x0 + board.getVertexX(2)) / 2.0 + moveX),
+                       (float) view.toScreenY((y0 + board.getVertexY(2)) / 2.0 + moveY),
+                       second > first ? angle + QUARTER : angle);
+        }
+    }
+
+    /**
+     * Draws a beam: the board of a plank in pieces of one meter at most along its long side, as thick as its short
+     * side, each piece turned around the center of the beam.
+     *
+     * @param half The half length, in meters.
+     * @param thickness The thickness, in meters.
      * @param x The horizontal center on screen, in pixels.
      * @param y The vertical center on screen, in pixels.
-     * @param angle The angle, in degrees, counter-clockwise.
+     * @param angle The angle of the length, in degrees, counter-clockwise.
      */
-    private void renderBeam(OrientedBox box, float x, float y, double angle)
+    private void renderBeam(double half, double thickness, float x, float y, double angle)
     {
         final SpriteSheet sheet = assets.getTiles();
         final int cell = sheet.getCellWidth();
-        final boolean upright = box.getHalfHeight() > box.getHalfWidth();
-        final double half = Math.max(box.getHalfWidth(), box.getHalfHeight());
-        final double thickness = 2.0 * Math.min(box.getHalfWidth(), box.getHalfHeight());
         final float scale = (float) (thickness * cell / BOARD);
-        final float turn = (float) (upright ? angle + QUARTER : angle);
         final float middle = (float) (BOARD / 2.0);
         final int count = (int) Math.ceil(2.0 * half);
         for (int i = 0; i < count; i++)
@@ -367,7 +405,7 @@ final class View
                     .position(x, y)
                     .pivot((float) ((half - i) * cell), middle)
                     .scale(1.0F, scale)
-                    .rotation(turn)
+                    .rotation((float) angle)
                     .layer(ITEM_LAYER);
             raster.color(commands);
         }

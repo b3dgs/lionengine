@@ -73,4 +73,15 @@ public interface Link
      * @throws NetworkException If it cannot be opened.
      */
     Transport openSearch();
+
+    /**
+     * Returns the code both machines of the last match opened show, the same on both unless someone stands between
+     * them.
+     *
+     * @return The code, empty while it is not known, or when the match is not encrypted.
+     */
+    default String getCode()
+    {
+        return "";
+    }
 }

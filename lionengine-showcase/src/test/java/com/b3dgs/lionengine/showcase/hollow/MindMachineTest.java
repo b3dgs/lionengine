@@ -168,6 +168,7 @@ final class MindMachineTest
         add(Tuning.SIGHT / 2.0, 10.0);
         assertEquals(Mind.CHASE, track().getState());
         assertEquals(Mind.REST, track().getPrevious());
+        assertTrue(MindMachine.MINDS.isIn(track(), Mind.FIGHT));
 
         assertEquals(Mind.STRIKE, next());
         seen = 0;
@@ -190,8 +191,10 @@ final class MindMachineTest
     {
         add(Tuning.SIGHT * 4.0, 1.0);
         assertEquals(Mind.REST, track().getState());
+        assertTrue(MindMachine.MINDS.isIn(track(), Mind.CALM));
 
         assertEquals(Mind.WANDER, next());
+        assertTrue(MindMachine.MINDS.isIn(track(), Mind.CALM));
         assertEquals(1.0, spent * STEP, STEP * 2.0);
         assertEquals(Mind.REST, next());
         assertTrue(spent * STEP <= Tuning.WANDER_TIME + STEP, "Wandered " + spent * STEP);

@@ -5,9 +5,13 @@
   "comment": "The texts of Copper Coast in German (ADR-0204): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
   "strings": {
     "option.difficulty": "SCHWIERIGKEIT",
+    "option.target": "ZU SCHLAGEN",
     "difficulty.easy": "LEICHT",
     "difficulty.normal": "NORMAL",
     "difficulty.hard": "SCHWER",
+    "target.ask": "ABFRAGEN",
+    "target.wait": "WARTEN",
+    "target.offline": "OFFLINE",
     "menu.best": "REKORD {0}",
     "menu.drive": "PFEILE: FAHREN   LEERTASTE: TURBO   P: PAUSE",
     "menu.help.touch": "OPTION ANTIPPEN, UM SIE ZU WÄHLEN",

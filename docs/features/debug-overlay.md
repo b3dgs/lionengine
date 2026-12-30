@@ -5,7 +5,7 @@ The numbers and the shapes a developer looks at while the game runs: frame times
 - State: Available
 - Modules: `debug`, `render-api`, `ecs`
 - Requirements: `REQ-DEBUG-001` to `REQ-DEBUG-004`, `REQ-DEBUG-006`, `REQ-PERF-001`, `REQ-SPRITE-015`, `REQ-CORE-006`
-- Decision records (the reasons, opened by number): ADR-0037, ADR-0195, ADR-0197, ADR-0215, ADR-0377, ADR-0463, ADR-0467, ADR-0477, ADR-0484, ADR-0587
+- Decision records (the reasons, opened by number): ADR-0037, ADR-0195, ADR-0197, ADR-0215, ADR-0377, ADR-0463, ADR-0467, ADR-0477, ADR-0484, ADR-0587, ADR-0621
 
 ## What it does
 
@@ -63,7 +63,7 @@ The drawings of the tiles and of the level markers are in [`debug-tiles-and-mark
 
 Package `debug` for the overlay, `debug.drawing` for the outlines; signatures: [`lionengine-debug.txt`](../agent-pack/api/lionengine-debug.txt). Examples: `DebugOverlayExample`, a scene, and `DebugOverlayDesktop`, which shows it on `F3` with a profiler fed by its loop hook.
 
-Only the desktop editor, the examples and the desktop launchers of the showcase depend on `debug`. Fox Hop started with `--debug` toggles the overlay on `F3`.
+Only the desktop editor, the examples and the desktop launchers of the showcase depend on `debug`. Fox Hop started with `--debug` toggles the overlay on `F3`, with the time of each system of its world.
 
 ## Lifecycle and threads
 

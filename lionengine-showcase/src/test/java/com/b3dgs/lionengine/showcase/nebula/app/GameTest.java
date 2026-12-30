@@ -30,9 +30,10 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
-import com.b3dgs.lionengine.graphics.effect.ParticleEffect;
 import com.b3dgs.lionengine.graphics.ParticleEmitter;
+import com.b3dgs.lionengine.graphics.effect.ParticleEffect;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.FakeDevice;
 import com.b3dgs.lionengine.input.GamepadAxis;
@@ -46,21 +47,20 @@ import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.render.BlendMode;
 import com.b3dgs.lionengine.render.OutputFilter;
+import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.DrawnShaders;
+import com.b3dgs.lionengine.showcase.GameContexts;
+import com.b3dgs.lionengine.showcase.GameShader;
 import com.b3dgs.lionengine.showcase.nebula.Kind;
 import com.b3dgs.lionengine.showcase.nebula.Phase;
 import com.b3dgs.lionengine.showcase.nebula.Sky;
 import com.b3dgs.lionengine.showcase.nebula.Stage;
 import com.b3dgs.lionengine.showcase.nebula.Tuning;
 import com.b3dgs.lionengine.showcase.nebula.Weapon;
-import com.b3dgs.lionengine.showcase.DisplayOptions;
-import com.b3dgs.lionengine.showcase.DrawnShaders;
-import com.b3dgs.lionengine.showcase.GameContexts;
-import com.b3dgs.lionengine.showcase.GameShader;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.traits.Transformable;
-import com.b3dgs.lionengine.Log;
 
 /**
  * Headless tests of the whole game, through the platform, the loop, the scenes, the input state and the fake audio
@@ -322,6 +322,31 @@ final class GameTest
         assertTrue(menu.getFrame()[3] >= menu.getMainBounds()[1]);
         assertTrue(menu.getFrame()[1] <= menu.getMainBounds()[0]);
         assertEquals(Options.OPTIONS, menu.getSelected());
+    }
+
+    /**
+     * A message of a flight appears as it falls into its place, bounces once, and the prompt under it blinks.
+     */
+    @Test
+    void testMessage()
+    {
+        final Hud hud = new Hud(game);
+        final Stage stage = play();
+        hud.start();
+        hud.update(stage, true, 0.0);
+        assertEquals(0.0, hud.getMessageOpacity());
+        final double from = hud.getMessageTop();
+        hud.update(stage, true, 0.45);
+        assertEquals(1.0, hud.getMessageOpacity(), 1.0e-9);
+        final double place = hud.getMessageTop();
+        assertTrue(from < place);
+        hud.update(stage, true, 0.35);
+        assertTrue(hud.getPromptOpacity() < 1.0);
+        assertEquals(place, hud.getMessageTop(), 1.0e-9);
+        hud.update(stage, true, 0.4);
+        assertTrue(hud.getMessageTop() < place);
+        hud.update(stage, true, 5.0);
+        assertEquals(place, hud.getMessageTop(), 1.0e-9);
     }
 
     /**

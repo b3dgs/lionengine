@@ -1,0 +1,20 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "he",
+  "comment": "The texts of Star Moth in Hebrew, for the games which offer the scripts that join or reorder their letters (ADR-0621); drawn with the font fonts/noto-sans-scripts.ttf.",
+  "strings": {
+    "option.shields": "מגנים",
+    "menu.best": "שיא {0}",
+    "hud.power": "עוצמה",
+    "weapon.bolt": "יריות",
+    "weapon.spread": "פיזור",
+    "weapon.around": "לכל הכיוונים",
+    "hud.score": "ניקוד",
+    "hud.ready": "היכונו",
+    "hud.paused": "הפסקה",
+    "hud.crossed": "הערפילית נחצתה",
+    "hud.lost": "העש נפל",
+    "hud.prompt": "הקישו ENTER או לחצו"
+  }
+}

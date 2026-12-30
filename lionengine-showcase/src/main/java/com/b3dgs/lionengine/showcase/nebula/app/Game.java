@@ -30,6 +30,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.showcase.GameSounds;
+import com.b3dgs.lionengine.showcase.Language;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
 import com.b3dgs.lionengine.showcase.nebula.Stage;
 import com.b3dgs.lionengine.showcase.nebula.Tuning;
@@ -163,13 +164,13 @@ public final class Game extends ShowcaseGame
      */
     private Game(GameContext context, Resources resources)
     {
-        super(context, resources);
+        super(context, resources, List.of(Language.values()));
         final Platform platform = context.getPlatform();
         controls = new Controls(platform.getCapability(PointerCapture.class), platform::getPresentationGeometry);
         assets = new Assets(resources, getTextures());
         particles = Particles.create(resources, getTextures());
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
-        setFont(assets.getFont(), Layers.TEXT);
+        setFont(assets.getFont(), Layers.TEXT, assets.getScripts());
         backdrop = new Backdrop(assets, getCommands());
     }
 

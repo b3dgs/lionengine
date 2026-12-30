@@ -32,7 +32,8 @@ import com.b3dgs.lionengine.network.ServerConfig;
  * The schema replicates the position of every object with the standard codec of {@code Transformable} (interpolated)
  * and the game traits with {@link Codecs}, in this order: positions, units, buildings, mines, shots, bodies, sides; the
  * object types are {@code bog:unit}, {@code bog:building}, {@code bog:mine}, {@code bog:shot}, {@code bog:body} and
- * {@code bog:side}. No input frame: every order is a command ({@link OrderMessage}). The game messages, registered
+ * {@code bog:side}. The input frames hold no action: they tell the server which tick each
+ * player sees (ADR-0621), and every order is a command ({@link OrderMessage}). The game messages, registered
  * after the schema in this order: {@code bog:order}, {@code bog:tile}, {@code bog:events}, {@code bog:setup},
  * {@code bog:start}.
  * </p>

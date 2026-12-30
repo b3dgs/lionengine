@@ -5,7 +5,7 @@ One deterministic way to change a value over time and to wait: a tween, a sequen
 - State: Available
 - Modules: `core`
 - Requirements: `REQ-TWEEN-001` to `REQ-TWEEN-004`
-- Decision records (the reasons, opened by number): ADR-0017, ADR-0194, ADR-0292, ADR-0458, ADR-0586
+- Decision records (the reasons, opened by number): ADR-0017, ADR-0194, ADR-0292, ADR-0458, ADR-0586, ADR-0621
 
 ## What it does
 
@@ -64,7 +64,7 @@ Module `core`; signatures: [`lionengine-core.txt`](../agent-pack/api/lionengine-
 | `TweenSequence`, `TweenSequenceBuilder` | `TweenSequenceExample` |
 | `Timer` | `TimerExample` |
 
-In the showcase, the messages of Star Moth fall into their place and its score counts up to its value with tweens.
+In the showcase, the large messages of Star Moth fall, hold and fade by a sequence, the others fall into their place, and its score counts up to its value with tweens.
 
 ## Lifecycle and threads
 

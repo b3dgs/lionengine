@@ -117,6 +117,16 @@ public final class MenuUi
     }
 
     /**
+     * Gives a new screen the input of the last step, before it has a page: what is held then is not a new press for it.
+     *
+     * @param screen The screen, without a page.
+     */
+    void prime(UiScreen screen)
+    {
+        screen.update(ui, 0.0);
+    }
+
+    /**
      * Fills the input of the step from the actions: nothing is read while a key is captured.
      */
     void fill()

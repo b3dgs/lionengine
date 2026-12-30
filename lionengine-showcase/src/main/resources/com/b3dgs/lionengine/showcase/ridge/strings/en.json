@@ -61,6 +61,7 @@
     "net.waiting": "WAITING FOR AN OPPONENT...",
     "net.joining": "JOINING...",
     "net.crew": "YOU LEAD THE {0}",
+    "net.code": "CODE {0}",
     "net.late": "WAITING FOR THE OPPONENT...",
     "net.next": "THE HOST STARTS THE NEXT MATCH",
     "net.menu": "ESC: MENU",

@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.Log;
@@ -80,8 +82,8 @@ public abstract class ShowcaseGame implements Showcase
     private Scene match;
 
     /**
-     * Creates the frame of a game over the loop wiring of its launcher, and reads the texts of the game in every
-     * language.
+     * Creates the frame of a game over the loop wiring of its launcher, and reads the texts of the game in the
+     * languages of every game.
      *
      * @param context What the launcher gives the game, its wiring not started, the logical frame of its platform the
      *            frame of the game.
@@ -91,11 +93,27 @@ public abstract class ShowcaseGame implements Showcase
      */
     protected ShowcaseGame(GameContext context, Resources resources)
     {
+        this(context, resources, Language.EVERY_GAME);
+    }
+
+    /**
+     * Creates the frame of a game over the loop wiring of its launcher, and reads the texts of the game in the
+     * languages it offers.
+     *
+     * @param context What the launcher gives the game, its wiring not started, the logical frame of its platform the
+     *            frame of the game.
+     * @param resources The resources of the game, serving its strings files then the common ones ({@link GameStrings}).
+     * @param languages The languages the game offers.
+     * @throws ResourceException If a strings file is missing or cannot be read.
+     * @throws DefinitionException If a strings file is invalid.
+     */
+    protected ShowcaseGame(GameContext context, Resources resources, List<Language> languages)
+    {
         wiring = context.getWiring();
         platform = context.getPlatform();
         log = context.getOptions().log();
         display = new DisplayOptions(platform, platform.getLogicalWidth(), platform.getLogicalHeight());
-        strings = new GameStrings(resources);
+        strings = new GameStrings(resources, languages);
         renderer = context.getRenderer();
         GameShader.register(renderer);
         frames = new FrameTimes(context.getClock(), FrameTimes.DEFAULT_CAPACITY);
@@ -123,7 +141,19 @@ public abstract class ShowcaseGame implements Showcase
      */
     protected final void setFont(BitmapFont font, int layer)
     {
-        text = new GameText(font, layer, wiring.getCommands());
+        setFont(font, layer, null);
+    }
+
+    /**
+     * Sets the fonts of the text of a game whose languages have letters outside its bitmap font.
+     *
+     * @param font The bitmap font.
+     * @param layer The layer of the text.
+     * @param scripts The fonts of the texts the bitmap font cannot write, {@code null} for none.
+     */
+    protected final void setFont(BitmapFont font, int layer, ScriptFonts scripts)
+    {
+        text = new GameText(font, layer, wiring.getCommands(), scripts);
     }
 
     /**

@@ -168,7 +168,7 @@ final class StringsTest
     @Test
     void testTexts()
     {
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             for (final MenuOption<Game> option : Options.all())
@@ -223,7 +223,7 @@ final class StringsTest
         final int scale = MenuScene.LAYOUT.scale();
         final int row = MenuScene.LAYOUT.valueX() - MenuScene.LAYOUT.labelX();
         final int room = row - text.width("< ", scale) - 5 * scale;
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             checkRow(language, room, "option.mode", Mode.values());
@@ -272,7 +272,7 @@ final class StringsTest
     @Test
     void testLinesFit()
     {
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             rig.frames(1);

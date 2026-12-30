@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.bog;
 
+import com.b3dgs.lionengine.ecs.Query;
+
 /**
  * What the tests of the application read of the two ends of a network match that no screen of the game needs
  * (ADR-0456): the rules of the server, whether a view shows them, the network ids, the counts of what was sent and
@@ -44,6 +46,27 @@ public final class NetworkProbe
     public static int networkIdOf(Mirror mirror, long id)
     {
         return mirror.networkIdOf(id);
+    }
+
+    /**
+     * Returns the unit of a view that shows a unit of the server.
+     *
+     * @param mirror The view.
+     * @param networkId The network id of the unit.
+     * @return The unit of the view, {@link Board#NONE} if not shown.
+     */
+    public static long find(Mirror mirror, int networkId)
+    {
+        final Query units = mirror.getMatch().getBoard().getUnits();
+        long found = Board.NONE;
+        for (int i = 0; i < units.getCount(); i++)
+        {
+            if (mirror.networkIdOf(units.getId(i)) == networkId)
+            {
+                found = units.getId(i);
+            }
+        }
+        return found;
     }
 
     /**

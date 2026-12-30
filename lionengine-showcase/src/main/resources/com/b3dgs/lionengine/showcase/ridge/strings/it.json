@@ -61,6 +61,7 @@
     "net.waiting": "IN ATTESA DI UN AVVERSARIO...",
     "net.joining": "CONNESSIONE...",
     "net.crew": "GUIDI LE {0}",
+    "net.code": "CODICE {0}",
     "net.late": "IN ATTESA DELL'AVVERSARIO...",
     "net.next": "L'HOST AVVIA LA PROSSIMA PARTITA",
     "net.menu": "ESC: MENU",

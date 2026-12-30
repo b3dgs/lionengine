@@ -41,6 +41,8 @@ final class TileLayoutContractTest
     private static final double STEP = 0.5;
     /** Offset of the points tested, in pixels. */
     private static final double SHIFT = 0.23;
+    /** Distance of a point just outside a side, in pixels. */
+    private static final double OUTSIDE = 0.01;
     /** Divider of the offset on the vertical axis. */
     private static final double SKEW = 3.0;
 
@@ -183,6 +185,37 @@ final class TileLayoutContractTest
         final int[] once = new int[seen.length];
         Arrays.fill(once, 1);
         assertArrayEquals(once, seen);
+    }
+
+    /**
+     * The neighbor behind a side is the cell just outside the middle of this side, and has the cell behind its own
+     * opposite side.
+     *
+     * @param layout The layout.
+     */
+    @ParameterizedTest
+    @MethodSource("layouts")
+    void testNeighbors(TileLayout layout)
+    {
+        final int[] xs = new int[TileLayout.MAX_OUTLINE];
+        final int[] ys = new int[TileLayout.MAX_OUTLINE];
+        for (int cell = 0; cell < layout.getWidth() * layout.getHeight(); cell++)
+        {
+            final int count = layout.getOutline(layout.getColumn(cell), layout.getRow(cell), xs, ys);
+            assertEquals(count, layout.getSides().length);
+            for (int side = 0; side < count; side++)
+            {
+                final int next = (side + 1) % count;
+                final double px = (xs[side] + xs[next]) / 2.0 + Integer.signum(ys[next] - ys[side]) * OUTSIDE;
+                final double py = (ys[side] + ys[next]) / 2.0 - Integer.signum(xs[next] - xs[side]) * OUTSIDE;
+                final int neighbor = layout.getNeighbor(cell, side);
+                assertEquals(layout.getCellAt(px, py), neighbor, cell + " side " + side);
+                if (neighbor != TileLayout.NONE)
+                {
+                    assertEquals(cell, layout.getNeighbor(neighbor, (side + count / 2) % count));
+                }
+            }
+        }
     }
 
     /**

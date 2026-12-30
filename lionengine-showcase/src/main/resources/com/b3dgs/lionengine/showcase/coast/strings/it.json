@@ -5,9 +5,13 @@
   "comment": "The texts of Copper Coast in Italian (ADR-0204): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
   "strings": {
     "option.difficulty": "DIFFICOLTÀ",
+    "option.target": "DA BATTERE",
     "difficulty.easy": "FACILE",
     "difficulty.normal": "NORMALE",
     "difficulty.hard": "DIFFICILE",
+    "target.ask": "CHIEDI",
+    "target.wait": "ATTESA",
+    "target.offline": "NON IN LINEA",
     "menu.best": "RECORD {0}",
     "menu.drive": "FRECCE: GUIDA   SPAZIO: TURBO   P: PAUSA",
     "menu.help.touch": "TOCCA UN'OPZIONE PER SCEGLIERLA",

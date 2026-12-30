@@ -133,7 +133,7 @@ final class StringsTest
     {
         final GameStrings strings = game.getStrings();
         final MenuScene menu = menu();
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             for (int row = 0; row < menu.size(); row++)
@@ -163,7 +163,7 @@ final class StringsTest
         checkPage();
 
         final GameStrings strings = game.getStrings();
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             for (final String key : PLAY)

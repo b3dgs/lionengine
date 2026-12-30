@@ -615,7 +615,7 @@ final class PanelTest
     {
         final GameStrings strings = harness.getGame().getStrings();
         final Game game = harness.getGame();
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             for (final Faction faction : Faction.values())

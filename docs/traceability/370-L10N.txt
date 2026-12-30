@@ -4,3 +4,5 @@
 + REQ-L10N-001 | ADR | ADR-0457
 + REQ-L10N-001 | ADR | ADR-0458
 + REQ-L10N-001 | Tests | `StringTableTest.testProblemOfKind` and `testProblemOfPlaceholders` (ADR-0458), `StringTableLoaderTest.testLoadLanguage`, `testLoadReferenceAlone` and `testLoadLanguageErrors` (ADR-0457)
++ REQ-L10N-002 | ADR | ADR-0621
++ REQ-L10N-002 | Tests | `PluralRuleTest.testHebrew` and `testHindi` (ADR-0621)

@@ -71,7 +71,7 @@ final class TouchGameTest
     /** Middle of the frame, beside every button. */
     private static final double MIDDLE_X = Game.WIDTH / 2.0;
     /** Middle of the row of play in the menu, the third row. */
-    private static final double PLAY_ROW_Y = 110.0 + 24.0 * 2 + 6.0;
+    private static final double PLAY_ROW_Y = 110.0 + 24.0 * 3 + 6.0;
     /** Number of virtual buttons. */
     private static final long BUTTONS = 5L;
 
@@ -333,7 +333,8 @@ final class TouchGameTest
     }
 
     /**
-     * The back key of Android pauses the race, then goes back to the menu, and quits from the main menu: the loop stops.
+     * The back key of Android pauses the race, then goes back to the menu, and quits from the main menu: the loop
+     * stops.
      */
     @Test
     void testBack()

@@ -100,7 +100,12 @@ final class StringsTest
     /** How to go back to the menu from a match between two machines, written after a line of the room. */
     private static final List<String> MENU = List.of("net.menu", "net.menu.pad", "net.menu.touch");
     /** Keys of the other texts. */
-    private static final List<String> TEXTS = List.of("menu.wins", "hud.power", "play.paused", "net.crew", "page.network");
+    private static final List<String> TEXTS = List.of("menu.wins",
+                                                      "hud.power",
+                                                      "play.paused",
+                                                      "net.crew",
+                                                      "net.code",
+                                                      "page.network");
     /** The values of the options and the crops. */
     private static final List<Enum<?>[]> CHOICES = List.of(Mode.values(), Skill.values(), Land.values(), Crop.values());
     /** Longest line of the panel, in pixels. */
@@ -179,7 +184,7 @@ final class StringsTest
     @Test
     void testFit()
     {
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             check(CREWS, CREW);
@@ -189,7 +194,8 @@ final class StringsTest
             check(LINES, LINE);
             check(ROOM, PANEL_WIDTH);
             check(MENU, LINE - PANEL_WIDTH);
-            check(List.of("net.crew"), LINE, strings.get("crew.damsons"));
+            check(List.of("net.crew"), LINE * 3 / 4, strings.get("crew.damsons"));
+            check(List.of("net.code"), LINE / 4, "FFFF-FFFF");
             check(List.of("menu.wins"), FRAME, "9999", "9999", "9999");
             check(List.of("hud.power"), POWER);
             check(List.of("play.paused"), LINE);
@@ -231,7 +237,7 @@ final class StringsTest
         final int scale = MenuScene.LAYOUT.scale();
         final int row = MenuScene.LAYOUT.valueX() - MenuScene.LAYOUT.labelX();
         final int room = row - text.width("< ", scale) - 5 * scale;
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             checkRow(room, "option.mode", Mode.values());

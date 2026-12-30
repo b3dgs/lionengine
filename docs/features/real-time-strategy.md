@@ -5,7 +5,7 @@ A real-time strategy game of the showcase: goblins against skeletons on a drowne
 - State: Available
 - Modules: `showcase` (package `bog`), `android/showcase`; the game uses `network` and `multiplayer`
 - Requirements: `REQ-PATH-003` to `REQ-PATH-005`, `REQ-STD-021`, `REQ-MAP-004`, `REQ-MAP-011`, `REQ-MAP-016`, `REQ-MAP-017`, `REQ-UI-007`, `REQ-UI-008`, `REQ-UI-009`, `REQ-UI-010`, `REQ-PLATFORM-004`, `REQ-PLATFORM-005`
-- Decision records (the reasons, opened by number): ADR-0272, ADR-0283, ADR-0284, ADR-0285, ADR-0286, ADR-0287, ADR-0288, ADR-0290, ADR-0291, ADR-0296, ADR-0305, ADR-0308, ADR-0314, ADR-0580, ADR-0619
+- Decision records (the reasons, opened by number): ADR-0272, ADR-0283, ADR-0284, ADR-0285, ADR-0286, ADR-0287, ADR-0288, ADR-0290, ADR-0291, ADR-0296, ADR-0305, ADR-0308, ADR-0314, ADR-0580, ADR-0619, ADR-0621
 
 ## What it does
 
@@ -177,6 +177,7 @@ It gives orders through the same queue, reads only what its side sees and has ex
 - Without scheme, a page read over `http://` joins `ws://` on the port 19880 and one read over `https://` joins `wss://`, which its browser requires: the host then stands behind a proxy or a tunnel that has a certificate and forwards to its port. `localhost` is `ws://` on the port 19880 from both.
 - In the lobby each player chooses its faction and its ready flag, checked by the server; the host, side 1, chooses the map (a random one draws a new seed at each choice) and the fog. `START` opens when both are ready; the rules start 30 ticks later.
 - The host runs the rules. Units, buildings, mines, shots, bodies and sides are replicated; they are shown 0.1 s behind the server and never predicted. Each view, the host's included, reads its client world with its own fog and selection. Every client receives every unit: the fog does not protect against a modified client.
+- An attack of a unit that has left the sight of the side is judged where its player saw it (lag compensation, [`multiplayer.md`](multiplayer.md#lag-compensation)): when the side still sees this place, its units go there by `ATTACK_MOVE`; otherwise the order is refused.
 - Messages: `bog:order` (reliable, applied with the side of its sender), `bog:tile` (reliable: a tree felled, a stump, a rubble), `bog:events` (unreliable: sounds and particles, at most 64 a step), `bog:setup` and `bog:start`.
 - The chat opens with `ENTER`, at most 60 characters; the last 4 lines show for 8 s; in the lobby, `CHAT` or the first character typed opens it too. The line is a text field: the caret moves, a part is selected, copied and pasted, a line longer than its room scrolls, and the clipboard and the keyboard are those of the platform. It takes the characters of the font, in capitals; one of spaces only is not sent, and a click elsewhere leaves it open. There is no pause: the match runs on under the pause page. A player who leaves loses, the host too.
 

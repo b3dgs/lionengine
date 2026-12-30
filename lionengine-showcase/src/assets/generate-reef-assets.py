@@ -363,6 +363,80 @@ def walls():
     return sheet
 
 
+ISO_WIDTH, ISO_HEIGHT, ISO_RISE = 20, 10, 6
+
+
+def iso_inside(x, y):
+    """Whether a pixel belongs to the diamond of a tile seen from a corner; the diamonds of neighbors fill the plane."""
+    row = y if y < ISO_HEIGHT // 2 else ISO_HEIGHT - 1 - y
+    return ISO_WIDTH // 2 - 2 * (row + 1) <= x < ISO_WIDTH // 2 + 2 * (row + 1)
+
+
+def iso_floor():
+    """Floor of the maze seen from a corner: the floor seen from above, each pixel read at its place in the maze."""
+    source = floor().load()
+    width = (MAZE_WIDTH + MAZE_HEIGHT) * ISO_WIDTH // 2
+    height = (MAZE_WIDTH + MAZE_HEIGHT) * ISO_HEIGHT // 2
+    image = Image.new("RGBA", (width, height))
+    pixels = image.load()
+    for y in range(height):
+        for x in range(width):
+            along = (x + 0.5) / ISO_WIDTH
+            up = (height - y - 0.5) / ISO_HEIGHT - MAZE_WIDTH / 2.0
+            column, row = along - up, along + up
+            if 0 <= column < MAZE_WIDTH and 0 <= row < MAZE_HEIGHT:
+                pixels[x, y] = source[int(column * TILE), int((MAZE_HEIGHT - row) * TILE)]
+    return image
+
+
+def iso_wall(turn):
+    """A block of coral seen from a corner: its top lit by the surface, its left face in half light, its right face in
+    the shade, with knobs and pale polyps placed by the turn of the tile."""
+    tile = Image.new("RGBA", (ISO_WIDTH, ISO_HEIGHT + ISO_RISE), (0, 0, 0, 0))
+    pixels = tile.load()
+    rng = random.Random(40 + turn)
+    for rise in range(ISO_RISE + 1):
+        for y in range(ISO_HEIGHT):
+            for x in range(ISO_WIDTH):
+                if iso_inside(x, y):
+                    top = rise == ISO_RISE
+                    left = x < ISO_WIDTH // 2
+                    level = 1 if top else -1 if left else -3
+                    if top and not iso_inside(x, y + 1 if y < ISO_HEIGHT - 1 else -9):
+                        level = 3
+                    elif not top and rise < 2:
+                        level = max(-3, level - 1)
+                    pixels[x, y + ISO_RISE - rise] = SURFACE.ramp(CORAL, level)
+    for _ in range(5):
+        x, y = rng.randrange(3, ISO_WIDTH - 3), rng.randrange(2, ISO_HEIGHT - 2)
+        if iso_inside(x, y) and iso_inside(x + 1, y) and iso_inside(x, y + 1):
+            pixels[x, y] = SURFACE.ramp(CORAL, 3)
+            pixels[x + 1, y + 1] = SURFACE.ramp(CORAL, -1)
+    x = rng.randrange(6, ISO_WIDTH - 6)
+    pixels[x, ISO_HEIGHT // 2] = (250, 150, 196, 255)
+    return tile
+
+
+def iso_door():
+    """The door of the jelly house seen from a corner: a low translucent diamond of kelp."""
+    tile = Image.new("RGBA", (ISO_WIDTH, ISO_HEIGHT + ISO_RISE), (0, 0, 0, 0))
+    pixels = tile.load()
+    for y in range(ISO_HEIGHT):
+        for x in range(ISO_WIDTH):
+            if iso_inside(x, y):
+                pixels[x, y + ISO_RISE] = (120, 255, 190, 150 if (x + 2 * y) % 5 == 0 else 80)
+    return tile
+
+
+def iso_walls():
+    """Tileset seen from a corner: four blocks of coral, then the door."""
+    sheet = Image.new("RGBA", (5 * ISO_WIDTH, ISO_HEIGHT + ISO_RISE), (0, 0, 0, 0))
+    for turn in range(4):
+        sheet.paste(iso_wall(turn), (turn * ISO_WIDTH, 0))
+    sheet.paste(iso_door(), (4 * ISO_WIDTH, 0))
+    return sheet
+
+
 PUFF_COLORS = [
     {"body": (255, 204, 64, 255), "belly": (255, 242, 186, 255), "spot": (206, 128, 30, 255),
      "fin": (255, 150, 70, 255)},
@@ -726,6 +800,8 @@ def main():
     bubbles().save(os.path.join(IMAGES, "bubbles.png"))
     floor().save(os.path.join(IMAGES, "floor.png"))
     walls().save(os.path.join(IMAGES, "walls.png"))
+    iso_floor().save(os.path.join(IMAGES, "isometric-floor.png"))
+    iso_walls().save(os.path.join(IMAGES, "isometric-walls.png"))
     puffs().save(os.path.join(IMAGES, "puffs.png"))
     jellies().save(os.path.join(IMAGES, "jellies.png"))
     items().save(os.path.join(IMAGES, "items.png"))
