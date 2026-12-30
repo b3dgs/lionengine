@@ -37,6 +37,12 @@ import android.os.Process;
  * mixing thread has ended. The played frames are the playback head position of the track, an unsigned 32-bit count
  * extended to 64 bits.
  * </p>
+ *
+ * <p>
+ * The track asks for the low latency output of the device: without it, a device may play a game through its output for
+ * music, which holds much more sound. When the device gives it, the track is filled with the frames asked only, even if
+ * its minimum is larger, and one more step of frames each time it ran dry (ADR-0623).
+ * </p>
  */
 final class AndroidTrack implements AndroidAudioDevice
 {
@@ -56,10 +62,11 @@ final class AndroidTrack implements AndroidAudioDevice
      *
      * @param context The context, for the audio manager.
      * @param frames The frames the track buffer holds at least.
+     * @param step The frames added to what a low latency track holds each time it ran dry.
      * @return The device, its track playing.
      * @throws IllegalStateException If the track cannot be created.
      */
-    static AndroidTrack open(Context context, int frames)
+    static AndroidTrack open(Context context, int frames, int step)
     {
         final AudioManager manager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
         final int reported = AudioTrack.getNativeOutputSampleRate(AudioManager.STREAM_MUSIC);
@@ -76,13 +83,14 @@ final class AndroidTrack implements AndroidAudioDevice
         final AudioTrack track;
         try
         {
-            track = new AudioTrack(attributes,
-                                   format,
-                                   bytes,
-                                   AudioTrack.MODE_STREAM,
-                                   AudioManager.AUDIO_SESSION_ID_GENERATE);
+            track = new AudioTrack.Builder().setAudioAttributes(attributes)
+                                            .setAudioFormat(format)
+                                            .setBufferSizeInBytes(bytes)
+                                            .setTransferMode(AudioTrack.MODE_STREAM)
+                                            .setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+                                            .build();
         }
-        catch (final IllegalArgumentException exception)
+        catch (final IllegalArgumentException | UnsupportedOperationException exception)
         {
             throw new IllegalStateException(MESSAGE_TRACK + rate + " Hz: " + exception.getMessage(), exception);
         }
@@ -91,8 +99,12 @@ final class AndroidTrack implements AndroidAudioDevice
             track.release();
             throw new IllegalStateException(MESSAGE_TRACK + rate + " Hz: not initialized");
         }
+        if (track.getPerformanceMode() == AudioTrack.PERFORMANCE_MODE_LOW_LATENCY)
+        {
+            track.setBufferSizeInFrames(frames);
+        }
         track.play();
-        return new AndroidTrack(track, new AndroidFocus(manager, attributes), rate);
+        return new AndroidTrack(track, new AndroidFocus(manager, attributes), rate, step);
     }
 
     /** The track. */
@@ -101,6 +113,10 @@ final class AndroidTrack implements AndroidAudioDevice
     private final AndroidFocus focus;
     /** The sample rate, in Hz. */
     private final int rate;
+    /** The frames added to what the track holds each time it ran dry. */
+    private final int step;
+    /** The times the track ran dry, as last read by the mixing thread. */
+    private int underruns;
     /** The frames played, extended to 64 bits. */
     private long played;
     /** The last playback head position read. */
@@ -116,12 +132,14 @@ final class AndroidTrack implements AndroidAudioDevice
      * @param track The track, playing.
      * @param focus The audio focus.
      * @param rate The sample rate, in Hz.
+     * @param step The frames added to what the track holds each time it ran dry.
      */
-    private AndroidTrack(AudioTrack track, AndroidFocus focus, int rate)
+    private AndroidTrack(AudioTrack track, AndroidFocus focus, int rate, int step)
     {
         this.track = track;
         this.focus = focus;
         this.rate = rate;
+        this.step = step;
     }
 
     @Override
@@ -159,6 +177,10 @@ final class AndroidTrack implements AndroidAudioDevice
                     open = isInterrupted() || failures < MAX_FAILURES;
                 }
             }
+        }
+        if (open)
+        {
+            holdMore();
         }
         return open;
     }
@@ -224,6 +246,19 @@ final class AndroidTrack implements AndroidAudioDevice
     public void release()
     {
         track.release();
+    }
+
+    /**
+     * Lets the track hold more frames when it ran dry since the last call, up to its capacity.
+     */
+    private void holdMore()
+    {
+        final int count = track.getUnderrunCount();
+        if (count != underruns)
+        {
+            underruns = count;
+            track.setBufferSizeInFrames(Math.min(track.getBufferSizeInFrames() + step, track.getBufferCapacityInFrames()));
+        }
     }
 
     /**

@@ -60,6 +60,7 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PinchGesture;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.input.TextEdit;
 import com.b3dgs.lionengine.input.android.AndroidInput;
 import com.b3dgs.lionengine.platform.Clipboard;
 import com.b3dgs.lionengine.platform.DisplayRequest;
@@ -951,6 +952,57 @@ public final class AndroidInputTest
         assertEquals(0, state.getTypedText().getCount());
         assertEquals(0, entry.getCoveredHeight());
         assertFalse(view.onCheckIsTextEditor());
+    }
+
+    /**
+     * The buttons of an input method to paste, copy, cut and select reach the game as one edit each, while the entry is
+     * started only.
+     */
+    @Test
+    public void testInputMethodActions()
+    {
+        final InputState state = new InputState(bindings(false));
+        input.attach(state);
+        platform.getCapability(Clipboard.class).setText("copied");
+        final TextEntry entry = platform.getCapability(TextEntry.class);
+        entry.start();
+        final AtomicReference<InputConnection> link = new AtomicReference<>();
+        final long end = SystemClock.uptimeMillis() + KEYBOARD;
+        while (link.get() == null && SystemClock.uptimeMillis() < end)
+        {
+            onMain(() -> link.set(view.onCreateInputConnection(new EditorInfo())));
+        }
+
+        assertEquals(TextEdit.PASTE, perform(state, link.get(), android.R.id.paste));
+        assertEquals("copied", state.getTextEdits().getText(0));
+        assertEquals(TextEdit.COPY, perform(state, link.get(), android.R.id.copy));
+        assertEquals(TextEdit.CUT, perform(state, link.get(), android.R.id.cut));
+        assertEquals(TextEdit.SELECT_ALL, perform(state, link.get(), android.R.id.selectAll));
+
+        entry.stop();
+        onMain(() ->
+        {
+            // The entry stops on the main thread: nothing left to do here but to let it run first.
+        });
+        final AtomicBoolean done = new AtomicBoolean(true);
+        onMain(() -> done.set(link.get().performContextMenuAction(android.R.id.copy)));
+        assertFalse(done.get());
+    }
+
+    /**
+     * Asks an action of the input method, then returns the only edit of the step.
+     *
+     * @param state The input state.
+     * @param connection The link of the input method.
+     * @param action The action.
+     * @return The edit.
+     */
+    private TextEdit perform(InputState state, InputConnection connection, int action)
+    {
+        onMain(() -> assertTrue(connection.performContextMenuAction(action)));
+        step(state);
+        assertEquals(1, state.getTextEdits().getCount());
+        return state.getTextEdits().getKind(0);
     }
 
     /**

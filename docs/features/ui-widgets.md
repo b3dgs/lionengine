@@ -5,7 +5,7 @@ Menus, option pages, lists, dialogs and command panels, played with the keys, a 
 - State: Available
 - Modules: `ui`; the package `ui.file` in [`interface-pages.md`](interface-pages.md)
 - Requirements: `REQ-UI-001` to `REQ-UI-009`, `REQ-UI-011`
-- Decision records (the reasons, opened by number): ADR-0171, ADR-0197, ADR-0198, ADR-0201, ADR-0203, ADR-0207, ADR-0216, ADR-0222, ADR-0225, ADR-0272, ADR-0276, ADR-0281, ADR-0347, ADR-0454, ADR-0467, ADR-0477, ADR-0551, ADR-0593, ADR-0626
+- Decision records (the reasons, opened by number): ADR-0171, ADR-0197, ADR-0198, ADR-0201, ADR-0203, ADR-0207, ADR-0216, ADR-0222, ADR-0225, ADR-0272, ADR-0276, ADR-0281, ADR-0347, ADR-0454, ADR-0467, ADR-0477, ADR-0551, ADR-0593, ADR-0622, ADR-0626
 
 ## What it does
 
@@ -65,6 +65,7 @@ Units: whole pixels of the logical frame, Y down; the pointer in `double`; simul
 - `onChanged` is told once per step in which the player changed the text, a cancel included, before `onActivated`.
 - A press puts the caret at the nearest edge of a character and a drag selects; past the edges, it scrolls one character per step. A press on the label puts the caret at the end.
 - `UiScreen.setPlatform(platform)` gives the `TextEntry`, started while a field is edited, asked again at a press on it, and told where the caret is, and the `Clipboard`. Without them a field takes what a keyboard types.
+- On Android, a drag or a long press on a field shows the menu of the system when the finger is lifted: Cut, Copy, Paste, Select all. Cut and Copy do nothing without a selection (ADR-0622).
 - The text goes from the middle of the widget, or from its left edge when the label is empty, to the right edge, less the padding, over a line in the track color. Edited, it is drawn focused: the selection in the color of a selected row, the caret one pixel wide at the scale of the theme in the knob color, shown for 0.5 s and hidden for 0.5 s, shown at each edit. It scrolls by whole characters, and goes back to its start once the editing ends.
 - The text an input method composes is drawn at the caret, in place of the selection, over a line in the knob color, and is in `getText()` once accepted.
 
@@ -185,7 +186,7 @@ The pages of a menu may be written in a file the desktop editor lays out ([`inte
 
 ## Not done
 
-- In a text field: several lines, undo, a word or the line selected by several clicks, a menu to copy and paste by touch, a hidden text for a password, the text around the caret given to the input method. A letter written with a separate accent counts for two characters. No clipboard was tried by hand on Windows, macOS or a phone.
+- In a text field: several lines, undo, a word or the line selected by several clicks, a menu to copy and paste by touch on iOS and on the web, a hidden text for a password, the text around the caret given to the input method. A letter written with a separate accent counts for two characters. No clipboard was tried by hand on macOS or a phone.
 - A layout that follows the size of the texts, scrolling by pixels, drag and drop between widgets, screen readers.
 - One page of a mirrored screen left as it is written: the mirror is that of the screen. No player of a language read from right to left tried it.
 - Animations and sounds: the game makes them, from what the listener tells.
