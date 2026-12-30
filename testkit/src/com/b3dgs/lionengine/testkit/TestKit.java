@@ -84,7 +84,7 @@ public final class TestKit implements Scene, UiListener, LoopHook
     private static final double WARM_SECONDS = 1.0;
     private static final int MAX_FRAMES = 60_000;
     private static final int SPRITES = 3000;
-    private static final double CHIME = 1.5;
+    private static final double CHIME = 4.0;
     private static final double FLASH = 0.12;
     private static final Reverb HALL = Reverb.HALL;
     private static final Reverb CAVE = Reverb.CAVE;
@@ -106,8 +106,8 @@ public final class TestKit implements Scene, UiListener, LoopHook
     {
         AUTO("Measuring", "Wait, about 15 seconds.", ""),
         PICTURE("1/4 Picture", "The torch follows your finger or the mouse.", "Clean shadows, smooth moves?"),
-        SOUND("2/4 Sound", "Try the 3 buttons. The square flashes with each chime.", "Echo heard? Sound in time?"),
-        TYPING("3/4 Typing", "Tap the field and type. Then try to copy and paste.", "All of it works?"),
+        SOUND("2/4 Sound", "Each button plays a chime at once and flashes the square.", "Echo heard? Sound in time?"),
+        TYPING("3/4 Typing", "Tap the field and type. Then copy and paste (phone: drag on it).", "All of it works?"),
         TOUCH("4/4 Touch and gamepad", "A white dot follows each finger. A gamepad moves the orange square.",
               "Dots under the fingers? The 4 corner marks visible?"),
         END("Results", "Please send a screenshot of this page.", "");
@@ -342,7 +342,11 @@ public final class TestKit implements Scene, UiListener, LoopHook
     {
         switch (widget.getId().split(" ")[0])
         {
-            case "dry" -> audio.getGroup(MixerGroup.EFFECTS).setReverbSend(0.0);
+            case "dry" ->
+            {
+                audio.getGroup(MixerGroup.EFFECTS).setReverbSend(0.0);
+                chime();
+            }
             case "hall" -> echo(HALL);
             case "cave" -> echo(CAVE);
             case "ok" -> answer("OK");
@@ -366,6 +370,15 @@ public final class TestKit implements Scene, UiListener, LoopHook
     {
         audio.setReverb(reverb);
         audio.getGroup(MixerGroup.EFFECTS).setReverbSend(0.6);
+        chime();
+    }
+
+    /** Plays the chime now, by the timer or a button. */
+    private void chime()
+    {
+        sinceChime = 0.0;
+        audio.play(chime);
+        flash = FLASH;
     }
 
     private void answer(String text)
@@ -402,9 +415,7 @@ public final class TestKit implements Scene, UiListener, LoopHook
             sinceChime += seconds;
             if (sinceChime >= CHIME)
             {
-                sinceChime = 0.0;
-                audio.play(chime);
-                flash = FLASH;
+                chime();
             }
         }
         if (step == Step.TOUCH)

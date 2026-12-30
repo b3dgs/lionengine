@@ -281,10 +281,26 @@ public final class Runner
         }
     }
 
+    /** Asks a question in the window; no answer is a no. */
+    private static boolean confirm(String question) throws IOException
+    {
+        System.out.print(question + " Type y then Enter, or only Enter for no: ");
+        System.out.flush();
+        final int answer = System.in.read();
+        return answer == 'y' || answer == 'Y' || answer == 'o' || answer == 'O';
+    }
+
     private boolean install(String apk) throws IOException, InterruptedException
     {
         System.out.println("... installing " + apk + " (accept on the phone if it asks)");
-        final String text = output("install", "-r", "-t", home.resolve("phone").resolve(apk).toString());
+        String text = output("install", "-r", "-t", home.resolve("phone").resolve(apk).toString());
+        final Matcher other = Pattern.compile("INSTALL_FAILED_UPDATE_INCOMPATIBLE.*package (\\S+) signatures").matcher(text);
+        if (other.find() && confirm("The phone has " + other.group(1) + " from another source. Remove it, with its saved"
+                                    + " games, to test this one?"))
+        {
+            output("uninstall", other.group(1));
+            text = output("install", "-r", "-t", home.resolve("phone").resolve(apk).toString());
+        }
         final boolean good = text.contains("Success");
         if (!good)
         {
