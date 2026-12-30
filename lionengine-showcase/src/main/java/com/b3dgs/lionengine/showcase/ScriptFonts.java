@@ -50,11 +50,11 @@ public record ScriptFonts(BitmapFont small, BitmapFont middle, BitmapFont large)
                                             + (char) 0x060C
                                             + (char) 0x061F;
     /** Size of the letters of scale 1, in pixels per em. */
-    private static final int SMALL = 13;
+    private static final int SMALL_SIZE = 13;
     /** Size of the letters of scale 2, in pixels per em. */
-    private static final int MIDDLE = 18;
+    private static final int MIDDLE_SIZE = 18;
     /** Size of the letters of the largest texts, in pixels per em. */
-    private static final int LARGE = 34;
+    private static final int LARGE_SIZE = 34;
 
     /**
      * Draws the letters of the three fonts.
@@ -67,9 +67,9 @@ public record ScriptFonts(BitmapFont small, BitmapFont middle, BitmapFont large)
     public static ScriptFonts load(Resources resources, SheetGroup sheets, ResourceKey file)
     {
         final TrueTypeLoader loader = new TrueTypeLoader(resources);
-        return new ScriptFonts(load(loader, sheets, file, SMALL),
-                               load(loader, sheets, file, MIDDLE),
-                               load(loader, sheets, file, LARGE));
+        return new ScriptFonts(load(loader, sheets, file, SMALL_SIZE),
+                               load(loader, sheets, file, MIDDLE_SIZE),
+                               load(loader, sheets, file, LARGE_SIZE));
     }
 
     /**

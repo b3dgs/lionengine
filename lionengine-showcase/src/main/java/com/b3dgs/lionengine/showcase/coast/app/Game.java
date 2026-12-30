@@ -152,7 +152,7 @@ public final class Game extends ShowcaseGame
         assets = new Assets(resources, getTextures());
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
         motor = new Motor(resources);
-        targets = Targets.create(context.getPlatform().getWorkerPool(), getInbox());
+        targets = Targets.create(context.getPlatform().getWorkerPool(), getInbox(), context.getOptions().log());
         setFont(assets.getFont(), Assets.TEXT_LAYER);
     }
 

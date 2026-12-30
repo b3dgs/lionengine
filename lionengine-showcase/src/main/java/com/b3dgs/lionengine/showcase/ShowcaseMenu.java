@@ -247,7 +247,7 @@ public abstract class ShowcaseMenu<G extends ShowcaseGame> implements Scene, UiL
     private void followScript()
     {
         final BitmapFont wanted = getScript();
-        if (wanted != script)
+        if (screen != null && wanted != script)
         {
             script = wanted;
             final MenuOption<G> home = pages.getOption(pages.get(MAIN).getFocus());

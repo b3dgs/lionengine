@@ -111,7 +111,7 @@ final class MenuScene extends ShowcaseMenu<Game>
                                MenuOption.text("option.target",
                                                g -> g.getTargets().getText(g.getStrings(),
                                                                            g.getSettings().getDifficulty()),
-                                               g -> g.getTargets().ask()),
+                                               g -> g.getTargets().request()),
                                play.withGap(),
                                MenuOption.page("option.options", OPTIONS),
                                MenuOption.action("option.quit", Game::quit)),

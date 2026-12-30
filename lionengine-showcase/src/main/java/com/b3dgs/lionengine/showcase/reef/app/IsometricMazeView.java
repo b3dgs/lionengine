@@ -46,9 +46,9 @@ final class IsometricMazeView implements MazeView
     /** Height of the image of a wall, in pixels: its diamond and what stands above the floor. */
     static final int WALL_HEIGHT = 16;
     /** Tiles of the walls, which take turns so that a long wall does not repeat. */
-    static final int WALLS = 4;
+    static final int WALL_TILES = 4;
     /** Tile of the door. */
-    private static final int DOOR = WALLS;
+    private static final int DOOR = WALL_TILES;
     /** Left of the maze on screen, in pixels. */
     private static final int LEFT = (Game.WIDTH - (Maze.WIDTH + Maze.HEIGHT) * CELL_WIDTH / 2) / 2;
     /** Space under the maze on screen, in pixels. */
@@ -106,7 +106,7 @@ final class IsometricMazeView implements MazeView
             {
                 if (maze.isWall(x, y))
                 {
-                    map.set(x, y, (x + y * 2) % WALLS);
+                    map.set(x, y, (x + y * 2) % WALL_TILES);
                 }
                 else if (maze.isDoor(Maze.tile(x, y)))
                 {
@@ -136,8 +136,10 @@ final class IsometricMazeView implements MazeView
     @Override
     public void render(int tint)
     {
+        final int x = LEFT + shakeX;
+        final int y = Game.HEIGHT - BOTTOM - shakeY - layout.getPixelHeight();
         floor.draw(commands)
-             .position((float) LEFT + shakeX, (float) Game.HEIGHT - BOTTOM - shakeY - layout.getPixelHeight())
+             .position(x, y)
              .tint(tint)
              .layer(Layers.FLOOR);
         walls.render(commands, -LEFT - shakeX, -BOTTOM - shakeY, Game.WIDTH, Game.HEIGHT);

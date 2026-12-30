@@ -34,6 +34,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.FakeWorkerPool;
 import com.b3dgs.lionengine.InboxSpy;
+import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.network.http.HttpClient;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.coast.Difficulty;
@@ -86,7 +87,8 @@ final class TargetsTest
         });
         server.start();
         targets = new Targets(new HttpClient(new FakeWorkerPool(0), inbox),
-                              "http://127.0.0.1:" + server.getAddress().getPort() + "/scores.json");
+                              "http://127.0.0.1:" + server.getAddress().getPort() + "/scores.json",
+                              new Log());
     }
 
     /**
@@ -103,7 +105,7 @@ final class TargetsTest
      */
     private void ask()
     {
-        targets.ask();
+        targets.request();
         assertEquals("WAIT", targets.getText(strings, Difficulty.EASY));
         inbox.deliverAll();
         targets.update();
@@ -124,7 +126,7 @@ final class TargetsTest
         assertEquals("100", targets.getText(strings, Difficulty.EASY));
         assertEquals("200", targets.getText(strings, Difficulty.NORMAL));
         assertEquals("300", targets.getText(strings, Difficulty.HARD));
-        targets.ask();
+        targets.request();
         inbox.deliverAll();
         assertEquals("100", targets.getText(strings, Difficulty.EASY));
         assertEquals(1, requests);
@@ -171,8 +173,9 @@ final class TargetsTest
         {
             "100", "200", "300"
         }, Targets.read(TABLE));
+        final String decimal = TABLE.replace("200", "2.5");
         assertThrows(DefinitionException.class, () -> Targets.read("{\"easy\": 100}"));
-        assertThrows(DefinitionException.class, () -> Targets.read(TABLE.replace("200", "2.5")));
+        assertThrows(DefinitionException.class, () -> Targets.read(decimal));
     }
 
     /**

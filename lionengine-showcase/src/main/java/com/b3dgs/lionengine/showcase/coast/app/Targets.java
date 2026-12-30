@@ -24,6 +24,8 @@ import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.JsonReader;
+import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.WorkerPool;
 import com.b3dgs.lionengine.network.http.HttpClient;
 import com.b3dgs.lionengine.network.http.HttpRequest;
@@ -63,11 +65,12 @@ final class Targets
      *
      * @param workers The workers of the platform.
      * @param inbox The inbox of the loop.
+     * @param log The log of the game.
      * @return The targets.
      */
-    static Targets create(WorkerPool workers, Inbox inbox)
+    static Targets create(WorkerPool workers, Inbox inbox, Log log)
     {
-        return new Targets(new HttpClient(workers, inbox), URL);
+        return new Targets(new HttpClient(workers, inbox), URL, log);
     }
 
     /**
@@ -93,6 +96,8 @@ final class Targets
     private final HttpClient client;
     /** Address of the table. */
     private final String address;
+    /** The log of the game. */
+    private final Log log;
     /** The request on its way, {@code null} if none. */
     private AsyncHandle<HttpResponse> pending;
     /** Scores by difficulty, written, {@code null} before an answer. */
@@ -105,17 +110,19 @@ final class Targets
      *
      * @param client Sends the request.
      * @param address The address of the table.
+     * @param log The log of the game.
      */
-    Targets(HttpClient client, String address)
+    Targets(HttpClient client, String address, Log log)
     {
         this.client = client;
         this.address = address;
+        this.log = log;
     }
 
     /**
      * Asks for the scores, unless they are known or on their way.
      */
-    void ask()
+    void request()
     {
         if (scores == null && pending == null)
         {
@@ -141,7 +148,7 @@ final class Targets
                 catch (final DefinitionException exception)
                 {
                     // A page of a hotel network, for example: no table, as without a network.
-                    scores = null;
+                    log.log(LogLevel.WARNING, "No score to beat in " + address, exception);
                 }
             }
             pending = null;
