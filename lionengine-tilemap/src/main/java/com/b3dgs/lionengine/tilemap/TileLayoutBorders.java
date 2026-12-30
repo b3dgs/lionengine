@@ -165,13 +165,27 @@ final class TileLayoutBorders
             final int cell = layout.getLineStart(line) + (int) i * layout.getLineStep();
             if (isSolid(tileset, cell) && isCovered(cell))
             {
-                for (int side = 0; side < sides; side++)
-                {
-                    if (isBorder(tileset, cell, side) && follow(tileset, cell, side, -1) == TileLayout.NONE)
-                    {
-                        addFace(shape, tileset, cell, side, originX, originY);
-                    }
-                }
+                addCell(shape, tileset, cell, originX, originY);
+            }
+        }
+    }
+
+    /**
+     * Adds the borders that start at a cell.
+     *
+     * @param shape The shape.
+     * @param tileset The tileset of the map.
+     * @param cell The cell, solid and covered.
+     * @param originX The horizontal origin of the shape, in map pixels.
+     * @param originY The vertical origin of the shape, in map pixels, Y up.
+     */
+    private void addCell(Occluder shape, Tileset tileset, int cell, double originX, double originY)
+    {
+        for (int side = 0; side < sides; side++)
+        {
+            if (isBorder(tileset, cell, side) && follow(tileset, cell, side, -1) == TileLayout.NONE)
+            {
+                addFace(shape, tileset, cell, side, originX, originY);
             }
         }
     }
@@ -322,6 +336,6 @@ final class TileLayoutBorders
      */
     private int getWall(int cell)
     {
-        return walls[TileCells.tileOf(cells[cell])];
+        return walls[cells[cell] & TileCells.TILE_MASK];
     }
 }

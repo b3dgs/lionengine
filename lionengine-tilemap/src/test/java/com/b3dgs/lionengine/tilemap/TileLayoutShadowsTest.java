@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.Random;
+import java.util.SplittableRandom;
 import java.util.TreeMap;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -127,7 +127,7 @@ final class TileLayoutShadowsTest
      *
      * @param random The random generator.
      */
-    private void fill(Random random)
+    private void fill(SplittableRandom random)
     {
         for (int ty = 0; ty < HEIGHT; ty++)
         {
@@ -223,17 +223,20 @@ final class TileLayoutShadowsTest
     void testSolids(TileLayout layout)
     {
         final TileShadows shadows = new TileShadows(new TileLayoutView(map, layout), 0);
-        final Random random = new Random(1L);
+        final SplittableRandom random = new SplittableRandom(1L);
         for (int round = 0; round < ROUNDS; round++)
         {
             fill(random);
             final List<Float> edges = present(shadows);
 
             checkClosed(edges);
-            for (double y = -0.77; y < layout.getPixelHeight() + 1.0; y++)
+            for (int row = 0; row < layout.getPixelHeight() + 2; row++)
             {
-                for (double x = -0.71; x < layout.getPixelWidth() + 1.0; x++)
+                for (int column = 0; column < layout.getPixelWidth() + 2; column++)
                 {
+                    // On no side of a cell, the outside of the map included.
+                    final double x = column - 0.71;
+                    final double y = row - 0.77;
                     final int cell = layout.getCellAt(x, y);
                     final int tile = cell == TileLayout.NONE ? TileMap.EMPTY
                                                              : map.get(layout.getColumn(cell), layout.getRow(cell));
@@ -245,8 +248,7 @@ final class TileLayoutShadowsTest
     }
 
     /**
-     * The borders are closed whatever the heights of the ground and of the walls, and hold every point of the solid
-     * cells, raised, and of their walls when nothing hides them.
+     * The borders are closed whatever the heights of the ground and of the walls.
      *
      * @param layout The layout.
      */
@@ -257,7 +259,7 @@ final class TileLayoutShadowsTest
         final TileLayoutView view = new TileLayoutView(map, layout);
         final TileShadows shadows = new TileShadows(view, 5);
         shadows.setWallHeight(TOWER, 11);
-        final Random random = new Random(2L);
+        final SplittableRandom random = new SplittableRandom(2L);
         for (int round = 0; round < ROUNDS; round++)
         {
             fill(random);
@@ -449,7 +451,7 @@ final class TileLayoutShadowsTest
     void testNoAllocation(TileLayout layout)
     {
         final TileShadows shadows = new TileShadows(new TileLayoutView(map, layout), 7);
-        fill(new Random(3L));
+        fill(new SplittableRandom(3L));
         final Runnable frames = () ->
         {
             for (int i = 0; i < 500; i++)

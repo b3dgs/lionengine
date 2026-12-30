@@ -62,6 +62,8 @@ public final class HexagonalLayout extends TileLayout
     private final int sideLength;
     /** Height of the slanted part of a cell along the axis of the stagger, in pixels. */
     private final int slant;
+    /** The neighbors by side. */
+    private final int[] sides;
     /** Distance between two rows, or two columns, in pixels. */
     private final int spacing;
     /** Width of the drawn map, in pixels. */
@@ -99,11 +101,13 @@ public final class HexagonalLayout extends TileLayout
         spacing = slant + sideLength;
         if (stagger.isRows())
         {
+            sides = sideLength == 0 ? DIAMOND_SIDES : ROW_SIDES;
             pixelWidth = checkPixels((long) width * cellWidth + getShift(height, cellWidth));
             pixelHeight = checkPixels((height - 1L) * spacing + cellHeight);
         }
         else
         {
+            sides = sideLength == 0 ? DIAMOND_SIDES : COLUMN_SIDES;
             pixelWidth = checkPixels((width - 1L) * spacing + cellWidth);
             pixelHeight = checkPixels((long) height * cellHeight + getShift(width, cellHeight));
         }
@@ -245,15 +249,6 @@ public final class HexagonalLayout extends TileLayout
     @Override
     int[] getSides()
     {
-        final int[] sides;
-        if (sideLength == 0)
-        {
-            sides = DIAMOND_SIDES;
-        }
-        else
-        {
-            sides = stagger.isRows() ? ROW_SIDES : COLUMN_SIDES;
-        }
         return sides;
     }
 
