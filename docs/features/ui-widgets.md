@@ -186,7 +186,7 @@ The pages of a menu may be written in a file the desktop editor lays out ([`inte
 
 ## Not done
 
-- In a text field: several lines, undo, a word or the line selected by several clicks, a menu to copy and paste by touch on iOS and on the web, a hidden text for a password, the text around the caret given to the input method. A letter written with a separate accent counts for two characters. No clipboard was tried by hand on macOS or a phone.
+- In a text field: several lines, undo, a word or the line selected by several clicks, a menu to copy and paste by touch on iOS and on the web, a hidden text for a password, the text around the caret given to the input method. A letter written with a separate accent counts for two characters. No clipboard was tried by hand on macOS or an iPhone.
 - A layout that follows the size of the texts, scrolling by pixels, drag and drop between widgets, screen readers.
 - One page of a mirrored screen left as it is written: the mirror is that of the screen. No player of a language read from right to left tried it.
 - Animations and sounds: the game makes them, from what the listener tells.
