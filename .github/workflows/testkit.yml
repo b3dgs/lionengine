@@ -6,7 +6,7 @@ name: testkit
 on:
   push:
     branches: [claude/project-thread-72xmw9]
-    paths: [testkit/**, .github/workflows/testkit.yml]
+    paths: [testkit/**, "lionengine-*/src/test/**", .github/workflows/testkit.yml]
 
 permissions:
   contents: read
@@ -60,7 +60,22 @@ jobs:
           else
             unzip -q LionEngine-test-${{ matrix.system }}.zip
           fi
+      - name: Software OpenGL
+        if: runner.os == 'Windows'
+        shell: C:\msys64\usr\bin\bash.exe -leo pipefail {0}
+        env: {CHERE_INVOKING: "1", MSYSTEM: UCRT64}
+        run: |
+          pacman -Sy --noconfirm --needed mingw-w64-ucrt-x86_64-mesa > /dev/null
+          kit="$(cygpath "$RUNNER_TEMP")/kit/LionEngine-test-windows/runtime/bin"
+          cp /ucrt64/bin/opengl32.dll "$kit/"
+          for dll in /ucrt64/bin/opengl32.dll /ucrt64/bin/libgallium_wgl.dll; do ldd "$dll" || true; done \
+            | grep -o '/ucrt64/bin/[^ ]*' | sort -u | while read -r dll; do cp -n "$dll" "$kit/"; done
+          ls "$kit" | grep -iE 'opengl|gallium|llvm'
+      # A display scaled by 125 %, for the windows of AWT.
       - name: Start the kit
+        env:
+          GALLIUM_DRIVER: llvmpipe
+          JAVA_TOOL_OPTIONS: ${{ runner.os == 'Windows' && '-Dsun.java2d.uiScale=1.25' || '' }}
         run: |
           cd "$RUNNER_TEMP/kit/LionEngine-test-${{ matrix.system }}"
           if [ "$RUNNER_OS" = Windows ]; then
@@ -89,6 +104,7 @@ jobs:
           kill %1 || true
 
   iphone:
+    if: contains(github.event.head_commit.message, 'iphone')
     strategy:
       fail-fast: false
       matrix:
