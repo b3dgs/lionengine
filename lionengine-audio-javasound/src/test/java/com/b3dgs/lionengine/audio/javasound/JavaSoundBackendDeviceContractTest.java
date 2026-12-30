@@ -31,15 +31,17 @@ import com.b3dgs.lionengine.audio.AudioBackendContract;
  * needs a sound device, outside CI (tag {@value JavaSoundDevice#TAG}, ADR-0045, ADR-0070, REQ-AUDIO-002).
  *
  * <p>
- * The clock is the device: the suite waits for the time of the frames, plus a margin covering the line buffer and the
- * mixing of the next buffer.
+ * The clock is the device: the suite waits until the mixing thread, which the line holds at the pace of the device, has
+ * mixed as many frames. A closed backend mixes no more: the wait then ends after the time of the frames and a margin.
  * </p>
  */
 @Tag(JavaSoundDevice.TAG)
 final class JavaSoundBackendDeviceContractTest extends AudioBackendContract
 {
-    /** Margin added to the time of the frames, in nanoseconds: the line buffer, a buffer and the scheduling. */
-    private static final long MARGIN_NANOS = TimeUnit.MILLISECONDS.toNanos(150L);
+    /** Margin added to the time of the frames for the longest wait, in nanoseconds. */
+    private static final long MARGIN_NANOS = TimeUnit.MILLISECONDS.toNanos(500L);
+    /** Pause between two checks of the frames mixed, in nanoseconds. */
+    private static final long PAUSE_NANOS = TimeUnit.MILLISECONDS.toNanos(1L);
 
     /**
      * Skips the suite without a sound device.
@@ -59,12 +61,15 @@ final class JavaSoundBackendDeviceContractTest extends AudioBackendContract
     @Override
     protected void advance(AudioBackend backend, int frames)
     {
+        final JavaSoundBackend device = (JavaSoundBackend) backend;
+        final long buffers = (frames + JavaSoundBackend.BUFFER_FRAMES - 1) / JavaSoundBackend.BUFFER_FRAMES;
+        final long target = device.getMixedFrames() + buffers * JavaSoundBackend.BUFFER_FRAMES;
         final long deadline = System.nanoTime()
                               + TimeUnit.SECONDS.toNanos(frames) / JavaSoundBackend.SAMPLE_RATE
                               + MARGIN_NANOS;
-        while (System.nanoTime() < deadline)
+        while (device.getMixedFrames() < target && System.nanoTime() < deadline)
         {
-            LockSupport.parkNanos(deadline - System.nanoTime());
+            LockSupport.parkNanos(PAUSE_NANOS);
         }
     }
 }

@@ -128,8 +128,13 @@ final class DesktopRendererParityTest
     private static final int SURFACE_WIDTH = 200;
     /** Surface height: the frame at a scale of 2 with bars of 6 pixels. */
     private static final int SURFACE_HEIGHT = 140;
-    /** Bars around the frame at the scales 3 and 4, on each axis. */
+    /** Place of the panels in the compared frame, on each axis. */
     private static final int BARS = 8;
+    /**
+     * The sizes of the surface at the scales 3 and 4 are the next multiples of this one: whole numbers of the units of
+     * AWT when the display is scaled by 125, 150 or 200 %, so that its window has exactly the size asked.
+     */
+    private static final int SIZE_STEP = 30;
     /** Largest difference allowed per channel. */
     private static final int TOLERANCE = 2;
     /** Frames presented after a request before its capture is tried. */
@@ -333,7 +338,7 @@ final class DesktopRendererParityTest
     private static int width(int capture)
     {
         final int scale = scale(capture);
-        return scale == 2 ? SURFACE_WIDTH : scale * WIDTH + BARS;
+        return scale == 2 ? SURFACE_WIDTH : Math.ceilDiv(scale * WIDTH, SIZE_STEP) * SIZE_STEP;
     }
 
     /**
@@ -345,7 +350,7 @@ final class DesktopRendererParityTest
     private static int height(int capture)
     {
         final int scale = scale(capture);
-        return scale == 2 ? SURFACE_HEIGHT : scale * HEIGHT + BARS;
+        return scale == 2 ? SURFACE_HEIGHT : Math.ceilDiv(scale * HEIGHT, SIZE_STEP) * SIZE_STEP;
     }
 
     /**
@@ -767,7 +772,9 @@ final class DesktopRendererParityTest
      */
     private static boolean isTie(int capture, int x, int y)
     {
-        return capture == HQX_CAPTURE + 2 && ((x - BARS / 2) % 3 == 1 || (y - BARS / 2) % 3 == 1);
+        final int left = (width(capture) - scale(capture) * WIDTH) / 2;
+        final int top = (height(capture) - scale(capture) * HEIGHT) / 2;
+        return capture == HQX_CAPTURE + 2 && ((x - left) % 3 == 1 || (y - top) % 3 == 1);
     }
 
     /**
