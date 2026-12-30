@@ -5,7 +5,7 @@ The front-end that runs a game in a web page: the platform over a canvas, the We
 - State: Available
 - Modules: `platform-web`, `input-web`, `audio-web`, `graphics-web`, `resources-web`, `launcher-web`, `network-web` ([`web-requests.md`](web-requests.md)), `classlib-web`, with the shared `render-opengl`, `audio-mixer`, `audio-codec-ogg` and `audio-codec-mp3`; the applications `web/examples`, `web/showcase`, `web/verification`
 - Requirements: `REQ-PLATFORM-009`, `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-002` to `REQ-PLATFORM-004`, `REQ-PLATFORM-006`, `REQ-SPRITE-009`, `REQ-IN-002`, `REQ-IN-004`, `REQ-IN-005`, `REQ-IN-008`, `REQ-AUDIO-001` to `REQ-AUDIO-003`, `REQ-RES-001`
-- Decision records (the reasons, opened by number): ADR-0545, ADR-0554, ADR-0114, ADR-0487
+- Decision records (the reasons, opened by number): ADR-0545, ADR-0554, ADR-0114, ADR-0487, ADR-0621
 
 ## What it does
 
@@ -41,7 +41,7 @@ The front-end that runs a game in a web page: the platform over a canvas, the We
 ### The showcase games (`web/showcase`)
 
 - One page runs the nine games from the sources of `lionengine-showcase`, their desktop classes left out: `?arg=` takes the title in lower case with dashes (`fox-hop`), Fox Hop without it. It loads the files of the chosen game only.
-- The touch buttons show where the first pointer of the device is a finger. Bog and Bone joins a match hosted on a computer ([`real-time-strategy.md`](real-time-strategy.md#network-play)); Windfall Ridge has no network match. The settings and the records are kept in the browser.
+- The touch buttons show where the first pointer of the device is a finger. Bog and Bone joins a match hosted on a computer ([`real-time-strategy.md`](real-time-strategy.md#network-play)); Windfall Ridge has no network match, since a page cannot encrypt a session. The settings and the records are kept in the browser.
 - Quitting a game goes back to the page the player came from, or starts it again in a tab opened for it.
 - The website gives this page under `play/`, and `website.yml` builds it, after a green gate that holds a change of the website, of the examples, of `web/` or of the showcase, or by hand ([ADR-0602](../decisions/0602-a-fast-check-before-the-merge-and-a-gate-after-it.md)); a change of the engine alone reaches the games with the next of them.
 

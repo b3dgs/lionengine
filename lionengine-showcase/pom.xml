@@ -175,6 +175,12 @@
             <artifactId>lionengine-audio-codec-ogg</artifactId>
             <version>${project.version}</version>
         </dependency>
+        <!-- ADR-0621: the music of Neon Rally. -->
+        <dependency>
+            <groupId>${project.groupId}</groupId>
+            <artifactId>lionengine-audio-codec-mp3</artifactId>
+            <version>${project.version}</version>
+        </dependency>
         <!-- ADR-0045: the inbox spy and the fake input device, for the gamepad seat tests. -->
         <dependency>
             <groupId>${project.groupId}</groupId>

@@ -27,13 +27,12 @@ import com.b3dgs.lionengine.audio.ShortSound;
 import com.b3dgs.lionengine.audio.ShortSoundCache;
 import com.b3dgs.lionengine.audio.SilentAudioBackend;
 import com.b3dgs.lionengine.audio.VoicePolicy;
-import com.b3dgs.lionengine.audio.codec.ogg.OggVorbisDecoder;
 import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
  * The sounds of a game: the effects of the events of a step, by priority, the menu sound, and the music, streamed from
- * its OGG Vorbis file and looping from the start of the game (ADR-0133).
+ * its OGG Vorbis or MP3 file and looping from the start of the game (ADR-0133).
  *
  * <p>
  * The game names its events as bit flags and gives one effect per event, the most important first: of the events of a
@@ -49,8 +48,6 @@ public final class GameSounds
 {
     /** Number of effects playing at once at most. */
     private static final int VOICES = 12;
-    /** Extension of the music file. */
-    private static final String OGG = "ogg";
 
     /** Event flags with an effect, by priority. */
     private final int[] events;
@@ -67,15 +64,14 @@ public final class GameSounds
      * Loads the effects, silent until a backend is attached.
      *
      * @param resources The resources of the game.
-     * @param music The key of the music, an OGG Vorbis file.
+     * @param music The key of the music, an OGG Vorbis or an MP3 file.
      * @param menu The key of the menu sound.
      * @param events The event flags with an effect, the most important first; not copied.
      * @param effects The keys of their effects, in the same order.
      */
     public GameSounds(Resources resources, ResourceKey music, ResourceKey menu, int[] events, ResourceKey[] effects)
     {
-        final AudioDecoders decoders = new AudioDecoders();
-        decoders.set(OGG, new OggVorbisDecoder());
+        final AudioDecoders decoders = MusicDecoders.create();
         final ShortSoundCache cache = new ShortSoundCache(resources, decoders);
         this.events = events;
         this.effects = new ShortSound[effects.length];

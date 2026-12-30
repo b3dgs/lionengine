@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.ridge.app;
 
+import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.showcase.DesktopLauncher;
 import com.b3dgs.lionengine.showcase.GameIcon;
 
@@ -29,6 +30,19 @@ public final class WindfallRidge
 {
     /** Title of the window, the name of the game (as the label of its Android activity). */
     public static final String TITLE = "Windfall Ridge";
+
+    /**
+     * Creates the game, with its matches over the local network.
+     *
+     * @param context What the launcher gives the game.
+     * @return The game.
+     */
+    private static Game create(GameContext context)
+    {
+        final Game game = Game.create(context);
+        game.enableNetwork();
+        return game;
+    }
 
     /**
      * Private constructor.
@@ -52,6 +66,6 @@ public final class WindfallRidge
     {
         DesktopLauncher.launch(arguments,
                                DesktopLauncher.createOptions(TITLE, Game.WIDTH, Game.HEIGHT, GameIcon.load(Game.class)),
-                               Game::create);
+                               WindfallRidge::create);
     }
 }

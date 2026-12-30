@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.network.NetworkException;
 import com.b3dgs.lionengine.showcase.ridge.app.net.Link;
 import com.b3dgs.lionengine.showcase.ridge.app.net.Room;
 import com.b3dgs.lionengine.showcase.ridge.app.net.Search;
+import com.b3dgs.lionengine.showcase.ridge.app.net.SecureLink;
 import com.b3dgs.lionengine.showcase.ridge.app.net.Trouble;
 
 /**
@@ -40,10 +41,8 @@ final class Duels
     private final Game game;
     /** Where a match is played. */
     private final DuelScene scene;
-    /** Opens the transports. */
-    private Link link = Link.LOCAL;
-    /** Whether the platform has a network. */
-    private boolean offered = true;
+    /** Opens the transports, {@code null} on a platform without network. */
+    private Link link;
     /** Looks for the games, {@code null} while its page is closed. */
     private Search search;
     /** The session, {@code null} without. */
@@ -65,21 +64,21 @@ final class Duels
     }
 
     /**
-     * Gives another network, for the tests.
+     * Offers the matches over the local network, encrypted.
+     */
+    void enable()
+    {
+        setLink(new SecureLink(Link.LOCAL, game.getTime()));
+    }
+
+    /**
+     * Offers the matches over a network, one in memory for the tests.
      *
-     * @param opened Opens the transports.
+     * @param opened Opens the transports, {@code null} for none.
      */
     void setLink(Link opened)
     {
         link = opened;
-    }
-
-    /**
-     * Hides the matches between two machines, on a platform without network.
-     */
-    void disable()
-    {
-        offered = false;
     }
 
     /**
@@ -89,7 +88,7 @@ final class Duels
      */
     boolean isOffered()
     {
-        return offered;
+        return link != null;
     }
 
     /**
@@ -218,6 +217,16 @@ final class Duels
     Room getRoom()
     {
         return room;
+    }
+
+    /**
+     * Returns the code of the match, which both players compare.
+     *
+     * @return The code, empty while it is not known.
+     */
+    String getCode()
+    {
+        return link.getCode();
     }
 
     /**

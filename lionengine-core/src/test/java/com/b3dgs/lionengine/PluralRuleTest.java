@@ -155,6 +155,24 @@ final class PluralRuleTest
     }
 
     /**
+     * Hindi: {@code one} for 0 and 1.
+     */
+    @Test
+    void testHindi()
+    {
+        assertEquals("11ooo1", select(PluralRule.forLanguage("hi"), 0, 1, 2, 11, 1_000_000, -1));
+    }
+
+    /**
+     * Hebrew: {@code one} for 1, {@code two} for 2.
+     */
+    @Test
+    void testHebrew()
+    {
+        assertEquals("o12ooo2", select(PluralRule.forLanguage("he"), 0, 1, 2, 3, 12, 1_000_002, -2));
+    }
+
+    /**
      * A malformed tag and a language without rule are refused.
      */
     @Test

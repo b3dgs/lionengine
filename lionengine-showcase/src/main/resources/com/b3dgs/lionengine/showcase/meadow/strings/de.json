@@ -33,6 +33,7 @@
     "edit.object.bat": "FLEDERMAUS",
     "edit.object.post": "PFOSTEN",
     "edit.object.light-crate": "KISTE",
+    "edit.object.bench": "BANK",
     "level.monster.kind": "ART",
     "edit.skipped": {"one": "{n} ÄNDERUNG GILT NICHT MEHR", "other": "{n} ÄNDERUNGEN GELTEN NICHT MEHR"}
   }

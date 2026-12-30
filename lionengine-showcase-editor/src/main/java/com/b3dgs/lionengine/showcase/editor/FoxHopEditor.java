@@ -27,7 +27,7 @@ import com.b3dgs.lionengine.showcase.meadow.app.Game;
  * The editor launcher of Fox Hop (ADR-0342, ADR-0367, REQ-EDIT-012): the window and the command line of the editor with
  * the extension of the engine and this one, which gives the resource root of the game, the folder of its {@link Game},
  * its actions ({@link Game#getActions()}) and its scale ({@link #PIXELS_PER_METER}, {@value #PIXELS_PER_METER}
- * pixels a meter). The folder holds object files ({@code levels/post.json}, {@code levels/light-crate.json}) but no
+ * pixels a meter). The folder holds object files (such as {@code levels/post.json}) but no
  * sprite sheet file, so no object file is paired with a sheet here: the object tab lets the user choose one.
  *
  * <p>
@@ -35,7 +35,7 @@ import com.b3dgs.lionengine.showcase.meadow.app.Game;
  * ({@link Game#getLevelObjects()}, a monster {@link Game#MONSTER} with its value {@code kind}), and the import table
  * with which the command {@code import} converted the Tiled map of the meadow: the Tiled objects of type
  * {@value #MONSTER_TYPE} become monsters, those of type {@value #BODY_TYPE} the object file their property
- * {@value #DEFINITION} names, {@code levels/post.json} or {@code levels/light-crate.json}; any other object a shape
+ * {@value #DEFINITION} names, such as {@code levels/post.json}; any other object a shape
  * named after its type. The level has no properties.
  * </p>
  *
@@ -59,7 +59,7 @@ public final class FoxHopEditor implements EditorExtension
     /** The definitions of the rigid bodies, the values of {@link #DEFINITION}: files {@code levels/<name>.json}. */
     static final String[] BODIES =
     {
-        "post", "light-crate"
+        "post", "light-crate", "bench"
     };
 
     /**

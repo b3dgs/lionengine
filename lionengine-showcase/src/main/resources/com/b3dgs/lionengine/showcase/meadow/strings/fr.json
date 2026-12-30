@@ -33,6 +33,7 @@
     "edit.object.bat": "CHAUVE-SOURIS",
     "edit.object.post": "POTEAU",
     "edit.object.light-crate": "CAISSE",
+    "edit.object.bench": "BANC",
     "level.monster.kind": "ESPÈCE",
     "edit.skipped": {"one": "{n} MODIFICATION NE S'APPLIQUE PLUS", "other": "{n} MODIFICATIONS NE S'APPLIQUENT PLUS"}
   }

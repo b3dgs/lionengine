@@ -85,7 +85,7 @@ final class StringsTest
     {
         final GameStrings strings = game.getStrings();
         final Settings settings = game.getSettings();
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             for (final MenuOption<Game> option : Options.all())

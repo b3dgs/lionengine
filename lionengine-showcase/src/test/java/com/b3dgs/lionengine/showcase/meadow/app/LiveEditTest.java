@@ -117,14 +117,14 @@ final class LiveEditTest
     private static final OperationGroup PLAIN = new OperationGroup(List.of(Operation.replace("/perspective/1/factor/near",
                                                                                              SLOW_SPEED)),
                                                                    "plain");
-    /** Bodies of the level: the post and the three light crates. */
-    private static final int BODIES = 4;
+    /** Bodies of the level: the post, the three light crates and the bench. */
+    private static final int BODIES = 5;
     /** The light crates of the level. */
     private static final int CRATES = 3;
     /** The monsters of the level, listed with its key. */
     private static final int MONSTERS = 12;
-    /** The definitions offered to place: the four kinds of monster and the two rigid bodies. */
-    private static final int DEFINITIONS = 6;
+    /** The definitions offered to place: the four kinds of monster and the three rigid bodies. */
+    private static final int DEFINITIONS = 7;
     /** The effects the game lists: the two dusts and the sparkles. */
     private static final int EFFECTS = 3;
     /** Layers the interface of the editor draws over its own, above the one of its outline. */

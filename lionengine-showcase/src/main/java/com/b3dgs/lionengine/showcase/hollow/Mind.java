@@ -17,10 +17,17 @@
 package com.b3dgs.lionengine.showcase.hollow;
 
 /**
- * What a monster has in mind.
+ * What a monster has in mind. {@link #ALIVE}, {@link #CALM} and {@link #FIGHT} hold the others
+ * ({@link MindMachine#MINDS}): a monster is always in one that holds none.
  */
 enum Mind
 {
+    /** Any mind of a monster not slain: holds {@link #CALM} and {@link #FIGHT}. */
+    ALIVE,
+    /** Unaware of the soldier: holds {@link #REST} and {@link #WANDER}. */
+    CALM,
+    /** After the soldier: holds {@link #CHASE}, {@link #STRIKE} and {@link #RECOVER}. */
+    FIGHT,
     /** Standing a moment between two walks. */
     REST,
     /** Walking to a place nearby. */

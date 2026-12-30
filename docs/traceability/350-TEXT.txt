@@ -10,3 +10,5 @@
 | REQ-TEXT-009 | Should | VALIDATED | ADR-0607 | — | `TextClustersTest`, `GlyphLineTest` (carets, the character at a place, the parts selected, refusals), `TextShapingTest` (a joined pair, marks), `TextFieldTest.testAccent`, `TextFieldRenderTest` (`testRightToLeft`, `testScrollRightToLeft`, `testTwoDirections`) | verified by tests |
 + REQ-TEXT-001 | ADR | ADR-0461
 + REQ-TEXT-001 | Tests | `TextStyleTest` (the defaults, the values, two styles over one shared font, ADR-0461)
++ REQ-TEXT-007 | ADR | ADR-0621
++ REQ-TEXT-007 | Tests | `StringsTest.testScripts` of the showcase package `nebula.app` (Star Moth in Arabic, Hebrew and Hindi, ADR-0621)

@@ -28,6 +28,8 @@ final class Options
 {
     /** How hard a run is, a gameplay setting of the main page. */
     static final MenuOption<Game> DIFFICULTY = find("option.difficulty");
+    /** The score to beat, read from the website. */
+    static final MenuOption<Game> TARGET = find("option.target");
     /** Starts a run. */
     static final MenuOption<Game> PLAY = find("option.play");
     /** Opens the options page. */

@@ -5,7 +5,7 @@ Two families of sounds with their own lifecycles: short sounds, cached effects p
 - State: Available
 - Modules: `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android`, `audio-codec-ogg`, `audio-codec-mp3`
 - Requirements: `REQ-AUDIO-001` to `REQ-AUDIO-013`, `REQ-AUDIO-017`, `REQ-RES-004`, `REQ-RES-005`
-- Decision records (the reasons, opened by number): ADR-0004, ADR-0005, ADR-0007, ADR-0018, ADR-0027, ADR-0033, ADR-0065, ADR-0066, ADR-0067, ADR-0068, ADR-0069, ADR-0070, ADR-0071, ADR-0072, ADR-0073, ADR-0117, ADR-0126, ADR-0147, ADR-0160, ADR-0359, ADR-0453, ADR-0464, ADR-0473, ADR-0537, ADR-0596
+- Decision records (the reasons, opened by number): ADR-0004, ADR-0005, ADR-0007, ADR-0018, ADR-0027, ADR-0033, ADR-0065, ADR-0066, ADR-0067, ADR-0068, ADR-0069, ADR-0070, ADR-0071, ADR-0072, ADR-0073, ADR-0117, ADR-0126, ADR-0147, ADR-0160, ADR-0359, ADR-0453, ADR-0464, ADR-0473, ADR-0537, ADR-0596, ADR-0621
 
 ## What it does
 
@@ -83,6 +83,8 @@ Gains are in `[0, 1]`, durations in seconds, rates in Hz, lengths in frames (one
 - An MP3 file whose encoder wrote its delay and its padding (LAME, ffmpeg) has the exact length of the sound encoded and loops without gap. Without them, the silence the format adds at both ends is heard, 25 ms or more: use OGG Vorbis or encode again for a loop.
 - MP3 refused: free bitrate, Layer I and Layer II, a frame of another format, data missing, corrupted, or shorter than the length the file tells.
 - The seams for a decoder that emulates a chip: `DecoderSettings` (rate and frame limit) and `PcmDecoding`, which the OGG decoder uses too: it decodes a whole source by blocks of 16,384 frames, then closes it.
+
+In the showcase, the music of Neon Rally is an MP3 file, the others are OGG files.
 
 ### Backends
 

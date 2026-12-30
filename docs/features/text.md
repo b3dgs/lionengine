@@ -5,7 +5,7 @@ Fonts whose glyphs have their own widths, read from TrueType files or from BMFon
 - State: Available
 - Modules: `graphics`, `core` (the order of a text)
 - Requirements: `REQ-TEXT-001` to `REQ-TEXT-009`, `REQ-SPRITE-011`
-- Decision records (the reasons, opened by number): ADR-0111, ADR-0195, ADR-0204, ADR-0461, ADR-0606, ADR-0607, ADR-0608
+- Decision records (the reasons, opened by number): ADR-0111, ADR-0195, ADR-0204, ADR-0461, ADR-0606, ADR-0607, ADR-0608, ADR-0621
 
 ## What it does
 
@@ -108,7 +108,7 @@ Module `graphics`; signatures: [`lionengine-graphics.txt`](../agent-pack/api/lio
 | `BidiLevels`, `TextClusters` (`core`) | the order of a text; the edges of its characters with their marks | |
 | `TextBox`, `VerticalAlign` | text in a box | `TextBoxExample` |
 
-The large messages of the showcase game Grim Hollow are written in a TrueType font, its other texts in its bitmap font.
+The large messages of the showcase game Grim Hollow are written in a TrueType font, its other texts in its bitmap font. Star Moth draws its Arabic, Hebrew and Hindi texts in a TrueType font cut to their characters.
 
 ## Files and formats
 

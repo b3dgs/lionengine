@@ -1,0 +1,20 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "ar",
+  "comment": "The texts of Star Moth in Arabic, for the games which offer the scripts that join or reorder their letters (ADR-0621); drawn with the font fonts/noto-sans-scripts.ttf.",
+  "strings": {
+    "option.shields": "الدروع",
+    "menu.best": "أفضل نتيجة {0}",
+    "hud.power": "القوة",
+    "weapon.bolt": "طلقات",
+    "weapon.spread": "انتشار",
+    "weapon.around": "كل الاتجاهات",
+    "hud.score": "النقاط",
+    "hud.ready": "استعد",
+    "hud.paused": "توقف مؤقت",
+    "hud.crossed": "عبرت السديم",
+    "hud.lost": "سقطت الفراشة",
+    "hud.prompt": "اضغط ENTER أو انقر"
+  }
+}

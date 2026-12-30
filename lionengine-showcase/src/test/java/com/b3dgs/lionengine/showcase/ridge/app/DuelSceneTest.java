@@ -32,6 +32,7 @@ import org.junit.jupiter.api.Test;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.showcase.ridge.Match;
 import com.b3dgs.lionengine.showcase.ridge.Phase;
+import com.b3dgs.lionengine.showcase.ridge.app.net.SecureLink;
 import com.b3dgs.lionengine.showcase.ridge.app.net.Trouble;
 
 /**
@@ -49,6 +50,8 @@ final class DuelSceneTest
 
     /** The machine that hosts. */
     private RidgeRig host;
+    /** The network in memory. */
+    private Loopback network;
     /** The machine that joins. */
     private RidgeRig guest;
 
@@ -60,9 +63,9 @@ final class DuelSceneTest
     {
         host = new RidgeRig();
         guest = new RidgeRig();
-        final Loopback network = new Loopback(host.getGame().getTime());
-        host.getGame().getDuels().setLink(network);
-        guest.getGame().getDuels().setLink(network);
+        network = new Loopback(host.getGame().getTime());
+        host.getGame().getDuels().setLink(new SecureLink(network, host.getGame().getTime()));
+        guest.getGame().getDuels().setLink(new SecureLink(network, guest.getGame().getTime()));
     }
 
     /**
@@ -196,8 +199,10 @@ final class DuelSceneTest
         final Match first = getDuel(host).getMatch();
         final Match second = getDuel(guest).getMatch();
         assertEquals(first.getLandscape(), second.getLandscape());
-        assertTrue(host.isDrawn("YOU LEAD THE RUSSETS", Palette.CREAM));
-        assertTrue(guest.isDrawn("YOU LEAD THE DAMSONS", Palette.CREAM));
+        final String code = host.getGame().getDuels().getCode();
+        assertTrue(code.matches("[0-9A-F]{4}-[0-9A-F]{4}"), code);
+        assertTrue(host.isDrawn("YOU LEAD THE RUSSETS   CODE " + code, Palette.CREAM));
+        assertTrue(guest.isDrawn("YOU LEAD THE DAMSONS   CODE " + code, Palette.CREAM));
 
         awaitTurn(0);
         final double angle = first.getCart(first.getPlayer()).getAngle();
@@ -319,14 +324,36 @@ final class DuelSceneTest
     }
 
     /**
-     * Tests the menu of a platform without network.
+     * Tests that a machine that speaks in the clear never joins an encrypted match: the host does not hear it.
+     */
+    @Test
+    void testClear()
+    {
+        guest.getGame().getDuels().setLink(network);
+        host.openPage(Options.NETWORK);
+        host.choose(Options.HOST);
+        host.tap(Key.ENTER);
+        guest.openPage(Options.NETWORK);
+        until(() -> guest.getGame().getDuels().getCount() == 1);
+        guest.choose(Options.JOIN);
+        tap(guest, Key.ENTER);
+        until(() -> guest.getGame().getDuels().getRoom().getTrouble() != null);
+        assertEquals(Trouble.SILENT, guest.getGame().getDuels().getRoom().getTrouble());
+        assertEquals(0, getDuel(host).getNumber());
+        assertEquals("", guest.getGame().getDuels().getCode());
+    }
+
+    /**
+     * Tests the menu of a platform without network, and the one of a platform that has it.
      */
     @Test
     void testDisabled()
     {
-        assertEquals(7, host.getMenu().size());
-        host.getGame().disableNetwork();
+        host.getGame().getDuels().setLink(null);
         host.frames(1);
         assertEquals(6, host.getMenu().size());
+        host.getGame().enableNetwork();
+        host.frames(1);
+        assertEquals(7, host.getMenu().size());
     }
 }

@@ -135,6 +135,8 @@ public final class Game extends ShowcaseGame
     private final GameSounds sounds;
     /** Loops of the engine and of the tyres. */
     private final Motor motor;
+    /** Scores to beat. */
+    private final Targets targets;
     /** Road rolling behind the menu, created with the scenes, once the game is built. */
     private Attract attract;
 
@@ -150,6 +152,7 @@ public final class Game extends ShowcaseGame
         assets = new Assets(resources, getTextures());
         sounds = new GameSounds(resources, Assets.MUSIC, Assets.MENU, EVENTS, EFFECTS);
         motor = new Motor(resources);
+        targets = Targets.create(context.getPlatform().getWorkerPool(), getInbox());
         setFont(assets.getFont(), Assets.TEXT_LAYER);
     }
 
@@ -314,6 +317,16 @@ public final class Game extends ShowcaseGame
     Motor getMotor()
     {
         return motor;
+    }
+
+    /**
+     * Returns the scores to beat.
+     *
+     * @return The targets.
+     */
+    Targets getTargets()
+    {
+        return targets;
     }
 
     /**

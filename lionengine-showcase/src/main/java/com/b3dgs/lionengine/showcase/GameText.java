@@ -26,6 +26,11 @@ import com.b3dgs.lionengine.render.CommandBuffer;
  * frame, scaled by a whole factor so the pixels stay sharp, and tinted (ADR-0104, ADR-0111, ADR-0112).
  *
  * <p>
+ * A text with a character the bitmap font lacks is drawn whole with the fonts of its script ({@link ScriptFonts}), at
+ * their real size, centered on the height of the line of the bitmap font (ADR-0621).
+ * </p>
+ *
+ * <p>
  * The layer of the text is the one of the font. Numbers and times are written into a reused buffer, so drawing them
  * each frame allocates nothing. Shared by the games of the showcase; runtime thread only.
  * </p>
@@ -52,6 +57,8 @@ public final class GameText
 
     /** The font. */
     private final BitmapFont font;
+    /** The fonts of the texts the bitmap font cannot write, {@code null} for none. */
+    private final ScriptFonts scripts;
     /** The style of the text, set at each drawing. */
     private final TextStyle style = new TextStyle();
     /** Render commands of the frame. */
@@ -68,9 +75,79 @@ public final class GameText
      */
     public GameText(BitmapFont font, int layer, CommandBuffer commands)
     {
+        this(font, layer, commands, null);
+    }
+
+    /**
+     * Creates the text drawer of a game whose languages have letters outside its bitmap font.
+     *
+     * @param font The bitmap font.
+     * @param layer The layer of the text.
+     * @param commands The render commands of the frame.
+     * @param scripts The fonts of the texts the bitmap font cannot write, {@code null} for none.
+     */
+    GameText(BitmapFont font, int layer, CommandBuffer commands, ScriptFonts scripts)
+    {
         this.font = font;
         style.layer(layer);
         this.commands = commands;
+        this.scripts = scripts;
+    }
+
+    /**
+     * Returns the font of the script of a text.
+     *
+     * @param text The text.
+     * @param scale The scale of the text.
+     * @return The font of that scale, {@code null} if the bitmap font has every character.
+     */
+    private BitmapFont getScript(CharSequence text, int scale)
+    {
+        BitmapFont found = null;
+        for (int i = 0; scripts != null && found == null && i < text.length(); i++)
+        {
+            if (!font.has(text.charAt(i)))
+            {
+                found = scripts.get(scale);
+            }
+        }
+        return found;
+    }
+
+    /**
+     * Returns the font of the menus in a language.
+     *
+     * @param language The language.
+     * @param scale The scale of the text of the menu.
+     * @return The font of its script, drawn at its real size, {@code null} for the bitmap font.
+     */
+    BitmapFont getMenuFont(Language language, int scale)
+    {
+        return scripts != null && language.isShaped() ? scripts.get(scale) : null;
+    }
+
+    /**
+     * Draws a text.
+     *
+     * @param text The text.
+     * @param x The position, in logical-frame pixels.
+     * @param y The top edge of the line of the bitmap font, in logical-frame pixels.
+     * @param align The side of the text at the position.
+     * @param scale The scale, a whole factor.
+     * @param color The tint, packed {@code 0xAARRGGBB}.
+     */
+    private void draw(CharSequence text, double x, double y, TextAlign align, int scale, int color)
+    {
+        final BitmapFont script = getScript(text, scale);
+        if (script == null)
+        {
+            font.draw(commands, text, x, y, style.align(align).scale(scale).tint(color));
+        }
+        else
+        {
+            final int offset = MenuUi.textOffset(script, 1, font.getLineHeight() * scale);
+            script.draw(commands, text, Math.rint(x), y + offset, style.align(align).scale(1).tint(color));
+        }
     }
 
     /**
@@ -82,7 +159,8 @@ public final class GameText
      */
     public int width(CharSequence text, int scale)
     {
-        return font.getWidth(text, scale);
+        final BitmapFont script = getScript(text, scale);
+        return script == null ? font.getWidth(text, scale) : script.getWidth(text, 1);
     }
 
     /**
@@ -96,7 +174,7 @@ public final class GameText
      */
     public void draw(CharSequence text, double x, double y, int scale, int color)
     {
-        font.draw(commands, text, x, y, style.align(TextAlign.LEFT).scale(scale).tint(color));
+        draw(text, x, y, TextAlign.LEFT, scale, color);
     }
 
     /**
@@ -110,7 +188,7 @@ public final class GameText
      */
     public void drawCentered(CharSequence text, double x, double y, int scale, int color)
     {
-        font.draw(commands, text, x, y, style.align(TextAlign.CENTER).scale(scale).tint(color));
+        draw(text, x, y, TextAlign.CENTER, scale, color);
     }
 
     /**
@@ -124,7 +202,7 @@ public final class GameText
      */
     public void drawRight(CharSequence text, double x, double y, int scale, int color)
     {
-        font.draw(commands, text, x, y, style.align(TextAlign.RIGHT).scale(scale).tint(color));
+        draw(text, x, y, TextAlign.RIGHT, scale, color);
     }
 
     /**

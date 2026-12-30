@@ -5,7 +5,7 @@ Tile maps drawn as diamonds, staggered diamonds or hexagons: their drawing order
 - State: Available
 - Modules: none of its own; extends `tilemap`, `pathfinding`, `level`, `composition`, `edit`, `edit-live`, `editor`, `editor-swing`
 - Requirements: `REQ-MAP-026` to `REQ-MAP-030`, `REQ-PATH-006`
-- Decision records (the reasons, opened by number): ADR-0610, ADR-0611, ADR-0612, ADR-0616, ADR-0617
+- Decision records (the reasons, opened by number): ADR-0610, ADR-0611, ADR-0612, ADR-0616, ADR-0617, ADR-0621
 
 ## What it does
 
@@ -80,6 +80,8 @@ Units: cells from the bottom-left one of the grid; map pixels from the bottom-le
 - Auto-tiling on, a painted or erased cell joins its neighbors on the shape of the cells, the six of a hexagon included.
 - The shape of a level is edited in the fields of the document (`grid`). A change of width of an isometric level moves its objects, shapes, places and particles with their cells.
 - The scale of the view is the one of the game (`EditorRegistry.setPixelsPerMeter`), as for square cells: the tile size of a level whose cells are 28 pixels wide, in a game of 32 pixels per meter, is `0.875`.
+
+In the showcase, Pearl Puff shows its maze from above or as an isometric map, by an option, with the same rules: the floor and the raised walls are two layers of one layout, and the objects are drawn between the walls by their depth.
 
 ## API
 

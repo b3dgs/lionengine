@@ -44,6 +44,8 @@ public interface PluralRule
      * number of millions, {@code other} otherwise;</li>
      * <li>{@code fr}, {@code pt} (Brazil): {@code one} for 0 and 1, {@code many} for a whole non-zero number of
      * millions, {@code other} otherwise;</li>
+     * <li>{@code hi}: {@code one} for 0 and 1, {@code other} otherwise;</li>
+     * <li>{@code he}: {@code one} for 1, {@code two} for 2, {@code other} otherwise;</li>
      * <li>{@code ru}, {@code uk}: {@code one} when the last digit is 1 except 11, {@code few} when it is 2 to 4 except
      * 12 to 14, {@code many} otherwise;</li>
      * <li>{@code pl}: {@code one} for 1, {@code few} when the last digit is 2 to 4 except 12 to 14, {@code many}

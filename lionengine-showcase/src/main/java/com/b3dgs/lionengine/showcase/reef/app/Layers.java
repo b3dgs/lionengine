@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.reef.app;
 
+import com.b3dgs.lionengine.showcase.reef.Maze;
+
 /**
  * The layers of the render commands, in drawing order.
  */
@@ -27,24 +29,26 @@ final class Layers
     static final int BUBBLES = 1;
     /** The floor of the maze. */
     static final int FLOOR = 2;
-    /** The walls of the maze. */
+    /** The walls of the maze, and seen from a corner everything among them, sorted by depth. */
     static final int WALLS = 3;
+    /** Layers the walls and what moves among them take, seen from a corner. */
+    static final int DEPTHS = 2 * (Maze.WIDTH + Maze.HEIGHT);
     /** The pearls and the sea stars. */
-    static final int ITEMS = 4;
+    static final int ITEMS = WALLS + DEPTHS;
     /** The jellies. */
-    static final int HUNTERS = 5;
+    static final int HUNTERS = ITEMS + 1;
     /** The puffers, and the parade of the menu. */
-    static final int EATERS = 6;
+    static final int EATERS = HUNTERS + 1;
     /** The eyes of the jellies. */
-    static final int EYES = 7;
+    static final int EYES = EATERS + 1;
     /** The light beams, over the maze and its actors, and the frame of the menu, drawn after them. */
-    static final int BEAMS = 8;
+    static final int BEAMS = EYES + 1;
     /** What is under the text: the bands and the lives of the display, the pause button, the menu options. */
-    static final int PANEL = 9;
+    static final int PANEL = BEAMS + 1;
     /** The text. */
-    static final int TEXT = 10;
+    static final int TEXT = PANEL + 1;
     /** The flash of the screen, above everything. */
-    static final int FLASH = 11;
+    static final int FLASH = TEXT + 1;
 
     /**
      * Private constructor.

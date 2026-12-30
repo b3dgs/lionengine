@@ -5,7 +5,7 @@ The front-end that runs a game on Android from API 26: the platform over an acti
 - State: Available
 - Modules: `platform-android`, `resources-android`, `graphics-android`, `input-android`, `audio-android`, `launcher-android`, with the shared `render-opengl`, `audio-mixer`, `audio-codec-ogg` and `audio-codec-mp3`; the applications `android/examples`, `android/showcase`, `android/verification`
 - Requirements: `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-002`, `REQ-PLATFORM-005`, `REQ-PLATFORM-006`, `REQ-PLATFORM-007`, `REQ-RT-008`, `REQ-RT-010`, `REQ-SPRITE-004`, `REQ-SPRITE-009`, `REQ-SPRITE-010`, `REQ-FILTER-002`, `REQ-FILTER-003`, `REQ-DISPLAY-001` to `REQ-DISPLAY-008`, `REQ-RES-002`, `REQ-IN-002`, `REQ-IN-007`, `REQ-AUDIO-001` to `REQ-AUDIO-003`, `REQ-NET-013`, `REQ-SAVE-004`, `REQ-PERF-002` and `REQ-ECS-009` on Android
-- Decision records (the reasons, opened by number): ADR-0044, ADR-0110, ADR-0114, ADR-0116, ADR-0117, ADR-0119, ADR-0120, ADR-0122, ADR-0126, ADR-0144, ADR-0145, ADR-0146, ADR-0147, ADR-0162, ADR-0187, ADR-0189, ADR-0293, ADR-0310, ADR-0317, ADR-0460, ADR-0464, ADR-0465, ADR-0471, ADR-0472, ADR-0487, ADR-0490, ADR-0533, ADR-0536, ADR-0537, ADR-0538
+- Decision records (the reasons, opened by number): ADR-0044, ADR-0110, ADR-0114, ADR-0116, ADR-0117, ADR-0119, ADR-0120, ADR-0122, ADR-0126, ADR-0144, ADR-0145, ADR-0146, ADR-0147, ADR-0162, ADR-0187, ADR-0189, ADR-0293, ADR-0310, ADR-0317, ADR-0460, ADR-0464, ADR-0465, ADR-0471, ADR-0472, ADR-0487, ADR-0490, ADR-0533, ADR-0536, ADR-0537, ADR-0538, ADR-0621
 
 ## What it does
 
@@ -124,7 +124,7 @@ The front-end that runs a game on Android from API 26: the platform over an acti
 | `CrimsonFellAndroid` | `fell` | against the computer, a cross that walks and aims, attack, block, jump and pause buttons; two players need gamepads or a keyboard (ADR-0504) |
 | `WindfallRidgeAndroid` | `ridge` | drive and pause buttons, a tap on a crop, a drag on the field as a sling, two fingers together for the whole ridge (ADR-0575) |
 
-Bog and Bone, the one game on the network, holds the multicast lock while it hosts.
+Bog and Bone holds the multicast lock while it hosts.
 
 ## API
 

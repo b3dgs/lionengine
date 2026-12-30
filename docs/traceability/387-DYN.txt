@@ -31,3 +31,5 @@
 + REQ-RT-006 | Tests | `DynamicsAllocationTest.testRaysAllocateNothing` (ADR-0476)
 + REQ-DYN-001 | Tests | `CropTest.testBouncer`, `CratesTest.testParachute` and `testSettle` of the showcase package `ridge` (the chestnut of Windfall Ridge bouncing until it bursts, its supply crates falling and coming to rest beside kinematic carts, ADR-0575)
 + REQ-DOC-001 | Tests | `SledgeHillExampleTest` (a concave sledge that carries its ball down a hill of slope tiles, a dumbbell of three shapes that lands on the one-way plank it crossed, ADR-0590, ADR-0591)
++ REQ-DYN-006 | ADR | ADR-0621
++ REQ-DYN-006 | Tests | `PhysicsTest.testBench` of the showcase package `meadow` (the bench of Fox Hop, ADR-0621)

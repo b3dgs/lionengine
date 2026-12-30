@@ -149,7 +149,7 @@ final class StringsTest
     void testTexts()
     {
         final GameStrings strings = game.getStrings();
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             for (final MenuOption<Game> entry : Options.all())
@@ -182,7 +182,7 @@ final class StringsTest
         final GameText text = game.getText();
         final int scale = MenuScene.LAYOUT.scale();
         final int row = MenuScene.LAYOUT.valueX() - MenuScene.LAYOUT.labelX() - text.width("< ", scale) * 2;
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             for (final String key : LINES)

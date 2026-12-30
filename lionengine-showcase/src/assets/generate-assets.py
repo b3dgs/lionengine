@@ -476,7 +476,7 @@ BARS = 16
 
 def music():
     """A 16-bar synthwave loop: four-on-the-floor kick, claps, hats, a pulsing bass and an echoing arpeggio over
-    Am - F - C - G, seamless when looped; written as WAV, then encoded to Ogg Vorbis with ffmpeg."""
+    Am - F - C - G, seamless when looped; written as WAV, then encoded to MP3 with ffmpeg (ADR-0621)."""
     import numpy as np
     rate = MUSIC_RATE
     beat = 60.0 / BPM
@@ -527,8 +527,9 @@ def music():
     path = os.path.join(SOUNDS, "music.wav")
     write_wav("music.wav", smooth.tolist(), rate)
     import subprocess
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", path, "-c:a", "libvorbis", "-q:a", "3",
-                    os.path.join(SOUNDS, "music.ogg")], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", path, "-c:a", "libmp3lame", "-b:a", "56k",
+                    "-map_metadata", "-1",
+                    os.path.join(SOUNDS, "music.mp3")], check=True)
     os.remove(path)
 
 

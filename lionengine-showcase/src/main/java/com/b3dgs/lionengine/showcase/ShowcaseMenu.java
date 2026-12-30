@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase;
 
 import java.util.List;
 
+import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.runtime.Scene;
@@ -36,7 +37,8 @@ import com.b3dgs.lionengine.ui.Widget;
  * the way back returns to the previous page, or quits from the main page ({@link #MAIN}); the mouse chooses the option
  * under the pointer and a click activates it. A key option waits for the next key pressed (the way back cancels). An
  * option that does not apply is dimmed and skipped, one the platform does not offer is not shown. The options are the
- * widgets of a {@code ui} screen ({@link MenuWidgets}), made when the menu is entered. The settings of the game are
+ * widgets of a {@code ui} screen ({@link MenuWidgets}), made when the menu is entered, and again when a language chosen
+ * is written with another font ({@link ScriptFonts}). The settings of the game are
  * saved each time a page is left.
  * </p>
  *
@@ -75,6 +77,8 @@ public abstract class ShowcaseMenu<G extends ShowcaseGame> implements Scene, UiL
     private UiScreen screen;
     /** The widgets of the pages. */
     private MenuWidgets<G, MenuOption<G>> pages;
+    /** The font of the script of the screen, {@code null} for the one of the look. */
+    private BitmapFont script;
     /** Page shown. */
     private int page = MAIN;
     /** Help line while a key is captured, built when the capture starts. */
@@ -204,14 +208,60 @@ public abstract class ShowcaseMenu<G extends ShowcaseGame> implements Scene, UiL
     @Override
     public void enter()
     {
-        final MenuLayout layout = look.layout();
-        screen = new UiScreen(MenuUi.theme(look.font(), layout.scale(), look.normal(), look.dim(), look.marker()),
-                              look.cache(),
-                              game.getTextures());
-        pages = new MenuWidgets<>(game, screen, layout, layout.getTop(look.font()), rows, this::isWaiting);
+        script = getScript();
+        create();
         screen.setListener(this);
         page = MAIN;
         pages.open(screen, MAIN, rows.get(MAIN).get(first));
+    }
+
+    /**
+     * Returns the font of the script of the current language.
+     *
+     * @return The font, {@code null} for the one of the look.
+     */
+    private BitmapFont getScript()
+    {
+        final GameText text = game.getText();
+        return text == null ? null : text.getMenuFont(game.getStrings().getLanguage(), look.layout().scale());
+    }
+
+    /**
+     * Creates the screen and its pages, none opened, with the font of the current language.
+     */
+    private void create()
+    {
+        final MenuLayout layout = look.layout();
+        final BitmapFont font = script == null ? look.font() : script;
+        final int scale = script == null ? layout.scale() : 1;
+        screen = new UiScreen(MenuUi.theme(font, scale, look.normal(), look.dim(), look.marker()),
+                              look.cache(),
+                              game.getTextures());
+        pages = new MenuWidgets<>(game, screen, layout, layout.getTop(look.font()), rows, this::isWaiting);
+    }
+
+    /**
+     * Creates the screen again when the current language is written with another font, on the page and the option it
+     * showed.
+     */
+    private void followScript()
+    {
+        final BitmapFont wanted = getScript();
+        if (wanted != script)
+        {
+            script = wanted;
+            final MenuOption<G> home = pages.getOption(pages.get(MAIN).getFocus());
+            final MenuOption<G> chosen = getSelected();
+            screen.close();
+            create();
+            pad.prime(screen);
+            pages.open(screen, MAIN, home);
+            if (page != MAIN)
+            {
+                pages.open(screen, page, chosen);
+            }
+            screen.setListener(this);
+        }
     }
 
     @Override
@@ -258,6 +308,7 @@ public abstract class ShowcaseMenu<G extends ShowcaseGame> implements Scene, UiL
                 onLeave(page);
                 page = now;
             }
+            followScript();
         }
     }
 

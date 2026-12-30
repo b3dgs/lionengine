@@ -5,9 +5,13 @@
   "comment": "The texts of Copper Coast in Portuguese (ADR-0204): every text a player sees, in capitals, with the characters of GameText.CHARACTERS.",
   "strings": {
     "option.difficulty": "DIFICULDADE",
+    "option.target": "A SUPERAR",
     "difficulty.easy": "FÁCIL",
     "difficulty.normal": "NORMAL",
     "difficulty.hard": "DIFÍCIL",
+    "target.ask": "PEDIR",
+    "target.wait": "ESPERA",
+    "target.offline": "SEM REDE",
     "menu.best": "RECORDE {0}",
     "menu.drive": "SETAS: DIRIGIR   ESPAÇO: TURBO   P: PAUSA",
     "menu.help.touch": "TOQUE EM UMA OPÇÃO PARA ESCOLHER",

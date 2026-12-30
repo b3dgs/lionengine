@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.showcase.nebula.app;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -32,6 +33,7 @@ import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.Language;
 import com.b3dgs.lionengine.showcase.MenuOption;
+import com.b3dgs.lionengine.showcase.ScriptFonts;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
@@ -146,6 +148,77 @@ final class StringsTest
     }
 
     /**
+     * Every letter of the texts and of the names of Arabic, Hebrew and Hindi is in their fonts, whatever the size.
+     */
+    @Test
+    void testScripts()
+    {
+        final GameStrings strings = game.getStrings();
+        final ScriptFonts fonts = game.getAssets().getScripts();
+        for (final Language language : Language.values())
+        {
+            if (language.isShaped())
+            {
+                checkLetters(fonts, language.getLabel());
+                strings.setLanguage(language);
+                for (final String key : strings.getTable().getKeys())
+                {
+                    checkLetters(fonts, strings.append(new StringBuilder(), key, "0", "0").toString());
+                }
+            }
+        }
+    }
+
+    /**
+     * Checks that the fonts have the letters of a text.
+     *
+     * @param fonts The fonts.
+     * @param text The text.
+     */
+    private static void checkLetters(ScriptFonts fonts, String text)
+    {
+        for (final char character : text.toCharArray())
+        {
+            for (int scale = 1; scale <= 3; scale++)
+            {
+                assertTrue(fonts.get(scale).has(character), character + " of " + text);
+            }
+        }
+    }
+
+    /**
+     * Holding the choice of the language steps once for each repeat, not once more when the menu changes its font, and
+     * the menu keeps its page, its option and the way back.
+     */
+    @Test
+    void testLanguageHeld()
+    {
+        final GameStrings strings = game.getStrings();
+        tap(Key.DOWN);
+        tap(Key.ENTER);
+        while (menu().getSelected() != Options.LANGUAGE)
+        {
+            tap(Key.DOWN);
+        }
+        game.getInput().press(Key.LEFT);
+        frames(10);
+        assertEquals(Language.HINDI, strings.getLanguage());
+        assertEquals(Options.LANGUAGE, menu().getSelected());
+        game.getInput().release(Key.LEFT);
+        frames(1);
+        game.getInput().press(Key.RIGHT);
+        frames(10);
+        assertEquals(Language.ENGLISH, strings.getLanguage());
+        game.getInput().release(Key.RIGHT);
+        frames(1);
+        tap(Key.LEFT);
+        tap(Key.ESCAPE);
+        assertTrue(menu().isMain());
+        assertEquals(Options.OPTIONS, menu().getSelected());
+        assertEquals(Language.HINDI, strings.getLanguage());
+    }
+
+    /**
      * The language option cycles the languages and the menu follows at once.
      */
     @Test
@@ -167,7 +240,11 @@ final class StringsTest
         assertEquals("OPTIONS", Options.OPTIONS.getLabel(game));
         tap(Key.LEFT);
         tap(Key.LEFT);
-        assertEquals(Language.ITALIAN, game.getStrings().getLanguage());
+        assertEquals(Language.HINDI, game.getStrings().getLanguage());
+        while (game.getStrings().getLanguage() != Language.ITALIAN)
+        {
+            tap(Key.LEFT);
+        }
         assertEquals("SCUDI", Options.SHIELDS.getLabel(game));
     }
 }

@@ -31,23 +31,24 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.FakeAudioBackend;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.platform.DisplayMode;
 import com.b3dgs.lionengine.platform.ScreenMode;
+import com.b3dgs.lionengine.showcase.DisplayOptions;
+import com.b3dgs.lionengine.showcase.GameContexts;
+import com.b3dgs.lionengine.showcase.reef.Maze;
 import com.b3dgs.lionengine.showcase.reef.MazeLayouts;
 import com.b3dgs.lionengine.showcase.reef.Round;
 import com.b3dgs.lionengine.showcase.reef.RoundState;
 import com.b3dgs.lionengine.showcase.reef.Side;
 import com.b3dgs.lionengine.showcase.reef.Tuning;
-import com.b3dgs.lionengine.showcase.DisplayOptions;
-import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
-import com.b3dgs.lionengine.Log;
 
 /**
  * Plays Pearl Puff on the headless platform, with the recording renderer and the fake audio backend: the real game
@@ -361,7 +362,7 @@ final class GameTest
         tap(Key.LEFT);
         assertEquals(5, context.getSettings().getMusic());
 
-        tap(Key.DOWN, 3);
+        tap(Key.DOWN, 4);
         tap(Key.ENTER);
         assertEquals(MenuScene.KEYS, menu.getPage());
         tap(Key.ENTER);
@@ -373,6 +374,37 @@ final class GameTest
         tap(Key.ESCAPE);
         assertEquals(MenuScene.MAIN, menu.getPage());
         assertNotEquals(Key.UP, context.getSettings().getKeys().get(0));
+    }
+
+    /**
+     * Seen from a corner, a round has the same rules: the puffer eats pearls, while the walls and what moves among them
+     * are spread over the depths of the maze, and nothing of the display is hidden behind them.
+     */
+    @Test
+    void testIsometric()
+    {
+        game.getSettings().cycleProjection(1);
+        assertEquals(Projection.ISOMETRIC, game.getSettings().getProjection());
+        final Round round = play();
+
+        tap(Key.LEFT);
+        frames(SECOND);
+
+        assertTrue(round.getScore(0) >= Tuning.PEARL_POINTS * 3, "Score " + round.getScore(0));
+        final int texture = game.getAssets().getPuffs().getImage().getTexture();
+        final List<RecordedCommand> frame = renderer.getLastFrame();
+        final RecordedCommand puffer = frame.stream()
+                                            .filter(command -> command.getTexture() == texture
+                                                               && command.getLayer() < Layers.ITEMS)
+                                            .findFirst()
+                                            .orElseThrow();
+        assertTrue(puffer.getLayer() > Layers.WALLS);
+        final long depths = frame.stream()
+                                 .mapToInt(RecordedCommand::getLayer)
+                                 .filter(layer -> layer >= Layers.WALLS && layer < Layers.ITEMS)
+                                 .distinct()
+                                 .count();
+        assertTrue(depths > Maze.WIDTH, "Depths " + depths);
     }
 
     /**

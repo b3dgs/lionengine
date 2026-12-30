@@ -222,27 +222,32 @@ final class GameTest
         assertEquals(Options.OPTIONS, menu().getSelected());
         assertEquals(played + 1, audio.getPlayed().size());
         tap(Key.UP, 2);
+        assertEquals(Options.TARGET, menu().getSelected());
+        assertEquals("ASK", menu().getValue(1));
+        tap(Key.UP);
         assertEquals(Options.DIFFICULTY, menu().getSelected());
         tap(Key.UP);
         assertEquals(Options.QUIT, menu().getSelected());
     }
 
     /**
-     * The main page holds the difficulty, one empty row, then play, the options and quit, inside its frame and above
-     * the help lines; the options page is a page of its own with the way back, its last row above the help line.
+     * The main page holds the difficulty, the score to beat, one empty row, then play, the options and quit, inside its
+     * frame and above the help lines; the options page is a page of its own with the way back, its last row above the
+     * help line.
      */
     @Test
     void testPages()
     {
         final MenuScene menu = menu();
         assertTrue(menu.isMain());
-        assertEquals(4, menu.size());
+        assertEquals(5, menu.size());
         assertEquals("DIFFICULTY", menu.getLabel(0));
-        assertEquals("PLAY", menu.getLabel(1));
-        final int gap = menu.getBounds(1)[0] - menu.getBounds(0)[1];
-        assertEquals(MenuScene.LAYOUT.row(), gap, "One empty row between the difficulty and play");
+        assertEquals("SCORE TO BEAT", menu.getLabel(1));
+        assertEquals("PLAY", menu.getLabel(2));
+        final int gap = menu.getBounds(2)[0] - menu.getBounds(1)[1];
+        assertEquals(MenuScene.LAYOUT.row(), gap, "One empty row between the score to beat and play");
         assertTrue(menu.getFrame()[1] <= menu.getBounds(0)[0]);
-        assertTrue(menu.getFrame()[3] >= menu.getBounds(3)[1]);
+        assertTrue(menu.getFrame()[3] >= menu.getBounds(4)[1]);
         assertTrue(menu.getFrame()[3] < DRIVE_Y);
         assertTrue(drawn(DRIVE_Y, Palette.SAND) > 0L);
 
@@ -274,9 +279,9 @@ final class GameTest
         final int played = audio.getPlayed().size();
         tap(Key.RIGHT);
         assertEquals(played, audio.getPlayed().size());
-        assertEquals("", menu.getValue(1));
+        assertEquals("", menu.getValue(2));
 
-        tap(Key.UP);
+        tap(Key.UP, 2);
         assertEquals("NORMAL", menu.getValue(0));
         tap(Key.RIGHT);
         assertEquals(Difficulty.HARD, game.getSettings().getDifficulty());
