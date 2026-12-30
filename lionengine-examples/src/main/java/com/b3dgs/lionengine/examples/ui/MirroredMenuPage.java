@@ -16,6 +16,9 @@
  */
 package com.b3dgs.lionengine.examples.ui;
 
+import java.util.Iterator;
+import java.util.List;
+
 import com.b3dgs.lionengine.ui.Button;
 import com.b3dgs.lionengine.ui.Choice;
 import com.b3dgs.lionengine.ui.Page;
@@ -52,13 +55,14 @@ final class MirroredMenuPage
      */
     static Choice open(UiScreen screen, String... texts)
     {
-        final Choice difficulty = new Choice("difficulty", texts[0], texts[1], texts[2]);
-        final Slider music = new Slider("music", texts[3], 0, MAX_VOLUME);
+        final Iterator<String> text = List.of(texts).iterator();
+        final Choice difficulty = new Choice("difficulty", text.next(), text.next(), text.next());
+        final Slider music = new Slider("music", text.next(), 0, MAX_VOLUME);
         music.setValue(VOLUME);
         final Page page = new Page(screen);
         page.add(difficulty);
         page.add(music);
-        page.add(new Button("back", texts[4]));
+        page.add(new Button("back", text.next()));
         page.column(LEFT, TOP, WIDTH, ROW, SPACING);
         screen.open(page);
         return difficulty;
