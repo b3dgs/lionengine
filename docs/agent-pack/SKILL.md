@@ -29,7 +29,9 @@ game repository: they are replaced as a whole when the pinned engine revision ch
 - The engine ships no font, neither a default one nor a character set: a game brings its own font image (a grid
   sheet for `BitmapFont`, or a BMFont file for `FontLoader`) and the characters it draws, its own choice, and checks
   that its strings use only those characters.
-- Data files are strict JSON with `format` and `version`.
+- Data files are strict JSON with `format` and `version`; an unknown member is refused with its file, line and path.
+- Unless the notes of a task say otherwise, engine objects are used on the runtime thread (updates, rendering, inbox
+  events), and what runs at each step or frame allocates nothing in steady state: keep the objects it needs in fields.
 - A capability the engine lacks is not worked around in the game: report it as an engine change request with the
   code that needs it and the pinned revision.
 
@@ -52,10 +54,14 @@ Searching is cheaper than reading: `grep -n "Animator" tasks.md api/*.txt`, then
 ## Checking a signature
 
 `api/<module>.txt` lists, under each public type, its public members as declared (`public` left out; a nested line
-belongs to the type above it). Javadoc is not in the pack. For the contract of a member (units, exceptions,
-ownership), read the notes of its task in `areas/`; for more, with the engine JARs installed in the local Maven
-repository, `javap -cp ~/.m2/repository/com/b3dgs/lionengine/<module>/<version>/<module>-<version>.jar <qualified
-type>` prints what the compiler sees.
+belongs to the type above it). Only public members are listed: the protected methods to override in a class made to be
+extended (`CustomWidget`, `GameActivity`) are in its source and in its example. The notes of a task in `areas/` give
+the order of the calls and the pitfalls; the full contract of a member (ranges, exceptions, ownership) is its Javadoc,
+which is not in the pack. Read it in the one source file of the type, at the pinned revision:
+`<engine>/<module>/src/main/java/com/b3dgs/lionengine/<package>/<Type>.java`, the modules of the phone and web
+frontends being in `android/`, `ios/` and `web/`; `<engine>` is the checkout the game installs the engine from, else
+`https://raw.githubusercontent.com/b3dgs/lionengine/<revision>`. The feature pages (`features/`) that notes name are in
+`docs/` of the same place.
 
 ## Reading one example
 
