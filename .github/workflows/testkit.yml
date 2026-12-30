@@ -105,6 +105,13 @@ jobs:
 
   # A phone like the one of the owner: Android 13 in French, 1080 x 2400, a wide cutout, the bar of the system.
   phone:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {api: 33, target: google_apis}
+          - {api: 33, target: default}
+          - {api: 30, target: default}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -130,8 +137,8 @@ jobs:
           bash testkit/package.sh linux "$RUNNER_TEMP/kit" "$RUNNER_TEMP/apk"
       - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
         with:
-          api-level: 33
-          target: google_apis
+          api-level: ${{ matrix.api }}
+          target: ${{ matrix.target }}
           arch: x86_64
           profile: pixel_6
           cores: 4

@@ -8,7 +8,9 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -31,6 +33,13 @@ public final class Runner
     private final Path home;
     private final Path results;
     private final Path summary;
+    /** Start of a line of the tests of a phone. */
+    private static final String STATUS = "INSTRUMENTATION_STATUS: ";
+    /** Tests which may stop the others before the runner gives up. */
+    private static final int STOPS = 6;
+    /** Time without a word after which a test is taken as blocked. */
+    private static final int SILENCE_MINUTES = 4;
+
     private String adb;
 
     private Runner(Path home, String name) throws IOException
@@ -284,21 +293,84 @@ public final class Runner
         return good;
     }
 
+    /** Runs the tests of a module; when a test stops them, runs the classes left, so that one fault costs one class. */
     private void instrument(String title, String module, String log, String... options)
         throws IOException, InterruptedException
     {
         System.out.println("... " + title);
         final String name = ENGINE + module;
-        final List<String> command = new ArrayList<>(List.of(adb, "shell", "am", "instrument", "-w", "-r"));
-        command.addAll(List.of(options));
-        command.add(name + ".test/androidx.test.runner.AndroidJUnitRunner");
-        final int status = run(log, 25, command);
+        final Set<String> seen = new LinkedHashSet<>();
+        final List<String> stops = new ArrayList<>();
+        final long began = System.nanoTime();
+        boolean ended = false;
+        while (!ended && stops.size() < STOPS && System.nanoTime() - began < TimeUnit.MINUTES.toNanos(40))
+        {
+            final List<String> command = new ArrayList<>(List.of(adb, "shell", "am", "instrument", "-w", "-r"));
+            command.addAll(List.of(options));
+            if (!seen.isEmpty())
+            {
+                command.addAll(List.of("-e", "notClass", String.join(",", seen)));
+            }
+            command.add(name + ".test/androidx.test.runner.AndroidJUnitRunner");
+            final int before = Files.exists(results.resolve(log)) ? read(log).length() : 0;
+            runAlive(log, command);
+            final String text = read(log).substring(before);
+            ended = text.contains("INSTRUMENTATION_CODE: -1");
+            String last = "the start";
+            for (final String line : text.lines().toList())
+            {
+                if (line.startsWith(STATUS + "class="))
+                {
+                    last = line.substring((STATUS + "class=").length());
+                    seen.add(last);
+                }
+                else if (line.startsWith(STATUS + "test="))
+                {
+                    last = last.replaceAll("#.*", "") + "#" + line.substring((STATUS + "test=").length());
+                }
+            }
+            if (!ended)
+            {
+                stops.add(last.substring(last.lastIndexOf('.') + 1));
+                output("shell", "am", "force-stop", name);
+                output("shell", "am", "force-stop", name + ".test");
+                if (seen.isEmpty())
+                {
+                    break;
+                }
+            }
+        }
         final String text = read(log);
         final long passed = text.lines().filter("INSTRUMENTATION_STATUS_CODE: 0"::equals).count();
         final long failed = text.lines().filter(line -> line.matches("INSTRUMENTATION_STATUS_CODE: -[12]")).count();
-        final boolean ended = text.contains("INSTRUMENTATION_CODE: -1");
-        say(title + ": " + (failed == 0 && ended && status == 0 ? "OK, " : "PROBLEM, ") + passed + " passed, " + failed
-            + " failed" + (ended ? "" : ", stopped before the end"));
+        say(title + ": " + (failed == 0 && stops.isEmpty() ? "OK, " : "PROBLEM, ") + passed + " passed, " + failed
+            + " failed" + (stops.isEmpty() ? "" : ", stopped in " + String.join(", ", stops))
+            + (ended ? "" : ", not finished"));
+    }
+
+    /** Runs a command until its end, or until it has written nothing for some minutes. */
+    private void runAlive(String log, List<String> command) throws IOException, InterruptedException
+    {
+        final Path file = results.resolve(log);
+        final ProcessBuilder builder = new ProcessBuilder(command).directory(home.toFile()).redirectErrorStream(true);
+        builder.redirectOutput(ProcessBuilder.Redirect.appendTo(file.toFile()));
+        final Process process = builder.start();
+        process.getOutputStream().close();
+        long size = -1L;
+        long changed = System.nanoTime();
+        while (!process.waitFor(2, TimeUnit.SECONDS))
+        {
+            final long now = Files.size(file);
+            if (now != size)
+            {
+                size = now;
+                changed = System.nanoTime();
+            }
+            else if (System.nanoTime() - changed > TimeUnit.MINUTES.toNanos(SILENCE_MINUTES))
+            {
+                process.destroyForcibly().waitFor();
+            }
+        }
     }
 
     private void phone() throws IOException, InterruptedException
@@ -368,7 +440,8 @@ public final class Runner
     private void collect(String log) throws IOException, InterruptedException
     {
         Files.writeString(results.resolve(log),
-                          output("logcat", "-d", "-v", "time", "-s", "lionengine:V", "testkit:V", "TestRunner:I", "AndroidRuntime:E"));
+                          output("logcat", "-d", "-v", "time", "-s", "lionengine:V", "testkit:V", "TestRunner:I",
+                                 "AndroidRuntime:E", "DEBUG:F", "ActivityManager:E", "Watchdog:W"));
         output("logcat", "-c");
     }
 

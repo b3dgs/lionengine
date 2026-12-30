@@ -8,8 +8,10 @@ adb shell cmd overlay enable com.android.internal.display.cutout.emulation.tall
 adb shell settings put secure immersive_mode_confirmations confirmed
 export ADB="$(command -v adb)"
 export LC_ALL=C
+adb logcat -G 16M
 ./2-test-android-phone.command < /dev/null > run.txt 2>&1 &
 run=$!
+(adb logcat -v time "*:W" > system.txt 2>&1 &)
 until grep -q "STEP 2" run.txt || ! kill -0 "$run" 2> /dev/null; do sleep 2; done
 
 shot() {
@@ -44,3 +46,8 @@ cat run.txt
 cat results-phone/summary.txt
 grep -hE "^INSTRUMENTATION_STATUS: (test|stack)=|STATUS_CODE: -[12]" results-phone/tests-*.txt | grep -B2 "CODE: -[12]" | cut -c1-300 | head -60
 head -c 300 results-phone/display.txt
+
+echo "THE LOG OF THE SYSTEM"
+grep -hE "Watchdog|FATAL|Fatal|ANR in|died|DEBUG +:|SurfaceFlinger.*(E|F)/" system.txt | cut -c1-220 | head -80
+echo "THE END OF THE TESTS"
+grep -hE "^INSTRUMENTATION_STATUS: (class|test)=" results-phone/tests-engine.txt | tail -8
