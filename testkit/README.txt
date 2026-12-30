@@ -25,6 +25,9 @@ Before: turn the speakers on. Plug a gamepad in, if you have one.
 
 SEND BACK: the file SEND-THIS-computer.zip, made in this folder.
 
+To see the four pages again without the checks: 4-only-the-four-pages. It makes
+SEND-THIS-pages.zip.
+
 
 B. THE ANDROID PHONE (about 20 minutes, most of it alone)
 ---------------------------------------------------------

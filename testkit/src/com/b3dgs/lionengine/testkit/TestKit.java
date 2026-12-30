@@ -168,6 +168,7 @@ public final class TestKit implements Scene, UiListener, LoopHook
     private int mostFingers;
     private boolean padSeen;
     private int serial;
+    private int header;
 
     /**
      * Creates the test.
@@ -244,6 +245,7 @@ public final class TestKit implements Scene, UiListener, LoopHook
             add(line);
         }
         add("Screen " + platform.getSurfaceWidth() + " x " + platform.getSurfaceHeight() + insets());
+        header = results.size();
         open(Step.AUTO);
     }
 
@@ -348,7 +350,7 @@ public final class TestKit implements Scene, UiListener, LoopHook
             case "skip" -> answer("skipped");
             case "again" ->
             {
-                results.subList(2, results.size()).clear();
+                results.subList(header, results.size()).clear();
                 checked = false;
                 open(Step.AUTO);
             }
