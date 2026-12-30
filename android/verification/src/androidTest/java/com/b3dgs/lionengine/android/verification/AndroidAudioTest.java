@@ -131,6 +131,21 @@ public final class AndroidAudioTest
         }
     }
 
+    /**
+     * Waits until the backend has read a stream once, or until {@link #TIMEOUT_MILLIS} have passed: when the test is held
+     * between the creation of the backend and the play, the frames of {@link #advance} are already mixed.
+     *
+     * @param stream The stream.
+     */
+    private static void waitRead(CountingStream stream)
+    {
+        final long deadline = SystemClock.uptimeMillis() + TIMEOUT_MILLIS;
+        while (stream.getRead() == 0 && SystemClock.uptimeMillis() < deadline)
+        {
+            SystemClock.sleep(POLL_MILLIS);
+        }
+    }
+
     /** The timeline of the test: the output frame the backend has to reach, at its rate. */
     private long timeline;
 
@@ -381,6 +396,7 @@ public final class AndroidAudioTest
         final int buffered = backend.play(sound(FRAMES), 1.0, false);
         final int voice = backend.play(stream, 1.0);
         advance(backend, FRAMES / 2);
+        waitRead(stream);
 
         backend.stop(voice);
         final int calls = stream.getCalls();

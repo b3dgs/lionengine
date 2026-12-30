@@ -42,7 +42,7 @@ tap() { adb shell input tap $((240 + $1 * 48 / 10)) $(($2 * 48 / 10)); sleep 2; 
 waitline "^Both"
 sleep 3; shot picture; tap 200 210
 sleep 1; shot sound; tap 200 210
-tap 100 75; shot keyboard; adb shell input text hello; adb shell input keyevent KEYCODE_ENTER; sleep 2; shot typed; tap 200 210
+tap 100 50; shot keyboard; adb shell input text hello; adb shell input keyevent KEYCODE_ENTER; sleep 2; shot typed; tap 200 210
 sleep 1; shot touch; tap 200 210
 sleep 1; shot results
 wait "$run"

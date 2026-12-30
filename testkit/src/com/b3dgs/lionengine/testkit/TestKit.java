@@ -305,7 +305,7 @@ public final class TestKit implements Scene, UiListener, LoopHook
             {
                 field = new TextField("text " + serial++, "Text", 32);
                 page.add(field);
-                field.setBounds(LEFT, 64, 300, 22);
+                field.setBounds(LEFT, 40, 300, 22);
             }
             default ->
             {
