@@ -124,7 +124,11 @@ Two jointed bodies do not collide with each other unless `setCollideConnected(tr
 
 ### In multiplayer
 
-`DynamicsCodecs.RIGID_BODY` replicates a body, its angle interpolated along the shorter arc. A polygon and a compound are not replicated: both sides build them from the same definition.
+`DynamicsCodecs.RIGID_BODY` replicates a body whatever its shape, its angle interpolated along the shorter arc. The body of a client has the shape, the mass and the inertia of the server, bit for bit, so it may be predicted; a shape changed on the server changes on the clients.
+
+A body that moves is sent whole, its shape included: 107 bytes for a box, 99 for a circle, 92 and 16 per vertex for a polygon, 92 for a compound and 25 per circle, 1 and 16 per vertex for each of its polygons. A body at rest sends nothing.
+
+A codec of a game does the same with `ShapeParts.get(body)`, which gives the values of a polygon or a compound as the body keeps them, and `edit(body)` then `apply(body)`, which set them on another body and return `false` for values that form no shape. `setShape` shifts a shape to its center of mass, so a copy made with it differs in the last bits.
 
 ## API
 
@@ -139,6 +143,7 @@ Signatures: [`lionengine-physics.txt`](../agent-pack/api/lionengine-physics.txt)
 | `DynamicsSystem.attach` | with the characters | `PushCratesExample` |
 | `DynamicsSystem.castRay` | rays | `PlankCoverExample` |
 | `DynamicsSystem.setTiles` | the tiles of a map | `SledgeHillExample` |
+| `DynamicsCodecs.RIGID_BODY` (`multiplayer`), `ShapeParts` | bodies over the network, a shape as the body keeps it | `ThrownToolsExample` |
 | `CompoundShape` (`physics`), `RigidBody.setShape(CompoundShape)` | several shapes, a concave outline | `SledgeHillExample` |
 | `OrientedBox`, `ConvexPolygon`, `ConvexShape`, `MassData`, `ContactManifold` (`physics`) | shapes | `BoxStackExample` |
 
@@ -165,7 +170,8 @@ The schema of `lionengine:rigid-body` is edited in the object tabs like every tr
 ## Tests
 
 - `physics`: `OrientedBoxTest`, `ConvexPolygonTest`, `CompoundShapeTest`, `MassDataTest` and the tests of the manifolds against references.
-- `dynamics`: `DynamicsSolverTest` (a stack of ten boxes at rest, a bounce, a ramp), `DynamicsSystemTest`, `DynamicsContactTest`, `DynamicsSleepTest`, `DynamicsSweptTest`, `DynamicsJointTest` and `DynamicsJointLifecycleTest`, `DynamicsCouplingTest`, `DynamicsCoexistenceTest`, `DynamicsRayCastTest`, `DynamicsCompoundTest`, `DynamicsSlopeTest`, `SlopeOutlineTest`, `DynamicsOneWayTest`, `DynamicsDeterminismTest`, `DynamicsAllocationTest`, `RigidBodyTest`, `RigidBodyFactoryContractTest`.
+- `dynamics`: `DynamicsSolverTest` (a stack of ten boxes at rest, a bounce, a ramp), `DynamicsSystemTest`, `DynamicsContactTest`, `DynamicsSleepTest`, `DynamicsSweptTest`, `DynamicsJointTest` and `DynamicsJointLifecycleTest`, `DynamicsCouplingTest`, `DynamicsCoexistenceTest`, `DynamicsRayCastTest`, `DynamicsCompoundTest`, `DynamicsSlopeTest`, `SlopeOutlineTest`, `DynamicsOneWayTest`, `DynamicsDeterminismTest`, `DynamicsAllocationTest`, `RigidBodyTest`, `ShapePartsTest`, `RigidBodyFactoryContractTest`.
+- `multiplayer`: `RigidBodyCodecTest`, `RigidBodyReplicationTest` (every shape on a client that knows none, a predicted compound without a correction, no allocation).
 - `DynamicsBenchmarkTest` (tag `benchmark`): a pile of 1,000 bodies, reported without a budget.
 - One test per example in `examples`.
 - On an Android device or emulator: `DynamicsTest` of `android/verification`, commands in [`android-compatibility.md`](../android-compatibility.md), "Android verification job".

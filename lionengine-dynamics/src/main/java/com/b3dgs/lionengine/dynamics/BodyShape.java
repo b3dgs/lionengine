@@ -40,6 +40,11 @@ import com.b3dgs.lionengine.physics.OrientedBox;
  * ({@link #getPartCount()}, {@link #isRound(int)}, {@link #getRound(int)}, {@link #getHull(int)}): one for a circle, a
  * box or a polygon, those of the compound otherwise.
  * </p>
+ *
+ * <p>
+ * The polygon and the compound are read and set again bit for bit by their {@link ShapeParts}, without shifting them
+ * (ADR-0624): their coordinates never hold a negative zero, which the placed ones would lose.
+ * </p>
  */
 final class BodyShape
 {
@@ -70,6 +75,16 @@ final class BodyShape
     private ConvexShape convex;
     /** The compound, placed at the pose of the body, {@code null} for another shape or none. */
     private CompoundShape compound;
+    /** A compound to fill again, {@code null} before the first one was replaced. */
+    private CompoundShape spare;
+    /** The parts of the polygon or the compound, {@code null} before the first read. */
+    private ShapeParts parts;
+    /** The parts being filled, {@code null} before the first edition. */
+    private ShapeParts edited;
+    /** The builder of the edited parts, {@code null} before the first edition. */
+    private PartsBuilder builder;
+    /** Whether {@link #parts} are those of the shape. */
+    private boolean read;
     /** Whether the shape is the circle. */
     private boolean round;
     /** Whether the shape is at the pose of the body, placed since it was set. */
@@ -95,10 +110,8 @@ final class BodyShape
     void setCircle(double radius)
     {
         circle.set(0.0, 0.0, radius);
+        use(null, null);
         round = true;
-        convex = null;
-        compound = null;
-        placed = false;
     }
 
     /**
@@ -114,18 +127,15 @@ final class BodyShape
             case final OrientedBox other ->
             {
                 box.set(0.0, 0.0, other.getHalfWidth(), other.getHalfHeight(), 0.0);
-                convex = box;
+                use(box, null);
             }
             case final ConvexPolygon other ->
             {
                 setPolygon(other);
-                convex = polygon;
+                use(polygon, null);
             }
             case null, default -> throw new IllegalArgumentException("Convex shape is null");
         }
-        round = false;
-        compound = null;
-        placed = false;
     }
 
     /**
@@ -139,10 +149,165 @@ final class BodyShape
         Checks.notNull(shape, "Compound shape");
         final CompoundShape local = shift(shape, shape.getX(), shape.getY(), shape.getAngle());
         massData.compute(local, 0.0);
-        compound = shift(local, massData.getCenterX(), massData.getCenterY(), 0.0);
+        use(null, shift(local, massData.getCenterX(), massData.getCenterY(), 0.0));
+    }
+
+    /**
+     * Returns the parts of the polygon or the compound.
+     *
+     * @return The parts, owned by the shape.
+     * @throws IllegalStateException If the shape is not a polygon or a compound.
+     */
+    ShapeParts getParts()
+    {
+        if (!hasParts())
+        {
+            throw new IllegalStateException("Body shape is not a polygon or a compound");
+        }
+        if (!read)
+        {
+            if (parts == null)
+            {
+                parts = new ShapeParts();
+            }
+            readParts();
+            read = true;
+        }
+        return parts;
+    }
+
+    /**
+     * Returns the parts to fill.
+     *
+     * @return The parts, owned by the shape, those of the last edition or empty.
+     */
+    ShapeParts edit()
+    {
+        if (edited == null)
+        {
+            edited = new ShapeParts();
+            builder = new PartsBuilder();
+        }
+        return edited;
+    }
+
+    /**
+     * Sets the shape to the parts filled, as they are, and computes its mass, unless it already has them.
+     *
+     * @param density The density, in kilograms per square meter.
+     * @return {@code true} if the shape has these parts, {@code false} if they are refused, the shape left unchanged.
+     */
+    boolean apply(double density)
+    {
+        final ShapeParts next = edit();
+        boolean applied = hasParts() && getParts().isSame(next);
+        if (!applied && next.isComplete() && build(next) == null)
+        {
+            compute(density);
+            applied = true;
+        }
+        return applied;
+    }
+
+    /**
+     * Tells whether the shape is a polygon or a compound.
+     *
+     * @return {@code true} if it has parts to read.
+     */
+    private boolean hasParts()
+    {
+        return compound != null || convex != null && convex != box;
+    }
+
+    /**
+     * Reads the parts of the shape, moved to the origin for the time of it.
+     */
+    private void readParts()
+    {
+        if (compound == null)
+        {
+            final double x = convex.getX();
+            final double y = convex.getY();
+            final double degrees = convex.getAngle();
+            convex.setPose(0.0, 0.0, 0.0);
+            PartsBuilder.read(convex, parts);
+            convex.setPose(x, y, degrees);
+        }
+        else
+        {
+            final double x = compound.getX();
+            final double y = compound.getY();
+            final double degrees = compound.getAngle();
+            compound.setPose(0.0, 0.0, 0.0);
+            PartsBuilder.read(compound, parts);
+            compound.setPose(x, y, degrees);
+        }
+    }
+
+    /**
+     * Makes the shape of complete parts.
+     *
+     * @param next The parts, {@link #edited}, which become those of the shape.
+     * @return {@code null} once made, or the refusal of a value, the shape left unchanged.
+     */
+    private IllegalArgumentException build(ShapeParts next)
+    {
+        IllegalArgumentException refusal = null;
+        try
+        {
+            if (next.isCompound())
+            {
+                final CompoundShape filled = spare == null ? new CompoundShape() : spare;
+                builder.build(next, filled);
+                spare = null;
+                use(null, filled);
+            }
+            else
+            {
+                buildPolygon(next);
+            }
+            edited = parts == null ? new ShapeParts() : parts;
+            edited.clear(false);
+            parts = next;
+            read = true;
+        }
+        catch (final IllegalArgumentException exception)
+        {
+            refusal = exception;
+        }
+        return refusal;
+    }
+
+    /**
+     * Makes the polygon of complete parts.
+     *
+     * @param next The parts.
+     * @throws IllegalArgumentException If the vertices are refused; the shape is left unchanged.
+     */
+    private void buildPolygon(ShapeParts next)
+    {
+        polygon = builder.build(next, polygon);
+        polygon.setPose(0.0, 0.0, 0.0);
+        use(polygon, null);
+    }
+
+    /**
+     * Takes a shape in place of the one used, which is no longer read nor placed.
+     *
+     * @param hull The box or the polygon, {@code null} for another shape or none.
+     * @param several The compound, {@code null} for another shape or none.
+     */
+    private void use(ConvexShape hull, CompoundShape several)
+    {
+        if (compound != null)
+        {
+            spare = compound;
+        }
+        convex = hull;
+        compound = several;
         round = false;
-        convex = null;
         placed = false;
+        read = false;
     }
 
     /**
@@ -199,9 +364,20 @@ final class BodyShape
         {
             final double dx = coordinates[i];
             final double dy = coordinates[i + 1];
-            coordinates[i] = cos * dx + sin * dy;
-            coordinates[i + 1] = cos * dy - sin * dx;
+            coordinates[i] = positive(cos * dx + sin * dy);
+            coordinates[i + 1] = positive(cos * dy - sin * dx);
         }
+    }
+
+    /**
+     * Returns a coordinate, a negative zero as a positive one.
+     *
+     * @param value The coordinate.
+     * @return The same value, never {@code -0.0}.
+     */
+    private static double positive(double value)
+    {
+        return value + 0.0;
     }
 
     /**
@@ -209,10 +385,7 @@ final class BodyShape
      */
     void clear()
     {
-        round = false;
-        convex = null;
-        compound = null;
-        placed = false;
+        use(null, null);
         mass = 0.0;
         inertia = 0.0;
     }
@@ -603,8 +776,8 @@ final class BodyShape
         final double centerY = massData.getCenterY();
         for (int i = 0; i < count; i++)
         {
-            coordinates[i * 2] -= centerX;
-            coordinates[i * 2 + 1] -= centerY;
+            coordinates[i * 2] = positive(coordinates[i * 2] - centerX);
+            coordinates[i * 2 + 1] = positive(coordinates[i * 2 + 1] - centerY);
         }
         polygon.setVertices(coordinates);
     }

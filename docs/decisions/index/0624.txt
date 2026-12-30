@@ -1,0 +1,3 @@
+index: - [`ADR-0624`](0624-polygons-and-compounds-over-the-network.md) — Polygons and compounds over the network: the codec of a rigid body writes the vertices and the parts, and `ShapeParts` gives another body the same shape bit for bit (ACCEPTED, 2026-12-30).
+supersession: | [`ADR-0624`](0624-polygons-and-compounds-over-the-network.md) | [`ADR-0257`](0257-rigid-bodies-batch-5-coexistence-with-kinematic-collision.md) decision 5 (in part) | a polygon written with its vertices |
+supersession: | [`ADR-0624`](0624-polygons-and-compounds-over-the-network.md) | [`ADR-0590`](0590-bodies-of-several-shapes.md) decision 6 (in part) | a compound written with its parts |

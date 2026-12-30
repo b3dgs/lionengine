@@ -279,7 +279,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - A shot is judged by what the shooter saw, up to a limit, so that a player with a slow connection hits what it aims at (example `ShootingExample`).
 - It fits platform games and shooters, whose inputs are sent at every step (example `PlatformerExample`), and strategy games, whose orders are sent as commands (example `OrdersExample`).
 - A match may run in lockstep instead: every machine runs the same world from the inputs of all, whatever its number of units, and a machine that differs is found at its step (example `LockstepExample`).
-- The standard traits and the rigid bodies are shared without writing any encoding.
+- The standard traits and the rigid bodies of any shape are shared without writing any encoding (example `ThrownToolsExample`).
 - A player in a web page joins the others over WebSocket, encrypted or not, on a server of the desktop or of Android (example `WebSocketSessionExample`).
 - A session may be encrypted, on the desktop and on Android, and a player recognizes the host by the fingerprint of its key (example `SecureSessionExample`).
 - Transports over UDP, over TCP and inside one process, and a simulated link with delay, loss and reordering, the same for the same seed (example `PingExample`).
