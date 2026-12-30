@@ -93,3 +93,33 @@ final class RecordingBackend extends RecordingTextures implements RenderBackend
   void draw(int target, CommandBuffer commands)
   void drawOver(int target, CommandBuffer commands)
   void present(CommandBuffer commands)
+
+package com.b3dgs.lionengine.testsupport.take
+
+final class FfmpegEncoder implements TakeEncoder
+  static final String DEFAULT_PROGRAM
+  static final String LOG_EXTENSION
+  FfmpegEncoder()
+  FfmpegEncoder(List<String> program)
+  OutputStream start(TakeFormat format, Path video)throws IOException
+  void end()throws IOException
+interface TakeEncoder
+  OutputStream start(TakeFormat format, Path video)throws IOException
+  void end()throws IOException
+record TakeFormat(int width, int height, int frameRate, int soundRate)
+  static final int PIXEL_BYTES
+  static final int SOUND_FRAME_BYTES
+  int getPixels()
+  int getSoundFrames()
+final class TakeRecorder implements AutoCloseable
+  static final String VIDEO_EXTENSION
+  static final String SOUND_EXTENSION
+  static final String MARKS_EXTENSION
+  TakeRecorder(TakeFormat format, Path take)
+  TakeRecorder(TakeFormat format, Path take, TakeEncoder encoder)
+  Path getFile(String extension)
+  long getFrames()
+  void addFrame(int[] pixels)throws IOException
+  void addSound(byte[] mixed, int length)throws IOException
+  void mark(long step, String name, String detail)throws IOException
+  void close()throws IOException

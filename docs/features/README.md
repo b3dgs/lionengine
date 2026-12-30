@@ -49,6 +49,7 @@ The table and the list below are generated from the head and the `batch-status` 
 | [`ui-widgets.md`](ui-widgets.md) | Available | `ui`; the package `ui.file` in [`interface-pages.md`](interface-pages.md) | `REQ-UI-001` to `REQ-UI-009`, `REQ-UI-011` |
 | [`interface-pages.md`](interface-pages.md) | Available | `ui` (package `ui.file`), `edit` (changes, package `edit.page`), `edit-live` (in the running game), `editor` (view), `editor-swing` (tab) | `REQ-UI-010`, `REQ-EDIT-017`, `REQ-EDIT-018`, `REQ-EDIT-006`, `REQ-EDIT-012` |
 | [`frame-capture.md`](frame-capture.md) | Available | `render-api`, `render-awt`, `render-opengl`, `graphics` | `REQ-FE-004`, `REQ-FE-003`, `REQ-DISPLAY-006`, `REQ-DISPLAY-010`, `REQ-SAVE-002`, `REQ-PERF-001` |
+| [`take-recording.md`](take-recording.md) | Available | `test-support` | `REQ-TEST-001` |
 | [`localization.md`](localization.md) | Available | `core` (the table, the plural rules), `resources` (the loader) | `REQ-L10N-001` to `REQ-L10N-003` |
 | [`lights-and-layer-effects.md`](lights-and-layer-effects.md) | Available | `render-api`, `render-awt`, `render-opengl`, `graphics` and `tilemap` (the helpers, the shadows of the walls), `test-support` (the recording) | `REQ-FILTER-009`, `REQ-SPRITE-016`, `REQ-SPRITE-017`, `REQ-SPRITE-023` |
 | [`collision.md`](collision.md) | Available | `physics`, `traits`, `multiplayer` | `REQ-PHYS-001`, `REQ-PHYS-002`, `REQ-STD-005`, `REQ-STD-009` to `REQ-STD-012`, `REQ-STD-014` to `REQ-STD-017`, `REQ-STD-022`, `REQ-MAP-008`, `REQ-MAP-009`, `REQ-DET-001`, `REQ-PERF-001` |

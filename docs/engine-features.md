@@ -375,9 +375,10 @@ Several players on one machine are covered by [Input](#input) and the views of [
 ## Frame capture
 <!-- area-state: Available | phase: 5–6 -->
 
-[`features/frame-capture.md`](features/frame-capture.md), [`features/reference-checks.md`](features/reference-checks.md)
+[`features/frame-capture.md`](features/frame-capture.md), [`features/reference-checks.md`](features/reference-checks.md), [`features/take-recording.md`](features/take-recording.md)
 
 - A game reads the frame it has just shown: its own pixels, or the window as the player sees it, and saves it as a PNG file (`PngEncoder`, examples `ScreenshotExample`, `ScreenshotDesktop`).
+- A game played without a window is recorded step by step for its trailer: its frames as a lossless video, its sound and the moments to find again (`TakeRecorder`, example `TakeRecordingTest`), then drawn by `scripts/trailer.py` ([`trailer.md`](trailer.md)).
 - The tests of every renderer read their frames the same way.
 - A frame is compared with a reference picture: a mask, a tolerance per channel and a share of different pixels; the result tells where they differ and draws it (`FrameComparison`, `FrameDifference`, example `FrameComparisonExample`).
 
