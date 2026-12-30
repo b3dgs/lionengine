@@ -1,0 +1,20 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "hi",
+  "comment": "The texts of Star Moth in Hindi, for the games which offer the scripts that join or reorder their letters (ADR-0621); drawn with the font fonts/noto-sans-scripts.ttf.",
+  "strings": {
+    "option.shields": "कवच",
+    "menu.best": "सर्वश्रेष्ठ {0}",
+    "hud.power": "शक्ति",
+    "weapon.bolt": "गोलियाँ",
+    "weapon.spread": "फैलाव",
+    "weapon.around": "चारों ओर",
+    "hud.score": "अंक",
+    "hud.ready": "तैयार हो जाओ",
+    "hud.paused": "विराम",
+    "hud.crossed": "नेबुला पार",
+    "hud.lost": "पतंगा गिर गया",
+    "hud.prompt": "ENTER दबाएँ या क्लिक करें"
+  }
+}

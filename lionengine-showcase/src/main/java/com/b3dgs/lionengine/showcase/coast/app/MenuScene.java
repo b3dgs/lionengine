@@ -34,10 +34,11 @@ import com.b3dgs.lionengine.ui.UiActions;
  * the title once there is one, and the help lines ({@link ShowcaseMenu}, ADR-0455).
  *
  * <p>
- * Main page: the difficulty, then, after one empty row, play, the options and quit. Options page: the display and its
- * resolution, the CRT where the platform offers it, the music and effects volumes, the rumble, the language and the way
- * back. The resolution is dimmed and skipped in a full window. Display and volume changes apply at once. A veil lies
- * under the options and another under the help lines, so that they read over the moving road.
+ * Main page: the difficulty and the score to beat ({@link Targets}), then, after one empty row, play, the options and
+ * quit. Options page: the display and its resolution, the CRT where the platform offers it, the music and effects
+ * volumes, the rumble, the language and the way back. The resolution is dimmed and skipped in a full window. Display
+ * and volume changes apply at once. A veil lies under the options and another under the help lines, so that they read
+ * over the moving road.
  * </p>
  */
 final class MenuScene extends ShowcaseMenu<Game>
@@ -50,7 +51,7 @@ final class MenuScene extends ShowcaseMenu<Game>
     static final List<List<MenuOption<Game>>> PAGES = pages();
 
     /** Rank of the play option on the main page, the one chosen when the menu is entered. */
-    private static final int PLAY_ROW = 1;
+    private static final int PLAY_ROW = 2;
     /** Heading under the title. */
     private static final String HEADING = "page.main";
     /** Heading under the title on the options page. */
@@ -107,6 +108,10 @@ final class MenuScene extends ShowcaseMenu<Game>
         return List.of(List.of(MenuOption.value("option.difficulty",
                                                 g -> g.getStrings().getChoice(g.getSettings().getDifficulty()),
                                                 (g, step) -> g.getSettings().cycleDifficulty(step)),
+                               MenuOption.text("option.target",
+                                               g -> g.getTargets().getText(g.getStrings(),
+                                                                           g.getSettings().getDifficulty()),
+                                               g -> g.getTargets().request()),
                                play.withGap(),
                                MenuOption.page("option.options", OPTIONS),
                                MenuOption.action("option.quit", Game::quit)),
@@ -213,6 +218,7 @@ final class MenuScene extends ShowcaseMenu<Game>
     public void update(double stepSeconds)
     {
         getGame().getAttract().update(stepSeconds);
+        getGame().getTargets().update();
         super.update(stepSeconds);
     }
 

@@ -5,7 +5,7 @@ The texts of a game by key in the language of the player: one strings file per l
 - State: Available
 - Modules: `core` (the table, the plural rules), `resources` (the loader)
 - Requirements: `REQ-L10N-001` to `REQ-L10N-003`
-- Decision records (the reasons, opened by number): ADR-0032, ADR-0163, ADR-0195, ADR-0200, ADR-0457, ADR-0458
+- Decision records (the reasons, opened by number): ADR-0032, ADR-0163, ADR-0195, ADR-0200, ADR-0457, ADR-0458, ADR-0621
 
 ## What it does
 
@@ -29,6 +29,8 @@ The texts of a game by key in the language of the player: one strings file per l
 | `en`, `de`, `nl`, `sv`, `da`, `nb`, `nn`, `no`, `fi`, `et`, `el`, `hu`, `tr`, `bg` | `one` for 1 |
 | `es`, `it`, `ca`, `pt-PT` | `one` for 1, `many` for whole millions |
 | `fr`, `pt` | `one` for 0 and 1, `many` for whole millions |
+| `hi` | `one` for 0 and 1 |
+| `he` | `one` for 1, `two` for 2 |
 | `ru`, `uk` | `one` (1, 21, not 11), `few` (2 to 4, 22 to 24, not 12 to 14), `many` |
 | `pl` | `one` for 1 only, `few` as above, `many` |
 | `cs`, `sk` | `one` for 1, `few` for 2 to 4 |
@@ -78,7 +80,7 @@ The editor registers `lionengine.strings` with its reader and validates it. The 
 
 - The language of the system is not detected: a game reads it from its settings or `Locale.getDefault()`.
 - No fractional count, no format of numbers, dates and currencies, no selection by gender.
-- No right-to-left, bidirectional or shaped script (ADR-0195). The messages of the engine stay in English.
+- The table does not tell which languages are read from right to left: the game mirrors its menus for them ([`ui-widgets.md`](ui-widgets.md), "Mirror"); their texts are drawn by [`text.md`](text.md). The messages of the engine stay in English.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)
 order: 320

@@ -103,6 +103,7 @@ final class LaunchTest
     {
         platform.set(context.getPlatform());
         final Game created = Game.create(context);
+        created.enableNetwork();
         game.set(created);
         return created;
     }

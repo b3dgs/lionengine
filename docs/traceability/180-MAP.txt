@@ -87,3 +87,5 @@
 + REQ-MAP-007 | Tests | `GroundTest.testDigAndHeap`, `BlastTest.testDig` of the showcase package `ridge` and `StageTest.testDig` of `ridge.app.stage` (the soil of Windfall Ridge cleared by a blast, the rim re-tiled, the rock left, the drawn chunks following the ground)
 + REQ-MAP-016 | Tests | `GroundTest.testSeed` and `testShapes` of the showcase package `ridge` (the ground of a seed of Windfall Ridge dressed by `TileMap.autoTile`)
 + REQ-MAP-017 | Tests | `EffectsTest.testMinimap` of the showcase package `ridge.app.stage` (the small map of Windfall Ridge: a dot by living cart, its picture changed where a tile is dug)
++ REQ-MAP-026 | ADR | ADR-0621
++ REQ-MAP-026 | Tests | `GameTest.testIsometric` of the showcase package `reef.app` (the maze of Pearl Puff as an isometric map, ADR-0621)

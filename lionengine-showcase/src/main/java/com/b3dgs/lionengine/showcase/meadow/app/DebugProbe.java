@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.debug.AllocationCounter;
 import com.b3dgs.lionengine.debug.DebugOverlay;
 import com.b3dgs.lionengine.debug.FrameStats;
 import com.b3dgs.lionengine.debug.LogConsole;
+import com.b3dgs.lionengine.debug.Profiler;
 import com.b3dgs.lionengine.debug.drawing.CollisionBoxes;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderBackend;
@@ -31,8 +32,9 @@ import com.b3dgs.lionengine.showcase.meadow.Actors;
 /**
  * The debug overlay of a development build of Fox Hop (REQ-DEBUG-001 to REQ-DEBUG-004, ADR-0215): the frame times, the
  * draw calls, the heap and the allocation of the runtime thread, the collision boxes of the actors, and the log
- * console, drawn over the play scene with the font of the game, hidden until the debug key is pressed. A desktop
- * source: the game enables it from {@link FoxHop} on the launch argument, and the Android build leaves it out.
+ * console, and the time each system of the world takes ({@link Profiler}, REQ-DEBUG-006, ADR-0621), drawn over the play
+ * scene with the font of the game, hidden until the debug key is pressed. A desktop source: the game enables it from
+ * {@link FoxHop} on the launch argument, and the Android build leaves it out.
  *
  * <p>
  * The tools allocate nothing per frame. The boxes are bound to the world of the actors of the stage and bound again
@@ -55,6 +57,8 @@ final class DebugProbe implements Probe
     private final LogConsole console;
     /** Frame statistics. */
     private final FrameStats stats = new FrameStats();
+    /** Time of each system of the world, measured while the overlay is shown. */
+    private final Profiler profiler = new Profiler();
     /** Overlay. */
     private final DebugOverlay overlay;
     /** The actors the boxes are bound to. */
@@ -80,7 +84,9 @@ final class DebugProbe implements Probe
         shapes = new Shapes(backend.getTextureStore());
         overlay = new DebugOverlay(game.getAssets().getFont(), shapes, stats, console);
         overlay.setAllocationCounter(counter);
+        overlay.setProfiler(profiler);
         overlay.setVisible(false);
+        profiler.setEnabled(false);
     }
 
     @Override
@@ -93,6 +99,7 @@ final class DebugProbe implements Probe
     public void toggle()
     {
         overlay.setVisible(!overlay.isVisible());
+        profiler.setEnabled(overlay.isVisible());
     }
 
     @Override
@@ -101,8 +108,10 @@ final class DebugProbe implements Probe
         stats.frame(unscaledDeltaSeconds);
         if (overlay.isVisible())
         {
+            profiler.frame();
             if (actors != boundActors)
             {
+                actors.getWorld().setSystemListener(profiler);
                 boxes = new CollisionBoxes(actors.getWorld(),
                                            actors.getTransformables(),
                                            actors.getCollidables(),
@@ -129,6 +138,16 @@ final class DebugProbe implements Probe
     DebugOverlay getOverlay()
     {
         return overlay;
+    }
+
+    /**
+     * Returns the profiler of the systems of the world.
+     *
+     * @return The profiler, enabled while the overlay is shown.
+     */
+    Profiler getProfiler()
+    {
+        return profiler;
     }
 
     /**

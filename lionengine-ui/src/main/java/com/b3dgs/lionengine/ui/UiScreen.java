@@ -117,6 +117,15 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * </p>
  *
  * <p>
+ * Mirror (REQ-UI-011, ADR-0626): with {@link #setMirror(int)}, for a language read from right to left, the screen is
+ * drawn turned about the middle of the frame: every rectangle goes to the other side, a text aligned to the left ends
+ * at the right, and the pointer, {@link Direction#LEFT} and {@link Direction#RIGHT} are turned the same way before a
+ * page or a widget reads them. Nothing the game set changes: the rectangles, the links, the frames and what a {@link
+ * CustomWidget} draws and is told stay those of the page as it was written. Letters, icons and the images of the theme
+ * are moved, never turned over.
+ * </p>
+ *
+ * <p>
  * Text fields (REQ-UI-009, ADR-0593): {@code confirm} on a {@link TextField}, its shortcut code, a press on it or
  * {@link #edit(TextField)} starts its editing, from the step after this one. While a field is edited, the update first
  * applies the text of the input ({@link UiInput#setText}) to it, then handles the pointer, and reads neither the
@@ -245,6 +254,8 @@ public final class UiScreen implements AutoCloseable
     private final TooltipTracker tooltips = pointer.getTooltips();
     /** The editing of a text field. */
     private final TextEditing editing = new TextEditing(this);
+    /** The mirror of the canvas, off at first. */
+    private final Mirror mirror;
     /** The check of the runtime thread. */
     private final ThreadConfinement confinement = new ThreadConfinement("UiScreen");
     /** The listener. */
@@ -294,6 +305,7 @@ public final class UiScreen implements AutoCloseable
             throw exception;
         }
         canvas = new WidgetCanvas(theme, shapes, images, cache);
+        mirror = canvas.getMirror();
     }
 
     /**
@@ -445,6 +457,60 @@ public final class UiScreen implements AutoCloseable
     public double getTooltipDelay()
     {
         return tooltips.getDelay();
+    }
+
+    /**
+     * Mirrors the screen for a language read from right to left, from the next update and frame on. It may be called at
+     * any time: when the language changes, and again when the width of the frame does.
+     *
+     * @param frameWidth The width of the logical frame, in pixels (at least {@code 1}): its left edge and its right
+     *            edge change places.
+     * @throws IllegalArgumentException If the width is below {@code 1}; nothing changes then.
+     * @throws IllegalStateException If the screen is closed.
+     * @since 11.0.0
+     */
+    public void setMirror(int frameWidth)
+    {
+        checkOpen();
+        Checks.positive(frameWidth, "Frame width");
+        mirror.setFrameWidth(frameWidth);
+    }
+
+    /**
+     * Draws the screen as its pages are written again, the default.
+     *
+     * @throws IllegalStateException If the screen is closed.
+     * @since 11.0.0
+     */
+    public void removeMirror()
+    {
+        checkOpen();
+        mirror.setFrameWidth(0);
+    }
+
+    /**
+     * Tells whether the screen is mirrored.
+     *
+     * @return {@code true} after {@link #setMirror(int)}, {@code false} by default.
+     * @since 11.0.0
+     */
+    public boolean isMirrored()
+    {
+        return mirror.isActive();
+    }
+
+    /**
+     * Returns where a rectangle of a page is in the frame, for a game that draws beside a widget; the same call turns
+     * a place of the frame into one of the page.
+     *
+     * @param x The left edge in the page.
+     * @param width The width of the rectangle, {@code 0} for a point.
+     * @return The left edge in the frame, {@code x} on a screen without mirror.
+     * @since 11.0.0
+     */
+    public int mirrorX(int x, int width)
+    {
+        return mirror.place(x, width);
     }
 
     /**
@@ -620,7 +686,7 @@ public final class UiScreen implements AutoCloseable
             }
             renderPage(commands, stack.get(top), pageLayer);
             final int color = theme.getTextColor(WidgetState.NORMAL);
-            tooltips.render(commands, images.getTooltip(), color, stack.get(top), pageLayer);
+            tooltips.render(commands, images.getTooltip(), color, stack.get(top), pageLayer, mirror);
         }
     }
 
@@ -641,6 +707,16 @@ public final class UiScreen implements AutoCloseable
             pointer.close();
             closed = true;
         }
+    }
+
+    /**
+     * Returns the mirror, which turns the pointer from the frame to the page.
+     *
+     * @return The mirror, which changes nothing by default.
+     */
+    Mirror getMirror()
+    {
+        return mirror;
     }
 
     /**
@@ -872,108 +948,6 @@ public final class UiScreen implements AutoCloseable
     }
 
     /**
-     * Moves the focus of the top page in a direction, or changes the value of its focused widget across the axis, as
-     * many times as the repeat says, telling the listener of each move or change; stops at the first that changes
-     * nothing.
-     *
-     * @param direction The active direction.
-     * @param moves The number of moves.
-     * @param pressed {@code true} if the direction was pressed in this step: its first move is the move of the press.
-     */
-    private void moveRepeated(Direction direction, int moves, boolean pressed)
-    {
-        boolean moving = true;
-        for (int i = 0; i < moves && moving && !closed; i++)
-        {
-            final Page page = getPage();
-            moving = page != null && move(page, direction, pressed && i == 0);
-        }
-    }
-
-    /**
-     * Moves the focus of a page in a direction, or changes the value of its focused widget when the direction is across
-     * the axis and the widget has no link for it, and tells the listener.
-     *
-     * @param page The top page.
-     * @param direction The direction.
-     * @param pressed {@code true} for the move of the press of the direction.
-     * @return {@code true} if the focus or the value changed.
-     */
-    private boolean move(Page page, Direction direction, boolean pressed)
-    {
-        final Widget focus = page.getFocus();
-        final boolean changed;
-        if (focus != null && focus.selects(direction))
-        {
-            changed = select(page, focus, direction, pressed);
-        }
-        else if (focus != null && focus.getLink(direction) == null && page.isAcross(direction))
-        {
-            changed = shift(focus, direction, pressed);
-        }
-        else
-        {
-            changed = moveFocus(page, direction);
-        }
-        return changed;
-    }
-
-    /**
-     * Moves the selection of a list by a direction, and leaves the list by the rule of the page on the press of the
-     * direction at an end.
-     *
-     * @param page The top page.
-     * @param focus The focused list.
-     * @param direction The direction.
-     * @param pressed {@code true} for the move of the press of the direction.
-     * @return {@code true} if the selection or the focus changed.
-     */
-    private boolean select(Page page, Widget focus, Direction direction, boolean pressed)
-    {
-        boolean changed = shift(focus, direction, pressed);
-        if (!changed && pressed)
-        {
-            changed = moveFocus(page, direction);
-        }
-        return changed;
-    }
-
-    /**
-     * Changes the value of the focused widget by a direction, and tells the listener of a change.
-     *
-     * @param focus The focused widget.
-     * @param direction The direction.
-     * @param pressed {@code true} for the move of the press of the direction.
-     * @return {@code true} if the value changed.
-     */
-    private boolean shift(Widget focus, Direction direction, boolean pressed)
-    {
-        final boolean changed = focus.shift(direction, pressed);
-        if (changed)
-        {
-            changed(focus);
-        }
-        return changed;
-    }
-
-    /**
-     * Moves the focus of a page by a direction, and tells the listener of a move.
-     *
-     * @param page The top page.
-     * @param direction The direction.
-     * @return {@code true} if the focus moved.
-     */
-    private boolean moveFocus(Page page, Direction direction)
-    {
-        final boolean moved = page.move(direction);
-        if (moved)
-        {
-            focused(page.getFocus());
-        }
-        return moved;
-    }
-
-    /**
      * Applies the shortcut codes, the directions, {@code confirm} and {@code back} of a step to the top page.
      *
      * @param input The input of the step.
@@ -982,11 +956,11 @@ public final class UiScreen implements AutoCloseable
     private void act(UiInput input, int moves)
     {
         applyShortcuts(input);
-        final Direction direction = repeat.getActive();
+        final Direction direction = mirror.turn(repeat.getActive());
         if (direction != null && moves > 0)
         {
             focusShown = true;
-            moveRepeated(direction, moves, repeat.isPressed());
+            DirectionMoves.apply(this, direction, moves, repeat.isPressed());
         }
         if (input.isConfirmPressed())
         {

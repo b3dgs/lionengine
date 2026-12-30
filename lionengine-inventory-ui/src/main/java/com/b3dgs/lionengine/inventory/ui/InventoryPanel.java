@@ -138,6 +138,8 @@ public final class InventoryPanel implements AutoCloseable
     private int x;
     /** The top edge of the panel, in pixels of the frame. */
     private int y;
+    /** Width of the frame of a mirrored screen, {@code 0} without a mirror. */
+    private int mirrorWidth;
     /** {@code true} while visible. */
     private boolean visible = true;
     /** {@code true} once closed. */
@@ -214,7 +216,8 @@ public final class InventoryPanel implements AutoCloseable
     }
 
     /**
-     * Places the top-left corner of the panel; a panel partly outside the frame is drawn clipped.
+     * Places the top-left corner of the panel; a panel partly outside the frame is drawn clipped. On a mirrored screen
+     * ({@link InventoryUi#setMirror(int)}), the panel is drawn at the same distance of the right edge of the frame.
      *
      * @param x The left edge, in pixels of the logical frame relative to the viewport.
      * @param y The top edge, in pixels of the logical frame relative to the viewport, Y down.
@@ -223,6 +226,35 @@ public final class InventoryPanel implements AutoCloseable
     {
         this.x = x;
         this.y = y;
+    }
+
+    /**
+     * Mirrors the place of the panel, and not its inside.
+     *
+     * @param width The width of the frame, in pixels, {@code 0} for no mirror.
+     */
+    void setMirrorWidth(int width)
+    {
+        mirrorWidth = width;
+    }
+
+    /**
+     * Returns the left edge of the panel in the frame.
+     *
+     * @return The left edge, on the other side of the frame on a mirrored screen.
+     */
+    int getShownX()
+    {
+        final int left;
+        if (mirrorWidth > 0)
+        {
+            left = mirrorWidth - x - layout.width();
+        }
+        else
+        {
+            left = x;
+        }
+        return left;
     }
 
     /**
@@ -347,7 +379,7 @@ public final class InventoryPanel implements AutoCloseable
             {
                 addStretched(commands,
                              images.get(layout.background()),
-                             x,
+                             getShownX(),
                              y,
                              layout.width(),
                              layout.height(),
@@ -504,7 +536,7 @@ public final class InventoryPanel implements AutoCloseable
                 final int top = y + grid.y() + row * grid.cellHeight();
                 for (int column = 0; column < columns; column++)
                 {
-                    final int left = x + grid.x() + column * grid.cellWidth();
+                    final int left = getShownX() + grid.x() + column * grid.cellWidth();
                     addStretched(commands, cell, left, top, grid.cellWidth(), grid.cellHeight(), layer);
                 }
             }
@@ -530,7 +562,7 @@ public final class InventoryPanel implements AutoCloseable
                 final Item item = items.get(i);
                 final ItemDefinition definition = item.getDefinition();
                 final Image icon = images.get(definition.getIcon().key());
-                final int left = x + grid.x() + item.getColumn() * grid.cellWidth();
+                final int left = getShownX() + grid.x() + item.getColumn() * grid.cellWidth();
                 final int top = y + grid.y() + item.getRow() * grid.cellHeight();
                 final int width = definition.getWidth() * grid.cellWidth();
                 final int height = definition.getHeight() * grid.cellHeight();
@@ -583,7 +615,8 @@ public final class InventoryPanel implements AutoCloseable
             if (item.getCount() > 1)
             {
                 final ItemDefinition definition = item.getDefinition();
-                final int right = x + grid.x() + (item.getColumn() + definition.getWidth()) * grid.cellWidth();
+                final int column = item.getColumn() + definition.getWidth();
+                final int right = getShownX() + grid.x() + column * grid.cellWidth();
                 final int bottom = y + grid.y() + (item.getRow() + definition.getHeight()) * grid.cellHeight();
                 final int top = bottom - lineHeight;
                 count.setLength(0);
@@ -615,7 +648,7 @@ public final class InventoryPanel implements AutoCloseable
                     final Image icon = images.get(definition.getIcon().key());
                     final int width = IconDrawing.sourceWidth(definition, icon);
                     final int height = IconDrawing.sourceHeight(definition, icon);
-                    final int left = x + slot.x() + Math.floorDiv(slot.width() - width, 2);
+                    final int left = getShownX() + slot.x() + Math.floorDiv(slot.width() - width, 2);
                     final int top = y + slot.y() + Math.floorDiv(slot.height() - height, 2);
                     IconDrawing.addIcon(commands, definition, icon)
                                .position((float) left, (float) top)

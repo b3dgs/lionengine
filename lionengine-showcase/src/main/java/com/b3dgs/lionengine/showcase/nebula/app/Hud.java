@@ -20,6 +20,8 @@ import java.util.Objects;
 
 import com.b3dgs.lionengine.Easing;
 import com.b3dgs.lionengine.Tween;
+import com.b3dgs.lionengine.TweenSequence;
+import com.b3dgs.lionengine.TweenSequenceBuilder;
 import com.b3dgs.lionengine.graphics.Sprite;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.Draw;
@@ -34,8 +36,9 @@ import com.b3dgs.lionengine.showcase.nebula.Weapon;
  *
  * <p>
  * The bar is the white image scaled to its size and tinted; the numbers are written into a reused buffer, so drawing
- * them each frame allocates nothing. The message falls into its place and the score counts up, each by a
- * {@link Tween} on the time of the frames.
+ * them each frame allocates nothing. On the time of the frames, the score counts up by a {@link Tween}, a message
+ * falls into its place while it appears, then bounces once, and the prompt under it blinks, each by a
+ * {@link TweenSequence} (ADR-0621).
  * </p>
  */
 final class Hud
@@ -80,10 +83,28 @@ final class Hud
     private static final int FALL_HEIGHT = 36;
     /** Seconds the message falls. */
     private static final double FALL_TIME = 0.45;
+    /** Seconds the message rests before it bounces. */
+    private static final double REST_TIME = 0.6;
+    /** Height the message bounces to, in pixels. */
+    private static final int BOUNCE_HEIGHT = 6;
+    /** Seconds the message goes up, then down, in its bounce. */
+    private static final double BOUNCE_TIME = 0.15;
+    /** Seconds the prompt stays shown, then stays faint. */
+    private static final double BLINK_TIME = 0.5;
+    /** Seconds the prompt fades. */
+    private static final double FADE_TIME = 0.2;
+    /** Opacity of the prompt when it is faint. */
+    private static final double FAINT = 0.25;
     /** Seconds the score takes to reach its value. */
     private static final double COUNT_TIME = 0.35;
     /** Curve of the count of the score. */
     private static final Easing COUNT_EASING = Easing.QUAD_OUT;
+    /** Opacity of an opaque color. */
+    private static final int ALPHA = 0xFF;
+    /** Bits of the opacity in a color. */
+    private static final int ALPHA_SHIFT = 24;
+    /** Bits of the red, the green and the blue in a color. */
+    private static final int RGB = 0x00FFFFFF;
     /** Top of the line under the message, in pixels. */
     private static final int DETAIL_Y = 184;
     /** Top of the prompt, in pixels. */
@@ -123,8 +144,17 @@ final class Hud
     private final Sprite icon;
     /** Buffer of the labels with a number. */
     private final StringBuilder buffer = new StringBuilder(CAPACITY);
-    /** Top of the message, in pixels, as it falls into its place. */
-    private final Tween fall = new Tween(MESSAGE_Y, MESSAGE_Y, FALL_TIME, Easing.BACK_OUT);
+    /** The entrance of the message: its top, in pixels, and its opacity. */
+    private final TweenSequence entrance;
+    /** The track of the opacity in the entrance. */
+    private final int opacity;
+    /** The opacity of the prompt, which blinks. */
+    private final TweenSequence blink = new TweenSequenceBuilder(1.0).hold(BLINK_TIME)
+                                                                     .to(FAINT, FADE_TIME, Easing.QUAD_OUT)
+                                                                     .hold(BLINK_TIME / 2.0)
+                                                                     .to(1.0, FADE_TIME, Easing.QUAD_OUT)
+                                                                     .loop()
+                                                                     .build();
     /** The score shown, counted up. */
     private final Tween count = new Tween(0.0, 0.0, COUNT_TIME, COUNT_EASING);
     /** The score the count goes to. */
@@ -143,6 +173,14 @@ final class Hud
         commands = game.getCommands();
         text = game.getText();
         strings = game.getStrings();
+        final TweenSequenceBuilder steps = new TweenSequenceBuilder((double) MESSAGE_Y - FALL_HEIGHT);
+        opacity = steps.track(0.0);
+        entrance = steps.to(MESSAGE_Y, FALL_TIME, Easing.BACK_OUT)
+                        .with(opacity, 1.0, FALL_TIME, Easing.QUAD_OUT)
+                        .hold(REST_TIME)
+                        .to((double) MESSAGE_Y - BOUNCE_HEIGHT, BOUNCE_TIME, Easing.QUAD_OUT)
+                        .to(MESSAGE_Y, BOUNCE_TIME, Easing.QUAD_IN)
+                        .build();
         shield = new Sprite(assets.getEffects());
         shield.setLayer(Layers.PANEL);
         icon = new Sprite(assets.getEffects());
@@ -174,14 +212,16 @@ final class Hud
         if (!Objects.equals(wanted, message))
         {
             message = wanted;
-            fall.restart((double) MESSAGE_Y - FALL_HEIGHT, MESSAGE_Y, FALL_TIME, Easing.BACK_OUT);
+            entrance.restart();
+            blink.restart();
         }
         if (stage.getScore() != target)
         {
             target = stage.getScore();
             count.restart(count.getValue(), target, COUNT_TIME, COUNT_EASING);
         }
-        fall.update(seconds);
+        entrance.update(seconds);
+        blink.update(seconds);
         count.update(seconds);
     }
 
@@ -193,6 +233,36 @@ final class Hud
     int getShownScore()
     {
         return (int) Math.round(count.getValue());
+    }
+
+    /**
+     * Returns the top of the message.
+     *
+     * @return The top, in pixels.
+     */
+    double getMessageTop()
+    {
+        return entrance.getValue();
+    }
+
+    /**
+     * Returns the opacity of the message.
+     *
+     * @return The opacity, in {@code [0, 1]}.
+     */
+    double getMessageOpacity()
+    {
+        return entrance.getValue(opacity);
+    }
+
+    /**
+     * Returns the opacity of the prompt under the message.
+     *
+     * @return The opacity, in {@code [0, 1]}.
+     */
+    double getPromptOpacity()
+    {
+        return blink.getValue();
     }
 
     /**
@@ -237,17 +307,30 @@ final class Hud
         if (message != null)
         {
             final double center = Game.WIDTH / 2.0;
-            final double top = Math.rint(fall.getValue());
-            text.drawCentered(strings.get(message), center, top, MESSAGE_SCALE, getColor());
+            final double top = Math.rint(getMessageTop());
+            final int color = fade(getColor(), getMessageOpacity());
+            text.drawCentered(strings.get(message), center, top, MESSAGE_SCALE, color);
             if (CROSSED.equals(message) || LOST.equals(message))
             {
                 text.drawCentered(label(SCORE, stage.getScore()), center, DETAIL_Y, 2, Palette.WHITE);
             }
             if (stage.isOver())
             {
-                text.drawCentered(strings.get(PROMPT), center, PROMPT_Y, 1, Palette.LILAC);
+                text.drawCentered(strings.get(PROMPT), center, PROMPT_Y, 1, fade(Palette.LILAC, getPromptOpacity()));
             }
         }
+    }
+
+    /**
+     * Returns a color made transparent.
+     *
+     * @param color The opaque color, packed {@code 0xAARRGGBB}.
+     * @param alpha The opacity, in {@code [0, 1]}.
+     * @return The color.
+     */
+    private static int fade(int color, double alpha)
+    {
+        return (int) Math.round(alpha * ALPHA) << ALPHA_SHIFT | color & RGB;
     }
 
     /**

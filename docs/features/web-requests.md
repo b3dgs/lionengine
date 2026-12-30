@@ -5,7 +5,7 @@ A game asks a web server for a table of scores, a message of the day or a level,
 - State: Available
 - Modules: `network` (`com.b3dgs.lionengine.network.http`, `com.b3dgs.lionengine.network.websocket`), `network-web`
 - Requirements: `REQ-NET-019`, `REQ-NET-020`
-- Decision records (the reasons, opened by number): ADR-0561, ADR-0021, ADR-0545
+- Decision records (the reasons, opened by number): ADR-0561, ADR-0021, ADR-0545, ADR-0621
 
 ## What it does
 
@@ -29,6 +29,8 @@ A game asks a web server for a table of scores, a message of the day or a level,
 - `update()` once per step goes on with the connection, calls the listener, then sends what waits. `send(text)` and `send(bytes, offset, length)` give `false` when the connection is not open, or when 16 MiB already wait.
 - `close(code, reason)` says goodbye, and `onClosed(code, reason)` tells the end; `close()` ends at once. Codes: `1000` for an ordinary end, `3000` to `4999` for a game; `1006` is told for a connection lost or never opened.
 - On the desktop and on Android, the name of the host, the certificates and the encryption take a worker; the rest runs in the updates, over a non-blocking socket. A server silent for 30 s is asked whether it is there, and given up 30 s later. A server that breaks the protocol is left with the code of its fault.
+
+In the showcase, Copper Coast asks for the scores to beat when the player chooses their row: a file of the website of the engine, read as JSON. Without an answer the row says that the game is offline.
 
 ## API
 

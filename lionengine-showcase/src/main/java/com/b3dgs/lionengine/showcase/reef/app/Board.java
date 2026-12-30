@@ -17,9 +17,7 @@
 package com.b3dgs.lionengine.showcase.reef.app;
 
 import com.b3dgs.lionengine.camera.Camera;
-import com.b3dgs.lionengine.camera.CameraView;
 import com.b3dgs.lionengine.ecs.Query;
-import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.GameStrings;
@@ -33,17 +31,15 @@ import com.b3dgs.lionengine.showcase.reef.Popups;
 import com.b3dgs.lionengine.showcase.reef.Round;
 import com.b3dgs.lionengine.showcase.reef.RoundState;
 import com.b3dgs.lionengine.showcase.reef.Tuning;
-import com.b3dgs.lionengine.tilemap.TileMap;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Draws a round through the camera: the floor of the maze, its walls as a {@link TileMap}, the pearls and the sea
+ * Draws a round through the camera: the maze, the pearls and the sea
  * stars, the jellies, the puffers and the points won, at the positions interpolated between the last two steps.
  *
  * <p>
- * The walls are the 16 tiles of the walls sheet, one per set of wall neighbors (bit {@code 1} north, {@code 2} east,
- * {@code 4} south, {@code 8} west), so each wall joins its neighbors; the door is tile {@value #DOOR}. The map is
- * filled again when the maze changes, and drawn from the pixel rectangle of the camera, so it shakes with it. A puffer
+ * The floor, the walls and the place of everything belong to a {@link MazeView}, the one of the {@link Projection}
+ * chosen in the menu. A puffer
  * faces its direction (turned a quarter for up and down, mirrored for left), puffed up during the power of a sea star,
  * and bursts when caught. A jelly pulses in its color, its eyes looking where it goes; scared, it turns blue and blinks
  * at the end of the power; eaten, only its eyes go home. A jelly of a player shows its label above it.
@@ -51,17 +47,6 @@ import com.b3dgs.lionengine.traits.Transformable;
  */
 final class Board
 {
-    /** Tile of the door. */
-    static final int DOOR = 16;
-
-    /** Bit of a wall above. */
-    private static final int NORTH = 1;
-    /** Bit of a wall on the right. */
-    private static final int EAST = 2;
-    /** Bit of a wall below. */
-    private static final int SOUTH = 4;
-    /** Bit of a wall on the left. */
-    private static final int WEST = 8;
     /** Frames per animation row. */
     private static final int FRAMES = 4;
     /** Rows per puffer colors: swimming, puffed up, caught. */
@@ -84,8 +69,6 @@ final class Board
     private static final double BOB = 0.15;
     /** Speed of the bob. */
     private static final double BOB_SPEED = 4.0;
-    /** Rotation of a puffer facing up, in degrees. */
-    private static final float UP = 90.0F;
     /** Height of a label above a jelly, in pixels. */
     private static final int LABEL_RISE = 18;
     /** Height of a popup above its actor at its start, in pixels. */
@@ -108,12 +91,12 @@ final class Board
     private final GameStrings strings;
     /** Background, for the animation time. */
     private final Backdrop backdrop;
-    /** Walls of the maze shown. */
-    private final TileMap map;
-    /** The reader of the camera, sampled once per frame. */
-    private final CameraView view = new CameraView();
-    /** Maze shown, {@code null} before the first. */
-    private Maze shown;
+    /** The maze seen from above. */
+    private final MazeView above;
+    /** The maze seen from a corner. */
+    private final MazeView corner;
+    /** Where the round is drawn: one of the two. */
+    private MazeView view;
 
     /**
      * Creates the board.
@@ -126,9 +109,20 @@ final class Board
         text = game.getText();
         strings = game.getStrings();
         backdrop = game.getBackdrop();
-        map = assets.getWalls();
-        map.setLayer(Layers.WALLS);
         commands = game.getCommands();
+        above = new FlatMazeView(assets, commands);
+        corner = new IsometricMazeView(assets, commands);
+        view = above;
+    }
+
+    /**
+     * Chooses how the maze is seen, before a round.
+     *
+     * @param projection The projection.
+     */
+    void setProjection(Projection projection)
+    {
+        view = projection == Projection.ISOMETRIC ? corner : above;
     }
 
     /**
@@ -140,18 +134,9 @@ final class Board
      */
     void render(Round round, Camera camera, double alpha)
     {
-        if (round.getMaze() != shown)
-        {
-            build(round.getMaze());
-        }
-        view.sample(camera, alpha);
-        final Image floor = assets.getFloor();
+        view.begin(round.getMaze(), camera, alpha);
         final boolean blink = round.getState() == RoundState.CLEARED && isBlinking();
-        floor.draw(commands)
-             .position((float) view.toScreenX(0.0), (float) view.toScreenY(Maze.HEIGHT))
-             .tint(blink ? CLEARED : CommandBuffer.NO_TINT)
-             .layer(Layers.FLOOR);
-        map.render(commands, view.getPixelX(), view.getPixelY(), Game.WIDTH, Game.HEIGHT);
+        view.render(blink ? CLEARED : CommandBuffer.NO_TINT);
         renderItems(round);
         renderHunters(round, alpha);
         renderEaters(round, alpha);
@@ -163,56 +148,12 @@ final class Board
             {
                 final double rise = POPUP_RISE + (1.0 - life / Tuning.POPUP_TIME) * POPUP_FLOAT;
                 text.drawNumber(popups.getPoints(i),
-                                view.toScreenX(popups.getX(i)),
-                                view.toScreenY(popups.getY(i)) - rise,
+                                view.toScreenX(popups.getX(i), popups.getY(i)),
+                                view.toScreenY(popups.getX(i), popups.getY(i)) - rise,
                                 1,
                                 Palette.WHITE);
             }
         }
-    }
-
-    /**
-     * Fills the walls of a maze.
-     *
-     * @param maze The maze.
-     */
-    private void build(Maze maze)
-    {
-        for (int y = 0; y < Maze.HEIGHT; y++)
-        {
-            for (int x = 0; x < Maze.WIDTH; x++)
-            {
-                if (maze.isWall(x, y))
-                {
-                    map.set(x, y, getWallTile(maze, x, y));
-                }
-                else if (maze.isDoor(Maze.tile(x, y)))
-                {
-                    map.set(x, y, DOOR);
-                }
-                else
-                {
-                    map.clear(x, y);
-                }
-            }
-        }
-        shown = maze;
-    }
-
-    /**
-     * Returns the wall tile joining the walls around a position.
-     *
-     * @param maze The maze.
-     * @param x The column.
-     * @param y The row, from the bottom.
-     * @return The tile.
-     */
-    private static int getWallTile(Maze maze, int x, int y)
-    {
-        int tile = maze.isWall(x, y + 1) ? NORTH : 0;
-        tile |= maze.isWall(x + 1, y) ? EAST : 0;
-        tile |= maze.isWall(x, y - 1) ? SOUTH : 0;
-        return tile | (maze.isWall(x - 1, y) ? WEST : 0);
     }
 
     /**
@@ -240,9 +181,7 @@ final class Board
             if (pearls[tile] || stars[tile])
             {
                 final int cell = stars[tile] ? STAR_ROW * FRAMES + backdrop.getFrame(0) : backdrop.getFrame(tile);
-                final double x = view.toScreenX(Maze.getCenterX(tile));
-                final double y = view.toScreenY(Maze.getCenterY(tile));
-                drawCell(items, cell, x, y).layer(Layers.ITEMS);
+                drawCell(items, cell, Layers.ITEMS, Maze.getCenterX(tile), Maze.getCenterY(tile));
             }
         }
     }
@@ -263,14 +202,18 @@ final class Board
             final Transformable position = cast.getTransformables().get(id);
             final boolean home = cast.getHunters().get(id).getMode() == HunterMode.HOME;
             final double bob = home ? Math.sin(backdrop.getTime() * BOB_SPEED + i) * BOB : 0.0;
-            final double x = view.toScreenX(position.getX(alpha));
-            final double y = view.toScreenY(position.getY(alpha) + bob);
+            final double x = position.getX(alpha);
+            final double y = position.getY(alpha) + bob;
             drawJelly(round, id, backdrop.getFrame(i), x, y);
             final int player = cast.getPlayer(id);
             if (player != Cast.COMPUTER)
             {
                 final int color = player == 0 ? Palette.PLAYER1 : Palette.PLAYER2;
-                text.drawCentered(strings.get(LABELS[player]), x, y - LABEL_RISE, 1, color);
+                text.drawCentered(strings.get(LABELS[player]),
+                                  view.toScreenX(x, y),
+                                  view.toScreenY(x, y) - LABEL_RISE,
+                                  1,
+                                  color);
             }
         }
     }
@@ -293,18 +236,21 @@ final class Board
         if (mode == HunterMode.SCARED)
         {
             final boolean white = round.getPower() < BLINK_TIME && isBlinking();
-            drawCell(jellies, SCARED_ROW * FRAMES + frame, x, y).tint(white ? CommandBuffer.NO_TINT : SCARED)
-                                                                .layer(Layers.HUNTERS);
+            drawCell(jellies,
+                     SCARED_ROW * FRAMES + frame,
+                     Layers.HUNTERS,
+                     x,
+                     y).tint(white ? CommandBuffer.NO_TINT : SCARED);
         }
         else
         {
             if (mode != HunterMode.RETURNING)
             {
-                drawCell(jellies, frame, x, y).tint(Palette.JELLIES[hunter.getIndex() % Palette.JELLIES.length])
-                                              .layer(Layers.HUNTERS);
+                final int color = Palette.JELLIES[hunter.getIndex() % Palette.JELLIES.length];
+                drawCell(jellies, frame, Layers.HUNTERS, x, y).tint(color);
             }
             final int look = look(cast.getWalkers().get(id).getDirection());
-            drawCell(jellies, EYES_ROW * FRAMES + look, x, y).layer(Layers.EYES);
+            drawCell(jellies, EYES_ROW * FRAMES + look, Layers.EYES, x, y);
         }
     }
 
@@ -334,30 +280,9 @@ final class Board
             {
                 cell = (row + (round.getPower() > 0.0 ? 1 : 0)) * FRAMES + backdrop.getFrame(i);
             }
-            drawCell(puffs,
-                     cell,
-                     view.toScreenX(position.getX(alpha)),
-                     view.toScreenY(position.getY(alpha)));
-            face(cast.getWalkers().get(id).getDirection());
+            drawCell(puffs, cell, Layers.EATERS, position.getX(alpha), position.getY(alpha));
+            view.face(commands, cast.getWalkers().get(id).getDirection());
         }
-    }
-
-    /**
-     * Turns the last puffer drawn to face its direction.
-     *
-     * @param direction The direction.
-     */
-    private void face(Direction direction)
-    {
-        if (direction == Direction.LEFT)
-        {
-            commands.scale(-1.0F, 1.0F);
-        }
-        else if (direction == Direction.UP || direction == Direction.DOWN)
-        {
-            commands.rotation(direction == Direction.UP ? UP : -UP);
-        }
-        commands.layer(Layers.EATERS);
     }
 
     /**
@@ -382,14 +307,17 @@ final class Board
      *
      * @param sheet The sheet.
      * @param cell The cell.
-     * @param x The horizontal center, in logical-frame pixels.
-     * @param y The vertical center, in logical-frame pixels.
+     * @param layer The layer when nothing can hide it.
+     * @param x The horizontal position, in tiles.
+     * @param y The vertical position, in tiles.
      * @return The render commands, on the cell added.
      */
-    private CommandBuffer drawCell(SpriteSheet sheet, int cell, double x, double y)
+    private CommandBuffer drawCell(SpriteSheet sheet, int cell, int layer, double x, double y)
     {
         final float half = (float) (sheet.getCellWidth() / 2.0);
-        return sheet.draw(commands, cell).position((float) x, (float) y).pivot(half, half);
+        return sheet.draw(commands, cell)
+                    .position((float) view.toScreenX(x, y), (float) view.toScreenY(x, y))
+                    .pivot(half, half)
+                    .layer(view.getLayer(layer, x, y));
     }
-
 }

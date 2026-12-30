@@ -5,7 +5,7 @@ The same game played on several machines with the server as the only reference: 
 - State: Available
 - Modules: `multiplayer`, `traits` (the exclusion of the proxies)
 - Requirements: `REQ-MP-002`, `REQ-MP-004` to `REQ-MP-015`, `REQ-MP-018`, `REQ-MP-019`, `REQ-STD-011`, `REQ-DET-001`, `REQ-DET-002`
-- Decision records (the reasons, opened by number): ADR-0024, ADR-0035, ADR-0038, ADR-0039, ADR-0113, ADR-0115, ADR-0117, ADR-0118, ADR-0123, ADR-0125, ADR-0128, ADR-0130, ADR-0257, ADR-0466, ADR-0474, ADR-0485, ADR-0520, ADR-0563
+- Decision records (the reasons, opened by number): ADR-0024, ADR-0035, ADR-0038, ADR-0039, ADR-0113, ADR-0115, ADR-0117, ADR-0118, ADR-0123, ADR-0125, ADR-0128, ADR-0130, ADR-0257, ADR-0466, ADR-0474, ADR-0485, ADR-0520, ADR-0563, ADR-0621
 
 ## What it does
 
@@ -97,6 +97,8 @@ sequenceDiagram
 - `false` means that the present value is the one to use: an object the player predicts, a view unknown, an object that is not replicated.
 - The view is at most `setMaxRewind(seconds)` old, 0.5 s by default, `[0, 1]`, and within the captures; `0` turns the compensation off. A client that lies about its view gains no more than this. A longer rewind lets a target be hit longer after it took cover.
 - The candidates are chosen by the game: a grid or a tree of the present holds the present positions, and is searched with a margin of the distance a target covers during the longest rewind.
+
+In the showcase, the host of Bog and Bone reads where a distant player saw the unit it attacks, when this unit has left the sight of its side meanwhile ([`real-time-strategy.md`](real-time-strategy.md#network-play)).
 
 ### Codecs of the engine
 

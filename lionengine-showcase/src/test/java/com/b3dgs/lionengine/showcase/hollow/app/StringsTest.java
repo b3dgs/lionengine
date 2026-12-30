@@ -148,7 +148,7 @@ final class StringsTest
     {
         final GameStrings strings = game.getStrings();
         final MenuScene menu = menu();
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             for (int row = 0; row < menu.size(); row++)
@@ -192,7 +192,7 @@ final class StringsTest
         {
             keys[slot] = game.getSettings().getKeys().getLabel(slot);
         }
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             for (final String key : MESSAGES)
@@ -232,7 +232,7 @@ final class StringsTest
         final ItemStrings items = game.getItems();
         final ItemCatalog catalog = game.getAssets().getWares().getCatalog();
         final ItemDescriber describer = ItemDescriber.createDefault(catalog, items);
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             strings.setLanguage(language);
             for (final ItemDefinition definition : catalog.getDefinitions())

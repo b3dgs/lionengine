@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.showcase.hollow;
 
-import com.b3dgs.lionengine.StateHandler;
 import com.b3dgs.lionengine.StateMachine;
 import com.b3dgs.lionengine.StateMachineBuilder;
 import com.b3dgs.lionengine.StateTrack;
@@ -36,6 +35,12 @@ import com.b3dgs.lionengine.StateTrack;
  * </p>
  *
  * <p>
+ * What several minds share is written once, in a mind that holds them (REQ-FSM-002, ADR-0588): a calm monster
+ * ({@link Mind#CALM}), at rest or on its way, watches for the soldier; one that fights ({@link Mind#FIGHT}) comes back
+ * to the chase from a strike or a recovery; one alive ({@link Mind#ALIVE}) may die at any time.
+ * </p>
+ *
+ * <p>
  * The context of every call is the {@link MonsterSystem}, which selects the monster before its update and gives the
  * moves: the walk by the steering of the engine, the way to the soldier, the places to wander to.
  * </p>
@@ -46,7 +51,7 @@ final class MindMachine
     static final StateMachine<Mind, MonsterSystem> MINDS = build();
 
     /** Rest of a monster that found nowhere to walk or lost the soldier, in seconds. */
-    private static final double SHORT_REST = 0.3;
+    static final double SHORT_REST = 0.3;
 
     /**
      * Builds the minds: the handler of each mind and the changes allowed between them.
@@ -56,24 +61,20 @@ final class MindMachine
     private static StateMachine<Mind, MonsterSystem> build()
     {
         final StateMachineBuilder<Mind, MonsterSystem> builder = new StateMachineBuilder<>(Mind.class);
-        builder.handler(Mind.REST, new Rest())
-               .handler(Mind.WANDER, new Wander())
-               .handler(Mind.CHASE, new Chase())
+        builder.nest(Mind.ALIVE, Mind.CALM).nest(Mind.ALIVE, Mind.FIGHT);
+        builder.nest(Mind.CALM, Mind.REST).nest(Mind.CALM, Mind.WANDER);
+        builder.nest(Mind.FIGHT, Mind.CHASE).nest(Mind.FIGHT, Mind.STRIKE).nest(Mind.FIGHT, Mind.RECOVER);
+        CalmMinds.add(builder);
+        builder.handler(Mind.CHASE, new Chase())
                .handler(Mind.STRIKE, new Strike())
                .handler(Mind.RECOVER, new Recover())
                .handler(Mind.DEAD, new Dead());
-        builder.allow(Mind.REST, Mind.REST).allow(Mind.REST, Mind.WANDER).allow(Mind.REST, Mind.CHASE);
-        builder.allow(Mind.WANDER, Mind.REST).allow(Mind.WANDER, Mind.CHASE);
-        builder.allow(Mind.CHASE, Mind.REST).allow(Mind.CHASE, Mind.CHASE).allow(Mind.CHASE, Mind.STRIKE);
-        builder.allow(Mind.STRIKE, Mind.RECOVER).allow(Mind.STRIKE, Mind.CHASE);
-        builder.allow(Mind.RECOVER, Mind.CHASE);
-        for (final Mind mind : Mind.values())
-        {
-            if (mind != Mind.DEAD)
-            {
-                builder.allow(mind, Mind.DEAD);
-            }
-        }
+        builder.allow(Mind.ALIVE, Mind.DEAD);
+        builder.allow(Mind.CALM, Mind.CHASE);
+        builder.allow(Mind.REST, Mind.REST).allow(Mind.REST, Mind.WANDER).allow(Mind.WANDER, Mind.REST);
+        builder.allow(Mind.FIGHT, Mind.CHASE);
+        builder.allow(Mind.CHASE, Mind.CHASE).allow(Mind.CHASE, Mind.REST).allow(Mind.CHASE, Mind.STRIKE);
+        builder.allow(Mind.STRIKE, Mind.RECOVER);
         return builder.build();
     }
 
@@ -94,143 +95,6 @@ final class MindMachine
     private MindMachine()
     {
         throw new UnsupportedOperationException();
-    }
-
-    /**
-     * A mind that does nothing while its monster is thrown back by a blow, its time running.
-     */
-    private abstract static class AbstractMind implements StateHandler<Mind, MonsterSystem>
-    {
-        /**
-         * Creates the mind.
-         */
-        AbstractMind()
-        {
-            super();
-        }
-
-        @Override
-        public final Mind update(StateTrack<Mind> track, MonsterSystem system, double stepSeconds)
-        {
-            final Mind next;
-            if (system.isStunned())
-            {
-                next = track.getState();
-            }
-            else
-            {
-                next = act(track, system);
-            }
-            return next;
-        }
-
-        /**
-         * Acts on the mind, the monster not thrown back.
-         *
-         * @param track The track of the monster.
-         * @param system The minds, with the monster selected.
-         * @return The mind to have: the current one to stay.
-         */
-        abstract Mind act(StateTrack<Mind> track, MonsterSystem system);
-    }
-
-    /**
-     * Standing a moment between two walks: chases the soldier once seen, otherwise walks to a place nearby once its
-     * rest is over, or rests a moment more when no place is free.
-     */
-    private static final class Rest extends AbstractMind
-    {
-        /**
-         * Creates the mind.
-         */
-        Rest()
-        {
-            super();
-        }
-
-        @Override
-        Mind act(StateTrack<Mind> track, MonsterSystem system)
-        {
-            final Mind next;
-            if (sees(system))
-            {
-                system.raiseAlarm();
-                next = Mind.CHASE;
-            }
-            else
-            {
-                system.stop(Pose.IDLE);
-                next = track.getTime() > system.getMonster().getDuration() ? wander(track, system) : Mind.REST;
-            }
-            return next;
-        }
-
-        /**
-         * Picks a place to walk to, or a short rest more when none is free: the rest goes on, not entered again.
-         *
-         * @param track The track of the monster, resting.
-         * @param system The minds, with the monster selected.
-         * @return The mind to have.
-         */
-        private static Mind wander(StateTrack<Mind> track, MonsterSystem system)
-        {
-            final Mind next;
-            if (system.pickPlace())
-            {
-                next = Mind.WANDER;
-            }
-            else
-            {
-                system.getMonster().setDuration(track.getTime() + SHORT_REST);
-                next = Mind.REST;
-            }
-            return next;
-        }
-    }
-
-    /**
-     * Walking to a place nearby, slower than a chase: chases the soldier once seen, rests for a random time once there
-     * or after {@value Tuning#WANDER_TIME} s.
-     */
-    private static final class Wander extends AbstractMind
-    {
-        /**
-         * Creates the mind.
-         */
-        Wander()
-        {
-            super();
-        }
-
-        @Override
-        public void enter(StateTrack<Mind> track, MonsterSystem system)
-        {
-            system.getMonster().setDuration(Tuning.WANDER_TIME);
-        }
-
-        @Override
-        Mind act(StateTrack<Mind> track, MonsterSystem system)
-        {
-            final Monster monster = system.getMonster();
-            final Mind next;
-            if (sees(system))
-            {
-                system.raiseAlarm();
-                next = Mind.CHASE;
-            }
-            else if (track.getTime() > monster.getDuration() || system.getTargetDistance() < MonsterSystem.REACHED)
-            {
-                final double rest = Tuning.REST_MAX - Tuning.REST_MIN;
-                monster.setDuration(Tuning.REST_MIN + system.getRandom().nextDouble() * rest);
-                next = Mind.REST;
-            }
-            else
-            {
-                system.walkToTarget(monster.getKind().getSpeed() * Tuning.WANDER_PACE);
-                next = Mind.WANDER;
-            }
-            return next;
-        }
     }
 
     /**

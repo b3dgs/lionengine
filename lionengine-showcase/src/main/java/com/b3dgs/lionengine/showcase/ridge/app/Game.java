@@ -212,12 +212,12 @@ public final class Game extends ShowcaseGame
     }
 
     /**
-     * Hides the matches over the network, where the platform opens no socket: in a web page. Called once, before the
-     * start.
+     * Offers the matches over the local network, encrypted, where the platform opens a socket: not in a web page.
+     * Called once, before the start.
      */
-    public void disableNetwork()
+    public void enableNetwork()
     {
-        duels.disable();
+        duels.enable();
     }
 
     /**

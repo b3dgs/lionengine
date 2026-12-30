@@ -3,3 +3,5 @@
 | REQ-TWEEN-003 | Must | VALIDATED | ADR-0194 | — | `TimerTest` (3.5 periods fire 3 and keep 0.5, one-shot, stopped, finished and zero steps, restart, cap, refusals), `TimerAllocationTest`, `TimerExampleTest`; classes and examples: `Timer` (`core`), `TimerExample` | verified by tests |
 | REQ-TWEEN-004 | Should | VALIDATED | ADR-0586 | — | `TweenSequenceTest` (the steps, several tracks, holds, rounds, the time left over, the split of the time, the start changed, refusals), `TweenSequenceAllocationTest`, `TweenSequenceExampleTest`; classes and examples: `TweenSequence`, `TweenSequenceBuilder` (`core`), `TweenSequenceExample` | verified by tests |
 + REQ-TWEEN-001 | Tests | `GameTest.testCount` of the showcase package `nebula.app` (the score of Star Moth counting up to its value, ADR-0577)
++ REQ-TWEEN-004 | ADR | ADR-0621
++ REQ-TWEEN-004 | Tests | `GameTest.testMessage` of the showcase package `nebula.app` (the large messages of Star Moth, ADR-0621)

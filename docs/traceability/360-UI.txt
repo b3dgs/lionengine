@@ -16,6 +16,7 @@
 + REQ-UI-009 | Tests | `LobbyTest.testChatLine` of the showcase package `bog.app` (the chat of Bog and Bone, ADR-0619)
 | REQ-UI-010 | Should | VALIDATED | ADR-0594 | — | `PagesDefinitionTest`, `PagesExampleTest`, `RoundTripTest` | verified by tests |
 + REQ-UI-010 | Tests | `GameTest` and `LobbyTest` of the showcase package `bog.app` (the pause page of Bog and Bone, ADR-0619)
+| REQ-UI-011 | Should | VALIDATED | ADR-0626 | — | `MirrorTest` (the commands of the widgets against their mirror, the pointer and the directions, the lists, the text field, the tooltip, a widget of a game, the way back, no allocation), `TooltipTest.testMirror` of `inventory-ui`, `PageModeTest.testMirrored` of `edit-live`, `MirroredMenuExampleTest` | verified by tests |
 + REQ-UI-007 | Tests | `PanelTest` (Bog and Bone: the image buttons of the commands with their icons, key hints and tooltips, the fixed command keys as their shortcut codes, a key and a click giving the same order, a disabled command's tint and key, a tooltip shown after the delay; ADR-0285)
 + REQ-UI-008 | Tests | `PanelTest` (Bog and Bone: the commands placed by `Page.grid` with their empty cells hidden, the health, construction and training gauges and the small gauges of the grid of units; ADR-0285)
 + REQ-UI-005 | ADR | ADR-0347

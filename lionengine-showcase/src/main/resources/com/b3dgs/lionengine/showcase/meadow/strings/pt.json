@@ -33,6 +33,7 @@
     "edit.object.bat": "MORCEGO",
     "edit.object.post": "POSTE",
     "edit.object.light-crate": "CAIXA",
+    "edit.object.bench": "BANCO",
     "level.monster.kind": "ESPÉCIE",
     "edit.skipped": {"one": "{n} ALTERAÇÃO JÁ NÃO SE APLICA", "other": "{n} ALTERAÇÕES JÁ NÃO SE APLICAM"}
   }

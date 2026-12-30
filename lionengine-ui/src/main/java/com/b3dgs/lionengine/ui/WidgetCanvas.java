@@ -39,7 +39,10 @@ import com.b3dgs.lionengine.render.Shapes;
  * </p>
  *
  * <p>
- * Positions and sizes are whole pixels of the logical frame relative to the viewport, origin top-left, Y down. Valid
+ * Positions and sizes are whole pixels of the logical frame relative to the viewport, origin top-left, Y down. On a
+ * mirrored screen ({@link UiScreen#setMirror(int)}), they are those of the page all the same: what a widget draws here
+ * goes to the other side of the frame, a text aligned to the left ends at the right, an icon is moved and not turned.
+ * Only the commands a widget adds itself take their place from {@link #mirrorX(int, int)}. Valid
  * during the call that gives it only; runtime thread only. Drawing allocates nothing once the image of each icon was
  * acquired.
  * </p>
@@ -57,6 +60,8 @@ public final class WidgetCanvas
     private final Shapes shapes;
     /** The images of the theme, owned by the screen. */
     private final ThemeImages images;
+    /** The mirror of the screen. */
+    private final Mirror mirror = new Mirror();
     /** The images of the icons. */
     private final IconImages icons;
     /** The style of the texts, at the scale of the theme on the layer above the fills. */
@@ -116,6 +121,38 @@ public final class WidgetCanvas
     }
 
     /**
+     * Returns the mirror of the screen.
+     *
+     * @return The mirror, off at first.
+     */
+    Mirror getMirror()
+    {
+        return mirror;
+    }
+
+    /**
+     * Tells whether the screen is mirrored, for a widget that draws a sign which shows a side, such as an arrow.
+     *
+     * @return {@code true} if it is.
+     */
+    public boolean isMirrored()
+    {
+        return mirror.isActive();
+    }
+
+    /**
+     * Returns where a rectangle of the page is in the frame, for the commands a widget adds itself.
+     *
+     * @param x The left edge in the page.
+     * @param width The width of the rectangle, {@code 0} for a point.
+     * @return The left edge in the frame, {@code x} on a screen without mirror.
+     */
+    public int mirrorX(int x, int width)
+    {
+        return mirror.place(x, width);
+    }
+
+    /**
      * Fills a rectangle on the layer of the fills; draws nothing for the color {@link UiTheme#NO_FILL} or a size below
      * {@code 1}.
      *
@@ -126,6 +163,20 @@ public final class WidgetCanvas
      * @param argb The color, packed {@code 0xAARRGGBB}, its alpha being the opacity.
      */
     public void fill(int x, int y, int width, int height, int argb)
+    {
+        fillFrame(mirror.place(x, width), y, width, height, argb);
+    }
+
+    /**
+     * Fills a rectangle of the frame, whatever the mirror.
+     *
+     * @param x The left edge in the frame.
+     * @param y The top edge.
+     * @param width The width.
+     * @param height The height.
+     * @param argb The color, packed {@code 0xAARRGGBB}.
+     */
+    void fillFrame(int x, int y, int width, int height, int argb)
     {
         if (argb != UiTheme.NO_FILL && width > 0 && height > 0)
         {
@@ -146,14 +197,34 @@ public final class WidgetCanvas
      */
     public void drawText(CharSequence text, int x, int y, TextAlign align, int argb)
     {
-        theme.getFont().draw(commands, text, x, y, style.align(align).tint(argb));
+        theme.getFont().draw(commands, text, mirror.place(x, 0), y, style.align(turn(align)).tint(argb));
+    }
+
+    /**
+     * Returns the alignment of a text in the frame.
+     *
+     * @param align The alignment in the page.
+     * @return The other side for the left and the right on a mirrored screen, else the alignment.
+     */
+    private TextAlign turn(TextAlign align)
+    {
+        TextAlign turned = align;
+        if (mirror.isActive() && align == TextAlign.LEFT)
+        {
+            turned = TextAlign.RIGHT;
+        }
+        else if (mirror.isActive() && align == TextAlign.RIGHT)
+        {
+            turned = TextAlign.LEFT;
+        }
+        return turned;
     }
 
     /**
      * Draws the glyphs of a line that stand whole between two positions, on the layer of the texts.
      *
      * @param line The line, laid out with the font of the theme.
-     * @param x The left edge of the line, drawn or not.
+     * @param x The left edge of the line in the frame, whatever the mirror, drawn or not.
      * @param y The top edge of the line.
      * @param from The first position, in pixels at scale {@code 1} from the left edge of the line.
      * @param to The last position.
@@ -218,8 +289,9 @@ public final class WidgetCanvas
         Checks.notNull(icon, NAME_ICON);
         final Image image = icons.acquire(icon);
         final float scale = (float) theme.getScale();
+        final int left = mirror.place(x, icon.width() * theme.getScale());
         image.draw(commands, icon.x(), icon.y(), icon.width(), icon.height())
-             .position((float) x, (float) y)
+             .position((float) left, (float) y)
              .scale(scale, scale)
              .layer(layer)
              .tint(tint);
@@ -264,7 +336,8 @@ public final class WidgetCanvas
      */
     void draw(Widget widget, WidgetState state)
     {
-        final boolean imaged = images.draw(commands, state, widget, layer);
+        final int left = mirror.place(widget.getX(), widget.getWidth());
+        final boolean imaged = images.draw(commands, state, widget, left, layer);
         if (!imaged || !images.hasOwn(state))
         {
             final int color = theme.getFillColor(state);
@@ -283,7 +356,7 @@ public final class WidgetCanvas
      */
     void drawFrame(int x, int y, int width, int height)
     {
-        if (width > 0 && !images.drawFrame(commands, x, y, width, height, layer))
+        if (width > 0 && !images.drawFrame(commands, mirror.place(x, width), y, width, height, layer))
         {
             fill(x, y, width, height, theme.getFrameColor());
         }

@@ -4,8 +4,8 @@ The panels that show the inventories of [`inventory.md`](inventory.md), and the 
 
 - State: Available
 - Modules: `inventory-ui`
-- Requirements: `REQ-INV-011` to `REQ-INV-015`
-- Decision records (the reasons, opened by number): ADR-0019, ADR-0032, ADR-0111, ADR-0170, ADR-0171, ADR-0177, ADR-0178, ADR-0179, ADR-0180, ADR-0467, ADR-0477
+- Requirements: `REQ-INV-011` to `REQ-INV-015`, `REQ-UI-011`
+- Decision records (the reasons, opened by number): ADR-0019, ADR-0032, ADR-0111, ADR-0170, ADR-0171, ADR-0177, ADR-0178, ADR-0179, ADR-0180, ADR-0467, ADR-0477, ADR-0626
 
 ## What it does
 
@@ -63,6 +63,12 @@ Positions and sizes are in pixels of the logical frame, origin at the top left, 
 - The held item is drawn at the size of its icon, centered on the pointer, with its count above `1`.
 - `InventoryStyle` is a `UiTheme` (font, scale `1`, padding, `#E0181818` for the box) with two colors: accept `#6000FF00`, refuse `#60FF0000`.
 
+### Mirror
+
+- `setMirror(frameWidth)` mirrors the screen for a language read from right to left, as `UiScreen` does ([`ui-widgets.md`](ui-widgets.md), "Mirror"); `removeMirror()` puts it back. Off by default.
+- Each panel is at the same distance of the other side of the frame, and the description opens to the left of the pointer, to its right where the frame ends, its lines aligned to the right.
+- The inside of a panel stays as its layout gives it, since its background draws the slots at their places. `InventoryPanel.getX()` gives what the game set.
+
 ## API
 
 Signatures: [`lionengine-inventory-ui.txt`](../agent-pack/api/lionengine-inventory-ui.txt).
@@ -95,11 +101,12 @@ Signatures: [`lionengine-inventory-ui.txt`](../agent-pack/api/lionengine-invento
 - `PanelLayoutTest`: the reference file and each refusal. `PanelSchemaContractTest`: the reader against the schema.
 - `InventoryPanelTest`: the commands recorded for the reference backpack, the images released, no allocation of a frame.
 - `InventoryUiTest`: each row of the table, the split, the cancel, an item carried between panels, an exchange refused beforehand or met by a listener that fills the free cells.
-- `TooltipTest`: the lines, the box at each edge, when the lines are asked again, the inspect mode.
+- `TooltipTest`: the lines, the box at each edge, when the lines are asked again, the inspect mode, the mirror.
 - `InventoryDesktopTest`: the demonstrator, headless, and in a window under the tag `platform`.
 
 ## Not done
 
+- The inside of a panel is not mirrored: a game that wants it gives another layout and another background.
 - No drag with the button held, no cursor moved by a gamepad or the keys, no animation, sound, scrolling or wrapping of the text (ADR-0171).
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

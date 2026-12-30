@@ -171,6 +171,8 @@ public final class InventoryUi implements AutoCloseable
     private double pointerY;
     /** {@code true} if the pointer was inside the frame at the last update. */
     private boolean pointerInside;
+    /** Width of the frame of a mirrored screen, {@code 0} without a mirror. */
+    private int mirrorWidth;
     /** {@code true} once closed. */
     private boolean closed;
 
@@ -225,6 +227,7 @@ public final class InventoryUi implements AutoCloseable
             throw new IllegalArgumentException("Panel already added");
         }
         ordered.add(panel);
+        panel.setMirrorWidth(mirrorWidth);
     }
 
     /**
@@ -242,6 +245,7 @@ public final class InventoryUi implements AutoCloseable
             throw new IllegalArgumentException("Panel not added");
         }
         ordered.remove(index);
+        panel.setMirrorWidth(0);
         target.forget(panel);
         if (tooltip.getPanel() == panel)
         {
@@ -301,6 +305,64 @@ public final class InventoryUi implements AutoCloseable
     public boolean isInspect()
     {
         return inspect;
+    }
+
+    /**
+     * Mirrors the screen for a language read from right to left, as {@link com.b3dgs.lionengine.ui.UiScreen#setMirror}
+     * does for a menu (REQ-UI-011, ADR-0626): the panels, those added later too, are at the same distance of the other
+     * side of the frame, and the description opens at the left of the pointer, its lines aligned to the right. The
+     * inside of a panel, which its background draws, stays as its layout gives it. The pointer is the one of the frame,
+     * and {@link InventoryPanel#getX()} still returns what the game set.
+     *
+     * @param frameWidth The width of the logical frame, in pixels (at least {@code 1}).
+     * @throws IllegalArgumentException If the width is below {@code 1}; nothing changes then.
+     * @throws IllegalStateException If the screen is closed.
+     * @since 11.0.0
+     */
+    public void setMirror(int frameWidth)
+    {
+        checkOpen();
+        Checks.positive(frameWidth, "Frame width");
+        applyMirror(frameWidth);
+    }
+
+    /**
+     * Puts the panels back where the game placed them, the default.
+     *
+     * @throws IllegalStateException If the screen is closed.
+     * @since 11.0.0
+     */
+    public void removeMirror()
+    {
+        checkOpen();
+        applyMirror(0);
+    }
+
+    /**
+     * Tells whether the screen is mirrored.
+     *
+     * @return {@code true} after {@link #setMirror(int)}, {@code false} by default.
+     * @since 11.0.0
+     */
+    public boolean isMirrored()
+    {
+        return mirrorWidth > 0;
+    }
+
+    /**
+     * Gives the mirror to the panels and to the tooltip.
+     *
+     * @param width The width of the frame, {@code 0} for no mirror.
+     */
+    private void applyMirror(int width)
+    {
+        mirrorWidth = width;
+        canvas.setMirrored(width > 0);
+        final int panelCount = ordered.size();
+        for (int i = 0; i < panelCount; i++)
+        {
+            ordered.get(i).setMirrorWidth(width);
+        }
     }
 
     /**

@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -73,15 +74,15 @@ final class GameStringsTest
     }
 
     /**
-     * Creates the texts of a game whose English is complete, whose French is partial, and whose other languages are
+     * Creates the files of a game whose English is complete, whose French is partial, and whose other languages are
      * empty.
      *
-     * @return The texts, in English.
+     * @return The files, by path.
      */
-    private static GameStrings create()
+    private static Map<String, String> files()
     {
         final Map<String, String> files = new HashMap<>();
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             final String tag = language.getTag();
             files.put(GameStrings.gameKey(language).path(), file(tag, ""));
@@ -95,7 +96,17 @@ final class GameStringsTest
         files.put(GameStrings.gameKey(Language.FRENCH).path(),
                   file(FR, "\"game\": \"JOUER\", \"lives\": {\"one\": \"{n} VIE\", \"other\": \"{n} VIES\"}"));
         files.put(GameStrings.commonKey(Language.FRENCH).path(), file(FR, "\"common\": \"TOUS\""));
-        final GameStrings strings = new GameStrings(new Resources(new MapProvider(files)));
+        return files;
+    }
+
+    /**
+     * Creates the texts of the game of {@link #files()}.
+     *
+     * @return The texts, in English.
+     */
+    private static GameStrings create()
+    {
+        final GameStrings strings = new GameStrings(new Resources(new MapProvider(files())));
         strings.setLanguage(Language.ENGLISH);
         return strings;
     }
@@ -128,12 +139,35 @@ final class GameStringsTest
         assertEquals("FRANÇAIS", Language.FRENCH.getLabel());
         assertEquals("ESPAÑOL", Language.SPANISH.getLabel());
         assertEquals("PORTUGUÊS", Language.PORTUGUESE.getLabel());
-        for (final Language language : Language.values())
+        for (final Language language : Language.EVERY_GAME)
         {
             for (final char character : language.getLabel().toCharArray())
             {
                 assertTrue(GameText.CHARACTERS.indexOf(character) >= 0, language.getLabel());
             }
+        }
+    }
+
+    /**
+     * A game offers the languages it gives, and English in place of another one of the system or of the settings.
+     */
+    @Test
+    void testOffered()
+    {
+        final Locale before = Locale.getDefault();
+        try
+        {
+            Locale.setDefault(Locale.of(Language.HINDI.getTag()));
+            assertEquals(Language.HINDI, Language.fromSystem());
+            final GameStrings strings = new GameStrings(new Resources(new MapProvider(files())));
+            assertEquals(Language.ENGLISH, strings.getLanguage());
+            assertEquals(Language.EVERY_GAME, strings.getLanguages());
+            assertFalse(Language.ITALIAN.isShaped());
+            assertTrue(Language.HINDI.isShaped());
+        }
+        finally
+        {
+            Locale.setDefault(before);
         }
     }
 

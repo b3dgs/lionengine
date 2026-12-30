@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "the scores the computer driver of Copper Coast (coast.Pilot) reaches at each difficulty, measured by TargetsTest of lionengine-showcase",
+  "model": "none: measured by the game",
+  "date": "2026-12-30",
+  "comment": "copper-coast.json: the scores to beat that the game Copper Coast reads over HTTP when the player asks for them (ADR-0621). TargetsTest fails when a change of the game changes them: write the scores it reports."
+}

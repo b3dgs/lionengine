@@ -5,7 +5,7 @@ A game hosts a session or runs a dedicated server; players join it by address wi
 - State: Available
 - Modules: `network`, `platform-api` and `platform-android` (the multicast lock)
 - Requirements: `REQ-NET-001` to `REQ-NET-018`, `REQ-NET-021`, `REQ-NET-022`
-- Decision records (the reasons, opened by number): ADR-0018, ADR-0020, ADR-0038, ADR-0039, ADR-0100, ADR-0101, ADR-0103, ADR-0106, ADR-0108, ADR-0109, ADR-0110, ADR-0115, ADR-0117, ADR-0400, ADR-0466, ADR-0474, ADR-0485, ADR-0520, ADR-0580, ADR-0613
+- Decision records (the reasons, opened by number): ADR-0018, ADR-0020, ADR-0038, ADR-0039, ADR-0100, ADR-0101, ADR-0103, ADR-0106, ADR-0108, ADR-0109, ADR-0110, ADR-0115, ADR-0117, ADR-0400, ADR-0466, ADR-0474, ADR-0485, ADR-0520, ADR-0580, ADR-0613, ADR-0621
 
 ## What it does
 
@@ -146,6 +146,8 @@ sequenceDiagram
 - A server answers any sender through the transport its request came from, in a layout that every protocol version keeps, at most once every 0.1 s per address, over 256 addresses at a time; the rest is dropped as `DropCause.LIMIT`.
 - Only `UdpTransport.openBroadcast()` may broadcast.
 
+In the showcase, a match of Windfall Ridge is encrypted: the host makes its key for the time the game runs, the guest accepts it, and both show the first characters of its fingerprint, which the players compare.
+
 ## API
 
 Signatures: [`lionengine-network.txt`](../agent-pack/api/lionengine-network.txt).
@@ -203,7 +205,7 @@ No file format, no parameter schema and no view. The editor attaches to a runnin
 
 ## Not done
 
-- Encryption is a choice of the game: no showcase game uses it, and a server does not tell in its `ServerInfo` that it encrypts.
+- Encryption is a choice of the game: a server does not tell in its `ServerInfo` that it encrypts.
 - The encryption over UDP and TCP is not verified on iOS. A player has no key: the `Authenticator` alone tells who they are.
 - No NAT traversal, relay, matchmaking or list of servers on the internet, no host name.
 - No migration of the host, no return to the same slot, no voice.
