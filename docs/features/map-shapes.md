@@ -4,7 +4,7 @@ Tile maps drawn as diamonds, staggered diamonds or hexagons: their drawing order
 
 - State: Available
 - Modules: none of its own; extends `tilemap`, `pathfinding`, `level`, `composition`, `edit`, `edit-live`, `editor`, `editor-swing`
-- Requirements: `REQ-MAP-026` to `REQ-MAP-030`, `REQ-PATH-006`
+- Requirements: `REQ-MAP-026` to `REQ-MAP-030`, `REQ-PATH-006`, `REQ-SPRITE-023`
 - Decision records (the reasons, opened by number): ADR-0610, ADR-0611, ADR-0612, ADR-0616, ADR-0617, ADR-0621, ADR-0628
 
 ## What it does
