@@ -134,7 +134,7 @@ Every shared module is compiled against `android.jar`, linted and dexed with D8 
 | Assets and storage (ADR-0116, ADR-0189) | `AssetManager.open`; `Context.getFilesDir()` with the shared `FileStorageProvider` | `AssetProviderTest`, `StorageProviderTest` |
 | Image decoding (ADR-0116) | `BitmapFactory` with `inPreferredConfig` `ARGB_8888`, `inScaled`, `inPremultiplied`; JPEG, BMP and WebP by the platform, GIF by `GifDecoder` of the engine by default (ADR-0120); an animated WebP is not verified | `BitmapFactoryDecoderTest`: JPEG and lossy WebP within 8 units per channel, the others exactly |
 | Input and rumble (ADR-0122, ADR-0202) | the key, touch and motion events; `InputConnection` and `InputMethodManager` (ADR-0550); `Vibrator` and `VibrationEffect.createOneShot` (API 26), `VibratorManager` and `CombinedVibration` from API 31 behind a version check | `AndroidInputTest`; JVM tests of the tables and the routing |
-| Audio backend (ADR-0126, ADR-0537) | `AudioTrack` with `AudioAttributes`, the low latency mode (API 26) and the size of the buffer (API 24, ADR-0623), the focus through `AudioFocusRequest` (API 26), asked at the first voice | `AndroidAudioTest`; `AndroidAudioBackendTest` (JVM, the focus); the latency on a physical phone by `AndroidAudioLatencyTest`, not measured |
+| Audio backend (ADR-0126, ADR-0537) | `AudioTrack` with `AudioAttributes`, the low latency mode (API 26) and the size of the buffer (API 24, ADR-0623), the focus through `AudioFocusRequest` (API 26), asked at the first voice | `AndroidAudioTest`; `AndroidAudioBackendTest` (JVM, the focus); the latency on a physical phone by `AndroidAudioLatencyTest`, median 60 ms on a Galaxy S20 FE, API 33 |
 
 ### Rules that a game meets
 
@@ -150,7 +150,7 @@ Every shared module is compiled against `android.jar`, linted and dexed with D8 
 
 ### Time of a save
 
-`StorageProviderTest` writes a 64 KiB save with its sync and atomic move, and fails when the median exceeds 200 ms, the wait of `onPause` (ADR-0147). On the emulator of the job a write takes about 2 ms, and one of `SaveStore`, which copies the backup first, about 4 ms. The time on a phone is not measured.
+`StorageProviderTest` writes a 64 KiB save with its sync and atomic move, and fails when the median exceeds 200 ms, the wait of `onPause` (ADR-0147). On the emulator of the job a write takes about 2 ms, and one of `SaveStore`, which copies the backup first, about 4 ms. On a phone (Galaxy S20 FE, API 33), 1.3 ms and 3.2 ms.
 
 ## Android verification job (ADR-0012, ADR-0044, ADR-0162)
 
