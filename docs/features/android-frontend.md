@@ -179,7 +179,7 @@ Commands: [`android-compatibility.md`](../android-compatibility.md), "Android ve
 - The height of the on-screen keyboard was measured in the emulator, API 26, with the keyboard of Android; on a phone, typing was tried with the keyboard of the phone only.
 - A mouse plays as a touch: its hover and its other buttons are not read.
 - The list of display modes keeps the orientation of the display at the creation: after a rotation, its sizes and those of the screen are swapped.
-- The emulator has one display mode, no cutout and API 26: a mode change, a cutout, the paths of API 28 to 33 (the insets of the system gestures among them) and a real gamepad are exercised on a phone only. One gamepad was tried on a phone by hand: a Nintendo Switch Pro Controller on API 33, without a look at each of its buttons. The safe area and the request of the audio focus were not watched on a device.
+- The emulator has one display mode, no cutout and API 26: a mode change, a cutout, the paths of API 28 to 33 (the insets of the system gestures among them) and a real gamepad are exercised on a phone only. One gamepad was tried on a phone by hand: a Nintendo Switch Pro Controller on API 33, without a look at each of its buttons. Four fingers at once were tried there too. The safe area and the request of the audio focus were not watched on a device.
 - The gestures of the system cannot be turned off near a control (`setSystemGestureExclusionRects`): the game moves the control.
 - The audio focus cannot be turned off, there is no ducking, and nothing tells the game that the track died.
 - Multi-window, picture-in-picture and foldable postures beyond a resize, Android TV and Wear, store packaging and signing.
