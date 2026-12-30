@@ -26,6 +26,7 @@ The first response should distinguish the owner's choices from proposals. In thi
 | Build a playable showcase from a game idea | `showcase-creation` | [checklist](../.claude/skills/showcase-creation/SKILL.md), [Codex entry](../.agents/skills/showcase-creation/SKILL.md) |
 | Review sprites, animation, HUD or renderer output | `graphics-improvement` | [checklist](../.claude/skills/graphics-improvement/SKILL.md), [Codex entry](../.agents/skills/graphics-improvement/SKILL.md) |
 | Diagnose a build or change CI | `ci-improvement` | [checklist](../.claude/skills/ci-improvement/SKILL.md), [Codex entry](../.agents/skills/ci-improvement/SKILL.md) |
+| Make or fix the trailer of a game | `trailer-creation` | [checklist](../.claude/skills/trailer-creation/SKILL.md), [Codex entry](../.agents/skills/trailer-creation/SKILL.md) |
 
 Each skill has the same name in both tools: `$showcase-creation` in Codex (`.agents/skills/`), `/showcase-creation` in Claude Code (`.claude/skills/`), and both tools also load one from its description. A skill has one text, in `.claude/skills/`; its Codex entry in `.agents/skills/` only links to it, and `scripts/check-docs.py` fails when a skill has no entry for one tool. In any other client, open the checklist directly. Keep one session for related batches. For a handover use the [batch prompt](templates/BATCH-PROMPT-TEMPLATE.md) and the committed state.
 

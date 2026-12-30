@@ -27,6 +27,7 @@ DOCS = runpy.run_path(str(ROOT / "scripts/generate-docs.py"))
 CHECK_MODULES = runpy.run_path(str(ROOT / "scripts/check-modules.py"))
 AGENT_PACK = runpy.run_path(str(ROOT / "scripts/generate-agent-pack.py"))
 CHECK_DOCS = runpy.run_path(str(ROOT / "scripts/check-docs.py"))
+TRAILER = runpy.run_path(str(ROOT / "scripts/trailer.py"))
 GAME = "lionengine-showcase/src/main/java/com/b3dgs/lionengine/showcase/"
 EXAMPLE = "lionengine-examples/src/main/java/com/b3dgs/lionengine/examples/"
 DEVICE = "android/verification/src/androidTest/java/Probe.java"
@@ -207,6 +208,7 @@ class ScopeTest(unittest.TestCase):
         for path in ("scripts/check-modules.py", "scripts/check-docs.py", "scripts/generate-docs.py",
                      "scripts/generate-agent-pack.py", "scripts/check-sonar.py", "scripts/dispatch-check.py",
                      "scripts/update-branch.py", "scripts/local-task.sh", "scripts/screenshot-game.sh",
+                     "scripts/trailer.py",
                      ".github/workflows/website.yml", ".github/workflows/benchmark.yml",
                      ".github/ISSUE_TEMPLATE/bug_report.md"):
             with self.subTest(path=path):
@@ -1412,6 +1414,135 @@ class ModuleLwjglTest(unittest.TestCase):
         modules, _ = CHECK_MODULES["read_modules"](str(ROOT))
         self.assertEqual([], CHECK_MODULES["lwjgl_errors"](str(ROOT), modules))
         self.assertEqual(1, len(CHECK_MODULES["lwjgl_errors"](str(ROOT), {})))
+
+
+class TrailerTest(unittest.TestCase):
+    """The trailer tool (scripts/trailer.py): the times and the shots of an edit list, then a small trailer drawn."""
+
+    EDIT = {
+        "resources": "resources",
+        "frame": {"size": [64, 36], "steps": 60, "snap": True, "kinds": {"take": "null"}},
+        "profiles": {"half": {"size": [32, 18], "layout": 64, "kinds": {"take": "scale=32:18:flags=area"},
+                              "styles": {"word": {"scale": 1}}}},
+        "music": {"file": "music.wav", "bar_seconds": 2.0, "start_bar": 1, "fade_out": 0.2},
+        "sound": {"level": -6.0, "music": 0.0, "loudness": -20.0, "ceiling": -3.0},
+        "duration": "b2",
+        "fonts": {"grid": {"sheet": "font.png", "cell": [4, 6], "first": 32, "columns": 16}},
+        "styles": {"word": {"font": "grid", "paint": "flat", "scale": 2, "colour": [255, 255, 255], "edge": [0, 0, 0]}},
+        "clips": {"take": {"file": "take.mkv", "kind": "take", "first": 100, "sound": "take.wav"}},
+        "shots": [{"at": 0, "clip": "take", "step": 100, "half": {"step": 160}},
+                  {"at": "b1+4", "clip": "take", "hit": 190, "hit_at": "b1+6", "dissolve": 0.25, "sound": None}],
+        "texts": [{"from": 0.2, "to": 0.9, "pos": [32, 18, "cm"], "in": 0, "out": 0, "slide": 0,
+                   "lines": [{"text": "A", "style": "word"}], "ribbon": {"band": [0, 0, 200]}}],
+    }
+
+    def edit(self, folder, profile=None, **changes):
+        data = json.loads(json.dumps(self.EDIT))
+        data.update(changes)
+        path = Path(folder, "edit.json")
+        path.write_text(json.dumps(data), encoding="utf-8")
+        return TRAILER["Edit"](str(path), profile)
+
+    def test_times_follow_the_bars_and_the_frames(self):
+        """A time is seconds or a bar with eighths and seconds, rounded to a frame when the list asks for it."""
+        with tempfile.TemporaryDirectory() as folder:
+            edit = self.edit(folder)
+            self.assertEqual(2.0, edit.duration)
+            self.assertEqual(1.0, edit.sec("b1+4"))
+            self.assertEqual(2.25, edit.sec("b2+1"))
+            self.assertEqual(round(1.26 * 60) / 60, edit.sec("b1+4+0.26"))
+            self.assertEqual(round(0.501 * 60) / 60, edit.sec(0.501))
+            loose = self.edit(folder, frame={"size": [64, 36], "kinds": {"take": "null"}})
+            self.assertEqual(0.501, loose.sec(0.501))
+            self.assertEqual(60.0, loose.steps)
+
+    def test_shots_end_at_the_next_and_a_hit_places_the_clip(self):
+        """A shot lasts until the next one, plus its dissolve, and "hit" puts a step of the clip at a time."""
+        with tempfile.TemporaryDirectory() as folder:
+            first, second = self.edit(folder).shots
+            self.assertEqual((0.0, 1.0, 0.25), (first["_at"], first["_end"], first["_tail"]))
+            self.assertEqual((1.0, 2.0, 0.0), (second["_at"], second["_end"], second["_tail"]))
+            # the step 190 at the bar 1 and 6 eighths, half a second after the start of the shot
+            self.assertEqual(160.0, second["step"])
+            rows = TRAILER["plan"](self.edit(folder))
+            self.assertEqual(4, len(rows))
+            self.assertEqual("2 shots, 2.000 s", rows[-1])
+            self.assertTrue(rows[2].endswith("take\t160.0"), rows[2])
+
+    def test_a_profile_replaces_values(self):
+        """A profile changes the frame, the styles and the entries that name it; an unknown one is refused."""
+        with tempfile.TemporaryDirectory() as folder:
+            edit = self.edit(folder, "half")
+            self.assertEqual([32, 18], edit.frame["size"])
+            self.assertEqual(64, edit.frame["layout"])
+            self.assertEqual(1, edit.styles["word"]["scale"])
+            self.assertEqual(160, edit.shots[0]["step"])
+            self.assertNotIn("half", edit.shots[0])
+            plain = self.edit(folder)
+            self.assertEqual(100, plain.shots[0]["step"])
+            self.assertNotIn("half", plain.shots[0])
+            with self.assertRaises(SystemExit):
+                self.edit(folder, "other")
+
+    @unittest.skipUnless(TRAILER["np"] is not None and shutil.which("ffmpeg") and shutil.which("ffprobe"),
+                         "numpy, Pillow and ffmpeg are needed to draw a trailer")
+    def test_a_small_trailer_is_drawn(self):
+        """Two shots of a clip that is red then blue, a ribbon, the sound of the clip under the music."""
+        import numpy
+        from PIL import Image
+        import wave
+        with tempfile.TemporaryDirectory() as folder:
+            run = lambda *words: subprocess.run(words, check=True, capture_output=True, text=True)
+            frames = numpy.zeros((180, 36, 64, 3), numpy.uint8)
+            frames[:60, :, :, 0] = 255
+            frames[60:, :, :, 2] = 255
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", "64x36", "-r", "60",
+                            "-i", "-", "-c:v", "libx264rgb", "-crf", "0", "-pix_fmt", "rgb24",
+                            str(Path(folder, "take.mkv"))], check=True, input=frames.tobytes())
+            for name, seconds, pitch in (("take.wav", 3, 440.0), ("music.wav", 2, 220.0)):
+                time = numpy.arange(48000 * seconds) / 48000.0
+                tone = (numpy.sin(2 * numpy.pi * pitch * time) * 8000).astype(numpy.int16)
+                with wave.open(str(Path(folder, name)), "wb") as out:
+                    out.setnchannels(2)
+                    out.setsampwidth(2)
+                    out.setframerate(48000)
+                    out.writeframes(numpy.repeat(tone[:, None], 2, axis=1).tobytes())
+            Path(folder, "resources").mkdir()
+            # every letter is a full cell
+            Image.new("RGBA", (64, 36), (255, 255, 255, 255)).save(Path(folder, "resources/font.png"))
+            self.edit(folder)
+            edit = str(Path(folder, "edit.json"))
+            main = TRAILER["main"]
+            with redirect_stdout(io.StringIO()):
+                self.assertEqual(0, main([edit, str(Path(folder, "stills")), "--stills", "0.1,0.5,1.5"]))
+                self.assertEqual(0, main([edit, str(Path(folder, "proof.png")), "--proof", "--cols", "2"]))
+                self.assertEqual(0, main([edit, str(Path(folder, "half")), "--stills", "0.1", "--profile", "half"]))
+            def picture(name):
+                with Image.open(Path(folder, name)) as image:
+                    return image.convert("RGB")
+
+            pixel = lambda name, x, y: picture(name).getpixel((x, y))
+            # the clip from its step 100: red, under no text yet
+            self.assertEqual((255, 0, 0), pixel("stills/t000.100.png", 32, 18))
+            # the ribbon: the letter in white on the band, the clip around it
+            self.assertEqual((255, 255, 255), pixel("stills/t000.500.png", 32, 16))
+            self.assertEqual((0, 0, 200), pixel("stills/t000.500.png", 21, 18))
+            self.assertEqual((255, 0, 0), pixel("stills/t000.500.png", 2, 2))
+            # the second shot from the step 160, the second second of the clip: blue
+            self.assertEqual((0, 0, 255), pixel("stills/t001.500.png", 32, 18))
+            self.assertEqual((32, 18), picture("half/t000.100.png").size)
+            # the profile starts the clip at its step 160: blue
+            self.assertEqual((0, 0, 255), pixel("half/t000.100.png", 16, 9))
+            self.assertEqual((2 * 68, 40), picture("proof.png").size)
+            target = str(Path(folder, "out.mp4"))
+            with redirect_stdout(io.StringIO()) as told:
+                self.assertEqual(0, main([edit, target, "--preset", "ultrafast"]))
+            self.assertIn("sound: -20.", told.getvalue())
+            probe = json.loads(run("ffprobe", "-v", "error", "-count_frames", "-show_entries",
+                                   "stream=codec_type,width,height,nb_read_frames", "-of", "json", target).stdout)
+            video = next(stream for stream in probe["streams"] if stream["codec_type"] == "video")
+            self.assertEqual((64, 36, "120"), (video["width"], video["height"], video["nb_read_frames"]))
+            self.assertTrue(any(stream["codec_type"] == "audio" for stream in probe["streams"]))
 
 
 if __name__ == "__main__":

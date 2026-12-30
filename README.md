@@ -247,6 +247,7 @@ Building the engine and games with it (people and agents):
 - [`docs/api-index.md`](docs/api-index.md) — find the right types by task.
 - [`docs/agent-pack/`](docs/agent-pack/SKILL.md) — the engine for the agents of a game repository: tasks, notes, public signatures, guide and modules, generated here and copied by the game at its pinned revision, so that no engine checkout is read ([ADR-0405](docs/decisions/0405-agent-pack-for-game-repositories.md)).
 - [`docs/agent-workflow.md`](docs/agent-workflow.md) — division of work between local and cloud agents. [Start from a brief](docs/agent-workflow.md#starting-from-a-brief) in Codex or Claude Code to plan a feature, game or CI change.
+- [`docs/trailer.md`](docs/trailer.md) — making the trailer of a game from recorded takes with `scripts/trailer.py`.
 - [`docs/local-agents.md`](docs/local-agents.md) — delegating work to local models: profiles, machine setup, task files, escalation, merge gate, benchmark (ADR-0053).
 - [`docs/local-agent-entry.md`](docs/local-agent-entry.md) — compact entry file of a local worker.
 - [`local-agents/`](local-agents/README.md) — owner's guide, not for agents: how to set up the machines and run the benchmark of the local models.

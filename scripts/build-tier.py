@@ -63,7 +63,7 @@ INSTRUMENTATION = re.compile(r"android/(?:verification|showcase)/src/androidTest
 # document generators, which read the repository files only, the tools of a person or an agent, the workflows other
 # than build.yml and the issue templates. check-api-index.py is not one of them: the Android job runs it too.
 CHECKERS = re.compile(r"scripts/(?:check-(?:modules|docs|provenance|website|sonar)|generate-docs|generate-agent-pack"
-                      r"|merge-docs|dispatch-check|update-branch)\.py|scripts/(?:local-task|screenshot-game)\.sh"
+                      r"|merge-docs|dispatch-check|update-branch|trailer)\.py|scripts/(?:local-task|screenshot-game)\.sh"
                       r"|\.github/workflows/(?!build\.yml$)[^/]+\.yml|\.github/ISSUE_TEMPLATE/[^/]+")
 ANDROID = ("omit", "compatibility", "complete")
 # What decides how every job builds, on every system: the fast check, one system, proves too little of it (ADR-0602).
