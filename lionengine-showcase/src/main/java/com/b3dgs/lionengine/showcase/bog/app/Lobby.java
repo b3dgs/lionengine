@@ -353,7 +353,7 @@ final class Lobby
     {
         if (isConnected())
         {
-            game.getSession().getChat().open();
+            game.getChatLine().open();
         }
     }
 
@@ -367,7 +367,7 @@ final class Lobby
      */
     boolean update(double seconds, int page)
     {
-        final boolean typed = typist.isOpen() ? edit() : chat(page);
+        final boolean typed = typist.isOpen() ? edit() : chat(seconds, page);
         if (search != null)
         {
             search.update(seconds);
@@ -468,22 +468,22 @@ final class Lobby
     /**
      * Types the chat of the lobby: a character typed opens the line, {@code ENTER} sends it, {@code ESC} drops it.
      *
+     * @param seconds The step, in seconds.
      * @param page The page shown.
      * @return {@code true} if the line took the input.
      */
-    private boolean chat(int page)
+    private boolean chat(double seconds, int page)
     {
         boolean typed = false;
         if (page == MenuScene.ROOM && isConnected())
         {
-            final Session session = game.getSession();
-            final Chat chat = session.getChat();
+            final ChatLine chat = game.getChatLine();
             final Controls controls = game.getControls();
-            if (!chat.getTypist().isOpen() && controls.getTyped().getCount() > 0 && controls.canType())
+            if (!chat.isOpen() && controls.getTyped().getCount() > 0 && controls.canType())
             {
                 chat.open();
             }
-            typed = chat.edit(controls, session::say);
+            typed = chat.edit(CHAT_X, CHAT_Y, seconds);
         }
         return typed;
     }
@@ -526,8 +526,7 @@ final class Lobby
      */
     boolean isTyping()
     {
-        final Session session = game.getSession();
-        return typist.isOpen() || session != null && session.getChat().getTypist().isOpen();
+        return typist.isOpen() || game.getChatLine().isOpen();
     }
 
     /**
@@ -716,7 +715,7 @@ final class Lobby
         {
             renderAddresses(text, strings, hosting.getAddresses());
         }
-        session.getChat().render(text, strings, CHAT_X, CHAT_Y);
+        game.getChatLine().render(session.getChat(), CHAT_X, CHAT_Y);
     }
 
     /**

@@ -163,9 +163,6 @@ final class StringsTest
                            strings.get("faction.skeletons"),
                            strings.get("lobby.not_ready"));
             assertTrue(harness.getGame().getText().width(line, 1) <= Game.WIDTH, line::toString);
-            line.setLength(0);
-            strings.append(line, "chat.typed", "W".repeat(Chat.LENGTH));
-            assertTrue(harness.getGame().getText().width(line, 1) <= Lens.WIDTH, line::toString);
         }
     }
 

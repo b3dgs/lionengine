@@ -5,7 +5,7 @@ The pages of a menu written in a file, which a game loads, and which the desktop
 - State: Available
 - Modules: `ui` (package `ui.file`), `edit` (changes, package `edit.page`), `edit-live` (in the running game), `editor` (view), `editor-swing` (tab)
 - Requirements: `REQ-UI-010`, `REQ-EDIT-017`, `REQ-EDIT-018`, `REQ-EDIT-006`, `REQ-EDIT-012`
-- Decision records (the reasons, opened by number): ADR-0594, ADR-0595, ADR-0198, ADR-0334
+- Decision records (the reasons, opened by number): ADR-0594, ADR-0595, ADR-0198, ADR-0334, ADR-0619 (a showcase game)
 
 ## What it does
 
@@ -80,6 +80,8 @@ Signatures: [`lionengine-ui.txt`](../agent-pack/api/lionengine-ui.txt), [`lionen
 | `PageEdits`, `PageArea`, `PageHandle`, `PageArrangement`, `PageWidgetKind` | `edit`, package `page` | the changes of a page | `PagesPreviewExample` |
 | `PagesData`, `PagesTheme` | `editor` | theme and strings of the game | `PagesPreviewExample` |
 | `InspectorModel.ofElement` | `editor`, package `inspector` | inspector of one object of a list | |
+
+The pause page of the showcase game Bog and Bone is such a file, shown in the editor with the theme and the texts its launcher gives (`BogAndBoneEditor`).
 
 ## Files and formats
 

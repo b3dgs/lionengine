@@ -5,7 +5,7 @@ A game lights its world and changes the look of part of its frame, with the same
 - State: Available
 - Modules: `render-api`, `render-awt`, `render-opengl`, `graphics` and `tilemap` (the helpers, the shadows of the walls), `test-support` (the recording)
 - Requirements: `REQ-FILTER-009`, `REQ-SPRITE-016`, `REQ-SPRITE-017`, `REQ-SPRITE-023`
-- Decision records (the reasons, opened by number): ADR-0026, ADR-0131, ADR-0135, ADR-0156, ADR-0158, ADR-0196, ADR-0199, ADR-0209, ADR-0223, ADR-0226, ADR-0228, ADR-0256, ADR-0460, ADR-0461, ADR-0603
+- Decision records (the reasons, opened by number): ADR-0026, ADR-0131, ADR-0135, ADR-0156, ADR-0158, ADR-0196, ADR-0199, ADR-0209, ADR-0223, ADR-0226, ADR-0228, ADR-0256, ADR-0460, ADR-0461, ADR-0603, ADR-0619 (a showcase game)
 
 ## What it does
 
@@ -74,6 +74,8 @@ Positions, radii and heights are in pixels of the logical frame; colors are `0xR
 Signatures: [`lionengine-render-api.txt`](../agent-pack/api/lionengine-render-api.txt), [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.txt), [`lionengine-tilemap.txt`](../agent-pack/api/lionengine-tilemap.txt). The calls are on `CommandBuffer`; a renderer reads the stages with `getStageCount`, `readStage` and `RenderStage` (`StageKind`), and the entries that write normals with `LitEntries`. Example: `LightsExample`, a dark room with a torch at the pointer, a normal-mapped wall and ball, a filter and a heads-up display; `CaveExample`, a cave whose rocks, crate and door cast shadows ([a frame](../images/example-shadows-lwjgl.png)).
 
 A renderer reads the shadows of a light with `LightShadows`: a polygon for each edge that hides a part of it, and the part hidden from each pixel.
+
+The showcase game Grim Hollow is lit this way at night: a lantern on the soldier, fires with soft shadows, and shapes for the walls, the trees, the barrels and the walkers ([ADR-0619](../decisions/0619-shadows-echoes-and-interface-files-in-the-showcase-games.md)).
 
 ## Lifecycle and threads
 

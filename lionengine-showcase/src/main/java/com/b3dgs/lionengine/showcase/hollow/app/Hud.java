@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.showcase.hollow.app;
 
+import com.b3dgs.lionengine.graphics.TextAlign;
+import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.inventory.ItemDefinition;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.Draw;
@@ -105,13 +107,11 @@ final class Hud
     /** Top edge of the notice, in pixels. */
     private static final int NOTICE_Y = 288;
     /** Top edge of the message, in pixels. */
-    private static final int MESSAGE_Y = 92;
+    private static final int MESSAGE_Y = 78;
     /** Top edge of the line under the message, in pixels. */
     private static final int DETAIL_Y = 126;
     /** Top edge of the prompt, in pixels. */
     private static final int PROMPT_Y = 144;
-    /** Scale of the message. */
-    private static final int MESSAGE_SCALE = 3;
     /** Blinks of the gauge of a soldier out of breath, per second. */
     private static final double BLINK = 6.0;
     /** Color of the endurance. */
@@ -145,6 +145,8 @@ final class Hud
     /** Capacity of the text buffer. */
     private static final int CAPACITY = 32;
 
+    /** The style of the message. */
+    private final TextStyle style = new TextStyle().align(TextAlign.CENTER).layer(LAYER);
     /** The assets. */
     private final Assets assets;
     /** The command buffer. */
@@ -283,8 +285,7 @@ final class Hud
         if (stage.isOver())
         {
             final boolean won = phase == Phase.CLEANSED;
-            text.drawCentered(strings.get(won ? CLEANSED : FALLEN), center, MESSAGE_Y, MESSAGE_SCALE,
-                              won ? Palette.EMBER : Palette.BLOOD);
+            message(won ? CLEANSED : FALLEN, won ? Palette.EMBER : Palette.BLOOD);
             buffer.setLength(0);
             buffer.append(strings.get(SLAIN)).append(SPACE).append(stage.getKills()).append(GAP);
             buffer.append(strings.get(GOLD)).append(SPACE).append(stage.getBag().getGold());
@@ -296,15 +297,26 @@ final class Hud
         }
         else if (paused)
         {
-            text.drawCentered(strings.get(PAUSED), center, MESSAGE_Y, MESSAGE_SCALE, Palette.BONE);
+            message(PAUSED, Palette.BONE);
         }
         else if (phase == Phase.READY)
         {
-            text.drawCentered(strings.get(READY), center, MESSAGE_Y, MESSAGE_SCALE, Palette.EMBER);
+            message(READY, Palette.EMBER);
             buffer.setLength(0);
             strings.getTable().appendPlural(buffer, SLAY, stage.getTarget());
             text.drawCentered(buffer, center, DETAIL_Y, 1, Palette.BONE);
         }
+    }
+
+    /**
+     * Draws the message of the phase, in the font of the large messages.
+     *
+     * @param key The key of its text.
+     * @param color Its color, packed {@code 0xAARRGGBB}.
+     */
+    private void message(String key, int color)
+    {
+        assets.getMessageFont().draw(commands, strings.get(key), Game.WIDTH / 2.0, MESSAGE_Y, style.tint(color));
     }
 
     /**

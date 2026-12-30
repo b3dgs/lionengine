@@ -22,6 +22,7 @@ import com.b3dgs.lionengine.audio.AudioDecoders;
 import com.b3dgs.lionengine.audio.LongSound;
 import com.b3dgs.lionengine.audio.LongSoundLoader;
 import com.b3dgs.lionengine.audio.MixerGroup;
+import com.b3dgs.lionengine.audio.Reverb;
 import com.b3dgs.lionengine.audio.ShortSound;
 import com.b3dgs.lionengine.audio.ShortSoundCache;
 import com.b3dgs.lionengine.audio.SilentAudioBackend;
@@ -163,6 +164,26 @@ public final class GameSounds
             }
         }
         return gain;
+    }
+
+    /**
+     * Sets the place whose echoes are heard (ADR-0597), by the effects sent to it with {@link #setEchoes(double)}.
+     *
+     * @param place The reverberation of the place.
+     */
+    public void setPlace(Reverb place)
+    {
+        audio.setReverb(place);
+    }
+
+    /**
+     * Sets the part of the effects that echoes in the place, the sounds playing included; the music never does.
+     *
+     * @param send The part, from {@code 0}, as at the start, to {@code 1}.
+     */
+    public void setEchoes(double send)
+    {
+        audio.getGroup(MixerGroup.EFFECTS).setReverbSend(send);
     }
 
     /**

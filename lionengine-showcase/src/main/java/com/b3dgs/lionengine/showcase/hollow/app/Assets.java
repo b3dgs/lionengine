@@ -24,7 +24,6 @@ import java.util.Map;
 
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.ColorTransform;
-import com.b3dgs.lionengine.graphics.FontLoader;
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.graphics.ImageAtlas;
 import com.b3dgs.lionengine.graphics.ImageCache;
@@ -93,8 +92,6 @@ final class Assets
     private static final ResourceKey ICONS = new ResourceKey("sheets/icons.json");
     /** Sheet of the cursor. */
     private static final ResourceKey CURSOR = new ResourceKey("sheets/cursor.json");
-    /** Font file, a proportional BMFont (ADR-0195). */
-    private static final ResourceKey FONT = new ResourceKey("fonts/proportional.fnt");
     /** Title image. */
     private static final ResourceKey TITLE = new ResourceKey("images/title.png");
     /** Backdrop of the menu. */
@@ -217,8 +214,8 @@ final class Assets
     private final SpriteSheet iconSheet;
     /** The cursor sheet. */
     private final SpriteSheet cursorSheet;
-    /** The font. */
-    private final BitmapFont bitmapFont;
+    /** The fonts. */
+    private final Lettering lettering;
     /** The level. */
     private final Level hollow;
     /** The catalog of the items and the panels of the inventory screen. */
@@ -259,14 +256,14 @@ final class Assets
         iconSheet = loader.load(sheets, ICONS);
         cursorSheet = loader.load(sheets, CURSOR);
         speck = sheets.add(SPECK_ID, WHITE, Particles.SPECK);
-        bitmapFont = new FontLoader(resources).load(sheets, FONT);
+        lettering = Lettering.load(resources, sheets);
         titleImage = cache.load(TITLE);
         backdropImage = cache.load(BACKDROP);
         gaugeImage = cache.load(GAUGE);
         whiteImage = cache.load(WHITE);
         hollow = Level.load(resources, sheets);
         wilds = Wilds.layers(sheets, hollow.getThings().getTileset());
-        wares = Wares.load(resources, cache, textures, bitmapFont);
+        wares = Wares.load(resources, cache, textures, lettering.text());
         flash = new ScreenFlash(textures);
     }
 
@@ -591,6 +588,16 @@ final class Assets
      */
     BitmapFont getFont()
     {
-        return bitmapFont;
+        return lettering.text();
+    }
+
+    /**
+     * Returns the font of the large messages of a hunt, drawn from its TrueType file when the game starts.
+     *
+     * @return The font, with the characters of the texts of the game.
+     */
+    BitmapFont getMessageFont()
+    {
+        return lettering.message();
     }
 }

@@ -263,7 +263,7 @@ final class PlayScene implements Scene
      */
     private void play(Controls controls, double stepSeconds)
     {
-        final boolean typing = networked && type(controls);
+        final boolean typing = networked && game.getChatLine().type(CHAT_X, CHAT_Y, stepSeconds);
         if (!typing && controls.wasPressed(Controls.BACK))
         {
             back();
@@ -280,17 +280,6 @@ final class PlayScene implements Scene
             }
             run(controls, stepSeconds);
         }
-    }
-
-    /**
-     * Types the line of the chat in network play (ADR-0288).
-     *
-     * @param controls The input.
-     * @return {@code true} while the line is open, and at the step it closes.
-     */
-    private boolean type(Controls controls)
-    {
-        return game.getSession().getChat().type(controls, game.getSession()::say);
     }
 
     /**
@@ -447,6 +436,7 @@ final class PlayScene implements Scene
      */
     private void finish(Controls controls, double stepSeconds)
     {
+        game.getChatLine().close();
         banner.update(stepSeconds);
         ended += stepSeconds;
         step(stepSeconds);
@@ -558,7 +548,7 @@ final class PlayScene implements Scene
         reactions.getHud().render(game.getText());
         if (networked && game.getSession() != null)
         {
-            game.getSession().getChat().render(game.getText(), game.getStrings(), CHAT_X, CHAT_Y);
+            game.getChatLine().render(game.getSession().getChat(), CHAT_X, CHAT_Y);
         }
         banner.render(buffer, view.getShapes(), game.getText());
         panel.render(buffer);

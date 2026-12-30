@@ -23,6 +23,7 @@ import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.composition.GameContext;
+import com.b3dgs.lionengine.graphics.SheetGroup;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
@@ -35,6 +36,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
+import com.b3dgs.lionengine.ui.UiTheme;
 
 /**
  * Bog and Bone: a real-time strategy game of the showcase, the goblins of a bog town against the skeletons of a
@@ -70,6 +72,21 @@ public final class Game extends ShowcaseGame
 
     /** Name of the game: its package, the folder of its settings file. */
     private static final String NAME = "bog";
+
+    /**
+     * Creates the theme of the page files of the game, that of its pause page: the editor launcher of the game gives it
+     * to the editor, which shows the pages with it (ADR-0619).
+     *
+     * @param sheets The sheets to load the font into.
+     * @param resources The resources of the game.
+     * @return The theme.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If the font cannot be read.
+     * @since 11.0.0
+     */
+    public static UiTheme createPagesTheme(SheetGroup sheets, Resources resources)
+    {
+        return Pause.theme(Assets.loadFont(sheets, resources));
+    }
 
     /**
      * Returns the actions the game declares, those of its default bindings: the editor launcher of the game gives them
@@ -163,6 +180,8 @@ public final class Game extends ShowcaseGame
     private final Platform platform;
     /** The time of the sessions: the clock of the loop. */
     private final Clock time;
+    /** The line of the chat the player types. */
+    private final ChatLine chatLine;
     /** The transports of network play. */
     private Lan lan;
     /** The network session, {@code null} out of network play. */
@@ -190,6 +209,7 @@ public final class Game extends ShowcaseGame
         assets = new Assets(resources, getTextures());
         sounds = new Soundboard(resources);
         pointer = new Pointer(platform);
+        chatLine = ChatLine.create(this, platform);
         controls.setKeyboard(platform.getCapability(HardwareKeyboard.class));
         setFont(assets.getFont(), Paint.TEXT_LAYER);
     }
@@ -340,15 +360,26 @@ public final class Game extends ShowcaseGame
     }
 
     /**
-     * Closes the network session, if any.
+     * Closes the network session, if any, and the line of its chat.
      */
     void closeSession()
     {
+        chatLine.close();
         if (session != null)
         {
             session.close();
             session = null;
         }
+    }
+
+    /**
+     * Returns the line of the chat the player types.
+     *
+     * @return The line, closed out of network play.
+     */
+    ChatLine getChatLine()
+    {
+        return chatLine;
     }
 
     /**

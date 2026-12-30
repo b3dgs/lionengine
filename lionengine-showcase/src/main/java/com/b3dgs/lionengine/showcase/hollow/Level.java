@@ -90,6 +90,20 @@ public final class Level
     static final String TYPE_LAIR = "lair";
     /** Property of the kind of a monster, a lair or a prop. */
     static final String KIND = "kind";
+    /** How far the walls of a shelter are looked for, in cells. */
+    private static final int ROOM = 6;
+    /** Sides of a shelter with a wall. */
+    private static final int CLOSED_SIDES = 3;
+    /** Horizontal direction of each side of a cell. */
+    private static final int[] SIDES_X =
+    {
+        1, -1, 0, 0
+    };
+    /** Vertical direction of each side of a cell. */
+    private static final int[] SIDES_Y =
+    {
+        0, 0, 1, -1
+    };
 
     /**
      * Loads the level, the layer {@value #THINGS_LAYER} shaped by the auto-tiling rules of its tileset (ADR-0320).
@@ -359,6 +373,67 @@ public final class Level
     {
         final boolean inside = x >= 0 && x < width && y >= 0 && y < height;
         return inside && passable[y * width + x];
+    }
+
+    /**
+     * Tells whether a cell holds a wall, a pillar or a cliff.
+     *
+     * @param x The column, in the map or not.
+     * @param y The row, from the bottom, in the map or not.
+     * @return {@code true} if it stops the light; {@code false} outside the map.
+     */
+    public boolean isWall(int x, int y)
+    {
+        final boolean inside = x >= 0 && x < width && y >= 0 && y < height;
+        return inside && !things.isEmpty(x, y) && Tiles.isWall(things.get(x, y));
+    }
+
+    /**
+     * Tells what stands around a place: a house on a floor of boards, a chapel on an old paving, when walls stand on
+     * at least three of its four sides, at most {@value #ROOM} cells away; a door or a breach may open the last side.
+     *
+     * @param x The horizontal coordinate, in meters.
+     * @param y The vertical coordinate, in meters.
+     * @return The shelter, {@link Shelter#NONE} in the open air and outside the map.
+     */
+    public Shelter getShelter(double x, double y)
+    {
+        final int column = (int) Math.floor(x);
+        final int row = (int) Math.floor(y);
+        final boolean inside = column >= 0 && column < width && row >= 0 && row < height;
+        if (!inside || ground.isEmpty(column, row))
+        {
+            return Shelter.NONE;
+        }
+        final Shelter floor = Tiles.getShelter(ground.get(column, row));
+        int sides = 0;
+        if (floor != Shelter.NONE)
+        {
+            for (int side = 0; side < SIDES_X.length; side++)
+            {
+                sides += isClosed(column, row, SIDES_X[side], SIDES_Y[side]) ? 1 : 0;
+            }
+        }
+        return sides >= CLOSED_SIDES ? floor : Shelter.NONE;
+    }
+
+    /**
+     * Tells whether a wall stands on a side of a cell, close to it.
+     *
+     * @param x The column.
+     * @param y The row, from the bottom.
+     * @param sideX The horizontal direction of the side.
+     * @param sideY The vertical direction of the side.
+     * @return {@code true} if it stands at most {@value #ROOM} cells away.
+     */
+    private boolean isClosed(int x, int y, int sideX, int sideY)
+    {
+        boolean closed = false;
+        for (int i = 1; i <= ROOM && !closed; i++)
+        {
+            closed = isWall(x + i * sideX, y + i * sideY);
+        }
+        return closed;
     }
 
     /**

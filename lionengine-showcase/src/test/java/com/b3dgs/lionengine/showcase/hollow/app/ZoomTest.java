@@ -65,7 +65,7 @@ final class ZoomTest
     /** Largest gap between a point of the world and the point the pointer shows over it, in meters: four map pixels. */
     private static final double AIM = 4.0 / 32.0;
     /** Rank of the option of the keys on the options page, without the CRT. */
-    private static final int KEYS_ROW = 7;
+    private static final int KEYS_ROW = 8;
 
     /** The time of the clock, in nanoseconds. */
     private final long[] now = new long[1];

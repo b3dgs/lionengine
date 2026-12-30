@@ -90,7 +90,7 @@ final class GameTest
     /** Seed of the hunts. */
     private static final long SEED = 4L;
     /** Height of the first row of the menu, in pixels. */
-    private static final double FIRST_Y = 104.0;
+    private static final double FIRST_Y = 100.0;
     /** Height of a row of the menu, in pixels. */
     private static final double ROW = 19.0;
     /** A display mode of the monitor. */
@@ -542,15 +542,24 @@ final class GameTest
         tap(Key.LEFT);
         assertTrue(settings.isWeather());
 
+        tap(Key.DOWN);
+        assertEquals("TIME OF DAY", menu.getChosen());
+        assertEquals("NIGHT", menu.getValue(2));
+        tap(Key.ENTER);
+        assertFalse(settings.isNight());
+        assertEquals("DAY", menu.getValue(2));
+        tap(Key.LEFT);
+        assertTrue(settings.isNight());
+
         tap(Key.DOWN, 3);
         assertEquals("MUSIC", menu.getChosen());
         tap(Key.LEFT);
         assertEquals(5, settings.getMusic());
-        assertEquals("5", menu.getValue(4));
+        assertEquals("5", menu.getValue(5));
         tap(Key.DOWN);
         tap(Key.RIGHT, 3);
         assertEquals(0, settings.getEffects());
-        assertEquals("0", menu.getValue(5));
+        assertEquals("0", menu.getValue(6));
     }
 
     /**
@@ -562,7 +571,7 @@ final class GameTest
     {
         final MenuScene menu = menu();
         openOptions();
-        tap(Key.DOWN, 6);
+        tap(Key.DOWN, 7);
         assertEquals("CRT", menu.getChosen());
         tap(Key.ENTER);
         assertEquals(MenuScene.CRT, menu.getPage());
@@ -602,7 +611,7 @@ final class GameTest
         final MenuScene menu = menu();
         final MenuInput input = game.getControls().getInput();
         openOptions();
-        tap(Key.DOWN, 8);
+        tap(Key.DOWN, 9);
         assertEquals("KEYS", menu.getChosen());
         tap(Key.ENTER);
         assertEquals(MenuScene.KEYS, menu.getPage());
@@ -653,13 +662,13 @@ final class GameTest
     {
         final MenuScene menu = menu();
         openOptions();
-        tap(Key.DOWN, 2);
+        tap(Key.DOWN, 3);
         assertEquals("DISPLAY", menu.getChosen());
-        assertEquals(game.getDisplay().getScreenLabel(game.getStrings()), menu.getValue(2));
-        assertEquals(game.getDisplay().getResolutionLabel(game.getStrings()), menu.getValue(3));
+        assertEquals(game.getDisplay().getScreenLabel(game.getStrings()), menu.getValue(3));
+        assertEquals(game.getDisplay().getResolutionLabel(game.getStrings()), menu.getValue(4));
 
         tap(Key.RIGHT);
-        assertFalse(menu.isActive(3));
+        assertFalse(menu.isActive(4));
         tap(Key.DOWN);
         assertEquals("MUSIC", menu.getChosen());
 
@@ -669,7 +678,7 @@ final class GameTest
         tap(Key.DOWN);
         assertEquals("RESOLUTION", menu.getChosen());
         tap(Key.RIGHT);
-        assertTrue(menu.isActive(3));
+        assertTrue(menu.isActive(4));
     }
 
     /**
@@ -696,7 +705,7 @@ final class GameTest
         tap(PointerButton.LEFT);
         assertEquals(Tuning.DEFAULT_LOOT + Tuning.LOOT_STEP, game.getSettings().getLoot());
 
-        point(CENTER_X, FIRST_Y + ROW * 10 + ROW / 2.0);
+        point(CENTER_X, FIRST_Y + ROW * 11 + ROW / 2.0);
         assertEquals("BACK", menu().getChosen());
         tap(PointerButton.LEFT);
         assertEquals(MenuScene.MAIN, menu().getPage());
@@ -736,7 +745,7 @@ final class GameTest
         }
 
         assertEquals(MenuScene.OPTIONS, menu.getPage());
-        assertEquals(9, menu.size());
+        assertEquals(10, menu.size());
         for (int i = 0; i < menu.size(); i++)
         {
             assertNotEquals("CRT", menu.getLabel(i));
@@ -1540,7 +1549,7 @@ final class GameTest
         assertEquals(0.8, sounds.getGroup(MixerGroup.EFFECTS).getGain(), 1.0e-9);
 
         openOptions();
-        tap(Key.DOWN, 4);
+        tap(Key.DOWN, 5);
         assertEquals("MUSIC", menu().getChosen());
         tap(Key.LEFT);
         assertEquals(0.5, sounds.getGroup(MixerGroup.MUSIC).getGain(), 1.0e-9);
