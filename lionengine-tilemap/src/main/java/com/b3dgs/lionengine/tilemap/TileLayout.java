@@ -381,6 +381,30 @@ public abstract class TileLayout
     abstract int getLineStep();
 
     /**
+     * Returns the neighbor behind each side of a cell.
+     *
+     * @return The bit of the neighbor ({@link TileNeighbors}) by side, the side {@code i} going from the corner
+     *         {@code i} of the outline to the next one: {@code 4} or {@code 6} values, shared.
+     */
+    abstract int[] getSides();
+
+    /**
+     * Returns the cell behind a side of a cell.
+     *
+     * @param cell The index of the cell, inside the map.
+     * @param side The side, from the corner of the outline of the same index to the next one.
+     * @return The index of the neighbor, {@link #NONE} outside the map.
+     */
+    final int getNeighbor(int cell, int side)
+    {
+        final int tx = cell % width;
+        final int ty = cell / width;
+        final int[] offsets = TileNeighbors.of(TileStagger.of(this), tx, ty);
+        final int bit = getSides()[side];
+        return toCell(tx + TileNeighbors.getX(offsets, bit), ty + TileNeighbors.getY(offsets, bit));
+    }
+
+    /**
      * Checks that a size of the drawn map fits.
      *
      * @param pixels The size, in pixels.

@@ -21,15 +21,17 @@ import com.b3dgs.lionengine.graphics.SpriteSheet;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.tilemap.AutoTileRules;
 import com.b3dgs.lionengine.tilemap.IsometricLayout;
+import com.b3dgs.lionengine.tilemap.TileCollision;
 import com.b3dgs.lionengine.tilemap.TileHeights;
 import com.b3dgs.lionengine.tilemap.TileLayout;
 import com.b3dgs.lionengine.tilemap.TileLayoutView;
 import com.b3dgs.lionengine.tilemap.TileMap;
+import com.b3dgs.lionengine.tilemap.TileShadows;
 
 /**
  * A small isometric town: ground with a hill, buildings and roads placed and removed while the game runs, the cell
- * under the pointer, and a walker hidden by the buildings in front of it (REQ-MAP-026,
- * REQ-MAP-029, REQ-MAP-030, ADR-0610).
+ * under the pointer, a walker hidden by the buildings in front of it, and a night where the buildings cast shadows
+ * (REQ-MAP-026, REQ-MAP-029, REQ-MAP-030, REQ-SPRITE-023, ADR-0610, ADR-0628).
  *
  * <p>
  * The game keeps two ordinary maps of the same size, the ground and the buildings, and one {@link IsometricLayout} that
@@ -43,6 +45,12 @@ import com.b3dgs.lionengine.tilemap.TileMap;
  * The ground has the auto-tiling rules of a square map ({@link AutoTileRules}): the neighbor to the north of a diamond
  * is up to its right on the image, the one to the east down to its right. A road placed or removed joins its neighbors
  * by itself ({@link #placeRoad(int, int)}).
+ * </p>
+ *
+ * <p>
+ * At night ({@link #renderNight(CommandBuffer, float, float)}) a lamp lights the town. The buildings are solid tiles
+ * ({@link TileCollision#SOLID}), so {@link TileShadows} gives the lighting their borders, from their foot to their roof
+ * by the height of each building, and one placed or removed changes the shadows of the next frame.
  * </p>
  *
  * <p>
@@ -75,6 +83,21 @@ public final class IsometricMapExample
                                      + ShapedTiles.EARTH
                                      + ShapedTiles.BUILDING_HEIGHT;
 
+    /** Color of the night, {@code 0xRRGGBB}. */
+    public static final int NIGHT = 0x202848;
+    /** Radius of the light of the lamp, in pixels. */
+    public static final float LAMP_RADIUS = 140.0F;
+
+    /** Color of the light of the lamp. */
+    private static final int LAMP_COLOR = 0xFFD890;
+    /** Intensity of the lamp. */
+    private static final float LAMP_INTENSITY = 1.5F;
+    /** Half length of the source of the lamp, in pixels. */
+    private static final float LAMP_SIZE = 2.0F;
+    /** Height of the walls of a house, in pixels. */
+    private static final int HOUSE_WALL = 16;
+    /** Height of the walls of a tower, in pixels. */
+    private static final int TOWER_WALL = 24;
     /** The row of the road. */
     private static final int ROAD = 2;
     /** Tile of the grass, alone in its terrain. */
@@ -106,6 +129,8 @@ public final class IsometricMapExample
     private final TileLayoutView groundView;
     /** Draws the buildings. */
     private final TileLayoutView buildingView;
+    /** The shadows of the buildings. */
+    private final TileShadows shadows;
     /** The image of the walker. */
     private final SpriteSheet walker;
     /** The column of the walker, in cells, fractional while it walks. */
@@ -160,6 +185,12 @@ public final class IsometricMapExample
         groundView.setHeights(heights);
         buildingView.setHeights(heights);
         // #endregion isometric-heights
+        // #region isometric-shadows
+        buildings.getTileset().setCollision(HOUSE, TileCollision.SOLID);
+        buildings.getTileset().setCollision(TOWER, TileCollision.SOLID);
+        shadows = new TileShadows(buildingView, HOUSE_WALL);
+        shadows.setWallHeight(TOWER, TOWER_WALL);
+        // #endregion isometric-shadows
         setWalker(HALF, ROAD + HALF);
     }
 
@@ -281,6 +312,24 @@ public final class IsometricMapExample
               .position((float) (layout.toPixelX(walkerX, walkerY) - ShapedTiles.WALKER_WIDTH * HALF),
                         (float) (HEIGHT - ShapedTiles.EARTH - feet - ShapedTiles.WALKER_HEIGHT))
               .layer(buildingView.getLayerAt(feet));
+    }
+
+    /**
+     * Draws the town and the walker at night, lit by a lamp the buildings hide.
+     *
+     * @param commands The commands of the frame.
+     * @param x The horizontal place of the lamp on the ground, in the view, in pixels.
+     * @param y The vertical place of the lamp on the ground, in the view, in pixels, Y down.
+     */
+    public void renderNight(CommandBuffer commands, float x, float y)
+    {
+        render(commands);
+        // #region isometric-night
+        commands.lighting(buildings.getLayer() + buildingView.getLayerCount(), NIGHT);
+        commands.light(x, y, LAMP_RADIUS, LAMP_COLOR, LAMP_INTENSITY).lightSize(LAMP_SIZE);
+        // The whole town is in view: no building outside it can cast a shadow into it.
+        shadows.render(commands, 0, -ShapedTiles.EARTH, WIDTH, HEIGHT, 0);
+        // #endregion isometric-night
     }
 
     /**

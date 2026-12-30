@@ -590,6 +590,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0618`](0618-line-palettes-with-shaders-and-meshes.md) — Line palettes with shaders and meshes: the raster of an entry replaces the colors first, then its shader and its mesh apply; two programs per shader on a GPU; a ground in perspective is a mesh of one strip per line; example `GroundExample` (ACCEPTED, 2026-12-29).
 - [`ADR-0619`](0619-shadows-echoes-and-interface-files-in-the-showcase-games.md) — Cast shadows, echoes, a TrueType font, a text field and a page file in the showcase games (owner's request): Grim Hollow is hunted at night under a lantern and fires, its chapel and houses echo, its messages are in a TrueType font; the chat of Bog and Bone is a text field and its pause page a file (ACCEPTED, 2026-12-29).
 - [`ADR-0620`](0620-protected-members-in-the-agent-pack.md) — Protected members in the agent pack: the signatures of a module also list what a class that a game may extend gives to override or to call (ACCEPTED, 2026-12-30).
+- [`ADR-0628`](0628-shadows-of-the-tiles-of-isometric-and-hexagonal-maps.md) — `TileShadows` on isometric and hexagonal maps: the solid tiles of a `TileLayoutView`, raised with their ground, from their foot to the top of their wall (ACCEPTED, 2026-12-30).
 
 <!-- generated:end accepted-decisions -->
 

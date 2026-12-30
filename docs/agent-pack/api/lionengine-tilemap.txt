@@ -288,6 +288,8 @@ final class TileOrientation
   static boolean isDiagonal(int orientation)
 final class TileShadows
   TileShadows(TileMap map)
+  TileShadows(TileLayoutView view, int wallHeight)
+  void setWallHeight(int tile, int pixels)
   void render(CommandBuffer commands, int x, int y, int width, int height, int margin)
 enum TileStagger
   ODD_ROWS, EVEN_ROWS, ODD_COLUMNS, EVEN_COLUMNS
