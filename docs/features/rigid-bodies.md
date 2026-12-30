@@ -128,7 +128,7 @@ Two jointed bodies do not collide with each other unless `setCollideConnected(tr
 
 A body that moves is sent whole, its shape included: 107 bytes for a box, 99 for a circle, 92 and 16 per vertex for a polygon, 92 for a compound and 25 per circle, 1 and 16 per vertex for each of its polygons. A body at rest sends nothing.
 
-A codec of a game does the same with `ShapeParts.get(body)`, which gives the values of a polygon or a compound as the body keeps them, and `edit(body)` then `apply(body)`, which set them on another body and return `false` for values that form no shape. `setShape` shifts a shape to its center of mass, so a copy made with it differs in the last bits.
+A codec of a game does the same with `ShapeParts.get(body)`, which gives the values of a polygon or a compound as the body keeps them, and `edit(body)` then `apply(body)`, which set them on another body and return `false` for values that form no shape. `ShapeParts.setCircle(body, radius)` and `setBox(body, halfWidth, halfHeight)` set a circle or a box from its sizes. All of them use the instances of the body again, so that a codec allocates nothing. `setShape` shifts a shape to its center of mass, so a copy made with it differs in the last bits.
 
 ## API
 

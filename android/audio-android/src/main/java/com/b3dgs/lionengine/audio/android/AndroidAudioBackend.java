@@ -38,7 +38,8 @@ import com.b3dgs.lionengine.audio.mixer.SoftwareMixer;
  * with the usage of games, played on the media stream: the media volume applies, and an activity calling
  * {@code setVolumeControlStream(AudioManager.STREAM_MUSIC)} keeps the volume keys on it. The mixing thread, at the
  * priority of audio threads, mixes {@link #BUFFER_FRAMES} frames at a time and writes them to a track holding at least
- * {@link #TRACK_BUFFERS} buffers, or the minimum of the device if larger, which blocks it at the pace of the device. A
+ * {@link #TRACK_BUFFERS} buffers, which blocks it at the pace of the device. The track asks for the low latency output
+ * (ADR-0623); a device that refuses it may need a larger minimum, and a track that ran dry holds one buffer more. A
  * sound played now is mixed into the next buffer, so its first frame reaches the platform mixer after at most the
  * buffers queued in the track and the one being mixed: 4 × 512 frames, 42.7 ms at 48,000 Hz with the smallest track,
  * within the 100 ms best-effort target of Android (ADR-0027), plus the latency of the device, measured on a device
@@ -160,7 +161,7 @@ public final class AndroidAudioBackend extends MixedBackend
         {
             throw new IllegalArgumentException("Invalid Android audio backend: " + maxVoices + " voices");
         }
-        return AndroidTrack.open(context, BUFFER_FRAMES * TRACK_BUFFERS);
+        return AndroidTrack.open(context, BUFFER_FRAMES * TRACK_BUFFERS, BUFFER_FRAMES);
     }
 
     /** The device. */

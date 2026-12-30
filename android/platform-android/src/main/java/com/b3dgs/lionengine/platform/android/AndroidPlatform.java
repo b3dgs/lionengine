@@ -70,11 +70,11 @@ import com.b3dgs.lionengine.render.opengl.GlContext;
  *
  * <p>
  * Lifecycle (ADR-0146): when the activity is paused, inside its {@code super.onPause()}, the platform posts the
- * background event and waits, at most 200 ms, until the GL thread has delivered it: the loop is paused and the
- * {@link LifecycleListener}s are told on the GL thread before {@code onPause} returns; then the GL thread stops, so the
- * loop does not run in the background (no background frame rate, ADR-0052). When the bound passes, or when no loop
- * runs (no surface yet, the loop stopped), a warning is logged, the GL thread stops at once and the event is delivered
- * after the resume, before the foreground event. When the activity resumes, the GL thread runs again and the
+ * background event and waits, at most 200 ms, until the GL thread has delivered it, whether it still draws or not: the
+ * loop is paused and the {@link LifecycleListener}s are told on the GL thread before {@code onPause} returns; then the
+ * GL thread stops, so the loop does not run in the background (no background frame rate, ADR-0052). A GL thread held
+ * longer delivers the event as it stops. When no loop runs (no surface yet, the loop stopped), or when the event could
+ * not be delivered, a warning is logged and the event is delivered after the resume, before the foreground event. When the activity resumes, the GL thread runs again and the
  * foreground event, posted only after a background event, is delivered by its next iteration, the loop resuming
  * without catching up the time spent. Focus changes are posted as focus events, told to the {@link FocusListener}s on
  * the GL thread (ADR-0121). The
@@ -577,6 +577,7 @@ public final class AndroidPlatform extends AbstractPlatform
     /**
      * Delivers the background event on the GL thread, then pauses the loop and parks the GL thread, when the activity
      * is paused, on the main thread (ADR-0146): the wait for the delivery is bounded by {@value #BACKGROUND_MILLIS} ms.
+     * The event does not wait for a frame: some phones hide the surface first, and the GL thread then draws no more.
      */
     void paused()
     {
@@ -586,30 +587,44 @@ public final class AndroidPlatform extends AbstractPlatform
                                                             surfaceWidth,
                                                             surfaceHeight));
         away = true;
-        awaitBackground(posted, delivered);
+        final String reason = getUndeliverable(posted, !stopped && renderer.getThread() != null);
+        if (reason == null)
+        {
+            // The GL thread runs this without a surface too, when the system hid it before the pause: no frame comes then.
+            view.queueEvent(this::deliverPending);
+            await(delivered);
+        }
         getDriver().pause();
+        // Returns once the GL thread is parked, which runs what was queued first.
         view.onPause();
+        warnUndelivered(reason, delivered);
     }
 
     /**
-     * Waits until the GL thread has delivered the background event, at most {@value #BACKGROUND_MILLIS} ms, on the main
-     * thread; logs a warning when it was not delivered: the event was refused, no loop runs (no surface yet, the loop
-     * stopped), or the bound passed. An event posted but not delivered stays in the inbox until the resume, and an event
-     * refused is annulled by the resume.
+     * Delivers the events posted, outside an iteration of the loop, on the GL thread.
+     */
+    private void deliverPending()
+    {
+        if (!stopped)
+        {
+            getInbox().deliverAll();
+        }
+    }
+
+    /**
+     * Logs a warning when the background event was not delivered before the pause: the event was refused, no loop runs
+     * (no surface yet, the loop stopped), or the GL thread was parked without running it. An event posted but not
+     * delivered stays in the inbox until the resume, and an event refused is annulled by the resume.
      *
-     * @param posted {@code true} if the inbox accepted the event.
+     * @param reason The reason known before the wait, {@code null} if none.
      * @param delivered The latch released by the delivery.
      */
-    private void awaitBackground(boolean posted, CountDownLatch delivered)
+    private void warnUndelivered(String reason, CountDownLatch delivered)
     {
-        String reason = getUndeliverable(posted, !stopped && renderer.getThread() != null);
-        if (reason == null && !await(delivered))
+        final String cause = reason == null && delivered.getCount() > 0L ? "not delivered by the GL thread" : reason;
+        if (cause != null)
         {
-            reason = "not delivered within " + BACKGROUND_MILLIS + " ms";
-        }
-        if (reason != null)
-        {
-            getLogSink().write(LogLevel.WARNING, "Background event " + reason + ", the GL thread is paused", null);
+            getLogSink().write(LogLevel.WARNING, "Background event " + cause + ", the GL thread is paused", null);
         }
     }
 

@@ -1,0 +1,1 @@
+index: - [`ADR-0623`](0623-the-low-latency-output-of-android.md) — The low latency output of Android: the track asks for it, holds three buffers and one more each time it ran dry; the latency measure counts what the output adds after the track; `REQ-AUDIO-003` (ACCEPTED, 2026-12-30).

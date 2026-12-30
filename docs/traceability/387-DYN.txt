@@ -18,10 +18,10 @@
 + REQ-RT-006 | Tests | `DynamicsAllocationTest` (the dynamics attached to the kinematic collision: a character pushing a crate back and forth, a solid object carrying a crate, a box on a platform object and a tall box, under 1 KiB over 200 steps, ADR-0257)
 + REQ-DET-001 | Tests | `DynamicsDeterminismTest` (two runs of the same scene of the dynamics attached to the kinematic collision give the same bits for the bodies and the movers)
 + REQ-MP-013 | Tests | `RigidBodyCodecTest` (the `TraitCodecContract` bound to `DynamicsCodecs.RIGID_BODY`, its sizes, the polygons and the compounds, the refused parts, the angle along the shorter arc, ADR-0257, ADR-0624), `RigidBodyReplicationTest` (a client that knows no shape has those of the server, ADR-0624)
-+ REQ-MP-013 | ADR | ADR-0624
++ REQ-MP-013 | ADR | ADR-0624, ADR-0625
 + REQ-DYN-006 | ADR | ADR-0624
-+ REQ-DYN-006 | Tests | `ShapePartsTest` (a shape given to another body bit for bit, the refused parts, no allocation), `RigidBodyReplicationTest` (a predicted compound without a correction, ADR-0624)
-+ REQ-RT-006 | Tests | `RigidBodyReplicationTest` (turning polygons and compounds sent, applied and interpolated, under 1 KiB over 1,000 steps, ADR-0624)
++ REQ-DYN-006 | Tests | `ShapePartsTest` (a shape given to another body bit for bit, the refused parts and sizes, no allocation), `RigidBodyReplicationTest` (a predicted compound without a correction, ADR-0624)
++ REQ-RT-006 | Tests | `RigidBodyReplicationTest` (turning bodies of every shape sent, applied and interpolated, under 1 KiB over 1,000 steps, ADR-0624, ADR-0625)
 + REQ-DOC-001 | Tests | `ThrownToolsExampleTest` (the hammer and the wedge of `ThrownToolsExample` received by a client that knows neither, ADR-0624)
 + REQ-RT-007 | Tests | `RigidBodyFactoryContractTest` (the `TraitFactoryContract` bound to `RigidBody.FACTORY`, ADR-0257)
 + REQ-TECH-006 | Tests | device test `DynamicsTest` (a stack at rest, a pendulum and a motor, a character among bodies, two identical runs of the rigid bodies of `dynamics` on API 26, ADR-0257)

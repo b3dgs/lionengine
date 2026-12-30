@@ -43,6 +43,8 @@ final class AndroidView extends GLSurfaceView
     private AndroidPlatform platform;
     /** Whether the input method may type a text. */
     private boolean textEditor;
+    /** Menu to cut, copy, paste and select by touch, {@code null} until the start of the platform. */
+    private AndroidEditMenu menu;
     /** Link to the input method, {@code null} if none. */
     private AndroidConnection connection;
 
@@ -68,6 +70,7 @@ final class AndroidView extends GLSurfaceView
     void setPlatform(AndroidPlatform owner)
     {
         platform = owner;
+        menu = new AndroidEditMenu(this, owner);
     }
 
     /**
@@ -80,6 +83,10 @@ final class AndroidView extends GLSurfaceView
     {
         final boolean changed = accepted != textEditor;
         textEditor = accepted;
+        if (menu != null && !accepted)
+        {
+            menu.close();
+        }
         if (connection != null && !accepted)
         {
             connection.cancel();
@@ -112,7 +119,7 @@ final class AndroidView extends GLSurfaceView
                 connection.finishComposingText();
                 connection.cancel();
             }
-            connection = new AndroidConnection(this, platform);
+            connection = new AndroidConnection(this, platform, menu);
             created = connection;
         }
         return created;
@@ -166,6 +173,10 @@ final class AndroidView extends GLSurfaceView
         {
             // The end of a gesture an input listener consumed is a click for the accessibility services.
             performClick();
+        }
+        if (textEditor && menu != null)
+        {
+            menu.touch(event);
         }
         return handled || super.onTouchEvent(event);
     }

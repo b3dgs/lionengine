@@ -119,6 +119,16 @@ public enum Language
     }
 
     /**
+     * Tells whether the language is read from right to left: its menus are mirrored (ADR-0627).
+     *
+     * @return {@code true} for Arabic and Hebrew.
+     */
+    public boolean isRightToLeft()
+    {
+        return this == ARABIC || this == HEBREW;
+    }
+
+    /**
      * Returns the language tag, which names the strings files.
      *
      * @return The tag, such as {@code fr}.

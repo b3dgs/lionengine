@@ -64,7 +64,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 | Neon Rally (ADR-0104, ADR-0316, ADR-0621) | a two-paddle ball game, against the computer or a second player | input of two players, resolutions, a horizontal and a vertical view, particles, a music in MP3, a ribbon of light as a mesh (ADR-0599) |
 | Pearl Puff (ADR-0112, ADR-0621) | a maze chase in a coral reef, one or two players | objects and standard traits, a random or crafted maze as a tile map, distance maps, state machines, camera shake, a background that sways on a mesh (ADR-0599), the maze from above or as an isometric map |
 | Fox Hop (ADR-0133, ADR-0268, ADR-0301, ADR-0303, ADR-0311, ADR-0312, ADR-0390, ADR-0621) | a platform game in a meadow | the level format, jump and slopes, one-way planks, lifts and crates, a loop, rigid bodies, one of several shapes, a background in perspective, a water, an iris drawn as a mesh (ADR-0599), the debug overlay with the time of each system and the in-game editor |
-| Star Moth (ADR-0148, ADR-0315, ADR-0577, ADR-0621) | a side-scrolling shooter in a nebula | waves from a seed, fast objects, sprite sheets and color variants, slow motion, a camera that zooms and turns, particle effects of several emitters, tweens and their sequences, texts in Arabic, Hebrew and Hindi beside the six languages, shaders on single sprites (a flash and a line of light, ADR-0599), pointer capture |
+| Star Moth (ADR-0148, ADR-0315, ADR-0577, ADR-0621, ADR-0627) | a side-scrolling shooter in a nebula | waves from a seed, fast objects, sprite sheets and color variants, slow motion, a camera that zooms and turns, particle effects of several emitters, tweens and their sequences, texts in Arabic, Hebrew and Hindi beside the six languages, menus and display mirrored in the first two, shaders on single sprites (a flash and a line of light, ADR-0599), pointer capture |
 | Grim Hollow (ADR-0183, ADR-0184, ADR-0188, ADR-0313, ADR-0320, ADR-0352, ADR-0353, ADR-0619, ADR-0621) | a hack and slash seen from above | the inventory and its screen, several tile layers, terrains and animated tiles, distance maps and steering, monsters whose states are nested, a texture atlas, a cursor of its own, camera zoom by wheel and pinch, a rain seen from above (ADR-0539), corpses that dissolve by a shader (ADR-0599), a night lit by a lantern and fires with cast shadows, echoes in a chapel and in houses, messages in a TrueType font |
 | Bog and Bone ([`features/real-time-strategy.md`](features/real-time-strategy.md)) | a real-time strategy game | A* paths, group moves, fog and minimap, command panels, network play where an attack is judged as its player saw it, a chat typed in a text field, a pause page read from a page file, an outline by a shader on what is under the pointer (ADR-0599) |
 | Copper Coast (ADR-0455, ADR-0621) | an arcade road racer | line tables for the road, positional sounds, a pitch that follows the speed, a muffled music, scores to beat read from a web server, a car that leans on its wheels as a mesh (ADR-0599) |
@@ -342,7 +342,7 @@ Several players on one machine are covered by [Input](#input) and the views of [
 - The actions of the game drive its menus in one call (`UiActions`), and the game is told of each focus move, activation, change of value and *back*. A button may hold what it does (`Button.setAction`, example `PauseDialog`).
 - A theme gives the font, the colors of each state and images that stretch to any size.
 - Command panels: buttons with an icon and their key, tooltips, shortcut keys, gauges, and a grid (example `CommandPanelExample`).
-- Text fields with a caret, a selection and the clipboard, typed with a keyboard, an input method or the keyboard of a phone (`TextField`, example `TextFieldExample`).
+- Text fields with a caret, a selection and the clipboard, typed with a keyboard, an input method or the keyboard of a phone; on Android the menu of the system copies and pastes by touch (`TextField`, example `TextFieldExample`).
 - For Arabic or Hebrew, one call turns a whole menu the other way round, places, alignment, pointer and left and right keys, without a second page (`UiScreen.setMirror`, example `MirroredMenuExample`); the panels of an inventory change sides too (`InventoryUi.setMirror`).
 - A game writes widgets of its own (`CustomWidget`, example `CustomWidgetExample`).
 - The pages may be written in a file the desktop editor lays out with the mouse ([`features/interface-pages.md`](features/interface-pages.md), example `PagesExample`).
@@ -375,9 +375,10 @@ Several players on one machine are covered by [Input](#input) and the views of [
 ## Frame capture
 <!-- area-state: Available | phase: 5–6 -->
 
-[`features/frame-capture.md`](features/frame-capture.md), [`features/reference-checks.md`](features/reference-checks.md)
+[`features/frame-capture.md`](features/frame-capture.md), [`features/reference-checks.md`](features/reference-checks.md), [`features/take-recording.md`](features/take-recording.md)
 
 - A game reads the frame it has just shown: its own pixels, or the window as the player sees it, and saves it as a PNG file (`PngEncoder`, examples `ScreenshotExample`, `ScreenshotDesktop`).
+- A game played without a window is recorded step by step for its trailer: its frames as a lossless video, its sound and the moments to find again (`TakeRecorder`, example `TakeRecordingTest`), then drawn by `scripts/trailer.py` ([`trailer.md`](trailer.md)).
 - The tests of every renderer read their frames the same way.
 - A frame is compared with a reference picture: a mask, a tolerance per channel and a share of different pixels; the result tells where they differ and draws it (`FrameComparison`, `FrameDifference`, example `FrameComparisonExample`).
 

@@ -29,6 +29,15 @@ The application attaches the backend to the platform before the start; textures 
 
 In the render callback, after `present` and before the next one: `backend.capture(FrameSource.LOGICAL, pixels)` (the logical frame) or `FrameSource.SURFACE` (the surface as presented, with the bars and filters). The caller's `int[]` of at least width × height receives opaque `0xAARRGGBB`, row by row from the top-left. Before the first present it is an `IllegalStateException`; the recording backend has no pixels (`UnsupportedOperationException`). A GPU capture waits for the frame: capture on a request, not every frame
 
+## Record a take of a game played without a window, for a trailer: its frames as a lossless video, its sound and marks of what happened
+
+- Module: `test-support` (test scope; `render-api`, `audio-mixer`)
+- Types: `TakeRecorder`, `TakeFormat`, `TakeEncoder`, `FfmpegEncoder`
+- Example: `TakeRecordingTest`
+- Since: 11.0.0
+
+Step the game yourself at a fixed rate. `TakeFormat format = new TakeFormat(width, height, 60, 48_000)`; a `SoftwareMixer` with `format.getSoundFrames()` frames per buffer, so that one `mix(mixed)` is the sound of one step; `try (TakeRecorder take = new TakeRecorder(format, folder.resolve("ride")))`: per step, update, `mixer.mix(mixed)`, and for the steps kept render, `backend.present(commands)`, `backend.capture(FrameSource.LOGICAL, pixels)`, `take.addFrame(pixels)`, `take.addSound(mixed, mixed.length)`; `take.mark(step, name, detail)` at any step. Writes `ride.mkv` (lossless, by the `ffmpeg` of the machine, or another `TakeEncoder`), `ride.wav` and `ride.tsv`, which `scripts/trailer.py` reads
+
 ## Show a debug overlay: frame times and rate, draw calls, memory and allocation per frame, collision shapes, the last log lines
 
 - Module: `debug` (`render-api`, `render-awt`, `render-opengl`)

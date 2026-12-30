@@ -139,11 +139,12 @@ public final class MenuFrame
      *
      * @param commands The commands of the frame.
      * @param white The white image, tinted.
+     * @param x The left edge, {@link #getLeft()} or its place in a mirrored menu, in pixels.
      * @param rowsBottom The bottom of the last row shown, in pixels.
      */
-    public void draw(CommandBuffer commands, Image white, int rowsBottom)
+    public void draw(CommandBuffer commands, Image white, int x, int rowsBottom)
     {
-        fill(white.draw(commands), white.getWidth(), white.getHeight(), rowsBottom);
+        fill(white.draw(commands), white.getWidth(), white.getHeight(), x, rowsBottom);
     }
 
     /**
@@ -151,11 +152,12 @@ public final class MenuFrame
      *
      * @param commands The commands of the frame.
      * @param white The sheet of the white cell, tinted.
+     * @param x The left edge, {@link #getLeft()} or its place in a mirrored menu, in pixels.
      * @param rowsBottom The bottom of the last row shown, in pixels.
      */
-    public void draw(CommandBuffer commands, SpriteSheet white, int rowsBottom)
+    public void draw(CommandBuffer commands, SpriteSheet white, int x, int rowsBottom)
     {
-        fill(white.draw(commands, 0), white.getCellWidth(), white.getCellHeight(), rowsBottom);
+        fill(white.draw(commands, 0), white.getCellWidth(), white.getCellHeight(), x, rowsBottom);
     }
 
     /**
@@ -164,11 +166,12 @@ public final class MenuFrame
      * @param command The buffer, a command just added with the region of the white pixels.
      * @param regionWidth The width of the region, in pixels.
      * @param regionHeight The height of the region, in pixels.
+     * @param x The left edge, in pixels.
      * @param rowsBottom The bottom of the last row shown, in pixels.
      */
-    private void fill(CommandBuffer command, int regionWidth, int regionHeight, int rowsBottom)
+    private void fill(CommandBuffer command, int regionWidth, int regionHeight, int x, int rowsBottom)
     {
-        command.position((float) left, (float) top)
+        command.position((float) x, (float) top)
                .scale((float) ((double) width / regionWidth),
                       (float) ((double) (getBottom(rowsBottom) - top) / regionHeight))
                .tint(color)

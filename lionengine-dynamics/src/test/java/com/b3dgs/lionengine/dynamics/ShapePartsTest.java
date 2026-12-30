@@ -34,7 +34,7 @@ import com.b3dgs.lionengine.physics.ConvexShape;
 import com.b3dgs.lionengine.physics.OrientedBox;
 
 /**
- * Test {@link ShapeParts}, those a body gives and those applied to it (REQ-DYN-006, ADR-0624).
+ * Test {@link ShapeParts}, those a body gives and those applied to it (REQ-DYN-006, ADR-0624, ADR-0625).
  */
 final class ShapePartsTest
 {
@@ -340,6 +340,54 @@ final class ShapePartsTest
     }
 
     /**
+     * A circle and a box set by their sizes are those set by a shape, bit for bit, whatever the body held.
+     */
+    @Test
+    void testSizes()
+    {
+        final RigidBody expected = new RigidBody();
+        final RigidBody body = compound();
+        expected.setDensity(3.0);
+        body.setDensity(3.0);
+
+        expected.setShape(new Circle(0.0, 0.0, 0.7));
+        ShapeParts.setCircle(body, 0.7);
+        assertTrue(body.isCircle());
+        assertFalse(body.isCompound());
+        assertEquals(0.7, body.getCircle().getRadius());
+        assertEquals(expected.getMass(), body.getMass());
+        assertEquals(expected.getInertia(), body.getInertia());
+
+        expected.setShape(new OrientedBox(0.0, 0.0, 0.5, 0.8, 0.0));
+        ShapeParts.setBox(body, 0.5, 0.8);
+        assertFalse(body.isCircle());
+        assertEquals(expected.getMass(), body.getMass());
+        assertEquals(expected.getInertia(), body.getInertia());
+        expected.geometry.place(11.0, 13.0, 71.0);
+        body.geometry.place(11.0, 13.0, 71.0);
+        assertSameVertices(expected.getConvexShape(), body.getConvexShape());
+    }
+
+    /**
+     * Sizes not positive and finite are refused, the shape left unchanged.
+     *
+     * @param size The size.
+     */
+    @ParameterizedTest
+    @ValueSource(doubles =
+    {
+        0.0, -1.0, Double.NaN, Double.POSITIVE_INFINITY
+    })
+    void testSizesRefused(double size)
+    {
+        final RigidBody body = polygon();
+        assertThrows(IllegalArgumentException.class, () -> ShapeParts.setCircle(body, size));
+        assertThrows(IllegalArgumentException.class, () -> ShapeParts.setBox(body, size, 1.0));
+        assertThrows(IllegalArgumentException.class, () -> ShapeParts.setBox(body, 1.0, size));
+        assertSameShape(polygon(), body);
+    }
+
+    /**
      * A body reset between shapes that change each time, as the one a client reads every snapshot into, allocates
      * nothing.
      */
@@ -358,6 +406,9 @@ final class ShapePartsTest
                 RigidBody.TYPE.reset(target);
                 copy(polygon, target);
                 RigidBody.TYPE.reset(target);
+                ShapeParts.setCircle(target, 0.7);
+                RigidBody.TYPE.reset(target);
+                ShapeParts.setBox(target, 0.5, 0.8);
             }
         }, ALLOCATION_TOLERANCE);
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);

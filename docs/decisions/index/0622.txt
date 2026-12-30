@@ -1,0 +1,1 @@
+index: - [`ADR-0622`](0622-the-menu-of-android-to-copy-and-paste-by-touch.md) — The menu of Android to copy and paste by touch: the floating menu of the system over a text being typed, and the buttons of an input method, given to the game as the keys of a keyboard; `REQ-PLATFORM-011`, `REQ-UI-009` (ACCEPTED, 2026-12-30).

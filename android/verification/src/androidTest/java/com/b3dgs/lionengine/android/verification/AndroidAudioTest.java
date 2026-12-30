@@ -23,6 +23,7 @@ import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import org.junit.Test;
@@ -113,7 +114,8 @@ public final class AndroidAudioTest
      * Lets frames of {@link #FORMAT} play: moves the timeline of the test by them at the rate of the backend and waits
      * until the backend has mixed up to it, so that every end posted by then is in the inbox (the mixer posts them
      * before it counts the buffer), or until their time and {@link #TIMEOUT_MILLIS} have passed, when the output is
-     * held. The timeline does not follow the frames mixed beyond it, so that the bursts of the track do not add up.
+     * held. The timeline does not follow the frames mixed beyond it, so that the bursts of the track do not add up, unless
+     * they are more than {@link #MARGIN}.
      *
      * @param backend The backend.
      * @param frames The number of frames.
@@ -122,6 +124,8 @@ public final class AndroidAudioTest
     {
         final AndroidAudioBackend android = (AndroidAudioBackend) backend;
         final long rate = FORMAT.sampleRate();
+        // The mixing is ahead by more than a period of the track: the test itself was held since the last frames let play.
+        timeline = Math.max(timeline, android.getMixedFrames() - MARGIN);
         timeline += ((long) frames * android.getSampleRate() + rate - 1L) / rate;
         final long target = timeline;
         final long deadline = SystemClock.uptimeMillis() + frames * MILLIS / FORMAT.sampleRate() + TIMEOUT_MILLIS;
@@ -684,6 +688,8 @@ public final class AndroidAudioTest
         advance(backend, 2 * MARGIN);
         inbox.deliverAll();
 
+        // Two fades asked one after the other may start in two buffers: their ends have no order.
+        Collections.sort(faded);
         assertEquals(List.of(Integer.valueOf(voice), Integer.valueOf(silent)), faded);
         assertTrue(backend.isPlaying(voice));
         advance(backend, FADE_FRAMES);

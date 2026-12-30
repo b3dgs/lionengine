@@ -59,6 +59,8 @@ final class RigidBodyReplicationTest
     private static final String PREDICTED = "test:predicted";
     /** Steps to join, then to send a new body. */
     private static final int SETTLE = 60;
+    /** Bodies {@link #createShown()} creates. */
+    private static final int SHOWN_COUNT = 8;
     /** Bytes tolerated, for the counter itself. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
 
@@ -218,7 +220,7 @@ final class RigidBodyReplicationTest
     }
 
     /**
-     * Creates the bodies shown: two polygons and two compounds, all different.
+     * Creates the bodies shown: two polygons, two compounds, two circles and two boxes, all different.
      */
     private void createShown()
     {
@@ -226,6 +228,10 @@ final class RigidBodyReplicationTest
         create(SHOWN, 0, 10.0).setShape(hammer(1.3));
         create(SHOWN, 0, 20.0).setShape(wedge(1.7));
         create(SHOWN, 0, 30.0).setShape(hammer(0.9));
+        create(SHOWN, 0, 40.0).setShape(new Circle(0.0, 0.0, 0.7));
+        create(SHOWN, 0, 50.0).setShape(new OrientedBox(0.0, 0.0, 0.5, 0.8, 0.0));
+        create(SHOWN, 0, 60.0).setShape(new Circle(0.0, 0.0, 1.1));
+        create(SHOWN, 0, 70.0).setShape(new OrientedBox(0.0, 0.0, 1.2, 0.3, 0.0));
     }
 
     /**
@@ -281,15 +287,15 @@ final class RigidBodyReplicationTest
             bodies.get(sent.getId(i)).setAngularVelocity(0.0);
         }
         run(SETTLE);
-        assertSameBodies(4);
+        assertSameBodies(SHOWN_COUNT);
 
         final RigidBody changed = bodies.get(sent.getId(0));
         changed.setShape(hammer(2.0));
         run(SETTLE);
-        assertSameBodies(4);
+        assertSameBodies(SHOWN_COUNT);
         changed.setShape(wedge(2.0));
         run(SETTLE);
-        assertSameBodies(4);
+        assertSameBodies(SHOWN_COUNT);
     }
 
     /**
@@ -312,7 +318,7 @@ final class RigidBodyReplicationTest
     }
 
     /**
-     * Turning polygons and compounds, all different, are sent, checked, applied and interpolated without allocation.
+     * Turning bodies of every shape, all different, are sent, checked, applied and interpolated without allocation.
      */
     @Test
     void testAllocatesNothing()
