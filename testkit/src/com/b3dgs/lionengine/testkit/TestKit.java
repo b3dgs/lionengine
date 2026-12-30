@@ -167,8 +167,23 @@ public final class TestKit implements Scene, UiListener, LoopHook
     private double squareY = HEIGHT / 2.0;
     private int mostFingers;
     private boolean padSeen;
+    private Supplier<String> devices = () -> "";
+    private String plugged = "";
+    private double sinceDevices;
     private int serial;
     private int header;
+
+    /**
+     * Shows on the last page what the system plugged, gamepads or not.
+     *
+     * @param plugged Tells the devices plugged, called on the thread of the game.
+     * @return This test.
+     */
+    public TestKit withDevices(Supplier<String> plugged)
+    {
+        devices = plugged;
+        return this;
+    }
 
     /**
      * Creates the test.
@@ -390,7 +405,8 @@ public final class TestKit implements Scene, UiListener, LoopHook
         }
         else if (step == Step.TOUCH)
         {
-            details = ", " + mostFingers + " fingers, gamepad " + (padSeen ? "yes" : "no");
+            details = ", " + mostFingers + " fingers, gamepad " + (padSeen ? "yes" : "no")
+                      + (plugged.isEmpty() ? "" : ", plugged: " + plugged);
         }
         add(step.title.substring(4) + ": " + text + details);
         open(Step.values()[step.ordinal() + 1]);
@@ -427,6 +443,12 @@ public final class TestKit implements Scene, UiListener, LoopHook
 
     private void touch(double seconds)
     {
+        sinceDevices -= seconds;
+        if (sinceDevices <= 0.0)
+        {
+            sinceDevices = 1.0;
+            plugged = devices.get();
+        }
         int fingers = 0;
         for (int i = 0; i < InputState.POINTERS; i++)
         {
@@ -591,6 +613,15 @@ public final class TestKit implements Scene, UiListener, LoopHook
             }
         }
         text("Fingers at once: " + mostFingers + "   Gamepad: " + (padSeen ? "seen (A: rumble)" : "none"), 60, SOFT);
+        if (!plugged.isEmpty())
+        {
+            int line = 72;
+            for (final String name : plugged.split("; "))
+            {
+                text("Plugged: " + name, line, SOFT);
+                line += LINE;
+            }
+        }
     }
 
     @Override

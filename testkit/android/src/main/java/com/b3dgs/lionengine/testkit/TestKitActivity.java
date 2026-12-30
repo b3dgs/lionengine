@@ -3,6 +3,9 @@ package com.b3dgs.lionengine.testkit;
 import android.opengl.GLES20;
 import android.os.Build;
 import android.util.Log;
+import android.view.InputDevice;
+
+import java.util.Locale;
 
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.LaunchOptions;
@@ -28,6 +31,27 @@ public final class TestKitActivity extends GameActivity
                + GLES20.glGetString(GLES20.GL_RENDERER);
     }
 
+    /** What Android sees plugged: the name, the identifiers and the kind of each device that is not part of the phone. */
+    private static String plugged()
+    {
+        final StringBuilder text = new StringBuilder();
+        for (final int id : InputDevice.getDeviceIds())
+        {
+            final InputDevice device = InputDevice.getDevice(id);
+            if (device != null && !device.isVirtual() && (Build.VERSION.SDK_INT < 29 || device.isExternal()))
+            {
+                final int sources = device.getSources();
+                final boolean pad = (sources & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD
+                                    || (sources & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
+                text.append(text.length() == 0 ? "" : "; ")
+                    .append(device.getName())
+                    .append(String.format(Locale.ROOT, " %04x:%04x %s", device.getVendorId(), device.getProductId(),
+                                          pad ? "gamepad" : "not a gamepad, " + Integer.toHexString(sources)));
+            }
+        }
+        return text.length() == 0 ? "nothing" : text.toString();
+    }
+
     @Override
     protected LaunchOptions createOptions()
     {
@@ -45,6 +69,6 @@ public final class TestKitActivity extends GameActivity
                            TestKitActivity::describe,
                            lines -> Log.i("testkit", lines.get(lines.size() - 1)),
                            GLES20::glFinish,
-                           false);
+                           false).withDevices(TestKitActivity::plugged);
     }
 }
