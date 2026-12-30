@@ -155,7 +155,7 @@ final class TextFieldView
     int getIndexAt(double px, UiTheme theme)
     {
         lay(theme, buffer.getChars());
-        final double scaled = (field.getPage().getScreen().turnX(px) - getX(theme, 0)) / theme.getScale();
+        final double scaled = (field.getPage().getScreen().getMirror().point(px) - getX(theme, 0)) / theme.getScale();
         final double distance = line.isRightToLeft() ? line.getWidth() - scaled : scaled;
         final double at;
         if (distance < first)

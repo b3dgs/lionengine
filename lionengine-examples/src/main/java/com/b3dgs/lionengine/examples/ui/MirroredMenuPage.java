@@ -52,14 +52,13 @@ final class MirroredMenuPage
      */
     static Choice open(UiScreen screen, String... texts)
     {
-        int next = 0;
-        final Choice difficulty = new Choice("difficulty", texts[next++], texts[next++], texts[next++]);
-        final Slider music = new Slider("music", texts[next++], 0, MAX_VOLUME);
+        final Choice difficulty = new Choice("difficulty", texts[0], texts[1], texts[2]);
+        final Slider music = new Slider("music", texts[3], 0, MAX_VOLUME);
         music.setValue(VOLUME);
         final Page page = new Page(screen);
         page.add(difficulty);
         page.add(music);
-        page.add(new Button("back", texts[next]));
+        page.add(new Button("back", texts[4]));
         page.column(LEFT, TOP, WIDTH, ROW, SPACING);
         screen.open(page);
         return difficulty;

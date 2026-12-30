@@ -710,25 +710,13 @@ public final class UiScreen implements AutoCloseable
     }
 
     /**
-     * Returns the place of the pointer in the page.
+     * Returns the mirror, which turns the pointer from the frame to the page.
      *
-     * @param input The input of a step.
-     * @return The horizontal position, in pixels of the page.
+     * @return The mirror, which changes nothing by default.
      */
-    double getPointerX(UiInput input)
+    Mirror getMirror()
     {
-        return turnX(input.getPointerX());
-    }
-
-    /**
-     * Turns a pointer position from the frame to the page, or back.
-     *
-     * @param px The horizontal position.
-     * @return The position on the other side, {@code px} on a screen without mirror.
-     */
-    double turnX(double px)
-    {
-        return mirror.point(px);
+        return mirror;
     }
 
     /**
@@ -960,108 +948,6 @@ public final class UiScreen implements AutoCloseable
     }
 
     /**
-     * Moves the focus of the top page in a direction, or changes the value of its focused widget across the axis, as
-     * many times as the repeat says, telling the listener of each move or change; stops at the first that changes
-     * nothing.
-     *
-     * @param direction The active direction.
-     * @param moves The number of moves.
-     * @param pressed {@code true} if the direction was pressed in this step: its first move is the move of the press.
-     */
-    private void moveRepeated(Direction direction, int moves, boolean pressed)
-    {
-        boolean moving = true;
-        for (int i = 0; i < moves && moving && !closed; i++)
-        {
-            final Page page = getPage();
-            moving = page != null && move(page, direction, pressed && i == 0);
-        }
-    }
-
-    /**
-     * Moves the focus of a page in a direction, or changes the value of its focused widget when the direction is across
-     * the axis and the widget has no link for it, and tells the listener.
-     *
-     * @param page The top page.
-     * @param direction The direction.
-     * @param pressed {@code true} for the move of the press of the direction.
-     * @return {@code true} if the focus or the value changed.
-     */
-    private boolean move(Page page, Direction direction, boolean pressed)
-    {
-        final Widget focus = page.getFocus();
-        final boolean changed;
-        if (focus != null && focus.selects(direction))
-        {
-            changed = select(page, focus, direction, pressed);
-        }
-        else if (focus != null && focus.getLink(direction) == null && page.isAcross(direction))
-        {
-            changed = shift(focus, direction, pressed);
-        }
-        else
-        {
-            changed = moveFocus(page, direction);
-        }
-        return changed;
-    }
-
-    /**
-     * Moves the selection of a list by a direction, and leaves the list by the rule of the page on the press of the
-     * direction at an end.
-     *
-     * @param page The top page.
-     * @param focus The focused list.
-     * @param direction The direction.
-     * @param pressed {@code true} for the move of the press of the direction.
-     * @return {@code true} if the selection or the focus changed.
-     */
-    private boolean select(Page page, Widget focus, Direction direction, boolean pressed)
-    {
-        boolean changed = shift(focus, direction, pressed);
-        if (!changed && pressed)
-        {
-            changed = moveFocus(page, direction);
-        }
-        return changed;
-    }
-
-    /**
-     * Changes the value of the focused widget by a direction, and tells the listener of a change.
-     *
-     * @param focus The focused widget.
-     * @param direction The direction.
-     * @param pressed {@code true} for the move of the press of the direction.
-     * @return {@code true} if the value changed.
-     */
-    private boolean shift(Widget focus, Direction direction, boolean pressed)
-    {
-        final boolean changed = focus.shift(direction, pressed);
-        if (changed)
-        {
-            changed(focus);
-        }
-        return changed;
-    }
-
-    /**
-     * Moves the focus of a page by a direction, and tells the listener of a move.
-     *
-     * @param page The top page.
-     * @param direction The direction.
-     * @return {@code true} if the focus moved.
-     */
-    private boolean moveFocus(Page page, Direction direction)
-    {
-        final boolean moved = page.move(direction);
-        if (moved)
-        {
-            focused(page.getFocus());
-        }
-        return moved;
-    }
-
-    /**
      * Applies the shortcut codes, the directions, {@code confirm} and {@code back} of a step to the top page.
      *
      * @param input The input of the step.
@@ -1074,7 +960,7 @@ public final class UiScreen implements AutoCloseable
         if (direction != null && moves > 0)
         {
             focusShown = true;
-            moveRepeated(direction, moves, repeat.isPressed());
+            DirectionMoves.apply(this, direction, moves, repeat.isPressed());
         }
         if (input.isConfirmPressed())
         {
