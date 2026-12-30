@@ -248,11 +248,11 @@ final class BodyShape
      * Makes the shape of complete parts.
      *
      * @param next The parts, {@link #edited}, which become those of the shape.
-     * @return {@code null} once made, or why a value is refused, the shape left unchanged.
+     * @return {@code null} once made, or the refusal of a value, the shape left unchanged.
      */
-    private String build(ShapeParts next)
+    private IllegalArgumentException build(ShapeParts next)
     {
-        String refusal = null;
+        IllegalArgumentException refusal = null;
         try
         {
             if (next.isCompound())
@@ -273,7 +273,7 @@ final class BodyShape
         }
         catch (final IllegalArgumentException exception)
         {
-            refusal = exception.getMessage();
+            refusal = exception;
         }
         return refusal;
     }
