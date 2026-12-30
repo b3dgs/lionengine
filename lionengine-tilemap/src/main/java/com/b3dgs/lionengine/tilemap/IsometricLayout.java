@@ -39,6 +39,12 @@ package com.b3dgs.lionengine.tilemap;
  */
 public final class IsometricLayout extends TileLayout
 {
+    /** The neighbors by side: the next column, the next row, the previous column, the previous row. */
+    private static final int[] SIDES =
+    {
+        2, 0, 6, 4
+    };
+
     /** Half of the width of a cell, in pixels. */
     private final int halfWidth;
     /** Half of the height of a cell, in pixels. */
@@ -201,6 +207,12 @@ public final class IsometricLayout extends TileLayout
     int getLineStep()
     {
         return getWidth() + 1;
+    }
+
+    @Override
+    int[] getSides()
+    {
+        return SIDES;
     }
 
     /**
