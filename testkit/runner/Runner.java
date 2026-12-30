@@ -58,6 +58,11 @@ public final class Runner
         {
             runner.phone();
         }
+        else if ("pages".equals(args[0]))
+        {
+            runner.pages();
+            runner.pack("pages");
+        }
         else
         {
             runner.pc(args.length > 2);
@@ -68,6 +73,12 @@ public final class Runner
     {
         System.out.println(text);
         Files.writeString(summary, text + "\n", StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+    }
+
+    /** Reads a result whatever its encoding: a system may write its messages in another one than UTF-8. */
+    private String read(String log) throws IOException
+    {
+        return new String(Files.readAllBytes(results.resolve(log)), StandardCharsets.UTF_8);
     }
 
     /** Runs a command, its output in a file of the results; -1 when it takes too long. */
@@ -111,6 +122,7 @@ public final class Runner
                                           "-Dlionengine.platform.required=true",
                                           "-Dfile.encoding=UTF-8",
                                           "-Dstdout.encoding=UTF-8",
+                                          "-Dstderr.encoding=UTF-8",
                                           "-cp",
                                           path,
                                           "org.junit.platform.console.ConsoleLauncher",
@@ -127,7 +139,7 @@ public final class Runner
             command.add("tests/" + jar + "-tests.jar");
         }
         final int status = run(log, 6, command);
-        final String text = Files.readString(results.resolve(log));
+        final String text = read(log);
         final String passed = count(text, "tests successful");
         final String failed = count(text, "tests failed");
         final boolean good = status == 0 && "0".equals(failed);
@@ -159,16 +171,21 @@ public final class Runner
         {
             System.out.println();
             System.out.println("STEP 2 of 2. The test program opens. Follow its pages, then press Finish.");
-            final int status = run("program.log", 60,
-                                   java(true, "-cp", "testkit.jar" + File.pathSeparator + "lib/*",
-                                        ENGINE + "testkit.TestKitDesktop", results.resolve("program.txt").toString()));
-            say("Test program: " + (status == 0 ? "ended normally" : "PROBLEM (status " + status + ")"));
-            if (Files.exists(results.resolve("program.txt")))
-            {
-                say(Files.readString(results.resolve("program.txt")));
-            }
+            pages();
         }
         pack("computer");
+    }
+
+    private void pages() throws IOException, InterruptedException
+    {
+        final int status = run("program.log", 60,
+                               java(true, "-cp", "testkit.jar" + File.pathSeparator + "lib/*",
+                                    ENGINE + "testkit.TestKitDesktop", results.resolve("program.txt").toString()));
+        say("Test program: " + (status == 0 ? "ended normally" : "PROBLEM (status " + status + ")"));
+        if (Files.exists(results.resolve("program.txt")))
+        {
+            say(read("program.txt"));
+        }
     }
 
     // The phone
@@ -276,7 +293,7 @@ public final class Runner
         command.addAll(List.of(options));
         command.add(name + ".test/androidx.test.runner.AndroidJUnitRunner");
         final int status = run(log, 25, command);
-        final String text = Files.readString(results.resolve(log));
+        final String text = read(log);
         final long passed = text.lines().filter("INSTRUMENTATION_STATUS_CODE: 0"::equals).count();
         final long failed = text.lines().filter(line -> line.matches("INSTRUMENTATION_STATUS_CODE: -[12]")).count();
         final boolean ended = text.contains("INSTRUMENTATION_CODE: -1");
