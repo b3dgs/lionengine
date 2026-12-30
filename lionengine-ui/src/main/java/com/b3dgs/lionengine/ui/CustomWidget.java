@@ -37,6 +37,11 @@ package com.b3dgs.lionengine.ui;
  * </ul>
  *
  * <p>
+ * On a mirrored screen ({@link UiScreen#setMirror(int)}), nothing changes for the widget: the canvas, the direction and
+ * the pointer it is given are those of the page as it is written, and the screen turns them.
+ * </p>
+ *
+ * <p>
  * The id, the rectangle, the texts, the tooltip, the shortcut code, the links and the two flags work as for any widget.
  * The methods above are called by the screen only, during its update, its drawing or the opening of the page, on the
  * runtime thread; they allocate nothing in a game that follows the rule of the engine for each step and each frame.
@@ -102,7 +107,7 @@ public abstract class CustomWidget extends Widget
      * Called while the pointer that pressed the widget is held: at the press, then at each step until its release, the
      * step of the release included, even when the pointer slides off the widget; not while it is outside the frame.
      *
-     * @param px The horizontal position of the pointer, in pixels of the logical frame.
+     * @param px The horizontal position of the pointer, in pixels of the page.
      * @param py The vertical position of the pointer, in pixels of the logical frame, Y down.
      * @param pressed {@code true} for the step of the press, {@code false} for the next ones.
      * @return {@code true} if the value changed: the screen then tells the listener

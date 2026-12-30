@@ -154,6 +154,38 @@ final class PageModeTest
     }
 
     /**
+     * Tests a mirrored menu (REQ-UI-011): a widget is taken and moved where it is drawn, and its place in the file goes
+     * the other way.
+     */
+    @Test
+    void testMirrored()
+    {
+        final int frame = EditorFixture.FRAME_WIDTH;
+        menu.getPage("title").getScreen().setMirror(frame);
+        fixture.open(LiveFrontEnd.MOUSE);
+        fixture.drag(frame - 240.0, frame - 210.0, MIDDLE);
+        fixture.editor.render(fixture.commands, fixture.getView(), LAYER);
+        final RenderCommand command = new RenderCommand();
+        int left = frame;
+        for (int i = 0; i < fixture.commands.size(); i++)
+        {
+            fixture.commands.readEntry(i, command);
+            if (command.getTint() == ObjectPicker.OUTLINE)
+            {
+                left = Math.min(left, (int) command.getX());
+            }
+        }
+        assertEquals(frame - 170 - 80, left);
+        fixture.deliver();
+        assertPlace(PLAY, 170, 100, 80, 20);
+
+        press(Direction.RIGHT);
+        assertPlace(PLAY, 169, 100, 80, 20);
+        press(Direction.LEFT);
+        assertPlace(PLAY, 170, 100, 80, 20);
+    }
+
+    /**
      * Tests an edge: it resizes the widget; and a page in a column: a widget carries all of them.
      */
     @Test

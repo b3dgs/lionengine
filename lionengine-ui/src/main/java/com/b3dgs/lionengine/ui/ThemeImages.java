@@ -108,17 +108,18 @@ final class ThemeImages implements AutoCloseable
      * @param commands The command buffer.
      * @param state The state of the widget.
      * @param widget The widget.
+     * @param x The left edge of the widget in the frame.
      * @param layer The layer of the entries.
      * @return {@code true} if an image was drawn, {@code false} if the state and the normal state have none.
      */
-    boolean draw(CommandBuffer commands, WidgetState state, Widget widget, int layer)
+    boolean draw(CommandBuffer commands, WidgetState state, Widget widget, int x, int layer)
     {
         int index = state.ordinal();
         if (images[index] == null)
         {
             index = WidgetState.NORMAL.ordinal();
         }
-        return drawImage(commands, index, widget.getX(), widget.getY(), widget.getWidth(), widget.getHeight(), layer);
+        return drawImage(commands, index, x, widget.getY(), widget.getWidth(), widget.getHeight(), layer);
     }
 
     /**
