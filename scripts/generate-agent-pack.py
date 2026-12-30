@@ -22,7 +22,8 @@ tiers (scripts/build-tier.py). Every other file is generated and never edited by
                                  (the pom.xml files and android/*/build.gradle.kts, ios/*/build.gradle.kts,
                                  web/*/build.gradle.kts);
   docs/agent-pack/api/<module>.txt    the public types of a module with their public constructors, methods and constants,
-                                 read from its sources (src/main/java), one member per line;
+                                 and the protected ones of a class that a game may extend, read from its sources
+                                 (src/main/java), one member per line;
   docs/agent-pack/examples.txt        the path of every class of the examples, to read one without a checkout.
 """
 import os
@@ -269,11 +270,12 @@ def clean(header):
     return re.sub(r"\b(public|protected|private|static|final|abstract|default|synchronized)<", r"\1 <", header)
 
 
-def visible(header, in_interface):
+def visible(header, in_interface, extensible=False):
+    """Tell whether a game may use the member: public, or protected in a class that it may extend."""
     words = header.split("(")[0].split()
     if in_interface:
         return "private" not in words
-    return "public" in words
+    return "public" in words or extensible and "protected" in words
 
 
 def enum_constants(text, index):
@@ -297,7 +299,12 @@ def enum_constants(text, index):
         index += 1
 
 
-def type_members(text, index, kind, indent, lines):
+def is_extensible(header, kind):
+    """Tell whether a game may extend the type declared by the header: a class neither final nor sealed."""
+    return kind == "class" and not {"final", "sealed"} & set(header.split())
+
+
+def type_members(text, index, kind, indent, lines, extensible=False):
     """Append the visible members of the type body that starts at index; return the index after its closing brace."""
     pad = "  " * indent
     if kind == "enum":
@@ -312,9 +319,10 @@ def type_members(text, index, kind, indent, lines):
         stripped = clean(header)
         keyword = TYPE_KEYWORD.search(stripped.split("(")[0]) if terminator == "{" else None
         if keyword:
-            if visible(stripped, in_interface):
+            if visible(stripped, in_interface, extensible):
                 lines.append(pad + declaration(stripped))
-                index = type_members(text, index, keyword.group(1), indent + 1, lines)
+                nested = keyword.group(1)
+                index = type_members(text, index, nested, indent + 1, lines, is_extensible(stripped, nested))
             else:
                 index = skip_block(text, index)
             continue
@@ -329,7 +337,7 @@ def type_members(text, index, kind, indent, lines):
                     if terminator == "{":
                         index = skip_block(text, index)
         compact = terminator == "{" and "(" not in stripped and not assigned  # initializer, compact constructor
-        if stripped and not compact and visible(stripped, in_interface):
+        if stripped and not compact and visible(stripped, in_interface, extensible):
             if assigned:
                 stripped = clean(header[:header.index("=")])
             lines.append(pad + declaration(stripped))
@@ -359,7 +367,8 @@ def signatures(path, where):
                 continue
             if "public" in stripped.split():
                 lines.append(declaration(stripped))
-                index = type_members(body, index, keyword.group(1), 1, lines)
+                kind = keyword.group(1)
+                index = type_members(body, index, kind, 1, lines, is_extensible(stripped, kind))
             else:
                 index = skip_block(body, index)
     except IndexError as error:

@@ -1,0 +1,2 @@
+index: - [`ADR-0620`](0620-protected-members-in-the-agent-pack.md) — Protected members in the agent pack: the signatures of a module also list what a class that a game may extend gives to override or to call (ACCEPTED, 2026-12-30).
+supersession: | [`ADR-0620`](0620-protected-members-in-the-agent-pack.md) | [`ADR-0405`](0405-agent-pack-for-game-repositories.md) decision 2 (in part) | the protected members of an extensible class are in `api/<module>.txt` |
