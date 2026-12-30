@@ -66,7 +66,7 @@ final class PinchTest
     /** Height of the fingers on the world, in pixels: off every button. */
     private static final double FINGER_Y = 150.0;
     /** Top of the first option of the menu, in pixels. */
-    private static final double FIRST_Y = 100.0;
+    private static final double FIRST_Y = 104.0;
     /** Height of an option of the menu, in pixels. */
     private static final double ROW = 19.0;
     /** Middle of the strip walking left, in pixels. */
