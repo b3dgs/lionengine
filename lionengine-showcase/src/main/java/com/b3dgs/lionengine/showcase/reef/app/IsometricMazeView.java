@@ -136,10 +136,10 @@ final class IsometricMazeView implements MazeView
     @Override
     public void render(int tint)
     {
-        final int x = LEFT + shakeX;
-        final int y = Game.HEIGHT - BOTTOM - shakeY - layout.getPixelHeight();
+        final double x = (double) LEFT + shakeX;
+        final double y = (double) Game.HEIGHT - BOTTOM - shakeY - layout.getPixelHeight();
         floor.draw(commands)
-             .position(x, y)
+             .position((float) x, (float) y)
              .tint(tint)
              .layer(Layers.FLOOR);
         walls.render(commands, -LEFT - shakeX, -BOTTOM - shakeY, Game.WIDTH, Game.HEIGHT);

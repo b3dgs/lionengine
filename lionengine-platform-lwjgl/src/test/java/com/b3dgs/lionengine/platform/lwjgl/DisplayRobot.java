@@ -136,8 +136,10 @@ public final class DisplayRobot implements AutoCloseable
             throw new IOException(exception);
         }
         // UIElement: on macOS, the robot takes neither a place in the Dock nor the focus of the window under test.
+        // uiScale: on Windows, the robot moves in device pixels as GLFW does, whatever the scaling of the display.
         process = new ProcessBuilder(List.of(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                                              "-Dapple.awt.UIElement=true",
+                                             "-Dsun.java2d.uiScale=1",
                                              "-cp",
                                              classes.toString(),
                                              DisplayRobot.class.getName())).redirectError(ProcessBuilder.Redirect.DISCARD)
