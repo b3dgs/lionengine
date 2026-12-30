@@ -63,8 +63,8 @@ import com.b3dgs.lionengine.resources.Resources;
 @Tag(LwjglFixtures.PLATFORM)
 final class LwjglRenderWindowTest
 {
-    /** Logical frame width. */
-    private static final int WIDTH = 64;
+    /** Logical width: a window of twice it is wider than the narrowest one Windows gives, at any display scaling. */
+    private static final int WIDTH = 160;
     /** Logical frame height. */
     private static final int HEIGHT = 48;
     /** Surface width: the logical frame at a scale of 2. */

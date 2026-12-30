@@ -158,10 +158,12 @@ final class LwjglInputWindowTest
         await("key " + GLFW.GLFW_KEY_SPACE + " true");
         robot.keyRelease(KeyEvent.VK_SPACE);
         await("key " + GLFW.GLFW_KEY_SPACE + " false");
-        robot.keyPress(KeyEvent.VK_A);
-        robot.keyRelease(KeyEvent.VK_A);
-        await("key " + GLFW.GLFW_KEY_A + " false");
-        assertTrue(calls.contains("key " + GLFW.GLFW_KEY_A + " true"), calls::toString);
+        // The robot presses the key that prints a letter, GLFW tells its place: E has the same one on the QWERTY, QWERTZ
+        // and AZERTY layouts.
+        robot.keyPress(KeyEvent.VK_E);
+        robot.keyRelease(KeyEvent.VK_E);
+        await("key " + GLFW.GLFW_KEY_E + " false");
+        assertTrue(calls.contains("key " + GLFW.GLFW_KEY_E + " true"), calls::toString);
 
         final int[] x = new int[1];
         final int[] y = new int[1];
