@@ -51,6 +51,7 @@ import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.DrawnShaders;
 import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.GameShader;
+import com.b3dgs.lionengine.showcase.Language;
 import com.b3dgs.lionengine.showcase.nebula.Kind;
 import com.b3dgs.lionengine.showcase.nebula.Phase;
 import com.b3dgs.lionengine.showcase.nebula.Sky;
@@ -395,6 +396,141 @@ final class GameTest
             }
         }
         return count;
+    }
+
+    /**
+     * Shows a language.
+     *
+     * @param language The language.
+     */
+    private void speak(Language language)
+    {
+        game.getStrings().setLanguage(language);
+        frames(2);
+    }
+
+    /**
+     * Returns the middle of the texts of a color drawn above a line in the last frame.
+     *
+     * @param color The color.
+     * @param bottom The line, in pixels.
+     * @return The middle of the first and the last glyphs, in pixels.
+     */
+    private double middle(int color, int bottom)
+    {
+        double left = Game.WIDTH;
+        double right = 0.0;
+        for (final RecordedCommand command : renderer.getLastFrame())
+        {
+            if (command.getLayer() == Layers.TEXT && command.getTint() == color && command.getY() < bottom)
+            {
+                left = Math.min(left, command.getX());
+                right = Math.max(right, command.getX());
+            }
+        }
+        assertTrue(left <= right, "No text of this color");
+        return (left + right) / 2.0;
+    }
+
+    /**
+     * In Arabic and in Hebrew the menu is mirrored, frame and moth included; in Hindi, drawn with the same font, and in
+     * English it is not.
+     */
+    @Test
+    void testMirroredMenu()
+    {
+        final MenuScene menu = menu();
+        final int[] frame = menu.getFrame();
+        final float moth = drawnMoth();
+        assertTrue(moth < frame[0]);
+
+        for (final Language language : List.of(Language.ARABIC, Language.HEBREW))
+        {
+            speak(language);
+
+            assertEquals(Game.WIDTH - frame[2], menu.getFrame()[0]);
+            assertEquals(Game.WIDTH - frame[0], menu.getFrame()[2]);
+            assertEquals(Game.WIDTH - moth, drawnMoth());
+        }
+        for (final Language language : List.of(Language.HINDI, Language.HEBREW, Language.ENGLISH))
+        {
+            speak(language);
+
+            assertEquals(language == Language.HEBREW, menu.getFrame()[0] != frame[0]);
+            assertEquals(language == Language.HEBREW, drawnMoth() != moth);
+        }
+    }
+
+    /**
+     * In a mirrored menu the left direction goes to the next value, and the mouse still finds the rows.
+     */
+    @Test
+    void testMirroredInput()
+    {
+        speak(Language.HEBREW);
+        tap(Key.UP);
+        assertEquals(Options.SHIELDS, menu().getSelected());
+
+        tap(Key.LEFT);
+        assertEquals(Tuning.DEFAULT_SHIELDS + 1, game.getSettings().getShields());
+        tap(Key.RIGHT);
+        assertEquals(Tuning.DEFAULT_SHIELDS, game.getSettings().getShields());
+
+        tap(Key.DOWN);
+        game.getInput().setPointer(0, menu().getFrame()[0] + 40.0, SHIELDS_ROW_Y, true);
+        frames(2);
+        assertEquals(Options.SHIELDS, menu().getSelected());
+        tap(PointerButton.LEFT);
+        assertEquals(Tuning.DEFAULT_SHIELDS + 1, game.getSettings().getShields());
+    }
+
+    /**
+     * The right direction goes through every language and back to the first one, those read from right to left
+     * included, the left direction through them in the other order, and an activation goes to the next one.
+     */
+    @Test
+    void testLanguages()
+    {
+        final MenuScene menu = menu();
+        tap(Key.DOWN);
+        tap(Key.ENTER);
+        tap(Key.UP, 2);
+        assertEquals(Options.LANGUAGE, menu.getSelected());
+        final List<Language> languages = game.getStrings().getLanguages();
+        final int count = languages.size();
+        final int first = languages.indexOf(game.getStrings().getLanguage());
+
+        for (int i = 1; i <= count; i++)
+        {
+            tap(Key.RIGHT);
+            assertEquals(languages.get((first + i) % count), game.getStrings().getLanguage());
+        }
+        for (int i = count - 1; i >= 0; i--)
+        {
+            tap(Key.LEFT);
+            assertEquals(languages.get((first + i) % count), game.getStrings().getLanguage());
+        }
+        speak(Language.ARABIC);
+        tap(Key.ENTER);
+        assertEquals(Language.HEBREW, game.getStrings().getLanguage());
+    }
+
+    /**
+     * In a flight, the shields and the weapon on one side and the score on the other exchange their sides in Hebrew.
+     */
+    @Test
+    void testMirroredDisplay()
+    {
+        play();
+        final int bottom = Game.HEIGHT / 4;
+        final double center = Game.WIDTH / 2.0;
+        assertTrue(middle(Palette.LILAC, bottom) < center);
+        assertTrue(middle(Palette.WHITE, bottom) > center);
+
+        speak(Language.HEBREW);
+
+        assertTrue(middle(Palette.LILAC, bottom) > center);
+        assertTrue(middle(Palette.WHITE, bottom) < center);
     }
 
     /**

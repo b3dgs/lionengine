@@ -1,0 +1,2 @@
+index: - [`ADR-0627`](0627-star-moth-mirrored-in-arabic-and-hebrew.md) — Star Moth mirrored in Arabic and Hebrew: the menu shared by the showcase games follows the direction of the language, the option of the language keeps its directions, the display of a flight changes sides (ACCEPTED, 2026-12-30).
+supersession: | [`ADR-0627`](0627-star-moth-mirrored-in-arabic-and-hebrew.md) | [`ADR-0621`](0621-every-system-of-the-engine-in-a-showcase-game.md) decision 3 (in part) | the menus of Star Moth are mirrored in Arabic and Hebrew |

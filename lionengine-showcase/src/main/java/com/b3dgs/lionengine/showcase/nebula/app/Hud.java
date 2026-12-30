@@ -266,7 +266,54 @@ final class Hud
     }
 
     /**
-     * Draws the display of a flight.
+     * Returns where a point of the display is drawn.
+     *
+     * @param x The place in a language read from left to right, in pixels.
+     * @return The place on the other side of the frame in a language read from right to left, else {@code x}.
+     */
+    private int place(int x)
+    {
+        return strings.getLanguage().isRightToLeft() ? Game.WIDTH - x : x;
+    }
+
+    /**
+     * Draws a text of a side of the display, which starts at that side.
+     *
+     * @param words The text.
+     * @param x The edge it starts from in a language read from left to right, in pixels.
+     * @param y The top, in pixels.
+     */
+    private void drawSide(CharSequence words, int x, int y)
+    {
+        if (strings.getLanguage().isRightToLeft())
+        {
+            text.drawRight(words, place(x), y, 1, Palette.LILAC);
+        }
+        else
+        {
+            text.draw(words, x, y, 1, Palette.LILAC);
+        }
+    }
+
+    /**
+     * Draws the score, at the other side of the display than the shields.
+     */
+    private void renderScore()
+    {
+        final StringBuilder score = label(SCORE, getShownScore());
+        if (strings.getLanguage().isRightToLeft())
+        {
+            text.draw(score, place(SCORE_X), SCORE_Y, 2, Palette.WHITE);
+        }
+        else
+        {
+            text.drawRight(score, SCORE_X, SCORE_Y, 2, Palette.WHITE);
+        }
+    }
+
+    /**
+     * Draws the display of a flight, its two sides exchanged in a language read from right to left (ADR-0627). The bar
+     * of the progress keeps its direction, that of the flight.
      *
      * @param stage The flight.
      */
@@ -275,11 +322,11 @@ final class Hud
         for (int i = 0; i < stage.getMaxShields(); i++)
         {
             shield.setFrame(i < stage.getShields() ? Cells.SHIELD_HELD : Cells.SHIELD_LOST);
-            shield.render(commands, (double) SHIELD_X + i * SHIELD_GAP, SHIELD_Y);
+            shield.render(commands, place(SHIELD_X + i * SHIELD_GAP), SHIELD_Y);
         }
-        text.draw(label(POWER, stage.getPower()), POWER_X, POWER_Y, 1, Palette.LILAC);
+        drawSide(label(POWER, stage.getPower()), POWER_X, POWER_Y);
         renderWeapon(stage.getWeapon());
-        text.drawRight(label(SCORE, getShownScore()), SCORE_X, SCORE_Y, 2, Palette.WHITE);
+        renderScore();
         bar(BAR_WIDTH, TRACK, TRACK_ALPHA);
         bar(BAR_WIDTH * stage.getProgress(), Palette.GOLD, 1.0F);
         renderMessage(stage);
@@ -293,8 +340,8 @@ final class Hud
     private void renderWeapon(Weapon weapon)
     {
         icon.setFrame(Cells.getIcon(weapon));
-        icon.render(commands, WEAPON_X, WEAPON_Y);
-        text.draw(strings.get(weapon.getKey()), WEAPON_NAME_X, WEAPON_NAME_Y, 1, Palette.LILAC);
+        icon.render(commands, place(WEAPON_X), WEAPON_Y);
+        drawSide(strings.get(weapon.getKey()), WEAPON_NAME_X, WEAPON_NAME_Y);
     }
 
     /**

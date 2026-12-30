@@ -98,6 +98,17 @@ public final class StandardOptions
     }
 
     /**
+     * Tells whether an option is the one of the language.
+     *
+     * @param option The option.
+     * @return {@code true} for an option of {@link #language()}.
+     */
+    static boolean isLanguage(MenuOption<?> option)
+    {
+        return LANGUAGE.equals(option.label());
+    }
+
+    /**
      * Creates the option that opens the page of the CRT, offered where the platform has the CRT.
      *
      * @param <G> The type of the game.

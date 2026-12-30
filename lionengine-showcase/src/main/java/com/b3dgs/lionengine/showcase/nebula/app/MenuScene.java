@@ -80,6 +80,8 @@ final class MenuScene extends ShowcaseMenu<Game>
     private static final int DIM = 0xFF7A6CA8;
     /** Center of the moth, in pixels. */
     private static final int MOTH_X = 100;
+    /** Scale of the moth. */
+    private static final double MOTH_SCALE = 2.0;
     /** Middle height of the moth, in pixels. */
     private static final int MOTH_Y = 200;
     /** Height of the bob of the moth, in pixels. */
@@ -171,7 +173,7 @@ final class MenuScene extends ShowcaseMenu<Game>
               PLAY_ROW);
 
         moth = new Sprite(game.getAssets().getMoth());
-        moth.setScale(2.0, 2.0);
+        moth.setScale(MOTH_SCALE, MOTH_SCALE);
         moth.setLayer(Layers.MOTH);
         wings.play(game.getAssets().getMoth().getAnimation(Assets.FLY));
     }
@@ -214,8 +216,10 @@ final class MenuScene extends ShowcaseMenu<Game>
         final Backdrop backdrop = game.getBackdrop();
         backdrop.advance(unscaledDeltaSeconds);
         backdrop.render();
+        final int mothX = mirrorX(MOTH_X, 0);
         moth.setFrame(wings.getFrame());
-        moth.render(game.getCommands(), MOTH_X, MOTH_Y + Math.sin(backdrop.getTime() * BOB_PULSE) * BOB);
+        moth.setScale(mothX > MOTH_X ? -MOTH_SCALE : MOTH_SCALE, MOTH_SCALE);
+        moth.render(game.getCommands(), mothX, MOTH_Y + Math.sin(backdrop.getTime() * BOB_PULSE) * BOB);
         final GameText text = game.getText();
         final GameStrings strings = game.getStrings();
         final double center = Game.WIDTH / 2.0;

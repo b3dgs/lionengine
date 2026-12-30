@@ -43,6 +43,13 @@ import com.b3dgs.lionengine.ui.Widget;
  * </p>
  *
  * <p>
+ * In a language read from right to left ({@link Language#isRightToLeft()}) the screen and its frame are mirrored
+ * (REQ-UI-011, ADR-0627): the labels at the right, the values at the left, and the left direction goes to the next
+ * value. The option of the language keeps its directions, so that a player who goes through the languages is not sent
+ * back by the first of these.
+ * </p>
+ *
+ * <p>
  * A game extends this class with its pages and its look, and draws its menu: its background and title, then
  * {@link #drawFrame(Image)}, {@link #drawOptions(int)} and the text of {@link #getHelp(String)}. It plays its sounds
  * in {@link #play(Cue)}. Runtime thread only.
@@ -238,6 +245,23 @@ public abstract class ShowcaseMenu<G extends ShowcaseGame> implements Scene, UiL
                               look.cache(),
                               game.getTextures());
         pages = new MenuWidgets<>(game, screen, layout, layout.getTop(look.font()), rows, this::isWaiting);
+        followDirection();
+    }
+
+    /**
+     * Mirrors the screen in a language read from right to left, and only there.
+     */
+    private void followDirection()
+    {
+        final boolean mirrored = game.getStrings().getLanguage().isRightToLeft();
+        if (mirrored && !screen.isMirrored())
+        {
+            screen.setMirror(game.getCommands().getLogicalWidth());
+        }
+        else if (!mirrored && screen.isMirrored())
+        {
+            screen.removeMirror();
+        }
     }
 
     /**
@@ -309,6 +333,10 @@ public abstract class ShowcaseMenu<G extends ShowcaseGame> implements Scene, UiL
                 page = now;
             }
             followScript();
+            if (screen != null)
+            {
+                followDirection();
+            }
         }
     }
 
@@ -344,8 +372,19 @@ public abstract class ShowcaseMenu<G extends ShowcaseGame> implements Scene, UiL
         }
         else
         {
-            option.change().accept(game, direction);
+            option.change().accept(game, isTurned(option) ? -direction : direction);
         }
+    }
+
+    /**
+     * Tells whether the direction of a change, exchanged by the mirror, is exchanged back.
+     *
+     * @param option The option changed.
+     * @return {@code true} on the option of the language, when a direction and not an activation changes it.
+     */
+    private boolean isTurned(MenuOption<G> option)
+    {
+        return screen.isMirrored() && !pad.isActivation() && StandardOptions.isLanguage(option);
     }
 
     @Override
@@ -372,7 +411,7 @@ public abstract class ShowcaseMenu<G extends ShowcaseGame> implements Scene, UiL
      */
     protected final void drawFrame(Image white)
     {
-        frame.draw(game.getCommands(), white, pages.getBottom(page));
+        frame.draw(game.getCommands(), white, getFrameLeft(), pages.getBottom(page));
     }
 
     /**
@@ -383,7 +422,29 @@ public abstract class ShowcaseMenu<G extends ShowcaseGame> implements Scene, UiL
      */
     protected final void drawFrame(SpriteSheet white)
     {
-        frame.draw(game.getCommands(), white, pages.getBottom(page));
+        frame.draw(game.getCommands(), white, getFrameLeft(), pages.getBottom(page));
+    }
+
+    /**
+     * Returns the left edge of the frame as it is drawn.
+     *
+     * @return The left edge, in pixels.
+     */
+    private int getFrameLeft()
+    {
+        return mirrorX(frame.getLeft(), frame.getRight() - frame.getLeft());
+    }
+
+    /**
+     * Returns where a menu draws what it places beside its options.
+     *
+     * @param x The left edge in a language read from left to right, in pixels.
+     * @param width The width, {@code 0} for a point, in pixels.
+     * @return The left edge on the other side of the frame in a language read from right to left, else {@code x}.
+     */
+    protected final int mirrorX(int x, int width)
+    {
+        return screen.mirrorX(x, width);
     }
 
     /**
@@ -518,9 +579,10 @@ public abstract class ShowcaseMenu<G extends ShowcaseGame> implements Scene, UiL
      */
     public final int[] getFrame()
     {
+        final int left = getFrameLeft();
         return new int[]
         {
-            frame.getLeft(), frame.getTop(), frame.getRight(), frame.getBottom(pages.getBottom(page))
+            left, frame.getTop(), left + frame.getRight() - frame.getLeft(), frame.getBottom(pages.getBottom(page))
         };
     }
 
