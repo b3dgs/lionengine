@@ -170,6 +170,46 @@ final class CompoundShapeTest
     }
 
     /**
+     * A compound cleared then filled with other parts holds these only, each kind over a former part of either kind, and
+     * allocates nothing once it held both.
+     */
+    @Test
+    void testFillAgain()
+    {
+        final CompoundShape shape = new CompoundShape();
+        final Circle circle = new Circle(1.0, 2.0, 0.5);
+        final OrientedBox box = new OrientedBox(4.0, 0.0, 1.0, 0.5, 90.0);
+        final ConvexPolygon triangle = new ConvexPolygon(new double[]
+        {
+            0.0, 0.0, 1.0, 0.0, 0.0, 1.0
+        });
+        final long tolerance = 1024L;
+        final long allocated = AllocationMeasure.steadyState(() ->
+        {
+            for (int i = 0; i < 1000; i++)
+            {
+                shape.clear();
+                shape.add(box);
+                shape.add(circle);
+                shape.clear();
+                shape.add(circle);
+                shape.add(triangle);
+            }
+        }, tolerance);
+
+        assertTrue(allocated < tolerance, () -> "Allocated bytes: " + allocated);
+        assertEquals(2, shape.getPartCount());
+        assertTrue(shape.isCircle(0));
+        assertEquals(0.5, shape.getCircle(0).getRadius());
+        assertFalse(shape.isCircle(1));
+        assertEquals(3, shape.getPolygon(1).getVertexCount());
+        assertEquals(0.0, shape.getMinX());
+        assertEquals(2.5, shape.getMaxY());
+        assertThrows(IllegalArgumentException.class, () -> shape.getPolygon(0));
+        assertThrows(IllegalArgumentException.class, () -> shape.getCircle(1));
+    }
+
+    /**
      * An L is cut in two convex parts, and a straight vertex changes nothing.
      */
     @Test

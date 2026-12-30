@@ -18,15 +18,17 @@ package com.b3dgs.lionengine.multiplayer;
 
 import com.b3dgs.lionengine.dynamics.BodyType;
 import com.b3dgs.lionengine.dynamics.RigidBody;
+import com.b3dgs.lionengine.dynamics.ShapeParts;
 import com.b3dgs.lionengine.network.NetReader;
 import com.b3dgs.lionengine.network.NetWriter;
 import com.b3dgs.lionengine.physics.Circle;
+import com.b3dgs.lionengine.physics.ConvexPolygon;
 import com.b3dgs.lionengine.physics.ConvexShape;
 import com.b3dgs.lionengine.physics.OrientedBox;
 
 /**
  * The standard codec of {@link RigidBody} of the optional module {@code dynamics} (REQ-MP-013, REQ-DYN-005,
- * ADR-0130, ADR-0221, ADR-0257).
+ * REQ-DYN-006, ADR-0130, ADR-0221, ADR-0257, ADR-0624).
  *
  * <p>
  * Its fields, all {@code double} values exact:
@@ -34,7 +36,9 @@ import com.b3dgs.lionengine.physics.OrientedBox;
  * <ol>
  * <li>the type, the byte of its ordinal;</li>
  * <li>the shape kind, a byte: {@code 0} none, {@code 1} a circle then its radius, {@code 2} an oriented box then its
- * half width and half height, {@code 3} a convex polygon or a compound, whose vertices are not replicated;</li>
+ * half width and half height, {@code 3} a convex polygon then its vertices, {@code 4} a compound then the number of its
+ * parts (a var-int) and each of them; the vertices are their number, a byte in {@code [3, 8]}, then their coordinates,
+ * and a part is a byte of {@code 0}, a center and a radius for a circle, or vertices;</li>
  * <li>the density, the friction, the restitution, the linear and the angular damping and the gravity scale;</li>
  * <li>the layer and the mask, two {@code int} values;</li>
  * <li>one byte of flags: fixed rotation ({@code 1}), sensor ({@code 2}), bullet ({@code 4}), sleeping
@@ -43,13 +47,15 @@ import com.b3dgs.lionengine.physics.OrientedBox;
  * </ol>
  *
  * <p>
- * 107 bytes for a box, 99 for a circle, 91 without shape, for a polygon or a compound. Reading sets a circle or a box
- * only when it differs from the shape of the trait, so that a steady state allocates nothing; a kind of {@code 0} read
- * into a trait that has a shape resets it first (the reset of {@link RigidBody#TYPE}, which removes the shape), its
- * other fields then read; a kind of {@code 3} leaves the shape of the trait as it is: a game whose bodies are polygons
- * or compounds sets their shape itself on both sides, for example in its {@link ReplicatedTypeFactory}. The angle is
+ * 107 bytes for a box, 99 for a circle, 91 without shape, 92 and 16 per vertex for a polygon, and for a compound 92 (93
+ * from 128 parts) then 25 per circle and 1 and 16 per vertex for each polygon. The vertices and the parts are those the
+ * body keeps ({@link ShapeParts}), so that the body read has the same shape bit for bit. Reading sets a shape only when
+ * it differs from the one of the trait, and a polygon or a compound in place, so that a steady state of these
+ * allocates nothing; a kind of {@code 0} read into a trait that has a shape resets it first (the reset of
+ * {@link RigidBody#TYPE}, which removes the shape), its other fields then read. The angle is
  * interpolated along the shorter arc, normalized to {@code [0, 360)} (ADR-0016); the other fields keep the older value.
- * A type or kind byte out of range, a flag byte above {@code 15}, a radius or half extent not positive and finite, a
+ * A type or kind byte out of range, a flag byte above {@code 15}, a radius or half extent not positive and finite,
+ * parts that {@link ShapeParts#apply(RigidBody)} refuses, a
  * density, friction, restitution or damping negative or not finite, a density of {@code 0} for a dynamic body, or a
  * gravity scale, an angle or a velocity not finite, is refused: the reader fails at the first group of values (the
  * shape and the type, the material and the flags, the motion) that has one, the groups before it applied.
@@ -65,8 +71,12 @@ final class RigidBodyCodec implements TraitCodec<RigidBody>
     private static final int CIRCLE = 1;
     /** An oriented box. */
     private static final int BOX = 2;
-    /** A convex polygon or a compound. */
+    /** A convex polygon. */
     private static final int POLYGON = 3;
+    /** A compound. */
+    private static final int COMPOUND = 4;
+    /** Values of a circle of a compound: its center and its radius. */
+    private static final int CIRCLE_VALUES = 3;
     /** Fixed rotation flag. */
     private static final int FIXED = 1;
     /** Sensor flag. */
@@ -120,10 +130,14 @@ final class RigidBodyCodec implements TraitCodec<RigidBody>
         final int kind = reader.readByte();
         final double first = kind == CIRCLE || kind == BOX ? reader.readDouble() : 1.0;
         final double second = kind == BOX ? reader.readDouble() : 1.0;
-        final double density = reader.readDouble();
-        if (isHeader(type, kind) && isFiniteAbove(first) && isFiniteAbove(second) && isDensity(type, density))
+        if (hasParts(kind))
         {
-            applyShape(trait, kind, first, second);
+            readParts(reader, trait, kind == COMPOUND);
+        }
+        final double density = reader.readDouble();
+        final boolean header = isHeader(type, kind) && isFiniteAbove(first) && isFiniteAbove(second);
+        if (header && isDensity(type, density) && applyShape(trait, kind, first, second))
+        {
             applyType(trait, TYPES[type], density);
             readMaterial(reader, trait);
         }
@@ -175,8 +189,104 @@ final class RigidBodyCodec implements TraitCodec<RigidBody>
         }
         else
         {
+            writeParts(ShapeParts.get(trait), writer);
+        }
+    }
+
+    /**
+     * Writes the kind of a polygon or a compound and its parts.
+     *
+     * @param parts The parts.
+     * @param writer The writer.
+     */
+    private static void writeParts(ShapeParts parts, NetWriter writer)
+    {
+        if (parts.isCompound())
+        {
+            writer.writeByte((byte) COMPOUND);
+            writer.writeVarInt(parts.getPartCount());
+        }
+        else
+        {
             writer.writeByte((byte) POLYGON);
         }
+        int index = 0;
+        for (int part = 0; part < parts.getPartCount(); part++)
+        {
+            final int vertices = parts.getVertexCount(part);
+            writer.writeByte((byte) vertices);
+            final int end = index + getValueCount(vertices);
+            while (index < end)
+            {
+                writer.writeDouble(parts.getValue(index));
+                index++;
+            }
+        }
+    }
+
+    /**
+     * Reads the parts of a polygon or a compound into those the body edits, up to the first that is not one.
+     *
+     * @param reader The reader.
+     * @param trait The body, its shape left as it is.
+     * @param compound {@code true} for a compound.
+     */
+    private static void readParts(NetReader reader, RigidBody trait, boolean compound)
+    {
+        final ShapeParts parts = ShapeParts.edit(trait);
+        parts.clear(compound);
+        final int count = compound ? reader.readVarInt() : 1;
+        for (int part = 0; part < count && !reader.hasFailed(); part++)
+        {
+            final int vertices = reader.readByte();
+            if (isPart(vertices, compound))
+            {
+                parts.addPart(vertices);
+                for (int i = 0; i < getValueCount(vertices); i++)
+                {
+                    parts.addValue(reader.readDouble());
+                }
+            }
+            else
+            {
+                reader.fail();
+            }
+        }
+    }
+
+    /**
+     * Tells whether a kind of shape is written as parts.
+     *
+     * @param kind The kind byte.
+     * @return {@code true} for a polygon or a compound.
+     */
+    private static boolean hasParts(int kind)
+    {
+        return kind == POLYGON || kind == COMPOUND;
+    }
+
+    /**
+     * Tells whether a number of vertices is one of a part.
+     *
+     * @param vertices The number of vertices.
+     * @param compound {@code true} for a part of a compound, which may be a circle.
+     * @return {@code true} if known.
+     */
+    private static boolean isPart(int vertices, boolean compound)
+    {
+        return vertices == 0 && compound
+               || vertices >= ConvexPolygon.MIN_VERTICES && vertices <= ConvexPolygon.MAX_VERTICES;
+    }
+
+    /**
+     * Returns the number of values of a part.
+     *
+     * @param vertices The number of vertices, {@code 0} for a circle.
+     * @return The number of {@code double} values.
+     */
+    private static int getValueCount(int vertices)
+    {
+        return vertices == 0 ? CIRCLE_VALUES : vertices * 2;
     }
 
     /**
@@ -270,7 +380,7 @@ final class RigidBodyCodec implements TraitCodec<RigidBody>
      */
     private static boolean isHeader(int type, int kind)
     {
-        return type >= 0 && type < TYPES.length && kind >= NONE && kind <= POLYGON;
+        return type >= 0 && type < TYPES.length && kind >= NONE && kind <= COMPOUND;
     }
 
     /**
@@ -307,17 +417,23 @@ final class RigidBodyCodec implements TraitCodec<RigidBody>
     }
 
     /**
-     * Sets the circle or the box read when it differs from the shape of the body, or resets a body that has a shape
-     * when none is read.
+     * Sets the shape read when it differs from the one of the body, or resets a body that has a shape when none is
+     * read.
      *
      * @param trait The body.
      * @param kind The shape kind.
      * @param first The radius or the half width.
      * @param second The half height.
+     * @return {@code true} if set, {@code false} if the parts read are refused, the shape left unchanged.
      */
-    private static void applyShape(RigidBody trait, int kind, double first, double second)
+    private static boolean applyShape(RigidBody trait, int kind, double first, double second)
     {
-        if (kind == NONE && trait.hasShape())
+        boolean applied = true;
+        if (hasParts(kind))
+        {
+            applied = ShapeParts.apply(trait);
+        }
+        else if (kind == NONE && trait.hasShape())
         {
             RigidBody.TYPE.reset(trait);
         }
@@ -329,6 +445,7 @@ final class RigidBodyCodec implements TraitCodec<RigidBody>
         {
             trait.setShape(new OrientedBox(0.0, 0.0, first, second, 0.0));
         }
+        return applied;
     }
 
     /**

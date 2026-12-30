@@ -35,8 +35,9 @@ import com.b3dgs.lionengine.Checks;
  * </p>
  *
  * <p>
- * Adding a part allocates; placing the compound does not. A new compound has no part and is at {@code (0, 0)} with an
- * angle of {@code 0}. Meters, degrees counter-clockwise, Y up. Not thread-safe; owned by one caller at a time.
+ * Adding a part allocates, unless {@link #clear()} left the instance of a former part of the same kind at its index;
+ * placing the compound does not. A new compound has no part and is at {@code (0, 0)} with an angle of {@code 0}.
+ * Meters, degrees counter-clockwise, Y up. Not thread-safe; owned by one caller at a time.
  * </p>
  *
  * @since 11.0.0
@@ -48,9 +49,13 @@ public final class CompoundShape
     /** Separator of two values in a message. */
     private static final String SEPARATOR = ", ";
 
-    /** The placed circles, {@code null} at the index of a polygon. */
+    /** The coordinates of the polygon being added, two values each vertex. */
+    private final double[] added = new double[ConvexPolygon.MAX_VERTICES * 2];
+    /** Whether each part is a circle. */
+    private boolean[] round = new boolean[CAPACITY];
+    /** The placed circles, at the index of a polygon or after the last part one to use again or {@code null}. */
     private Circle[] circles = new Circle[CAPACITY];
-    /** The placed polygons, {@code null} at the index of a circle. */
+    /** The placed polygons, at the index of a circle or after the last part one to use again or {@code null}. */
     private ConvexPolygon[] polygons = new ConvexPolygon[CAPACITY];
     /** The local centers of the circles, two values each. */
     private double[] centers = new double[CAPACITY * 2];
@@ -91,8 +96,12 @@ public final class CompoundShape
         Checks.notNull(circle, "Circle");
         Checks.positive(circle.getRadius(), "Circle radius");
         reserve();
-        circles[count] = new Circle(circle.getX(), circle.getY(), circle.getRadius());
-        polygons[count] = null;
+        if (circles[count] == null)
+        {
+            circles[count] = new Circle();
+        }
+        circles[count].set(circle.getX(), circle.getY(), circle.getRadius());
+        round[count] = true;
         centers[count * 2] = circle.getX();
         centers[count * 2 + 1] = circle.getY();
         count++;
@@ -109,13 +118,24 @@ public final class CompoundShape
     public void add(ConvexShape shape)
     {
         Checks.notNull(shape, "Convex shape");
-        final double[] coordinates = new double[shape.getVertexCount() * 2];
-        for (int i = 0; i < shape.getVertexCount(); i++)
+        final int vertices = shape.getVertexCount();
+        for (int i = 0; i < vertices; i++)
         {
-            coordinates[i * 2] = shape.getVertexX(i);
-            coordinates[i * 2 + 1] = shape.getVertexY(i);
+            added[i * 2] = shape.getVertexX(i);
+            added[i * 2 + 1] = shape.getVertexY(i);
         }
-        add(new ConvexPolygon(coordinates), true);
+        reserve();
+        if (polygons[count] == null)
+        {
+            polygons[count] = new ConvexPolygon(Arrays.copyOf(added, vertices * 2));
+        }
+        else
+        {
+            polygons[count].setVertices(added, vertices * 2);
+        }
+        round[count] = false;
+        count++;
+        place();
     }
 
     /**
@@ -133,21 +153,19 @@ public final class CompoundShape
     {
         for (final double[] part : OutlineCutter.cut(coordinates))
         {
-            add(new ConvexPolygon(part), false);
+            reserve();
+            polygons[count] = new ConvexPolygon(part);
+            round[count] = false;
+            count++;
         }
         place();
     }
 
     /**
-     * Removes every part, the pose kept.
+     * Removes every part, the pose kept. The next parts use their instances again.
      */
     public void clear()
     {
-        for (int i = 0; i < count; i++)
-        {
-            circles[i] = null;
-            polygons[i] = null;
-        }
         count = 0;
         place();
     }
@@ -219,7 +237,7 @@ public final class CompoundShape
     public boolean isCircle(int part)
     {
         checkPart(part);
-        return circles[part] != null;
+        return round[part];
     }
 
     /**
@@ -317,30 +335,13 @@ public final class CompoundShape
     }
 
     /**
-     * Adds a polygon.
-     *
-     * @param polygon The polygon, kept, at a pose of {@code 0}.
-     * @param last Whether to place the parts.
-     */
-    private void add(ConvexPolygon polygon, boolean last)
-    {
-        reserve();
-        circles[count] = null;
-        polygons[count] = polygon;
-        count++;
-        if (last)
-        {
-            place();
-        }
-    }
-
-    /**
      * Makes room for one more part.
      */
     private void reserve()
     {
         if (count == circles.length)
         {
+            round = Arrays.copyOf(round, count * 2);
             circles = Arrays.copyOf(circles, count * 2);
             polygons = Arrays.copyOf(polygons, count * 2);
             centers = Arrays.copyOf(centers, count * 2 * 2);
@@ -360,13 +361,7 @@ public final class CompoundShape
         maxY = count == 0 ? y : Double.NEGATIVE_INFINITY;
         for (int i = 0; i < count; i++)
         {
-            if (circles[i] == null)
-            {
-                final ConvexPolygon polygon = polygons[i];
-                polygon.place(x, y, angle);
-                include(polygon.getMinX(), polygon.getMinY(), polygon.getMaxX(), polygon.getMaxY());
-            }
-            else
+            if (round[i])
             {
                 final Circle circle = circles[i];
                 final double radius = circle.getRadius();
@@ -376,6 +371,12 @@ public final class CompoundShape
                 final double centerY = y + sin * localX + cos * localY;
                 circle.set(centerX, centerY, radius);
                 include(centerX - radius, centerY - radius, centerX + radius, centerY + radius);
+            }
+            else
+            {
+                final ConvexPolygon polygon = polygons[i];
+                polygon.place(x, y, angle);
+                include(polygon.getMinX(), polygon.getMinY(), polygon.getMaxX(), polygon.getMaxY());
             }
         }
     }

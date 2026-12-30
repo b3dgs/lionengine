@@ -367,7 +367,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Keep each client's inputs arriving just before the server needs them | `multiplayer` | `ClientWorld`, `ClientWorldStats` | `TickAlignmentExample`
 - Tell a client whose loop runs at another step rate than its server | `multiplayer` | `ClientWorld`, `ServerWorld` | `StepRateExample`
 - Make the local player's own objects respond at once, corrected by the server | `multiplayer` | `ReplicationSchemaBuilder`, `ClientWorld`, `NetProxy`, `InputState` | `PredictionExample`
-- Replicate the standard traits without writing codecs; check a codec of your own | `multiplayer` | `StandardCodecs`, `DynamicsCodecs`, `ReplicatedTrait`, `TraitCodec`, `ReplicationSchemaBuilder`, `RigidBody` | `PlatformerExample`
+- Replicate the standard traits without writing codecs; check a codec of your own | `multiplayer` | `StandardCodecs`, `DynamicsCodecs`, `ReplicatedTrait`, `TraitCodec`, `ReplicationSchemaBuilder`, `RigidBody`, `ShapeParts` | `PlatformerExample`, `ThrownToolsExample`
 - Host a game: the server and the hosting player's own client in one program, levels numbered by world epoch | `multiplayer`, `network`, `platform-api` | `Host`, `ServerWorld`, `ClientWorld`, `MulticastLock`, `Platform` | `PlatformerExample`
 - Run a dedicated server and move many units with orders | `multiplayer`, `network`, `runtime` | `ServerWorld`, `StandardCodecs`, `MessageType`, `Delivery`, `Scene` | `OrdersExample`
 - Judge a shot by what the shooter saw (lag compensation) | `multiplayer` | `PlayerViewReader`, `ServerWorld` | `ShootingExample`

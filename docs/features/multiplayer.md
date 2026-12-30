@@ -101,7 +101,7 @@ sequenceDiagram
 ### Codecs of the engine
 
 - `StandardCodecs`: `Transformable` (position, previous position and size, the positions interpolated linearly), `Movable`, `Gravity`, `Jumpable`, `Collidable` (shape, offset, layer, mask, trigger, swept, role) and `Lifetime`, every `double` exact. A value the trait refuses fails the reader.
-- `DynamicsCodecs.RIGID_BODY` for a game that depends on `dynamics` itself.
+- `DynamicsCodecs.RIGID_BODY` for a game that depends on `dynamics` itself: every field of a body, its shape included, whatever it is ([`rigid-bodies.md`](rigid-bodies.md), "In multiplayer").
 
 ### Host, levels and time
 
@@ -122,6 +122,7 @@ Signatures: [`lionengine-multiplayer.txt`](../agent-pack/api/lionengine-multipla
 | `PlayerViewReader` | `ShootingExample` |
 | `ClientWorldStats` | `TickAlignmentExample`, `StepRateExample` |
 | interpolation, prediction | `InterpolationExample`, `PredictionExample` |
+| `DynamicsCodecs` | `ThrownToolsExample` |
 | `Host`, `StandardCodecs` | `PlatformerExample`, `OrdersExample` (1,000 units and commands) |
 
 ## Files and formats
@@ -136,7 +137,7 @@ No file. The layouts of the wire, documented byte by byte by the classes named:
 
 - Runtime thread only. The game builds the schema at startup, makes the session, then a `ServerWorld` or a `ClientWorld` per level, and closes it at the end of the level; the session stays open.
 - `register(trait)` gives the storage of a replicated trait; the first update registers those left.
-- In steady state the capture, the differences, the application, the interpolation, the prediction and the inputs allocate nothing.
+- In steady state the capture, the differences, the application, the interpolation, the prediction and the inputs allocate nothing, but for the replicated rigid bodies that are circles or boxes, whose shape is created at each reading.
 - `multiplayer` depends on `core`, `network`, `ecs`, `traits`, `input-api` and `platform-api`, and optionally on `dynamics`; no module depends on it but the examples and the games.
 
 ## Platforms

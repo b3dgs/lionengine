@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.multiplayer;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
@@ -33,7 +34,8 @@ import com.b3dgs.lionengine.physics.OrientedBox;
 
 /**
  * Binds {@link TraitCodecContract} to the standard codec of {@link RigidBody} (REQ-MP-013, REQ-DYN-005, ADR-0130,
- * ADR-0257), and checks the polygon, the angle interpolated along the shorter arc and the sizes.
+ * REQ-DYN-006, ADR-0257, ADR-0624), and checks the polygons, the compounds, the angle interpolated along the shorter arc
+ * and the sizes.
  */
 final class RigidBodyCodecTest extends TraitCodecContract<RigidBody>
 {
@@ -57,9 +59,16 @@ final class RigidBodyCodecTest extends TraitCodecContract<RigidBody>
     /** Invalid encodings: the index in {@link #VALID} of the value replaced, then the value. */
     private static final double[][] INVALID =
     {
-        {TYPE, 3}, {TYPE, -1}, {KIND, 4}, {KIND, -1}, {2, 0.0}, {HALF_HEIGHT, Double.NaN}, {4, -1.0}, {4, 0.0},
+        {TYPE, 3}, {TYPE, -1}, {KIND, 5}, {KIND, -1}, {2, 0.0}, {HALF_HEIGHT, Double.NaN}, {4, -1.0}, {4, 0.0},
         {5, -1.0}, {6, Double.POSITIVE_INFINITY}, {7, -1.0}, {8, Double.NaN}, {9, Double.NaN}, {FLAGS, 16},
         {13, Double.POSITIVE_INFINITY}, {14, Double.NaN}, {15, Double.NEGATIVE_INFINITY}, {16, Double.NaN}
+    };
+    /** Invalid parts, from the kind byte: the bytes and the values, a number of vertices or of parts first. */
+    private static final double[][] INVALID_PARTS =
+    {
+        {3, 0, 0.0, 0.0, 1.0}, {3, 2, 0.0, 0.0, 1.0, 0.0}, {3, 9}, {3, -1}, {3, 3, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0},
+        {3, 3, 0.0, 0.0, 1.0, 0.0, 0.0, Double.NaN}, {4, 0}, {4, 1, 1, 0.0, 0.0}, {4, 1, 0, 0.0, 0.0, 0.0},
+        {4, 1, 0, 0.0, 0.0, -1.0}, {4, 1, 0, 0.0, Double.POSITIVE_INFINITY, 1.0}, {4, 127, 0, 0.0, 0.0, 1.0}
     };
     /** Tolerance of an interpolated angle. */
     private static final double EPSILON = 1e-9;
@@ -73,13 +82,21 @@ final class RigidBodyCodecTest extends TraitCodecContract<RigidBody>
     @Override
     protected int getSampleCount()
     {
-        return 5;
+        return 10;
     }
 
     @Override
     protected void setSample(RigidBody trait, int index)
     {
-        if (index % 2 == 0)
+        if (index > 7)
+        {
+            trait.setShape(hammer(index));
+        }
+        else if (index > 4)
+        {
+            trait.setShape(quad(index));
+        }
+        else if (index % 2 == 0)
         {
             trait.setShape(new OrientedBox(0.0, 0.0, 0.5 + index, 0.25 + index, 0.0));
         }
@@ -98,7 +115,7 @@ final class RigidBodyCodecTest extends TraitCodecContract<RigidBody>
         trait.setFixedRotation(index == 1);
         trait.setTrigger(index == 4);
         trait.setSwept(index == 3);
-        trait.setAngle(80.0 * index);
+        trait.setAngle(35.0 * index);
         trait.setVelocity(0.5 * index, -0.25 * index);
         trait.setAngularVelocity(15.0 * index);
         trait.setSleeping(index == 2);
@@ -107,48 +124,91 @@ final class RigidBodyCodecTest extends TraitCodecContract<RigidBody>
     @Override
     protected void setMoved(RigidBody from, RigidBody to)
     {
-        if (from.isCircle())
-        {
-            to.setShape(from.getCircle());
-        }
-        else
-        {
-            to.setShape(from.getConvexShape());
-        }
-        to.setDensity(from.getDensity());
-        to.setType(from.getType());
-        to.setFriction(from.getFriction());
-        to.setRestitution(from.getRestitution());
-        to.setDamping(from.getLinearDamping(), from.getAngularDamping());
-        to.setGravityScale(from.getGravityScale());
-        to.setLayer(from.getLayer());
-        to.setMask(from.getMask());
-        to.setFixedRotation(from.isFixedRotation());
-        to.setTrigger(from.isTrigger());
-        to.setSwept(from.isSwept());
+        final NetWriter writer = new NetWriter(1024);
+        DynamicsCodecs.RIGID_BODY.codec().write(from, writer);
+        final NetReader reader = new NetReader(1024);
+        reader.load(writer);
+        DynamicsCodecs.RIGID_BODY.codec().read(reader, to);
         to.setAngle((from.getAngle() + 30.0) % 360.0);
-        to.setVelocity(from.getVelocityX(), from.getVelocityY());
-        to.setAngularVelocity(from.getAngularVelocity());
         to.setSleeping(from.isSleeping());
     }
 
     @Override
     protected int getInvalidCount()
     {
-        return INVALID.length;
+        return INVALID.length + INVALID_PARTS.length;
     }
 
     @Override
     protected void writeInvalid(NetWriter writer, int index)
     {
-        final double[] values = VALID.clone();
-        values[(int) INVALID[index][0]] = INVALID[index][1];
-        write(writer, values);
+        if (index < INVALID.length)
+        {
+            final double[] values = VALID.clone();
+            values[(int) INVALID[index][0]] = INVALID[index][1];
+            write(writer, values);
+        }
+        else
+        {
+            writeInvalidParts(writer, INVALID_PARTS[index - INVALID.length]);
+        }
     }
 
     /**
-     * A box, a circle and a body without shape have their documented sizes; a polygon is written without its
-     * vertices and keeps the shape of the body it is read into.
+     * Writes a body whose parts are invalid, its other values valid.
+     *
+     * @param writer The writer.
+     * @param parts The kind, the number of vertices or of parts then of vertices of the first, and the values.
+     */
+    private static void writeInvalidParts(NetWriter writer, double[] parts)
+    {
+        writer.writeByte((byte) VALID[TYPE]);
+        final int bytes = Math.min(parts.length, parts[0] > 3 ? 3 : 2);
+        for (int i = 0; i < bytes; i++)
+        {
+            writer.writeByte((byte) parts[i]);
+        }
+        for (int i = bytes; i < parts.length; i++)
+        {
+            writer.writeDouble(parts[i]);
+        }
+        writeAfterShape(writer, VALID);
+    }
+
+    /**
+     * Creates a polygon of four vertices, away from its centroid and turned.
+     *
+     * @param index The sample.
+     * @return The polygon.
+     */
+    private static ConvexPolygon quad(int index)
+    {
+        final ConvexPolygon shape = new ConvexPolygon(new double[]
+        {
+            0.1, 0.2, 1.3 + index, 0.1, 1.7 + index, 0.9, 0.4, 1.1
+        });
+        shape.setPose(1.0, 2.0, 31.0 * index);
+        return shape;
+    }
+
+    /**
+     * Creates a compound of a turned box, a circle and a polygon.
+     *
+     * @param index The sample.
+     * @return The compound, turned.
+     */
+    private static CompoundShape hammer(int index)
+    {
+        final CompoundShape shape = new CompoundShape();
+        shape.add(new OrientedBox(0.0, 0.3, 1.0 + index, 0.1, 17.0));
+        shape.add(new Circle(1.0 + index, 0.4, 0.3));
+        shape.add(quad(index));
+        shape.setPose(3.0, 4.0, 47.0);
+        return shape;
+    }
+
+    /**
+     * Each kind of shape has its documented size, and a polygon replaces the box of the body it is read into.
      */
     @Test
     void testSizesAndPolygon()
@@ -166,44 +226,57 @@ final class RigidBodyCodecTest extends TraitCodecContract<RigidBody>
         assertEquals(107, size(box));
         assertEquals(99, size(circle));
         assertEquals(91, size(RigidBody.TYPE.create()));
-        assertEquals(91, size(polygon));
+        assertEquals(92 + 3 * 16, size(polygon));
+        final RigidBody compound = RigidBody.TYPE.create();
+        compound.setShape(hammer(0));
+        assertEquals(92 + 25 + 2 * (1 + 4 * 16), size(compound));
 
-        final NetWriter writer = new NetWriter(128);
+        final NetWriter writer = new NetWriter(256);
         DynamicsCodecs.RIGID_BODY.codec().write(polygon, writer);
-        final NetReader reader = new NetReader(128);
+        final NetReader reader = new NetReader(256);
         reader.load(writer);
         DynamicsCodecs.RIGID_BODY.codec().read(reader, box);
         assertFalse(reader.hasFailed());
         assertFalse(box.isCircle());
-        assertTrue(box.getConvexShape() instanceof OrientedBox);
+        assertEquals(3, box.getConvexShape().getVertexCount());
         assertEquals(polygon.getDensity(), box.getDensity());
+        assertEquals(polygon.getInertia(), box.getInertia());
     }
 
     /**
-     * A compound is written without its shapes, and a body that has one keeps it or takes the box it reads.
+     * A compound of many parts, whose number takes two bytes, is read into a body that keeps it when it reads it again,
+     * then takes the box it reads.
      */
     @Test
     void testCompound()
     {
         final CompoundShape shape = new CompoundShape();
-        shape.add(new Circle(0.0, 0.0, 1.0));
-        shape.add(new Circle(3.0, 0.0, 1.0));
+        for (int i = 0; i < 130; i++)
+        {
+            shape.add(new Circle(3.0 * i, 0.0, 1.0));
+        }
         final RigidBody compound = RigidBody.TYPE.create();
         compound.setShape(shape);
-        assertEquals(91, size(compound));
+        assertEquals(93 + 25 * 130, size(compound));
 
-        final NetWriter writer = new NetWriter(256);
+        final NetWriter writer = new NetWriter(8192);
+        DynamicsCodecs.RIGID_BODY.codec().write(compound, writer);
         DynamicsCodecs.RIGID_BODY.codec().write(compound, writer);
         final RigidBody box = RigidBody.TYPE.create();
         setSample(box, 0);
         DynamicsCodecs.RIGID_BODY.codec().write(box, writer);
-        final NetReader reader = new NetReader(256);
+        final NetReader reader = new NetReader(8192);
         reader.load(writer);
-        DynamicsCodecs.RIGID_BODY.codec().read(reader, compound);
-        assertTrue(compound.isCompound());
-        DynamicsCodecs.RIGID_BODY.codec().read(reader, compound);
+        final RigidBody copy = RigidBody.TYPE.create();
+        DynamicsCodecs.RIGID_BODY.codec().read(reader, copy);
+        final CompoundShape kept = copy.getCompoundShape();
+        assertEquals(130, kept.getPartCount());
+        assertEquals(compound.getInertia(), copy.getInertia());
+        DynamicsCodecs.RIGID_BODY.codec().read(reader, copy);
+        assertSame(kept, copy.getCompoundShape());
+        DynamicsCodecs.RIGID_BODY.codec().read(reader, copy);
         assertFalse(reader.hasFailed());
-        assertTrue(compound.getConvexShape() instanceof OrientedBox);
+        assertTrue(copy.getConvexShape() instanceof OrientedBox);
     }
 
     /**
@@ -238,7 +311,7 @@ final class RigidBodyCodecTest extends TraitCodecContract<RigidBody>
      */
     private static int size(RigidBody body)
     {
-        final NetWriter writer = new NetWriter(128);
+        final NetWriter writer = new NetWriter(8192);
         DynamicsCodecs.RIGID_BODY.codec().write(body, writer);
         return writer.getSize();
     }
@@ -255,9 +328,26 @@ final class RigidBodyCodecTest extends TraitCodecContract<RigidBody>
         writer.writeByte((byte) values[TYPE]);
         writer.writeByte((byte) values[KIND]);
         final int kind = (int) values[KIND];
-        for (int i = KIND + 1; i < values.length; i++)
+        for (int i = KIND + 1; i <= HALF_HEIGHT; i++)
         {
-            final boolean skipped = i <= HALF_HEIGHT && (kind == 1 && i == HALF_HEIGHT || kind != 1 && kind != 2);
+            if (kind == 2 || kind == 1 && i < HALF_HEIGHT)
+            {
+                writer.writeDouble(values[i]);
+            }
+        }
+        writeAfterShape(writer, values);
+    }
+
+    /**
+     * Writes the values after those of the shape.
+     *
+     * @param writer The writer.
+     * @param values The values, as in {@link #VALID}.
+     */
+    private static void writeAfterShape(NetWriter writer, double[] values)
+    {
+        for (int i = HALF_HEIGHT + 1; i < values.length; i++)
+        {
             if (i == LAYER || i == MASK)
             {
                 writer.writeInt((int) values[i]);
@@ -266,7 +356,7 @@ final class RigidBodyCodecTest extends TraitCodecContract<RigidBody>
             {
                 writer.writeByte((byte) values[i]);
             }
-            else if (!skipped)
+            else
             {
                 writer.writeDouble(values[i]);
             }

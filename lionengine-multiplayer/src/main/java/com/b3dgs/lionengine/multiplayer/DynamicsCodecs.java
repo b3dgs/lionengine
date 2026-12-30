@@ -21,7 +21,7 @@ import com.b3dgs.lionengine.dynamics.RigidBody;
 /**
  * The replicated traits of the optional module {@code dynamics} with their standard codec, apart from
  * {@link StandardCodecs} so that a game that does not use {@code dynamics} neither needs nor ships it (REQ-MP-013,
- * ADR-0257, ADR-0466).
+ * ADR-0257, ADR-0466, ADR-0624).
  *
  * <p>
  * A game that names this class depends on {@code dynamics} itself: {@code multiplayer} declares it as an optional
@@ -40,10 +40,11 @@ import com.b3dgs.lionengine.dynamics.RigidBody;
  * </tr>
  * <tr>
  * <td>{@link #RIGID_BODY}</td>
- * <td>type, shape (the radius of a circle or the half extents of a box; a polygon not replicated), density, friction,
+ * <td>type, shape (the radius of a circle, the half extents of a box, the vertices of a polygon, or the circles and the
+ * polygons of a compound), density, friction,
  * restitution, linear and angular damping, gravity scale, layer, mask, then one byte of flags: fixed rotation, sensor,
  * bullet, sleeping; angle, velocity, angular velocity</td>
- * <td>107 (box), 99 (circle), 91</td>
+ * <td>107 (box), 99 (circle), 91 (none), 156 (polygon of 4 vertices), 222 (compound of 2 of them)</td>
  * <td>angle, along the shorter arc</td>
  * </tr>
  * </table>

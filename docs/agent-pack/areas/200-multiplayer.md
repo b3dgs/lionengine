@@ -68,11 +68,11 @@ Declare the type with `builder.addPredictedObjectType("demo:sprinter", factory)`
 ## Replicate the standard traits without writing codecs; check a codec of your own
 
 - Module: `multiplayer`
-- Types: `StandardCodecs`, `DynamicsCodecs`, `ReplicatedTrait`, `TraitCodec`, `ReplicationSchemaBuilder`, `RigidBody`
-- Example: `PlatformerExample`
+- Types: `StandardCodecs`, `DynamicsCodecs`, `ReplicatedTrait`, `TraitCodec`, `ReplicationSchemaBuilder`, `RigidBody`, `ShapeParts`
+- Example: `PlatformerExample`, `ThrownToolsExample`
 - Since: 11.0.0
 
-Add the constants you replicate on both sides, in the same order, among your own traits: `builder.addTrait(StandardCodecs.TRANSFORMABLE).addTrait(StandardCodecs.MOVABLE)` (also `GRAVITY`, `JUMPABLE`, `COLLIDABLE`, `LIFETIME`), and `DynamicsCodecs.RIGID_BODY` for the bodies of `dynamics`, which the game then declares as a dependency (every field but the vertices of a polygon). Every `double` is exact; `TRANSFORMABLE` takes 48 bytes and interpolates its positions. In a codec of your own, `reader.fail()` refuses a value: the client then leaves its server with `PROTOCOL_ERROR`, the trait named in its log; test it with `TraitCodecContract<T>` of the `multiplayer` test JAR
+Add the constants you replicate on both sides, in the same order, among your own traits: `builder.addTrait(StandardCodecs.TRANSFORMABLE).addTrait(StandardCodecs.MOVABLE)` (also `GRAVITY`, `JUMPABLE`, `COLLIDABLE`, `LIFETIME`), and `DynamicsCodecs.RIGID_BODY` for the bodies of `dynamics`, which the game then declares as a dependency (every field, the shape included whatever it is; a codec of your own copies a polygon or a compound bit for bit with `ShapeParts.get(body)`, `edit(body)` and `apply(body)`). Every `double` is exact; `TRANSFORMABLE` takes 48 bytes and interpolates its positions. In a codec of your own, `reader.fail()` refuses a value: the client then leaves its server with `PROTOCOL_ERROR`, the trait named in its log; test it with `TraitCodecContract<T>` of the `multiplayer` test JAR
 
 ## Host a game: the server and the hosting player's own client in one program, levels numbered by world epoch
 
