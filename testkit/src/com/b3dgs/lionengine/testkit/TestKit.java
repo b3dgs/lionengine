@@ -72,6 +72,8 @@ public final class TestKit implements Scene, UiListener, LoopHook
     private static final int MARKS = 11;
     private static final int LINE = 11;
     private static final int LEFT = 40;
+    /** Left side of the results, whose lines are long. */
+    private static final int RESULTS_LEFT = 12;
     private static final int TOP = 30;
     private static final int BUTTONS_Y = 200;
     private static final int GOOD = 0xFF60E070;
@@ -237,7 +239,10 @@ public final class TestKit implements Scene, UiListener, LoopHook
         {
             name = "unknown device: " + exception;
         }
-        add(name);
+        for (final String line : name.split(", ", 2))
+        {
+            add(line);
+        }
         add("Screen " + platform.getSurfaceWidth() + " x " + platform.getSurfaceHeight() + insets());
         open(Step.AUTO);
     }
@@ -388,7 +393,7 @@ public final class TestKit implements Scene, UiListener, LoopHook
         {
             orbs.update(-DissolveExample.DURATION);
         }
-        flag.update(time);
+        flag.update(seconds);
         flash = Math.max(0.0, flash - seconds);
         if (step == Step.SOUND)
         {
@@ -457,7 +462,11 @@ public final class TestKit implements Scene, UiListener, LoopHook
             {
                 final String line = results.get(i);
                 final boolean bad = line.contains("PROBLEM") || line.contains("WRONG");
-                text(line, TOP + 14 + i * LINE, bad ? BAD : line.contains("OK") ? GOOD : -1);
+                font.draw(commands,
+                          line,
+                          RESULTS_LEFT,
+                          TOP + 10 + i * LINE,
+                          new TextStyle().layer(LAYER).tint(bad ? BAD : line.contains("OK") ? GOOD : -1));
             }
         }
         text(step.title, 8, YELLOW);
@@ -657,7 +666,7 @@ public final class TestKit implements Scene, UiListener, LoopHook
         final long[] sorted = Arrays.copyOf(works, frames);
         Arrays.sort(sorted);
         return String.format(Locale.ROOT,
-                             "%.0f images/s, work %.2f ms, slowest 1%% %.2f ms",
+                             "%.0f images/s, %.2f ms each, slowest %.2f",
                              frames * 1.0e9 / sum,
                              sorted[frames / 2] / 1.0e6,
                              sorted[frames * 99 / 100] / 1.0e6);
