@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.android.verification;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
+import static org.junit.Assume.assumeTrue;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -43,7 +44,10 @@ import java.util.zip.GZIPOutputStream;
 import java.util.zip.Inflater;
 
 import org.junit.Test;
+import org.junit.function.ThrowingRunnable;
 import org.junit.runner.RunWith;
+
+import android.os.Build;
 
 import androidx.test.ext.junit.runners.AndroidJUnit4;
 import androidx.test.platform.app.InstrumentationRegistry;
@@ -554,6 +558,18 @@ public final class LibraryProbeTest
     }
 
     /**
+     * Checks that a probe fails to link on API 26, the minimum of the engine; skipped on a later Android, which may have
+     * what API 26 lacks.
+     *
+     * @param probe The probe.
+     */
+    private static void assertMissing(ThrowingRunnable probe)
+    {
+        assumeTrue("API 26 only", Build.VERSION.SDK_INT == Build.VERSION_CODES.O);
+        assertThrows(LinkageError.class, probe);
+    }
+
+    /**
      * {@code Stream.toList()} and {@code Collectors.joining}.
      */
     @Test
@@ -568,7 +584,7 @@ public final class LibraryProbeTest
     @Test
     public void testTeeingMissing()
     {
-        assertThrows(LinkageError.class, Teeing::run);
+        assertMissing(Teeing::run);
     }
 
     /**
@@ -595,7 +611,7 @@ public final class LibraryProbeTest
     @Test
     public void testFormattedMissing()
     {
-        assertThrows(LinkageError.class, Formatted::run);
+        assertMissing(Formatted::run);
     }
 
     /**
@@ -649,7 +665,7 @@ public final class LibraryProbeTest
     @Test
     public void testCleanerMissing()
     {
-        assertThrows(LinkageError.class, CleanerProbe::run);
+        assertMissing(CleanerProbe::run);
     }
 
     /**
@@ -686,7 +702,7 @@ public final class LibraryProbeTest
     @Test
     public void testReadAllBytesMissing()
     {
-        assertThrows(LinkageError.class, ReadAllBytes::run);
+        assertMissing(ReadAllBytes::run);
     }
 
     /**
@@ -695,7 +711,7 @@ public final class LibraryProbeTest
     @Test
     public void testCharSequenceIsEmptyMissing()
     {
-        assertThrows(LinkageError.class, CharSequenceIsEmpty::run);
+        assertMissing(CharSequenceIsEmpty::run);
     }
 
     /**
@@ -704,7 +720,7 @@ public final class LibraryProbeTest
     @Test
     public void testLinesFails()
     {
-        assertThrows(LinkageError.class, Lines::run);
+        assertMissing(Lines::run);
     }
 
     /**
@@ -713,7 +729,7 @@ public final class LibraryProbeTest
     @Test
     public void testHexFormatFails()
     {
-        assertThrows(LinkageError.class, Hex::run);
+        assertMissing(Hex::run);
     }
 
     /**
@@ -722,7 +738,7 @@ public final class LibraryProbeTest
     @Test
     public void testSequencedReadFails()
     {
-        assertThrows(LinkageError.class, SequencedRead::run);
+        assertMissing(SequencedRead::run);
     }
 
     /**
@@ -732,7 +748,7 @@ public final class LibraryProbeTest
     @Test
     public void testSequencedListWriteMissing()
     {
-        assertThrows(LinkageError.class, SequencedListWrite::run);
+        assertMissing(SequencedListWrite::run);
     }
 
     /**
@@ -741,7 +757,7 @@ public final class LibraryProbeTest
     @Test
     public void testSequencedSetWriteMissing()
     {
-        assertThrows(LinkageError.class, SequencedSetWrite::run);
+        assertMissing(SequencedSetWrite::run);
     }
 
     /**

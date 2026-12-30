@@ -37,6 +37,9 @@ import android.app.Application;
 import android.content.res.Configuration;
 import android.os.SystemClock;
 import android.view.KeyEvent;
+import android.view.SurfaceView;
+import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.lifecycle.Lifecycle;
 import androidx.test.core.app.ActivityScenario;
@@ -232,6 +235,54 @@ public final class AndroidPlatformTest
             final List<Boolean> expected = Arrays.asList(Boolean.FALSE, Boolean.TRUE);
             assertEquals(expected, game.lifecycle);
             assertSame(game.glThread, game.lifecycleThread);
+        }
+    }
+
+    /**
+     * The background is told before the {@code onPause} of the activity returns when the system hid the surface first,
+     * so that no frame comes any more.
+     */
+    @Test
+    public void testBackgroundWithoutSurface()
+    {
+        final Game game = new Game();
+        try (ActivityScenario<GameActivity> scenario = ActivityScenario.launch(GameActivity.class))
+        {
+            scenario.onActivity(game::start);
+            assertTrue(waitFor(() -> game.frames.get() >= 3));
+            scenario.onActivity(activity -> hide(activity.findViewById(android.R.id.content)));
+            assertTrue(waitFor(() ->
+            {
+                final int frames = game.frames.get();
+                SystemClock.sleep(POLL * 10);
+                return frames == game.frames.get();
+            }));
+
+            scenario.moveToState(Lifecycle.State.STARTED);
+
+            assertEquals(Collections.singletonList(Boolean.FALSE), game.lifecycle);
+            assertSame(game.glThread, game.lifecycleThread);
+        }
+    }
+
+    /**
+     * Hides the surfaces of a view, which destroys them.
+     *
+     * @param view The view.
+     */
+    private static void hide(View view)
+    {
+        if (view instanceof SurfaceView)
+        {
+            view.setVisibility(View.GONE);
+        }
+        else if (view instanceof ViewGroup)
+        {
+            final ViewGroup group = (ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++)
+            {
+                hide(group.getChildAt(i));
+            }
         }
     }
 

@@ -48,6 +48,8 @@ final class AndroidConnection extends BaseInputConnection
 
     /** Platform told what the input method gives. */
     private final AndroidPlatform platform;
+    /** Menu that gives the actions on a text. */
+    private final AndroidEditMenu menu;
     /** Text composed, empty if none. */
     private String composed = NONE;
     /** Whether what the input method gives is ignored. */
@@ -58,11 +60,13 @@ final class AndroidConnection extends BaseInputConnection
      *
      * @param view The view of the surface.
      * @param platform The platform.
+     * @param menu The menu that gives the actions on a text.
      */
-    AndroidConnection(View view, AndroidPlatform platform)
+    AndroidConnection(View view, AndroidPlatform platform, AndroidEditMenu menu)
     {
         super(view, false);
         this.platform = platform;
+        this.menu = menu;
     }
 
     /**
@@ -159,5 +163,12 @@ final class AndroidConnection extends BaseInputConnection
             platform.key(new KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER));
         }
         return true;
+    }
+
+    @Override
+    public boolean performContextMenuAction(int id)
+    {
+        // Some keyboards have their own buttons to cut, copy, paste and select.
+        return !cancelled && menu.perform(id);
     }
 }
