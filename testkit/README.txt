@@ -106,6 +106,8 @@ since the tool below asks for its password.
     account, Trust. With iOS 16 or later also: Settings > Privacy & Security
     > Developer Mode, turn it on; the iPhone restarts.
  5. Open LionTestKit and follow its pages.
+    The page Typing speaks of copy and paste: an iPhone has no menu for it in
+    a game yet, so judge the typing only.
 
 SEND BACK: a screenshot of the results page, and the model of the iPhone.
 
