@@ -62,6 +62,10 @@ subprojects {
             targetFileName = "game.wasm"
             obfuscated = true
             copyRuntime = true
+            // The memory of the direct buffers, in megabytes, reserved at the start: TeaVM does not see that a browser,
+            // that of a phone for example, refuses to extend it, and the game stops there.
+            minDirectBuffersSize = 64
+            maxDirectBuffersSize = 256
         }
 
         val assets = tasks.register<Sync>("webAssets") {
