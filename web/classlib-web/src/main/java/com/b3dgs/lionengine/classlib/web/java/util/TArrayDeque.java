@@ -232,6 +232,22 @@ public class TArrayDeque<E> extends AbstractCollection<E> implements Deque<E>, C
         return removeFirstOccurrence(element);
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * Written here rather than inherited, since the monitors of TeaVM call it while a thread goes to sleep: the
+     * inherited one calls {@code size()} of any collection, which the compiler takes for a method that may wait as soon
+     * as one collection of the application has such a {@code size()}. In WebAssembly {@code Object.wait()} would then
+     * keep its monitor for ever.
+     * </p>
+     */
+    @Override
+    public boolean isEmpty()
+    {
+        return items.size() == 0;
+    }
+
     @Override
     public int size()
     {
