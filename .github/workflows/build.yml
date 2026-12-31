@@ -807,7 +807,7 @@ jobs:
             ./gradlew --no-daemon :verification:connectedDebugAndroidTest || { python3 -I ../scripts/android-test-failures.py verification; exit 1; }
             adb logcat -d -s lionengine:I | grep median || true
             ./gradlew --no-daemon :showcase:connectedDebugAndroidTest || { python3 -I ../scripts/android-test-failures.py showcase; exit 1; }
-            ./gradlew --no-daemon :showcase:connectedDebugAndroidTest -Pshowcase.develop=true -Pandroid.testInstrumentationRunnerArguments.class=com.b3dgs.lionengine.showcase.android.ShowcaseActivityTest#testFoxHopEditor,com.b3dgs.lionengine.showcase.android.AttachDeviceTest
+            ./gradlew --no-daemon :showcase:connectedDebugAndroidTest -Pshowcase.develop=true -Pandroid.testInstrumentationRunnerArguments.class=com.b3dgs.lionengine.showcase.android.ShowcaseActivityTest#testFoxHopEditor,com.b3dgs.lionengine.showcase.android.AttachDeviceTest || { python3 -I ../scripts/android-test-failures.py showcase; exit 1; }
 
       - name: Check the Android steps against the plan
         env:
