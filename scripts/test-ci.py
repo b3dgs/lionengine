@@ -355,7 +355,10 @@ class WorkflowTest(unittest.TestCase):
     SYSTEMS = ["windows-x86", "windows-arm64", "linux-arm64", "linux-x86", "macos-x64"]
 
     def test_device_failures_are_printed(self):
-        self.assertEqual(2, BUILD.count("|| { python3 -I ../scripts/android-test-failures.py "))
+        commands = [line for line in BUILD.splitlines() if ":connectedDebugAndroidTest" in line]
+        self.assertEqual(3, len(commands))
+        for command in commands:
+            self.assertIn("|| { python3 -I ../scripts/android-test-failures.py ", command)
         with tempfile.TemporaryDirectory() as folder:
             results = Path(folder, "module/build/outputs/androidTest-results/connected/debug")
             results.mkdir(parents=True)

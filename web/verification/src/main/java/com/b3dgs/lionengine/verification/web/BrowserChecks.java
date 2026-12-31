@@ -20,6 +20,7 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigInteger;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.AbstractCollection;
@@ -58,6 +59,8 @@ final class BrowserChecks
     static final String GAME = "verification";
     /** Digest of the text {@code abc}, given by the standard FIPS 180-4. */
     private static final String DIGEST = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+    /** Size of a large direct buffer, in bytes: the pixels of a texture of 2,048 pixels by side. */
+    private static final int DIRECT_BYTES = 2_048 * 2_048 * Integer.BYTES;
     /** Time left to a thread to fall asleep, in milliseconds. */
     private static final long SLEEP_MILLIS = 50L;
     /** Longest time to wake a thread, in milliseconds. */
@@ -83,6 +86,7 @@ final class BrowserChecks
         list.run("digest", BrowserChecks::digest);
         list.run("joiner", () -> new StringJoiner("-", "[", "]").add("a").add("b").toString());
         list.run("deque", BrowserChecks::removeFromDeque);
+        list.run("large direct buffer", BrowserChecks::fillDirect);
         list.run("task of another thread", BrowserChecks::await);
         list.run("sleeping thread woken", BrowserChecks::wake);
     }
@@ -102,6 +106,24 @@ final class BrowserChecks
             throw new IllegalStateException(left);
         }
         return left;
+    }
+
+    /**
+     * Writes at the end of a large direct buffer, in the memory the page has from its start: a browser may refuse more,
+     * and the page of this check always does.
+     *
+     * @return The size of the buffer, in bytes.
+     */
+    private static Object fillDirect()
+    {
+        final ByteBuffer buffer = ByteBuffer.allocateDirect(DIRECT_BYTES);
+        final int last = DIRECT_BYTES - 1;
+        buffer.put(last, (byte) 1);
+        if (buffer.get(last) != 1)
+        {
+            throw new IllegalStateException("The end of the buffer is not kept");
+        }
+        return DIRECT_BYTES;
     }
 
     /**

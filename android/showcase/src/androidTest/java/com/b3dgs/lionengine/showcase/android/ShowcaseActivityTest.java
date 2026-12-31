@@ -470,7 +470,10 @@ public final class ShowcaseActivityTest
             touch(game, DRAG_X, DRAG_Y, 2);
             waitFrames(game, 2);
             final double changed = read(game, () -> DevelopmentBuild.getDefinition(game, DUST).getDrag());
-            assertEquals(drag + DRAG_STEP, changed, EPSILON);
+            // The part held steps again at the repeat delay: a slow device holds it longer than two of its frames.
+            final long steps = Math.round((changed - drag) / DRAG_STEP);
+            assertTrue("One step at least: " + changed, steps > 0L);
+            assertEquals(drag + steps * DRAG_STEP, changed, EPSILON);
             assertTrue(read(game, () -> DevelopmentBuild.getEditor(game).getJournalSize()) > 0);
 
             back(game);
