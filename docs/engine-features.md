@@ -511,7 +511,7 @@ Desktop window, on Windows, macOS and Linux:
 - A brush that chooses the tiles, blocks of tiles, an assistant, a stage map of every level and exit, the import of a picture, and the game started at the cell under the pointer ([`features/level-editor-blocks-stage-map-and-picture-import.md`](features/level-editor-blocks-stage-map-and-picture-import.md), example `LevelToolsExample`).
 - Interface pages, their widgets moved, resized, added and ordered in the view ([`features/interface-pages.md`](features/interface-pages.md), example `PagesPreviewExample`).
 - Themes, with a grid of their colors, a preview over a level, a fade and a generator ([`features/themes.md`](features/themes.md)).
-- An image per system with its own Java runtime, those of Windows and macOS not checked ([`features/editor-distribution.md`](features/editor-distribution.md)).
+- An image per system with its own Java runtime, its launchers started on Windows, macOS and Linux by the build that makes it ([`features/editor-distribution.md`](features/editor-distribution.md)).
 - Not built: the tabs for the lights and layer effects, the scene flows and state machines, the input bindings and the strings files.
 
 In the running game:

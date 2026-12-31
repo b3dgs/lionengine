@@ -21,6 +21,7 @@ The window listed every data file by its name and its format identifier, technic
 6. The view of a level takes the size of its panel, through `resize` of `ViewPlatform`, `EngineView` and `LevelPreview`. The other views keep the frame of the game, enlarged.
 7. The inspector has a column for the names and one for the fields, groups that fold, a search and a reset for each value written. The names of the parameters are shown in words, the name in the file in the tool tip.
 8. The size of the texts is chosen, the icons follow; each icon button has a name for a screen reader.
+9. The workflow of the packages starts both launchers of each image on its system, `scripts/check-editor-package.sh`, and keeps a picture of the window.
 
 ## Options considered
 
