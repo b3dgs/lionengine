@@ -126,7 +126,7 @@ python3 -I ../scripts/verify-web.py [--browser <executable>]               # the
 
 ## Not done
 
-- Nothing ran on a physical phone nor in Safari: the frame time, the latency of the sound, a real gamepad and the full screen are to be watched there.
+- In Safari on iOS, every showcase game was run by hand, with nothing found wrong. Not measured nor watched on a phone: the frame time, the latency of the sound, a real gamepad and the full screen. Safari on a Mac and the browser of an Android phone were not tried.
 - A page cannot host: two pages play together only through a server that runs elsewhere. No WebRTC.
 - The on-screen keyboard was not seen on a phone: its text and its composition are checked in Chromium on a computer.
 - The safe area of a phone with a notch.
