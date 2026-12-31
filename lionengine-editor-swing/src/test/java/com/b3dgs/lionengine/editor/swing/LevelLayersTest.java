@@ -32,6 +32,7 @@ import java.nio.file.Path;
 import java.util.List;
 
 import javax.swing.JCheckBox;
+import javax.swing.JTextField;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -271,8 +272,15 @@ final class LevelLayersTest
         final double x = tab.getPreview().getX();
         final int range = navigation.getHorizontal().getMaximum() - navigation.getHorizontal().getMinimum();
 
-        navigation.setZoom(2);
-        assertEquals(2, tab.getPreview().getZoom());
+        assertEquals(ViewPanel.fit(LevelTabTest.WIDTH,
+                                   LevelTabTest.HEIGHT,
+                                   shell.getWorkspace().getRegistry().getLogicalWidth(),
+                                   shell.getWorkspace().getRegistry().getLogicalHeight()),
+                     tab.getPreview().getZoom());
+        assertEquals(LevelTabTest.WIDTH, tab.getView().getFrame().getWidth());
+        assertEquals(LevelTabTest.HEIGHT, tab.getView().getFrame().getHeight());
+        navigation.setZoom(4);
+        assertEquals(4, tab.getPreview().getZoom());
         assertNotEquals(range, navigation.getHorizontal().getMaximum() - navigation.getHorizontal().getMinimum());
         navigation.getHorizontal().setValue(navigation.getHorizontal().getMinimum());
         assertEquals(0.0, tab.getPreview().getX(), 1.0E-9);
@@ -411,5 +419,50 @@ final class LevelLayersTest
         {
             // Nothing to release.
         }
+    }
+
+    /**
+     * Test the eye of a layer: a click on it hides the layer, then shows it; a click elsewhere only selects.
+     *
+     * @param temp The copy of the project.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testEye(@TempDir Path temp) throws IOException
+    {
+        final LayerList layers = open(temp, LevelFiles.copyMeadow(temp)).getLayers();
+        final var list = layers.getList();
+        list.setSize(300, 200);
+        list.doLayout();
+
+        layers.clicked(300 - LayerList.EYE / 2, 5);
+        assertTrue(LevelFiles.rows(list).get(0).endsWith(LayerList.HIDDEN));
+        layers.clicked(10, 5);
+        assertTrue(LevelFiles.rows(list).get(0).endsWith(LayerList.HIDDEN));
+        layers.clicked(300 - LayerList.EYE / 2, 5);
+        assertFalse(LevelFiles.rows(list).get(0).endsWith(LayerList.HIDDEN));
+        layers.clicked(300 - LayerList.EYE / 2, 190);
+        assertFalse(LevelFiles.rows(list).get(0).endsWith(LayerList.HIDDEN));
+    }
+
+    /**
+     * Test the definitions searched: those that hold the text, the selection kept when it does.
+     */
+    @Test
+    void testDefinitionsSearched()
+    {
+        final DefinitionPalette palette = new DefinitionPalette().bind();
+        palette.show(List.of("objects/crate.json", "objects/hero.json"), List.of("game:coin"));
+        palette.select("objects/hero.json");
+        final JTextField search = (JTextField) KindsFile.find(palette.getComponent(), DefinitionPalette.NAME_SEARCH);
+
+        search.setText("he");
+        assertEquals(List.of("objects/hero.json"), LevelFiles.rows(palette.getList()));
+        assertEquals("objects/hero.json", palette.getDefinition().file().path());
+        search.setText("coin");
+        assertEquals("game:coin", palette.getDefinition().id());
+        search.setText("");
+        assertEquals(3, palette.getList().getModel().getSize());
+        assertEquals("game:coin", palette.getDefinition().id());
     }
 }

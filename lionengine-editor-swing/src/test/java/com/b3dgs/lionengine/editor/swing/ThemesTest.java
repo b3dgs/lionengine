@@ -24,8 +24,8 @@ import javax.swing.UIManager;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
-import com.formdev.flatlaf.FlatDarkLaf;
-import com.formdev.flatlaf.FlatLightLaf;
+import com.formdev.flatlaf.themes.FlatMacDarkLaf;
+import com.formdev.flatlaf.themes.FlatMacLightLaf;
 
 /**
  * Test the {@link Themes}: the light and the dark theme of FlatLaf installed and switched, without a display.
@@ -48,11 +48,11 @@ final class ThemesTest
     void testThemes()
     {
         assertTrue(Themes.install(EditorState.DARK));
-        assertEquals(FlatDarkLaf.class, UIManager.getLookAndFeel().getClass());
+        assertEquals(FlatMacDarkLaf.class, UIManager.getLookAndFeel().getClass());
         assertEquals(EditorState.DARK, Themes.getInstalled());
 
         assertTrue(Themes.switchTo(EditorState.LIGHT));
-        assertEquals(FlatLightLaf.class, UIManager.getLookAndFeel().getClass());
+        assertEquals(FlatMacLightLaf.class, UIManager.getLookAndFeel().getClass());
         assertEquals(EditorState.LIGHT, Themes.getInstalled());
     }
 }

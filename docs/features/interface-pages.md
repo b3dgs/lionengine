@@ -47,7 +47,7 @@ Each error gives its line and its path: a page or a widget id given twice in the
 
 ### The tab
 
-- Left, the inspector of the widget selected, else of the page, else of the file. Right, the pages, the widgets of the page and the view.
+- At the left of the view the pages and the widgets of the page; at the right the inspector of the widget selected, else of the page, else of the file.
 - Mouse: a click selects, a drag moves, one of the eight handles resizes. Keys, once the view has the focus: the arrows move by one step of the grid, delete removes, escape cancels the drag.
 - A drag, or a series of moves by the arrows, is undone in one step.
 - The grid is 1, 2, 4, 8 or 16 pixels. The outlines may be hidden. The background is chosen for the view and is not written in the file.

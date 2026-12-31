@@ -129,6 +129,7 @@ final class SheetTab implements PreviewTab
         animations = new AnimationList(preview).bind();
         pane = new PreviewPane(NAME_SHEET, inspector, inspector, view, overlay.over(view))
             .withControls(controls.getComponent())
+            .withZoom(controls.getShared())
             .withList(animations.getComponent());
         refusal = pane.getRefusal();
     }

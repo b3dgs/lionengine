@@ -269,6 +269,12 @@ final class FakeDialogs implements Dialogs
     }
 
     @Override
+    public void showKeys(String text)
+    {
+        calls.add("keys " + text);
+    }
+
+    @Override
     public GameAddress askAttach(GameAddress offered, List<ServerInfo> found)
     {
         calls.add("attach " + offered.port() + " " + found.size());

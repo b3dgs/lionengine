@@ -82,6 +82,16 @@ final class SheetControls
     }
 
     /**
+     * Returns the controls every view shares.
+     *
+     * @return The controls.
+     */
+    ViewControls getShared()
+    {
+        return controls;
+    }
+
+    /**
      * Returns the bar of the controls.
      *
      * @return The bar.

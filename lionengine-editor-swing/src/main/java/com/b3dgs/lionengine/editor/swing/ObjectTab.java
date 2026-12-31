@@ -127,6 +127,7 @@ final class ObjectTab implements PreviewTab
         preview = (ObjectPreview) view.getView().getScene();
         controls = new ObjectControls(view.getView(), preview, dialogs, this::chooseSprite, sprite.isGiven()).bind();
         pane = new PreviewPane(NAME_OBJECT, inspector, view).withControls(controls.getComponent())
+                                                            .withZoom(controls.getShared())
                                                             .withList(controls.createSide(traits.getComponent()));
         refusal = pane.getRefusal();
     }

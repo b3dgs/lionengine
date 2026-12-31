@@ -505,7 +505,7 @@ Definition files, from the command line or a tool:
 
 Desktop window, on Windows, macOS and Linux:
 
-- The files of a project open in tabs with an inspector made from their schema, undo and redo, and views that run the engine; a particle file plays beside its values ([`features/desktop-editor.md`](features/desktop-editor.md), example `ParticlePreviewExample`).
+- The files of a project are shown with icons and with the pictures of their sprites, searched and filtered by kind, those of a game too. They open in tabs with an inspector made from their schema, undo and redo, and views that run the engine; a particle file plays beside its values ([`features/desktop-editor.md`](features/desktop-editor.md), example `ParticlePreviewExample`).
 - Sprite sheets with their cells and animations, and object definitions with their traits, sprite and collision shapes ([`features/object-editors.md`](features/object-editors.md), examples `SheetPreviewExample`, `ObjectPreviewExample`); a format of a game in a view of its own (example `GamePreviewExample`).
 - Levels in the format of the engine: layers painted and auto-tiled, objects, shapes, marks, entries, checkpoints and exits placed; Tiled and LDtk levels imported once ([`features/level-format.md`](features/level-format.md), examples `LevelFileExample`, `LevelPreviewExample`, `LevelImportExample`).
 - A brush that chooses the tiles, blocks of tiles, an assistant, a stage map of every level and exit, the import of a picture, and the game started at the cell under the pointer ([`features/level-editor-blocks-stage-map-and-picture-import.md`](features/level-editor-blocks-stage-map-and-picture-import.md), example `LevelToolsExample`).

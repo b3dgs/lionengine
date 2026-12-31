@@ -30,11 +30,13 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.editor.FormatKind;
 import com.b3dgs.lionengine.editor.ObjectSprite;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
@@ -73,7 +75,11 @@ final class EditorStateTest
         assertEquals(EditorState.DEFAULT_TREE_DIVIDER, state.getTreeDivider());
         assertEquals(EditorState.DEFAULT_PROBLEMS_DIVIDER, state.getProblemsDivider());
         assertTrue(state.isTreeShown());
-        assertTrue(state.isProblemsShown());
+        assertFalse(state.isProblemsShown());
+        assertFalse(state.isMaximized());
+        assertFalse(state.isGrouped());
+        assertEquals(EditorState.TEXT_SIZES.get(0).intValue(), state.getTextSize());
+        assertEquals(Set.of(FormatKind.TECHNICAL), state.getHiddenKinds());
         assertEquals(1, state.getBrushSeed());
         assertEquals(List.of(), state.getRecent());
         assertEquals(new File(new File(System.getProperty("user.home"), ".lionengine"), "editor"),

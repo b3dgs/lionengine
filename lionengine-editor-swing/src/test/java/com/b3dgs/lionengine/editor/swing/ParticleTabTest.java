@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.editor.swing;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -35,7 +36,6 @@ import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JSpinner;
-import javax.swing.JSplitPane;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -151,7 +151,7 @@ final class ParticleTabTest
 
         assertNotNull(tab);
         assertEquals(ParticleTab.NAME_PARTICLES, content.getName());
-        assertTrue(((JSplitPane) content).getDividerLocation() > 0, "The inspector must have a width");
+        assertInstanceOf(SideSplit.class, content);
         assertNotNull(TabContents.getInspector(content));
         assertNotNull(KindsFile.find(content, PreviewPane.NAME_VIEW));
         assertEquals(1, shell.getViews().size());
@@ -170,7 +170,7 @@ final class ParticleTabTest
         final int count = tab.getPreview().getEmitter().getCount();
         tab.getView().getView().step();
         assertTrue(tab.getPreview().getEmitter().getCount() >= count);
-        assertEquals("*dust.json", shell.getTabs().getTitle(dust));
+        assertEquals("*dust", shell.getTabs().getTitle(dust));
 
         shell.undo();
         assertEquals(RATE, getRate(tab));
@@ -226,16 +226,16 @@ final class ParticleTabTest
         final ParticlePreview preview = tab.getPreview();
         final JButton play = (JButton) KindsFile.find(content, ViewControls.NAME_PLAY);
 
-        assertEquals(ViewControls.TEXT_PAUSE, play.getText());
+        assertEquals(ViewControls.TEXT_PAUSE, play.getToolTipText());
         play.doClick();
         assertTrue(view.isPaused());
-        assertEquals(ViewControls.TEXT_PLAY, play.getText());
+        assertEquals(ViewControls.TEXT_PLAY, play.getToolTipText());
         play.doClick();
         assertFalse(view.isPaused());
         ((JButton) KindsFile.find(content, ViewControls.NAME_STEP)).doClick();
         assertTrue(view.isPaused());
         assertEquals(1L, view.getSteps());
-        assertEquals(ViewControls.TEXT_PLAY, play.getText());
+        assertEquals(ViewControls.TEXT_PLAY, play.getToolTipText());
 
         ((JComboBox<?>) KindsFile.find(content, ViewControls.NAME_SCALE)).setSelectedIndex(2);
         assertEquals(EngineView.SCALE_QUARTER, view.getTimeScale());

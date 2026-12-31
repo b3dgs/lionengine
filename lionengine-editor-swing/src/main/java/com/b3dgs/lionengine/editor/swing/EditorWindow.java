@@ -18,6 +18,9 @@ package com.b3dgs.lionengine.editor.swing;
 
 import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.Frame;
+import java.awt.GraphicsEnvironment;
+import java.awt.Rectangle;
 import java.awt.Toolkit;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -36,9 +39,9 @@ import com.b3dgs.lionengine.editor.EditorRegistry;
 
 /**
  * The window of the desktop editor (desktop-editor.md, "The window", ADR-0363): the {@link EditorShell} with its
- * {@link EditorMenus}, the theme and the layout of the editor's state, the files of the opened documents checked on
- * the disk each time the window regains the focus ({@code Workspace.checkDisk}), and the question on the changed
- * documents when it closes, after which the editor's state is written.
+ * {@link EditorMenus} and its {@link EditorToolBar}, the theme and the layout of the editor's state, the files of the
+ * opened documents checked on the disk each time the window regains the focus ({@code Workspace.checkDisk}), and the
+ * question on the changed documents when it closes, after which the editor's state is written.
  *
  * <p>
  * Created and used on the Swing event thread. Needs a display.
@@ -95,6 +98,7 @@ final class EditorWindow
             state = new EditorState();
             error = exception;
         }
+        Themes.setTextSize(state.getTextSize());
         Themes.install(state.getTheme());
         final EditorWindow window = new EditorWindow(registry, state, stateFile, dialogs);
         inspectors.forEach(window.shell::addInspector);
@@ -128,6 +132,8 @@ final class EditorWindow
     private final EditorShell shell;
     /** The menus. */
     private final EditorMenus menus;
+    /** The tool bar. */
+    private final EditorToolBar toolBar;
 
     /**
      * Creates the window, not shown.
@@ -150,10 +156,16 @@ final class EditorWindow
         shell.setChanged(this::update);
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         frame.setJMenuBar(menus.getBar());
-        frame.add(shell.getContent());
-        frame.add(shell.getGame().getStatus(), BorderLayout.SOUTH);
-        frame.setSize(state.getWidth(), state.getHeight());
+        frame.add(shell.getLayout().getComponent());
+        toolBar = new EditorToolBar(menus);
+        frame.add(toolBar.getComponent(), BorderLayout.NORTH);
+        final Rectangle screen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
+        frame.setSize(Math.min(state.getWidth(), screen.width), Math.min(state.getHeight(), screen.height));
         frame.setLocationRelativeTo(null);
+        if (state.isMaximized())
+        {
+            frame.setExtendedState(Frame.MAXIMIZED_BOTH);
+        }
         frame.addWindowListener(new WindowAdapter()
         {
             @Override
@@ -187,7 +199,11 @@ final class EditorWindow
             shell.closeViews();
             final EditorState state = shell.getState();
             shell.storeLayout();
-            state.setSize(frame.getWidth(), frame.getHeight());
+            state.setMaximized((frame.getExtendedState() & Frame.MAXIMIZED_BOTH) == Frame.MAXIMIZED_BOTH);
+            if (!state.isMaximized())
+            {
+                state.setSize(frame.getWidth(), frame.getHeight());
+            }
             try
             {
                 state.write(stateFile);
@@ -249,6 +265,7 @@ final class EditorWindow
     private void update()
     {
         menus.update();
+        toolBar.update();
         final String project = shell.getWorkspace() == null
                 ? ""
                 : " - " + EditorMenus.getLabel(shell.getWorkspace().getFolders());

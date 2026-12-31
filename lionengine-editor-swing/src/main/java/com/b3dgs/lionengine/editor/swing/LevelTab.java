@@ -33,15 +33,17 @@ import com.b3dgs.lionengine.editor.view.level.LevelLinks;
 import com.b3dgs.lionengine.editor.view.level.ObjectTools;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelReader;
+import com.b3dgs.lionengine.level.TileLayer;
 import com.b3dgs.lionengine.tilemap.TilesetLoader;
 
 /**
  * The tab of a level file (level-format.md, "Level tab", REQ-EDIT-012, ADR-0389, ADR-0391), on
- * the pattern of the object tab: at the left the list of the layers ({@link LayerList}) above the inspector of the
- * level, or of the selected object ({@link ObjectInspector}); in the middle the view of its {@link LevelPreview} under
- * the bar of its {@link LevelControls}, with its overlay and its scroll bars ({@link LevelCanvas}), above the refusal
- * of the last reload or gesture; at the right the tile palette of the selected tile layer ({@link TilePalette}), or the
- * definitions of the selected object layer ({@link DefinitionPalette}).
+ * the pattern of the object tab: the tools ({@link ToolStrip}) at the left of the view of its {@link LevelPreview},
+ * under the bar of its {@link LevelControls}, with its overlay and its scroll bars ({@link LevelCanvas}), above the
+ * refusal of the last reload or gesture; at the right the list of the layers ({@link LayerList}) above two tabs
+ * ({@link LevelSides}): the palette of the tool, that is the tiles of the selected tile layer ({@link TilePalette}) or
+ * the definitions of the selected object layer ({@link DefinitionPalette}), and the inspector of the level or of the
+ * selected object ({@link ObjectInspector}).
  *
  * <p>
  * Every gesture (a paint, an erase or a fill of the tile tools; an object or a shape selected and moved, placed,
@@ -64,8 +66,8 @@ final class LevelTab implements PreviewTab
     static final String NOT_APPLIED = RefusalLine.NOT_APPLIED;
 
     /**
-     * Creates the tab of a level document: its inspector below the list of its layers, beside the view of its
-     * {@link LevelPreview} ({@link PreviewViews#level(Workspace, File, Clock)}) and its tile palette.
+     * Creates the tab of a level document: the view of its {@link LevelPreview} beside its layers, its
+     * palettes and its inspector ({@link PreviewViews#level(Workspace, File, Clock)}) and its tile palette.
      *
      * @param inspector The inspector of the document.
      * @param workspace The workspace, which applies the groups of the gestures.
@@ -89,6 +91,7 @@ final class LevelTab implements PreviewTab
         tab.bind();
         tab.controls.setSeed(state.getBrushSeed());
         tab.controls.bindSeed(state::setBrushSeed);
+        DefinitionPictures.show(tab.sides.getChoices().getDefinitions(), workspace, state);
         return tab;
     }
 
@@ -140,14 +143,12 @@ final class LevelTab implements PreviewTab
         this.file = file;
         preview = (LevelPreview) view.getView().getScene();
         sides = new LevelSides(inspector, preview, dialogs, workspace, file, this::apply, this::showSelection);
-        layers = new LayerList(preview, dialogs, this::getTilesets, this::post, this::showPalette);
+        layers = new LayerList(preview, dialogs, this::getTilesets, this::post, this::showLayer);
         controls = new LevelControls(view.getView(), dialogs, this::setZoom);
         canvas = new LevelCanvas(view, sides, controls, layers::getLayer);
-        final JSplitPane left = new JSplitPane(JSplitPane.VERTICAL_SPLIT,
-                                               layers.getComponent(),
-                                               sides.getInspectors());
-        final JComponent center = canvas.createCenter(sides.getPalettes());
-        pane = new PreviewPane(NAME_LEVEL, left, inspector, view, center).withControls(controls.getComponent());
+        final JSplitPane side = new JSplitPane(JSplitPane.VERTICAL_SPLIT, layers.getComponent(), sides.getSidebar());
+        pane = new PreviewPane(NAME_LEVEL, side, inspector, view, canvas.createCenter())
+            .withControls(controls.getComponent());
         refusal = pane.getRefusal();
     }
 
@@ -352,6 +353,7 @@ final class LevelTab implements PreviewTab
     private void bind()
     {
         sides.getChoices().getTiles().bind();
+        sides.getChoices().getDefinitions().bind();
         layers.bind();
         controls.bind(this::resize, canvas::repaint, this::changeTool);
         canvas.bind();
@@ -403,6 +405,20 @@ final class LevelTab implements PreviewTab
     {
         sides.setTool(controls.getTool());
         sides.showLayer(layers.getLayer(), getObjectFiles(), workspace.getRegistry().getLevels().getObjectIds());
+    }
+
+    /**
+     * Shows the palette of the layer just selected, with a tool that works on it.
+     */
+    private void showLayer()
+    {
+        final int layer = layers.getLayer();
+        final Level level = preview.getLevel();
+        if (level != null && layer >= 0 && layer < level.layers().size())
+        {
+            controls.getTools().follow(level.layers().get(layer) instanceof TileLayer);
+        }
+        showPalette();
     }
 
     /**

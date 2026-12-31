@@ -108,6 +108,35 @@ final class ViewPanelTest
     }
 
     /**
+     * Test a view that fills its panel: the frame takes the size of the panel at the next iteration and each time it
+     * changes, its listener told once each time; without a size, and in a view that does not fill it, the frame keeps
+     * the size of the game.
+     */
+    @Test
+    void testFill()
+    {
+        final ViewPanel view = create(new EditorRegistry(), backend -> new SquareScene(backend, RED, X, Y));
+        final List<Integer> widths = new ArrayList<>();
+        view.fill(() -> widths.add(Integer.valueOf(view.getFrame().getWidth())));
+        run(1, view);
+        assertEquals(EditorRegistry.DEFAULT_LOGICAL_WIDTH, view.getFrame().getWidth());
+
+        view.setSize(1001, 703);
+        run(2, view);
+        assertEquals(1001, view.getFrame().getWidth());
+        assertEquals(703, view.getFrame().getHeight());
+        assertEquals(RED, view.getFrame().getRGB(X + 2, Y));
+        assertEquals(BLACK, view.getFrame().getRGB(1000, 702));
+        assertEquals(1000.0, view.toFrameX(1000));
+
+        view.setSize(200, 100);
+        run(1, view);
+        assertEquals(200, view.getFrame().getWidth());
+        assertEquals(List.of(Integer.valueOf(1001), Integer.valueOf(200)), widths);
+        assertThrows(IllegalArgumentException.class, () -> view.fill(null));
+    }
+
+    /**
      * Test the frame of a view: a scene presented through {@code AwtRenderBackend} on a canvas never shown, the logical
      * frame of the default size (640 by 360) captured after the present with the pixels of its known command, the rest
      * black.

@@ -80,11 +80,13 @@ final class ViewPanel extends JComponent
     /** Loop and scene of the view. */
     private final transient EngineView view;
     /** Image of the logical frame, copied after each present. */
-    private final transient BufferedImage frame;
+    private transient BufferedImage frame;
     /** Logical frame width in pixels. */
-    private final int logicalWidth;
+    private int logicalWidth;
     /** Logical frame height in pixels. */
-    private final int logicalHeight;
+    private int logicalHeight;
+    /** Told when the frame took the size of the panel, {@code null} while the frame keeps the size of the game. */
+    private transient Runnable filled;
     /** {@code true} once closed. */
     private boolean closed;
 
@@ -108,9 +110,7 @@ final class ViewPanel extends JComponent
         final AwtRenderBackend backend = new AwtRenderBackend(platform);
         platform.attach(backend);
         view = createView(backend, factory, clock, log);
-        frame = new BufferedImage(logicalWidth, logicalHeight, BufferedImage.TYPE_INT_RGB);
-        final int[] pixels = ((DataBufferInt) frame.getRaster().getDataBuffer()).getData();
-        view.setFrameListener(presented -> presented.capture(FrameSource.LOGICAL, pixels));
+        createFrame();
         platform.start(view.getLoop(), view.getLoop().getInbox());
         setOpaque(true);
         setPreferredSize(new Dimension(logicalWidth, logicalHeight));
@@ -177,9 +177,23 @@ final class ViewPanel extends JComponent
     {
         if (!closed && view.isActive())
         {
+            fillPanel();
             platform.iterate();
             repaint();
         }
+    }
+
+    /**
+     * Gives the frame the size of the panel, from the next iteration on and each time the panel changes: the view then
+     * shows more of its scene in a larger place, instead of a frame of the game enlarged in its middle. The scene is
+     * resized by its owner.
+     *
+     * @param listener Told after each change of the size, {@link #getFrame()} having it (never {@code null}).
+     */
+    void fill(Runnable listener)
+    {
+        Checks.notNull(listener, "Listener");
+        filled = listener;
     }
 
     /**
@@ -213,6 +227,33 @@ final class ViewPanel extends JComponent
             view.close();
             platform.close();
         }
+    }
+
+    /**
+     * Gives the frame the size of the panel when it must fill it and does not.
+     */
+    private void fillPanel()
+    {
+        final boolean shown = filled != null && getWidth() > 0 && getHeight() > 0;
+        if (shown && (getWidth() != logicalWidth || getHeight() != logicalHeight))
+        {
+            logicalWidth = getWidth();
+            logicalHeight = getHeight();
+            platform.resize(logicalWidth, logicalHeight);
+            view.resize(logicalWidth, logicalHeight);
+            createFrame();
+            filled.run();
+        }
+    }
+
+    /**
+     * Creates the image of the frame, filled after each present.
+     */
+    private void createFrame()
+    {
+        frame = new BufferedImage(logicalWidth, logicalHeight, BufferedImage.TYPE_INT_RGB);
+        final int[] pixels = ((DataBufferInt) frame.getRaster().getDataBuffer()).getData();
+        view.setFrameListener(presented -> presented.capture(FrameSource.LOGICAL, pixels));
     }
 
     /**

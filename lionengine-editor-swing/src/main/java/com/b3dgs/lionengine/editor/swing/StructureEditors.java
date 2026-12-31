@@ -24,6 +24,7 @@ import java.util.function.Function;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 
 import com.b3dgs.lionengine.JsonValue;
@@ -56,7 +57,7 @@ final class StructureEditors
     static final String DOWN = "#down";
     /** The suffix of the name of the rename button. */
     static final String RENAME = "#rename";
-    /** The text of the remove button. */
+    /** What the remove button does. */
     private static final String REMOVE_TEXT = "Remove";
     /** The question of the key of an entry. */
     private static final String KEY = "Key of the entry of ";
@@ -70,31 +71,55 @@ final class StructureEditors
      */
     static JComponent createFold(InspectorPanel panel, InspectorRow row)
     {
-        final JButton fold = button(row, panel.isFolded(row) ? "Unfold" : "Fold", FOLD);
+        final boolean folded = panel.isFolded(row);
+        final JButton fold = button(row,
+                                    folded ? EditorIcon.UNFOLD : EditorIcon.FOLD,
+                                    (folded ? "Unfold " : "Fold ") + RowText.getLabel(row),
+                                    FOLD);
         fold.addActionListener(event -> panel.toggle(row));
         return fold;
     }
 
     /**
-     * Creates the add button of a list or a map.
+     * Creates the label of what a structure holds.
+     *
+     * @param row The row of a group or a registered object.
+     * @return The label.
+     */
+    static JLabel createSummary(InspectorRow row)
+    {
+        final JLabel summary = new JLabel(RowText.getSummary(row));
+        summary.setForeground(EditorIcon.TECHNICAL.getColor(true));
+        return summary;
+    }
+
+    /**
+     * Creates the add button of a list or a map, and the number of its elements.
      *
      * @param panel The inspector.
      * @param row The row of kind {@link RowKind#LIST} or {@link RowKind#MAP}.
-     * @return The button, disabled at the maximum count of a list.
+     * @return The button, disabled at the maximum count of a list, and the number.
      */
     static JComponent createAdd(InspectorPanel panel, InspectorRow row)
     {
-        final JButton add = button(row, "Add", ADD);
+        final JButton add = button(row, EditorIcon.ADD, "Add an element to " + RowText.getLabel(row), ADD);
         add.setEnabled(row.canAdd());
         if (row.getKind() == RowKind.LIST)
         {
-            add.addActionListener(event -> panel.post(row, model -> model.add(row, panel.getDialogs())));
+            add.addActionListener(event ->
+            {
+                panel.unfold(row);
+                panel.post(row, model -> model.add(row, panel.getDialogs()));
+            });
         }
         else
         {
             add.addActionListener(event -> put(panel, row));
         }
-        return add;
+        final JPanel component = new JPanel(new FlowLayout(FlowLayout.LEADING, 0, 0));
+        component.add(add);
+        component.add(createSummary(row));
+        return component;
     }
 
     /**
@@ -144,26 +169,34 @@ final class StructureEditors
         final JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
         if (row.canReset())
         {
-            actions.add(action(panel, row, "Reset", RESET, model -> model.reset(row)));
+            actions.add(action(panel, row, EditorIcon.RESET, "Back to the default", RESET, model -> model.reset(row)));
         }
         final InspectorRow parent = row.getParent();
         final boolean written = parent != null && row.getValue() != null;
         if (written && parent.getKind() == RowKind.LIST && row.getIndex() >= 0)
         {
             final int index = row.getIndex();
-            final JButton remove = action(panel, row, REMOVE_TEXT, REMOVE, model -> model.remove(row));
+            final JButton remove = action(panel,
+                                          row,
+                                          EditorIcon.REMOVE,
+                                          REMOVE_TEXT,
+                                          REMOVE,
+                                          model -> model.remove(row));
             remove.setEnabled(parent.canRemove());
-            actions.add(remove);
-            actions.add(action(panel, row, "Up", UP, model -> model.move(row, index - 1))).setEnabled(index > 0);
+            final JButton up = action(panel, row, EditorIcon.UP, "Move up", UP, model -> model.move(row, index - 1));
+            up.setEnabled(index > 0);
+            actions.add(up);
             final boolean last = index == parent.getRows().size() - 1;
-            actions.add(action(panel, row, "Down", DOWN, model -> model.move(row, index + 1))).setEnabled(!last);
+            final Function<InspectorModel, OperationGroup> after = model -> model.move(row, index + 1);
+            actions.add(action(panel, row, EditorIcon.DOWN, "Move down", DOWN, after)).setEnabled(!last);
+            actions.add(remove);
         }
         else if (written && parent.getKind() == RowKind.MAP && row.getKey() != null)
         {
-            actions.add(action(panel, row, REMOVE_TEXT, REMOVE, model -> model.remove(row)));
-            final JButton rename = button(row, "Rename", RENAME);
+            final JButton rename = button(row, EditorIcon.RENAME, "Rename", RENAME);
             rename.addActionListener(event -> renameEntry(panel, row));
             actions.add(rename);
+            actions.add(action(panel, row, EditorIcon.REMOVE, REMOVE_TEXT, REMOVE, model -> model.remove(row)));
         }
         return actions;
     }
@@ -194,6 +227,7 @@ final class StructureEditors
         }
         if (key != null)
         {
+            panel.unfold(map);
             panel.post(map, model -> model.put(map, key, panel.getDialogs()));
         }
     }
@@ -218,18 +252,20 @@ final class StructureEditors
      *
      * @param panel The inspector.
      * @param row The row.
-     * @param text The text of the button.
+     * @param icon The icon of the button.
+     * @param text What it does.
      * @param suffix The suffix of its name.
      * @param edit The edit.
      * @return The button.
      */
     private static JButton action(InspectorPanel panel,
                                   InspectorRow row,
+                                  EditorIcon icon,
                                   String text,
                                   String suffix,
                                   Function<InspectorModel, OperationGroup> edit)
     {
-        final JButton button = button(row, text, suffix);
+        final JButton button = button(row, icon, text, suffix);
         button.addActionListener(event -> panel.post(row, edit));
         return button;
     }
@@ -238,15 +274,14 @@ final class StructureEditors
      * Creates a button of a row.
      *
      * @param row The row.
-     * @param text The text of the button.
+     * @param icon The icon of the button.
+     * @param text What it does.
      * @param suffix The suffix of its name.
      * @return The button, named by the key of the row and the suffix.
      */
-    private static JButton button(InspectorRow row, String text, String suffix)
+    private static JButton button(InspectorRow row, EditorIcon icon, String text, String suffix)
     {
-        final JButton button = new JButton(text);
-        button.setName(InspectorPanel.key(row) + suffix);
-        return button;
+        return Widgets.button(InspectorPanel.key(row) + suffix, icon, text);
     }
 
     /**

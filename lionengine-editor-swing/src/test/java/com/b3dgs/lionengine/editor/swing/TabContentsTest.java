@@ -73,7 +73,7 @@ final class TabContentsTest
         final String labels = EditorShellTest.getLabels(inspector);
 
         assertEquals(TabContents.INSPECTOR, inspector.getName());
-        assertTrue(labels.startsWith("lionengine.particles, version 1\n"));
+        assertTrue(labels.contains("lionengine.particles, version 1\n"));
         assertEquals(8.0, ((Number) ((JSpinner) KindsFile.find(inspector, "/rate")).getValue()).doubleValue());
         assertNull(KindsFile.find(inspector, "/format"));
         assertFalse(TabContents.refreshInspector(inspector));

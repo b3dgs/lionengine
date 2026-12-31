@@ -20,49 +20,34 @@ import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.File;
-import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 
 import javax.swing.JComponent;
 import javax.swing.JTree;
 import javax.swing.KeyStroke;
+import javax.swing.ToolTipManager;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.TreePath;
 
 import com.b3dgs.lionengine.editor.ProjectFile;
-import com.b3dgs.lionengine.editor.ProjectPaths;
 
 /**
- * The file tree of the window (desktop-editor.md, "The window"): the folders of the project, each data file with its
- * format and a mark when it has a problem; a double click or Enter on a file opens it.
+ * The file tree of the project panel (desktop-editor.md, "The project panel"): the data files shown under their
+ * folders or their kinds, each with its picture or the icon of its kind and a mark when it has a problem; a double
+ * click or Enter on a file opens it. The entries folded stay folded when the files are shown again.
  */
 final class ProjectTree
 {
-    /** The label of a file of no known format. */
-    static final String NO_FORMAT = "no format";
-    /** The mark of a file with a problem. */
-    static final String INVALID = " - invalid";
+    /** The files above which the tree starts folded. */
+    static final int UNFOLDED = 60;
     /** The clicks of a double click. */
     private static final int DOUBLE_CLICK = 2;
     /** The name of the action of Enter. */
     private static final String OPEN = "open";
-
-    /**
-     * Returns the label of a data file.
-     *
-     * @param file The data file.
-     * @return Its name, its format in parentheses, and the mark of a problem.
-     */
-    static String getLabel(ProjectFile file)
-    {
-        final String format = file.hasFormat() ? file.format() : NO_FORMAT;
-        final String mark = file.hasProblem() ? INVALID : "";
-        return file.file().getName() + " (" + format + ")" + mark;
-    }
 
     /** The root, hidden. */
     private final DefaultMutableTreeNode root = new DefaultMutableTreeNode();
@@ -72,6 +57,10 @@ final class ProjectTree
     private final JTree tree = new JTree(model);
     /** Opens a file. */
     private final Consumer<File> opener;
+    /** The keys of the entries unfolded, {@code null} before the first files of a project. */
+    private Set<Object> unfoldedKeys;
+    /** Whether every entry is unfolded for a search, the entries unfolded before it kept. */
+    private boolean searching;
 
     /**
      * Creates an empty tree.
@@ -85,6 +74,8 @@ final class ProjectTree
         tree.setRootVisible(false);
         tree.setShowsRootHandles(true);
         tree.setName("tree");
+        tree.getAccessibleContext().setAccessibleName("Files of the project");
+        ToolTipManager.sharedInstance().registerComponent(tree);
         tree.addMouseListener(new MouseAdapter()
         {
             @Override
@@ -101,31 +92,51 @@ final class ProjectTree
     }
 
     /**
-     * Shows the files of a project.
+     * Shows the files of a project, the entries folded and the selection kept.
      *
-     * @param folders The folders of the project.
-     * @param files The data files, in the order of the workspace.
+     * @param nodes The builder of the nodes.
+     * @param files The data files shown, in the order of the workspace.
+     * @param byKind {@code true} to show them under their kinds, {@code false} under their folders.
+     * @param search {@code true} while a text is searched: every entry is unfolded.
      */
-    void setFiles(List<File> folders, List<ProjectFile> files)
+    void setFiles(TreeNodes nodes, List<ProjectFile> files, boolean byKind, boolean search)
     {
-        root.removeAllChildren();
-        final Map<File, DefaultMutableTreeNode> nodes = new HashMap<>();
-        for (final File folder : folders)
+        if (unfoldedKeys != null && !searching)
         {
-            final DefaultMutableTreeNode node = new DefaultMutableTreeNode(new Entry(folder, folder.getName(), false));
-            root.add(node);
-            nodes.put(folder, node);
+            unfoldedKeys = getUnfolded();
         }
-        for (final ProjectFile file : files)
+        final Object selected = getSelectedKey();
+        root.removeAllChildren();
+        if (byKind)
         {
-            final File folder = ProjectPaths.getFolder(folders, file.file());
-            if (folder != null)
-            {
-                final DefaultMutableTreeNode parent = getFolderNode(nodes, file.file().getParentFile());
-                parent.add(new DefaultMutableTreeNode(new Entry(file.file(), getLabel(file), true)));
-            }
+            nodes.addByKind(root, files);
+        }
+        else
+        {
+            nodes.addByFolder(root, files);
         }
         model.reload();
+        searching = search;
+        unfoldKept(byKind ? 0 : 1, files.size());
+        selectKey(selected);
+    }
+
+    /**
+     * Forgets the entries unfolded: another project is shown next.
+     */
+    void clear()
+    {
+        unfoldedKeys = null;
+        searching = false;
+        root.removeAllChildren();
+        model.reload();
+    }
+
+    /**
+     * Unfolds every entry.
+     */
+    void expandAll()
+    {
         for (int i = 0; i < tree.getRowCount(); i++)
         {
             tree.expandRow(i);
@@ -133,12 +144,32 @@ final class ProjectTree
     }
 
     /**
-     * Removes the files shown.
+     * Folds every entry.
      */
-    void clear()
+    void collapseAll()
     {
-        root.removeAllChildren();
-        model.reload();
+        for (int i = tree.getRowCount() - 1; i >= 0; i--)
+        {
+            tree.collapseRow(i);
+        }
+    }
+
+    /**
+     * Selects a file, its folders unfolded.
+     *
+     * @param file The data file.
+     * @return {@code true} if the file is in the tree.
+     */
+    boolean select(File file)
+    {
+        final DefaultMutableTreeNode node = find(file);
+        if (node != null)
+        {
+            final TreePath path = new TreePath(node.getPath());
+            tree.setSelectionPath(path);
+            tree.scrollPathToVisible(path);
+        }
+        return node != null;
     }
 
     /**
@@ -149,13 +180,12 @@ final class ProjectTree
      */
     boolean open(File file)
     {
-        final DefaultMutableTreeNode node = find(file);
-        if (node != null)
+        final boolean found = select(file);
+        if (found)
         {
-            tree.setSelectionPath(new TreePath(node.getPath()));
             openSelected();
         }
-        return node != null;
+        return found;
     }
 
     /**
@@ -189,82 +219,140 @@ final class ProjectTree
     }
 
     /**
-     * Opens the data file selected.
+     * Returns the data file selected.
+     *
+     * @return The file, {@code null} if none.
      */
-    private void openSelected()
+    File getSelected()
     {
         final TreePath path = tree.getSelectionPath();
-        if (path != null
-            && path.getLastPathComponent() instanceof final DefaultMutableTreeNode node
-            && node.getUserObject() instanceof final Entry entry
-            && entry.dataFile())
+        final TreeEntry entry = path == null ? null : getEntry(path);
+        return entry == null || !entry.isData() ? null : entry.file();
+    }
+
+    /**
+     * Opens the data file selected.
+     */
+    void openSelected()
+    {
+        final File selected = getSelected();
+        if (selected != null)
         {
-            opener.accept(entry.file());
+            opener.accept(selected);
         }
     }
 
     /**
-     * Finds the node of a data file.
+     * Returns the entry of a path.
      *
-     * @param file The file.
+     * @param path The path.
+     * @return Its last entry.
+     */
+    private static TreeEntry getEntry(TreePath path)
+    {
+        return (TreeEntry) ((DefaultMutableTreeNode) path.getLastPathComponent()).getUserObject();
+    }
+
+    /**
+     * Returns the key of the entry selected.
+     *
+     * @return The key, {@code null} for none.
+     */
+    private Object getSelectedKey()
+    {
+        final TreePath selection = tree.getSelectionPath();
+        return selection == null ? null : getEntry(selection).key();
+    }
+
+    /**
+     * Selects an entry, if it is shown.
+     *
+     * @param key The key of the entry, {@code null} for none.
+     */
+    private void selectKey(Object key)
+    {
+        final DefaultMutableTreeNode node = key == null ? null : find(key);
+        if (node != null)
+        {
+            tree.setSelectionPath(new TreePath(node.getPath()));
+        }
+    }
+
+    /**
+     * Unfolds the entries: each one while a text is searched and for a small project, else those unfolded before.
+     *
+     * @param depth The depth of the entries unfolded in a project shown first.
+     * @param count The number of files.
+     */
+    private void unfoldKept(int depth, int count)
+    {
+        if (searching || unfoldedKeys == null && count <= UNFOLDED)
+        {
+            expandAll();
+        }
+        else
+        {
+            unfold(depth);
+        }
+        if (unfoldedKeys == null)
+        {
+            unfoldedKeys = getUnfolded();
+        }
+    }
+
+    /**
+     * Returns the keys of the entries unfolded.
+     *
+     * @return The keys.
+     */
+    private Set<Object> getUnfolded()
+    {
+        final Set<Object> keys = new HashSet<>();
+        for (int i = 0; i < tree.getRowCount(); i++)
+        {
+            if (tree.isExpanded(i))
+            {
+                keys.add(getEntry(tree.getPathForRow(i)).key());
+            }
+        }
+        return keys;
+    }
+
+    /**
+     * Unfolds the entries unfolded before, or the first ones of a project shown for the first time.
+     *
+     * @param depth The number of levels unfolded the first time.
+     */
+    private void unfold(int depth)
+    {
+        for (int i = 0; i < tree.getRowCount(); i++)
+        {
+            final TreePath path = tree.getPathForRow(i);
+            if (unfoldedKeys == null ? path.getPathCount() <= depth + 1 : unfoldedKeys.contains(getEntry(path).key()))
+            {
+                tree.expandRow(i);
+            }
+        }
+    }
+
+    /**
+     * Finds the node of an entry.
+     *
+     * @param key The key of the entry ({@link TreeEntry#key()}).
      * @return The node, {@code null} if none.
      */
-    private DefaultMutableTreeNode find(File file)
+    private DefaultMutableTreeNode find(Object key)
     {
         DefaultMutableTreeNode found = null;
         final var nodes = root.preorderEnumeration();
         while (found == null && nodes.hasMoreElements())
         {
             final DefaultMutableTreeNode node = (DefaultMutableTreeNode) nodes.nextElement();
-            if (node.getUserObject() instanceof final Entry entry && entry.dataFile() && entry.file().equals(file))
+            if (node.getUserObject() instanceof final TreeEntry entry && key.equals(entry.key()))
             {
                 found = node;
             }
         }
         return found;
-    }
-
-    /**
-     * Returns the node of a folder, created with the nodes of its parents below the node of its project folder.
-     *
-     * @param nodes The nodes of the folders, by folder.
-     * @param folder The folder, below a folder of the project.
-     * @return The node.
-     */
-    private static DefaultMutableTreeNode getFolderNode(Map<File, DefaultMutableTreeNode> nodes, File folder)
-    {
-        final List<File> missing = new ArrayList<>();
-        File known = folder;
-        while (!nodes.containsKey(known))
-        {
-            missing.add(known);
-            known = known.getParentFile();
-        }
-        DefaultMutableTreeNode node = nodes.get(known);
-        for (int i = missing.size() - 1; i >= 0; i--)
-        {
-            final File add = missing.get(i);
-            final DefaultMutableTreeNode child = new DefaultMutableTreeNode(new Entry(add, add.getName(), false));
-            node.add(child);
-            nodes.put(add, child);
-            node = child;
-        }
-        return node;
-    }
-
-    /**
-     * An entry of the tree.
-     *
-     * @param file The folder or the data file.
-     * @param label The label shown.
-     * @param dataFile {@code true} for a data file, {@code false} for a folder.
-     */
-    record Entry(File file, String label, boolean dataFile)
-    {
-        @Override
-        public String toString()
-        {
-            return label;
-        }
     }
 }

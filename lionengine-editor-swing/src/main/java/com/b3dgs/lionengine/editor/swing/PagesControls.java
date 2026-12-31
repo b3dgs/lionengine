@@ -19,10 +19,10 @@ package com.b3dgs.lionengine.editor.swing;
 import java.util.Locale;
 
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JPanel;
+import javax.swing.JToggleButton;
 
 import com.b3dgs.lionengine.edit.page.PageArrangement;
 import com.b3dgs.lionengine.edit.page.PageWidgetKind;
@@ -77,7 +77,7 @@ final class PagesControls
     /** The steps of the grid. */
     private final JComboBox<String> grid = new JComboBox<>();
     /** The outlines. */
-    private final JCheckBox outlines = new JCheckBox("Outlines", true);
+    private final JToggleButton outlines = Widgets.toggle(NAME_OUTLINES, EditorIcon.GRID, "Outline the widgets", true);
     /** {@code true} while the controls show the page. */
     private boolean filling;
 
@@ -96,7 +96,6 @@ final class PagesControls
         arrangement.setToolTipText("How the widgets of the page are placed");
         grid.setName(NAME_GRID);
         grid.setToolTipText("The edges stop at each step of the grid");
-        outlines.setName(NAME_OUTLINES);
         for (final PageWidgetKind value : PageWidgetKind.values())
         {
             kind.addItem(value.getTitle());
@@ -121,14 +120,17 @@ final class PagesControls
     PagesControls bind(PagesOverlay overlay, Runnable background)
     {
         bar.add(kind);
-        addButton(NAME_ADD, "Add", () -> canvas.add(PageWidgetKind.values()[kind.getSelectedIndex()]));
-        addButton(NAME_REMOVE, "Remove", canvas::remove);
-        addButton(NAME_EARLIER, "Earlier", () -> canvas.reorder(-1));
-        addButton(NAME_LATER, "Later", () -> canvas.reorder(1));
+        addButton(NAME_ADD,
+                  EditorIcon.ADD,
+                  "Add a widget of this kind",
+                  () -> canvas.add(PageWidgetKind.values()[kind.getSelectedIndex()]));
+        addButton(NAME_REMOVE, EditorIcon.REMOVE, "Remove the widget", canvas::remove);
+        addButton(NAME_EARLIER, EditorIcon.UP, "Put the widget earlier", () -> canvas.reorder(-1));
+        addButton(NAME_LATER, EditorIcon.DOWN, "Put the widget later", () -> canvas.reorder(1));
         bar.add(arrangement);
         bar.add(grid);
         bar.add(outlines);
-        addButton(ViewControls.NAME_BACKGROUND, "Background", background);
+        addButton(ViewControls.NAME_BACKGROUND, EditorIcon.BACKGROUND, "Background of the view", background);
         arrangement.addActionListener(event ->
         {
             if (!filling)
@@ -166,12 +168,13 @@ final class PagesControls
      * Adds a button.
      *
      * @param name The name of the component.
-     * @param text Its text.
+     * @param icon Its icon.
+     * @param text What it does, its tool tip.
      * @param task What it does.
      */
-    private void addButton(String name, String text, Runnable task)
+    private void addButton(String name, EditorIcon icon, String text, Runnable task)
     {
-        final JButton button = ViewControls.button(name, text);
+        final JButton button = Widgets.button(name, icon, text);
         button.addActionListener(event -> task.run());
         bar.add(button);
     }

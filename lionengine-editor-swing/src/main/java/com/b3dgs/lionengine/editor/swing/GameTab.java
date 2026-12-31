@@ -74,7 +74,8 @@ final class GameTab implements PreviewTab
         this.document = document;
         preview = (GamePreview) view.getView().getScene();
         final ViewControls controls = new ViewControls(view.getView(), dialogs, null, null, null).bind();
-        pane = new PreviewPane(NAME_GAME, inspector, view).withControls(controls.getComponent());
+        pane = new PreviewPane(NAME_GAME, inspector, view).withControls(controls.getComponent())
+                                                          .withZoom(controls);
     }
 
     @Override

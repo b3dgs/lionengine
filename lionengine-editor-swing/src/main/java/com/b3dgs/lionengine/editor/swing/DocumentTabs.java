@@ -22,14 +22,15 @@ import java.util.List;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
+import javax.swing.Icon;
 import javax.swing.JComponent;
 import javax.swing.JTabbedPane;
 
 import com.formdev.flatlaf.FlatClientProperties;
 
 /**
- * The tabs of the documents of the window: one tab per file, its title the file name, marked by a leading {@code *}
- * when its document is changed; the close button of a tab asks the shell to close the file.
+ * The tabs of the documents of the window: one tab per file, its icon the kind of the file, its title the file name,
+ * marked by a leading {@code *} when its document is changed; the close button of a tab asks the shell to close it.
  */
 final class DocumentTabs
 {
@@ -51,6 +52,8 @@ final class DocumentTabs
         super();
         pane.setName("tabs");
         pane.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_CLOSABLE, Boolean.TRUE);
+        pane.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_CLOSE_TOOLTIPTEXT, "Close");
+        pane.setTabLayoutPolicy(JTabbedPane.SCROLL_TAB_LAYOUT);
         final BiConsumer<JTabbedPane, Integer> close = (tabs, index) -> closer.accept(files.get(index.intValue()));
         pane.putClientProperty(FlatClientProperties.TABBED_PANE_TAB_CLOSE_CALLBACK, close);
     }
@@ -89,6 +92,28 @@ final class DocumentTabs
     void select(File file)
     {
         pane.setSelectedIndex(indexOf(file));
+    }
+
+    /**
+     * Sets the title of the tab of a file.
+     *
+     * @param file A file shown.
+     * @param title The title.
+     */
+    void setTitle(File file, String title)
+    {
+        pane.setTitleAt(indexOf(file), title);
+    }
+
+    /**
+     * Sets the icon of the tab of a file.
+     *
+     * @param file A file shown.
+     * @param icon The icon.
+     */
+    void setIcon(File file, Icon icon)
+    {
+        pane.setIconAt(indexOf(file), icon);
     }
 
     /**

@@ -116,6 +116,21 @@ public final class ViewPlatform extends AbstractPlatform
     }
 
     /**
+     * Changes the size of the frame of the view, its surface with it: the editor gives a view the size of the place it
+     * has on the screen (ADR-0630). A scene of the view cannot: {@link #setLogicalSize(LogicalSize)} keeps the size.
+     *
+     * @param width The logical frame width in pixels (positive).
+     * @param height The logical frame height in pixels (positive).
+     * @throws IllegalArgumentException If a size is not positive; nothing changes then.
+     */
+    public void resize(int width, int height)
+    {
+        final LogicalSize size = new LogicalSize(width, height);
+        getDisplay().resize(width, height);
+        super.setLogicalSize(size);
+    }
+
+    /**
      * Closes the worker pool; the queued loads are dropped.
      */
     public void close()

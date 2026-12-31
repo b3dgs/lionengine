@@ -29,6 +29,8 @@ import com.b3dgs.lionengine.composition.level.LevelObjectKind;
 import com.b3dgs.lionengine.ecs.World;
 import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.editor.FileIcon;
+import com.b3dgs.lionengine.editor.FormatKind;
 import com.b3dgs.lionengine.editor.LevelData;
 import com.b3dgs.lionengine.editor.LevelDrawing;
 import com.b3dgs.lionengine.editor.LevelImport;
@@ -88,7 +90,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * from its own rules ({@link #drawRuns(LevelShown, LevelPen)}, given by {@link LevelData#addDrawing(LevelDrawing)},
  * ADR-0445, ADR-0449: each runner drawn with the frame of its sheet, {@link #RUNNER_SPRITE}, ADR-0450), and starts a
  * play from a point of a level ({@link #playFrom(PlayStart)}, given by {@link LevelData#setPlayFrom(PlayFrom)},
- * ADR-0446).
+ * ADR-0446). A game with a format of its own ({@value #SCORES}) tells the kind and the name of its files, and the
+ * picture the project panel shows them with ({@link com.b3dgs.lionengine.editor.FormatData}, ADR-0630).
  * </p>
  *
  * <pre>
@@ -145,6 +148,10 @@ public final class BombEditor implements EditorExtension
      * {@code composition/hills/hero.png} with its pivot at the middle of its feet, as a runner stands.
      */
     public static final ObjectSprite RUNNER_SPRITE = Sprites.RUNNER;
+    /** A format of the game's own: the project panel shows its files with the data, named and drawn by the game. */
+    public static final String SCORES = "bomb.scores";
+    /** The picture of the files of {@link #SCORES} in the project panel: the first cell of the sheet of the hero. */
+    public static final FileIcon SCORES_ICON = new FileIcon(new ResourceKey(SPRITE_SHEET), null, 0);
     /** The name of the inspector of the bindings file of the game, bound to its Swing component. */
     public static final String INSPECTOR = "bomb:bindings";
     /** The bindings file of the game, as it would be stored under {@code resources}. */
@@ -332,6 +339,8 @@ public final class BombEditor implements EditorExtension
         registry.addObjectSprite(new ResourceKey(SPRITE_OBJECT),
                                  new ResourceKey(SPRITE_SHEET),
                                  SPRITE_ANIMATION);
+        registry.getFormatData().describe(SCORES, FormatKind.DATA, "Best scores");
+        registry.getFormatData().setIcon(SCORES, root -> SCORES_ICON);
         registry.addRoot(ROOT);
         registry.addRoot(EDITOR_ROOT);
         registry.getLevels().setProperties(getLevelProperties());

@@ -297,7 +297,7 @@ public final class Workspace
      * @return The key.
      * @throws IllegalArgumentException If the file is {@code null} or not a data file of the project.
      */
-    ResourceKey getKey(File file)
+    public ResourceKey getKey(File file)
     {
         final File path = normalize(file);
         final Integer index = indexes.get(path);

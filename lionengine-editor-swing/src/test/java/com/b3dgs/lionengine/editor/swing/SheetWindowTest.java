@@ -171,7 +171,7 @@ final class SheetWindowTest
             shell.openFile(hero);
             frame = new JFrame("sheet");
             frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-            frame.add(shell.getContent());
+            frame.add(shell.getLayout().getComponent());
             frame.setSize(1280, 720);
             frame.setVisible(true);
             return SheetTab.of(shell.getTabs().getContent(hero));

@@ -19,7 +19,6 @@ package com.b3dgs.lionengine.editor.swing;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.awt.BorderLayout;
 import java.awt.EventQueue;
 import java.awt.GraphicsEnvironment;
 import java.io.File;
@@ -30,6 +29,9 @@ import java.util.concurrent.FutureTask;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
+
+import javax.swing.JComponent;
+import javax.swing.SwingUtilities;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -147,11 +149,8 @@ final class GameWindowTest
                                           SessionWay.UDP,
                                           game.session.getCode()));
         final GameControls controls = window.getShell().getGame();
-        assertEquals(BorderLayout.SOUTH, onEdt(() ->
-        {
-            final BorderLayout layout = (BorderLayout) window.getFrame().getContentPane().getLayout();
-            return layout.getConstraints(controls.getStatus());
-        }));
+        final JComponent bar = window.getShell().getLayout().getStatus().getComponent();
+        assertTrue(onEdt(() -> Boolean.valueOf(SwingUtilities.isDescendingFrom(controls.getStatus(), bar))));
 
         onEdt(() ->
         {

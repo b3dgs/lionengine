@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.editor.swing;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.io.IOException;
 import java.util.List;
 
@@ -180,8 +179,7 @@ final class TextEditors
     {
         final JPanel component = new JPanel(new BorderLayout());
         component.add(createText(panel, row), BorderLayout.CENTER);
-        final JButton choose = new JButton("...");
-        choose.setName(InspectorPanel.key(row) + CHOOSE);
+        final JButton choose = Widgets.button(InspectorPanel.key(row) + CHOOSE, EditorIcon.BROWSE, "Choose a file");
         choose.addActionListener(event -> chooseKey(panel, row));
         component.add(choose, BorderLayout.EAST);
         return component;
@@ -228,9 +226,9 @@ final class TextEditors
     {
         final int color = getColor(row);
         final boolean opaque = row.getParameter().isOpaque();
-        final JButton swatch = new JButton("  ");
+        final JButton swatch = new JButton(new ColorIcon(color));
         swatch.setName(InspectorPanel.key(row) + SWATCH);
-        swatch.setBackground(new Color(color, !opaque));
+        Widgets.describe(swatch, "Choose the color");
         swatch.addActionListener(event ->
         {
             final Integer chosen = panel.getDialogs().chooseColor(color, !opaque);

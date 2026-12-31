@@ -16,18 +16,17 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
-import java.awt.BorderLayout;
-import java.awt.GridBagLayout;
-import java.util.HashSet;
+import java.awt.Dimension;
+import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Function;
 
+import javax.swing.BorderFactory;
 import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
-import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTextField;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.edit.OperationGroup;
@@ -46,7 +45,8 @@ import com.b3dgs.lionengine.resources.ResourceException;
  * rows. A change goes through the model, as one group: a typed value when confirmed or left, a held gesture (a slider
  * dragged, a spinner arrow held) as {@link InspectorModel#drag(InspectorRow, Object)} until it ends, one undo step; the
  * components are not built again while a gesture is held. A group the document refuses changes nothing and its message
- * is shown below the field that posted it. The {@code basic} filter is a check box above the rows. A row of kind
+ * is shown below the field that posted it. A search field and the check box of the {@code basic} filter stay above the
+ * rows; the field that has the focus keeps it when the rows are built again. A row of kind
  * {@link RowKind#CUSTOM}, and the document whose schema has a registered inspector, show the {@link CustomInspector}
  * bound to its name, or a label of its value when none is bound.
  * </p>
@@ -61,6 +61,10 @@ final class InspectorPanel
     static final String INSPECTOR = "inspector";
     /** The name of the check box of the {@code basic} filter. */
     static final String BASIC = "basic";
+    /** The name of the search field. */
+    static final String SEARCH = "searchValue";
+    /** The gap around the title, in pixels. */
+    private static final int GAP = 6;
     /** The client property of the scroll pane holding its inspector. */
     static final String PANEL = "lionengine.inspector";
 
@@ -110,16 +114,18 @@ final class InspectorPanel
     private final Function<JComponent, InspectorDialogs> creator;
     /** The questions. */
     private final InspectorDialogs dialogs;
-    /** The title above the rows. */
-    private final String title;
     /** The rows. */
-    private final JPanel rows = new JPanel(new GridBagLayout());
+    private final RowsPanel rows = new RowsPanel();
     /** The scroll pane. */
     private final JScrollPane scroll;
     /** The check box of the {@code basic} filter. */
     private final JCheckBox filter = new JCheckBox("Basic only");
-    /** The keys of the groups folded. */
-    private final Set<String> folded = new HashSet<>();
+    /** The search field of the rows. */
+    private final JTextField searchField = Widgets.search(SEARCH, "Search a value");
+    /** The words searched. */
+    private final SearchWords words = new SearchWords();
+    /** The structures folded. */
+    private final RowFolds folds = new RowFolds();
     /** The revision shown, {@code -1} before the first. */
     private int shown = -1;
     /** Whether a gesture is held. */
@@ -146,11 +152,13 @@ final class InspectorPanel
     {
         this.model = model;
         this.inspectors = inspectors;
-        this.title = title;
-        final JPanel top = new JPanel(new BorderLayout());
-        top.add(rows, BorderLayout.NORTH);
-        scroll = new JScrollPane(top);
+        scroll = Panes.scroll(rows);
         scroll.setName(INSPECTOR);
+        final JLabel name = new JLabel(title);
+        name.setToolTipText(title);
+        name.setBorder(BorderFactory.createEmptyBorder(GAP, GAP, 0, GAP));
+        name.setMinimumSize(new Dimension());
+        scroll.setColumnHeaderView(Panes.stack(name, Panes.line(searchField, filter), null));
         creator = dialogs;
         this.dialogs = dialogs.apply(scroll);
         filter.setName(BASIC);
@@ -173,6 +181,7 @@ final class InspectorPanel
         final InspectorPanel panel = new InspectorPanel(model, inspectors, dialogs, title);
         panel.scroll.putClientProperty(PANEL, panel);
         panel.filter.addActionListener(event -> panel.setBasicOnly(panel.filter.isSelected()));
+        Widgets.onText(panel.searchField, panel::searched);
         panel.show();
         return panel;
     }
@@ -375,29 +384,53 @@ final class InspectorPanel
     }
 
     /**
-     * Tells whether a group is folded.
+     * Tells whether a structure is folded; none is while a text is searched.
      *
-     * @param row The row of the group.
+     * @param row The row of the structure.
      * @return {@code true} if its rows are hidden.
      */
     boolean isFolded(InspectorRow row)
     {
-        return folded.contains(key(row));
+        return !words.isSearching() && folds.isFolded(row);
     }
 
     /**
-     * Folds or unfolds a group, then shows the rows again.
+     * Folds or unfolds a structure, then shows the rows again.
      *
-     * @param row The row of the group.
+     * @param row The row of the structure.
      */
     void toggle(InspectorRow row)
     {
-        final String key = key(row);
-        if (!folded.remove(key))
-        {
-            folded.add(key);
-        }
+        folds.set(key(row), !folds.isFolded(row));
         show();
+    }
+
+    /**
+     * Unfolds a structure and its next element, before one is added to it.
+     *
+     * @param row The row of a list or a map.
+     */
+    void unfold(InspectorRow row)
+    {
+        folds.set(key(row), false);
+        folds.set(key(row) + '/' + row.getRows().size(), false);
+    }
+
+    /**
+     * Tells whether a row or a row below it holds the text searched.
+     *
+     * @param row The row.
+     * @return {@code true} if it is found, always when no text is searched.
+     */
+    boolean isFound(InspectorRow row)
+    {
+        boolean found = words.matches(RowText.getSearched(row));
+        final List<InspectorRow> children = row.getRows();
+        for (int i = 0; i < children.size() && !found; i++)
+        {
+            found = isFound(children.get(i));
+        }
+        return found;
     }
 
     /**
@@ -418,9 +451,9 @@ final class InspectorPanel
     {
         shown = model.getRevision();
         filter.setSelected(model.isBasicOnly());
+        final String focused = rows.getFocused();
         rows.removeAll();
         final RowLayout layout = new RowLayout(this, rows);
-        layout.addHeader(new JLabel(title), filter);
         final CustomInspector custom = getCustom(model.getInspector());
         if (custom == null)
         {
@@ -430,7 +463,20 @@ final class InspectorPanel
         {
             layout.addWhole(custom.create(model, null));
         }
+        layout.end();
         rows.revalidate();
         rows.repaint();
+        rows.focus(focused);
+    }
+
+    /**
+     * Shows the rows that hold the text typed.
+     */
+    private void searched()
+    {
+        if (words.setText(searchField.getText()))
+        {
+            show();
+        }
     }
 }

@@ -64,6 +64,18 @@ final class ViewSteps implements UpdateCallback, RenderCallback
     }
 
     /**
+     * Sets the size of the frame of the buffer.
+     *
+     * @param width The logical frame width in pixels (positive).
+     * @param height The logical frame height in pixels (positive).
+     * @throws IllegalArgumentException If a size is not positive; nothing changes then.
+     */
+    void resize(int width, int height)
+    {
+        buffer.resize(width, height);
+    }
+
+    /**
      * Returns the number of steps of the scene.
      *
      * @return The steps run since the creation.

@@ -45,11 +45,20 @@ final class LevelThemeControls
     /** The controls of the view. */
     private final ViewControls controls;
     /** The button that chooses the level. */
-    private final JButton level = ViewControls.button(NAME_LEVEL, "Level...");
+    private final JButton level = Widgets.action(NAME_LEVEL,
+                                                 EditorIcon.LEVEL,
+                                                 "Level...",
+                                                 "Level the theme is drawn over");
     /** The button that chooses the second theme. */
-    private final JButton second = ViewControls.button(NAME_SECOND, "Second theme...");
+    private final JButton second = Widgets.action(NAME_SECOND,
+                                                  EditorIcon.SCENERY,
+                                                  "Second theme...",
+                                                  "Second theme of the fade");
     /** The button of the generator. */
-    private final JButton generate = ViewControls.button(NAME_GENERATE, "Generate...");
+    private final JButton generate = Widgets.action(NAME_GENERATE,
+                                                    EditorIcon.BURST,
+                                                    "Generate...",
+                                                    "Generate the theme from key colors");
     /** The slider of the fade, from the theme of the file to the second theme. */
     private final JSlider fade = new JSlider(0, FADE_MAX, 0);
 
@@ -65,9 +74,6 @@ final class LevelThemeControls
 
         controls = new ViewControls(view, dialogs, null, null, null);
         controls.getComponent().setName(LevelThemeTab.NAME_CONTROLS);
-        level.setToolTipText("Level the theme is drawn over");
-        second.setToolTipText("Second theme of the fade");
-        generate.setToolTipText("Generate the theme from key colors");
         fade.setName(NAME_FADE);
         fade.setToolTipText("Fade from the theme of the file (left) to the second theme (right)");
         fade.setEnabled(false);

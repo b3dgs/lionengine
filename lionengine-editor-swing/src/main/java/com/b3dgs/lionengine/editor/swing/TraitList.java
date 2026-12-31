@@ -16,8 +16,6 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
-import java.awt.BorderLayout;
-import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -29,7 +27,6 @@ import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.ListSelectionModel;
 
 import com.b3dgs.lionengine.DefinitionException;
@@ -72,13 +69,13 @@ final class TraitList
     /** The list. */
     private final JList<String> list = new JList<>(ids);
     /** The add button. */
-    private final JButton addButton = ViewControls.button(NAME_ADD, "Add");
+    private final JButton addButton = Widgets.button(NAME_ADD, EditorIcon.ADD, "Add a trait the file does not name");
     /** The remove button. */
-    private final JButton removeButton = ViewControls.button(NAME_REMOVE, "Remove");
+    private final JButton removeButton = Widgets.button(NAME_REMOVE, EditorIcon.REMOVE, "Remove the selected trait");
     /** The label of the refusal. */
     private final RefusalLine refusal = new RefusalLine(NAME_REFUSAL);
     /** The component: the list, its buttons and the refusal. */
-    private final JPanel panel = new JPanel(new BorderLayout());
+    private final JPanel panel;
 
     /**
      * Creates the list of the traits of a document; {@link #bind()} binds its buttons.
@@ -93,16 +90,9 @@ final class TraitList
         this.dialogs = dialogs;
         list.setName(NAME_TRAITS);
         list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        addButton.setToolTipText("Add a trait the file does not name");
-        removeButton.setToolTipText("Remove the selected trait");
-        final JPanel buttons = new JPanel(new GridLayout(1, 2));
-        buttons.add(addButton);
-        buttons.add(removeButton);
-        final JPanel south = new JPanel(new BorderLayout());
-        south.add(buttons, BorderLayout.NORTH);
-        south.add(refusal.getLabel(), BorderLayout.SOUTH);
-        panel.add(new JScrollPane(list), BorderLayout.CENTER);
-        panel.add(south, BorderLayout.SOUTH);
+        panel = Panes.stack(Panes.line(new JLabel("Traits"), Panes.bar(addButton, removeButton)),
+                            Panes.scroll(list),
+                            refusal.getLabel());
         show();
     }
 

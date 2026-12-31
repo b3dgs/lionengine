@@ -22,6 +22,7 @@ import java.util.function.IntSupplier;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JSpinner;
 import javax.swing.SpinnerNumberModel;
@@ -49,9 +50,9 @@ final class ViewControls
     static final String NAME_ZOOM = "zoom";
     /** The name of the background button. */
     static final String NAME_BACKGROUND = "background";
-    /** The text of the play button while paused. */
+    /** What the play button does while paused. */
     static final String TEXT_PLAY = "Play";
-    /** The text of the play button while running. */
+    /** What the play button does while running. */
     static final String TEXT_PAUSE = "Pause";
     /** The smallest zoom of the previews. */
     static final int MIN_ZOOM = 1;
@@ -72,20 +73,6 @@ final class ViewControls
     /** The color bits of a color. */
     private static final int RGB = 0xFFFFFF;
 
-    /**
-     * Creates a button of a bar.
-     *
-     * @param name The name of the button.
-     * @param text The text of the button.
-     * @return The button.
-     */
-    static JButton button(String name, String text)
-    {
-        final JButton button = new JButton(text);
-        button.setName(name);
-        return button;
-    }
-
     /** The loop of the view. */
     private final EngineView view;
     /** The questions: the background color. */
@@ -99,11 +86,13 @@ final class ViewControls
     /** The bar of the controls, wrapped onto more rows in a narrow window. */
     private final JPanel bar = new JPanel(new WrapLayout());
     /** The play and pause button. */
-    private final JButton play = button(NAME_PLAY, TEXT_PAUSE);
+    private final JButton play = Widgets.button(NAME_PLAY, EditorIcon.PAUSE, TEXT_PAUSE);
     /** The one step button. */
-    private final JButton step = button(NAME_STEP, "Step");
+    private final JButton step = Widgets.button(NAME_STEP, EditorIcon.STEP, "One step");
     /** The background button. */
-    private final JButton color = button(NAME_BACKGROUND, "Background");
+    private final JButton color = Widgets.button(NAME_BACKGROUND,
+                                                 EditorIcon.BACKGROUND,
+                                                 "Color of the background");
     /** The time scale. */
     private final JComboBox<String> scale = new JComboBox<>(LABELS);
     /** The zoom. */
@@ -137,7 +126,7 @@ final class ViewControls
         this.setBackground = setBackground;
         this.setZoom = setZoom;
         scale.setName(NAME_SCALE);
-        scale.setToolTipText("Time scale");
+        scale.setToolTipText("Speed of the time");
         zoom.setName(NAME_ZOOM);
         zoom.setToolTipText("Zoom");
         bar.add(play);
@@ -146,8 +135,9 @@ final class ViewControls
         int last = 0;
         if (setZoom != null)
         {
+            bar.add(new JLabel(EditorIcon.ZOOM_IN));
             bar.add(zoom);
-            last++;
+            last += 2;
         }
         if (background != null)
         {
@@ -196,6 +186,20 @@ final class ViewControls
     }
 
     /**
+     * Changes the zoom, kept within its bounds; nothing for a preview without zoom.
+     *
+     * @param delta What is added to the zoom.
+     */
+    void zoom(int delta)
+    {
+        if (setZoom != null)
+        {
+            final int next = ((Number) zoom.getValue()).intValue() + delta;
+            zoom.setValue(Integer.valueOf(Math.clamp(next, MIN_ZOOM, MAX_ZOOM)));
+        }
+    }
+
+    /**
      * Pauses a running view, resumes a paused one.
      */
     void togglePlay()
@@ -235,10 +239,12 @@ final class ViewControls
     }
 
     /**
-     * Shows the text of the play button for the state of the view.
+     * Shows the play button for the state of the view.
      */
     private void updatePlay()
     {
-        play.setText(view.isPaused() ? TEXT_PLAY : TEXT_PAUSE);
+        final boolean paused = view.isPaused();
+        play.setIcon(paused ? EditorIcon.PLAY : EditorIcon.PAUSE);
+        Widgets.describe(play, paused ? TEXT_PLAY : TEXT_PAUSE);
     }
 }

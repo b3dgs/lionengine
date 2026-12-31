@@ -54,7 +54,7 @@ final class TilePalette implements TileChoices
      */
     private static final String[] ORIENTATIONS =
     {
-        "None", "h (mirror)", "v (flip)", "hv (turn 180)", "d (diagonal)", "dh (turn 270)", "dv (turn 90)",
+        "As drawn", "h (mirror)", "v (flip)", "hv (turn 180)", "d (diagonal)", "dh (turn 270)", "dv (turn 90)",
         "dhv (anti-diagonal)"
     };
 

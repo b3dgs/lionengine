@@ -49,7 +49,7 @@ import com.b3dgs.lionengine.PlatformRequirement;
 import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.view.ViewPictures;
-import com.formdev.flatlaf.FlatDarkLaf;
+import com.formdev.flatlaf.themes.FlatMacDarkLaf;
 
 /**
  * Test the {@link EditorWindow} in a real window (tag {@code platform}, desktop-editor.md, "The window", ADR-0363):
@@ -142,16 +142,16 @@ final class EditorWindowTest
 
         assertTrue(onEdt(() -> Boolean.valueOf(window.getFrame().isShowing())).booleanValue());
         assertEquals(EditorWindow.TITLE + " - project", onEdt(() -> window.getFrame().getTitle()));
-        assertTrue(onEdt(() -> Boolean.valueOf(shell.getTree().open(dust))).booleanValue());
+        assertTrue(onEdt(() -> Boolean.valueOf(shell.getLayout().getProject().getTree().open(dust))).booleanValue());
         onEdt(() -> shell.getWorkspace().apply(dust, Projects.drag(Projects.NEW_DRAG)));
-        assertEquals("*dust.json", onEdt(() -> shell.getTabs().getTitle(dust)));
+        assertEquals("*dust", onEdt(() -> shell.getTabs().getTitle(dust)));
 
         onEdt(() ->
         {
             menus.getItem(EditorMenus.UNDO).doClick();
             return null;
         });
-        assertEquals("dust.json", onEdt(() -> shell.getTabs().getTitle(dust)));
+        assertEquals("dust", onEdt(() -> shell.getTabs().getTitle(dust)));
         onEdt(() ->
         {
             menus.getItem(EditorMenus.REDO).doClick();
@@ -161,7 +161,7 @@ final class EditorWindowTest
         });
 
         assertEquals(Projects.NEW_DRAG, Projects.readDrag(project), PRECISION);
-        assertEquals(FlatDarkLaf.class, onEdt(() -> UIManager.getLookAndFeel().getClass()));
+        assertEquals(FlatMacDarkLaf.class, onEdt(() -> UIManager.getLookAndFeel().getClass()));
         onEdt(() ->
         {
             menus.getItem(EditorMenus.QUIT).doClick();
@@ -195,7 +195,7 @@ final class EditorWindowTest
                                                frame -> dialogs,
                                                Map.of("particles-whole", (model, row) -> new JLabel("custom"))));
         final EditorShell shell = window.getShell();
-        onEdt(() -> Boolean.valueOf(shell.getTree().open(dust)));
+        onEdt(() -> Boolean.valueOf(shell.getLayout().getProject().getTree().open(dust)));
 
         assertTrue(onEdt(() -> EditorShellTest.getLabels(shell.getTabs().getContent(dust))).contains("custom"));
     }

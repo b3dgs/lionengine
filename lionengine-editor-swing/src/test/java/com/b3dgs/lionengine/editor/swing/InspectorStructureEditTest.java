@@ -32,7 +32,6 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
-import javax.swing.JRadioButton;
 import javax.swing.JSpinner;
 import javax.swing.JTextField;
 
@@ -222,12 +221,11 @@ final class InspectorStructureEditTest
     @Test
     void testAlternatives()
     {
-        final JRadioButton box = KindsFile.get(panel, "#shape" + ChoiceEditors.INDEX + 1, JRadioButton.class);
-        box.doClick();
+        KindsFile.get(panel, "#shape", JComboBox.class).setSelectedIndex(1);
 
         assertNull(root().get("radius"));
         assertEquals(0.0, root().get("width").asDouble());
-        assertTrue(KindsFile.get(panel, "#shape" + ChoiceEditors.INDEX + 1, JRadioButton.class).isSelected());
+        assertEquals(1, KindsFile.get(panel, "#shape", JComboBox.class).getSelectedIndex());
         workspace.undo(file);
         assertEquals(2.0, root().get("radius").asDouble());
         assertNull(root().get("width"));
@@ -251,7 +249,37 @@ final class InspectorStructureEditTest
         assertNull(root().get("speed"));
         assertNull(KindsFile.find(panel.getComponent(), "/speed" + StructureEditors.RESET));
         assertTrue(KindsFile.get(panel, "/speed" + RowLayout.LABEL, JLabel.class)
-                            .getText()
-                            .endsWith(RowLayout.DEFAULT));
+                            .getAccessibleContext()
+                            .getAccessibleName()
+                            .endsWith(RowText.DEFAULT));
+    }
+
+    /**
+     * Test a value searched: only the rows that hold the text and the structures around them are shown, unfolded.
+     */
+    @Test
+    void testSearch()
+    {
+        KindsFile.get(panel, InspectorPanel.SEARCH, JTextField.class).setText("factor");
+
+        assertNotNull(KindsFile.find(panel.getComponent(), "/factor/x"));
+        assertNull(KindsFile.find(panel.getComponent(), "/mode"));
+
+        KindsFile.get(panel, InspectorPanel.SEARCH, JTextField.class).setText("");
+        assertNotNull(KindsFile.find(panel.getComponent(), "/mode"));
+    }
+
+    /**
+     * Test the names of the rows, in words.
+     */
+    @Test
+    void testWords()
+    {
+        assertEquals("Frame duration", RowText.getWords("frameDuration"));
+        assertEquals("game:body", RowText.getWords("game:body"));
+        assertEquals("", RowText.getWords(""));
+        assertEquals("Points", RowText.getLabel(KindsFile.row(panel, "points")));
+        assertTrue(RowText.getSummary(KindsFile.row(panel, "points")).contains("element"));
+        assertTrue(RowText.getSearched(KindsFile.row(panel, "high")).startsWith("high high"));
     }
 }

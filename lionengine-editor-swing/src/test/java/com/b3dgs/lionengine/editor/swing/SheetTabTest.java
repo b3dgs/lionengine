@@ -45,7 +45,6 @@ import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLayer;
 import javax.swing.JSpinner;
-import javax.swing.JSplitPane;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -219,7 +218,7 @@ final class SheetTabTest
         assertSame(tab, TabContents.getTab(content));
         assertNull(ParticleTab.of(content));
         assertEquals(SheetTab.NAME_SHEET, content.getName());
-        assertTrue(((JSplitPane) content).getDividerLocation() > 0, "The inspector must have a width");
+        assertInstanceOf(SideSplit.class, content);
         assertNotNull(TabContents.getInspector(content));
         assertInstanceOf(JLayer.class, KindsFile.find(content, PreviewPane.NAME_VIEW).getParent());
         assertNotNull(KindsFile.find(content, SheetTab.NAME_CONTROLS));
@@ -267,7 +266,7 @@ final class SheetTabTest
 
         assertTrue(tab.click(five.x, five.y, false));
         assertEquals(List.of(0L, 1L, 2L, 3L, 5L), read(hero, WALK, "frames"));
-        assertEquals("*hero.json", shell.getTabs().getTitle(hero));
+        assertEquals("*" + temp.toFile().getName() + "/hero", shell.getTabs().getTitle(hero));
         assertArrayEquals(new int[]
         {
             0, 1, 2, 3, 5
@@ -467,7 +466,7 @@ final class SheetTabTest
 
         play.doClick();
         assertTrue(view.isPaused());
-        assertEquals(ViewControls.TEXT_PLAY, play.getText());
+        assertEquals(ViewControls.TEXT_PLAY, play.getToolTipText());
         ((JButton) KindsFile.find(content, ViewControls.NAME_STEP)).doClick();
         assertEquals(1L, view.getSteps());
         ((JComboBox<?>) KindsFile.find(content, ViewControls.NAME_SCALE)).setSelectedIndex(1);

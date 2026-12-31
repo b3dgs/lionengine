@@ -5,11 +5,11 @@ The desktop window that edits the data files of a game: the project and its docu
 - State: Available
 - Modules: `editor` (workspace, inspector model, views, without a window), `editor-swing` (Swing components, launcher); used by `examples` and `showcase-editor`
 - Requirements: `REQ-EDIT-012`, `REQ-EDIT-006`, `REQ-EDIT-001`, `REQ-EDIT-003`, `REQ-EDIT-007`, `REQ-EDIT-010`
-- Decision records (the reasons, opened by number): ADR-0330, ADR-0332, ADR-0334, ADR-0360, ADR-0361, ADR-0362, ADR-0363, ADR-0364, ADR-0365, ADR-0366, ADR-0367, ADR-0393, ADR-0414, ADR-0468, ADR-0469, ADR-0480, ADR-0491, ADR-0493, ADR-0495, ADR-0496
+- Decision records (the reasons, opened by number): ADR-0330, ADR-0332, ADR-0334, ADR-0360, ADR-0361, ADR-0362, ADR-0363, ADR-0364, ADR-0365, ADR-0366, ADR-0367, ADR-0393, ADR-0414, ADR-0468, ADR-0469, ADR-0480, ADR-0491, ADR-0493, ADR-0495, ADR-0496, ADR-0630
 
 ## What it does
 
-- Opens the data folders of a game, lists their files by format with their problems, and opens each file in a tab.
+- Opens the data folders of a game, shows their files by name with an icon or a picture, filters them by kind and by words, and opens each file in a tab.
 - Shows an inspector built from the schema of the format: a field per parameter, with its unit, range, step and default. The types of a game appear with no editor code.
 - Undoes and redoes, saves files the engine loads, and tells at once what a save leaves to save or breaks.
 - Runs a particle file beside its inspector, drawn by the engine: a change is seen at the next frame.
@@ -63,23 +63,43 @@ The documents and their operations are in [`edit-documents.md`](edit-documents.m
 - The questions come after every file of the save is written; a save that fails asks none, and neither does "Save all" when every file is written and valid.
 - When the file changed on the disk, the window asks which version to keep: the disk, its changes dropped, or the document, saved over it.
 
+### Kinds of files
+
+- Each format has a kind (`FormatKind`: levels, tiles, sprites, objects, effects, scenery, interface, texts, sounds, controls, playtests, game data, technical files) and a readable name. The engine describes its own formats.
+- A game describes its formats with `registry.getFormatData().describe(format, kind, label)`. A format nobody described is game data, named by its identifier; a file without a format and a provenance record are technical files.
+- `setIcon(format, finder)` gives a file of the format its own picture: a `FileIcon`, the first frame of an animation or a cell of a sprite sheet, found in the root of the document. `CHOSEN` lets the editor choose the cell that shows best. An object file shows its sprite, and a sheet file its own image, without a line from the game.
+- A picture that cannot be read leaves the icon of the kind. The pictures are read on one background thread, and drawn when they are ready.
+
+### The project panel
+
+- The files are shown by their name without `.json`, with an icon of their kind or their picture. The tool tip gives the path, the format and the problem. A file with a problem has the mark of an error.
+- The search field keeps the files whose path or format holds every word typed, in any order, and unfolds the folders that hold them.
+- The filter shows or hides each kind present in the project, with its number of files. The technical files are hidden at first. A file with a problem is shown whatever its kind.
+- The files are grouped by folder, or by kind. A folder left without a file is not shown. Two buttons fold and unfold everything.
+- The line below counts the files shown and those the filter hides.
+- A double click or Enter opens a file. The kinds hidden and the grouping are kept in the state of the editor.
+
 ### The window
 
-- The file tree is at the left, the tabs in the middle, the problems at the bottom, split by dividers that move. There is no docking.
-- Tree: the folders of the project and their sub-folders; a file is `name (format)`, or `name (no format)`, with ` - invalid` when it has a problem. A double click or Enter opens it.
-- Tabs: one per file, its name after a `*` while its document is changed. A file that cannot be opened as a document is shown as read-only text, at the line of its problem.
+- The project panel is at the left, the tabs in the middle, the problems at the bottom, split by dividers that move. There is no docking. The window opens at 1600 by 1000 pixels, less on a smaller screen, then as it was closed.
+- The tool bar holds the usual items of the menus as icons, enabled as their item is, with the name and the key as tool tip.
+- The status bar shows the number of problems, on a button that shows or hides their panel, the state of the attachment to a game, and the path of the file shown.
+- Without a file open, the middle offers to open a project, the recent ones, and once a project is open the kinds of its files.
+- "Find a file" lists the files that hold every word typed, those whose name or folder is a word first; the arrows choose, Enter opens. The technical files are left out.
+- Tabs: one per file, with its icon, its name after a `*` while its document is changed, after its folder when another file has the same name. A file that cannot be opened as a document is shown as read-only text, at the line of its problem.
 - Problems: a row per problem with file, line, column, path and message, then the groups refused by an attached game. A double click opens the file.
 - Closing a tab, opening another project and closing the window ask first about the changed documents: save, discard or cancel. A failed save, or the version of the disk taken instead, stops the closing.
 - When the window regains the focus, `checkDisk()` runs, each conflict is asked, then `refresh()`. An import calls `refresh()` too.
-- The themes are the light and the dark ones of FlatLaf, light by default. FlatLaf follows the scale of the screen.
+- The themes are the light and the dark ones of FlatLaf, light by default. FlatLaf follows the scale of the screen. The size of the texts is chosen at 100, 115, 130 or 150 % of that of the system; the icons follow it.
+- Accessibility: every icon button has a tool tip and an accessible name, every action of the tool bar has an item in a menu, the panels are reached with the Tab key and the lists with the arrows, and no state is told by a color alone.
 
 | Menu | Items (key, with the menu shortcut key of the system: Ctrl, or Command on macOS) |
 |---|---|
-| File | Open project (O), Recent projects, Close (W), Save (S), Save all (Shift S), Export journal, Import level, Import level from picture, Quit (Q) |
-| Edit | Undo (Z), Redo (Y, or Shift Z on macOS), of the document shown |
-| View | Light theme, Dark theme, File tree, Problems, Stage map |
+| File | Open project (O), Recent projects, Find a file (P), Close (W), Save (S), Save all (Shift S), Export journal, Import level, Import level from picture, Quit (Q) |
+| Edit | Undo (Z), Redo (Y, or Shift Z on macOS), of the document shown; Search in the project panel (F) |
+| View | Light theme, Dark theme, Switch between light and dark, Text size, File tree, Problems, Stage map |
 | Game | the attachment, and Play from cursor (F5 alone) |
-| Help | About, with the notice of FlatLaf |
+| Help | Keyboard shortcuts (F1 alone), About, with the notice of FlatLaf |
 
 An item is enabled only when it can act, but `Play from cursor`, always enabled, which does nothing outside a level tab.
 
@@ -95,8 +115,9 @@ An item is enabled only when it can act, but `Play from cursor`, always enabled,
 - A view shows a `ViewScene`, updated in fixed steps and rendered into a `CommandBuffer`. The engine draws the frame with `render-awt`; the editor never draws a game object itself. An overlay is painted by Swing over the frame, outside the commands of the engine.
 - `ViewPlatform` gives the backend a canvas that is never shown, so a view needs no display. After each present, the logical frame is captured and painted by a Swing component. The output filters of a game are not shown. A view has a fixed vertical synchronization, `OFF`.
 - Each view has its own platform, backend, loop and scene; several run at once.
-- The platform of a view keeps the size of its frame: another logical size is refused and the current one returned (ADR-0451). It has no input device: no game input reaches a view, and the mouse is for the tools of the editor.
+- A scene cannot change the size of the frame of its view: another logical size is refused and the current one returned (ADR-0451). It has no input device: no game input reaches a view, and the mouse is for the tools of the editor.
 - The logical frame is that of the registry, `setLogicalFrame(width, height)`, each side positive, 640 by 360 pixels by default. It is painted at the largest whole factor that fits, at least 1, nearest neighbor, centered, over the background of the theme.
+- The view of a level takes the size of its panel instead (`ViewPlatform.resize`, `EngineView.resize`, `LevelPreview.resize`): a larger window shows more of the level. Its first zoom is the largest at which a whole frame of the game is still shown.
 - `EngineView` runs a `GameLoop` at 60 steps per second. A pause shows the last state. `step()` pauses a running view, then runs one step at once; on a closed view it is an `IllegalStateException`. A resume does not catch up the time paused.
 - The time scale is `1`, `0.5` or `0.25`: `Time scale of a view must be 1, 0.5 or 0.25: <value>`.
 - `PreviewScenes` is the one table of the views by format, for the tabs, the command `render` and the agent server. A format of a game has the view its launcher registers with `addPreview`, shown beside its inspector.
@@ -138,14 +159,16 @@ Values written in a structure that is created:
 | Resource key | the same, with a button listing the files under the resource root of the document, but the hidden ones |
 | Color | a swatch opening the color chooser, with alpha unless the parameter is opaque, and the text: `#RRGGBB` when opaque or of full alpha, else `#AARRGGBB` |
 | Object with a schema, trait | a group that folds |
-| List | a row per element; Add, Remove, Up, Down, disabled at the counts and at the ends |
-| Map | a row per entry; Add, Remove, Rename; the key added is chosen among those offered and not written when the map has a list of keys, else typed; a new name is always typed |
-| Union, alternatives | a combo box of the forms; radio buttons; the rows of the one written below |
+| List | a row per element, a group with a summary of its values; icon buttons to add, remove and move, disabled at the counts and at the ends |
+| Map | a row per entry; icon buttons to add, remove and rename; the key added is chosen among those offered and not written when the map has a list of keys, else typed; a new name is always typed |
+| Union, alternatives | a combo box of the forms, or of the alternatives; the rows of the one written below |
 | Free value | a JSON text of several lines |
 | Registered object without a schema | a label, read only |
 
 - A number written outside its bounds is shown without bounds, until a new value is typed.
-- The label of a row is its name, its unit, and ` (default)` when it is not written. Its tooltip is the description, then `Not below <member>.` and `As many elements as <list>.`
+- The labels stand in one column of a fixed width and the fields in another that takes the rest. A search field keeps the rows whose name holds every word typed, with the groups around them.
+- A group folds, and stays folded while the tab is open. A long list starts folded.
+- The label of a row is its name in words (`frameDuration` is "Frame duration") and its unit; a value not written, the default, is in a lighter text, and one that is written has a button that resets it. Its tooltip is the name in the file, the description, then `Not below <member>.` and `As many elements as <list>.`
 - A typed value is posted when confirmed (Enter, Ctrl Enter in a JSON text) or left, and only when it changed. A slider dragged and the arrow of a spinner held are one gesture; the rows are not built again while it is held.
 - A refusal is shown in red below the row that posted it, until the next change accepted or the next revision. A JSON text that cannot be read keeps its text, shows `Line <n>: <message>` and posts nothing.
 - The check box `Basic only` turns the filter on.
@@ -179,7 +202,8 @@ Signatures: [`lionengine-editor.txt`](../agent-pack/api/lionengine-editor.txt), 
 | `ViewScene`, `PreviewFactory`, `ViewPlatform` | view of a format, its platform | `GamePreviewExample` |
 | `EngineView`, `ViewSceneFactory`, `FrameListener`, `PreviewScenes`, `GamePreview` (package `view`) | loop and table of the views | `ParticlePreviewExample` |
 | `ParticlePreview` (package `view`) | view of a particle file | `ParticlePreviewExample` |
-| `SwingLauncher`, `CustomInspector` (`editor-swing`) | launcher, component of an inspector | `BombEditor` |
+| `FormatData`, `FormatKind`, `FileIcon`, `FileIconFinder` (`editor`) | kind, name and picture of the files of a format | `BombEditor` |
+| `SwingLauncher`, `CustomInspector`, `EditorIcon` (`editor-swing`) | launcher, component of an inspector, icons it may use | `BombEditor` |
 
 The rest of `editor-swing` is package-private, in one package whose `package-info.java` maps its classes by feature (ADR-0493).
 
@@ -191,8 +215,12 @@ The state of the editor is `<user home>/.lionengine/editor/state.json`, written 
 |---|---|---|
 | `format`, `version` | `lionengine.editor.state`, `1` | |
 | `theme` | `light` or `dark` | `light` |
-| `width`, `height` | size of the window, in pixels | `1280`, `800` |
-| `treeDivider`, `problemsDivider` | positions, in pixels | `280`, `560` |
+| `width`, `height` | size of the window, in pixels | `1600`, `1000` |
+| `treeDivider`, `problemsDivider` | positions, in pixels | `320`, `640` |
+| `maximized` | window maximized | `false` |
+| `textSize` | size of the texts, in percents: 100, 115, 130 or 150 | `100` |
+| `hiddenKinds` | kinds of files hidden, by name | `TECHNICAL` |
+| `grouped` | files grouped by kind | `false` |
 | `treeShown`, `problemsShown` | panels shown | `true` |
 | `recent` | projects, each an array of folders, the last first, at most 8 | empty |
 | `brushSeed` | seed of the brush of the level tab | `1` |
@@ -221,6 +249,7 @@ This is the editor. It adds no parameter to a schema.
 - `InspectorContractTest`: the row of every parameter of every engine format and standard trait, each change accepted by the document. `InspectorModelTest`, `InspectorStructureTest`: the changes, the structures and the values built.
 - `EngineViewTest`, `ViewPlatformTest`, `ParticlePreviewTest`, `GamePreviewTest`, `PreviewScenesTest`: the views on a clock of the test.
 - `editor-swing`, without a window: `EditorShellTest`, `EditorMenusTest`, `EditorStateTest`, `ThemesTest`, `SwingLauncherTest`, `TabContentsTest`, `DocumentSavesTest`, `DocumentSavesBrokenTest`, `InspectorPanelTest` (the component of every row of the contract), `InspectorGestureTest`, `InspectorStructureEditTest`, `ValueTextTest`, `ViewPanelTest` (capture, two views at once), `ViewTimerTest`, `ParticleTabTest`.
+- `FormatDataTest`, `EditorIconTest`, `ProjectPanelTest` (names, search, filter, grouping, pictures, file finder), `EditorChromeTest` (tool bar, status bar, welcome page, accessible names).
 - With a display, tag `platform`, `xvfb-run -a mvn -B verify -Pplatform-tests`: `EditorWindowTest`, `DocumentSavesWindowTest`, `InspectorWindowTest`, `ViewWindowTest`, `ParticleWindowTest`.
 - `ParticlePreviewExampleTest` (`examples`): the render parity over 60 steps for two particle files. `GamePreviewExampleTest`, `BombEditorTest`; `FoxHopServeTest` of `showcase-editor` through a game launcher.
 
@@ -229,6 +258,7 @@ This is the editor. It adds no parameter to a schema.
 - A particle file whose frames go past the first has no preview: the format names no sheet.
 - A registry id outside the key of a map is a text field: the model does not know its registry.
 - A file is never edited as raw text: a refused file is corrected in a text editor, and its tab opened again.
+- The view of a level zooms by whole factors from 1: a level larger than the view is not seen whole.
 - A double click on a problem opens the file, not the field.
 - A file broken by a save whose document has no unsaved change is not told.
 - An extension registers no tool, panel nor command of its own; its validators are the readers of its formats.

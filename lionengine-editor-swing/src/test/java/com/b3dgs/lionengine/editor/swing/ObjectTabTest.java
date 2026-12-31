@@ -37,10 +37,9 @@ import java.util.Arrays;
 import java.util.List;
 
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
-import javax.swing.JSplitPane;
+import javax.swing.JToggleButton;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -248,7 +247,7 @@ final class ObjectTabTest
         assertTrue(TabContents.hasPreview(shell.getWorkspace().getRegistry(), shell.getWorkspace().getDocument(hero)));
         assertNull(SheetTab.of(content));
         assertEquals(ObjectTab.NAME_OBJECT, content.getName());
-        assertTrue(((JSplitPane) content).getDividerLocation() > 0, "The inspector must have a width");
+        assertInstanceOf(SideSplit.class, content);
         assertNotNull(TabContents.getInspector(content));
         assertNotNull(KindsFile.find(content, PreviewPane.NAME_VIEW));
         assertNotNull(KindsFile.find(content, ParticleTab.NAME_CONTROLS));
@@ -489,11 +488,11 @@ final class ObjectTabTest
         final ObjectTab tab = tab(hero);
         final EngineView view = tab.getView().getView();
 
-        ((JCheckBox) KindsFile.find(content, ObjectControls.NAME_SHAPES)).doClick();
+        ((JToggleButton) KindsFile.find(content, ObjectControls.NAME_SHAPES)).doClick();
         assertFalse(tab.getPreview().isShapesVisible());
-        ((JCheckBox) KindsFile.find(content, ObjectControls.NAME_SPRITE)).doClick();
+        ((JToggleButton) KindsFile.find(content, ObjectControls.NAME_SPRITE)).doClick();
         assertFalse(tab.getPreview().isSpriteVisible());
-        ((JCheckBox) KindsFile.find(content, ObjectControls.NAME_SHAPES)).doClick();
+        ((JToggleButton) KindsFile.find(content, ObjectControls.NAME_SHAPES)).doClick();
         assertTrue(tab.getPreview().isShapesVisible());
         ((JButton) KindsFile.find(content, ViewControls.NAME_PLAY)).doClick();
         assertTrue(view.isPaused());

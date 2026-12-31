@@ -142,6 +142,24 @@ final class ViewPlatformTest
     }
 
     /**
+     * The editor resizes the frame and its surface, larger or smaller; a size not positive is refused.
+     */
+    @Test
+    void testResize()
+    {
+        platform.resize(WIDTH * 3, HEIGHT * 2);
+        assertEquals(WIDTH * 3, platform.getLogicalWidth());
+        assertEquals(HEIGHT * 2, platform.getLogicalHeight());
+        assertEquals(WIDTH * 3, platform.getSurfaceWidth());
+
+        platform.resize(WIDTH / 2, HEIGHT);
+        assertEquals(WIDTH / 2, platform.getLogicalWidth());
+        assertEquals(HEIGHT, platform.getSurfaceHeight());
+        assertThrows(IllegalArgumentException.class, () -> platform.resize(0, HEIGHT));
+        assertEquals(WIDTH / 2, platform.getLogicalWidth());
+    }
+
+    /**
      * Test a request: applied at the next frame, degraded since the surface keeps its size, told to the display
      * listeners; the loop iterated once per frame.
      */

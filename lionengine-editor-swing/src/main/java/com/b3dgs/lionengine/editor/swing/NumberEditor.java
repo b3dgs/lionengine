@@ -45,8 +45,10 @@ final class NumberEditor
     static final String SLIDER = "#slider";
     /** The digit of the pattern of the text of the spinner. */
     private static final String ZERO = "0";
+    /** The decimals always written. */
+    private static final int DECIMALS = 2;
     /** The columns of the text of the spinner. */
-    private static final int COLUMNS = 8;
+    private static final int COLUMNS = 6;
 
     /**
      * Creates the component of a number row.
@@ -187,7 +189,6 @@ final class NumberEditor
         spinner = new JSpinner(createModel(last, finite));
         spinner.setName(InspectorPanel.key(row));
         format();
-        component.add(spinner, BorderLayout.WEST);
         final Number low = row.getMin();
         final Number high = row.getMax();
         final int count = steps(low, high);
@@ -196,12 +197,14 @@ final class NumberEditor
             min = decimal(low);
             track = new JSlider(0, count, position(value, min, step, count));
             track.setName(InspectorPanel.key(row) + SLIDER);
+            component.add(spinner, BorderLayout.LINE_START);
             component.add(track, BorderLayout.CENTER);
         }
         else
         {
             min = null;
             track = null;
+            component.add(spinner, BorderLayout.CENTER);
         }
     }
 
@@ -296,12 +299,14 @@ final class NumberEditor
     /**
      * Returns the pattern of the text of the spinner.
      *
-     * @return {@code 0} for an integer or a step without decimals, else {@code 0.} and a {@code 0} per decimal.
+     * @return {@code 0} for an integer or a step without decimals, else {@code 0.} and a digit per decimal, those after
+     *         {@link #DECIMALS} left out while they are zero.
      */
     private String pattern()
     {
         final int decimals = real ? Math.max(0, step.stripTrailingZeros().scale()) : 0;
-        return decimals == 0 ? ZERO : ZERO + "." + ZERO.repeat(decimals);
+        final int kept = Math.min(decimals, DECIMALS);
+        return decimals == 0 ? ZERO : ZERO + "." + ZERO.repeat(kept) + "#".repeat(decimals - kept);
     }
 
     /**
