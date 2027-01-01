@@ -35,10 +35,12 @@ import com.b3dgs.lionengine.audio.mixer.SoftwareMixer;
  *
  * <p>
  * Output: {@link #FORMAT}, 44,100 Hz stereo, 16-bit signed little-endian. The mixing thread mixes
- * {@link #BUFFER_FRAMES} frames at a time and writes them to a line holding {@link #LINE_BUFFERS} buffers, which
- * blocks it at the pace of the device. A sound played now is mixed into the next buffer, so its first frame reaches
- * the device after at most the buffers queued in the line and the one being mixed: 4 × 512 frames, 46.4 ms, within
- * the 50 ms desktop target (ADR-0027), plus the latency of the device and its driver, measured by the platform tests.
+ * {@link #BUFFER_FRAMES} frames at a time, as late as possible, and writes them to a line holding {@link
+ * #LINE_BUFFERS} buffers, which blocks it at the pace of the device. A sound played now is mixed into the next buffer,
+ * so its first frame reaches the device after at most the buffers of the line: 16 × 120 frames, 43.5 ms, plus the
+ * latency of the device and its driver. Java Sound adds about 30 ms of its own on Windows, where the line holds 7
+ * buffers, 19 ms: the median stays within the 50 ms desktop target (ADR-0027), measured by the platform tests. A line
+ * that runs dry holds 2 buffers more from then on, 20 at most (ADR-0632).
  * </p>
  *
  * <p>
@@ -73,13 +75,19 @@ public final class JavaSoundBackend extends MixedBackend
     public static final int SAMPLE_RATE = 44_100;
     /** Format of the output: {@link #SAMPLE_RATE}, stereo, 16 bits. */
     public static final PcmFormat FORMAT = new PcmFormat(SAMPLE_RATE, PcmFormat.STEREO);
-    /** Frames mixed at a time: 512, 11.6 ms; the gain of a voice is read once per buffer. */
-    public static final int BUFFER_FRAMES = 512;
-    /** Buffers held by the line: 3, 1,536 frames, 34.8 ms. */
-    public static final int LINE_BUFFERS = 3;
+    /** Frames mixed at a time: 120, 2.7 ms; the gain of a voice is read once per buffer. */
+    public static final int BUFFER_FRAMES = 120;
+    /** Buffers held by the line at first: 16, 1,920 frames, 43.5 ms; 7 on Windows, 840 frames, 19 ms. */
+    public static final int LINE_BUFFERS = 16;
     /** Default voice limit: 32, the 16 short voices of {@code Audio} and 16 voices for the long sounds. */
     public static final int DEFAULT_MAX_VOICES = 32;
 
+    /** Buffers held by the line of Windows at first: what the line counts there comes after 30 ms of the system. */
+    private static final int WINDOWS_BUFFERS = 7;
+    /** Most buffers held by the line, once it ran dry several times. */
+    private static final int MOST_BUFFERS = 20;
+    /** Start of the name of every Windows system. */
+    private static final String WINDOWS = "Windows";
     /** Name of the mixing thread. */
     private static final String THREAD_NAME = "lionengine-audio-javasound";
     /** Line logged when the backend is silent, before the reason. */
@@ -130,6 +138,17 @@ public final class JavaSoundBackend extends MixedBackend
     }
 
     /**
+     * Returns the buffers held by the line at first.
+     *
+     * @param system The name of the operating system.
+     * @return The number of buffers.
+     */
+    static int getLineBuffers(String system)
+    {
+        return system.startsWith(WINDOWS) ? WINDOWS_BUFFERS : LINE_BUFFERS;
+    }
+
+    /**
      * Opens the line after checking the arguments, so that nothing is opened for invalid arguments.
      *
      * @param inbox The inbox.
@@ -144,7 +163,8 @@ public final class JavaSoundBackend extends MixedBackend
         {
             throw new IllegalArgumentException("Invalid Java Sound backend: " + maxVoices + " voices");
         }
-        return LineOutput.open(FORMAT, BUFFER_FRAMES * LINE_BUFFERS);
+        final int buffers = getLineBuffers(System.getProperty("os.name", ""));
+        return LineOutput.open(FORMAT, BUFFER_FRAMES, BUFFER_FRAMES * buffers, BUFFER_FRAMES * MOST_BUFFERS);
     }
 
     /** The output. */

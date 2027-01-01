@@ -5,7 +5,7 @@ Two families of sounds with their own lifecycles: short sounds, cached effects p
 - State: Available
 - Modules: `audio-api`, `audio-mixer`, `audio-javasound`, `audio-android`, `audio-codec-ogg`, `audio-codec-mp3`
 - Requirements: `REQ-AUDIO-001` to `REQ-AUDIO-013`, `REQ-AUDIO-017`, `REQ-RES-004`, `REQ-RES-005`
-- Decision records (the reasons, opened by number): ADR-0004, ADR-0005, ADR-0007, ADR-0018, ADR-0027, ADR-0033, ADR-0065, ADR-0066, ADR-0067, ADR-0068, ADR-0069, ADR-0070, ADR-0071, ADR-0072, ADR-0073, ADR-0117, ADR-0126, ADR-0147, ADR-0160, ADR-0359, ADR-0453, ADR-0464, ADR-0473, ADR-0537, ADR-0596, ADR-0621
+- Decision records (the reasons, opened by number): ADR-0004, ADR-0005, ADR-0007, ADR-0018, ADR-0027, ADR-0033, ADR-0065, ADR-0066, ADR-0067, ADR-0068, ADR-0069, ADR-0070, ADR-0071, ADR-0072, ADR-0073, ADR-0117, ADR-0126, ADR-0147, ADR-0160, ADR-0359, ADR-0453, ADR-0464, ADR-0473, ADR-0537, ADR-0596, ADR-0621, ADR-0632
 
 ## What it does
 
@@ -92,7 +92,7 @@ In the showcase, the music of Neon Rally is an MP3 file, the others are OGG file
 - `SoftwareMixer` of `audio-mixer`, shared by the desktop and by Android, mixes to 16-bit stereo. Mono plays on both channels; another rate is resampled by linear interpolation; the sum is clipped.
 - A control never waits for a stream to be read, but the `stop` or `pause` of the voice being read, `pauseOutput` and `close`: once they return, the stream is no longer read (ADR-0160).
 - A stream that throws ends its voice; the others go on (ADR-0072).
-- `JavaSoundBackend(inbox[, maxVoices])`: the default line of Java Sound, 44,100 Hz, buffers of 512 frames, 3 buffers in the line, 32 voices, one mixing thread. A play reaches the device after at most 4 buffers, 46.4 ms, plus the latency of the device; the target is 50 ms (`REQ-AUDIO-003`). A line that loses its device keeps the pace of the mixing.
+- `JavaSoundBackend(inbox[, maxVoices])`: the default line of Java Sound, 44,100 Hz, buffers of 120 frames, 16 buffers in the line (7 on Windows, where Java Sound adds about 30 ms), 32 voices, one mixing thread, which mixes as late as possible. A play reaches the device after at most the buffers of the line, 43.5 ms (19 ms on Windows), plus the latency of the device; the target is 50 ms (`REQ-AUDIO-003`). Each time the line runs dry, once its first 40 buffers are written, it holds 2 buffers more, 20 at most. A line that loses its device keeps the pace of the mixing.
 - `AndroidAudioBackend`: [`android-frontend.md`](android-frontend.md).
 - A backend that mixes in software extends `MixedBackend`. Its `prepareVoice()`, which does nothing by default, is called on the runtime thread by each play accepted, before the voice reaches the mixer, also when every voice is then busy; not by a play refused for its arguments or after the close. Android asks for the audio focus there.
 - `openOrSilent` of both gives a `SilentAudioBackend` when no device opens: it plays nothing, returns `NO_VOICE`, and refuses the arguments another backend refuses. A game keeps one `Audio`, never `null`. The log gets one warning line, `No sound device: the game runs without sound` on the desktop, followed by the reason between parentheses, without an exception: a machine without a sound device is usual, and nothing failed.
@@ -137,6 +137,7 @@ None: a sound is a resource the editor lists by its key; no data file and no par
 - Suites of the test JAR of `audio-api`, for every backend and decoder: `AudioBackendContract`, `AudioDecoderContract`, over `FakeAudioBackend`, whose clock the test advances, and `RawAudioDecoder`.
 - `audio-api`: voices and policies (`AudioTest`), variants, controls, groups, fades, the cache, the stream buffer and its thread, playlists, WAV, failures of a decoder, allocation.
 - `audio-mixer`: gains, clipping, loops, resampling, fades, effects, failing and slow streams, allocation, and the contract at 44,100 and 48,000 Hz.
+- `audio-javasound`: the line that holds little, mixes as late as possible and grows when it runs dry, a lost device, the mixing thread.
 - `audio-codec-ogg`: files against `libvorbisfile`, corrupted streams, header bounds, allocation.
 - `audio-codec-mp3`: files against ffmpeg (every version, mono, joint and intensity stereo, short and mixed blocks), tags, truncated and corrupted streams, allocation. The pages of `web/verification` and the application of `ios/verification` decode one of them.
 - On Android: `AudioTest`, `AndroidAudioTest`, `OggVorbisTest`, `Mp3Test` of `android/verification`.
