@@ -190,8 +190,10 @@ public final class Tuning
     /** Health given by a crate. */
     static final int CRATE_REPAIR = 35;
 
-    /** Time the computer thinks before it moves. */
+    /** Least time the computer thinks before it moves; it goes on until its search of a shot is over. */
     static final double THINK_TIME = 0.6;
+    /** Shots followed by a step of the search of the computer. */
+    static final int SEARCH_SHOTS = 12;
     /** Lowest angle searched by the computer; the highest is as far from the other side. */
     static final double SEARCH_ANGLE = 15.0;
     /** Angle between two directions searched. */

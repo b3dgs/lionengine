@@ -1,0 +1,1 @@
+index: - [`ADR-0632`](0632-the-java-sound-line-holds-little-and-finds-its-own-size.md) — The Java Sound line holds little and finds its own size: buffers of 120 frames mixed as late as possible, 7 in the line on Windows and 16 elsewhere, 2 more each time it ran dry (ACCEPTED, 2027-01-01).

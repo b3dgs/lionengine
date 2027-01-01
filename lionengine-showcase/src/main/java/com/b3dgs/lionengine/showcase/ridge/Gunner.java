@@ -140,7 +140,7 @@ final class Gunner
     }
 
     /**
-     * Thinks: chooses a drive, or searches a shot.
+     * Thinks: chooses a drive, or searches a shot from the next step on.
      *
      * @param stepSeconds The step, in seconds.
      */
@@ -152,16 +152,15 @@ final class Gunner
             goal = driven ? Scout.NOWHERE : chooseGoal();
             search.start(cart, pouch, skill.isFull(), !walled[cart.getCrew()], stepSeconds);
         }
-        final boolean over = time >= Tuning.THINK_TIME;
-        if (Double.isNaN(goal))
+        else if (Double.isNaN(goal))
         {
-            search.advance(over ? 1.0 : time / Tuning.THINK_TIME);
-            if (over)
+            search.advance(Tuning.SEARCH_SHOTS);
+            if (time >= Tuning.THINK_TIME && search.isOver())
             {
                 decide(stepSeconds);
             }
         }
-        else if (over)
+        else if (time >= Tuning.THINK_TIME)
         {
             startDrive();
         }
