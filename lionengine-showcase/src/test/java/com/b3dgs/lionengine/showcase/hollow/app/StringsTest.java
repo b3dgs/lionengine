@@ -62,7 +62,7 @@ final class StringsTest
     /** Keys of the other texts of a hunt. */
     private static final String[] TEXTS =
     {
-        "hud.breath", "hud.slain", "hud.gold", "hud.prompt", "notice.no_room", "touch.run", "touch.info",
+        "hud.breath", "hud.slain", "hud.gold", "hud.prompt", "notice.no_room", "touch.info",
         "touch.split", "menu.guard", "map.hollow", "map.random", "loot.low", "loot.normal", "loot.high", "loot.plenty"
     };
 

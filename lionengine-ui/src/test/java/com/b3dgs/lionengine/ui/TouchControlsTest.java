@@ -32,7 +32,9 @@ import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.BindingsBuilder;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.SwipeDirection;
 import com.b3dgs.lionengine.input.TouchAreas;
+import com.b3dgs.lionengine.input.TouchSlide;
 import com.b3dgs.lionengine.input.TouchStick;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.TextureStore;
@@ -196,6 +198,51 @@ final class TouchControlsTest
     }
 
     /**
+     * A floating stick whose place at rest is chosen is shown there before a finger holds it.
+     */
+    @Test
+    void testStickAtRest()
+    {
+        final TouchStick stick = areas.addStick(MOVE, null, 0.0, 100.0, 40.0, 40.0);
+        stick.setFloating(true);
+        stick.setRest(30.0, 120.0);
+        final List<RecordedCommand> frame = draw();
+        assertEquals(40 + 16, frame.size());
+        final RecordedCommand knob = frame.get(40 + 8);
+        assertEquals(30.0F, knob.getX() + knob.getScaleX() / 2.0F);
+    }
+
+    /**
+     * A slide is a disc with an arrow in each direction that acts, one of them brighter once the finger slid there.
+     */
+    @Test
+    void testSlide()
+    {
+        final TouchSlide slide = areas.addSlide(JUMP, 100.0, 40.0, 40.0, 40.0);
+        slide.setDistance(8.0);
+        assertEquals(40, draw().size());
+
+        slide.setAction(SwipeDirection.UP, MOVE);
+        final int oneArrow = draw().size();
+        assertTrue(oneArrow > 40);
+        slide.setAction(SwipeDirection.LEFT, JUMP);
+        slide.setAction(SwipeDirection.RIGHT, JUMP);
+        slide.setAction(SwipeDirection.DOWN, JUMP);
+        final int arrows = draw().size();
+        assertTrue(arrows > oneArrow);
+
+        state.setPointer(1, 120.0, 60.0, true);
+        assertEquals(TouchControls.DEFAULT_HELD_COLOR, draw().get(0).getTint());
+        state.setPointer(1, 120.0, 50.0, true);
+        final List<RecordedCommand> slid = draw();
+        assertEquals(TouchControls.DEFAULT_COLOR, slid.get(0).getTint());
+        assertEquals(arrows + oneArrow - 40, slid.size());
+
+        slide.setEnabled(false);
+        assertTrue(draw().isEmpty());
+    }
+
+    /**
      * Wrong arguments are refused.
      */
     @Test
@@ -217,6 +264,7 @@ final class TouchControlsTest
     {
         controls.setLabel(areas.add(JUMP, 100.0, 50.0, 40.0, 30.0), "AB");
         areas.addStick(MOVE, null, 0.0, 100.0, 40.0, 40.0);
+        areas.addSlide(JUMP, 100.0, 100.0, 40.0, 40.0).setAction(SwipeDirection.UP, JUMP);
         state.advance();
         final Runnable round = () ->
         {

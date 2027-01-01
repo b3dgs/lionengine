@@ -109,20 +109,21 @@ The front-end that runs a game on Android from API 26: the platform over an acti
 
 - One activity per game over `ShowcaseActivity`, a `GameActivity`: a full window, the frame scaled with `FIT` in either orientation (ADR-0317), the files of the game over an `AssetProvider` rooted at its folder, then those of the folder `common`.
 - The game code is the source of the desktop, copied by the task `sharedShowcase`, which leaves out the desktop launchers and fails on an import of a desktop package. The task `showcaseAssets` copies the files, one folder per game.
+- A finger never covers what it plays, and the borders beside the picture count ([ADR-0640](../decisions/0640-touch-play-that-never-hides-the-game.md)): the left thumb moves, the right one acts, a pause button in a corner. The same controls play in the web page.
 - Virtual buttons hide while a gamepad is connected. A tap chooses in the menus; the back key goes back, and quits from the main menu.
 - The property `showcase.game=<folder>` builds an application of one game, with its own identifier and its files only (ADR-0310). `showcase.develop=true` builds the development application, with the in-game editor and the session of the desktop editor; another build that links the session fails.
 
 | Activity | Asset folder | Touch play |
 |---|---|---|
-| `NeonRallyAndroid` | `rally` | the paddle follows the finger |
-| `PearlPuffAndroid` | `reef` | a swipe turns the puff |
-| `FoxHopAndroid` | `meadow` | virtual buttons |
-| `StarMothAndroid` | `nebula` | a finger drags the moth, which fires meanwhile |
-| `GrimHollowAndroid` | `hollow` | a pad, run and pause buttons, the inventory by touch (ADR-0184, ADR-0186) |
-| `BogAndBoneAndroid` | `bog` | taps select and order, a held finger draws a box, a moved one drags the view (ADR-0290) |
-| `CopperCoastAndroid` | `coast` | steer, turbo, brake and pause buttons, automatic throttle (ADR-0455) |
-| `CrimsonFellAndroid` | `fell` | against the computer, a cross that walks and aims, attack, block, jump and pause buttons; two players need gamepads or a keyboard (ADR-0504) |
-| `WindfallRidgeAndroid` | `ridge` | drive and pause buttons, a tap on a crop, a drag on the field as a sling, two fingers together for the whole ridge (ADR-0575) |
+| `NeonRallyAndroid` | `rally` | a drag from anywhere moves the paddle half as far again as the finger; a back button |
+| `PearlPuffAndroid` | `reef` | a swipe turns the puff while the finger slides |
+| `FoxHopAndroid` | `meadow` | the left thumb runs with a stick, the right one jumps with a tap anywhere on its half |
+| `StarMothAndroid` | `nebula` | a drag from anywhere moves the moth, which fires meanwhile |
+| `GrimHollowAndroid` | `hollow` | the left thumb walks with a stick and runs when pushed further; a finger on the right swings at the nearest monster, or the way it slides; the inventory by touch (ADR-0184, ADR-0186) |
+| `BogAndBoneAndroid` | `bog` | taps select and order, a held finger draws a box, a moved one drags the view (ADR-0290); a building is carried above the finger and placed when it is lifted |
+| `CopperCoastAndroid` | `coast` | the left thumb steers with a stick, turbo and brake buttons under the right one, automatic throttle (ADR-0455) |
+| `CrimsonFellAndroid` | `fell` | against the computer, the left thumb walks and aims with a stick, the right one attacks with a tap, hops with a slide up and blocks while slid down; two players need gamepads or a keyboard (ADR-0504) |
+| `WindfallRidgeAndroid` | `ridge` | drive buttons held from the whole corner, a tap on a crop, a drag from anywhere as a sling, two fingers together for the whole ridge (ADR-0575) |
 
 Bog and Bone holds the multicast lock while it hosts.
 

@@ -216,6 +216,12 @@ public final class Game extends ShowcaseGame
     }
 
     @Override
+    public void enableTouch()
+    {
+        controls.enableTouch();
+    }
+
+    @Override
     protected void release()
     {
         controls.setCaptured(false);

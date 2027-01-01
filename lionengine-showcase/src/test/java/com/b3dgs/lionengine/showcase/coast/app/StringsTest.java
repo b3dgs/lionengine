@@ -51,8 +51,8 @@ final class StringsTest
     {
         "hud.speed", "hud.time", "hud.score", "hud.best", "hud.stage.1", "hud.stage.2", "hud.stage.3", "hud.go",
         "hud.checkpoint", "hud.turbo", "hud.timeup", "hud.over", "hud.goal", "hud.record", "hud.paused",
-        "hud.resume", "hud.resume.touch", "hud.prompt", "hud.prompt.touch", "touch.left", "touch.right",
-        "touch.brake", "touch.turbo", "touch.pause", "menu.help", "menu.help.main", "menu.help.touch", "menu.drive",
+        "hud.resume", "hud.resume.touch", "hud.prompt", "hud.prompt.touch", "touch.brake",
+        "touch.turbo", "touch.pause", "menu.help", "menu.help.main", "menu.help.touch", "menu.drive",
         "page.main", "page.options"
     };
     /** Keys of the texts that hold a number. */

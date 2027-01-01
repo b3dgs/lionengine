@@ -32,5 +32,27 @@ public enum SwipeDirection
     /** To the top. */
     UP,
     /** To the bottom. */
-    DOWN
+    DOWN;
+
+    /**
+     * Returns the direction a move goes to, the nearest of the four.
+     *
+     * @param moveX The horizontal move, positive to the right.
+     * @param moveY The vertical move, Y down.
+     * @return The direction, {@link #NONE} without a move, horizontal when both parts are equal.
+     */
+    public static SwipeDirection toward(double moveX, double moveY)
+    {
+        final SwipeDirection direction;
+        if (Math.abs(moveX) >= Math.abs(moveY))
+        {
+            final SwipeDirection side = moveX < 0.0 ? LEFT : RIGHT;
+            direction = Math.abs(moveX) > 0.0 ? side : NONE;
+        }
+        else
+        {
+            direction = moveY < 0.0 ? UP : DOWN;
+        }
+        return direction;
+    }
 }

@@ -121,13 +121,8 @@
     "play.again": "ENTER: REVANCHE   ESC: MENÜ",
     "play.again.touch": "TIPPEN: REVANCHE   ZURÜCK: MENÜ",
     "play.again.pad": "A: REVANCHE   B: MENÜ",
-    "touch.left": "<",
-    "touch.right": ">",
-    "touch.high": "HOCH",
-    "touch.low": "TIEF",
     "touch.attack": "ANGRIFF",
     "touch.block": "BLOCKEN",
-    "touch.jump": "SPRUNG",
-    "touch.pause": "II"
+    "touch.jump": "SPRUNG"
   }
 }

@@ -33,7 +33,7 @@ import com.b3dgs.lionengine.showcase.rally.Tuning;
  * <p>
  * A point shakes the court and flashes the screen; the end of a match does it longer, in the color of
  * the winner. {@code TAB} turns the court at any time, and the keys follow the new view; {@code ESCAPE} goes back to
- * the menu, as does a click or {@code ENTER} once the match is won.
+ * the menu, as does the button of a game played by touch, and a click or {@code ENTER} once the match is won.
  * </p>
  *
  * <p>
@@ -105,6 +105,7 @@ final class MatchScene implements Scene
     {
         start();
         game.setCursorVisible(false);
+        controls.showBack(true);
     }
 
     /**
@@ -219,6 +220,10 @@ final class MatchScene implements Scene
         sparks.render(game.getCommands(), alpha);
         court.drawFlash(unscaledDeltaSeconds);
         hud.render(match, settings.getView());
+        if (controls.getTouch().isEnabled())
+        {
+            controls.getTouch().render(game.getCommands(), assets.getWhite(), game.getText(), Assets.TEXT_LAYER - 1);
+        }
     }
 
     /**
@@ -239,6 +244,7 @@ final class MatchScene implements Scene
     {
         // The match holds nothing else of its own: the images belong to the game.
         game.setCursorVisible(true);
+        controls.showBack(false);
     }
 
     /**

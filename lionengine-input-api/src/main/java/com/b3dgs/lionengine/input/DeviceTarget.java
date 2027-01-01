@@ -112,7 +112,7 @@ final class DeviceTarget
         moved[pointer] = true;
         lastX[pointer] = x;
         lastY[pointer] = y;
-        state.setPointer(pointer, x, y, inside);
+        state.setPointer(pointer, x, y, inside, true);
     }
 
     /**
@@ -124,7 +124,7 @@ final class DeviceTarget
     {
         if (moved[pointer])
         {
-            state.setPointer(pointer, lastX[pointer], lastY[pointer], false);
+            state.setPointer(pointer, lastX[pointer], lastY[pointer], false, false);
         }
     }
 

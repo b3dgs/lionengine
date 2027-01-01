@@ -48,11 +48,12 @@ import com.b3dgs.lionengine.showcase.MenuInput;
  * </p>
  *
  * <p>
- * Played by touch once {@link #enableTouch()} is called (ADR-0184): the virtual buttons of {@link TouchPad} walk, run,
- * pause and switch the inspect mode of the backpack, and the first finger that touched down elsewhere is the pointer:
- * the hunt swings toward it and the inventory screen reads its taps, long presses and carries ({@link TouchGesture}).
- * Two fingers that touched down elsewhere pinch to zoom the camera while the hunt runs (ADR-0353).
- * In the menu, a tap chooses and activates an option, as a click.
+ * Played by touch once {@link #enableTouch()} is called (ADR-0184, ADR-0640): the left thumb walks and runs with the
+ * stick of {@link TouchPad}, its virtual buttons pause and switch the inspect mode of the backpack, and the first
+ * finger that touched down elsewhere is the pointer: the hunt swings at the nearest monster or the way the finger
+ * slides, and the inventory screen reads its taps, long presses and carries ({@link TouchGesture}). Two fingers that
+ * touched down elsewhere pinch to zoom the camera while the hunt runs (ADR-0353). In the menu, a tap chooses and
+ * activates an option, as a click.
  * </p>
  */
 final class Controls
@@ -269,7 +270,7 @@ final class Controls
      */
     boolean isRun()
     {
-        return input.getState().isDown(RUN);
+        return input.getState().isDown(RUN) || touch.isRun();
     }
 
     /**

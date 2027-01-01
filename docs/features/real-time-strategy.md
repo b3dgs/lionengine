@@ -184,7 +184,8 @@ It gives orders through the same queue, reads only what its side sees and has ex
 ### Touch play
 
 - A gesture is decided when the finger is lifted. A tap in a targeting gives its order. Else a tap on an own unit (within 10 pixels) selects it, twice its kind; elsewhere with own units selected, it gives the order of a right click. A finger that moves more than 6 pixels before 0.4 s drags the view; held 0.4 s then moved, it draws a box. The minimap takes taps and drags. A press held on a button shows its tooltip and activates nothing.
-- No edge scroll, no cursor, no page of keys and no rally point. The typed lines (`JOIN BY ADDRESS`, `NAME`, the chat) are offered only while the platform tells that a hardware keyboard is attached, or does not tell.
+- While a building is placed, a finger held 0.15 s or moved carries its footprint 40 pixels above it, less near the bottom of the view, scrolls the view near its edges, and places the building when it is lifted; lifted out of the world, the building stays to place. A tap places it under the finger.
+- No other edge scroll, no cursor, no page of keys and no rally point. The typed lines (`JOIN BY ADDRESS`, `NAME`, the chat) are offered only while the platform tells that a hardware keyboard is attached, or does not tell.
 
 ## API
 

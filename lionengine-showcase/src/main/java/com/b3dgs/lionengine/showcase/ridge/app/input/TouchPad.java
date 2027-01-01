@@ -27,9 +27,10 @@ import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.TouchButtons;
 
 /**
- * The touch screen: two buttons that drive in the bottom left corner, one that pauses in the top right corner, and the
- * {@link Sling} on what is left of the frame. Each finger plays its own part, so that a hand may drive while the other
- * one aims.
+ * The touch screen: two buttons that drive in the bottom left corner, one that pauses in the top right corner, both
+ * held from the border of the screen beside them too (ADR-0640), and the {@link Sling} on what is left of the frame: a
+ * pull aims from where the finger lands, so that it never covers the crew. Each finger plays its own part, so that a
+ * hand may drive while the other one aims.
  */
 final class TouchPad
 {
@@ -47,6 +48,10 @@ final class TouchPad
     private static final double DRIVE_WIDTH = 56.0;
     /** Height of a button that drives, in pixels. */
     private static final double DRIVE_HEIGHT = 46.0;
+    /** Height, from the bottom of the frame, where a finger drives, in pixels: larger than the buttons. */
+    private static final double REACH = 78.0;
+    /** Width where a finger drives to the right, in pixels. */
+    private static final double REACH_WIDTH = 78.0;
     /** Width of the pause, in pixels. */
     private static final double PAUSE_WIDTH = 40.0;
     /** Height of the pause, in pixels. */
@@ -104,6 +109,10 @@ final class TouchPad
         buttons.addNegative(NO_LABEL, Actions.DRIVE, MARGIN, low, DRIVE_WIDTH, DRIVE_HEIGHT);
         buttons.add(NO_LABEL, Actions.DRIVE, right, low, DRIVE_WIDTH, DRIVE_HEIGHT);
         buttons.add(NO_LABEL, Actions.PAUSE, pause, PAUSE_Y, PAUSE_WIDTH, PAUSE_HEIGHT);
+        final double split = right - GAP / 2.0;
+        buttons.setReach(0, -FRAME_WIDTH, FRAME_HEIGHT - REACH, FRAME_WIDTH + split, FRAME_HEIGHT);
+        buttons.setReach(1, split, FRAME_HEIGHT - REACH, REACH_WIDTH, FRAME_HEIGHT);
+        buttons.setReach(PAUSE, pause - MARGIN, PAUSE_Y - MARGIN, FRAME_WIDTH, PAUSE_HEIGHT + 2.0 * MARGIN);
         buttons.setEnabled(false);
     }
 

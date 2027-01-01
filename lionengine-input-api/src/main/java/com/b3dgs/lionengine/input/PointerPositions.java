@@ -38,6 +38,8 @@ final class PointerPositions
     private final double[] pendingY = new double[InputState.POINTERS];
     /** Whether each pointer is inside the presented frame (pending). */
     private final boolean[] pendingInside = new boolean[InputState.POINTERS];
+    /** Whether each pointer is on the surface, inside the presented frame or beside it (pending). */
+    private final boolean[] pendingPresent = new boolean[InputState.POINTERS];
     /** Horizontal position of each pointer in the current step. */
     private final double[] stepX = new double[InputState.POINTERS];
     /** Vertical position of each pointer in the current step. */
@@ -58,6 +60,8 @@ final class PointerPositions
     private final double[] landingY = new double[InputState.POINTERS];
     /** Whether the left button is held (pending). */
     private boolean button;
+    /** Whether the pointers beside the frame touch too. */
+    private boolean borders;
 
     /**
      * Creates the positions.
@@ -74,15 +78,17 @@ final class PointerPositions
      * @param x The horizontal position.
      * @param y The vertical position.
      * @param inside {@code true} if inside the presented frame.
+     * @param present {@code true} if on the surface, inside the presented frame or beside it.
      * @throws IllegalArgumentException If the index is out of range or a position is not finite.
      */
-    void set(int pointer, double x, double y, boolean inside)
+    void set(int pointer, double x, double y, boolean inside, boolean present)
     {
         checkPointer(pointer);
         Checks.finite(x, y, "Pointer position");
         pendingX[pointer] = x;
         pendingY[pointer] = y;
         pendingInside[pointer] = inside;
+        pendingPresent[pointer] = present;
         follow(pointer);
     }
 
@@ -98,13 +104,48 @@ final class PointerPositions
     }
 
     /**
+     * Sets whether the pointers beside the frame touch too.
+     *
+     * @param counted {@code true} to count them.
+     */
+    void setBorders(boolean counted)
+    {
+        borders = counted;
+        for (int pointer = 0; pointer < InputState.POINTERS; pointer++)
+        {
+            follow(pointer);
+        }
+    }
+
+    /**
+     * Tells whether the pointers beside the frame touch too.
+     *
+     * @return {@code true} if they do.
+     */
+    boolean isBorders()
+    {
+        return borders;
+    }
+
+    /**
+     * Tells whether the place of a pointer counts (pending state).
+     *
+     * @param pointer The pointer index, valid.
+     * @return {@code true} if it is inside the frame, or beside it when the borders count.
+     */
+    private boolean isCounted(int pointer)
+    {
+        return borders ? pendingPresent[pointer] : pendingInside[pointer];
+    }
+
+    /**
      * Follows the touch of a pointer.
      *
      * @param pointer The pointer index.
      */
     private void follow(int pointer)
     {
-        final boolean touch = pendingInside[pointer] && (pointer != 0 || button);
+        final boolean touch = isCounted(pointer) && (pointer != 0 || button);
         if (touch && !pendingTouch[pointer])
         {
             pendingLanded[pointer] = true;
@@ -131,7 +172,7 @@ final class PointerPositions
         {
             final boolean column = pendingX[pointer] >= left && pendingX[pointer] < right;
             final boolean row = pendingY[pointer] >= top && pendingY[pointer] < bottom;
-            final boolean counted = pendingInside[pointer] && (ignored & 1 << pointer) == 0;
+            final boolean counted = isCounted(pointer) && (ignored & 1 << pointer) == 0;
             touched = counted && column && row;
         }
         return touched;

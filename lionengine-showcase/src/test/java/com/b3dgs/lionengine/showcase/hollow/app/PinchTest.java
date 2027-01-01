@@ -69,8 +69,8 @@ final class PinchTest
     private static final double FIRST_Y = 104.0;
     /** Height of an option of the menu, in pixels. */
     private static final double ROW = 19.0;
-    /** Middle of the strip walking left, in pixels. */
-    private static final double[] PAD_LEFT =
+    /** Place of the thumb that walks, in pixels. */
+    private static final double[] THUMB =
     {
         32.0, 288.0
     };
@@ -306,14 +306,14 @@ final class PinchTest
     }
 
     /**
-     * A finger on the pad and a free finger do not pinch: the free finger aims and swings as before, the zoom stays.
+     * The thumb that walks and a free finger do not pinch: the free finger aims and swings as before, the zoom stays.
      */
     @Test
     void testButtonFingerAndFreeFinger()
     {
         play();
 
-        down(0, PAD_LEFT[0], PAD_LEFT[1]);
+        down(0, THUMB[0], THUMB[1]);
         down(1, CENTER_X + 40.0, FINGER_Y);
         frames(2);
         assertTrue(swinging());

@@ -24,7 +24,6 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.Audio;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.GameWiring;
-import com.b3dgs.lionengine.composition.LoopHook;
 import com.b3dgs.lionengine.composition.SavedDocument;
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.platform.Platform;
@@ -38,6 +37,7 @@ import com.b3dgs.lionengine.resources.SaveStore;
 import com.b3dgs.lionengine.runtime.GameLoop;
 import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.runtime.SceneManager;
+import com.b3dgs.lionengine.ui.TouchZoneView;
 
 /**
  * The frame of a game of the showcase on any platform: its render commands, its display options, its scenes (a menu
@@ -46,7 +46,7 @@ import com.b3dgs.lionengine.runtime.SceneManager;
  *
  * <p>
  * Each update step first measures the frame and runs the input of the game (it advances its input state), through the
- * {@link LoopHook} of the wiring, then updates the active scene; each frame clears the render commands, lets the scene
+ * {@code LoopHook} of the wiring, then updates the active scene; each frame clears the render commands, lets the scene
  * add its own, and presents them, the hook measuring it. A game extends this class with what it shares between its
  * scenes (settings, input, images, sounds), creates its scenes, then {@link #open(Runnable, Scene, Scene)} with them;
  * the menu is active once the loop starts. The audio system of the game, attached with {@link #attachAudio(Audio)},
@@ -70,6 +70,8 @@ public abstract class ShowcaseGame implements Showcase
     private final GameStrings strings;
     /** The render backend. */
     private final RenderBackend renderer;
+    /** The drawing of the controls of the thumbs. */
+    private final TouchZoneView touchView;
     /** The time of the last frames. */
     private final FrameTimes frames;
     /** Text drawer, once the font is set. */
@@ -116,6 +118,7 @@ public abstract class ShowcaseGame implements Showcase
         strings = new GameStrings(resources, languages);
         renderer = context.getRenderer();
         GameShader.register(renderer);
+        touchView = new TouchZoneView(renderer.getTextureStore());
         frames = new FrameTimes(context.getClock(), FrameTimes.DEFAULT_CAPACITY);
     }
 
@@ -128,7 +131,7 @@ public abstract class ShowcaseGame implements Showcase
      */
     protected final void open(Runnable input, Scene menu, Scene match)
     {
-        wiring.setLoopHook(new FrameHook(frames, input));
+        wiring.setLoopHook(frames.createHook(input));
         this.menu = menu;
         this.match = match;
     }
@@ -273,6 +276,16 @@ public abstract class ShowcaseGame implements Showcase
     }
 
     /**
+     * Returns the drawing of the sticks and of the slides of a game played by touch.
+     *
+     * @return The view, closed with the game.
+     */
+    public final TouchZoneView getTouchView()
+    {
+        return touchView;
+    }
+
+    /**
      * Returns the renderer, for a game that draws into a texture.
      *
      * @return The renderer.
@@ -360,49 +373,7 @@ public abstract class ShowcaseGame implements Showcase
         {
             settings.detach();
         }
+        touchView.close();
         release();
-    }
-
-    /**
-     * The loop hook of a game: measures each frame from its first step, or its render without a step, to the end of its
-     * present, and runs the input of the game before the input states of the wiring advance.
-     */
-    private static final class FrameHook implements LoopHook
-    {
-        /** The frame times. */
-        private final FrameTimes times;
-        /** The input of the game. */
-        private final Runnable input;
-
-        /**
-         * Creates the hook.
-         *
-         * @param times The frame times.
-         * @param input The input of the game, run at each step.
-         */
-        FrameHook(FrameTimes times, Runnable input)
-        {
-            this.times = times;
-            this.input = input;
-        }
-
-        @Override
-        public void beforeStep()
-        {
-            times.begin();
-            input.run();
-        }
-
-        @Override
-        public void beforeRender()
-        {
-            times.begin();
-        }
-
-        @Override
-        public void afterRender()
-        {
-            times.end();
-        }
     }
 }

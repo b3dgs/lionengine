@@ -137,6 +137,7 @@ final class PlayScene implements Scene
         // The mouse edits the level in a development build: the cursor stays shown there.
         game.setCursorVisible(editing != null);
         game.getControls().translate(game.getStrings());
+        game.getControls().getTouch().setPlaying(true);
         game.getAssets().getFlash().clear();
         game.getParticles().reset();
         follow();
@@ -287,7 +288,7 @@ final class PlayScene implements Scene
         if (!game.getControls().isGamepadConnected())
         {
             final Image white = game.getAssets().getWhite();
-            game.getControls().getTouch().render(game.getCommands(), white, game.getText(), TOUCH_LAYER);
+            game.getControls().getTouch().render(game, white, TOUCH_LAYER);
         }
         game.getAssets().getFlash().update(unscaledDeltaSeconds);
         game.getAssets().getFlash().render(game.getCommands(), Game.WIDTH, Game.HEIGHT, FLASH_LAYER);
@@ -306,6 +307,7 @@ final class PlayScene implements Scene
     public void exit()
     {
         game.setCursorVisible(true);
+        game.getControls().getTouch().setPlaying(false);
         game.getControls().getPlayer().stopRumble();
         if (editing != null)
         {

@@ -167,6 +167,7 @@ final class PlayScene implements Scene
         ambience = 0;
         screen.bind(stage);
         controls.getTouch().translate(game.getStrings());
+        controls.getTouch().setPlaying(true);
         paused = false;
         flash.clear();
         final Realm realm = stage.getRealm();
@@ -233,7 +234,18 @@ final class PlayScene implements Scene
         final boolean taken = screen.update(controls, worldX, worldY, stepSeconds);
         final Orders orders = stage.getOrders();
         orders.move(controls.getMoveX(), controls.getMoveY(), controls.isRun());
-        orders.aim(controls.isSwing(!taken), worldX, worldY - Battle.CHEST);
+        if (controls.isTouch())
+        {
+            final TouchAim target = controls.getTouch().getTarget();
+            target.walk(controls.getMoveX(), controls.getMoveY());
+            target.update(stage.getRealm(), controls, worldX, worldY);
+            orders.aim(controls.isSwing(!taken), target.getX(), target.getY());
+            controls.getTouch().setHolding(screen.getUi().getHeld() != null);
+        }
+        else
+        {
+            orders.aim(controls.isSwing(!taken), worldX, worldY - Battle.CHEST);
+        }
         orders.guard(controls.isGuard(!taken));
         stage.update(stepSeconds);
         ambience |= weather.update(stepSeconds);
@@ -335,9 +347,8 @@ final class PlayScene implements Scene
         hud.render(stage, paused);
         screen.render(game.getCommands());
         controls.getTouch()
-            .render(game.getCommands(),
+            .render(game,
                     game.getAssets().getWhite(),
-                    game.getText(),
                     screen.getUi().isInspect(),
                     screen.isSplit());
         flash.update(unscaledDeltaSeconds);
@@ -367,6 +378,7 @@ final class PlayScene implements Scene
     public void exit()
     {
         controls.getTouch().setPinchable(false);
+        controls.getTouch().setPlaying(false);
         hearAmbience(false);
         echo.stop();
         screen.close();

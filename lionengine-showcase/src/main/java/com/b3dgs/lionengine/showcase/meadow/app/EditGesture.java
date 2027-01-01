@@ -21,9 +21,9 @@ import com.b3dgs.lionengine.showcase.TouchButtons;
 
 /**
  * The gesture that opens the in-game editor on a touch screen (in-game-editor.md, "Fox Hop"): two fingers
- * held on the frame for {@value #HOLD} second, neither on a virtual button. A finger on a button plays the fox (running
- * and jumping use two fingers), so it never takes part; a third finger cancels the gesture. The gesture fires once,
- * and again only after the fingers were lifted. Runtime thread only.
+ * held on the same half of the frame for {@value #HOLD} second, neither on a virtual button. The
+ * thumbs that run and jump are on two different halves, so they never open it; a third finger cancels the gesture. The
+ * gesture fires once, and again only after the fingers were lifted. Runtime thread only.
  *
  * @since 11.0.0
  */
@@ -76,7 +76,7 @@ final class EditGesture
     }
 
     /**
-     * Tells whether exactly two fingers are on the frame, neither on a virtual button.
+     * Tells whether exactly two fingers are on the frame, on the same half and neither on a virtual button.
      *
      * @param state The input state of the touches.
      * @param buttons The virtual buttons of the game.
@@ -85,15 +85,17 @@ final class EditGesture
     private static boolean isHeld(InputState state, TouchButtons buttons)
     {
         int fingers = 0;
+        int left = 0;
         boolean free = true;
         for (int pointer = 0; pointer < InputState.POINTERS; pointer++)
         {
             if (state.isPointerInside(pointer))
             {
                 fingers++;
+                left += state.getPointerX(pointer) < Game.WIDTH / 2.0 ? 1 : 0;
                 free &= !buttons.isOnButton(state.getPointerX(pointer), state.getPointerY(pointer));
             }
         }
-        return fingers == FINGERS && free;
+        return fingers == FINGERS && free && left != 1;
     }
 }

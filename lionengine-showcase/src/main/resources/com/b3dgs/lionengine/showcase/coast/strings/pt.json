@@ -37,8 +37,6 @@
     "hud.resume.touch": "TOCAR: CONTINUAR   VOLTAR: MENU",
     "hud.prompt": "PRESSIONE ENTER",
     "hud.prompt.touch": "TOQUE PARA CONTINUAR",
-    "touch.left": "<",
-    "touch.right": ">",
     "touch.brake": "FREIO",
     "touch.turbo": "TURBO",
     "touch.pause": "II"

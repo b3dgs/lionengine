@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.showcase.rally.app;
 
+import com.b3dgs.lionengine.input.touch.TouchDrag;
 import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.showcase.rally.Match;
 import com.b3dgs.lionengine.showcase.rally.Paddle;
@@ -27,7 +28,8 @@ import com.b3dgs.lionengine.showcase.rally.Tuning;
  *
  * <p>
  * Player 1 plays with the mouse and the first gamepad, and with the keyboard too when there is no second human player:
- * the paddle follows the pointer as soon as it moves, and the keys take over when pressed. Player 2 plays with the
+ * the paddle follows the pointer as soon as it moves, and the keys take over when pressed. Played by touch, it goes the
+ * way of the finger instead, wherever the finger is. Player 2 plays with the
  * keyboard and the second gamepad. A paddle without a human player gets no input.
  * </p>
  */
@@ -41,6 +43,8 @@ final class Players
     private final Court court;
     /** {@code true} while the paddle of player 1 follows the mouse. */
     private boolean mouse;
+    /** Where the finger leads the paddle of player 1, across the court. */
+    private double target;
 
     /**
      * Creates the players.
@@ -95,6 +99,7 @@ final class Players
         final MenuInput input = controls.getInput();
         final boolean keyboard = settings.getMode() != Settings.Mode.TWO_PLAYERS;
         final double move = strongest(keyboard ? controls.getMove() : 0.0, controls.getPadMove());
+        final TouchDrag drag = controls.getDrag();
         if (input.hasPointerMoved())
         {
             mouse = true;
@@ -103,7 +108,12 @@ final class Players
         {
             mouse = false;
         }
-        if (mouse)
+        if (drag.isHeld())
+        {
+            mouse = false;
+            lead(paddle, drag);
+        }
+        else if (mouse)
         {
             paddle.aim(court.toCourtY(input.getPointerX(), input.getPointerY()));
         }
@@ -116,6 +126,25 @@ final class Players
         {
             paddle.serve();
         }
+    }
+
+    /**
+     * Leads the paddle of player 1 the way of the finger, along the axis of the paddles in the view.
+     *
+     * @param paddle The paddle of player 1.
+     * @param drag The finger.
+     */
+    private void lead(Paddle paddle, TouchDrag drag)
+    {
+        if (drag.wasStarted())
+        {
+            target = paddle.getY();
+        }
+        final boolean horizontal = settings.getView() == Settings.View.HORIZONTAL;
+        final double way = horizontal ? drag.getMoveY() : drag.getMoveX();
+        final double half = paddle.getLength() / 2.0;
+        target = Math.clamp(target + way, half, Tuning.WIDTH - half);
+        paddle.aim(target);
     }
 
     /**

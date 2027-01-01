@@ -309,7 +309,7 @@ public final class InputState
      */
     public void setHeld(Action action, boolean down)
     {
-        final int id = checkDigital(action);
+        final int id = ActionChecks.checkDigital(bindings, action);
         if (gameHeld[id] != down)
         {
             gameHeld[id] = down;
@@ -341,7 +341,7 @@ public final class InputState
         {
             throw new IllegalArgumentException("Action value must be a number");
         }
-        final int id = checkAnalog(action);
+        final int id = ActionChecks.checkAnalog(bindings, action);
         gameValues[id] = Math.clamp(value, -1.0, 1.0);
     }
 
@@ -375,6 +375,7 @@ public final class InputState
             if (code == PointerButton.LEFT)
             {
                 positions.setButton(true);
+                updateAreas();
             }
             final int[] ids = bindings.getActionIds(code);
             for (int i = 0; i < ids.length; i++)
@@ -456,6 +457,7 @@ public final class InputState
             if (code == PointerButton.LEFT)
             {
                 positions.setButton(false);
+                updateAreas();
             }
             final int[] ids = bindings.getActionIds(code);
             for (int i = 0; i < ids.length; i++)
@@ -571,7 +573,24 @@ public final class InputState
      */
     public void setPointer(int pointer, double x, double y, boolean inside)
     {
-        positions.set(pointer, x, y, inside);
+        setPointer(pointer, x, y, inside, inside);
+    }
+
+    /**
+     * Applies the position of a pointer that may be beside the presented frame to the pending state. Runtime thread,
+     * from an inbox event, as {@link #setPointer(int, double, double, boolean)}.
+     *
+     * @param pointer The pointer index, in {@code [0, }{@link #POINTERS}{@code )}, {@code 0} for the mouse.
+     * @param x The horizontal position in logical-frame pixels.
+     * @param y The vertical position in logical-frame pixels, Y down.
+     * @param inside {@code true} if the position is inside the presented frame.
+     * @param present {@code true} if the pointer is on the surface, inside the frame or in the borders beside it,
+     *            {@code false} once the finger is lifted ({@link TouchAreas#setBorders(boolean)}).
+     * @throws IllegalArgumentException If the index is out of range or a position is not finite.
+     */
+    public void setPointer(int pointer, double x, double y, boolean inside, boolean present)
+    {
+        positions.set(pointer, x, y, inside, present);
         updateAreas();
     }
 
@@ -636,8 +655,12 @@ public final class InputState
                 state |= RELEASED;
             }
             flags[id] = state;
+            final Action action = bindings.getAction(id);
+            if (action != null && action.kind() == ActionKind.ANALOG)
+            {
+                values[id] = computeValue(id);
+            }
         }
-        advanceAnalog();
         advanceDevices();
     }
 
@@ -654,7 +677,7 @@ public final class InputState
      */
     public void advance(ActionFrame frame)
     {
-        checkFrame(frame);
+        ActionChecks.checkFrame(bindings, frame);
         updateAreas();
         for (int id = 0; id < flags.length; id++)
         {
@@ -673,7 +696,7 @@ public final class InputState
      */
     public void capture(ActionFrame frame)
     {
-        checkFrame(frame);
+        ActionChecks.checkFrame(bindings, frame);
         for (int id = 0; id < flags.length; id++)
         {
             frame.getStates()[id] = flags[id] & STEP_BITS;
@@ -786,7 +809,7 @@ public final class InputState
      */
     public boolean isDown(Action action)
     {
-        return (flags[checkDigital(action)] & DOWN) != 0;
+        return (flags[ActionChecks.checkDigital(bindings, action)] & DOWN) != 0;
     }
 
     /**
@@ -798,7 +821,7 @@ public final class InputState
      */
     public boolean wasPressed(Action action)
     {
-        return (flags[checkDigital(action)] & PRESSED) != 0;
+        return (flags[ActionChecks.checkDigital(bindings, action)] & PRESSED) != 0;
     }
 
     /**
@@ -810,7 +833,7 @@ public final class InputState
      */
     public boolean wasReleased(Action action)
     {
-        return (flags[checkDigital(action)] & RELEASED) != 0;
+        return (flags[ActionChecks.checkDigital(bindings, action)] & RELEASED) != 0;
     }
 
     /**
@@ -822,7 +845,7 @@ public final class InputState
      */
     public double getValue(Action action)
     {
-        return values[checkAnalog(action)];
+        return values[ActionChecks.checkAnalog(bindings, action)];
     }
 
     /**
@@ -865,6 +888,59 @@ public final class InputState
     }
 
     /**
+     * Tells whether a pointer touches in the current step: a finger on the frame, or beside it where the borders count
+     * ({@link TouchAreas#setBorders(boolean)}), or the mouse with its left button held.
+     *
+     * @param pointer The pointer index, in {@code [0, }{@link #POINTERS}{@code )}, {@code 0} for the mouse.
+     * @return {@code true} if it touched at the last {@link #advance()}.
+     * @throws IllegalArgumentException If the index is out of range.
+     */
+    public boolean isPointerTouching(int pointer)
+    {
+        PointerPositions.checkPointer(pointer);
+        return positions.isTouch(pointer);
+    }
+
+    /**
+     * Tells whether a pointer started to touch in the current step, even if it is already lifted.
+     *
+     * @param pointer The pointer index, in {@code [0, }{@link #POINTERS}{@code )}, {@code 0} for the mouse.
+     * @return {@code true} if it landed since the step before.
+     * @throws IllegalArgumentException If the index is out of range.
+     */
+    public boolean wasPointerLanded(int pointer)
+    {
+        PointerPositions.checkPointer(pointer);
+        return positions.isLanded(pointer);
+    }
+
+    /**
+     * Returns where a pointer last started to touch.
+     *
+     * @param pointer The pointer index, in {@code [0, }{@link #POINTERS}{@code )}, {@code 0} for the mouse.
+     * @return The horizontal position, in logical-frame pixels, {@code 0} before its first touch.
+     * @throws IllegalArgumentException If the index is out of range.
+     */
+    public double getLandingX(int pointer)
+    {
+        PointerPositions.checkPointer(pointer);
+        return positions.getLandingX(pointer);
+    }
+
+    /**
+     * Returns where a pointer last started to touch.
+     *
+     * @param pointer The pointer index, in {@code [0, }{@link #POINTERS}{@code )}, {@code 0} for the mouse.
+     * @return The vertical position, in logical-frame pixels, Y down, {@code 0} before its first touch.
+     * @throws IllegalArgumentException If the index is out of range.
+     */
+    public double getLandingY(int pointer)
+    {
+        PointerPositions.checkPointer(pointer);
+        return positions.getLandingY(pointer);
+    }
+
+    /**
      * Returns the pointers, for the gestures of this package.
      *
      * @return The positions.
@@ -891,35 +967,6 @@ public final class InputState
         if (areas != null)
         {
             areas.advance();
-        }
-    }
-
-    /**
-     * Checks that a frame declares the actions of the bindings.
-     *
-     * @param frame The frame.
-     * @throws IllegalArgumentException If {@code null} or of other actions.
-     */
-    private void checkFrame(ActionFrame frame)
-    {
-        if (frame == null || !frame.matches(bindings))
-        {
-            throw new IllegalArgumentException(ERROR_FRAME + frame);
-        }
-    }
-
-    /**
-     * Computes the value of each analog action from the pending state.
-     */
-    private void advanceAnalog()
-    {
-        for (int id = 0; id < values.length; id++)
-        {
-            final Action action = bindings.getAction(id);
-            if (action != null && action.kind() == ActionKind.ANALOG)
-            {
-                values[id] = computeValue(id);
-            }
         }
     }
 
@@ -955,53 +1002,5 @@ public final class InputState
             }
         }
         return best;
-    }
-
-    /**
-     * Checks that an action is declared in the bindings.
-     *
-     * @param action The action.
-     * @throws IllegalArgumentException If the action is {@code null} or not declared in the bindings.
-     */
-    void checkDeclared(Action action)
-    {
-        if (!bindings.contains(action))
-        {
-            throw new IllegalArgumentException(ERROR_UNDECLARED + action);
-        }
-    }
-
-    /**
-     * Checks that an action can be read as analog.
-     *
-     * @param action The action.
-     * @return The action id.
-     * @throws IllegalArgumentException If the action is {@code null}, not declared in the bindings, or not analog.
-     */
-    int checkAnalog(Action action)
-    {
-        checkDeclared(action);
-        if (action.kind() != ActionKind.ANALOG)
-        {
-            throw new IllegalArgumentException(ERROR_NOT_ANALOG + action);
-        }
-        return action.id();
-    }
-
-    /**
-     * Checks that an action can be read as digital.
-     *
-     * @param action The action.
-     * @return The action id.
-     * @throws IllegalArgumentException If the action is {@code null}, not declared in the bindings, or not digital.
-     */
-    private int checkDigital(Action action)
-    {
-        checkDeclared(action);
-        if (action.kind() != ActionKind.DIGITAL)
-        {
-            throw new IllegalArgumentException(ERROR_NOT_DIGITAL + action);
-        }
-        return action.id();
     }
 }

@@ -42,7 +42,6 @@
     "notice.no_room": "SEM ESPAÇO",
     "notice.gained": "+ {0}",
     "notice.no_ammo": "SEM {0}",
-    "touch.run": "CORRER",
     "touch.info": "INFO",
     "touch.split": "DIVIDIR",
     "item.line": "{0}: {1}",

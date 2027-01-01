@@ -18,20 +18,22 @@ package com.b3dgs.lionengine.showcase.fell.app.input;
 
 import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.input.InputState;
-import com.b3dgs.lionengine.input.TouchAreas;
-import com.b3dgs.lionengine.render.CommandBuffer;
+import com.b3dgs.lionengine.input.SwipeDirection;
+import com.b3dgs.lionengine.input.TouchSlide;
+import com.b3dgs.lionengine.input.touch.Thumbs;
 import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
-import com.b3dgs.lionengine.showcase.GameText;
+import com.b3dgs.lionengine.showcase.ShowcaseGame;
 import com.b3dgs.lionengine.showcase.TouchButtons;
 
 /**
- * The virtual buttons of the one player of a touch screen (ADR-0145): a cross that walks and aims at the bottom left,
- * attack, block and hop at the bottom right, and the pause in the middle of the top.
+ * The controls of the one player of a touch screen (ADR-0145, ADR-0640): the left thumb walks and aims with a stick
+ * that starts where it lands, the right thumb attacks with a tap, hops with a slide up and blocks for as long as it
+ * stays slid down, and the pause is in the middle of the top.
  *
  * <p>
- * They hold the actions of the first seat while they are shown. A finger that touches down beside them is a tap, even
- * while other fingers hold them.
+ * They hold the actions of the first seat while they are shown. A finger that touches down while they are hidden is a
+ * tap.
  * </p>
  */
 final class TouchPad
@@ -42,16 +44,10 @@ final class TouchPad
     private static final double FRAME_WIDTH = 640.0;
     /** Height of the frame, in pixels. */
     private static final double FRAME_HEIGHT = 360.0;
-    /** Margin to the edges of the frame, in pixels. */
-    private static final double MARGIN = 8.0;
-    /** Space between two buttons, in pixels. */
-    private static final double GAP = 4.0;
-    /** Width of an arm of the cross, in pixels. */
-    private static final double ARM_WIDTH = 56.0;
-    /** Height of an arm of the cross, in pixels. */
-    private static final double ARM_HEIGHT = 46.0;
-    /** Side of the buttons that attack, block and hop, in pixels. */
-    private static final double BUTTON = 72.0;
+    /** Way of the thumb that walks or aims fully, in pixels. */
+    private static final double STICK_RADIUS = 32.0;
+    /** Radius of the slide that attacks, in pixels. */
+    private static final double SLIDE_RADIUS = 36.0;
     /** Width of the pause button, in pixels. */
     private static final double PAUSE_WIDTH = 40.0;
     /** Height of the pause button, in pixels. */
@@ -62,20 +58,14 @@ final class TouchPad
     private static final int PLATE = 0xFF120E16;
     /** Opacity of a plate. */
     private static final float PLATE_ALPHA = 0.4F;
-    /** Label of a button until it is first drawn, in the language of the player. */
-    private static final String NO_LABEL = "";
-    /** Keys of the labels, in the order the buttons are added. */
-    private static final String[] LABELS =
-    {
-        "touch.left",
-        "touch.right",
-        "touch.high",
-        "touch.low",
-        "touch.attack",
-        "touch.block",
-        "touch.jump",
-        "touch.pause"
-    };
+    /** Center of the slide at rest, from the right edge of the frame, in pixels. */
+    private static final double SLIDE_REST_X = 48.0;
+    /** Center of the slide at rest, from the bottom of the frame, in pixels: a label fits under it. */
+    private static final double SLIDE_REST_Y = 54.0;
+    /** Steps an attack waits for a slide, so that a hop or a block never attacks first. */
+    private static final int PRESS_DELAY = 5;
+    /** Side of the place around the pause button that holds it, in pixels. */
+    private static final double PAUSE_REACH = 56.0;
 
     /** The state the buttons hold the actions of. */
     private final InputState state;
@@ -100,24 +90,34 @@ final class TouchPad
         this.state = state;
         buttons = new TouchButtons(state);
         final Actions.Seat seat = Actions.FIRST;
-        final double middle = MARGIN + ARM_WIDTH + GAP;
-        final double low = FRAME_HEIGHT - MARGIN - ARM_HEIGHT;
-        final double level = low - GAP - ARM_HEIGHT;
-        buttons.addNegative(NO_LABEL, seat.walk(), MARGIN, level, ARM_WIDTH, ARM_HEIGHT);
-        buttons.add(NO_LABEL, seat.walk(), middle + ARM_WIDTH + GAP, level, ARM_WIDTH, ARM_HEIGHT);
-        buttons.addNegative(NO_LABEL, seat.aim(), middle, level - GAP - ARM_HEIGHT, ARM_WIDTH, ARM_HEIGHT);
-        buttons.add(NO_LABEL, seat.aim(), middle, low, ARM_WIDTH, ARM_HEIGHT);
-        final double right = FRAME_WIDTH - MARGIN - BUTTON;
-        final double bottom = FRAME_HEIGHT - MARGIN - BUTTON;
-        buttons.add(NO_LABEL, seat.attack(), right, bottom, BUTTON, BUTTON);
-        buttons.add(NO_LABEL, seat.block(), right - GAP - BUTTON, bottom, BUTTON, BUTTON);
-        buttons.add(NO_LABEL, seat.jump(), right, bottom - GAP - BUTTON, BUTTON, BUTTON);
-        buttons.add(NO_LABEL,
-                    Actions.PAUSE,
-                    (FRAME_WIDTH - PAUSE_WIDTH) / 2.0,
-                    PAUSE_Y,
-                    PAUSE_WIDTH,
-                    PAUSE_HEIGHT);
+        final Thumbs thumbs = buttons.createThumbs((int) FRAME_WIDTH, (int) FRAME_HEIGHT);
+        thumbs.addStick(seat.walk(), seat.aim(), STICK_RADIUS);
+        final TouchSlide slide = thumbs.addSlide(seat.attack(), SLIDE_RADIUS);
+        slide.setAction(SwipeDirection.UP, seat.jump());
+        slide.setAction(SwipeDirection.DOWN, seat.block());
+        slide.setPressDelay(PRESS_DELAY);
+        slide.setRest(FRAME_WIDTH - SLIDE_REST_X, FRAME_HEIGHT - SLIDE_REST_Y);
+        final int pause = buttons.add("II",
+                                      Actions.PAUSE,
+                                      (FRAME_WIDTH - PAUSE_WIDTH) / 2.0,
+                                      PAUSE_Y,
+                                      PAUSE_WIDTH,
+                                      PAUSE_HEIGHT);
+        buttons.setReach(pause,
+                         (FRAME_WIDTH - PAUSE_REACH) / 2.0,
+                         PAUSE_Y + (PAUSE_HEIGHT - PAUSE_REACH) / 2.0,
+                         PAUSE_REACH,
+                         PAUSE_REACH);
+    }
+
+    /**
+     * Turns the controls of the thumbs on or off, off during a pause: the finger that resumes does not attack.
+     *
+     * @param playing {@code true} while the match goes on.
+     */
+    void setPlaying(boolean playing)
+    {
+        buttons.setPlaying(playing);
     }
 
     /**
@@ -184,41 +184,35 @@ final class TouchPad
     }
 
     /**
-     * Draws the buttons while they are shown. A dark plate under each keeps its white label readable over
-     * what is pale: the sky and the ground of a day, a snow, a lightning.
+     * Draws the controls while they are shown. A dark plate under the pause keeps its white label readable over what
+     * is pale: the sky of a day, a snow, a lightning.
      *
-     * @param commands The render commands.
+     * @param game The game.
      * @param white A white image.
-     * @param text The text drawer of the game.
      * @param strings The texts of the game.
-     * @param layer The layer to draw the buttons on, under the text; the plates are on the layer under it.
+     * @param layer The layer to draw the controls on, under the text; the plate is on the layer under it.
      */
-    void render(CommandBuffer commands, Image white, GameText text, GameStrings strings, int layer)
+    void render(ShowcaseGame game, Image white, GameStrings strings, int layer)
     {
         if (isShown())
         {
             if (revision != strings.getRevision())
             {
                 revision = strings.getRevision();
-                for (int button = 0; button < LABELS.length; button++)
-                {
-                    buttons.setLabel(button, strings.get(LABELS[button]));
-                }
+                buttons.setSlideLabel(SwipeDirection.NONE, strings.get("touch.attack"));
+                buttons.setSlideLabel(SwipeDirection.UP, strings.get("touch.jump"));
+                buttons.setSlideLabel(SwipeDirection.DOWN, strings.get("touch.block"));
             }
-            final TouchAreas areas = state.getTouchAreas();
-            for (int button = 0; button < LABELS.length; button++)
-            {
-                Draw.bar(commands,
-                         white,
-                         areas.getX(button),
-                         areas.getY(button),
-                         areas.getWidth(button),
-                         areas.getHeight(button))
-                    .tint(PLATE)
-                    .alpha(PLATE_ALPHA)
-                    .layer(layer - 1);
-            }
-            buttons.render(commands, white, text, layer);
+            Draw.bar(game.getCommands(),
+                     white,
+                     (FRAME_WIDTH - PAUSE_WIDTH) / 2.0,
+                     PAUSE_Y,
+                     PAUSE_WIDTH,
+                     PAUSE_HEIGHT)
+                .tint(PLATE)
+                .alpha(PLATE_ALPHA)
+                .layer(layer - 1);
+            buttons.render(game, white, layer);
         }
     }
 }

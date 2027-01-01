@@ -16,15 +16,13 @@
  */
 package com.b3dgs.lionengine.input;
 
-import com.b3dgs.lionengine.Checks;
-
 /**
  * An analog stick a game draws on a touch screen: a finger that lands in its zone moves the knob around the center,
- * which gives a value to one or two analog actions (REQ-IN-020, ADR-0551).
+ * which gives a value to one or two analog actions (REQ-IN-020, ADR-0551, ADR-0640).
  *
  * <p>
  * Created by {@link TouchAreas#addStick(Action, Action, double, double, double, double)}. The finger is kept from its
- * landing until it is lifted, wherever it goes, and holds no area meanwhile. The center is that of the zone, or the
+ * landing until it is lifted, wherever it goes, and holds no area meanwhile. The center is the one at rest, or the
  * place where the finger lands for a {@linkplain #setFloating(boolean) floating} stick. The value of each axis is the
  * way of the knob over the {@linkplain #setRadius(double) radius}, X to the right and Y down as those of a {@link
  * GamepadAxis}, with a radial dead zone. A finger that lands on an area holds the area, not the stick under it.
@@ -37,37 +35,27 @@ import com.b3dgs.lionengine.Checks;
  *
  * @since 11.0.0
  */
-public final class TouchStick
+public final class TouchStick extends TouchZone
 {
     /** Part of the radius around the center where the stick gives {@code 0}. */
     public static final double DEFAULT_DEAD_ZONE = 0.15;
-    /** No finger. */
-    private static final int NONE = -1;
-    /** Index of the height in a zone. */
-    private static final int ZONE_HEIGHT = 3;
 
     /** Action of the horizontal axis, {@code null} if none. */
     private final Action horizontal;
     /** Action of the vertical axis, {@code null} if none. */
     private final Action vertical;
-    /** Left edge of the zone. */
-    private double left;
-    /** Top edge of the zone. */
-    private double top;
-    /** Width of the zone. */
-    private double width;
-    /** Height of the zone. */
-    private double height;
-    /** Way of the knob for the value {@code 1}, in pixels. */
-    private double radius;
     /** Part of the radius where the stick gives {@code 0}. */
     private double deadZone = DEFAULT_DEAD_ZONE;
     /** Whether the center is where the finger lands. */
     private boolean floating;
-    /** Whether the stick alone is on. */
-    private boolean shown = true;
-    /** Finger kept, {@link #NONE} if none (pending state). */
-    private int pointer = NONE;
+    /** Whether the center follows the finger. */
+    private boolean following;
+    /** Whether the vertical value is positive up. */
+    private boolean upright;
+    /** Way of the finger from the center, in radii (pending state). */
+    private double pendingPull;
+    /** Way of the finger from the center in the current step, in radii. */
+    private double pull;
     /** Horizontal center while held (pending state). */
     private double pendingCenterX;
     /** Vertical center while held (pending state). */
@@ -96,50 +84,9 @@ public final class TouchStick
      */
     TouchStick(Action horizontal, Action vertical, double... zone)
     {
-        super();
+        super(zone);
         this.horizontal = horizontal;
         this.vertical = vertical;
-        setZone(zone);
-        radius = Math.min(width, height) / 2.0;
-    }
-
-    /**
-     * Moves the zone, when the layout of the controls changes; the radius stays. Taken by the next {@link
-     * InputState#advance()}.
-     *
-     * @param x The left edge, in logical-frame pixels.
-     * @param y The top edge, in logical-frame pixels, Y down.
-     * @param zoneWidth The width, in logical-frame pixels, more than {@code 0}.
-     * @param zoneHeight The height, in logical-frame pixels, more than {@code 0}.
-     * @throws IllegalArgumentException If the rectangle is empty or not finite.
-     */
-    public void setBounds(double x, double y, double zoneWidth, double zoneHeight)
-    {
-        setZone(TouchAreas.createBounds(x, y, zoneWidth, zoneHeight));
-    }
-
-    /**
-     * Takes a zone.
-     *
-     * @param zone The left edge, top edge, width and height, checked.
-     */
-    private void setZone(double... zone)
-    {
-        left = zone[0];
-        top = zone[1];
-        width = zone[2];
-        height = zone[ZONE_HEIGHT];
-    }
-
-    /**
-     * Sets the way of the knob that gives the value {@code 1}, half the smaller side of the zone at the creation.
-     *
-     * @param pixels The radius, in logical-frame pixels, finite, more than {@code 0}.
-     * @throws IllegalArgumentException If the radius is not finite, zero or negative.
-     */
-    public void setRadius(double pixels)
-    {
-        radius = Checks.positive(pixels, "Stick radius");
     }
 
     /**
@@ -170,64 +117,65 @@ public final class TouchStick
     }
 
     /**
-     * Turns the stick on or off, on when it is added. Taken by the next {@link InputState#advance()}. A stick on is
-     * held only while the areas are on ({@link TouchAreas#setEnabled(boolean)}).
+     * Makes the center follow a finger that goes past the radius, so that the way back to the other side stays one
+     * radius long and the thumb never leaves the stick. Off at the creation.
      *
-     * @param visible {@code true} while the stick is shown.
+     * @param follows {@code true} to follow it.
      */
-    public void setEnabled(boolean visible)
+    public void setFollowing(boolean follows)
     {
-        shown = visible;
+        following = follows;
     }
 
     /**
-     * Tells whether the stick is on.
+     * Gives the vertical action its positive value up, as a game whose Y axis is up binds its keys, rather than down.
+     * Down at the creation.
      *
-     * @return {@code true} if on, whether or not the areas are.
+     * @param up {@code true} for up.
      */
-    public boolean isEnabled()
+    public void setUpright(boolean up)
     {
-        return shown;
+        upright = up;
     }
 
     /**
      * Tells whether the center is where the finger lands.
      *
-     * @return {@code true} for a floating stick: a game draws one while it is held only.
+     * @return {@code true} for a floating stick.
      */
     public boolean isFloating()
     {
         return floating;
     }
 
-    /**
-     * Tells whether a finger holds the stick in the current step, to draw it.
-     *
-     * @return {@code true} if a finger held it at the last {@link InputState#advance()}.
-     */
+    @Override
     public boolean isHeld()
     {
         return held;
     }
 
-    /**
-     * Returns the horizontal center of the stick in the current step.
-     *
-     * @return The center, in logical-frame pixels: that of the zone while the stick is not held.
-     */
+    @Override
     public double getCenterX()
     {
-        return held ? centerX : left + width / 2.0;
+        return held ? centerX : getRestX();
+    }
+
+    @Override
+    public double getCenterY()
+    {
+        return held ? centerY : getRestY();
     }
 
     /**
-     * Returns the vertical center of the stick in the current step.
+     * Returns how far the finger is from the center in the current step, not bounded by the radius: a game may run or
+     * dash when the thumb goes well past it. A center that {@linkplain #setFollowing(boolean) follows} keeps it near
+     * {@code 1}.
      *
-     * @return The center, in logical-frame pixels, Y down: that of the zone while the stick is not held.
+     * @return The distance, in radii, {@code 0} while the stick is not held.
      */
-    public double getCenterY()
+    public double getPull()
     {
-        return held ? centerY : top + height / 2.0;
+        return pull;
     }
 
     /**
@@ -237,7 +185,7 @@ public final class TouchStick
      */
     public double getKnobX()
     {
-        return getCenterX() + knobX * radius;
+        return getCenterX() + knobX * getRadius();
     }
 
     /**
@@ -247,117 +195,80 @@ public final class TouchStick
      */
     public double getKnobY()
     {
-        return getCenterY() + knobY * radius;
+        return getCenterY() + knobY * getRadius();
     }
 
-    /**
-     * Returns the way of the knob that gives the value {@code 1}.
-     *
-     * @return The radius, in logical-frame pixels.
-     */
-    public double getRadius()
-    {
-        return radius;
-    }
-
-    /**
-     * Tells whether a place is in the zone.
-     *
-     * @param x The horizontal position.
-     * @param y The vertical position.
-     * @return {@code true} if the stick is on and its zone contains it, the right and bottom edges excluded.
-     */
-    boolean contains(double x, double y)
-    {
-        final boolean column = x >= left && x < left + width;
-        final boolean row = y >= top && y < top + height;
-        return shown && column && row;
-    }
-
-    /**
-     * Returns the finger kept (pending state).
-     *
-     * @return The pointer index, negative if none.
-     */
-    int getPointer()
-    {
-        return pointer;
-    }
-
-    /**
-     * Takes a finger that landed, or leaves its own once lifted, and moves the knob (pending state).
-     *
-     * @param positions The pointers.
-     * @param usable Whether the stick can be held.
-     * @param landed A finger that landed for the stick, negative if none.
-     */
+    @Override
     void update(PointerPositions positions, boolean usable, int landed)
     {
-        if (pointer != NONE && !(usable && positions.isPendingTouch(pointer)))
+        if (getPointer() != NONE && !(usable && positions.isPendingTouch(getPointer())))
         {
-            pointer = NONE;
+            setPointer(NONE);
         }
-        if (pointer == NONE && usable && landed != NONE)
+        if (getPointer() == NONE && usable && landed != NONE)
         {
-            pointer = landed;
-            pendingCenterX = floating ? positions.getLandingX(landed) : left + width / 2.0;
-            pendingCenterY = floating ? positions.getLandingY(landed) : top + height / 2.0;
+            setPointer(landed);
+            pendingCenterX = floating ? positions.getLandingX(landed) : getRestX();
+            pendingCenterY = floating ? positions.getLandingY(landed) : getRestY();
         }
         pendingX = 0.0;
         pendingY = 0.0;
-        if (pointer != NONE)
+        pendingPull = 0.0;
+        if (getPointer() != NONE)
         {
-            moveKnob(positions);
+            moveKnob(positions.getPendingX(getPointer()), positions.getPendingY(getPointer()));
         }
     }
 
     /**
-     * Moves the knob to the finger, at most the radius away from the center (pending state).
+     * Moves the knob to the finger, at most the radius away from the center, and the center after it when it follows
+     * (pending state).
      *
-     * @param positions The pointers.
+     * @param fingerX The horizontal position of the finger.
+     * @param fingerY The vertical position of the finger.
      */
-    private void moveKnob(PointerPositions positions)
+    private void moveKnob(double fingerX, double fingerY)
     {
-        final double x = (positions.getPendingX(pointer) - pendingCenterX) / radius;
-        final double y = (positions.getPendingY(pointer) - pendingCenterY) / radius;
+        final double radius = getRadius();
         // An axis without action does not move the knob.
-        pendingX = horizontal == null ? 0.0 : x;
-        pendingY = vertical == null ? 0.0 : y;
-        final double way = Math.max(Math.hypot(pendingX, pendingY), 1.0);
+        pendingX = horizontal == null ? 0.0 : (fingerX - pendingCenterX) / radius;
+        pendingY = vertical == null ? 0.0 : (fingerY - pendingCenterY) / radius;
+        pendingPull = Math.hypot(pendingX, pendingY);
+        final double way = Math.max(pendingPull, 1.0);
         pendingX /= way;
         pendingY /= way;
+        if (following && pendingPull > 1.0)
+        {
+            pendingCenterX = horizontal == null ? pendingCenterX : fingerX - pendingX * radius;
+            pendingCenterY = vertical == null ? pendingCenterY : fingerY - pendingY * radius;
+        }
     }
 
-    /**
-     * Takes the pending state as that of the step.
-     */
+    @Override
     void advance()
     {
-        held = pointer != NONE;
+        held = getPointer() != NONE;
         centerX = pendingCenterX;
         centerY = pendingCenterY;
         knobX = pendingX;
         knobY = pendingY;
+        pull = pendingPull;
     }
 
-    /**
-     * Tells whether bindings declare the actions of the stick.
-     *
-     * @param bindings The bindings.
-     * @return {@code true} if they do.
-     */
+    @Override
+    void rebind(Bindings next, int[] counts)
+    {
+        // Its actions are analog: none counts a code held
+    }
+
+    @Override
     boolean isDeclared(Bindings bindings)
     {
         final boolean across = horizontal == null || bindings.contains(horizontal);
         return across && (vertical == null || bindings.contains(vertical));
     }
 
-    /**
-     * Returns the value given to an analog action (pending state).
-     *
-     * @param id The action id.
-     * @return The value in {@code [-1, 1]}, {@code 0} for another action or in the dead zone.
-     */
+    @Override
     double getValue(int id)
     {
         double value = 0.0;
@@ -367,7 +278,7 @@ public final class TouchStick
         }
         else if (vertical != null && vertical.id() == id)
         {
-            value = pendingY;
+            value = upright ? -pendingY : pendingY;
         }
         final double way = Math.hypot(pendingX, pendingY);
         return way > deadZone ? value / way * (way - deadZone) / (1.0 - deadZone) : 0.0;

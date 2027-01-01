@@ -26,6 +26,7 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.Player;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.input.touch.Thumbs;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.showcase.TouchButtons;
@@ -43,11 +44,12 @@ import com.b3dgs.lionengine.showcase.TouchButtons;
  * </p>
  *
  * <p>
- * Touch (ADR-0145): once {@link #enableTouch()} is called, five virtual buttons ({@link TouchButtons}) steer at the
- * bottom left, brake and fire the turbo at the bottom right and pause at the top right, and the throttle opens by
- * itself while the brake is not held. A finger that touches down beside the buttons confirms, even while others hold
- * them. While a gamepad is connected it plays instead: the buttons are hidden and read as released, and the throttle is
- * its own.
+ * Touch (ADR-0145, ADR-0640): once {@link #enableTouch()} is called, the left thumb steers with a stick that appears
+ * under it, anywhere on its half of the screen and beside the picture ({@link Thumbs}), as far as it is pushed. Virtual
+ * buttons ({@link TouchButtons}) brake and fire the turbo at the bottom right, held from the border and from well above
+ * them too, and pause at the top right; the throttle opens by itself while the brake is not held. A finger that touches
+ * down beside the buttons confirms, even while others hold them. While a gamepad is connected it plays instead: the
+ * buttons are hidden and read as released, and the throttle is its own.
  * </p>
  */
 final class Controls
@@ -82,6 +84,12 @@ final class Controls
 
     /** The mouse, or the first finger. */
     private static final int POINTER = 0;
+    /** Way of the left thumb at the end of the stick, in pixels. */
+    private static final double STICK_RADIUS = 36.0;
+    /** Top of the place that holds a driving button, in pixels: above it. */
+    private static final double REACH_TOP = 176.0;
+    /** Left of the place that holds the turbo button, in pixels: before it. */
+    private static final double REACH_LEFT = 400.0;
     /** Width of a driving button, in pixels. */
     private static final int BUTTON_WIDTH = 84;
     /** Height of a driving button, in pixels. */
@@ -97,7 +105,7 @@ final class Controls
     /** Keys of the labels of the touch buttons, in the order of their addition. */
     private static final String[] LABELS =
     {
-        "touch.left", "touch.right", "touch.brake", "touch.turbo", "touch.pause"
+        "touch.brake", "touch.turbo", "touch.pause"
     };
 
     /**
@@ -151,11 +159,19 @@ final class Controls
         final double bottom = (double) Game.HEIGHT - BUTTON_HEIGHT;
         final double brake = (double) Game.WIDTH - MARGIN - BUTTON_WIDTH;
         final double pause = (double) Game.WIDTH - MARGIN - PAUSE_WIDTH;
-        touch.addNegative(NO_LABEL, STEER, MARGIN, bottom, BUTTON_WIDTH, BUTTON_HEIGHT);
-        touch.add(NO_LABEL, STEER, 2.0 * MARGIN + BUTTON_WIDTH, bottom, BUTTON_WIDTH, BUTTON_HEIGHT);
-        touch.add(NO_LABEL, BRAKE, brake, bottom, BUTTON_WIDTH, BUTTON_HEIGHT);
-        touch.add(NO_LABEL, TURBO, brake - MARGIN - BUTTON_WIDTH, bottom, BUTTON_WIDTH, BUTTON_HEIGHT);
-        touch.add(NO_LABEL, PAUSE, pause, MARGIN, PAUSE_WIDTH, PAUSE_HEIGHT);
+        final int hold = touch.add(NO_LABEL, BRAKE, brake, bottom, BUTTON_WIDTH, BUTTON_HEIGHT);
+        final int fire = touch.add(NO_LABEL,
+                                   TURBO,
+                                   brake - MARGIN - BUTTON_WIDTH,
+                                   bottom,
+                                   BUTTON_WIDTH,
+                                   BUTTON_HEIGHT);
+        final int stop = touch.add(NO_LABEL, PAUSE, pause, MARGIN, PAUSE_WIDTH, PAUSE_HEIGHT);
+        final double between = brake - MARGIN / 2.0;
+        touch.setReach(hold, between, REACH_TOP, Game.WIDTH, Game.HEIGHT);
+        touch.setReach(fire, REACH_LEFT, REACH_TOP, between - REACH_LEFT, Game.HEIGHT);
+        touch.setReach(stop, pause - MARGIN, 0.0, Game.WIDTH, PAUSE_HEIGHT + 2.0 * MARGIN);
+        touch.createThumbs(Game.WIDTH, Game.HEIGHT).addStick(STEER, null, STICK_RADIUS);
     }
 
     /**
@@ -311,7 +327,7 @@ final class Controls
                     touch.setLabel(button, strings.get(LABELS[button]));
                 }
             }
-            touch.render(game.getCommands(), game.getAssets().getWhite(), game.getText(), TOUCH_LAYER);
+            touch.render(game, game.getAssets().getWhite(), TOUCH_LAYER);
         }
     }
 

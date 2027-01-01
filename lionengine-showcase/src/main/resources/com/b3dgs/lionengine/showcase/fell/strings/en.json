@@ -121,13 +121,8 @@
     "play.again": "ENTER: FIGHT AGAIN   ESC: MENU",
     "play.again.touch": "TAP: FIGHT AGAIN   BACK: MENU",
     "play.again.pad": "A: FIGHT AGAIN   B: MENU",
-    "touch.left": "<",
-    "touch.right": ">",
-    "touch.high": "HIGH",
-    "touch.low": "LOW",
     "touch.attack": "ATTACK",
     "touch.block": "BLOCK",
-    "touch.jump": "JUMP",
-    "touch.pause": "II"
+    "touch.jump": "JUMP"
   }
 }

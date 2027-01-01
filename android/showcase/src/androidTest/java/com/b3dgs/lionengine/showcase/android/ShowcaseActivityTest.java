@@ -64,9 +64,10 @@ import com.b3dgs.lionengine.showcase.ridge.Phase;
 
 /**
  * Device tests of the showcase games on Android (ADR-0145): each activity starts its game on the GL thread, shows its
- * menu, plays its game scene and finishes, releasing the game, Bog and Bone by taps too (ADR-0290), Crimson Fell by taps
- * and the back key (ADR-0504), Windfall Ridge by a finger pulled back and
- * its pause button; and, on the reference device only, the frame-time and allocation measurement of REQ-PERF-002 during a game (ADR-0117).
+ * menu, plays its game scene and finishes, releasing the game, Bog and Bone by taps too (ADR-0290), Crimson Fell by
+ * taps and the back key (ADR-0504), Windfall Ridge by a finger pulled back and
+ * its pause button; and, on the reference device only, the frame-time and allocation measurement of REQ-PERF-002 during
+ * a game (ADR-0117).
  *
  * <p>
  * The test thread reaches the game through events posted to the inbox of its loop, delivered on the GL thread: it
@@ -143,9 +144,9 @@ public final class ShowcaseActivityTest
     /** Frames of the play scene of Fox Hop before the editor is used. */
     private static final int PLAY_FRAMES = 60;
     /** The first finger of the gesture of the editor, in pixels of the frame: clear of the virtual buttons. */
-    private static final double FINGER_X = 300.0;
+    private static final double FINGER_X = 260.0;
     /** The second finger of the gesture of the editor, in pixels of the frame. */
-    private static final double SECOND_FINGER_X = 340.0;
+    private static final double SECOND_FINGER_X = 300.0;
     /** The height of both fingers, in pixels of the frame. */
     private static final double FINGER_Y = 150.0;
     /** Frames the two fingers are held before the interface is looked for: more than the second of the gesture. */

@@ -215,6 +215,7 @@ final class PlayScene implements Scene
     private void setPaused(boolean pause)
     {
         paused = pause;
+        game.getControls().setPlaying(!pause);
         game.getSounds().setMuffled(pause);
     }
 
@@ -347,8 +348,7 @@ final class PlayScene implements Scene
         final GameText text = game.getText();
         final GameStrings strings = game.getStrings();
         game.getHud().render(game.getCommands(), text, bout.getDuel(), unscaledDeltaSeconds, Layers.HUD);
-        game.getControls()
-            .renderTouch(game.getCommands(), game.getAssets().getWhite(), text, strings, Layers.PANEL);
+        game.getControls().renderTouch(game, game.getAssets().getWhite(), strings, Layers.PANEL);
         if (paused)
         {
             renderVeil(0, Game.HEIGHT, PAUSE_ALPHA);

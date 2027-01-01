@@ -187,8 +187,8 @@ public final class Game extends ShowcaseGame
     }
 
     /**
-     * Plays the game by touch (ADR-0145): a player against the computer has a cross that walks and aims, and buttons
-     * that attack, block, hop and pause.
+     * Plays the game by touch (ADR-0145, ADR-0640): a player against the computer walks and aims with the left thumb,
+     * attacks, blocks and hops with the right one, and has a pause button.
      */
     @Override
     public void enableTouch()

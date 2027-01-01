@@ -100,7 +100,7 @@ A reloader reads the new content with the engine reader, over `document.over(res
 
 ### Fox Hop
 
-- `F4` opens and closes the editor over the play scene, with the mouse. On Android, exactly two fingers held for one second outside the virtual buttons open it by touch, once until they are lifted, and the back key closes it.
+- `F4` opens and closes the editor over the play scene, with the mouse. On Android, exactly two fingers held for one second on the same half of the frame, outside the virtual buttons, open it by touch, once until they are lifted, and the back key closes it.
 - It lists the background, the water, the bodies and the objects of the level, and the emitters of the run, of the landing and of the sparkles, the run last, so that it wins at the feet of the fox.
 - The editor lives with the play scene; without a writable storage it is not created and a warning is logged. The reloaders are bound again to the world of the next life, whose crates take the edited values.
 - While the interface is open, the world is flushed at each step, so that an object changed in pause is seen at once. The keys of the game still play it.

@@ -26,12 +26,11 @@ import com.b3dgs.lionengine.input.InputCodes;
 import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
-import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.GameStrings;
-import com.b3dgs.lionengine.showcase.GameText;
 import com.b3dgs.lionengine.showcase.GamepadSeats;
 import com.b3dgs.lionengine.showcase.KeySlots;
 import com.b3dgs.lionengine.showcase.MenuInput;
+import com.b3dgs.lionengine.showcase.ShowcaseGame;
 import com.b3dgs.lionengine.showcase.fell.Intent;
 import com.b3dgs.lionengine.showcase.fell.Side;
 import com.b3dgs.lionengine.showcase.fell.Zone;
@@ -569,17 +568,26 @@ public final class Controls
     }
 
     /**
-     * Draws the virtual buttons while they are shown.
+     * Turns the thumbs of the player by touch on or off, off during a pause.
      *
-     * @param commands The render commands.
-     * @param white A white image.
-     * @param text The text drawer of the game.
-     * @param strings The texts of the game, for the labels.
-     * @param layer The layer to draw on, under the text; the layer under it is drawn on too.
+     * @param playing {@code true} while the match goes on.
      */
-    public void renderTouch(CommandBuffer commands, Image white, GameText text, GameStrings strings, int layer)
+    public void setPlaying(boolean playing)
     {
-        touch.render(commands, white, text, strings, layer);
+        touch.setPlaying(playing);
+    }
+
+    /**
+     * Draws the virtual controls, while one player fights by touch.
+     *
+     * @param game The game.
+     * @param white A white image.
+     * @param strings The texts of the game.
+     * @param layer The layer of the controls, under the text and over another one of theirs.
+     */
+    public void renderTouch(ShowcaseGame game, Image white, GameStrings strings, int layer)
+    {
+        touch.render(game, white, strings, layer);
     }
 
     /**

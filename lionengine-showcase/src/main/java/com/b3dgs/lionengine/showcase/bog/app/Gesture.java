@@ -32,8 +32,10 @@ import com.b3dgs.lionengine.showcase.bog.Match;
  * there.
  * Moved more than {@value #SLOP} pixels before {@value #HOLD} s, it drags the view, the world following the finger
  * until it is lifted. Held {@value #HOLD} s without moving, then moved, it draws a selection box from where it touched
- * down, selected at the release. A finger that touches down on the panel, the top bar or the minimap is theirs until it
- * is lifted. Runtime thread only.
+ * down, selected at the release. While a building is placed, a finger held {@value #SHOW} s or moved carries its
+ * footprint {@value #LIFT} pixels above it, so that the finger never covers the place, scrolls the view near its edges
+ * and places the building at the release; a release out of the world keeps it to place (ADR-0640). A finger that
+ * touches down on the panel, the top bar or the minimap is theirs until it is lifted. Runtime thread only.
  * </p>
  */
 final class Gesture
@@ -42,6 +44,16 @@ final class Gesture
     static final double SLOP = 6.0;
     /** Time a still finger is held before a move draws a box, in seconds. */
     static final double HOLD = 0.4;
+
+    /** Time a still finger is held before it carries the footprint of a building, in seconds. */
+    static final double SHOW = 0.15;
+    /** Distance of the footprint carried above the finger, in pixels. */
+    static final double LIFT = 40.0;
+
+    /** Distance from the edges of the world where the footprint carried scrolls the view, in pixels. */
+    private static final double EDGE = 24.0;
+    /** Speed of that scroll, in pixels per second. */
+    private static final double EDGE_SPEED = 160.0;
 
     /** The selection of the player. */
     private final Selection selection;
@@ -116,6 +128,10 @@ final class Gesture
         else
         {
             move(x, y, seconds);
+            if (state == State.CARRY)
+            {
+                scroll(x, lifted(), seconds);
+            }
         }
     }
 
@@ -135,6 +151,10 @@ final class Gesture
         {
             selection.drop(match, lens);
         }
+        else if (state == State.CARRY && Lens.isInside(lastX, lifted()))
+        {
+            commands.tap(match, selection, lens.toWorldX(lastX), lens.toWorldY(lifted()));
+        }
         state = State.IDLE;
     }
 
@@ -148,19 +168,7 @@ final class Gesture
     private void move(double x, double y, double seconds)
     {
         duration += seconds;
-        final boolean moved = Math.hypot(x - downX, y - downY) > SLOP;
-        if (state == State.WAIT && moved)
-        {
-            state = State.DRAG;
-        }
-        else if (state == State.WAIT && duration >= HOLD)
-        {
-            state = State.HELD;
-        }
-        else if (state == State.HELD && moved)
-        {
-            state = State.BOX;
-        }
+        change(Math.hypot(x - downX, y - downY) > SLOP);
         if (state == State.DRAG)
         {
             scroll.drag(x - lastX, y - lastY);
@@ -171,6 +179,101 @@ final class Gesture
         }
         lastX = x;
         lastY = y;
+    }
+
+    /**
+     * Changes what the finger does once it moved or was held for long enough.
+     *
+     * @param moved {@code true} if the finger is away from where it touched down.
+     */
+    private void change(boolean moved)
+    {
+        if (state == State.HELD && moved)
+        {
+            state = State.BOX;
+        }
+        else if (state == State.WAIT)
+        {
+            final boolean placing = commands.getPlacing() != null;
+            if (moved || placing && duration >= SHOW)
+            {
+                state = placing ? State.CARRY : State.DRAG;
+            }
+            else if (duration >= HOLD)
+            {
+                state = State.HELD;
+            }
+        }
+    }
+
+    /**
+     * Scrolls the view while the footprint carried is near the edges of the world.
+     *
+     * @param x The horizontal position of the footprint, in pixels of the frame.
+     * @param y The vertical position of the footprint, in pixels of the frame, Y down.
+     * @param seconds The step, in seconds.
+     */
+    private void scroll(double x, double y, double seconds)
+    {
+        final double way = EDGE_SPEED * seconds;
+        scroll.drag(way * edge(x - Lens.X, Lens.WIDTH), way * edge(y - Lens.Y, Lens.HEIGHT));
+    }
+
+    /**
+     * Returns the way the world goes for a place on an axis of the view.
+     *
+     * @param position The place from the low edge, in pixels.
+     * @param size The size of the view, in pixels.
+     * @return {@code 1} near the low edge or past it, {@code -1} near the high one, {@code 0} elsewhere.
+     */
+    private static double edge(double position, double size)
+    {
+        final double way;
+        if (position < EDGE)
+        {
+            way = 1.0;
+        }
+        else if (position > size - EDGE)
+        {
+            way = -1.0;
+        }
+        else
+        {
+            way = 0.0;
+        }
+        return way;
+    }
+
+    /**
+     * Returns where the finger carries the footprint: above it, less and less near the bottom of the view, so that
+     * every place can be reached.
+     *
+     * @return The place, in pixels of the frame, Y down.
+     */
+    private double lifted()
+    {
+        final double under = Math.max(0.0, Lens.FRAME_HEIGHT - lastY);
+        return lastY - LIFT * Math.min(1.0, under / (2.0 * LIFT));
+    }
+
+    /**
+     * Returns the horizontal place of the footprint of the building placed.
+     *
+     * @return The place above the finger that carries it, else the middle of the view, in pixels of the frame.
+     */
+    double getPlaceX()
+    {
+        return state == State.CARRY ? lastX : Lens.X + Lens.WIDTH / 2.0;
+    }
+
+    /**
+     * Returns the vertical place of the footprint of the building placed.
+     *
+     * @return The place above the finger that carries it, else the middle of the view, in pixels of the frame, Y down.
+     */
+    double getPlaceY()
+    {
+        return state == State.CARRY ? lifted() : Lens.Y + Lens.HEIGHT / 2.0;
     }
 
     /**
@@ -215,6 +318,8 @@ final class Gesture
         DRAG,
         /** A finger drawing a selection box. */
         BOX,
+        /** A finger carrying the footprint of a building above it. */
+        CARRY,
         /** A finger that touched down on the panel, the top bar or the minimap. */
         AWAY
     }

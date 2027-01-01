@@ -105,14 +105,9 @@ final class StringsTest
                                                       "play.again",
                                                       "play.again.touch",
                                                       "play.again.pad",
-                                                      "touch.left",
-                                                      "touch.right",
-                                                      "touch.high",
-                                                      "touch.low",
                                                       "touch.attack",
                                                       "touch.block",
-                                                      "touch.jump",
-                                                      "touch.pause");
+                                                      "touch.jump");
     /** The values of the options. */
     private static final List<Enum<?>[]> CHOICES = List.of(Mode.values(),
                                                            Device.values(),
@@ -130,8 +125,6 @@ final class StringsTest
     private static final int NOTICE = 560;
     /** Longest line of a move under the pause, between the touch buttons, in pixels. */
     private static final int PAUSE = 280;
-    /** Longest label of an arm of the touch cross, in pixels. */
-    private static final int ARM = 52;
     /** Longest label of a touch button, in pixels. */
     private static final int BUTTON = 68;
 
@@ -290,7 +283,7 @@ final class StringsTest
                     case "menu", "move" -> LINE;
                     case "play" -> LINE / 2;
                     case "notice" -> NOTICE / 4;
-                    case "touch" -> key.endsWith("high") || key.endsWith("low") ? ARM : BUTTON;
+                    case "touch" -> BUTTON;
                     default -> Integer.MAX_VALUE;
                 };
                 assertTrue(width <= room, language + " " + key + ": " + width);

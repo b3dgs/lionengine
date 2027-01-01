@@ -37,8 +37,6 @@
     "hud.resume.touch": "TOCCA: RIPRENDI   INDIETRO: MENU",
     "hud.prompt": "PREMI INVIO",
     "hud.prompt.touch": "TOCCA PER CONTINUARE",
-    "touch.left": "<",
-    "touch.right": ">",
     "touch.brake": "FRENO",
     "touch.turbo": "TURBO",
     "touch.pause": "II"

@@ -28,9 +28,12 @@ import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.Player;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.input.PointerFilter;
+import com.b3dgs.lionengine.input.touch.TouchDrag;
 import com.b3dgs.lionengine.platform.PointerCapture;
 import com.b3dgs.lionengine.platform.PresentationGeometry;
 import com.b3dgs.lionengine.showcase.MenuInput;
+import com.b3dgs.lionengine.showcase.TouchButtons;
 import com.b3dgs.lionengine.showcase.nebula.Tuning;
 
 /**
@@ -46,6 +49,12 @@ import com.b3dgs.lionengine.showcase.nebula.Tuning;
  * a flight; the pointer chooses and clicks in the menu, and leaves the end of a flight. Where the platform captures the
  * mouse ({@link PointerCapture}, ADR-0306), a flight captures it and the moth follows its relative motion, which
  * no edge of the window stops.
+ * </p>
+ *
+ * <p>
+ * Played by touch ({@link #enableTouch()}, ADR-0640), the moth goes the way of a finger from a distance, a little
+ * further than it, and fires while the finger stays: the finger slides anywhere, beside the picture too, and hides
+ * neither the moth nor what comes at it. The thumbs take turns. A button at the right pauses.
  * </p>
  */
 final class Controls
@@ -77,6 +86,16 @@ final class Controls
     private static final int POINTER = 0;
     /** Fastest the moth catches up with a drag of the pointer, in moth speeds. */
     private static final double DRAG_LIMIT = 2.5;
+    /** Way of the moth for one pixel of the finger. */
+    private static final double TOUCH_GAIN = 1.3;
+    /** Side of the pause button, in pixels. */
+    private static final int PAUSE_BUTTON = 32;
+    /** Margin of the pause button from the right edge, in pixels. */
+    private static final int PAUSE_MARGIN = 8;
+    /** Top of the pause button, in pixels: under the display, on either side its texts are. */
+    private static final int PAUSE_TOP = 76;
+    /** Margin around the pause button that holds it too, in pixels. */
+    private static final int PAUSE_REACH = 12;
 
     /**
      * Builds the bindings of the game.
@@ -112,6 +131,12 @@ final class Controls
 
     /** Input of the keyboard, the pointer and the gamepad. */
     private final MenuInput input = new MenuInput(bindings());
+    /** The pause button, enabled when played by touch. */
+    private final TouchButtons touch = new TouchButtons(input.getState());
+    /** The finger that moves the moth. */
+    private final TouchDrag drag = new TouchDrag(TOUCH_GAIN);
+    /** The fingers that move the moth: those that are not on the button. */
+    private final PointerFilter free = input.getState().getTouchAreas()::isFree;
     /** The capture of the mouse, {@code null} where the platform has none. */
     private final PointerCapture capture;
     /** The presented frame of the platform, which converts the motion of the mouse to pixels of the frame. */
@@ -137,6 +162,31 @@ final class Controls
     {
         this.capture = capture;
         this.presentation = presentation;
+        final double left = (double) Game.WIDTH - PAUSE_MARGIN - PAUSE_BUTTON;
+        final int pause = touch.add("II", PAUSE, left, PAUSE_TOP, PAUSE_BUTTON, PAUSE_BUTTON);
+        touch.setReach(pause,
+                       left - PAUSE_REACH,
+                       (double) PAUSE_TOP - PAUSE_REACH,
+                       Game.WIDTH,
+                       PAUSE_BUTTON + 2.0 * PAUSE_REACH);
+    }
+
+    /**
+     * Plays by touch: the moth goes the way of a finger.
+     */
+    void enableTouch()
+    {
+        touch.setEnabled(true);
+    }
+
+    /**
+     * Returns the pause button.
+     *
+     * @return The button, enabled when the game is played by touch.
+     */
+    TouchButtons getTouch()
+    {
+        return touch;
     }
 
     /**
@@ -150,19 +200,25 @@ final class Controls
     {
         if (capture != null)
         {
-            capture.setCaptured(captured);
+            capture.setCaptured(captured && !touch.isEnabled());
         }
     }
 
     /**
      * Advances the input state and adds the move of the pointer to the drag the moth follows, once per update step:
-     * the relative motion of the mouse while captured, else the move of the pointer, which adds nothing outside the
-     * frame or just come back in.
+     * the relative motion of the mouse while captured, the way of a finger when played by touch, else the move of the
+     * pointer, which adds nothing outside the frame or just come back in.
      */
     void advance()
     {
         input.advance();
-        if (capture != null && capture.isCaptured())
+        if (touch.isEnabled())
+        {
+            drag.update(input.getState(), free);
+            dragX = drag.isHeld() ? dragX + drag.getMoveX() / Game.PIXELS_PER_METER : 0.0;
+            dragY = drag.isHeld() ? dragY - drag.getMoveY() / Game.PIXELS_PER_METER : 0.0;
+        }
+        else if (capture != null && capture.isCaptured())
         {
             final PresentationGeometry geometry = presentation.get();
             wasInside = false;
@@ -243,13 +299,13 @@ final class Controls
     }
 
     /**
-     * Tells whether the fire is held: its key or button, or the button of the pointer.
+     * Tells whether the fire is held: its key or button, the button of the pointer, or the finger that moves the moth.
      *
      * @return {@code true} while held.
      */
     boolean isFire()
     {
-        return input.getState().isDown(FIRE) || input.getState().isDown(CLICK);
+        return input.getState().isDown(FIRE) || input.getState().isDown(CLICK) || drag.isHeld();
     }
 
     /**
