@@ -21,6 +21,7 @@ final class EditDocument
   OperationGroup apply(OperationGroup group, boolean merge)
   boolean canUndo()
   OperationGroup undo()
+  int getUndoCount()
   boolean canRedo()
   OperationGroup redo()
   void setHistoryLimit(int limit)

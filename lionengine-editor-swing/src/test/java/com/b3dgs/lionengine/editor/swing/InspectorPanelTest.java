@@ -21,9 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
+import java.awt.event.HierarchyEvent;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -410,5 +412,44 @@ final class InspectorPanelTest
 
         assertTrue(EditorShellTest.getLabels(panel.getComponent()).contains(CUSTOM + "\n"));
         assertNull(KindsFile.find(panel.getComponent(), "/count"));
+    }
+
+    /**
+     * Test the component an inspector keeps for a document: in place over the changes, as wide as the inspector.
+     *
+     * @param temp The folder of the file.
+     * @throws IOException If the file cannot be written or read.
+     */
+    @Test
+    void testWholeDocumentKept(@TempDir Path temp) throws IOException
+    {
+        final Schema schema = new Schema();
+        schema.integer("count").description("Count.").defaultValue(Integer.valueOf(1));
+        final EditorRegistry registry = new EditorRegistry();
+        registry.addFormat(CONTRACT, schema, file ->
+        {
+            // Every file accepted.
+        });
+        registry.addInspector(schema, CUSTOM);
+        final Workspace workspace = KindsFile.open(temp, registry, EMPTY);
+        final JLabel kept = new JLabel("0");
+        final List<HierarchyEvent> moves = new ArrayList<>();
+        final CustomInspector whole = (model, row) ->
+        {
+            kept.setText(String.valueOf(Integer.parseInt(kept.getText()) + 1));
+            return kept;
+        };
+        final InspectorPanel panel = KindsFile.panel(workspace, temp, new FakeInspectorDialogs(), Map.of(CUSTOM, whole));
+        final JComponent rows = (JComponent) kept.getParent();
+        rows.setSize(500, 300);
+        rows.doLayout();
+        assertTrue(kept.getWidth() > 450, () -> "As wide as the inspector: " + kept.getWidth());
+
+        final int shown = Integer.parseInt(kept.getText());
+        kept.addHierarchyListener(moves::add);
+        panel.show();
+        assertEquals(shown + 1, Integer.parseInt(kept.getText()), "Brought up to date");
+        assertSame(rows, kept.getParent());
+        assertEquals(List.of(), moves, "Never taken out");
     }
 }

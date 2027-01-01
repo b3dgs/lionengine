@@ -208,6 +208,16 @@ final class History
     }
 
     /**
+     * Returns the number of groups to undo.
+     *
+     * @return The size of the undo stack.
+     */
+    int getUndoCount()
+    {
+        return undo.size();
+    }
+
+    /**
      * Tells whether a step can be undone.
      *
      * @return {@code true} if the undo stack is not empty.

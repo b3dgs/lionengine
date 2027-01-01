@@ -108,6 +108,7 @@ An item is enabled only when it can act, but `Play from cursor`, always enabled,
 - `SwingLauncher.run(args, extensions...)` opens the window when there is a display and the arguments are none or only existing folders, opened as the project. Any other call runs the command line as `EditorLauncher.run` does and exits with its code.
 - It registers the engine and the pictures of the views (`ViewPictures`) itself, then the extensions in order. An `EngineExtension` given is refused.
 - `run(args, inspectors, extensions...)` gives the Swing components of the inspectors of a game, by the name given to the registry. A `null` map, name or component is refused.
+- `run(args, inspectors, tools, extensions...)` gives the tools of the game in the level tab too ([`level-format.md`](level-format.md), "Tools of a game"). A `null` list or tool is refused.
 - The launcher does not guess the data folder of a game.
 
 ### Views of the engine
@@ -176,7 +177,7 @@ Values written in a structure that is created:
 ### Inspectors of a game
 
 - `addInspector(schema, name)` or `addInspector(type, name)` registers an inspector for a schema or a parameter type, once each. The model gives one row of kind `CUSTOM` in place of the generated ones; an inspector for the schema of a format replaces the whole inspector of its files.
-- The `CustomInspector` given to the launcher by that name creates the component again at each revision. It posts its changes through the model only, and shows the refusals itself.
+- The `CustomInspector` given to the launcher by that name is called again at each revision. For a whole document it may return the component it returned before, brought up to date: it stays in place, with its focus and the drag in progress. That component is as wide as the inspector. It posts its changes through the model only, and shows the refusals itself.
 - Without a component of that name, a row is a label whose tooltip names the inspector, and a document shows its generated rows.
 
 ### The particle editor
@@ -204,6 +205,7 @@ Signatures: [`lionengine-editor.txt`](../agent-pack/api/lionengine-editor.txt), 
 | `ParticlePreview` (package `view`) | view of a particle file | `ParticlePreviewExample` |
 | `FormatData`, `FormatKind`, `FileIcon`, `FileIconFinder` (`editor`) | kind, name and picture of the files of a format | `BombEditor` |
 | `SwingLauncher`, `CustomInspector`, `EditorIcon` (`editor-swing`) | launcher, component of an inspector, icons it may use | `BombEditor` |
+| `GameTool`, `GameToolFactory`, `GameToolContext`, `GameToolPress` (`editor-swing`) | tool of a game in the level tab | `CoinTool` |
 
 The rest of `editor-swing` is package-private, in one package whose `package-info.java` maps its classes by feature (ADR-0493).
 
@@ -261,7 +263,7 @@ This is the editor. It adds no parameter to a schema.
 - The view of a level zooms by whole factors from 1: a level larger than the view is not seen whole.
 - A double click on a problem opens the file, not the field.
 - A file broken by a save whose document has no unsaved change is not told.
-- An extension registers no tool, panel nor command of its own; its validators are the readers of its formats.
+- A game adds tools to the level tab only, and an extension registers no panel nor command of its own; its validators are the readers of its formats.
 - No tab for the lights and layer effects, the scene flows and state machines, the input bindings and the strings files. The files of these that have a format of the engine open with their inspector alone; a strings file has no schema, so no row.
 - No docking library, and no automatic save.
 

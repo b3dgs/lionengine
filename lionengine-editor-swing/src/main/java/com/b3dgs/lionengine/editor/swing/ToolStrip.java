@@ -19,6 +19,8 @@ package com.b3dgs.lionengine.editor.swing;
 import java.awt.event.KeyEvent;
 import java.util.EnumMap;
 import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -39,6 +41,8 @@ final class ToolStrip
 {
     /** The name of the strip, and the start of the name of the toggle of a tool, followed by the name of the tool. */
     static final String NAME_TOOL = "tool";
+    /** The start of the name of the toggle of a tool of the game, followed by the name of the tool. */
+    static final String NAME_GAME = "gameTool";
     /** The keys, by tool; none for the tools used least. */
     private static final Map<LevelTool, Integer> KEYS = Map.of(LevelTool.PAINT,
                                                                KeyEvent.VK_P,
@@ -93,10 +97,25 @@ final class ToolStrip
     static String getTip(LevelTool tool)
     {
         final Integer key = KEYS.get(tool);
-        final String name = key == null ? tool.toString() : tool + " (" + KeyEvent.getKeyText(key.intValue()) + ')';
-        return name + ": " + USES.get(tool);
+        return getTip(tool.toString(), key == null ? KeyEvent.VK_UNDEFINED : key.intValue(), USES.get(tool));
     }
 
+    /**
+     * Returns a tool tip.
+     *
+     * @param name The name of the tool.
+     * @param key Its key, {@link KeyEvent#VK_UNDEFINED} for none.
+     * @param use What it does.
+     * @return The tool tip.
+     */
+    private static String getTip(String name, int key, String use)
+    {
+        final String shortcut = key == KeyEvent.VK_UNDEFINED ? "" : " (" + KeyEvent.getKeyText(key) + ')';
+        return name + shortcut + ": " + use;
+    }
+
+    /** The toggles of the tools of the game, by tool. */
+    private final Map<GameTool, JToggleButton> gameToggles = new HashMap<>();
     /** The toggles, by tool. */
     private final Map<LevelTool, JToggleButton> toggles = new EnumMap<>(LevelTool.class);
     /** The strip. */
@@ -114,6 +133,10 @@ final class ToolStrip
     private LevelTool painting = LevelTool.PAINT;
     /** {@code true} while the tool was selected with an object layer, not by the user. */
     private boolean followed;
+    /** The group of the toggles: one is selected. */
+    private final ButtonGroup group = new ButtonGroup();
+    /** The tools of the game. */
+    private final GameTools game = new GameTools();
 
     /**
      * Creates the strip, the first tool selected.
@@ -123,7 +146,6 @@ final class ToolStrip
         super();
         strip.setFloatable(false);
         strip.setName(NAME_TOOL);
-        final ButtonGroup group = new ButtonGroup();
         LevelTool.Group last = LevelTool.PAINT.getGroup();
         for (final LevelTool tool : LevelTool.values())
         {
@@ -142,6 +164,64 @@ final class ToolStrip
             strip.add(toggle);
         }
         component = Panes.scroll(strip);
+    }
+
+    /**
+     * Adds the tools of the game before those of the engine, and selects the first one.
+     *
+     * @param tools The tools, in their order; none changes nothing.
+     * @param view The view, whose focus their keys need.
+     */
+    void addGame(List<GameTool> tools, JComponent view)
+    {
+        for (int i = 0; i < tools.size(); i++)
+        {
+            final GameTool tool = tools.get(i);
+            game.add(tool);
+            final int key = tool.getKey();
+            final JToggleButton toggle = Widgets.toggle(NAME_GAME + tool.getName(),
+                                                        tool.getIcon(),
+                                                        getTip(tool.getName(), key, tool.getUse()),
+                                                        false);
+            toggle.addActionListener(event -> selectGame(tool));
+            group.add(toggle);
+            gameToggles.put(tool, toggle);
+            strip.add(toggle, i);
+            if (key != KeyEvent.VK_UNDEFINED)
+            {
+                Widgets.onKey(view, key, () -> selectGame(tool));
+            }
+        }
+        if (!tools.isEmpty())
+        {
+            strip.add(new JToolBar.Separator(), tools.size());
+            selectGame(tools.get(0));
+        }
+    }
+
+    /**
+     * Selects a tool of the game.
+     *
+     * @param tool The tool, added before.
+     */
+    void selectGame(GameTool tool)
+    {
+        gameToggles.get(tool).setSelected(true);
+        if (tool != game.getSelected())
+        {
+            game.select(tool);
+            changed.run();
+        }
+    }
+
+    /**
+     * Returns the tools of the game.
+     *
+     * @return The tools, with the one selected.
+     */
+    GameTools getGame()
+    {
+        return game;
     }
 
     /**
@@ -173,8 +253,10 @@ final class ToolStrip
     {
         toggles.get(tool).setSelected(true);
         followed = false;
-        if (tool != selected)
+        final boolean fromGame = game.getSelected() != null;
+        if (fromGame || tool != selected)
         {
+            game.select(null);
             selected = tool;
             changed.run();
         }
@@ -188,7 +270,11 @@ final class ToolStrip
     void follow(boolean tiles)
     {
         final boolean paints = TILE_GROUPS.contains(selected.getGroup());
-        if (tiles && (selected.getGroup() == LevelTool.Group.OBJECTS || followed && selected == LevelTool.SELECT))
+        if (game.getSelected() != null)
+        {
+            followed = false;
+        }
+        else if (tiles && (selected.getGroup() == LevelTool.Group.OBJECTS || followed && selected == LevelTool.SELECT))
         {
             select(painting);
         }

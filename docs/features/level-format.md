@@ -118,6 +118,15 @@ Positions and sizes are in meters, Y up, from the bottom-left corner of the cell
 - Positions snap to half a tile, or to the centers of cells that are not square and halfway between them, unless the modifier of the system is held. Resize asks `width x height` and keeps the bottom-left corner.
 - The brush, the blocks, the marks, the places, the stage map and the hooks of a game: [`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md).
 
+### Tools of a game
+
+- A launcher gives the tools of its game, `SwingLauncher.run(args, inspectors, tools, extensions...)`: one `GameToolFactory` per tool, called once per level opened, `null` for a level the tool is not for.
+- Their toggles come first in the strip, in their order, and the first one is selected when the level opens. A tool has a name of its own among them, an icon, a letter that wins over the same letter of a tool of the engine, a palette shown in the tab "Palette" and, if it gives them, properties shown in the tab "Properties".
+- While it is selected it takes the left button, the pointer that moves, `Delete` and `Escape`; positions are in meters (`GameToolPress`), with the distance that still touches a point and whether the modifier of the system is held. It draws over the level, whatever the toggle of the drawings of the game.
+- It changes files through its `GameToolContext`, one group each, refused as any group: the level (`apply(edit)`) and the other files of the project (`apply(file, group)`). Those files belong to the tab: undo and redo follow the order of the changes over all of them, the tab is marked while one is changed, and a save or a close takes them with the level.
+- After a change, an undo or a redo of one of these files, the tool is told (`update`).
+- An exception of a tool is shown below the view; the tab goes on.
+
 ### Game data of the editor
 
 A launcher gives with `EditorRegistry.getLevels()`: `setProperties(schema)`, the properties of its levels; `setObjects(registry)`, its object kinds, read for their ids and schemas only; `addSprite(id, sheet, animation)`, what a kind looks like; `addImport(entry)`, the import table. A second sprite of a kind and a second import entry of the same type, property and value are refused; the two others replace what was set. A group and a save of a level are checked against its tilesets as edited (ADR-0491). A file that a level or a tileset names and that is missing is an error at the member that names it.
@@ -209,7 +218,7 @@ This page describes the level editor. `lionengine.level` and `lionengine.tileset
 - `tilemap`: `TilesetLoaderTest`, `TilesetWriterTest`, `TilesetDefinitionTest`, `TilesetSchemaContractTest`. `composition`: `LevelObjectsTest`, `LevelObjectsCheckTest`; `LevelSceneExampleTest` runs the same at 30, 60 and 120 steps per second.
 - `edit`: `LevelEditsTest`, `LevelObjectEditsTest`, `LevelPlaceEditsTest` (each gesture applied, undone, redone, replayed on a changed level). `edit-live`: `LevelReloaderTest`, `LevelMarkReloaderTest`, `LevelModeTest`.
 - `editor`: `LevelFormatsTest`, `LevelImporterTest`, `ImportCommandTest`, `ImportedLevelsTest` (the maps of the examples and the showcase imported, equal to those of the loaders cell by cell), `LevelPreviewTest`, `LevelToolsTest`; `LevelPreviewExampleTest` compares the commands of the view with those of a game over 60 frames.
-- `editor-swing`: `LevelTabTest`, `LevelLayersTest`, `LevelObjectsTest`, `LevelValuesTest`, `LevelImportsTest`; `LevelWindowTest` in a window, tag `platform`.
+- `editor-swing`: `GameToolTest` (gestures, files undone and saved together, a tool that fails), `LevelTabTest`, `LevelLayersTest`, `LevelObjectsTest`, `LevelValuesTest`, `LevelImportsTest`; `LevelWindowTest` in a window, tag `platform`.
 - `RoundTripTest` and `ShowcaseRoundTripTest`: every level and tileset of the repository through the editor.
 
 ## Not done
@@ -217,6 +226,7 @@ This page describes the level editor. `lionengine.level` and `lionengine.tileset
 - No light in a level: the engine has no light file to name.
 - No water file nor strings file named by a level, no render layer of its layers, no layer on another grid than the level.
 - The importers carry neither the shapes that the Tiled loader refuses (polygons, polylines, texts, rotations) nor the rules of a wang set; they keep no layer of the objects. An import goes into the resource root of its source, where the images are.
+- Past the history limit of a document, the undo over several files of a tool of a game may leave their order.
 - No export to Tiled or LDtk.
 - A tab does not rename an object. A running game is given the shapes, properties and references of a changed level, but its editor does not edit them.
 

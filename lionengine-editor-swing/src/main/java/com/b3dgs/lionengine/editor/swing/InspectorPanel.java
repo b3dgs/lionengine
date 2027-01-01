@@ -134,6 +134,8 @@ final class InspectorPanel
     private String errorKey;
     /** The message of the last refusal. */
     private String error;
+    /** The component of an extension shown for the whole document, {@code null} if none. */
+    private JComponent whole;
     /** The text typed refused, kept in its field, {@code null} if none. */
     private String draft;
 
@@ -451,22 +453,27 @@ final class InspectorPanel
     {
         shown = model.getRevision();
         filter.setSelected(model.isBasicOnly());
-        final String focused = rows.getFocused();
-        rows.removeAll();
-        final RowLayout layout = new RowLayout(this, rows);
         final CustomInspector custom = getCustom(model.getInspector());
-        if (custom == null)
+        final JComponent component = custom == null ? null : custom.create(model, null);
+        if (component == null || component != whole)
         {
-            layout.addRows(model.getRows(), 0);
+            final String focused = rows.getFocused();
+            rows.removeAll();
+            final RowLayout layout = new RowLayout(this, rows);
+            if (component == null)
+            {
+                layout.addRows(model.getRows(), 0);
+            }
+            else
+            {
+                layout.addWhole(component);
+            }
+            layout.end();
+            rows.revalidate();
+            rows.repaint();
+            rows.focus(focused);
         }
-        else
-        {
-            layout.addWhole(custom.create(model, null));
-        }
-        layout.end();
-        rows.revalidate();
-        rows.repaint();
-        rows.focus(focused);
+        whole = component;
     }
 
     /**

@@ -124,6 +124,8 @@ final class LevelTab implements PreviewTab
     private final LevelCanvas canvas;
     /** The line of the refusal. */
     private final RefusalLine refusal;
+    /** The files the tab changes, and the order of their changes. */
+    private final TabHistory history;
     /** The content of the tab. */
     private final PreviewPane pane;
 
@@ -150,6 +152,41 @@ final class LevelTab implements PreviewTab
         pane = new PreviewPane(NAME_LEVEL, side, inspector, view, canvas.createCenter())
             .withControls(controls.getComponent());
         refusal = pane.getRefusal();
+        history = new TabHistory(workspace, file);
+    }
+
+    /**
+     * Adds the tools of the game, and selects the first one.
+     *
+     * @param factories What creates them, in their order; a tool that is {@code null} is left out.
+     */
+    @Override
+    public void addTools(List<GameToolFactory> factories)
+    {
+        final List<GameTool> tools = LevelToolContext.createTools(this, workspace, history, factories);
+        sides.addGame(tools);
+        controls.getTools().addGame(tools, view);
+    }
+
+    /**
+     * Shows a message below the view.
+     *
+     * @param message The message, {@code null} to hide the last one.
+     */
+    void tell(String message)
+    {
+        refusal.show(message);
+    }
+
+    /**
+     * Returns the files the tab changes, with the order of their changes.
+     *
+     * @return The history.
+     */
+    @Override
+    public TabHistory getHistory()
+    {
+        return history;
     }
 
     /**
@@ -233,8 +270,15 @@ final class LevelTab implements PreviewTab
     public boolean follow(File changed, EditDocument document)
     {
         final EditDocument own = workspace.getDocument(file);
+        final boolean companion = history.contains(changed);
         final boolean read = document == null || !LevelReader.FORMAT.equals(document.getFormat());
-        return own != null && read && show(preview.refresh(own));
+        if (companion)
+        {
+            controls.getTools().getGame().update();
+            canvas.getOverlay().getGame().forget();
+            canvas.repaint();
+        }
+        return own != null && read && (companion || show(preview.refresh(own)));
     }
 
     /**
@@ -356,6 +400,7 @@ final class LevelTab implements PreviewTab
         sides.getChoices().getDefinitions().bind();
         layers.bind();
         controls.bind(this::resize, canvas::repaint, this::changeTool);
+        controls.getTools().getGame().setTeller(this::tell);
         canvas.bind();
         refusal.showPreview(preview.getRefusal());
         layers.show();
@@ -375,6 +420,7 @@ final class LevelTab implements PreviewTab
         canvas.update();
         showSelection();
         sides.getAssistant().refresh();
+        controls.getTools().getGame().update();
         return reloaded;
     }
 
@@ -404,6 +450,7 @@ final class LevelTab implements PreviewTab
     private void showPalette()
     {
         sides.setTool(controls.getTool());
+        sides.setGame(controls.getTools().getGame().getSelected());
         sides.showLayer(layers.getLayer(), getObjectFiles(), workspace.getRegistry().getLevels().getObjectIds());
     }
 

@@ -137,6 +137,7 @@ interface LevelPen
   void circle(double x, double y, double radius)
   void text(String text, double x, double y)
   void sprite(ObjectSprite sprite, int frame, double x, double y, boolean mirror)
+  void tile(ResourceKey tileset, int tile, double x, double y)
 record LevelShown(ResourceKey key, Resources resources, Level level, LevelObject selected)
 record ObjectSprite(ResourceKey sheet, String animation)
 final class PagesData

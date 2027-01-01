@@ -220,7 +220,7 @@ final class LevelOverlay extends LayerUI<ViewPanel>
     }
 
     /**
-     * Paints the drawings of the game while their toggle is on, with the selected object.
+     * Paints the drawings of the game while their toggle is on and its tool selected, with the selected object.
      *
      * @param g The graphics.
      * @param view The view.
@@ -228,7 +228,7 @@ final class LevelOverlay extends LayerUI<ViewPanel>
      */
     private void paintGame(Graphics2D g, ViewPanel view, Level level)
     {
-        if (!game.isEmpty() && controls.isGame())
+        if (game.isShown(controls))
         {
             final LevelItem selection = tools.getObjects().getSelection();
             final Graphics2D drawing = (Graphics2D) g.create();

@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.editor.swing;
 
 import java.io.File;
+import java.util.List;
 
 import javax.swing.JComponent;
 import javax.swing.JLabel;
@@ -70,6 +71,16 @@ interface PreviewTab
     PreviewPane getPane();
 
     /**
+     * Returns the files the tab changes besides its own, with the order of their changes.
+     *
+     * @return The history, {@code null} for a tab that changes its file alone.
+     */
+    default TabHistory getHistory()
+    {
+        return null;
+    }
+
+    /**
      * Returns the view.
      *
      * @return The view of the preview.
@@ -107,5 +118,15 @@ interface PreviewTab
     default JComponent getComponent()
     {
         return getPane().getComponent();
+    }
+
+    /**
+     * Adds the tools of the game; only a level tab has some.
+     *
+     * @param factories What creates them, in their order.
+     */
+    default void addTools(List<GameToolFactory> factories)
+    {
+        // The other tabs have no tool of a game
     }
 }

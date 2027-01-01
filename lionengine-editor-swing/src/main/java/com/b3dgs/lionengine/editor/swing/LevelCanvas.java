@@ -21,6 +21,7 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.MouseWheelEvent;
 import java.awt.image.BufferedImage;
+import java.util.function.BiConsumer;
 import java.util.function.IntSupplier;
 
 import javax.swing.JComponent;
@@ -200,7 +201,7 @@ final class LevelCanvas
     boolean press(int x, int y, int clicks, boolean free)
     {
         final LevelPress press = toPress(x, y, clicks, free);
-        final boolean done = press != null && tools.press(press);
+        final boolean done = press != null && (run(press, GameTool::press) || tools.press(press));
         layered.repaint();
         return done;
     }
@@ -226,11 +227,11 @@ final class LevelCanvas
     void drag(int x, int y, boolean free)
     {
         final LevelPress press = toPress(x, y, 1, free);
-        if (press != null)
+        if (press != null && !run(press, GameTool::drag))
         {
             tools.drag(press);
         }
-        hover(x, y, free);
+        follow(press);
     }
 
     /**
@@ -257,7 +258,11 @@ final class LevelCanvas
     {
         final LevelPress press = toPress(x, y, 1, free);
         boolean applied = false;
-        if (press != null && tools.isActive())
+        if (press != null && run(press, GameTool::release))
+        {
+            applied = true;
+        }
+        else if (press != null && tools.isActive())
         {
             drag(x, y, free);
             tools.getBrush().setSeed(controls.getSeed());
@@ -274,7 +279,7 @@ final class LevelCanvas
      */
     boolean remove()
     {
-        final boolean removed = tools.remove();
+        final boolean removed = controls.getTools().getGame().run(GameTool::remove) || tools.remove();
         layered.repaint();
         return removed;
     }
@@ -284,6 +289,7 @@ final class LevelCanvas
      */
     void cancel()
     {
+        controls.getTools().getGame().run(GameTool::cancel);
         tools.cancel();
         layered.repaint();
     }
@@ -309,17 +315,44 @@ final class LevelCanvas
     void hover(int x, int y, boolean free)
     {
         final LevelPress press = toPress(x, y, 1, free);
-        if (press != null)
+        if (press != null && !run(press, GameTool::move))
         {
             tools.point(press);
         }
+        follow(press);
+    }
+
+    /**
+     * Gives a gesture to the tool of the game selected.
+     *
+     * @param press The pointer.
+     * @param gesture The gesture.
+     * @return {@code true} if a tool of the game is selected.
+     */
+    private boolean run(LevelPress press, BiConsumer<GameTool, GameToolPress> gesture)
+    {
+        final GameToolPress given = new GameToolPress(press.x(),
+                                                      press.y(),
+                                                      press.tolerance(),
+                                                      press.clicks(),
+                                                      press.free());
+        return controls.getTools().getGame().run(tool -> gesture.accept(tool, given));
+    }
+
+    /**
+     * Outlines the cell under the pointer.
+     *
+     * @param press The pointer, {@code null} without a level.
+     */
+    private void follow(LevelPress press)
+    {
         final TileCell cell = press == null ? null : press.cell();
         final boolean inside = cell != null && cell.tx() >= 0 && cell.ty() >= 0 && isBelow(cell, preview.getLevel());
         overlay.setHover(inside ? cell : null);
         if (inside)
         {
             cursor = cell;
-            if (controls.getTool() == LevelTool.BRUSH)
+            if (controls.getTool() == LevelTool.BRUSH && controls.getTools().getGame().getSelected() == null)
             {
                 assistant.follow(layer.getAsInt(), cell);
             }

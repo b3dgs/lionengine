@@ -40,6 +40,7 @@ import com.b3dgs.lionengine.editor.ObjectSprite;
 import com.b3dgs.lionengine.editor.PlayFrom;
 import com.b3dgs.lionengine.editor.PlayStart;
 import com.b3dgs.lionengine.editor.swing.CustomInspector;
+import com.b3dgs.lionengine.editor.swing.GameToolFactory;
 import com.b3dgs.lionengine.editor.swing.SwingLauncher;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
@@ -55,8 +56,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * <p>
  * A game extends the editor by explicit registration: its launcher is a {@code main} of one line that gives the
  * extension of the game, registered after that of the engine, to
- * {@link SwingLauncher#run(String[], Map, EditorExtension...)}, which opens the window of the desktop editor when
- * given no argument or only folders, and runs a command of the command line otherwise.
+ * {@link SwingLauncher#run(String[], Map, List, EditorExtension...)}, which opens the window of the desktop editor
+ * when given no argument or only folders, and runs a command of the command line otherwise.
  * The extension of the game calls the registration code of the game
  * ({@link ObjectDefinitionExample#register(com.b3dgs.lionengine.ecs.TraitFactoryRegistry,
  * com.b3dgs.lionengine.ecs.TraitStorage, com.b3dgs.lionengine.ecs.TraitStorage)}), with the trait storages of the world
@@ -91,7 +92,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * ADR-0445, ADR-0449: each runner drawn with the frame of its sheet, {@link #RUNNER_SPRITE}, ADR-0450), and starts a
  * play from a point of a level ({@link #playFrom(PlayStart)}, given by {@link LevelData#setPlayFrom(PlayFrom)},
  * ADR-0446). A game with a format of its own ({@value #SCORES}) tells the kind and the name of its files, and the
- * picture the project panel shows them with ({@link com.b3dgs.lionengine.editor.FormatData}, ADR-0630).
+ * picture the project panel shows them with ({@link com.b3dgs.lionengine.editor.FormatData}, ADR-0630). A game that
+ * edits its levels its own way gives its tools to the launcher ({@link #getTools()}, {@link CoinTool}, ADR-0631).
  * </p>
  *
  * <pre>
@@ -213,7 +215,7 @@ public final class BombEditor implements EditorExtension
     // CHECKSTYLE IGNORE LINE: UncommentedMain
     public static void main(String[] args)
     {
-        SwingLauncher.run(args, getInspectors(), new BombEditor());
+        SwingLauncher.run(args, getInspectors(), getTools(), new BombEditor());
     }
 
     /**
@@ -288,6 +290,16 @@ public final class BombEditor implements EditorExtension
     public static Map<String, CustomInspector> getInspectors()
     {
         return Map.of(INSPECTOR, (model, row) -> new JLabel("Bindings of " + model.getFile().getName()));
+    }
+
+    /**
+     * Returns what creates the tools of the game in the level tab, in the order of their toggles.
+     *
+     * @return The tool that puts coins.
+     */
+    public static List<GameToolFactory> getTools()
+    {
+        return List.of(CoinTool.FACTORY);
     }
 
     /**
