@@ -48,6 +48,7 @@ public final class ShowcaseLauncher
                                context ->
                                {
                                    launcher.set(Game.create(context, List.of(CatalogGame.values())));
+                                   launcher.get().setBrowser(DesktopBrowser::open);
                                    return launcher.get();
                                });
         return launcher.get().getChosen();

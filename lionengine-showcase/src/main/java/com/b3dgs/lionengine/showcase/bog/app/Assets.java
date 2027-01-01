@@ -50,8 +50,6 @@ final class Assets
 
     /** Font file, a proportional BMFont (ADR-0195). */
     private static final ResourceKey FONT_KEY = new ResourceKey("fonts/proportional.fnt");
-    /** Title image. */
-    private static final ResourceKey TITLE = new ResourceKey("images/title.png");
     /** Backdrop of the menu. */
     private static final ResourceKey BACKDROP = new ResourceKey("images/backdrop.png");
     /** Texture of the HUD, drawn over the frame of the top bar and of the side panel. */
@@ -101,7 +99,6 @@ final class Assets
         {
             keys.add(new ResourceKey(path));
         }
-        keys.add(TITLE);
         keys.add(BACKDROP);
         keys.add(HUD);
         return keys;
@@ -117,8 +114,6 @@ final class Assets
     private final Sprites sprites;
     /** The font. */
     private final BitmapFont font;
-    /** The title. */
-    private final Image titleImage;
     /** The backdrop of the menu. */
     private final Image backdropImage;
     /** The texture of the HUD. */
@@ -153,7 +148,6 @@ final class Assets
         sheets = new SheetGroup(cache);
         sprites = new Sprites(resources, sheets, cache);
         font = loadFont(sheets, resources);
-        titleImage = cache.load(TITLE);
         backdropImage = cache.load(BACKDROP);
         hudImage = cache.load(HUD);
         maps = new Maps(resources, sheets);
@@ -176,7 +170,6 @@ final class Assets
         veil.close();
         sprites.release();
         sheets.release();
-        titleImage.release();
         backdropImage.release();
         hudImage.release();
         atlas.release();
@@ -231,16 +224,6 @@ final class Assets
     Veil getVeil()
     {
         return veil;
-    }
-
-    /**
-     * Returns the title image.
-     *
-     * @return The image.
-     */
-    Image getTitle()
-    {
-        return titleImage;
     }
 
     /**

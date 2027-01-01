@@ -146,6 +146,19 @@
             </intent-filter>
         </activity>
 
+        <activity
+            android:name=".MoonlitColonnadeAndroid"
+            android:enabled="${colonnadeEnabled}"
+            android:icon="@mipmap/showcase_colonnade"
+            android:label="Moonlit Colonnade"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
     </application>
 
 </manifest>

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generates the assets of the Bog and Bone showcase game (the tiles, the two maps, the unit and building sheets with
-their team-color templates, the cursor, the selection marks, the panel and its icons, the title, the menu picture, the
+their team-color templates, the cursor, the selection marks, the panel and its icons, the menu picture, the
 font, the sounds and the music), deterministically.
 
 Usage (from the repository root, Python 3 with Pillow, and ffmpeg with libvorbis for the music):
@@ -2099,50 +2099,9 @@ def particles():
         write_json(PARTICLES_DIR, name, {**header, **body})
 
 
-# --- Title and backdrop -----------------------------------------------------------------------------------------------
+# --- Backdrop ---------------------------------------------------------------------------------------------------------
 
-TITLE_WIDTH, TITLE_HEIGHT = 320, 64
-TITLE_SCALE = 4
 WIDTH, HEIGHT = 640, 360
-
-
-def title():
-    """The title BOG AND BONE in big letters of the font glyphs: BOG in moss green, AND in ash, BONE in bone white,
-    each lighter at its top, outlined, over a soft shadow."""
-    image = canvas(TITLE_WIDTH, TITLE_HEIGHT)
-    text = "BOG AND BONE"
-    advance = 6 * TITLE_SCALE
-    left = (TITLE_WIDTH - (len(text) * advance - TITLE_SCALE)) // 2
-    top = 16
-    letters = canvas(TITLE_WIDTH, TITLE_HEIGHT)
-    pixels = letters.load()
-    ramps = {"BOG": ((150, 182, 96), (64, 92, 48)), "AND": ((170, 160, 150), (96, 88, 84)),
-             "BONE": ((246, 240, 220), (168, 156, 130))}
-    words = ["BOG"] * 3 + [None] + ["AND"] * 3 + [None] + ["BONE"] * 4
-    for index, character in enumerate(text):
-        if character == " ":
-            continue
-        top_color, bottom_color = ramps[words[index]]
-        rows = RALLY.FONT[character].split(" ")
-        for row, line in enumerate(rows):
-            for column, value in enumerate(line):
-                if value != "#":
-                    continue
-                for dy in range(TITLE_SCALE):
-                    for dx in range(TITLE_SCALE):
-                        y = row * TITLE_SCALE + dy
-                        weight = y / (len(rows) * TITLE_SCALE - 1)
-                        color = tuple(int(a + (b - a) * weight) for a, b in zip(top_color, bottom_color)) + (255,)
-                        pixels[left + index * advance + column * TITLE_SCALE + dx, top + y] = color
-    shadow = canvas(TITLE_WIDTH, TITLE_HEIGHT)
-    source, shade = letters.load(), shadow.load()
-    for y in range(TITLE_HEIGHT):
-        for x in range(TITLE_WIDTH):
-            if source[x, y][3] and x + 3 < TITLE_WIDTH and y + 3 < TITLE_HEIGHT:
-                shade[x + 3, y + 3] = (8, 6, 12, 150)
-    image.alpha_composite(shadow)
-    image.alpha_composite(outlined(outlined(letters)))
-    return image
 
 
 def backdrop():
@@ -2168,11 +2127,11 @@ def backdrop():
     draw = ImageDraw.Draw(image)
     for radius, alpha in ((44, 24), (30, 40), (22, 70)):
         glow = canvas(WIDTH, HEIGHT)
-        ImageDraw.Draw(glow).ellipse([470 - radius, 70 - radius, 470 + radius, 70 + radius],
+        ImageDraw.Draw(glow).ellipse([562 - radius, 70 - radius, 562 + radius, 70 + radius],
                                      fill=(230, 214, 190, alpha))
         image.alpha_composite(glow)
-    draw.ellipse([452, 52, 488, 88], fill=(236, 226, 204, 255))
-    draw.ellipse([458, 58, 470, 68], fill=(214, 204, 186, 255))
+    draw.ellipse([544, 52, 580, 88], fill=(236, 226, 204, 255))
+    draw.ellipse([550, 58, 562, 68], fill=(214, 204, 186, 255))
     for _ in range(9):
         y = rng.randrange(30, 170)
         x = rng.randrange(-80, WIDTH)
@@ -2200,7 +2159,7 @@ def backdrop():
     for y in range(horizon + 4, HEIGHT, 3):
         spread = 4 + (y - horizon) // 10
         glint = canvas(WIDTH, HEIGHT)
-        left = 470 - spread + rng.randrange(-2, 3)
+        left = 562 - spread + rng.randrange(-2, 3)
         ImageDraw.Draw(glint).line([(left, y), (left + 2 * spread, y)], fill=(214, 204, 184, 70))
         image.alpha_composite(glint)
     for left, right, top in ((0, 230, 262), (400, 640, 250)):
@@ -2706,14 +2665,13 @@ def main():
                                       "comment": "The selection marks: rows unit, 2 by 2 and 3 by 3 building; "
                                                  "columns own, other side, mine.", "image": "images/marks.png",
                                       "cellWidth": MARK_WIDTH, "cellHeight": MARK_HEIGHT})
-    title().save(os.path.join(IMAGES, "title.png"))
     backdrop().convert("RGB").save(os.path.join(IMAGES, "backdrop.png"))
     provenance(IMAGES, "Images of the Bog and Bone showcase game (ADR-0272, ADR-0283, ADR-0284): the six units by "
                        "pose and facing (the workers also carrying and working), the town halls, farms and barracks "
                        "of both factions with the stages of their sites, the gold mine still, lit and caved, drawn "
                        "part by part and lit from the top left, their team parts in one key color; the cursor, the "
-                       "selection marks, the resource icons, the white pixel of the particles, the title in the "
-                       "glyphs of the Neon Rally script and the menu picture; the panel (ADR-0285): the texture of the HUD behind its bars, the nine-slice "
+                       "selection marks, the resource icons, the white pixel of the particles and the menu picture; "
+                       "the panel (ADR-0285): the texture of the HUD behind its bars, the nine-slice "
                        "frame of dark stone and bone, the four looks of the command buttons, the icons of the "
                        "commands, the units, the buildings and the mine (28 by 28) and the small icons of the units "
                        "(16 by 16); the fight (ADR-0286): the attacks, deaths and bodies of the units, the damaged "

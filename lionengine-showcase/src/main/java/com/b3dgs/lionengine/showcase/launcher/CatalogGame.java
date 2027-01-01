@@ -28,8 +28,7 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * <p>
  * To add a game: a constant here with its kind and the colors of its title, its picture
  * {@code covers/<identifier>.png} of 640 by 360 pixels and its description {@code game.<constant>} in the six strings
- * files of the launcher. The colors are those of the menu of the game, one for each word; a game whose title is a
- * picture gives none, and a copy of that picture as {@code titles/<identifier>.png}. The compiler then asks
+ * files of the launcher. The colors are those of the menu of the game, one for each word. The compiler then asks
  * for the line that starts it in each {@code switch} over this catalog, on the desktop and in the web page.
  * </p>
  *
@@ -44,13 +43,13 @@ public enum CatalogGame
     /** Windfall Ridge. */
     WINDFALL_RIDGE("Windfall Ridge", "ridge", GameKind.ARTILLERY, 0xFFFFD35A, 0xFFF0714A),
     /** Grim Hollow. */
-    GRIM_HOLLOW("Grim Hollow", "hollow", GameKind.HACK_AND_SLASH),
+    GRIM_HOLLOW("Grim Hollow", "hollow", GameKind.HACK_AND_SLASH, 0xFFE4DCC4, 0xFFC83030),
     /** Copper Coast. */
     COPPER_COAST("Copper Coast", "coast", GameKind.RACING, 0xFFE8894A, 0xFF3FC8C0),
     /** Star Moth. */
     STAR_MOTH("Star Moth", "nebula", GameKind.SHOOTER, 0xFFFFC854, 0xFFFF54C4),
     /** Bog and Bone. */
-    BOG_AND_BONE("Bog and Bone", "bog", GameKind.STRATEGY),
+    BOG_AND_BONE("Bog and Bone", "bog", GameKind.STRATEGY, 0xFF9CC45A, 0xFFE6DEC6, 0xFFE6DEC6),
     /** Pearl Puff. */
     PEARL_PUFF("Pearl Puff", "reef", GameKind.MAZE, 0xFFFFD34D, 0xFFFF7AB8),
     /** Neon Rally. */
@@ -60,8 +59,6 @@ public enum CatalogGame
 
     /** Folder of the pictures, in the files of the launcher. */
     private static final String COVERS = "covers/";
-    /** Folder of the pictures of the titles, in the files of the launcher. */
-    private static final String TITLES = "titles/";
     /** Separator of the words of a title. */
     private static final String SPACE = " ";
     /** Extension of a picture. */
@@ -102,7 +99,7 @@ public enum CatalogGame
     private final ResourceKey cover;
     /** The kind. */
     private final GameKind kind;
-    /** The words of the title, in capitals, each with its color; none for a title drawn as a picture. */
+    /** The words of the title, in capitals, each with its color. */
     private final List<TitleWord> words;
 
     /**
@@ -111,8 +108,7 @@ public enum CatalogGame
      * @param title The title.
      * @param folder The folder of its files, the name of its package.
      * @param kind The kind.
-     * @param colors The color of each word of the title, packed {@code 0xAARRGGBB}, none for a title drawn as
-     *            a picture.
+     * @param colors The color of each word of the title, packed {@code 0xAARRGGBB}.
      */
     CatalogGame(String title, String folder, GameKind kind, int... colors)
     {
@@ -205,21 +201,11 @@ public enum CatalogGame
     /**
      * Returns the words of the title, in the colors of the menu of the game.
      *
-     * @return The words in order, a space after each but the last, empty for a title drawn as a picture.
+     * @return The words in order, a space after each but the last.
      */
     public List<TitleWord> getTitleWords()
     {
         return words;
-    }
-
-    /**
-     * Returns the key of the picture of the title, for a game without title words.
-     *
-     * @return The key, in the files of the launcher.
-     */
-    public ResourceKey getTitlePicture()
-    {
-        return new ResourceKey(TITLES + identifier + EXTENSION);
     }
 
     /**

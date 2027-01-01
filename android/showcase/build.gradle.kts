@@ -1,7 +1,7 @@
 /*
  * Android showcase (ADR-0145, ADR-0148, ADR-0184, ADR-0290, ADR-0455, ADR-0504, REQ-DOC-001): an application whose
  * activities run the showcase games Neon Rally, Pearl Puff, Fox Hop, Star Moth, Grim Hollow, Bog and Bone, Copper Coast,
- * Crimson Fell and Windfall Ridge on an Android device, played by touch, keys or gamepads, with the Android platform
+ * Crimson Fell and Windfall Ridge, and the depth demo Moonlit Colonnade (ADR-0637), on an Android device, played by touch, keys or gamepads, with the Android platform
  * (platform-android), the OpenGL ES 2.0 renderer (render-opengl), the asset provider (resources-android), the input
  * (input-android) and the audio backend (audio-android), launched by the activity of launcher-android (ADR-0487). The
  * game code is the same source as on the desktop: the task sharedShowcase copies the sources of lionengine-showcase,
@@ -11,10 +11,10 @@
  * Maven repository by `mvn -B install`, like a game. Its lint runs with NewApi as an error, through
  * :api-lint:lintDebug; the CI builds its debug APK and runs its device tests on the API 26 emulator.
  *
- * ADR-0310: the Gradle property `showcase.game` (rally, reef, meadow, nebula, hollow, bog, coast, fell or ridge) builds an
- * application of one game instead, for the manual workflow showcase-android.yml: its own application id (the suffix of
+ * ADR-0310: the Gradle property `showcase.game` (rally, reef, meadow, nebula, hollow, bog, coast, fell, ridge or
+ * colonnade) builds an application of one game instead, for the manual workflow showcase-android.yml: its own application id (the suffix of
  * the game) and label, the launcher activity of that game only (the others are disabled in the manifest) and the asset
- * folders of that game and of the common files only. Without the property the application holds the nine games, as
+ * folders of that game and of the common files only. Without the property the application holds the ten games, as
  * above.
  *
  * In-game editor (in-game-editor.md, "Development and release builds", ADR-0335 decision 3): the Gradle property
@@ -47,9 +47,10 @@ val showcaseGames = linkedMapOf(
     "coast" to ShowcaseGame("Copper Coast"),
     "fell" to ShowcaseGame("Crimson Fell"),
     "ridge" to ShowcaseGame("Windfall Ridge"),
+    "colonnade" to ShowcaseGame("Moonlit Colonnade"),
 )
 
-/** The game of a one-game application, `null` for the application of the nine games. */
+/** The game of a one-game application, `null` for the application of the ten games. */
 val singleGame = (findProperty("showcase.game") as String?)?.trim()?.takeIf { it.isNotEmpty() }?.also {
     if (it !in showcaseGames) {
         throw GradleException("Unknown showcase.game '$it', expected one of ${showcaseGames.keys}")
@@ -184,9 +185,9 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
             "com/b3dgs/lionengine/showcase/fell/app/CrimsonFell.java",
             "com/b3dgs/lionengine/showcase/ridge/app/WindfallRidge.java",
             // ADR-0634: the launcher of the games is a program of the desktop and of the web page.
+            "com/b3dgs/lionengine/showcase/launcher/app/DesktopBrowser.java",
             "com/b3dgs/lionengine/showcase/launcher/app/DesktopGames.java",
             "com/b3dgs/lionengine/showcase/launcher/app/ShowcaseLauncher.java",
-            // ADR-0304: the depth demo has no activity; its shared sources are compiled with the others.
             "com/b3dgs/lionengine/showcase/colonnade/MoonlitColonnade.java",
         ),
     )
@@ -212,7 +213,7 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
 
 val showcaseAssets = tasks.register<ShowcaseAssets>("showcaseAssets") {
     sourceRoot.set(repositoryRoot.resolve("lionengine-showcase/src/main/resources"))
-    // The folders of ShowcaseActivity.RALLY, REEF, MEADOW, NEBULA, HOLLOW, COAST, FELL, RIDGE and COMMON and of
+    // The folders of ShowcaseActivity.RALLY, REEF, MEADOW, NEBULA, HOLLOW, COAST, FELL, RIDGE, COLONNADE and COMMON and of
     // BogAndBoneAndroid.BOG, with their provenance entries.
     // ADR-0310: a one-game application keeps the folder of its game and the common folder only.
     for (game in showcaseGames.keys) {
@@ -235,7 +236,7 @@ android {
         versionCode = 1
         versionName = engineVersion
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // ADR-0310: the label of the application and the activities it enables, all nine without showcase.game.
+        // ADR-0310: the label of the application and the activities it enables, all ten without showcase.game.
         manifestPlaceholders["showcaseLabel"] = singleGame?.let { showcaseGames.getValue(it).label } ?: "LionEngine showcase"
         for (game in showcaseGames.keys) {
             manifestPlaceholders["${game}Enabled"] = (singleGame == null || singleGame == game).toString()

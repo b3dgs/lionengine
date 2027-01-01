@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.showcase.launcher.app;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.FontLoader;
@@ -75,8 +74,6 @@ final class Assets
     private final List<Image> covers = new ArrayList<>();
     /** The thumbnails, by place. */
     private final List<Image> thumbs = new ArrayList<>();
-    /** The pictures of the titles, by place, {@code null} for a title written with the font. */
-    private final List<Image> titles = new ArrayList<>();
     /** The veil. */
     private final Image veilImage;
     /** The mark, large. */
@@ -105,7 +102,6 @@ final class Assets
         for (final CatalogGame game : games)
         {
             covers.add(cache.load(game.getCover()));
-            titles.add(game.getTitleWords().isEmpty() ? cache.load(game.getTitlePicture()) : null);
         }
         veilImage = cache.load(VEIL);
         markSource = cache.load(MARK);
@@ -170,7 +166,6 @@ final class Assets
     {
         sheets.release();
         covers.forEach(Image::release);
-        titles.stream().filter(Objects::nonNull).forEach(Image::release);
         releaseReduced();
         veilImage.release();
         markSource.release();
@@ -196,17 +191,6 @@ final class Assets
     Image getCover(int place)
     {
         return covers.get(place);
-    }
-
-    /**
-     * Returns the picture of the title of a game.
-     *
-     * @param place The place of the game.
-     * @return The picture, {@code null} for a title written with the font.
-     */
-    Image getTitle(int place)
-    {
-        return titles.get(place);
     }
 
     /**

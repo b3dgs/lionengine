@@ -59,7 +59,7 @@ Where the 31 areas stand (the table below): 31 *Available*, 0 *In progress*, 0 *
 
 Complete small games of `lionengine-showcase` show the areas working together. They run on the desktop, in the OpenGL window or, where OpenGL is not available or with the launch argument `--awt`, in the AWT window, and on Android by touch or with a gamepad where the game takes one, from the same game code (application `android/showcase`).
 
-The launcher `launcher.app.ShowcaseLauncher` shows a picture, the title in the colors of the game, the kind and a short description of each game, in six languages, draws its small pictures at the resolution of the screen, and starts the one chosen in its own window, then comes back; the web page opens on the same launcher (ADR-0634). A game joins it by one constant of `CatalogGame`.
+The launcher `launcher.app.ShowcaseLauncher` shows a picture, the title in the colors of the game, the kind and a short description of each game, in six languages, draws its small pictures at the resolution of the screen, slides its strip of games under the mouse or the finger that drags it, opens the page of the project by its mark (ADR-0637), and starts the one chosen in its own window, then comes back; the web page opens on the same launcher (ADR-0634). A game joins it by one constant of `CatalogGame`.
 
 | Game | What it is | What it shows of the engine |
 |---|---|---|
@@ -81,7 +81,7 @@ The launcher `launcher.app.ShowcaseLauncher` shows a picture, the title in the c
 - In Crimson Fell, a player who chose nothing has its keys and the gamepad of its rank, or any gamepad when its opponent chose the keyboard (ADR-0521, ADR-0535).
 - The computer player of Crimson Fell keeps nothing from one round or match to the next: the same seed and the same inputs give the same match.
 - Fox Hop, Star Moth, Copper Coast, Crimson Fell and Windfall Ridge rumble the gamepad, and the phone, with an option to turn it off (ADR-0202).
-- Moonlit Colonnade (ADR-0304) is a demo of the depth of 2D sprites, on the desktop, with no menu and no text; its wet floor shows the scene drawn into a texture, on a mesh that wavers (ADR-0599).
+- Moonlit Colonnade (ADR-0304, ADR-0637) is a demo of the depth of 2D sprites, on the desktop, on Android and in the browser, with no menu and no text, played with the keys, a gamepad, the mouse held or a finger; its wet floor shows the scene drawn into a texture, on a mesh that wavers (ADR-0599).
 
 ## Game loop and timing
 <!-- area-state: Available | phase: 1–2 -->
@@ -258,7 +258,7 @@ No physical gamepad was ever tried on macOS: an accepted limit (ADR-0572).
 - The Steam Deck runs the Linux package of a game: what to do for its screen and its controls is in [`features/platform-lwjgl.md`](features/platform-lwjgl.md#steam-deck). It is not verified on the device.
 - Android from API 26: the game runs in its activity, drawn with OpenGL ES 2.0, full screen or with the system bars, and survives the loss of its graphics context (examples `MovingRectangleAndroid`, `DesertRunAndroid`, `DisplayModesAndroid`).
 - iOS from iOS 15, on an iPhone, an iPad and the simulator: the game runs full screen, drawn with OpenGL ES 2.0, by touch, with a hardware keyboard or a gamepad, with its sound and its saves (`GameApplication`, example `IosExamples`). It is checked in the simulator, not on a device yet.
-- A web page, in a browser with WebGL: the game runs in a canvas or full screen, compiled to WebAssembly, or to JavaScript for an older browser, with the keyboard, the mouse, touch and gamepads, its sound and its saves (`WebLauncher`, example `WebExamples`). A game reaches a web server from there, and joins the match of a computer over WebSocket; it cannot host one. The nine showcase games are played from the website (`web/showcase`).
+- A web page, in a browser with WebGL: the game runs in a canvas or full screen, compiled to WebAssembly, or to JavaScript for an older browser, with the keyboard, the mouse, touch and gamepads, its sound and its saves (`WebLauncher`, example `WebExamples`). A game reaches a web server from there, and joins the match of a computer over WebSocket; it cannot host one. The showcase games and the depth demo are played from the website (`web/showcase`).
 - A headless platform for tests and servers, with a recording renderer (example `HeadlessGameTest`).
 - The renderers give the same pixels.
 - A game hides the system cursor to draw its own (example `CursorExample`), captures the mouse to read its relative motion (example `PointerCaptureExample`), and knows whether a hardware keyboard is attached.

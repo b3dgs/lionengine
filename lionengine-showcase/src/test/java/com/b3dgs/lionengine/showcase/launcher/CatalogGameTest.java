@@ -110,7 +110,7 @@ final class CatalogGameTest
     }
 
     /**
-     * The colored words of a title make the whole title, and a game without them has a picture of its title.
+     * The colored words of a title make the whole title.
      *
      * @param game The game.
      */
@@ -118,17 +118,9 @@ final class CatalogGameTest
     @EnumSource
     void testTitle(CatalogGame game)
     {
-        if (game.getTitleWords().isEmpty())
-        {
-            final Image title = new ImageCache(resources, new RecordingBackend()).load(game.getTitlePicture());
-            assertTrue(title.getWidth() <= 576, () -> game + " " + title.getWidth());
-        }
-        else
-        {
-            final StringBuilder whole = new StringBuilder();
-            game.getTitleWords().forEach(word -> whole.append(word.text()));
-            assertEquals(game.getLabel(), whole.toString());
-        }
+        final StringBuilder whole = new StringBuilder();
+        game.getTitleWords().forEach(word -> whole.append(word.text()));
+        assertEquals(game.getLabel(), whole.toString());
     }
 
     /**

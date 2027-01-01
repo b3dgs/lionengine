@@ -92,8 +92,6 @@ final class Assets
     private static final ResourceKey ICONS = new ResourceKey("sheets/icons.json");
     /** Sheet of the cursor. */
     private static final ResourceKey CURSOR = new ResourceKey("sheets/cursor.json");
-    /** Title image. */
-    private static final ResourceKey TITLE = new ResourceKey("images/title.png");
     /** Backdrop of the menu. */
     private static final ResourceKey BACKDROP = new ResourceKey("images/backdrop.png");
     /** Frame of a gauge. */
@@ -163,7 +161,7 @@ final class Assets
         {
             keys.add(worn(id));
         }
-        keys.addAll(List.of(TITLE, BACKDROP, GAUGE, WHITE));
+        keys.addAll(List.of(BACKDROP, GAUGE, WHITE));
         return keys;
     }
 
@@ -196,8 +194,6 @@ final class Assets
     private final Map<String, Image> worn = new HashMap<>();
     /** The layers the random hollows are drawn in. */
     private final List<TileMap> wilds;
-    /** The title image. */
-    private final Image titleImage;
     /** The backdrop of the menu. */
     private final Image backdropImage;
     /** The frame of a gauge. */
@@ -257,7 +253,6 @@ final class Assets
         cursorSheet = loader.load(sheets, CURSOR);
         speck = sheets.add(SPECK_ID, WHITE, Particles.SPECK);
         lettering = Lettering.load(resources, sheets);
-        titleImage = cache.load(TITLE);
         backdropImage = cache.load(BACKDROP);
         gaugeImage = cache.load(GAUGE);
         whiteImage = cache.load(WHITE);
@@ -328,7 +323,6 @@ final class Assets
         monsterImages.get(Kind.KNIGHT).release();
         monsterImages.get(Kind.BRUTE).release();
         sheets.release();
-        titleImage.release();
         backdropImage.release();
         gaugeImage.release();
         whiteImage.release();
@@ -499,16 +493,6 @@ final class Assets
     SpriteSheet getCursor()
     {
         return cursorSheet;
-    }
-
-    /**
-     * Returns the title image.
-     *
-     * @return The image.
-     */
-    Image getTitle()
-    {
-        return titleImage;
     }
 
     /**
