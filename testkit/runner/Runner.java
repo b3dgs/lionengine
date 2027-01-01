@@ -457,7 +457,7 @@ public final class Runner
             say("  " + line);
         }
         // Already a result to send, in case the phone stays away.
-        pack("confirm");
+        zip("confirm");
         System.out.println();
         System.out.println("STEP 2 of 2. The phone, about 4 minutes. It opens the game Windfall Ridge by itself, 3 times.");
         System.out.println("Leave it unlocked and plugged in, and do not touch it.");
@@ -542,6 +542,14 @@ public final class Runner
 
     private void pack(String what) throws IOException
     {
+        final Path file = zip(what);
+        System.out.println();
+        System.out.println("Done. Please send this file:");
+        System.out.println(file);
+    }
+
+    private Path zip(String what) throws IOException
+    {
         final Path file = home.resolve("SEND-THIS-" + what + ".zip");
         try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(file));
              Stream<Path> list = Files.list(results))
@@ -553,8 +561,6 @@ public final class Runner
                 zip.closeEntry();
             }
         }
-        System.out.println();
-        System.out.println("Done. Please send this file:");
-        System.out.println(file);
+        return file;
     }
 }
