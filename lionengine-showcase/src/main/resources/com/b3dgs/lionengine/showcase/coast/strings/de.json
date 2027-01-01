@@ -37,8 +37,6 @@
     "hud.resume.touch": "TIPPEN: WEITER   ZURÜCK: MENÜ",
     "hud.prompt": "ENTER DRÜCKEN",
     "hud.prompt.touch": "TIPPEN, UM FORTZUFAHREN",
-    "touch.left": "<",
-    "touch.right": ">",
     "touch.brake": "BREMSE",
     "touch.turbo": "TURBO",
     "touch.pause": "II"

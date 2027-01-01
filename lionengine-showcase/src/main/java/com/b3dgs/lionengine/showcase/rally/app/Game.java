@@ -153,6 +153,12 @@ public final class Game extends ShowcaseGame
     }
 
     @Override
+    public void enableTouch()
+    {
+        controls.enableTouch();
+    }
+
+    @Override
     public void attachGamepads(List<InputDevice> slots)
     {
         controls.getSeats().attach(slots);

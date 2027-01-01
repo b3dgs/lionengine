@@ -52,32 +52,22 @@ final class TouchGameTest
     private static final double PLAY_Y = 231.0;
     /** Middle of the menu. */
     private static final double MENU_X = 200.0;
-    /** Column of the arm of the cross that walks left. */
-    private static final double LEFT_X = 36.0;
-    /** Column of the arms of the cross that aim. */
-    private static final double AIM_X = 96.0;
-    /** Line of the arms of the cross that walk. */
-    private static final double WALK_Y = 279.0;
-    /** Line of the arm of the cross that aims high. */
-    private static final double HIGH_Y = 229.0;
-    /** Column of the arm of the cross that walks right. */
-    private static final double RIGHT_X = 156.0;
-    /** Line of the arm of the cross that aims low. */
-    private static final double LOW_Y = 329.0;
+    /** Column where the thumb that walks lands, in the border beside the frame. */
+    private static final double STICK_X = -30.0;
+    /** Line where the thumbs land. */
+    private static final double THUMB_Y = 250.0;
+    /** Way of a thumb that walks, aims or slides. */
+    private static final double WAY = 40.0;
     /** Frames a player takes to answer the end of a blow: a quarter of a second. */
     private static final int ANSWER = 15;
-    /** Line of the buttons that attack and block. */
-    private static final double BUTTONS_Y = 316.0;
-    /** Column of the button that attacks. */
-    private static final double ATTACK_X = 596.0;
-    /** Column of the button that blocks. */
-    private static final double BLOCK_X = 520.0;
-    /** Line of the button that hops. */
-    private static final double JUMP_Y = 240.0;
+    /** Column where the thumb that attacks lands. */
+    private static final double ATTACK_X = 500.0;
+    /** Finger that walks and aims. */
+    private static final int STICK = 1;
+    /** Finger that attacks, blocks and hops. */
+    private static final int HAND = 2;
     /** Line of the pause button, in the middle of the frame. */
     private static final double PAUSE_Y = 70.0;
-    /** Number of virtual buttons. */
-    private static final int BUTTONS = 8;
 
     /** The game, played by touch. */
     private FellRig rig;
@@ -114,6 +104,20 @@ final class TouchGameTest
     }
 
     /**
+     * Lands the thumb that walks beside the frame, then slides it.
+     *
+     * @param wayX The horizontal way.
+     * @param wayY The vertical way, positive down.
+     */
+    private void thumb(double wayX, double wayY)
+    {
+        rig.getGame().getInput().setPointer(STICK, STICK_X, THUMB_Y, false, true);
+        rig.frames(1);
+        rig.getGame().getInput().setPointer(STICK, STICK_X + wayX, THUMB_Y + wayY, false, true);
+        rig.frames(1);
+    }
+
+    /**
      * Lifts a finger.
      *
      * @param finger The index of the finger.
@@ -138,13 +142,13 @@ final class TouchGameTest
     }
 
     /**
-     * Counts the virtual buttons drawn.
+     * Tells whether the controls are drawn.
      *
-     * @return The number of rectangles on their layer.
+     * @return {@code true} if something is on their layer.
      */
-    private int countButtons()
+    private boolean isDrawn()
     {
-        return rig.getDrawn(Layers.PANEL).size();
+        return !rig.getDrawn(Layers.PANEL).isEmpty();
     }
 
     /**
@@ -158,38 +162,41 @@ final class TouchGameTest
 
         fight();
 
-        assertEquals(BUTTONS, countButtons());
-        assertEquals(BUTTONS, rig.getDrawn(Layers.VEIL).size(), "A plate under each");
+        assertTrue(isDrawn());
+        assertEquals(1, rig.getDrawn(Layers.VEIL).size(), "A plate under the pause");
         assertTrue(rig.isShown("touch.attack", Palette.WHITE));
         assertTrue(rig.isShown("touch.jump", Palette.WHITE));
     }
 
     /**
-     * The cross walks and aims, the buttons block, attack and hop, with several fingers at once.
+     * One thumb walks and aims from where it lands, the other one slides down to block and taps to attack.
      */
     @Test
     void testButtons()
     {
         final Soldier soldier = fight().getSoldier(Side.LEFT);
         final double x = soldier.getX();
-        touch(0, LEFT_X, WALK_Y);
+        thumb(-WAY, 0.0);
         rig.frames(3);
         assertTrue(soldier.getX() < x);
-        lift(0);
+        lift(STICK);
 
-        touch(0, AIM_X, HIGH_Y);
-        touch(1, BLOCK_X, BUTTONS_Y);
+        thumb(0.0, -WAY);
+        touch(HAND, ATTACK_X, THUMB_Y);
+        touch(HAND, ATTACK_X, THUMB_Y + WAY);
         assertEquals(Move.GUARD, soldier.getMove());
         assertEquals(Zone.HIGH, soldier.getZone());
-        lift(1);
-        touch(1, ATTACK_X, BUTTONS_Y);
+        lift(HAND);
+        touch(HAND, ATTACK_X, THUMB_Y);
+        lift(HAND);
+        rig.frames(1);
         assertEquals(Move.WINDUP, soldier.getMove());
         assertEquals(Zone.HIGH, soldier.getZone());
         assertFalse(rig.getPlay().isPaused());
     }
 
     /**
-     * A combination is played at the pace of a hand: the thumb leaves for the next arm of the cross at least
+     * A combination is played at the pace of a hand: the thumb slides to the next aim at least
      * {@value #ANSWER} frames after a blow is over, before the other one attacks.
      */
     @Test
@@ -202,19 +209,25 @@ final class TouchGameTest
         final Soldier soldier = duel.getSoldier(Side.LEFT);
         final Technique technique = soldier.getTechnique();
         boolean done = false;
-        while (!done && duel.getPhase() == Phase.FIGHT)
+        thumb(WAY, 0.0);
+        while (!done && duel.getPhase() != Phase.MATCH_END)
         {
             // Walks on until it is near, breathed, then goes on with the sequence, or starts it again
             aim(null);
             rig.until(() -> duel.getPhase() != Phase.FIGHT
                             || duel.getSoldier(Side.RIGHT).getX() - soldier.getX() < Tuning.BODY + 0.5
                                && (technique.getLanded() > 0 || soldier.getEndurance() > 60.0));
+            if (duel.getPhase() != Phase.FIGHT)
+            {
+                rig.until(() -> duel.getPhase() == Phase.FIGHT || duel.getPhase() == Phase.MATCH_END);
+                continue;
+            }
             aim(Combo.SCYTHE.getZone(technique.getProgress(Combo.SCYTHE)));
             rig.frames(6);
-            touch(1, ATTACK_X, BUTTONS_Y);
+            touch(HAND, ATTACK_X, THUMB_Y);
+            lift(HAND);
             rig.frames(4);
             done = technique.getSpecial() == Combo.SCYTHE;
-            lift(1);
             rig.until(() -> isOver(soldier.getMove()));
             rig.frames(ANSWER);
         }
@@ -233,36 +246,27 @@ final class TouchGameTest
     }
 
     /**
-     * Lifts the thumb of the cross and puts it on another arm.
+     * Slides the thumb that aims another way, without lifting it.
      *
      * @param zone The zone aimed at, {@code null} to walk on.
      */
     private void aim(Zone zone)
     {
-        lift(0);
-        rig.frames(3);
-        if (zone == Zone.HIGH)
-        {
-            touch(0, AIM_X, HIGH_Y);
-        }
-        else if (zone == Zone.LOW)
-        {
-            touch(0, AIM_X, LOW_Y);
-        }
-        else
-        {
-            touch(0, RIGHT_X, WALK_Y);
-        }
+        final double wayX = zone == Zone.HIGH || zone == Zone.LOW ? 0.0 : WAY;
+        final double wayY = zone == Zone.HIGH ? -WAY : WAY - wayX;
+        rig.getGame().getInput().setPointer(STICK, STICK_X + wayX, THUMB_Y + wayY, false, true);
+        rig.frames(1);
     }
 
     /**
-     * The hop has its button.
+     * A slide up hops, without an attack first.
      */
     @Test
     void testJump()
     {
         final Soldier soldier = fight().getSoldier(Side.LEFT);
-        touch(0, ATTACK_X, JUMP_Y);
+        touch(HAND, ATTACK_X, THUMB_Y);
+        touch(HAND, ATTACK_X, THUMB_Y - WAY);
 
         assertEquals(Move.JUMP, soldier.getMove());
     }
@@ -277,9 +281,9 @@ final class TouchGameTest
         rig.tapAt(Game.WIDTH / 2.0, PAUSE_Y);
         assertTrue(rig.getPlay().isPaused());
         assertTrue(rig.isShown("play.resume.touch", Palette.PARCHMENT));
-        rig.tapAt(Game.WIDTH / 2.0, WALK_Y);
+        rig.tapAt(Game.WIDTH / 2.0, THUMB_Y);
         assertFalse(rig.getPlay().isPaused());
-        rig.tapAt(Game.WIDTH / 2.0, WALK_Y);
+        rig.tapAt(Game.WIDTH / 2.0, THUMB_Y);
         assertFalse(rig.getPlay().isPaused());
 
         rig.tap(Key.BACK);
@@ -299,21 +303,21 @@ final class TouchGameTest
         final Duel duel = fight();
         rig.getPad(0).connect();
         rig.frames(1);
-        assertEquals(0, countButtons());
+        assertFalse(isDrawn());
         final double x = duel.getSoldier(Side.LEFT).getX();
-        touch(0, LEFT_X, WALK_Y);
+        thumb(-WAY, 0.0);
         rig.frames(3);
         assertEquals(x, duel.getSoldier(Side.LEFT).getX());
-        lift(0);
+        lift(STICK);
         rig.getPad(0).disconnect();
         rig.frames(1);
-        assertEquals(BUTTONS, countButtons());
+        assertTrue(isDrawn());
         assertTrue(rig.getPlay().isPaused());
 
         rig.tap(Key.BACK);
         rig.getGame().getSettings().cycleMode(1);
         fight();
-        assertEquals(0, countButtons());
+        assertFalse(isDrawn());
     }
 
     /**
@@ -327,13 +331,13 @@ final class TouchGameTest
         rig.until(() -> duel.getPhase() == Phase.MATCH_END);
         rig.until(rig.getPlay()::isAgainOffered);
         rig.frames(1);
-        assertEquals(0, countButtons());
+        assertFalse(isDrawn());
         assertTrue(rig.isShown("play.again.touch", Palette.PARCHMENT));
 
-        rig.tapAt(ATTACK_X, BUTTONS_Y);
+        rig.tapAt(ATTACK_X, THUMB_Y);
 
         assertEquals(Phase.INTRO, duel.getPhase());
-        assertEquals(BUTTONS, countButtons());
+        assertTrue(isDrawn());
     }
 
     /**
@@ -344,9 +348,9 @@ final class TouchGameTest
     {
         rig.getGame().getSettings().cycleMode(-1);
         fight();
-        assertEquals(0, countButtons());
+        assertFalse(isDrawn());
 
-        rig.tapAt(Game.WIDTH / 2.0, WALK_Y);
+        rig.tapAt(Game.WIDTH / 2.0, THUMB_Y);
 
         assertTrue(rig.getPlay().isPaused());
     }

@@ -41,8 +41,8 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Headless tests of the game played by touch, as on Android (ADR-0145): the paddle of player 1 follows a finger that
- * touches the court, a tap serves, the back key goes back and quits, and the sounds pause in the background.
+ * Headless tests of the game played by touch, as on Android (ADR-0145): the paddle of player 1 goes the way
+ * of a finger, a tap serves, the back key goes back and quits, and the sounds pause in the background.
  */
 final class TouchGameTest
 {
@@ -142,8 +142,30 @@ final class TouchGameTest
     }
 
     /**
-     * A finger touching the court moves the paddle of player 1 to it, the touch pressing the button as it arrives; a
-     * tap serves.
+     * Moves the first finger, or lifts it, and runs frames.
+     *
+     * @param x The horizontal position.
+     * @param y The vertical position.
+     * @param touching {@code true} while it touches.
+     */
+    private void finger(double x, double y, boolean touching)
+    {
+        final InputState input = game.getInput();
+        input.setPointer(0, x, y, touching && x >= 0.0 && x < Game.WIDTH, touching);
+        if (touching)
+        {
+            input.press(PointerButton.LEFT);
+        }
+        else
+        {
+            input.release(PointerButton.LEFT);
+        }
+        frames(30);
+    }
+
+    /**
+     * A tap serves and leaves the paddle where it is; the paddle then goes the way of the finger, which slides beside
+     * the picture, and stays where the finger left it.
      */
     @Test
     void testFinger()
@@ -151,15 +173,29 @@ final class TouchGameTest
         game.getSettings().cycleSmoothness(-1);
         tap(Key.ENTER);
         final Match match = getMatch();
-        final InputState input = game.getInput();
-        input.setPointer(0, Game.WIDTH / 2.0, Game.HEIGHT / 2.0 + 50.0, true);
-        input.press(PointerButton.LEFT);
-        frames(30);
-        input.setPointer(0, Game.WIDTH / 2.0, Game.HEIGHT / 2.0 + 50.0, false);
-        input.release(PointerButton.LEFT);
-        frames(1);
-        assertEquals(Tuning.WIDTH / 2.0 + 50.0, match.getPaddle(Match.FIRST).getY(), 1.0E-9);
+        finger(-40.0, Game.HEIGHT - 20.0, true);
+        assertEquals(Tuning.CENTER, match.getPaddle(Match.FIRST).getY(), 1.0E-9);
         assertFalse(match.isServing());
+
+        finger(-40.0, Game.HEIGHT - 40.0, true);
+        final double led = Tuning.CENTER - 20.0 * Controls.TOUCH_GAIN;
+        assertEquals(led, match.getPaddle(Match.FIRST).getY(), 1.0E-9);
+
+        finger(-40.0, Game.HEIGHT - 40.0, false);
+        finger(Game.WIDTH / 2.0, 200.0, true);
+        assertEquals(led, match.getPaddle(Match.FIRST).getY(), 1.0E-9);
+    }
+
+    /**
+     * The button in the top corner, held from the border beside it, leaves the match.
+     */
+    @Test
+    void testBackButton()
+    {
+        tap(Key.ENTER);
+        assertInstanceOf(MatchScene.class, game.getScenes().getActive());
+        finger(Game.WIDTH + 10.0, 10.0, true);
+        assertInstanceOf(MenuScene.class, game.getScenes().getActive());
     }
 
     /**

@@ -312,4 +312,42 @@ final class TouchStickTest
         assertTrue(allocated < ALLOCATION_TOLERANCE, () -> "Allocated bytes: " + allocated);
         assertTrue(sum[0] > 0.0);
     }
+
+    /**
+     * Test a center that follows the finger: past the radius it is pulled, and the way back is one radius.
+     */
+    @Test
+    void testFollowing()
+    {
+        stick.setFloating(true);
+        stick.setFollowing(true);
+        step(FINGER, 20.0, 150.0, true);
+        step(FINGER, 90.0, 150.0, true);
+
+        check(1.0, 0.0);
+        assertEquals(40.0, stick.getCenterX(), EPSILON);
+        assertEquals(1.0, stick.getPull(), EPSILON);
+
+        step(FINGER, 15.0, 150.0, true);
+
+        check(-0.5, 0.0);
+    }
+
+    /**
+     * Test the vertical value positive up, and the distance of the finger, not bounded.
+     */
+    @Test
+    void testUprightAndPull()
+    {
+        stick.setUpright(true);
+        step(FINGER, 50.0, 150.0, true);
+        step(FINGER, 50.0, 50.0, true);
+
+        check(0.0, 1.0);
+        assertEquals(2.0, stick.getPull(), EPSILON);
+
+        step(FINGER, 50.0, 50.0, false);
+
+        assertEquals(0.0, stick.getPull(), EPSILON);
+    }
 }

@@ -25,6 +25,9 @@ import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.input.PointerFilter;
+import com.b3dgs.lionengine.input.SwipeDirection;
+import com.b3dgs.lionengine.input.touch.TouchSwipes;
 import com.b3dgs.lionengine.showcase.GamepadSeats;
 import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.showcase.TouchButtons;
@@ -49,11 +52,11 @@ import com.b3dgs.lionengine.showcase.reef.Direction;
  * </p>
  *
  * <p>
- * Touch (ADR-0145): a tap chooses and activates a menu option, as a click, and the back key of Android goes back.
- * Once {@link #enableTouch()} is called, a swipe of the first finger turns player 1 as the first gamepad does
- * ({@link Swipe}), a virtual button
- * in the right margin pauses ({@link TouchButtons}), and a tap goes back to the menu after a game, as {@code ENTER};
- * the button is hidden while the first gamepad is connected.
+ * Touch (ADR-0145, ADR-0640): a tap chooses and activates a menu option, as a click, and the back key of Android goes
+ * back. Once {@link #enableTouch()} is called, the swipes of a finger turn player 1 as the first gamepad does
+ * ({@link TouchSwipes}): anywhere on the screen, beside the picture too, and without being lifted between two turns. A
+ * virtual button in the right margin pauses ({@link TouchButtons}), and a tap goes back to the menu after a game, as
+ * {@code ENTER}; the button is hidden while the first gamepad is connected.
  * </p>
  */
 final class Controls
@@ -83,8 +86,12 @@ final class Controls
     private static final double THRESHOLD = 0.5;
     /** Side of the pause button, in pixels: it fits the margin right of the maze. */
     private static final int PAUSE_BUTTON = 32;
+    /** Margin of the pause button, in pixels. */
+    private static final int PAUSE_MARGIN = 4;
     /** Left of the pause button, in pixels. */
-    private static final int PAUSE_LEFT = Game.WIDTH - 4 - PAUSE_BUTTON;
+    private static final int PAUSE_LEFT = Game.WIDTH - PAUSE_MARGIN - PAUSE_BUTTON;
+    /** Side of the corner that holds the pause button, in pixels: the margin and the border beside it. */
+    private static final int PAUSE_REACH = 72;
     /** Top of the pause button, under the band of the display, in pixels. */
     private static final int PAUSE_TOP = 32;
 
@@ -170,6 +177,24 @@ final class Controls
         return pushed ? Direction.toward(x, -y) : Direction.NONE;
     }
 
+    /**
+     * Gives the direction of the maze, Y up, of a swipe.
+     *
+     * @param swipe The swipe.
+     * @return The direction, {@link Direction#NONE} if none.
+     */
+    private static Direction toDirection(SwipeDirection swipe)
+    {
+        return switch (swipe)
+        {
+            case LEFT -> Direction.LEFT;
+            case RIGHT -> Direction.RIGHT;
+            case UP -> Direction.UP;
+            case DOWN -> Direction.DOWN;
+            default -> Direction.NONE;
+        };
+    }
+
     /** Input of the keyboard, the mouse and the first gamepad. */
     private final MenuInput input;
     /** The gamepad seats: the first gamepad reads {@link #input}, the second its own state. */
@@ -181,7 +206,9 @@ final class Controls
     /** The pause button, enabled when played by touch. */
     private final TouchButtons touch;
     /** The swipes of player 1. */
-    private final Swipe swipe = new Swipe();
+    private final TouchSwipes swipes = new TouchSwipes();
+    /** The fingers that swipe: those that are not on the button. */
+    private final PointerFilter free;
 
     /**
      * Creates the input of the game.
@@ -194,6 +221,8 @@ final class Controls
         seats = new GamepadSeats(input.getState(), secondBindings());
         touch = new TouchButtons(input.getState());
         touch.add("II", PAUSE, PAUSE_LEFT, PAUSE_TOP, PAUSE_BUTTON, PAUSE_BUTTON);
+        touch.setReach(0, (double) PAUSE_LEFT - PAUSE_MARGIN, 0.0, Game.WIDTH, PAUSE_REACH);
+        free = input.getState().getTouchAreas()::isFree;
     }
 
     /**
@@ -227,10 +256,14 @@ final class Controls
             padPressed[seat] = direction == padHeld[seat] ? Direction.NONE : direction;
             padHeld[seat] = direction;
         }
-        swipe.update(input.getState(), touch.isEnabled());
-        if (swipe.getPressed() != Direction.NONE)
+        if (touch.isEnabled())
         {
-            padPressed[0] = swipe.getPressed();
+            swipes.update(input.getState(), free);
+            final Direction turn = toDirection(swipes.getTurn());
+            if (turn != Direction.NONE)
+            {
+                padPressed[0] = turn;
+            }
         }
     }
 

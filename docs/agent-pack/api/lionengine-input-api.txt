@@ -181,6 +181,7 @@ final class InputState
   void compose(String composed, int caret)
   void setAxis(int axis, double value)
   void setPointer(int pointer, double x, double y, boolean inside)
+  void setPointer(int pointer, double x, double y, boolean inside, boolean present)
   void connect(int index)
   void disconnect(int index)
   void advance()
@@ -201,6 +202,10 @@ final class InputState
   double getPointerX(int pointer)
   double getPointerY(int pointer)
   boolean isPointerInside(int pointer)
+  boolean isPointerTouching(int pointer)
+  boolean wasPointerLanded(int pointer)
+  double getLandingX(int pointer)
+  double getLandingY(int pointer)
 final class Key
   static final int A
   static final int B
@@ -365,6 +370,7 @@ interface PointerFilter
   boolean accept(int pointer)
 enum SwipeDirection
   NONE, LEFT, RIGHT, UP, DOWN
+  static SwipeDirection toward(double moveX, double moveY)
 enum TextEdit
   TYPE, PASTE, ERASE, DELETE, LEFT, RIGHT, WORD_LEFT, WORD_RIGHT, START, END, SELECT_ALL, COPY, CUT, ACCEPT, CANCEL
 final class TextEdits
@@ -382,6 +388,10 @@ final class TouchAreas
   int add(Action action, double x, double y, double width, double height)
   int addNegative(Action action, double x, double y, double width, double height)
   TouchStick addStick(Action horizontal, Action vertical, double x, double y, double width, double height)
+  TouchSlide addSlide(Action press, double x, double y, double width, double height)
+  void setBorders(boolean counted)
+  boolean isBorders()
+  void setReach(int area, double x, double y, double width, double height)
   void setBounds(int area, double x, double y, double width, double height)
   void setEnabled(boolean enabled)
   void setEnabled(int area, boolean visible)
@@ -393,6 +403,8 @@ final class TouchAreas
   int getCount()
   int getStickCount()
   TouchStick getStick(int index)
+  int getSlideCount()
+  TouchSlide getSlide(int index)
   double getX(int area)
   double getY(int area)
   double getWidth(int area)
@@ -425,21 +437,40 @@ final class TouchGesture
   double getY()
   double getStartX()
   double getStartY()
-final class TouchStick
+final class TouchSlide extends TouchZone
+  static final double DEFAULT_DISTANCE
+  void setAction(SwipeDirection way, Action action)
+  Action getAction(SwipeDirection way)
+  void setDistance(double pixels)
+  void setPressDelay(int count)
+  boolean isHeld()
+  boolean isHeld(SwipeDirection way)
+  double getCenterX()
+  double getCenterY()
+final class TouchStick extends TouchZone
   static final double DEFAULT_DEAD_ZONE
-  void setBounds(double x, double y, double zoneWidth, double zoneHeight)
-  void setRadius(double pixels)
   void setDeadZone(double part)
   void setFloating(boolean floats)
-  void setEnabled(boolean visible)
-  boolean isEnabled()
+  void setFollowing(boolean follows)
+  void setUpright(boolean up)
   boolean isFloating()
   boolean isHeld()
   double getCenterX()
   double getCenterY()
+  double getPull()
   double getKnobX()
   double getKnobY()
-  double getRadius()
+abstract sealed class TouchZone permits TouchStick, TouchSlide
+  final void setBounds(double x, double y, double zoneWidth, double zoneHeight)
+  final void setRest(double x, double y)
+  final boolean isPlaced()
+  final void setRadius(double pixels)
+  final void setEnabled(boolean visible)
+  final boolean isEnabled()
+  final double getRadius()
+  abstract boolean isHeld()
+  abstract double getCenterX()
+  abstract double getCenterY()
 final class TypedText
   static final int CAPACITY
   static boolean isTypable(int codePoint)
@@ -485,3 +516,30 @@ final class ReplayRecorder
   int getSteps()
   boolean isFull()
   Replay toReplay()
+
+package com.b3dgs.lionengine.input.touch
+
+final class Thumbs
+  Thumbs(InputState state, double width, double height)
+  TouchStick addStick(Action horizontal, Action vertical, double radius)
+  TouchSlide addSlide(Action press, double radius)
+  void setTop(double pixels)
+  void setLeftHanded(boolean swapped)
+  void resize(double frameWidth, double frameHeight)
+final class TouchDrag
+  TouchDrag(double gain)
+  void setGain(double value)
+  void update(InputState state, PointerFilter eligible)
+  void reset()
+  boolean isHeld()
+  boolean wasStarted()
+  double getMoveX()
+  double getMoveY()
+final class TouchSwipes
+  static final double DEFAULT_DISTANCE
+  TouchSwipes()
+  TouchSwipes(double distance)
+  void update(InputState state, PointerFilter eligible)
+  void reset()
+  SwipeDirection getTurn()
+  SwipeDirection getDirection()

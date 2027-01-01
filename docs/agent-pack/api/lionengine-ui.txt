@@ -150,6 +150,11 @@ final class TouchControls implements AutoCloseable
   void setColors(int normal, int held)
   void render(CommandBuffer commands, int layer)
   void close()
+final class TouchZoneView implements AutoCloseable
+  TouchZoneView(TextureStore textures)
+  void setColors(int normal, int held)
+  void render(CommandBuffer commands, TouchAreas areas, int layer)
+  void close()
 record UiActions(Action up, Action down, Action left, Action right, Action confirm, Action back, Action click)
   static UiActions pointer(Action click)
   void fill(InputState state, UiInput input, boolean hover)

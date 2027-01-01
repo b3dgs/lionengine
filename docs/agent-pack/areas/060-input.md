@@ -27,7 +27,25 @@ Declare each action once in a `new ActionSet()`: `actions.digital("jump")`, `act
 - Example: `TouchControlsExample`
 - Since: 11.0.0
 
-`TouchStick stick = state.getTouchAreas().addStick(horizontal, vertical, x, y, width, height)` over the zone where the thumb lands: two analog actions of the bindings, one possibly `null`. The value is right and up positive, in the step of the touch, `1` at the radius (half the smaller side, `setRadius`), rescaled past the dead zone (`0.15`, `setDeadZone`). `setFloating(true)` centers it where the finger lands. It keeps its finger until it is lifted; other fingers hold the areas meanwhile. On with the areas (`setEnabled(true)` of the `TouchAreas`), or alone by `stick.setEnabled`. To draw it: `isHeld()`, `getCenterX()`, `getKnobX()` and their `Y`, `getRadius()`. A digital action is refused: read the value past a threshold
+`TouchStick stick = state.getTouchAreas().addStick(horizontal, vertical, x, y, width, height)` over the zone where the thumb lands: two analog actions of the bindings, one possibly `null`. The value is positive to the right and down (up with `setUpright(true)`), in the step of the touch, `1` at the radius (half the smaller side, `setRadius`), rescaled past the dead zone (`0.15`, `setDeadZone`). `setFloating(true)` centers it where the finger lands, `setFollowing(true)` keeps it within a radius of the finger. It keeps its finger until it is lifted; other fingers hold the areas meanwhile. On with the areas (`setEnabled(true)` of the `TouchAreas`), or alone by `stick.setEnabled`. To draw it: `isHeld()`, `getCenterX()`, `getKnobX()` and their `Y`, `getRadius()`. A digital action is refused: read the value past a threshold
+
+## Play an action game with the two thumbs, without hiding the picture
+
+- Module: `input-api`
+- Types: `Thumbs`, `TouchSlide`, `SwipeDirection`, `TouchAreas`
+- Example: `ThumbsExample`
+- Since: 11.0.0
+
+`Thumbs thumbs = new Thumbs(state, width, height)`; `thumbs.addStick(moveX, moveY, 32.0)` for the left half, `TouchSlide slide = thumbs.addSlide(attack, 36.0)` for the right one, then `slide.setAction(SwipeDirection.UP, jump)` and `slide.setPressDelay(5)` when a slide must not press first; each half holds the border beside it. `state.getTouchAreas().setEnabled(true)` by touch. Buttons go over them with `areas.add`, held from a larger place with `areas.setReach`. Draw them with `TouchZoneView` of `ui`
+
+## Move something with a finger that never covers it, or turn by swipes
+
+- Module: `input-api`
+- Types: `TouchDrag`, `TouchSwipes`, `TouchAreas`
+- Example: `ThumbsExample`
+- Since: 11.0.0
+
+Keep one `new TouchDrag(1.5)`; after `advance()`, `drag.update(state, areas::isFree)`, then add `drag.getMoveX()` and `getMoveY()` to the position, in pixels, Y down. For a maze, `new TouchSwipes()` and `getTurn()`, `NONE` without a turn in the step. `areas.setBorders(true)` lets the finger land beside the picture
 
 ## Read the gestures of one finger or of the mouse: tap, double tap, long press, drag, swipe
 

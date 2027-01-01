@@ -42,7 +42,6 @@
     "notice.no_room": "KEIN PLATZ",
     "notice.gained": "+ {0}",
     "notice.no_ammo": "KEIN {0}",
-    "touch.run": "RENNEN",
     "touch.info": "INFO",
     "touch.split": "TEILEN",
     "item.line": "{0}: {1}",

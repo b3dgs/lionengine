@@ -42,7 +42,6 @@
     "notice.no_room": "PLUS DE PLACE",
     "notice.gained": "+ {0}",
     "notice.no_ammo": "PLUS DE {0}",
-    "touch.run": "COURIR",
     "touch.info": "INFO",
     "touch.split": "DIVISER",
     "item.line": "{0} : {1}",

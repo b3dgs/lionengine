@@ -24,6 +24,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
 
+import java.util.function.Predicate;
+
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -46,9 +48,9 @@ import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
- * Headless tests of the game played by touch, as on Android (ADR-0145, ADR-0455): a tap in the menu, the five virtual
- * buttons, several fingers, the automatic throttle, the tap that confirms beside the buttons only, the labels in the
- * language of the player, the back key, and the buttons hidden while a gamepad plays.
+ * Headless tests of the game played by touch, as on Android (ADR-0145, ADR-0455): a tap in the menu, the stick of
+ * the left thumb, the three virtual buttons, several fingers, the automatic throttle, the tap that confirms beside the
+ * buttons only, the labels in the language of the player, the back key, and the buttons hidden while a gamepad plays.
  */
 final class TouchGameTest
 {
@@ -56,10 +58,10 @@ final class TouchGameTest
     private static final long FRAME = 16_666_667L;
     /** Vertical center of the driving buttons. */
     private static final double BUTTONS_Y = 272.0 + 40.0;
-    /** Horizontal center of the button steering left. */
-    private static final double LEFT_X = 8.0 + 42.0;
-    /** Horizontal center of the button steering right. */
-    private static final double RIGHT_X = 100.0 + 42.0;
+    /** Place of the left thumb, beside the picture. */
+    private static final double THUMB_X = -60.0;
+    /** Way of the left thumb at the end of its stick. */
+    private static final double WAY = 36.0;
     /** Horizontal center of the brake button. */
     private static final double BRAKE_X = 548.0 + 42.0;
     /** Horizontal center of the turbo button. */
@@ -73,7 +75,7 @@ final class TouchGameTest
     /** Middle of the row of play in the menu, the third row. */
     private static final double PLAY_ROW_Y = 110.0 + 24.0 * 3 + 6.0;
     /** Number of virtual buttons. */
-    private static final long BUTTONS = 5L;
+    private static final long BUTTONS = 3L;
 
     /** The time of the clock, in nanoseconds. */
     private final long[] now = new long[1];
@@ -190,7 +192,7 @@ final class TouchGameTest
     }
 
     /**
-     * Draws the virtual buttons alone and counts them.
+     * Draws the controls of the touch screen alone and counts the buttons, drawn with the white image of the game.
      *
      * @return The number of rectangles on their layer.
      */
@@ -199,12 +201,25 @@ final class TouchGameTest
         final CommandBuffer commands = game.getCommands();
         commands.clear();
         game.getControls().renderTouch(game);
-        long count = 0L;
+        final int white = game.getAssets().getWhite().getTexture();
+        return count(drawn -> drawn.getLayer() == Controls.TOUCH_LAYER && drawn.getTexture() == white);
+    }
+
+    /**
+     * Counts the commands of the buffer that a test accepts.
+     *
+     * @param test The test.
+     * @return Their number.
+     */
+    private long count(Predicate<RenderCommand> test)
+    {
+        final CommandBuffer commands = game.getCommands();
         final RenderCommand drawn = new RenderCommand();
+        long count = 0L;
         for (int i = 0; i < commands.size(); i++)
         {
             commands.readEntry(i, drawn);
-            if (drawn.getLayer() == Controls.TOUCH_LAYER)
+            if (test.test(drawn))
             {
                 count++;
             }
@@ -219,12 +234,12 @@ final class TouchGameTest
      */
     private long countGlyphs()
     {
-        final long buttons = countButtons();
-        return game.getCommands().size() - buttons;
+        countButtons();
+        return count(drawn -> drawn.getLayer() > Controls.TOUCH_LAYER);
     }
 
     /**
-     * A tap on play starts the race, which draws the five buttons; the menu shows none.
+     * A tap on play starts the race, which draws the buttons; the menu shows none.
      */
     @Test
     void testMenuTap()
@@ -242,20 +257,46 @@ final class TouchGameTest
     }
 
     /**
-     * The buttons at the bottom left steer; both held steer straight.
+     * Slides the left thumb beside the picture, through a step.
+     *
+     * @param x The horizontal position.
+     * @param touching {@code true} while it touches.
+     */
+    private void thumb(double x, boolean touching)
+    {
+        game.getInput().setPointer(2, x, BUTTONS_Y, false, touching);
+        game.getControls().advance();
+    }
+
+    /**
+     * The left thumb steers as far as it goes, from where it landed, and goes back from where it stopped.
      */
     @Test
     void testSteer()
     {
         final Controls controls = game.getControls();
-        touch(0, LEFT_X, BUTTONS_Y);
-        assertEquals(-1.0, controls.getSteer());
-        touch(1, RIGHT_X, BUTTONS_Y);
+        thumb(THUMB_X, true);
         assertEquals(0.0, controls.getSteer());
-        lift(0, LEFT_X, BUTTONS_Y);
-        assertEquals(1.0, controls.getSteer());
-        lift(1, RIGHT_X, BUTTONS_Y);
+        thumb(THUMB_X - 2.0 * WAY, true);
+        assertEquals(-1.0, controls.getSteer(), 1.0e-9);
+        thumb(THUMB_X, true);
+        assertEquals(1.0, controls.getSteer(), 1.0e-9);
+        thumb(THUMB_X, false);
         assertEquals(0.0, controls.getSteer());
+    }
+
+    /**
+     * The driving buttons are held from above them and from the border.
+     */
+    @Test
+    void testReach()
+    {
+        final Controls controls = game.getControls();
+        touch(0, TURBO_X, 200.0);
+        assertTrue(controls.wasTurbo());
+        game.getInput().setPointer(1, Game.WIDTH + 50.0, BUTTONS_Y, false, true);
+        controls.advance();
+        assertTrue(controls.isBrake());
     }
 
     /**
@@ -268,11 +309,12 @@ final class TouchGameTest
         assertTrue(controls.isGas());
         assertFalse(controls.isBrake());
 
-        touch(0, LEFT_X, BUTTONS_Y);
+        thumb(THUMB_X, true);
+        thumb(THUMB_X - WAY, true);
         touch(1, BRAKE_X, BUTTONS_Y);
         assertTrue(controls.isBrake());
         assertFalse(controls.isGas());
-        assertEquals(-1.0, controls.getSteer());
+        assertEquals(-1.0, controls.getSteer(), 1.0e-9);
 
         lift(1, BRAKE_X, BUTTONS_Y);
         assertTrue(controls.isGas());
@@ -309,7 +351,7 @@ final class TouchGameTest
         final Controls controls = game.getControls();
         for (final double x : new double[]
         {
-            LEFT_X, RIGHT_X, TURBO_X, BRAKE_X
+            TURBO_X, BRAKE_X
         })
         {
             touch(0, x, BUTTONS_Y);
@@ -362,9 +404,9 @@ final class TouchGameTest
     @Test
     void testLabels()
     {
-        assertEquals("<>BRAKETURBOII".length(), countGlyphs());
+        assertEquals("BRAKETURBOII".length(), countGlyphs());
         game.getStrings().setLanguage(Language.GERMAN);
-        assertEquals("<>BREMSETURBOII".length(), countGlyphs());
+        assertEquals("BREMSETURBOII".length(), countGlyphs());
     }
 
     /**
@@ -381,10 +423,11 @@ final class TouchGameTest
         assertTrue(controls.isTouch());
         assertFalse(controls.isGas());
 
-        touch(0, LEFT_X, BUTTONS_Y);
+        touch(0, TURBO_X, BUTTONS_Y);
+        assertFalse(controls.wasTurbo());
         assertEquals(0.0, controls.getSteer());
         assertTrue(controls.wasConfirm());
-        lift(0, LEFT_X, BUTTONS_Y);
+        lift(0, TURBO_X, BUTTONS_Y);
 
         pad.disconnect();
         frames(1);

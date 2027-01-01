@@ -58,9 +58,9 @@ final class TouchEditTest
     /** Duration of a step, in seconds. */
     private static final double STEP = 1.0 / SECOND;
     /** First free finger, in pixels of the frame. */
-    private static final double FIRST_X = 300.0;
+    private static final double FIRST_X = 260.0;
     /** Second free finger, in pixels of the frame. */
-    private static final double SECOND_X = 340.0;
+    private static final double SECOND_X = 300.0;
     /** Height of both free fingers, in pixels of the frame: clear of the virtual buttons. */
     private static final double FINGERS_Y = 150.0;
     /** Drag of the dust of a run in its file. */
@@ -322,8 +322,8 @@ final class TouchEditTest
     }
 
     /**
-     * Two fingers held for a second open the interface over the play scene and pause the world; held for less, or with
-     * one on a virtual button, they do not.
+     * Two fingers held for a second open the interface over the play scene and pause the world; held for less, or on
+     * the two halves as the thumbs that play, they do not.
      */
     @Test
     void testGestureOpens()
@@ -334,7 +334,7 @@ final class TouchEditTest
 
         hold(FIRST_X, FINGERS_Y, SECOND / 2);
         assertFalse(editor().isInterfaceOpen());
-        hold(32.0, Game.HEIGHT - 32.0, 2 * HOLD_FRAMES);
+        hold(Game.WIDTH - 100.0, FINGERS_Y, 2 * HOLD_FRAMES);
         assertFalse(editor().isInterfaceOpen());
         assertFalse(editor().isPaused());
 

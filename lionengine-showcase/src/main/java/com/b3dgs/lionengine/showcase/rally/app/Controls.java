@@ -25,8 +25,11 @@ import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.input.PointerFilter;
+import com.b3dgs.lionengine.input.touch.TouchDrag;
 import com.b3dgs.lionengine.showcase.GamepadSeats;
 import com.b3dgs.lionengine.showcase.MenuInput;
+import com.b3dgs.lionengine.showcase.TouchButtons;
 import com.b3dgs.lionengine.showcase.rally.Settings;
 
 /**
@@ -39,8 +42,9 @@ import com.b3dgs.lionengine.showcase.rally.Settings;
  * follow the view ({@link Settings#KEY_UP} and {@link Settings#KEY_DOWN} in the horizontal view,
  * {@link Settings#KEY_LEFT} and {@link Settings#KEY_RIGHT} in the vertical one), so {@link #apply(Settings)} builds the
  * bindings again when the view or a key changes. The menu keys are fixed: arrows, {@code ENTER}, {@code ESCAPE} and the
- * back key of Android, {@code TAB}. Played by touch (ADR-0145), the first finger is the mouse: the paddle of player 1
- * follows it, a tap serves and chooses in the menu.
+ * back key of Android, {@code TAB}. Played by touch (ADR-0145, ADR-0640), {@link #enableTouch()}, the paddle of player
+ * 1 goes the way of a finger, from a distance: the finger slides anywhere, beside the picture too, and hides neither
+ * the paddle nor the ball. A tap serves and chooses in the menu, and a button pauses.
  * </p>
  *
  * <p>
@@ -77,6 +81,9 @@ final class Controls
     static final Action PAD_MOVE = new Action(10, "padMove", ActionKind.ANALOG);
     /** Serve of the first gamepad. */
     static final Action PAD_SERVE = new Action(11, "padServe", ActionKind.DIGITAL);
+
+    /** Way of the paddle for one pixel of the finger: the court is crossed by a short way of the thumb. */
+    static final double TOUCH_GAIN = 1.5;
 
     /**
      * Builds the bindings of the game for the current view and keys.
@@ -152,6 +159,12 @@ final class Controls
     private final MenuInput input;
     /** The gamepad seats: the first gamepad reads {@link #input}, the second its own state. */
     private final GamepadSeats seats;
+    /** The back button, enabled when played by touch. */
+    private final TouchButtons touch;
+    /** The finger that moves the paddle. */
+    private final TouchDrag drag = new TouchDrag(TOUCH_GAIN);
+    /** The fingers that move the paddle: those that are not on the button. */
+    private final PointerFilter free;
 
     /**
      * Creates the input of the game.
@@ -162,6 +175,48 @@ final class Controls
     {
         input = new MenuInput(bindings(settings));
         seats = new GamepadSeats(input.getState(), secondBindings(settings));
+        touch = new TouchButtons(input.getState());
+        touch.addPause(BACK, Game.WIDTH);
+        free = input.getState().getTouchAreas()::isFree;
+    }
+
+    /**
+     * Plays by touch: the paddle goes the way of a finger.
+     */
+    void enableTouch()
+    {
+        touch.setEnabled(true);
+    }
+
+    /**
+     * Shows or hides the button that leaves a match, useless in the menu.
+     *
+     * @param shown {@code true} during a match.
+     */
+    void showBack(boolean shown)
+    {
+        touch.setShown(0, shown);
+        drag.reset();
+    }
+
+    /**
+     * Returns the button that leaves a match.
+     *
+     * @return The button, enabled when the game is played by touch.
+     */
+    TouchButtons getTouch()
+    {
+        return touch;
+    }
+
+    /**
+     * Returns the finger that moves the paddle.
+     *
+     * @return The drag, held by no finger unless the game is played by touch.
+     */
+    TouchDrag getDrag()
+    {
+        return drag;
     }
 
     /**
@@ -182,6 +237,10 @@ final class Controls
     {
         input.advance();
         seats.advance();
+        if (touch.isEnabled())
+        {
+            drag.update(input.getState(), free);
+        }
     }
 
     /**

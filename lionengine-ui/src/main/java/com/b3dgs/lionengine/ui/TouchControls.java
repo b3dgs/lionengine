@@ -24,25 +24,25 @@ import com.b3dgs.lionengine.graphics.TextAlign;
 import com.b3dgs.lionengine.graphics.TextStyle;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.TouchAreas;
-import com.b3dgs.lionengine.input.TouchStick;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.Shapes;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
- * Drawing of the controls a game puts on a touch screen: the areas and the sticks of the {@link TouchAreas} of its
- * input state (REQ-IN-020, REQ-UI-005, ADR-0551).
+ * Drawing of the controls a game puts on a touch screen: the areas, the sticks and the slides of the {@link TouchAreas}
+ * of its input state (REQ-IN-020, REQ-IN-022, REQ-UI-005, ADR-0551, ADR-0640).
  *
  * <p>
- * The areas and the sticks play, whatever draws them; this only shows those that are on. An area is a translucent
- * rectangle, brighter while held, with its label, in the font, the scale and the normal text color of the theme, or its
- * image, at its center. A stick is a disc of its radius and a knob, a floating one being shown while it is held only.
- * The game lays the areas out, inside the safe area of the screen, and turns them on while it is played by touch.
+ * The controls play, whatever draws them; this only shows those that are on. An area is a translucent rectangle,
+ * brighter while held, with its label, in the font, the scale and the normal text color of the theme, or its image, at
+ * its center. The sticks and the slides are drawn as a {@link TouchZoneView} does: a floating stick is shown while it
+ * is held, and at the place at rest the game chose. The game lays the areas out, inside the safe area of the screen,
+ * and turns them on while it is played by touch.
  * </p>
  *
  * <p>
  * {@link #render(CommandBuffer, int)} draws the shapes on a layer, the labels and the images on the one above, and
- * allocates nothing. Runtime thread only. The controls own a texture, released by {@link #close()}.
+ * allocates nothing. Runtime thread only. The controls own their textures, released by {@link #close()}.
  * </p>
  *
  * @since 11.0.0
@@ -54,15 +54,14 @@ public final class TouchControls implements AutoCloseable
     /** Color of a control held, and of the knobs. */
     public static final int DEFAULT_HELD_COLOR = 0x73FFFFFF;
 
-    /** Radius of a knob over the one of its stick. */
-    private static final double KNOB = 0.4;
-
-    /** The areas and the sticks. */
+    /** The areas, the sticks and the slides. */
     private final TouchAreas areas;
     /** The theme of the labels. */
     private final UiTheme theme;
     /** The shapes. */
     private final Shapes shapes;
+    /** The sticks and the slides. */
+    private final TouchZoneView zones;
     /** The style of the labels. */
     private final TextStyle style = new TextStyle();
     /** The label of each area, {@code null} for none. */
@@ -77,7 +76,8 @@ public final class TouchControls implements AutoCloseable
     /**
      * Creates the drawing of the controls of a state, without labels.
      *
-     * @param state The input state, whose areas and sticks are drawn, those added later too (never {@code null}).
+     * @param state The input state, whose areas, sticks and slides are drawn, those added later
+     *            too (never {@code null}).
      * @param theme The theme of the labels (never {@code null}).
      * @param textures The texture store of the render backend (never {@code null}).
      * @throws IllegalArgumentException If an argument is {@code null}.
@@ -88,6 +88,7 @@ public final class TouchControls implements AutoCloseable
         areas = Checks.notNull(state, "State").getTouchAreas();
         this.theme = Checks.notNull(theme, "Theme");
         shapes = new Shapes(textures);
+        zones = new TouchZoneView(textures);
         style.align(TextAlign.CENTER).scale(theme.getScale()).tint(theme.getTextColor(WidgetState.NORMAL));
     }
 
@@ -127,6 +128,7 @@ public final class TouchControls implements AutoCloseable
     {
         color = normal;
         heldColor = held;
+        zones.setColors(normal, held);
     }
 
     /**
@@ -146,14 +148,7 @@ public final class TouchControls implements AutoCloseable
                 drawArea(commands, area);
             }
         }
-        for (int index = 0; index < areas.getStickCount(); index++)
-        {
-            final TouchStick stick = areas.getStick(index);
-            if (areas.isEnabled() && stick.isEnabled() && (stick.isHeld() || !stick.isFloating()))
-            {
-                drawStick(commands, stick);
-            }
-        }
+        zones.render(commands, areas, layer);
     }
 
     /**
@@ -190,21 +185,6 @@ public final class TouchControls implements AutoCloseable
     }
 
     /**
-     * Draws a stick: the disc of its radius, then its knob.
-     *
-     * @param commands The command buffer.
-     * @param stick The stick.
-     */
-    private void drawStick(CommandBuffer commands, TouchStick stick)
-    {
-        final double radius = stick.getRadius();
-        shapes.color(color).fillCircle(commands, (float) stick.getCenterX(), (float) stick.getCenterY(),
-                                       (float) radius);
-        shapes.color(heldColor)
-              .fillCircle(commands, (float) stick.getKnobX(), (float) stick.getKnobY(), (float) (radius * KNOB));
-    }
-
-    /**
      * Makes room for the label and the image of an area.
      *
      * @param area The index of the area.
@@ -224,11 +204,12 @@ public final class TouchControls implements AutoCloseable
     }
 
     /**
-     * Releases the texture of the shapes. Idempotent; the controls cannot draw afterwards.
+     * Releases the textures of the shapes. Idempotent; the controls cannot draw afterwards.
      */
     @Override
     public void close()
     {
         shapes.close();
+        zones.close();
     }
 }

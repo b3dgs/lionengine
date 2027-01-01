@@ -12,7 +12,7 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 - Reads the keyboard, the mouse, the touches and the gamepads as codes of the engine, bound to digital or analog actions that the game names. The bindings are built in code or read from a file, edited and written back.
 - Gives per step the state and the edges of each action, the analog values, the pointers in pixels of the logical frame, the characters typed and erased, the text an input method composes, the edits of a text with a caret, the first button pressed or axis pushed (for a key menu) and the devices plugged and unplugged.
 - Serves several players, each with its devices and its bindings, and several devices on one player.
-- Holds actions from areas and sticks of a touch screen, reads the gestures of one finger and of two, and rumbles the gamepads and the phone.
+- Holds actions from areas, sticks and slides of a touch screen, those of the two thumbs laid out by the engine, reads the gestures of one finger and of two, and rumbles the gamepads and the phone.
 - Records the actions of a step as plain values and replays them (ADR-0024, ADR-0038); a whole run is in [`replay.md`](replay.md).
 
 ## Rules
@@ -110,6 +110,15 @@ The game logic reads actions ("jump", "move") instead of devices, and every pres
 - `InputState.getTouchAreas()` holds rectangles in pixels of the logical frame. An area holds its digital action, or gives `1` or `-1` (`add`, `addNegative`) to its analog action, while a pointer inside the frame is on it, from the step of the touch. The areas of one analog action add up, clamped to `[-1, 1]`. An area holds nothing while the bindings do not declare its action.
 - The areas are off until `setEnabled(true)`; one area is hidden with `setEnabled(area, false)`. The left and top edges belong to a rectangle, the right and bottom ones do not. `find(x, y)` gives the first usable area, or `TouchAreas.NONE`.
 - `addStick(horizontal, vertical, x, y, width, height)` adds a `TouchStick` over one or two analog actions, one of them possibly `null`. A finger that lands in its zone, on no area, moves the knob until it is lifted, even out of the zone, and holds no area meanwhile; a finger that slides in does not take it. The value is the way from the center over the radius (half the smaller side of the zone, `setRadius`), at most `1`, rescaled past a radial dead zone of `0.15` (`setDeadZone`). `setFloating(true)` puts the center where the finger lands. Its value adds up with the areas of the same action.
+- `TouchStick.setFollowing(true)` makes the center follow a finger that goes past the radius, so that the way back stays one radius long. `setUpright(true)` makes the vertical value positive up instead of down. `getPull()` is the way of the finger over the radius, not capped: a game may run past `1`.
+- `addSlide(press, x, y, width, height)` adds a `TouchSlide`: a finger that lands in its zone, on no area, holds the action of the press, then the action of a direction (`setAction(SwipeDirection, action)`) once it went `setDistance` (`16` pixels) that way, until it slides another way or is lifted. `setPressDelay(steps)` makes the press wait, so that a slide never presses first; a finger lifted before presses for one step. A new finger takes the control. An action is down for one step at least.
+- `setReach(area, x, y, width, height)` makes an area held from a larger place than its bounds, which stay what is drawn.
+- `setBorders(true)` counts the fingers beside the picture, in the borders of a wide screen: they hold the areas, the sticks and the slides whose zone goes past the frame, and `isPointerTouching(pointer)` is true. `isPointerInside` stays false there. Off at the creation.
+- `setRest(x, y)` of a `TouchZone`, the common part of a stick and a slide, is where it is drawn while no finger holds it.
+- The package `input.touch` holds what an action game builds over them (ADR-0640), so that a finger never covers what it plays:
+  - `Thumbs(state, width, height)` lays out the two thumbs, each on its half of the screen with the border beside it, and turns the borders on: `addStick` floats and follows, `addSlide` acts. `setTop` leaves a band at the top, `setLeftHanded(true)` swaps them, `resize` follows a new frame.
+  - `TouchDrag(gain)` gives the move of a finger in the step, times the gain, wherever it landed; another finger goes on without a jump.
+  - `TouchSwipes(distance)` gives a turn (`getTurn`) as soon as the finger went the distance (`12` pixels) that way, from its landing or its last turn.
 - A pointer touches while it is inside the frame, and pointer `0` only with `PointerButton.LEFT` held too, so that a mouse that hovers takes no stick and starts no gesture of one finger.
 - `TouchAreas.isFree(pointer)` tells a finger on no control, by its place, and that holds no stick: the filter to give to the gestures.
 - `TouchGesture.update(state, filter, stepSeconds)` runs once per step, after `advance()`, and follows one finger, from its landing alone among those the filter accepts:
@@ -169,7 +178,8 @@ Signatures: [`input-api`](../agent-pack/api/lionengine-input-api.txt), [`input-a
 | `Player`, `Gamepads`, `InputDevice` | devices of a player, rumble | `PlayersExample`, `SharedKeyboardExample`, `GamepadDesktop`, `GamepadLwjgl` |
 | `TypedText`, `Composition` | the characters typed and erased, the text composed | `NameEntryExample` |
 | `TextEdits`, `TextEdit` | the edits of a text with a caret | `TextFieldExample` |
-| `TouchAreas`, `TouchStick` | controls of a touch screen | `ScreenPadExample`, `TouchControlsExample` |
+| `TouchAreas`, `TouchStick`, `TouchSlide`, `TouchZone` | controls of a touch screen | `ScreenPadExample`, `TouchControlsExample`, `ThumbsExample` |
+| `Thumbs`, `TouchDrag`, `TouchSwipes` of `input.touch` | the thumbs of an action game | `ThumbsExample` |
 | `TouchGesture`, `SwipeDirection`, `PinchGesture`, `PointerFilter` | gestures | `TouchControlsExample`, `PinchZoomExample` |
 | `AwtInput`, `GlfwInput`, `SdlGamepads`, `AndroidInput` | the adapters | `InputDesktop`, `InputLwjgl`, `GamepadDesktop`, `TouchTargetsAndroid` |
 | `DeviceEvents`, `AdapterDevice`, `PointerConversion`, `TextSource` | for the author of an adapter | none |
@@ -206,7 +216,7 @@ The bindings file publishes its schema (`Bindings.getSchema()`), `threshold` and
 
 ## Tests
 
-- `input-api`: `InputCodesTest`, `ActionTest`, `ActionSetTest`, `BindingsBuilderTest`, `BindingsEditTest`, `BindingsTest` (every refusal with its message and place), `BindingsLoaderTest`, `BindingsSchemaContractTest`; `InputStateTest`, `InputStateLoopTest` (each edge exactly once at 30, 60 and 120 steps per second, no allocation), `InputStateAnalogTest`, `InputStateAxisHoldTest`, `InputStatePointerTest`, `InputStatePressedCodeTest`, `InputStateDevicesTest`, `InputStateGameTest`, `InputStateRecordingTest`, `TypedTextTest`, `CompositionTest`, `TextEditsTest`, `TouchAreasTest`, `TouchStickTest`, `TouchGestureTest`, `PinchGestureTest`, `PlayerTest`, `PlayerRumbleTest`, and the `DeviceEvents` suites (focus, overflow, wheel, analog).
+- `input-api`: `InputCodesTest`, `ActionTest`, `ActionSetTest`, `BindingsBuilderTest`, `BindingsEditTest`, `BindingsTest` (every refusal with its message and place), `BindingsLoaderTest`, `BindingsSchemaContractTest`; `InputStateTest`, `InputStateLoopTest` (each edge exactly once at 30, 60 and 120 steps per second, no allocation), `InputStateAnalogTest`, `InputStateAxisHoldTest`, `InputStatePointerTest`, `InputStatePressedCodeTest`, `InputStateDevicesTest`, `InputStateGameTest`, `InputStateRecordingTest`, `TypedTextTest`, `CompositionTest`, `TextEditsTest`, `TouchAreasTest`, `TouchStickTest`, `TouchSlideTest`, `TouchPlayTest`, `TouchGestureTest`, `PinchGestureTest`, `PlayerTest`, `PlayerRumbleTest`, and the `DeviceEvents` suites (focus, overflow, wheel, analog).
 - `InputDeviceContract` and `WheelDeviceContract`, in the test JAR of `input-api`, run on every adapter over a fake platform; `FakeDevice` is for the tests of a game.
 - `AwtInputWindowTest`, `GlfwInputWindowTest`, `InputLwjglTest`: a robot in a real window, tag `platform`.
 - `SdlGamepadsNativeTest`: the real natives with virtual gamepads, in the normal build. `SdlGamepadsDeviceTest`: a physical gamepad, `mvn -B verify -Pgamepad-device-tests`, never in CI.

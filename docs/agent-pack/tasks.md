@@ -125,6 +125,8 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Read player input | `input-api` | `Action`, `ActionSet`, `ActionKind`, `Bindings`, `BindingsBuilder`, `BindingsLoader`, `InputState`, `Key`, `PointerButton`, `GamepadButton`, `GamepadAxis`, `InputCodes` | `InputExample`, `StickMenuExample`
 - Play with buttons drawn on a touch screen | `input-api` | `TouchAreas`, `InputState`, `Player` | `ScreenPadExample`
 - Steer with an on-screen stick, fixed or under the finger | `input-api` | `TouchAreas`, `TouchStick`, `InputState` | `TouchControlsExample`
+- Play an action game with the two thumbs, without hiding the picture | `input-api` | `Thumbs`, `TouchSlide`, `SwipeDirection`, `TouchAreas` | `ThumbsExample`
+- Move something with a finger that never covers it, or turn by swipes | `input-api` | `TouchDrag`, `TouchSwipes`, `TouchAreas` | `ThumbsExample`
 - Read the gestures of one finger or of the mouse: tap, double tap, long press, drag, swipe | `input-api` | `TouchGesture`, `SwipeDirection`, `PointerFilter`, `TouchAreas` | `TouchControlsExample`
 - Bind the key a player presses next (key capture for a settings menu), and keep the bindings between runs | `input-api` | `InputState`, `InputCodes`, `InputDevice`, `Bindings`, `BindingsBuilder` | `KeyCaptureExample`
 - Play with the keyboard and mouse on desktop | `input-awt` | `AwtInput`, `InputDevice`, `AdapterDevice`, `DeviceEvents`, `PointerConversion` | `InputDesktop`, `TouchTargetsDesktop`
@@ -199,6 +201,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Give a button what it does, without a choice by the id of the widget in the listener | `ui` | `Button`, `ImageButton`, `ButtonAction`, `UiListener` | `PauseDialog`, `CommandPanelExample`
 - Draw a tooltip of the game in the look of its menus: colored lines over the color or the image of the theme | `ui` | `TooltipBox`, `TooltipLines`, `UiTheme`, `Shapes` | `TooltipBoxExample`
 - Draw the buttons and the sticks of a touch screen | `ui` | `TouchControls`, `UiTheme` | `TouchControlsExample`
+- Draw the controls of the thumbs without a theme | `ui` | `TouchZoneView`, `TouchAreas` | `ThumbsExample`
 - Let the player type and edit a text: a name, an address, a chat line, with a caret, a selection and the clipboard | `ui`, `platform-api` (capabilities), `input-api` | `TextField`, `TextFilter`, `UiScreen`, `UiInput`, `UiActions`, `TextEntry`, `Clipboard` | `TextFieldExample`, `TextFieldDesktop`
 - Write the pages of a menu in a file, laid out in the desktop editor | `ui` (package `ui.file`) | `PagesLoader`, `PagesDefinition`, `PagesContent`, `Pages` | `PagesExample`
 - Turn a menu the other way round for a language read from right to left, Arabic or Hebrew: places, alignment, pointer and left and right keys | `ui`, `inventory-ui` | `UiScreen`, `WidgetCanvas`, `TooltipBox`, `InventoryUi` | `MirroredMenuExample`

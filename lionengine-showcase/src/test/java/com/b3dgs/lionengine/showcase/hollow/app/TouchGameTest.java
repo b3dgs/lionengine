@@ -42,18 +42,20 @@ import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.showcase.hollow.Bag;
+import com.b3dgs.lionengine.showcase.hollow.Battle;
 import com.b3dgs.lionengine.showcase.hollow.Fighter;
+import com.b3dgs.lionengine.showcase.hollow.Kind;
 import com.b3dgs.lionengine.showcase.hollow.Phase;
+import com.b3dgs.lionengine.showcase.hollow.Realm;
 import com.b3dgs.lionengine.showcase.hollow.Stage;
 import com.b3dgs.lionengine.showcase.hollow.Tuning;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
-import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 import com.b3dgs.lionengine.traits.Transformable;
 
 /**
- * Headless tests of the hunt played by touch, as on Android (ADR-0184): a tap in the menu, the pad walking along the
- * axes and the diagonals, the run button, a finger on the world swinging while another walks, the pause button, a
+ * Headless tests of the hunt played by touch, as on Android (ADR-0184): a tap in the menu, the stick walking along
+ * the axes and the diagonals and running, a finger swinging while another walks, the pause button, a
  * pick up, a tap taking and putting a thing, a carry, a long press wearing a thing and drinking a flask, a thing thrown
  * on the world, the information button and the inspect mode, the back key and a tap after a hunt (REQ-DOC-001).
  */
@@ -100,31 +102,10 @@ final class TouchGameTest
     {
         454.0, 98.0
     };
-    /** Middle of the strip walking right, in pixels: 12 from the left, 120 wide, 40 per strip. */
-    private static final double[] PAD_RIGHT =
-    {
-        112.0, 288.0
-    };
-    /** Middle of the strip walking left, in pixels. */
-    private static final double[] PAD_LEFT =
-    {
-        32.0, 288.0
-    };
-    /** Middle of the strip walking up, in pixels: 12 from the bottom, 120 high. */
-    private static final double[] PAD_UP =
-    {
-        72.0, 248.0
-    };
-    /** Corner of the pad walking up and right, in pixels. */
-    private static final double[] PAD_UP_RIGHT =
-    {
-        112.0, 248.0
-    };
-    /** Middle of the run button, in pixels. */
-    private static final double[] RUN =
-    {
-        564.0, 336.0
-    };
+    /** Way of the thumb that walks, in pixels. */
+    private static final double WAY = 26.0;
+    /** Way of the thumb that runs, in pixels. */
+    private static final double RUN_WAY = 50.0;
     /** Middle of the pause button, in pixels. */
     private static final double[] PAUSE =
     {
@@ -404,7 +385,7 @@ final class TouchGameTest
     }
 
     /**
-     * A tap on play starts the hunt in a full window; the six buttons are drawn in the hunt.
+     * A tap on play starts the hunt in a full window; the pause button is drawn in the hunt.
      */
     @Test
     void testMenuTapAndButtons()
@@ -414,71 +395,79 @@ final class TouchGameTest
         play();
 
         assertTrue(scene().getScreen().getUi().getPanels().size() > 0);
-        assertEquals(6L, buttons());
+        assertEquals(1L, buttons());
     }
 
     /**
-     * The pad walks along its strips and along a diagonal at a corner.
+     * Lands the left thumb beside the picture as the second finger, then slides it.
+     *
+     * @param wayX The horizontal way, in pixels.
+     * @param wayY The vertical way, in pixels, positive up.
+     */
+    private void thumb(double wayX, double wayY)
+    {
+        game.getInput().setPointer(2, -60.0, CENTER_Y, false, true);
+        frames(1);
+        game.getInput().setPointer(2, -60.0 + wayX, CENTER_Y - wayY, false, true);
+    }
+
+    /**
+     * The thumb beside the picture walks along the axes and the diagonals, from where it landed.
      */
     @Test
-    void testPad()
+    void testStick()
     {
         play();
         double x = soldier().getX();
         double y = soldier().getY();
 
-        down(0, PAD_RIGHT);
+        thumb(WAY, 0.0);
         frames(SECOND / 4);
         assertTrue(soldier().getX() > x + 0.5);
         assertEquals(y, soldier().getY(), 0.05);
-        assertTrue(renderer.getLastFrame()
-                           .stream()
-                           .mapToDouble(RecordedCommand::getAlpha)
-                           .anyMatch(alpha -> Double.compare(alpha, 0.45F) == 0));
-        up(0);
+        assertFalse(stage().getSoldier().isRunning());
+        up(2);
         frames(SECOND / 4);
 
         x = soldier().getX();
-        down(0, PAD_UP);
+        thumb(0.0, WAY);
         frames(SECOND / 4);
         assertTrue(soldier().getY() > y + 0.5);
         assertEquals(x, soldier().getX(), 0.05);
-        up(0);
+        up(2);
         frames(SECOND / 4);
 
         x = soldier().getX();
         y = soldier().getY();
-        down(0, PAD_UP_RIGHT);
+        thumb(WAY, WAY);
         frames(SECOND / 4);
         assertTrue(soldier().getX() > x + 0.3);
         assertTrue(soldier().getY() > y + 0.3);
-        up(0);
+        up(2);
         frames(1);
     }
 
     /**
-     * The run button held by a second finger runs while the first one walks.
+     * The thumb pushed further runs.
      */
     @Test
     void testRun()
     {
         play();
 
-        down(0, PAD_LEFT);
-        down(1, RUN);
+        thumb(-RUN_WAY, 0.0);
         frames(SECOND / 4);
         assertTrue(stage().getSoldier().isRunning());
         assertTrue(stage().getSoldier().getEndurance() < Tuning.MAX_ENDURANCE);
         assertFalse(stage().getSoldier().isSwinging());
-        up(1);
-        up(0);
+        up(2);
         frames(1);
         assertFalse(stage().getSoldier().isRunning());
     }
 
     /**
-     * A finger on the world swings toward it, while another finger walks with the pad; a finger that touched down on
-     * the pad and slides off it does not swing.
+     * A finger kept in place swings the way the soldier walked, without a monster near; slid, it swings its way,
+     * wherever it landed; the thumb that walks never swings.
      */
     @Test
     void testSwing()
@@ -486,19 +475,52 @@ final class TouchGameTest
         play();
         final double x = soldier().getX();
 
-        down(0, PAD_LEFT);
-        down(1, world(2.0));
-        frames(2);
-
-        assertTrue(stage().getSoldier().isSwinging());
-        assertTrue(stage().getSoldier().getAimX() > 0.5);
+        thumb(-WAY, 0.0);
         frames(SECOND / 4);
+        assertFalse(stage().getSoldier().isSwinging());
+        down(1, world(4.0));
+        frames(2);
+        assertTrue(stage().getSoldier().isSwinging());
+        assertEquals(-1.0, stage().getSoldier().getAimX(), 1.0e-9);
         assertTrue(soldier().getX() < x - 0.1);
         up(1);
-        game.getInput().setPointer(0, CENTER_X, CENTER_Y, true);
+        up(2);
         frames(SECOND);
-        assertFalse(stage().getSoldier().isSwinging());
-        up(0);
+
+        down(1, world(4.0));
+        frames(1);
+        game.getInput().setPointer(1, world(4.0)[0], CENTER_Y - 2.0 * TouchAim.WAY, true);
+        frames(SECOND);
+        assertEquals(0.0, stage().getSoldier().getAimX(), 1.0e-9);
+        up(1);
+        frames(1);
+    }
+
+    /**
+     * A finger kept in place swings at the nearest monster, or at the one under it, and no longer once it is dead.
+     */
+    @Test
+    void testTarget()
+    {
+        play();
+        final Realm realm = stage().getRealm();
+        final double x = soldier().getX();
+        final double y = soldier().getY();
+        final Controls controls = game.getControls();
+        final TouchAim aim = new TouchAim();
+        realm.addMonster(Kind.values()[0], x, y + 2.0, 60.0);
+        realm.addMonster(Kind.values()[0], x + 5.0, y, 60.0);
+        frames(1);
+
+        down(1, world(4.0));
+        controls.advance();
+        aim.update(realm, controls, x - 4.0, y);
+        assertEquals(x, aim.getX(), 0.5);
+        assertEquals(y + 2.0, aim.getY(), 0.5);
+
+        aim.update(realm, controls, x + 5.0, y + Battle.CHEST);
+        assertEquals(x + 5.0, aim.getX(), 0.5);
+        up(1);
         frames(1);
     }
 
@@ -518,7 +540,7 @@ final class TouchGameTest
     }
 
     /**
-     * Walking with the pad onto a thing picks it up: a helm is worn at once, a bone goes to the backpack.
+     * Walking with the stick onto a thing picks it up: a helm is worn at once, a bone goes to the backpack.
      */
     @Test
     void testPickUp()
@@ -529,9 +551,9 @@ final class TouchGameTest
         stage().getRealm().addLoot(helm, soldier().getX() + 1.5, soldier().getY(), false);
         stage().getRealm().addLoot(bone, soldier().getX() + 2.5, soldier().getY(), false);
 
-        down(0, PAD_RIGHT);
+        thumb(WAY, 0.0);
         frames(SECOND);
-        up(0);
+        up(2);
         frames(1);
 
         assertSame(helm, stage().getBag().getEquipment().getItem(Bag.HEAD));
@@ -551,7 +573,7 @@ final class TouchGameTest
 
         tap(BAG_BUTTON);
         assertTrue(scene().getScreen().isOpen());
-        assertEquals(8L, buttons());
+        assertEquals(3L, buttons());
 
         tap(cell(0, 0));
         assertSame(sword, held());
@@ -646,7 +668,7 @@ final class TouchGameTest
 
         tap(INFO);
         assertTrue(scene().getScreen().getUi().isInspect());
-        assertEquals(9L, buttons());
+        assertEquals(4L, buttons());
         tap(cell(0, 0));
         assertNull(held());
         assertSame(sword, scene().getScreen().getUi().getTooltipItem());
@@ -657,7 +679,7 @@ final class TouchGameTest
         tap(BAG_BUTTON);
         assertFalse(scene().getScreen().isOpen());
         assertFalse(scene().getScreen().getUi().isInspect());
-        assertEquals(6L, buttons());
+        assertEquals(1L, buttons());
     }
 
     /**
@@ -682,7 +704,7 @@ final class TouchGameTest
 
         tap(SPLIT);
         assertTrue(scene().getScreen().isSplit());
-        assertEquals(9L, buttons());
+        assertEquals(4L, buttons());
         tap(cell(0, 0));
         assertEquals(3, held().getCount());
         assertEquals(3, bones.getCount());

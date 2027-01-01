@@ -148,6 +148,7 @@ Module `ui`; signatures: [`lionengine-ui.txt`](../agent-pack/api/lionengine-ui.t
 | `CustomWidget`, `WidgetCanvas` | `CustomWidgetExample` |
 | `TooltipBox`, `TooltipLines` | `TooltipBoxExample` |
 | `TouchControls` | `TouchControlsExample` |
+| `TouchZoneView` | `ThumbsExample` |
 | `TextField`, `TextFilter`, `UiScreen.setPlatform` | `TextFieldExample`, in a window `TextFieldDesktop`, in a page `web/examples` with `?arg=text` |
 | `UiScreen.setMirror`, `mirrorX` | `MirroredMenuExample` |
 | `UiActions`, `NineSlice` | `MenuDesktop`, a demonstrator in a window ([a frame](../images/example-menu-desktop.png)) |
@@ -157,6 +158,7 @@ The recipe "menus" is in [`../game-development-guide.md`](../game-development-gu
 ### Controls of a touch screen
 
 - `TouchControls` draws the areas and the sticks of an input state that are on ([`input.md`](input.md), "Touch areas, sticks and gestures"): an area as a rectangle with its label in the font, the scale and the normal text color of the theme, or its image at that scale; a stick as a disc and its knob, a floating one only while held. It belongs to no page and plays nothing.
+- `TouchZoneView` draws the sticks and the slides alone, without a theme nor a font: a slide as a disc with an arrow for each direction that acts, brighter while held. `TouchControls` draws them by it. A control with a place at rest (`TouchZone.setRest`) is drawn there while no finger holds it (ADR-0640).
 - `setColors` replaces the two colors, `0x33FFFFFF` and, held, `0x73FFFFFF`. The shapes go to the layer given, the labels and the images to the one above.
 
 ## Lifecycle and threads

@@ -325,7 +325,7 @@ final class PlayScene implements Scene
 
     /**
      * Runs a step of the match and what shows it, then the end: the selection pruned, the panel shown, the building
-     * placed under the pointer.
+     * placed under the pointer, or above the finger that carries it.
      *
      * @param controls The input.
      * @param stepSeconds The step, in seconds.
@@ -339,8 +339,9 @@ final class PlayScene implements Scene
         if (placing != null)
         {
             final Lens lens = view.getLens();
-            final double worldX = lens.toWorldX(controls.getPointerX());
-            final double worldY = lens.toWorldY(controls.getPointerY());
+            final boolean touch = controls.isTouch();
+            final double worldX = lens.toWorldX(touch ? gesture.getPlaceX() : controls.getPointerX());
+            final double worldY = lens.toWorldY(touch ? gesture.getPlaceY() : controls.getPointerY());
             view.setPlacing(placing, Commands.footprintX(placing, worldX), Commands.footprintY(placing, worldY));
         }
         else

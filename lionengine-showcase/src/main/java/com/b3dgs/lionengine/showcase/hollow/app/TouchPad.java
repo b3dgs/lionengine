@@ -20,24 +20,27 @@ import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.PinchGesture;
 import com.b3dgs.lionengine.input.PointerFilter;
+import com.b3dgs.lionengine.input.TouchStick;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.Draw;
 import com.b3dgs.lionengine.showcase.GameStrings;
-import com.b3dgs.lionengine.showcase.GameText;
+import com.b3dgs.lionengine.showcase.ShowcaseGame;
 import com.b3dgs.lionengine.showcase.TouchButtons;
 
 /**
- * The touch play of the hunt (ADR-0184): the virtual buttons and the finger that aims.
+ * The touch play of the hunt (ADR-0184, ADR-0640): the stick of the left thumb, the virtual buttons and the finger that
+ * aims.
  *
  * <p>
- * The buttons ({@link TouchButtons}) hold the actions of {@link Controls}: a pad of four strips at the bottom left
- * whose corners overlap, a finger on a corner walking along a diagonal; a run button at the bottom right, beside the
- * button of the bag; a pause button at the top left, under the gauges; and, while the backpack is open, an information
- * button and a split button under it, left of the backpack, which switch the inspect mode and the split of a stack of
- * the inventory screen and are drawn brighter while their mode is on. A finger that touched down on a button stays a
- * finger of the buttons until it is lifted, wherever it slides. The finger that aims is the first other finger on the
- * frame: it swings toward the world and handles the inventory screen ({@link TouchGesture}). Nothing works until {@link
- * #enable()}. Runtime thread only.
+ * The left thumb walks with a stick that appears under it, left of the belt and in the border beside the picture, as
+ * fast as it is pushed; pushed well past its edge, the soldier runs. The buttons ({@link TouchButtons}) hold the
+ * actions of {@link Controls}: a pause button at the top left, under the gauges; and, while the backpack is open, an
+ * information button and a split button under it, left of the backpack, which switch the inspect mode and the split of
+ * a stack of the inventory screen and are drawn brighter while their mode is on. A finger that touched down on a
+ * control stays a finger of it until it is lifted, wherever it slides. The finger that aims is the first other finger:
+ * it swings ({@link TouchAim}) and handles the inventory screen ({@link TouchGesture}). The stick leaves its place to
+ * the finger that throws a thing held ({@link #setHolding(boolean)}). Nothing works until {@link #enable()}. Runtime
+ * thread only.
  * </p>
  *
  * <p>
@@ -49,8 +52,6 @@ import com.b3dgs.lionengine.showcase.TouchButtons;
  */
 final class TouchPad
 {
-    /** Key of the text of the run button, its label until {@link #translate(GameStrings)}. */
-    private static final String KEY_RUN = "touch.run";
     /** Key of the text of the information button. */
     private static final String KEY_INFO = "touch.info";
     /** Key of the text of the split button. */
@@ -60,22 +61,16 @@ final class TouchPad
 
     /** Margin of the buttons to the edges of the frame, in pixels. */
     private static final int MARGIN = 12;
-    /** Side of the pad, in pixels. */
-    private static final int PAD = 120;
-    /** Width of a strip of the pad, in pixels. */
-    private static final int STRIP = 40;
-    /** Left edge of the pad, in pixels. */
-    private static final int PAD_LEFT = MARGIN;
-    /** Top edge of the pad, in pixels. */
-    private static final int PAD_TOP = Game.HEIGHT - MARGIN - PAD;
-    /** Left edge of the run button, in pixels: left of the button of the bag. */
-    private static final int RUN_LEFT = 532;
-    /** Top edge of the run button, in pixels: under the backpack. */
-    private static final int RUN_TOP = 316;
-    /** Width of the run button, in pixels. */
-    private static final int RUN_WIDTH = 64;
-    /** Height of the run button, in pixels. */
-    private static final int RUN_HEIGHT = 40;
+    /** Right edge of the zone of the stick, in pixels: left of the belt. */
+    private static final int STICK_RIGHT = 264;
+    /** Way of the thumb that walks at full speed, in pixels. */
+    private static final double STICK_RADIUS = 26.0;
+    /** Center of the stick at rest, from the left and from the bottom, in pixels. */
+    private static final double STICK_REST = 52.0;
+    /** Way of the thumb that runs, in radii. */
+    private static final double RUN_PULL = 1.7;
+    /** Side of the corner that holds the pause button, in pixels. */
+    private static final int PAUSE_REACH = 56;
     /** Left edge of the pause button, in pixels. */
     private static final int PAUSE_LEFT = MARGIN;
     /** Top edge of the pause button, in pixels: under the gauges. */
@@ -105,8 +100,10 @@ final class TouchPad
     private final InputState state;
     /** The buttons, those of the information and of the split shown while the backpack is open. */
     private final TouchButtons buttons;
-    /** Run button. */
-    private final int run;
+    /** The stick that walks. */
+    private final TouchStick stick;
+    /** Where the soldier swings. */
+    private final TouchAim target = new TouchAim();
     /** Split button. */
     private final int split;
     /** Information button. */
@@ -145,15 +142,67 @@ final class TouchPad
     {
         this.state = state;
         buttons = new TouchButtons(state);
-        buttons.addNegative("<", Controls.MOVE_X, PAD_LEFT, PAD_TOP, STRIP, PAD);
-        buttons.add(">", Controls.MOVE_X, (double) PAD_LEFT + PAD - STRIP, PAD_TOP, STRIP, PAD);
-        buttons.add("^", Controls.MOVE_Y, PAD_LEFT, PAD_TOP, PAD, STRIP);
-        buttons.addNegative("V", Controls.MOVE_Y, PAD_LEFT, (double) PAD_TOP + PAD - STRIP, PAD, STRIP);
-        run = buttons.add(KEY_RUN, Controls.RUN, RUN_LEFT, RUN_TOP, RUN_WIDTH, RUN_HEIGHT);
-        buttons.add("II", Controls.PAUSE, PAUSE_LEFT, PAUSE_TOP, PAUSE_SIDE, PAUSE_SIDE);
+        stick = state.getTouchAreas()
+                     .addStick(Controls.MOVE_X,
+                               Controls.MOVE_Y,
+                               -Game.WIDTH,
+                               0.0,
+                               (double) Game.WIDTH + STICK_RIGHT,
+                               2.0 * Game.HEIGHT);
+        stick.setRadius(STICK_RADIUS);
+        stick.setRest(STICK_REST, Game.HEIGHT - STICK_REST);
+        stick.setFloating(true);
+        stick.setUpright(true);
+        final int pause = buttons.add("II", Controls.PAUSE, PAUSE_LEFT, PAUSE_TOP, PAUSE_SIDE, PAUSE_SIDE);
+        buttons.setReach(pause,
+                         -Game.WIDTH,
+                         PAUSE_TOP - (double) MARGIN,
+                         (double) Game.WIDTH + PAUSE_REACH,
+                         PAUSE_REACH);
         inspect = buttons.add(KEY_INFO, Controls.INSPECT, INFO_LEFT, INFO_TOP, INFO_WIDTH, INFO_HEIGHT);
         split = buttons.add(KEY_SPLIT, Controls.SPLIT_MODE, SPLIT_LEFT, SPLIT_TOP, SPLIT_WIDTH, SPLIT_HEIGHT);
         setInfoShown(false);
+        setPlaying(false);
+    }
+
+    /**
+     * Turns the stick on for a hunt, and off in the menu.
+     *
+     * @param playing {@code true} during a hunt.
+     */
+    void setPlaying(boolean playing)
+    {
+        buttons.setPlaying(playing);
+    }
+
+    /**
+     * Leaves the place of the stick to the finger that throws a thing held, unless a thumb walks.
+     *
+     * @param holding {@code true} while the inventory screen holds a thing.
+     */
+    void setHolding(boolean holding)
+    {
+        buttons.setPlaying(stick.isHeld() || !holding);
+    }
+
+    /**
+     * Tells whether the thumb is pushed far enough to run.
+     *
+     * @return {@code true} to run.
+     */
+    boolean isRun()
+    {
+        return stick.getPull() >= RUN_PULL;
+    }
+
+    /**
+     * Returns where the soldier swings.
+     *
+     * @return The aim.
+     */
+    TouchAim getTarget()
+    {
+        return target;
     }
 
     /**
@@ -171,7 +220,6 @@ final class TouchPad
      */
     void translate(GameStrings strings)
     {
-        buttons.setLabel(run, strings.get(KEY_RUN));
         buttons.setLabel(inspect, strings.get(KEY_INFO));
         buttons.setLabel(split, strings.get(KEY_SPLIT));
     }
@@ -223,11 +271,11 @@ final class TouchPad
     {
         for (int pointer = 0; pointer < InputState.POINTERS; pointer++)
         {
-            final boolean now = isEnabled() && state.isPointerInside(pointer);
+            final boolean now = isEnabled() && state.isPointerTouching(pointer);
             arrived[pointer] = now && !inside[pointer];
             if (arrived[pointer])
             {
-                onButton[pointer] = isOnButton(state.getPointerX(pointer), state.getPointerY(pointer));
+                onButton[pointer] = !state.getTouchAreas().isFree(pointer);
             }
             if (!now)
             {
@@ -307,20 +355,6 @@ final class TouchPad
     }
 
     /**
-     * Tells whether a place is on a button shown, or on the middle of the pad, which no strip covers.
-     *
-     * @param x The horizontal position, in pixels.
-     * @param y The vertical position, in pixels.
-     * @return {@code true} if on the pad, the run, the pause, or the information or split button shown.
-     */
-    private boolean isOnButton(double x, double y)
-    {
-        final boolean column = x >= PAD_LEFT && x <= PAD_LEFT + PAD;
-        final boolean pad = column && y >= PAD_TOP && y <= PAD_TOP + PAD;
-        return pad || buttons.isOnButton(x, y);
-    }
-
-    /**
      * Tells whether the information button was pressed at this step, while shown.
      *
      * @return {@code true} if pressed.
@@ -381,19 +415,19 @@ final class TouchPad
     }
 
     /**
-     * Draws the buttons, when enabled.
+     * Draws the stick and the buttons, when enabled.
      *
-     * @param commands The render commands.
+     * @param game The game.
      * @param white A white image, scaled to each button.
-     * @param text The text of the labels.
      * @param inspect {@code true} while the inspect mode of the inventory screen is on.
      * @param splitting {@code true} while the split of a stack is on.
      */
-    void render(CommandBuffer commands, Image white, GameText text, boolean inspect, boolean splitting)
+    void render(ShowcaseGame game, Image white, boolean inspect, boolean splitting)
     {
-        buttons.render(commands, white, text, LAYER);
+        buttons.render(game, white, LAYER);
         if (infoShown && isEnabled())
         {
+            final CommandBuffer commands = game.getCommands();
             if (inspect)
             {
                 mark(commands, white, INFO_LEFT, INFO_TOP);

@@ -121,13 +121,8 @@
     "play.again": "ENTRÉE : REVANCHE   ÉCHAP : MENU",
     "play.again.touch": "TOUCHER : REVANCHE   RETOUR : MENU",
     "play.again.pad": "A : REVANCHE   B : MENU",
-    "touch.left": "<",
-    "touch.right": ">",
-    "touch.high": "HAUT",
-    "touch.low": "BAS",
     "touch.attack": "ATTAQUER",
     "touch.block": "PARER",
-    "touch.jump": "SAUTER",
-    "touch.pause": "II"
+    "touch.jump": "SAUTER"
   }
 }

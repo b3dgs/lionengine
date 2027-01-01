@@ -43,12 +43,11 @@ import com.b3dgs.lionengine.showcase.meadow.Stage;
 import com.b3dgs.lionengine.showcase.meadow.StageState;
 import com.b3dgs.lionengine.showcase.meadow.Tuning;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
-import com.b3dgs.lionengine.testsupport.RecordedCommand;
 import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Headless tests of the game played by touch, as on Android (ADR-0145): a full window at the start, a tap in the menu,
- * the virtual buttons running, jumping and pausing, several fingers, the back key, a tap after the game, the sounds
+ * the thumbs running and jumping from the borders, the pause button, the back key, a tap after the game, the sounds
  * paused in the background and the frame times.
  */
 final class TouchGameTest
@@ -59,14 +58,14 @@ final class TouchGameTest
     private static final int SECOND = 60;
     /** Top of the options row of the main menu, in the middle of its line. */
     private static final double OPTIONS_ROW_Y = 104.0 + 22.0 * 4 + 5.0;
-    /** Vertical center of the move and jump buttons: 12 pixels from the bottom, 64 pixels high. */
-    private static final double BUTTONS_Y = Game.HEIGHT - 12.0 - 32.0;
-    /** Horizontal center of the run-left button. */
-    private static final double LEFT_X = 12.0 + 32.0;
-    /** Horizontal center of the run-right button. */
-    private static final double RIGHT_X = 24.0 + 64.0 + 32.0;
-    /** Horizontal center of the jump button. */
-    private static final double JUMP_X = Game.WIDTH - 12.0 - 32.0;
+    /** Height of the thumbs, in the middle of the screen. */
+    private static final double THUMBS_Y = Game.HEIGHT / 2.0;
+    /** Place of the left thumb, beside the picture. */
+    private static final double LEFT_X = -40.0;
+    /** Way of the left thumb that runs. */
+    private static final double WAY = 12.0;
+    /** Place of the right thumb, beside the picture. */
+    private static final double RIGHT_X = Game.WIDTH + 40.0;
     /** Center of the pause button, 32 pixels wide, under the band. */
     private static final double PAUSE_X = Game.WIDTH - 12.0 - 16.0;
     /** Center of the pause button. */
@@ -225,36 +224,47 @@ final class TouchGameTest
     }
 
     /**
-     * The fox runs right while a finger holds the run-right button, jumps when a second finger touches the jump
-     * button, and runs left with the run-left button; the four buttons are drawn, the held ones more opaque.
+     * Moves a thumb beside the picture, or lifts it.
+     *
+     * @param pointer The pointer, not the first one, whose touch is a button.
+     * @param x The horizontal position.
+     * @param touching {@code true} while it touches.
+     */
+    private void thumb(int pointer, double x, boolean touching)
+    {
+        game.getInput().setPointer(pointer, x, THUMBS_Y, false, touching);
+        frames(1);
+    }
+
+    /**
+     * The fox runs the way of the left thumb, jumps as soon as the right one touches, and turns when the left one goes
+     * back; the controls are drawn in the corners, with the pause button.
      */
     @Test
-    void testButtons()
+    void testThumbs()
     {
         final Stage stage = play();
         final Actors actors = stage.getActors();
         final double startX = actors.getTransformables().get(actors.getHero()).getX();
-        final InputState input = game.getInput();
-        assertEquals(4L, countButtons());
+        assertEquals(1L, countButtons());
+        assertTrue(renderer.getLastFrame().stream().filter(command -> command.getLayer() == TOUCH_LAYER).count() > 2L);
 
-        input.setPointer(0, RIGHT_X, BUTTONS_Y, true);
+        thumb(1, LEFT_X, true);
+        thumb(1, LEFT_X + WAY, true);
         frames(SECOND / 2);
         final double rightX = actors.getTransformables().get(actors.getHero()).getX();
         assertTrue(rightX > startX + 1.0);
-        assertTrue(renderer.getLastFrame()
-                           .stream()
-                           .mapToDouble(RecordedCommand::getAlpha)
-                           .anyMatch(alpha -> Double.compare(alpha, 0.45F) == 0));
 
-        input.setPointer(1, JUMP_X, BUTTONS_Y, true);
+        thumb(2, RIGHT_X, true);
         frames(10);
         assertTrue(actors.getMovables().get(actors.getHero()).getVelocityY() > 0.0);
 
-        input.setPointer(0, RIGHT_X, BUTTONS_Y, false);
-        input.setPointer(1, JUMP_X, BUTTONS_Y, false);
+        thumb(1, LEFT_X + WAY, false);
+        thumb(2, RIGHT_X, false);
         frames(SECOND);
         final double stopX = actors.getTransformables().get(actors.getHero()).getX();
-        input.setPointer(0, LEFT_X, BUTTONS_Y, true);
+        thumb(1, LEFT_X, true);
+        thumb(1, LEFT_X - WAY, true);
         frames(SECOND);
         assertTrue(actors.getTransformables().get(actors.getHero()).getX() < stopX - 1.0);
     }

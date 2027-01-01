@@ -121,13 +121,8 @@
     "play.again": "INVIO: RIVINCITA   ESC: MENU",
     "play.again.touch": "TOCCA: RIVINCITA   INDIETRO: MENU",
     "play.again.pad": "A: RIVINCITA   B: MENU",
-    "touch.left": "<",
-    "touch.right": ">",
-    "touch.high": "ALTO",
-    "touch.low": "BASSO",
     "touch.attack": "ATTACCA",
     "touch.block": "PARA",
-    "touch.jump": "SALTA",
-    "touch.pause": "II"
+    "touch.jump": "SALTA"
   }
 }

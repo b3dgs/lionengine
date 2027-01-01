@@ -36,6 +36,7 @@ import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.input.touch.TouchSwipes;
 import com.b3dgs.lionengine.platform.PlatformEvent;
 import com.b3dgs.lionengine.platform.ScreenMode;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
@@ -186,6 +187,14 @@ final class TouchGameTest
     private void finger(double x, double y, boolean inside)
     {
         game.getInput().setPointer(0, x, y, inside);
+        if (inside)
+        {
+            game.getInput().press(PointerButton.LEFT);
+        }
+        else
+        {
+            game.getInput().release(PointerButton.LEFT);
+        }
         frames(1);
     }
 
@@ -228,13 +237,13 @@ final class TouchGameTest
 
         finger(START, START, true);
         assertEquals(Direction.NONE, round.getIntent(0));
-        finger(START, START - Swipe.THRESHOLD, true);
+        finger(START, START - TouchSwipes.DEFAULT_DISTANCE, true);
         assertEquals(Direction.UP, round.getIntent(0));
-        finger(START, START - 2.0 * Swipe.THRESHOLD, true);
+        finger(START, START - 2.0 * TouchSwipes.DEFAULT_DISTANCE, true);
         assertEquals(Direction.NONE, round.getIntent(0));
-        finger(START + Swipe.THRESHOLD, START - 2.0 * Swipe.THRESHOLD, true);
+        finger(START + TouchSwipes.DEFAULT_DISTANCE, START - 2.0 * TouchSwipes.DEFAULT_DISTANCE, true);
         assertEquals(Direction.RIGHT, round.getIntent(0));
-        finger(START + Swipe.THRESHOLD, START - 2.0 * Swipe.THRESHOLD, false);
+        finger(START + TouchSwipes.DEFAULT_DISTANCE, START - 2.0 * TouchSwipes.DEFAULT_DISTANCE, false);
         assertEquals(Direction.NONE, round.getIntent(0));
     }
 

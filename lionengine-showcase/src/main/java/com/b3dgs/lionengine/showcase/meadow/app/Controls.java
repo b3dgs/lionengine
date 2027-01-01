@@ -26,6 +26,8 @@ import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.Key;
 import com.b3dgs.lionengine.input.Player;
 import com.b3dgs.lionengine.input.PointerButton;
+import com.b3dgs.lionengine.input.SwipeDirection;
+import com.b3dgs.lionengine.input.touch.Thumbs;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.MenuInput;
 import com.b3dgs.lionengine.showcase.TouchButtons;
@@ -48,9 +50,10 @@ import com.b3dgs.lionengine.showcase.TouchButtons;
  * </p>
  *
  * <p>
- * Touch (ADR-0145): a tap chooses and activates a menu option, as a click. Once {@link #enableTouch()} is called, the
- * fox is played with four virtual buttons ({@link TouchButtons}): run left and run right at the bottom left, jump at
- * the bottom right, pause at the top right; a tap goes back to the menu after a game, as {@code ENTER}.
+ * Touch (ADR-0145, ADR-0640): a tap chooses and activates a menu option, as a click. Once {@link #enableTouch()} is
+ * called, the fox is played with two thumbs ({@link Thumbs}): the left one runs with a stick that appears under it, the
+ * right one jumps, each anywhere on its half of the screen and beside the picture. A button at the top right pauses
+ * ({@link TouchButtons}); a tap goes back to the menu after a game, as {@code ENTER}.
  * </p>
  */
 final class Controls
@@ -82,17 +85,26 @@ final class Controls
     /** Opens and closes the in-game editor of a development build (in-game-editor.md); bound whatever the build. */
     static final Action EDIT = new Action(Settings.KEY_COUNT + 9, "edit", ActionKind.DIGITAL);
 
-    /** Side of a move or jump button, in pixels. */
-    private static final int BUTTON = 64;
+    /** Stick of the left thumb: {@code -1} left, {@code 1} right. */
+    static final Action THUMB = new Action(Settings.KEY_COUNT + 10, "thumb", ActionKind.ANALOG);
+
+    /** Way of the left thumb at the end of the stick, in pixels. */
+    private static final double STICK_RADIUS = 20.0;
+    /** Share of the way of the left thumb from which the fox runs. */
+    private static final double THUMB_THRESHOLD = 0.4;
+    /** Radius of the jump button, in pixels. */
+    private static final double JUMP_RADIUS = 32.0;
     /** Side of the pause button, in pixels. */
     private static final int PAUSE_BUTTON = 32;
     /** Margin of the buttons to the edges of the frame, in pixels. */
     private static final int MARGIN = 12;
+    /** Side of the corner that holds the pause button, in pixels. */
+    private static final int PAUSE_REACH = 72;
     /** Top of the pause button, under the band of the display, in pixels. */
     private static final int PAUSE_TOP = 32;
     /** Share of the range of the left stick from which the fox runs. */
     private static final double STICK_THRESHOLD = 0.15;
-    /** Key of the text of the button jumping, its label until {@link #translate(GameStrings)}. */
+    /** Key of the text of the button jumping. */
     private static final String KEY_JUMP = "touch.jump";
 
     /**
@@ -121,6 +133,7 @@ final class Controls
                       .bind(DEBUG, Key.F3)
                       .bind(EDIT, Key.F4)
                       .bind(CLICK, PointerButton.LEFT)
+                      .declare(THUMB)
                       .build();
     }
 
@@ -128,8 +141,6 @@ final class Controls
     private final MenuInput input;
     /** Virtual buttons, enabled when played by touch. */
     private final TouchButtons touch;
-    /** Button jumping. */
-    private final int touchJump;
 
     /**
      * Creates the input of the game.
@@ -140,12 +151,13 @@ final class Controls
     {
         input = new MenuInput(bindings(settings));
         touch = new TouchButtons(input.getState());
-        final int bottom = Game.HEIGHT - MARGIN - BUTTON;
-        touch.add("<", RUN_LEFT, MARGIN, bottom, BUTTON, BUTTON);
-        touch.add(">", RUN_RIGHT, 2.0 * MARGIN + BUTTON, bottom, BUTTON, BUTTON);
-        touchJump = touch.add(KEY_JUMP, JUMP, (double) Game.WIDTH - MARGIN - BUTTON, bottom, BUTTON, BUTTON);
+        final Thumbs thumbs = touch.createThumbs(Game.WIDTH, Game.HEIGHT);
+        thumbs.addStick(THUMB, null, STICK_RADIUS);
+        thumbs.addSlide(JUMP, JUMP_RADIUS);
+        touch.setPlaying(false);
         final double pauseLeft = (double) Game.WIDTH - MARGIN - PAUSE_BUTTON;
         touch.add("II", PAUSE, pauseLeft, PAUSE_TOP, PAUSE_BUTTON, PAUSE_BUTTON);
+        touch.setReach(0, (double) Game.WIDTH - PAUSE_REACH, 0.0, Game.WIDTH, PAUSE_REACH);
     }
 
     /**
@@ -167,13 +179,13 @@ final class Controls
     }
 
     /**
-     * Writes the labels of the virtual buttons in the language of the player; the other buttons show symbols.
+     * Writes the label of the jump in the language of the player; the button that pauses shows a symbol.
      *
      * @param strings The texts of the game.
      */
     void translate(GameStrings strings)
     {
-        touch.setLabel(touchJump, strings.get(KEY_JUMP));
+        touch.setSlideLabel(SwipeDirection.NONE, strings.get(KEY_JUMP));
     }
 
     /**
@@ -211,8 +223,9 @@ final class Controls
      */
     int getMove()
     {
-        final boolean left = input.getState().isDown(RUN_LEFT);
-        final boolean right = input.getState().isDown(RUN_RIGHT);
+        final double thumb = input.getState().getValue(THUMB);
+        final boolean left = input.getState().isDown(RUN_LEFT) || thumb <= -THUMB_THRESHOLD;
+        final boolean right = input.getState().isDown(RUN_RIGHT) || thumb >= THUMB_THRESHOLD;
         if (left == right)
         {
             return 0;

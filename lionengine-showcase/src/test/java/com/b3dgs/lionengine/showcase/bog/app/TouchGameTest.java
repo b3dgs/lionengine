@@ -552,12 +552,16 @@ final class TouchGameTest
         final Building hall = hall(match);
         int cellX = -1;
         int cellY = -1;
-        for (int y = hall.getCellY() - 6; y < hall.getCellY() + 8 && cellX < 0; y++)
+        double nearest = Double.MAX_VALUE;
+        for (int y = hall.getCellY() - 6; y < hall.getCellY() + 8; y++)
         {
-            for (int x = hall.getCellX() - 6; x < hall.getCellX() + 8 && cellX < 0; x++)
+            for (int x = hall.getCellX() - 6; x < hall.getCellX() + 8; x++)
             {
-                if (match.canBuild(Kind.MUSHROOM_FARM, Match.PLAYER, x, y))
+                final double[] cell = at(scene, x, y);
+                final double away = Math.hypot(cell[0] - Lens.X - Lens.WIDTH / 2.0, cell[1] - Lens.Y - Lens.HEIGHT / 2.0);
+                if (away < nearest && match.canBuild(Kind.MUSHROOM_FARM, Match.PLAYER, x, y))
                 {
+                    nearest = away;
                     cellX = x;
                     cellY = y;
                 }
@@ -568,8 +572,22 @@ final class TouchGameTest
         assertEquals(cellX, Commands.footprintX(Kind.MUSHROOM_FARM, cellX + size));
         assertEquals(cellY, Commands.footprintY(Kind.MUSHROOM_FARM, cellY + size));
         final int buildings = match.getBoard().getBuildings().getCount();
-        tap(at(scene, cellX + size, cellY + size));
-        assertFalse(scene.getCommands().isTargeting());
+        down(Lens.X + Lens.WIDTH / 2.0, Lens.Y + Lens.HEIGHT / 2.0);
+        harness.frames(1);
+        move(Lens.X + Lens.WIDTH / 2.0, Lens.Y + 2.0);
+        harness.frames(1);
+        up();
+        harness.frames(1);
+        assertEquals(Kind.MUSHROOM_FARM, scene.getCommands().getPlacing(), "Left out of the world");
+
+        final double[] spot = at(scene, cellX + size, cellY + size);
+        down(spot[0], spot[1] + Gesture.LIFT + 2.0 * Gesture.SLOP);
+        harness.frames(1);
+        move(spot[0], spot[1] + Gesture.LIFT);
+        harness.frames(1);
+        up();
+        harness.frames(1);
+        assertFalse(scene.getCommands().isTargeting(), "Placed above the finger");
         harness.frames(2);
         assertEquals(MatchProbe.BUILD, MatchProbe.mindOf(match, digger));
         harness.frames(Harness.SECOND * 4);
@@ -600,8 +618,8 @@ final class TouchGameTest
 
     /**
      * A match played by taps to its end: the workers boxed and sent to a tree by a tap, wood gathered; the back key
-     * empties the selection, then opens the pause page; a tap on {@code SURRENDER} ends the match under its banner, and a
-     * tap after it goes back to the menu.
+     * empties the selection, then opens the pause page; a tap on {@code SURRENDER} ends the match under its banner, and
+     * a tap after it goes back to the menu.
      */
     @Test
     void testMatchByTaps()

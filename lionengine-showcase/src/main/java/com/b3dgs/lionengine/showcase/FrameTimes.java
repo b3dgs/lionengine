@@ -89,6 +89,18 @@ public final class FrameTimes implements LoopHook
         }
     }
 
+    /**
+     * Creates the loop hook of a game: it measures each frame, and runs the input of the game before the input states
+     * of the wiring advance.
+     *
+     * @param input The input of the game, run at each step.
+     * @return The hook.
+     */
+    LoopHook createHook(Runnable input)
+    {
+        return new InputHook(this, input);
+    }
+
     @Override
     public void beforeStep()
     {
@@ -141,5 +153,47 @@ public final class FrameTimes implements LoopHook
             into[i] = durations[(int) ((count - copied + i) % durations.length)];
         }
         return copied;
+    }
+
+    /**
+     * The loop hook of a game: the measurement, and the input of the game.
+     */
+    private static final class InputHook implements LoopHook
+    {
+        /** The frame times. */
+        private final FrameTimes times;
+        /** The input of the game. */
+        private final Runnable input;
+
+        /**
+         * Creates the hook.
+         *
+         * @param times The frame times.
+         * @param input The input of the game, run at each step.
+         */
+        InputHook(FrameTimes times, Runnable input)
+        {
+            this.times = times;
+            this.input = input;
+        }
+
+        @Override
+        public void beforeStep()
+        {
+            times.begin();
+            input.run();
+        }
+
+        @Override
+        public void beforeRender()
+        {
+            times.begin();
+        }
+
+        @Override
+        public void afterRender()
+        {
+            times.end();
+        }
     }
 }

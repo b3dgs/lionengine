@@ -244,6 +244,10 @@ final class PlayScene implements Scene
         commands.resetViewport();
         hud.update(stage, paused, unscaledDeltaSeconds);
         hud.render(stage);
+        if (game.getControls().getTouch().isEnabled())
+        {
+            game.getControls().getTouch().render(game, game.getAssets().getWhite(), Layers.TEXT - 1);
+        }
         final ScreenFlash flash = game.getAssets().getFlash();
         flash.update(unscaledDeltaSeconds);
         flash.render(commands, Game.WIDTH, Game.HEIGHT, Layers.FLASH);
