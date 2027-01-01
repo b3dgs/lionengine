@@ -31,6 +31,7 @@ import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.Icon;
@@ -217,9 +218,12 @@ final class EditorIconTest
         assertNull(get(thumbnails, workspace, temp, "wrong.json"));
         assertNull(get(thumbnails, workspace, temp, "objects/ball.json"));
         assertNull(get(thumbnails, workspace, temp, Projects.BROKEN));
+        final List<Runnable> waiting = new ArrayList<>();
+        thumbnails.setExecutor(waiting::add);
         final ObjectSprite sprite = new ObjectSprite(HERO, "walk");
         assertNull(thumbnails.get(workspace.getResources(Projects.getFile(temp, "hero.json")), null));
         assertNull(thumbnails.get(workspace.getResources(Projects.getFile(temp, "hero.json")), sprite));
+        waiting.forEach(Runnable::run);
         flush();
         assertNotNull(thumbnails.get(workspace.getResources(Projects.getFile(temp, "hero.json")), sprite));
         thumbnails.clear();

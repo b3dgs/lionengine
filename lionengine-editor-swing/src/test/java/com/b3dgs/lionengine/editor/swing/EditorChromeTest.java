@@ -51,6 +51,8 @@ import com.b3dgs.lionengine.editor.FormatKind;
  */
 final class EditorChromeTest
 {
+    /** The name of the control key, which macOS writes as a sign. */
+    private static final String CONTROL = InputEvent.getModifiersExText(InputEvent.CTRL_DOWN_MASK);
     /** The dialogs. */
     private final FakeDialogs dialogs = new FakeDialogs();
     /** The state. */
@@ -91,8 +93,8 @@ final class EditorChromeTest
         });
         final JButton save = bar.getButton(EditorMenus.SAVE);
         assertFalse(save.isEnabled());
-        assertEquals("Save (Ctrl+S)", save.getToolTipText());
-        assertEquals("Save (Ctrl+S)", save.getAccessibleContext().getAccessibleName());
+        assertEquals("Save (" + CONTROL + "+S)", save.getToolTipText());
+        assertEquals("Save (" + CONTROL + "+S)", save.getAccessibleContext().getAccessibleName());
 
         final File dust = Projects.copyExamples(temp);
         shell.openProject(List.of(temp.toFile()));
@@ -117,8 +119,8 @@ final class EditorChromeTest
         menus.getItem(EditorMenus.KEYS).doClick(0);
 
         final String keys = dialogs.getCalls().get(0);
-        assertTrue(keys.contains("Ctrl+S  Save"), keys);
-        assertTrue(keys.contains("zooms with Ctrl"), keys);
+        assertTrue(keys.contains(CONTROL + "+S  Save"), keys);
+        assertTrue(keys.contains("zooms with " + CONTROL), keys);
     }
 
     /**
