@@ -21,6 +21,7 @@ import java.awt.Dimension;
 import java.io.File;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Function;
 
 import javax.swing.JFileChooser;
 import javax.swing.JOptionPane;
@@ -28,6 +29,8 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
 import javax.swing.filechooser.FileNameExtensionFilter;
 
+import com.b3dgs.lionengine.editor.Workspace;
+import com.b3dgs.lionengine.editor.WorkspaceProgress;
 import com.b3dgs.lionengine.network.ServerInfo;
 
 /**
@@ -109,6 +112,12 @@ final class SwingDialogs implements Dialogs
     public void showError(Exception error)
     {
         JOptionPane.showMessageDialog(parent, error.getMessage(), TITLE, JOptionPane.ERROR_MESSAGE);
+    }
+
+    @Override
+    public Workspace load(Function<WorkspaceProgress, Workspace> opening)
+    {
+        return new ProjectLoading(opening).load(parent);
     }
 
     @Override

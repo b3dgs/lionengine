@@ -138,7 +138,7 @@ final class EditorShell implements WorkspaceListener
         {
             try
             {
-                final Workspace next = new Workspace(registry, folders);
+                final Workspace next = dialogs.load(progress -> new Workspace(registry, folders, progress));
                 game.detach();
                 if (workspace != null)
                 {

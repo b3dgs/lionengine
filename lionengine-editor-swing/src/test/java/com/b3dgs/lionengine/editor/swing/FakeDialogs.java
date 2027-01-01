@@ -20,7 +20,10 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Function;
 
+import com.b3dgs.lionengine.editor.Workspace;
+import com.b3dgs.lionengine.editor.WorkspaceProgress;
 import com.b3dgs.lionengine.network.ServerInfo;
 
 /**
@@ -38,6 +41,8 @@ final class FakeDialogs implements Dialogs
     private boolean saveOthers;
     /** The folders chosen. */
     private List<File> folders = List.of();
+    /** How far the last project opened went. */
+    private String progress;
     /** The journal chosen. */
     private File journal;
     /** The source of an import chosen. */
@@ -71,6 +76,16 @@ final class FakeDialogs implements Dialogs
     void setSave(Answer save)
     {
         this.save = save;
+    }
+
+    /**
+     * Gets how far the last project opened went.
+     *
+     * @return The files checked over those found.
+     */
+    String getProgress()
+    {
+        return progress;
     }
 
     /**
@@ -212,6 +227,12 @@ final class FakeDialogs implements Dialogs
     public void showError(Exception error)
     {
         calls.add("error " + error.getMessage());
+    }
+
+    @Override
+    public Workspace load(Function<WorkspaceProgress, Workspace> opening)
+    {
+        return opening.apply((done, total) -> progress = done + "/" + total);
     }
 
     @Override

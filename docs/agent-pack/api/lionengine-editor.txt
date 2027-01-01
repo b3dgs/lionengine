@@ -244,6 +244,7 @@ interface ViewScene
   default void close()
 final class Workspace
   Workspace(EditorRegistry registry, List<File> folders)
+  Workspace(EditorRegistry registry, List<File> folders, WorkspaceProgress progress)
   EditorRegistry getRegistry()
   List<File> getFolders()
   List<ProjectFile> getFiles()
@@ -279,6 +280,8 @@ enum WorkspaceChange
   PROBLEM, OPENED, CHANGED, SAVED, RELOADED, CONFLICT, CLOSED, FILES
 interface WorkspaceListener
   void notifyWorkspaceChanged(WorkspaceChange change, File file)
+interface WorkspaceProgress
+  void advance(int done, int total)
 
 package com.b3dgs.lionengine.editor.inspector
 
