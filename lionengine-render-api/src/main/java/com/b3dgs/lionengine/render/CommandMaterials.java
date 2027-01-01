@@ -126,7 +126,10 @@ final class CommandMaterials
     {
         if (count == shaders.length)
         {
-            shaders = Arrays.copyOf(shaders, count * 2);
+            // Arrays.copyOf fails in WebAssembly for an array of an interface the game implements nowhere.
+            final CustomShader[] grown = new CustomShader[count * 2];
+            System.arraycopy(shaders, 0, grown, 0, count);
+            shaders = grown;
             details = Arrays.copyOf(details, count * 2);
             firsts = Arrays.copyOf(firsts, count * 2);
             counts = Arrays.copyOf(counts, count * 2);

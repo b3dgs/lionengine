@@ -44,6 +44,10 @@ Rules:
   11. what a game in the AWT window needs beside the gamepads (`launcher-awt` and the modules it reaches without
      `input-sdl`, in main scope) declares no dependency of the group `org.lwjgl`, but in test scope: such a game leaves
      LWJGL and its natives out of its package (ADR-0542), which holds only while `input-sdl` alone brings them there.
+  12. no main source of an engine module, game code left out as in rule 8, gives an array of an engine interface to
+     `Arrays.copyOf` or `Arrays.copyOfRange`: in the WebAssembly of TeaVM the copy throws a `ClassCastException` in a
+     game that implements the interface nowhere, and no test on the JDK sees it. The rule reads the array declared
+     under its name in the same file; a new array filled by `System.arraycopy` does the same work.
 Cycles are rejected by Maven itself.
 """
 import os
@@ -88,6 +92,8 @@ STRICT_SAMPLES = (
     ("// StrictMath.sin(x)\n/* StrictMath.cos(x) */ s = \"StrictMath.tan(x)\";", 0),
     ("y = StrictMath.sinh(x) + StrictMath.expm1(x) + Math.sin(x) + MyStrictMath.sin(x);", 0),
 )
+INTERFACE = re.compile(r"\binterface\s+(\w+)")
+ARRAY_COPY = re.compile(r"\bArrays\s*\.\s*copyOf(?:Range)?\s*\(\s*(?:this\s*\.\s*)?(\w+)\s*,")
 EDIT_SESSION = "edit-session"
 SESSION_USERS = ("editor", "editor-swing", EXAMPLES, "showcase", "showcase-editor")
 GRADLE_BUILDS = ("android", "ios", "web")
@@ -247,14 +253,31 @@ def strict_lines(source):
     return sorted(found)
 
 
+def interface_copies(sources):
+    """Return the messages of rule 12 for {path: source}: the arrays of an interface of these sources that
+    Arrays.copyOf copies."""
+    codes = {where: code_only(source) for where, source in sources.items()}
+    interfaces = {name for code in codes.values() for name in INTERFACE.findall(code)}
+    messages = []
+    for where, code in sorted(codes.items()):
+        for match in ARRAY_COPY.finditer(code):
+            declared = re.findall(r"\b(\w+)\s*(?:<[^;=()]*>\s*)?\[\s*\]\s*" + match.group(1) + r"\b", code)
+            for kind in sorted(interfaces.intersection(declared)):
+                messages.append(f"{where}:{code.count(chr(10), 0, match.start()) + 1}: Arrays.copyOf of an array of the "
+                                f"interface {kind}, which fails in WebAssembly in a game without an implementation: "
+                                "create the array and fill it with System.arraycopy")
+    return messages
+
+
 def strict_calls(root, modules):
-    """Return (messages, number of sources read) for rule 8: the calls of StrictMath.sin, cos, tan and pow in the
-    main sources of the engine modules."""
+    """Return (messages, number of sources read) for rules 8 and 12: the calls of StrictMath.sin, cos, tan and pow,
+    and the copies of arrays of interfaces, in the main sources of the engine modules."""
     messages = []
     for number, (sample, wanted) in enumerate(STRICT_SAMPLES, 1):
         if [line for line, _ in strict_lines(sample)] != ([wanted] if wanted else []):
             messages.append(f"rule 8 no longer reads its sample {number} as it must: fix scripts/check-modules.py")
     read = 0
+    sources = {}
     for module in sorted(modules):
         folder = os.path.join(root, PREFIX + module, "src", "main", "java")
         if module in GAME_CODE or not os.path.isdir(folder):
@@ -273,11 +296,12 @@ def strict_calls(root, modules):
                     messages.append(f"{where}: not read for rule 8 ({failure})")
                     continue
                 read += 1
+                sources[where] = source
                 for line, found in strict_lines(source):
                     messages.append(f"{where}:{line}: StrictMath.{found} in engine code {STRICT_WHY[found]}")
     if read == 0:
         messages.append("rule 8 read no source under lionengine-<module>/src/main/java")
-    return messages, read
+    return messages + interface_copies(sources), read
 
 
 def bom_errors(root, listed):

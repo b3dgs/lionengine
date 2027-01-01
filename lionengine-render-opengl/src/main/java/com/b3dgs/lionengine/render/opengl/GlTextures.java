@@ -462,7 +462,10 @@ final class GlTextures implements TextureStore
         {
             final int slots = pixels.length * 2;
             pixels = Arrays.copyOf(pixels, slots);
-            sources = Arrays.copyOf(sources, slots);
+            // Arrays.copyOf fails in WebAssembly for an array of an interface the game implements nowhere.
+            final PixelSource[] grown = new PixelSource[slots];
+            System.arraycopy(sources, 0, grown, 0, sources.length);
+            sources = grown;
             widths = Arrays.copyOf(widths, slots);
             heights = Arrays.copyOf(heights, slots);
             textures = Arrays.copyOf(textures, slots);

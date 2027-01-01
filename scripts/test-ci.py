@@ -1369,6 +1369,30 @@ class ModuleBomTest(unittest.TestCase):
                          CHECK_MODULES["bom_errors"](str(ROOT), listed + ["new"]))
 
 
+class InterfaceCopyTest(unittest.TestCase):
+    """The arrays of an interface copied by Arrays.copyOf (rule 12 of check-modules.py)."""
+
+    SOURCE = "public interface Source<T> { }"
+
+    def check(self, code):
+        return CHECK_MODULES["interface_copies"]({"Source.java": self.SOURCE, "Store.java": code})
+
+    def test_interface(self):
+        for code in ("private Source[] all = new Source[2];\nall = Arrays.copyOf(all, 4);",
+                     "Source<?>[] all;\nthis.all = Arrays.copyOfRange(this.all, 0, 4);"):
+            with self.subTest(code=code):
+                errors = self.check(code)
+                self.assertEqual(1, len(errors), errors)
+                self.assertIn("Store.java:2: Arrays.copyOf of an array of the interface Source", errors[0])
+
+    def test_others(self):
+        for code in ("int[] all; all = Arrays.copyOf(all, 4);",
+                     "Source[][] some; Source[] all; System.arraycopy(all, 0, all = new Source[4], 0, 2);",
+                     "Source[] all; // Arrays.copyOf(all, 4)"):
+            with self.subTest(code=code):
+                self.assertEqual([], self.check(code))
+
+
 class ModuleLwjglTest(unittest.TestCase):
     """What a game in the AWT window needs beside the gamepads, which never brings LWJGL (rule 11 of
     check-modules.py)."""
