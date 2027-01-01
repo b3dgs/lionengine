@@ -306,6 +306,7 @@ final class InspectorModel
   OperationGroup setAlternative(InspectorRow row, int alternative, ValuePrompt prompt)
   OperationGroup setRange(InspectorRow range, boolean split)
   List<String> getResourceKeys()throws IOException
+  List<String> getResourceKeys(String pointer)throws IOException
 final class InspectorRow
   RowKind getKind()
   String getName()

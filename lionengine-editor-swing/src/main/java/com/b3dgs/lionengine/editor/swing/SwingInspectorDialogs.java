@@ -36,6 +36,8 @@ final class SwingInspectorDialogs implements InspectorDialogs
 {
     /** The title of the dialogs. */
     private static final String TITLE = "Inspector";
+    /** The most values shown without a search field. */
+    private static final int SHORT = 12;
 
     /**
      * Tells whether a value of a parameter is typed as a text, not as JSON.
@@ -103,6 +105,10 @@ final class SwingInspectorDialogs implements InspectorDialogs
     @Override
     public String choose(String title, List<String> values)
     {
+        if (values.size() > SHORT)
+        {
+            return ListChoice.ask(parent, title, values);
+        }
         final Object chosen = JOptionPane.showInputDialog(parent,
                                                           title,
                                                           TITLE,

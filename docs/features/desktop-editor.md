@@ -124,6 +124,7 @@ An item is enabled only when it can act, but `Play from cursor`, always enabled,
 - `PreviewScenes` is the one table of the views by format, for the tabs, the command `render` and the agent server. A format of a game has the view its launcher registers with `addPreview`, shown beside its inspector.
 - The view of a game is created again when its document or another file changes, and the former one is closed by the editor. A change it refuses keeps the last one and shows why.
 - A preview that cannot be created when the file opens leaves the tab with its inspector alone, and the error is shown.
+- A view whose scene fails while it runs stops, and the line under it says `The view stopped, open the file again: <reason>` until then. The exception is logged; the other views, the inspector and the undo go on.
 
 ### Inspector model
 
@@ -149,6 +150,15 @@ Values written in a structure that is created:
 - The default when there is one. Else the minimum of a number, or `0` clamped to its maximum; `false`; the first choice; `#000000`; the empty text; the minimum count of elements; an empty map; the required members of an object, with the first alternative of each required group; the first form of a union.
 - A text with a minimum length, a resource key, a registry id and a free value are asked through `ValuePrompt`. A cancel posts nothing.
 
+### Files a resource key can name
+
+- `InspectorModel.getResourceKeys(pointer)` learns what a value names from the files of the project: it reads the same value in every file of the same format, this one included, and keeps the kinds of the files named there. The kind of a data file is its format, that of any other file its extension. The elements of a list, and the entries of a map, are the same value.
+- The files offered are those of these kinds under the resource root of the document, without the hidden ones and those with a problem. When no file of the project names an existing file there, every file but the technical ones is offered.
+- A resource key asked by a structural edit is chosen in the same list, not typed.
+- Without any file to offer: `No file to choose under the resource root of the document.`
+- More than 12 values to choose among are shown with a search field: every word typed, in any order; the arrows choose, Enter or a double click takes the value.
+- The text field still takes any key: the document checks it.
+
 ### Widgets by kind
 
 | Parameter | Component |
@@ -157,7 +167,7 @@ Values written in a structure that is created:
 | Range | the toggle `range`: one number, or two rows |
 | Boolean, choice | a check box; a combo box |
 | Text, registry id | a text field, with the length typed and its bounds when it has some |
-| Resource key | the same, with a button listing the files under the resource root of the document, but the hidden ones |
+| Resource key | the same, with a button listing the files the key can name ([below](#files-a-resource-key-can-name)) |
 | Color | a swatch opening the color chooser, with alpha unless the parameter is opaque, and the text: `#RRGGBB` when opaque or of full alpha, else `#AARRGGBB` |
 | Object with a schema, trait | a group that folds |
 | List | a row per element, a group with a summary of its values; icon buttons to add, remove and move, disabled at the counts and at the ends |
@@ -249,6 +259,7 @@ This is the editor. It adds no parameter to a schema.
 
 - `WorkspaceTest`, `WorkspaceDiskTest`, `WorkspaceEditedTest`, `SaveCheckTest`, `ValidatorTest`: project, documents, saves, conflicts, what a save needs and breaks.
 - `InspectorContractTest`: the row of every parameter of every engine format and standard trait, each change accepted by the document. `InspectorModelTest`, `InspectorStructureTest`: the changes, the structures and the values built.
+- `KeyKindsTest`: the files offered to a resource key. `ListChoiceTest` (`editor-swing`): the list with a search field.
 - `EngineViewTest`, `ViewPlatformTest`, `ParticlePreviewTest`, `GamePreviewTest`, `PreviewScenesTest`: the views on a clock of the test.
 - `editor-swing`, without a window: `EditorShellTest`, `EditorMenusTest`, `EditorStateTest`, `ThemesTest`, `SwingLauncherTest`, `TabContentsTest`, `DocumentSavesTest`, `DocumentSavesBrokenTest`, `InspectorPanelTest` (the component of every row of the contract), `InspectorGestureTest`, `InspectorStructureEditTest`, `ValueTextTest`, `ViewPanelTest` (capture, two views at once), `ViewTimerTest`, `ParticleTabTest`.
 - `FormatDataTest`, `EditorIconTest`, `ProjectPanelTest` (names, search, filter, grouping, pictures, file finder), `EditorChromeTest` (tool bar, status bar, welcome page, accessible names).

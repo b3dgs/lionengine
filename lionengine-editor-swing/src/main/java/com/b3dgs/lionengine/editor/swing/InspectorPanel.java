@@ -29,10 +29,13 @@ import javax.swing.JScrollPane;
 import javax.swing.JTextField;
 
 import com.b3dgs.lionengine.DefinitionException;
+import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.Parameter;
 import com.b3dgs.lionengine.edit.OperationGroup;
 import com.b3dgs.lionengine.editor.inspector.InspectorModel;
 import com.b3dgs.lionengine.editor.inspector.InspectorRow;
 import com.b3dgs.lionengine.editor.inspector.RowKind;
+import com.b3dgs.lionengine.editor.inspector.ValuePrompt;
 import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
@@ -228,6 +231,33 @@ final class InspectorPanel
     InspectorDialogs getDialogs()
     {
         return dialogs;
+    }
+
+    /**
+     * Returns the question of a value added: a resource key is chosen among the files it can name, as the one of a
+     * row, any other value is typed.
+     *
+     * @return The question.
+     */
+    ValuePrompt getPrompt()
+    {
+        return (pointer, parameter) ->
+        {
+            final boolean file = parameter.getType() == Parameter.Type.RESOURCE_KEY;
+            return file ? askKey(pointer) : dialogs.ask(pointer, parameter);
+        };
+    }
+
+    /**
+     * Asks the file a value added names.
+     *
+     * @param pointer The pointer of the value.
+     * @return Its key, {@code null} if cancelled.
+     */
+    private JsonValue askKey(String pointer)
+    {
+        final String key = TextEditors.askKey(this, pointer);
+        return key == null ? null : ValueText.string(key);
     }
 
     /**

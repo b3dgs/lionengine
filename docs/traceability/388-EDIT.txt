@@ -306,3 +306,5 @@
 + REQ-EDIT-012 | Tests | `FormatDataTest` (the kind, the name and the picture of each format), `ProjectPanelTest`, `EditorChromeTest`, `EditorIconTest` (the project panel searched, filtered and grouped, the tool bar, the status bar, the welcome page, the accessible name of every icon button), `LevelTabTest` (the tools by their letters, the wheel), `ViewPanelTest.testFill`, `LevelPreviewTest.testResize`, `ViewPlatformTest.testResize` (a level that fills its panel), `BombEditorTest.testFormatOfTheGame`
 + REQ-EDIT-012 | ADR | ADR-0631
 + REQ-EDIT-012 | Tests | `GameToolTest` (the tools of a game: gestures, keys, palette, several files undone and saved together, a tool that fails), `LevelDrawingSpritesTest.testTiles`, `InspectorPanelTest.testWholeDocumentKept` of `editor-swing`; `CoinToolTest` of `examples`
++ REQ-EDIT-012 | ADR | ADR-0636
++ REQ-EDIT-012 | Tests | `KeyKindsTest` (the files a resource key can name, learned from the project), `ListChoiceTest` (the list with a search field), `InspectorStructureEditTest.testPrompt` (a key added is chosen), `ViewPanelTest.testFailure` (a scene that fails stops its view alone)

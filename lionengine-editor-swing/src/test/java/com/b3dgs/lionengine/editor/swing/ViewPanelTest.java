@@ -34,8 +34,10 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.editor.ViewScene;
 import com.b3dgs.lionengine.editor.view.EngineView;
 import com.b3dgs.lionengine.editor.view.ViewSceneFactory;
+import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
  * Test of the {@link ViewPanel} without display (desktop-editor.md, "Views of the engine" and "Lifecycle and threads",
@@ -269,5 +271,53 @@ final class ViewPanelTest
         final ViewSceneFactory factory = backend -> new SquareScene(backend, RED, X, Y);
         final Log log = new Log();
         assertThrows(IllegalArgumentException.class, () -> new ViewPanel(null, factory, () -> 0L, log));
+    }
+
+    /**
+     * Test a scene that fails: told once, stopped without stopping the other view, closed without an error.
+     */
+    @Test
+    void testFailure()
+    {
+        final int[] calls = {0};
+        final ViewPanel broken = create(new EditorRegistry(), backend -> new ViewScene()
+        {
+            @Override
+            public void update(double stepSeconds)
+            {
+                calls[0]++;
+                throw new IllegalStateException("Broken scene");
+            }
+
+            @Override
+            public void render(CommandBuffer buffer, double alpha)
+            {
+                // Nothing to draw
+            }
+
+            @Override
+            public void close()
+            {
+                throw new IllegalStateException("Broken close");
+            }
+        });
+        final RefusalLine line = new RefusalLine(RefusalLine.NAME);
+        broken.setFailure(line::stop);
+        final SquareScene[] scene = new SquareScene[1];
+        final ViewPanel other = create(new EditorRegistry(), backend ->
+        {
+            scene[0] = new SquareScene(backend, RED, X, Y);
+            return scene[0];
+        });
+
+        run(5, broken, other);
+        assertEquals(1, calls[0]);
+        final String message = "The view stopped, open the file again: Broken scene";
+        assertEquals(message, line.getLabel().getText());
+        line.showPreview(null);
+        assertEquals(message, line.getLabel().getText());
+        assertTrue(scene[0].getSteps() > 1);
+
+        broken.close();
     }
 }

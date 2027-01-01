@@ -693,6 +693,25 @@ public final class InspectorModel
     }
 
     /**
+     * Returns the keys a value can take: the files under the resource root of the document of the kinds the same value
+     * names in the files of the project of the same format, this one included. The kind of a data file is its format,
+     * the one of another file its extension; the elements of a list and the entries of a map are the same value.
+     *
+     * @param pointer The pointer of the value, written or not (never {@code null}).
+     * @return The keys, as {@link #getResourceKeys()}, without the files with a problem; every key but the technical
+     *         files when no file of the project names an existing file there.
+     * @throws IOException If the folder cannot be read.
+     * @throws IllegalArgumentException If the pointer is {@code null} or not valid.
+     * @throws IllegalStateException If the document is no longer opened.
+     * @since 11.0.0
+     */
+    public List<String> getResourceKeys(String pointer) throws IOException
+    {
+        final List<String> tokens = KeyKinds.generalize(JsonPointer.parse(pointer), rows);
+        return new KeyKinds(workspace, file, require()).filter(tokens, getResourceKeys());
+    }
+
+    /**
      * Posts a change of the value of a row.
      *
      * @param row The row.
