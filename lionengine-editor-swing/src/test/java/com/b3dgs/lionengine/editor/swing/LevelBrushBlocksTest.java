@@ -82,8 +82,6 @@ final class LevelBrushBlocksTest
     private static final int EMPTY_COLUMN = 5;
     /** The width of the content of a window 1280 units wide. */
     private static final int WINDOW_WIDTH = 1280;
-    /** The width of the content of a window too narrow for one row of controls. */
-    private static final int NARROW_WIDTH = 800;
     /** The height of the content of a window 800 units high. */
     private static final int WINDOW_HEIGHT = 800;
 
@@ -248,7 +246,8 @@ final class LevelBrushBlocksTest
         layout(tab.getComponent());
         assertInside(bar);
 
-        tab.getComponent().setSize(NARROW_WIDTH, WINDOW_HEIGHT);
+        final int narrow = bar.getPreferredSize().width * 2 / 3;
+        tab.getComponent().setSize(narrow, WINDOW_HEIGHT);
         layoutTree(tab.getComponent());
         assertInside(bar);
         final Component[] controls = bar.getComponents();
