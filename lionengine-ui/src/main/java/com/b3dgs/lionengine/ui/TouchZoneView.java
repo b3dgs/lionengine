@@ -212,13 +212,23 @@ public final class TouchZoneView implements AutoCloseable
             case DOWN -> radius;
             default -> 0.0;
         };
-        arrow[0] = (float) (x + wayX * TIP);
-        arrow[1] = (float) (y + wayY * TIP);
-        arrow[2] = (float) (x + wayX * BASE - wayY * SPREAD);
-        arrow[3] = (float) (y + wayY * BASE + wayX * SPREAD);
-        arrow[4] = (float) (x + wayX * BASE + wayY * SPREAD);
-        arrow[5] = (float) (y + wayY * BASE - wayX * SPREAD);
+        setCorner(0, x + wayX * TIP, y + wayY * TIP);
+        setCorner(1, x + wayX * BASE - wayY * SPREAD, y + wayY * BASE + wayX * SPREAD);
+        setCorner(2, x + wayX * BASE + wayY * SPREAD, y + wayY * BASE - wayX * SPREAD);
         shapes.color(heldColor).fillPolygon(commands, arrow);
+    }
+
+    /**
+     * Sets a corner of the arrow.
+     *
+     * @param corner The corner, from {@code 0}.
+     * @param x The horizontal position.
+     * @param y The vertical position.
+     */
+    private void setCorner(int corner, double x, double y)
+    {
+        arrow[2 * corner] = (float) x;
+        arrow[2 * corner + 1] = (float) y;
     }
 
     /**
