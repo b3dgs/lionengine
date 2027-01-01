@@ -253,7 +253,8 @@ class ScopeTest(unittest.TestCase):
         self.assertEqual(["meadow"], planned(GAME + "meadow/app/Assets.java")["games"])
         data = GAME.replace("/java/", "/resources/")
         self.assertEqual(["bog", "meadow"], planned(GAME + "meadow/View.java", data + "bog/tile.png")["games"])
-        for shared in (GAME + "Display.java", data + "common/font.png", GAME + "newgame/Game.java"):
+        for shared in (GAME + "Display.java", data + "common/font.png", GAME + "newgame/Game.java",
+                       GAME + "launcher/CatalogGame.java"):
             self.assertEqual(TIER["GAMES"], set(planned(shared)["games"]))
 
     def test_cross_game_reference_and_unknown_package(self):
