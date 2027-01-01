@@ -16,6 +16,9 @@
  */
 package com.b3dgs.lionengine.render.opengl;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
 import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 import java.util.List;
@@ -195,6 +198,29 @@ final class GlFixtures
         final HeadlessPlatform platform = new HeadlessPlatform(width, height, request(filters), SINK);
         platform.setCapability(GlContext.class, context);
         return platform;
+    }
+
+    /**
+     * Checks that the quad of a draw has the edges of its scissor rectangle, in clip coordinates and in the texture of
+     * the same size: a quad cut by the scissor test loses a triangle on the software renderer of macOS.
+     *
+     * @param draw The draw, a triangle strip over a target of {@code width} by {@code height} pixels.
+     * @param width The width of the target.
+     * @param height The height of the target.
+     */
+    static void assertCut(FakeGl.Draw draw, int width, int height)
+    {
+        final int[] scissor = draw.scissor();
+        final float left = scissor[0] / (float) width;
+        final float bottom = scissor[1] / (float) height;
+        final float right = (scissor[0] + scissor[2]) / (float) width;
+        final float top = (scissor[1] + scissor[3]) / (float) height;
+        assertEquals(GlValues.TRIANGLE_STRIP, draw.mode());
+        assertArrayEquals(new float[]
+        {
+            2.0F * left - 1.0F, 2.0F * bottom - 1.0F, left, bottom, 2.0F * right - 1.0F, 2.0F * bottom - 1.0F, right, bottom,
+            2.0F * left - 1.0F, 2.0F * top - 1.0F, left, top, 2.0F * right - 1.0F, 2.0F * top - 1.0F, right, top
+        }, draw.vertices(), 1.0E-6F);
     }
 
     /**

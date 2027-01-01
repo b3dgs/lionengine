@@ -1286,6 +1286,7 @@ final class GlRenderBackendTest
         {
             10, HEIGHT - 60, 30, 40
         }, copy.scissor());
+        GlFixtures.assertCut(copy, WIDTH, HEIGHT);
         assertFalse(copy.blend());
         final FakeGl.Draw next = draws.get(3);
         assertEquals(GlValues.TRIANGLES, next.mode());
@@ -1353,7 +1354,7 @@ final class GlRenderBackendTest
         }, Arrays.copyOfRange(lights.vertices(), 40, 44), EPSILON);
         assertFalse(gl.getFragmentSource(lights.program()).contains(GlShaders.NORMALS));
         final FakeGl.Draw multiply = draws.get(2);
-        assertEquals(GlValues.TRIANGLE_STRIP, multiply.mode());
+        GlFixtures.assertCut(multiply, WIDTH, HEIGHT);
         assertEquals(sprites, multiply.framebuffer());
         assertEquals(gl.getAttachment(lights.framebuffer()), multiply.texture());
         assertArrayEquals(scissor, multiply.scissor());

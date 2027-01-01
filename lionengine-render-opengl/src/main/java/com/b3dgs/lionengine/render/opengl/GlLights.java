@@ -187,7 +187,7 @@ final class GlLights
             }
             frame.bind(gl);
             gl.glBlendFuncSeparate(GlValues.DST_COLOR, GlValues.ZERO, GlValues.ZERO, GlValues.ONE);
-            presenter.draw(gl, map.getTexture(), GlValues.NEAREST);
+            presenter.drawInside(gl, map, stage);
         }
         return visible;
     }
