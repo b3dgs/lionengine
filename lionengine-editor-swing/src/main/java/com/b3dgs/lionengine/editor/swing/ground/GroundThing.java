@@ -70,6 +70,17 @@ record GroundThing(List<Cell> cells, List<Foot> feet)
     }
 
     /**
+     * Tell whether a cell is directly over the ground, or lower.
+     * 
+     * @param cell The cell.
+     * @return {@code true} if it is.
+     */
+    boolean isLow(Cell cell)
+    {
+        return feet.stream().anyMatch(foot -> foot.x() == cell.x() && cell.y() <= foot.y() + 1);
+    }
+
+    /**
      * Get the name of the ground it stands on.
      * 
      * @return The name, to tell it.

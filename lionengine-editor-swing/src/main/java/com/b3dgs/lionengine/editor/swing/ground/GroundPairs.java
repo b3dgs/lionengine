@@ -18,11 +18,7 @@ package com.b3dgs.lionengine.editor.swing.ground;
 
 import java.util.Arrays;
 import java.util.BitSet;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.function.IntPredicate;
 import java.util.stream.IntStream;
 
@@ -38,8 +34,6 @@ final class GroundPairs
     private static final double PIXELS = 6.0;
     /** The distance of two sides that are nearly the same picture. */
     private static final double LIKE = 0.1;
-    /** The distance from which a side beside nothing is drawn up to its end. */
-    private static final double ODD = 0.9;
     /** What a side with no border costs more. */
     private static final double CUT = 1.5;
     /** What an unseen square costs at least. */
@@ -116,55 +110,26 @@ final class GroundPairs
     }
 
     /**
-     * Forget the odd places of the maps: a side drawn up to its end with nothing beside it, at one place of all of
-     * them. It is where a ground was cut by hand, or goes on behind the edge of the screen, not how one ends.
+     * Forget the sides the maps cut in the open.
      * 
      * @param maps The maps.
      */
     private void forget(List<GroundMap> maps)
     {
-        final Map<Join, Set<List<Integer>>> places = new HashMap<>();
-        for (final GroundMap map : maps)
+        for (final GroundCuts.Side side : new GroundCuts(tiles, outside, maps).getSides())
         {
-            final int width = map.getWidth();
-            for (int i = 0; i < width * map.getHeight(); i++)
+            final GroundCuts.Way way = side.way();
+            final boolean before = way == GroundCuts.Way.RIGHT || way == GroundCuts.Way.UP;
+            final int first = before ? side.value() : outside;
+            final int second = before ? outside : side.value();
+            if (way == GroundCuts.Way.UP || way == GroundCuts.Way.DOWN)
             {
-                add(places, map, i % width, i / width, false);
-                add(places, map, i % width, i / width, true);
+                over[first][second] = UNSEEN + PIXELS * tiles.getOver(first, second);
             }
-        }
-        for (final Map.Entry<Join, Set<List<Integer>>> entry : places.entrySet())
-        {
-            final Join join = entry.getKey();
-            final double distance = join.above()
-                                                 ? tiles.getOver(join.first(), join.second())
-                                                 : tiles.getBeside(join.first(), join.second());
-            if (entry.getValue().size() == 1 && distance >= ODD)
+            else
             {
-                (join.above() ? over : beside)[join.first()][join.second()] = UNSEEN + PIXELS * distance;
+                beside[first][second] = UNSEEN + PIXELS * tiles.getBeside(first, second);
             }
-        }
-    }
-
-    /**
-     * Add the place of a pair that is half outside.
-     * 
-     * @param places The places of each pair, added to.
-     * @param map The map.
-     * @param x The column of a cell.
-     * @param y Its row.
-     * @param above {@code true} for the one over it, {@code false} for the one at its right.
-     */
-    private void add(Map<Join, Set<List<Integer>>> places, GroundMap map, int x, int y, boolean above)
-    {
-        final int right = above ? x : x + 1;
-        final int up = above ? y + 1 : y;
-        final Join join = new Join(map.get(x, y), map.get(right, up), above);
-        if (map.isIn(right, up)
-            && join.first() != join.second()
-            && (join.first() == outside || join.second() == outside))
-        {
-            places.computeIfAbsent(join, key -> new HashSet<>()).add(List.of(Integer.valueOf(x), Integer.valueOf(y)));
         }
     }
 
@@ -409,17 +374,5 @@ final class GroundPairs
             bad += isFitting(cell.value(), map.get(x, y + 1), true) ? 0 : 1;
         }
         return bad;
-    }
-
-    /**
-     * Two values that touch.
-     * 
-     * @param first The first one.
-     * @param second The one at its right or over it.
-     * @param above {@code true} if it is over it.
-     */
-    private record Join(int first, int second, boolean above)
-    {
-        // Nothing more
     }
 }

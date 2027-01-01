@@ -145,11 +145,14 @@ final class GroundThings
     {
         final int x = cells.stream().mapToInt(cell -> cell[0]).min().orElse(0);
         final List<GroundScan.Found> under = new ArrayList<>();
-        boolean free = true;
+        final List<int[]> touching = new ArrayList<>();
         for (final int[] cell : cells)
         {
             under.addAll(surfaces.get(cell[0]).stream().filter(found -> found.y() == cell[1] - 1).toList());
-            free &= isFree(cell[0], cell[1]);
+            if (!isFree(cell[0], cell[1]))
+            {
+                touching.add(cell);
+            }
         }
         final int y = under.stream()
                            .mapToInt(GroundScan.Found::y)
@@ -162,15 +165,26 @@ final class GroundThings
                                                             found.left() - 2 * y,
                                                             found.right() - 2 * y))
                                      .toList();
-        final List<Cell> all = cells.stream()
-                                    .sorted(Comparator.comparingInt((int[] cell) -> cell[1])
-                                                      .thenComparing(cell -> cell[0]))
-                                    .map(cell -> new Cell(cell[0] - x,
-                                                          cell[1] - y,
-                                                          map.get(cell[0], cell[1]),
-                                                          map.getMarks(cell[0], cell[1])))
-                                    .toList();
-        return new Placed(new GroundThing(all, feet), x, y, free);
+        return new Placed(new GroundThing(getCells(cells, x, y), feet), x, y, getCells(touching, x, y));
+    }
+
+    /**
+     * Get cells of the map as those of a thing.
+     * 
+     * @param cells The cells in the map.
+     * @param x The leftmost column of the thing.
+     * @param y The row of the lowest surface under it.
+     * @return The cells, from the lowest row and the left.
+     */
+    private List<Cell> getCells(List<int[]> cells, int x, int y)
+    {
+        return cells.stream()
+                    .sorted(Comparator.comparingInt((int[] cell) -> cell[1]).thenComparing(cell -> cell[0]))
+                    .map(cell -> new Cell(cell[0] - x,
+                                          cell[1] - y,
+                                          map.get(cell[0], cell[1]),
+                                          map.getMarks(cell[0], cell[1])))
+                    .toList();
     }
 
     /**
@@ -213,9 +227,9 @@ final class GroundThings
      * @param thing The thing.
      * @param x Its leftmost column.
      * @param y The row of the lowest surface under it.
-     * @param free {@code true} if it touches no ground but under it.
+     * @param touching Its cells that touch a ground elsewhere than under it, or a side of the map.
      */
-    record Placed(GroundThing thing, int x, int y, boolean free)
+    record Placed(GroundThing thing, int x, int y, List<Cell> touching)
     {
         // Data only.
     }
