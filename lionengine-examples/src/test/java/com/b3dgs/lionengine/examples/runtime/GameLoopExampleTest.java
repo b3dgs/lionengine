@@ -53,6 +53,17 @@ final class GameLoopExampleTest
     }
 
     /**
+     * At 20 times real time, the 180 updates take 9 frames of 60 Hz; the start and stop iterations render too
+     * (ADR-0635).
+     */
+    @Test
+    void testRunFastForward()
+    {
+        assertEquals(new GameLoopExample.Result(180L, 11, LoopState.STOPPED),
+                     GameLoopExample.runFastForward(new Log()));
+    }
+
+    /**
      * The example runs.
      */
     @Test

@@ -25,16 +25,16 @@ import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.LoopDriver;
 
 /**
- * Fixed-step game loop (ADR-0017, ADR-0018, ADR-0031, ADR-0040, REQ-LOOP-001 to REQ-LOOP-012, REQ-RT-001, REQ-RT-002,
- * REQ-RT-009).
+ * Fixed-step game loop (ADR-0017, ADR-0018, ADR-0031, ADR-0040, REQ-LOOP-001 to REQ-LOOP-013, REQ-RT-001, REQ-RT-002,
+ * REQ-RT-009, ADR-0635).
  *
  * <p>
  * The platform calls {@link #iterate()} on its runtime thread while {@link #isRunning()}; the loop starts no thread.
  * One iteration, in this exact order:
  * </p>
  * <ol>
- * <li>read the control requests: pause, resume (the accumulator is cleared, so there is no catch-up) and time
- * scale;</li>
+ * <li>read the control requests: pause, resume (the accumulator is cleared, so there is no catch-up), time scale and
+ * fast forward;</li>
  * <li>deliver the inbox: every accepted event, in arrival order;</li>
  * <li>if paused, discard the elapsed time and go to step 6;</li>
  * <li>add the elapsed time: snapped to 1 to 4 steps when within the tolerance, capped at the lag cap (the excess is
@@ -57,6 +57,13 @@ import com.b3dgs.lionengine.LoopDriver;
  * </p>
  *
  * <p>
+ * A fast forward ({@link #setFastForward(double)}) runs the steps of a long sequence in a short real time, and leaves
+ * out the renders there is no time for: each iteration runs steps back to back for 0.1 second of real time at most,
+ * then renders once, so the window still shows about ten frames per second and the platform still reads its inputs on a
+ * machine that cannot hold the speed. The steps are those of real time, in the same order and of the same duration.
+ * </p>
+ *
+ * <p>
  * The iteration that stops or fails the loop ends by closing the {@link #getInbox() inbox}: the events that wait there
  * are discarded, on the runtime thread, and those posted after are refused ({@link Inbox#close()}). A loop that ends
  * without that last iteration, such as on Android, leaves the close to the wiring of the game.
@@ -64,14 +71,18 @@ import com.b3dgs.lionengine.LoopDriver;
  *
  * <p>
  * Threads: {@link #iterate()} and the other methods on the runtime thread; the control requests
- * ({@link #pause()}, {@link #resume()}, {@link #dropLag()}, {@link #stop()}, {@link #setTimeScale(double)}) and posting
- * to the {@link #getInbox() inbox} from any thread. An iteration allocates nothing in steady state.
+ * ({@link #pause()}, {@link #resume()}, {@link #dropLag()}, {@link #stop()}, {@link #setTimeScale(double)},
+ * {@link #setFastForward(double)}) and posting to the {@link #getInbox() inbox} from any thread. An iteration
+ * allocates nothing in steady state.
  * </p>
  *
  * @since 11.0.0
  */
 public final class GameLoop implements LoopDriver
 {
+    /** Real time the steps of one iteration may take in a fast forward before the render, in nanoseconds. */
+    private static final long FAST_FORWARD_NANOS = 100_000_000L;
+
     /** Time source. */
     private final Clock clock;
     /** Simulation step. */
@@ -96,6 +107,10 @@ public final class GameLoop implements LoopDriver
     private volatile boolean stopRequested;
     /** Requested time scale, read at the next frame boundary. */
     private volatile double requestedTimeScale;
+    /** Requested fast forward speed, read at the next frame boundary. */
+    private volatile double requestedFastForward = LoopConfig.NO_FAST_FORWARD;
+    /** Fast forward speed applied by the last iteration. */
+    private double fastForward = LoopConfig.NO_FAST_FORWARD;
     /** Current state. */
     private LoopState state = LoopState.CREATED;
     /** Listener of the dropped lag, {@code null} if none. */
@@ -176,11 +191,47 @@ public final class GameLoop implements LoopDriver
     /**
      * Returns the time scale applied by the last iteration.
      *
-     * @return The time scale, the configured one before the first iteration.
+     * @return The time scale, the configured one before the first iteration; a fast forward does not change it.
      */
     public double getTimeScale()
     {
         return time.getTimeScale();
+    }
+
+    /**
+     * Requests a fast forward, applied at the next frame boundary and kept until another request (ADR-0635): the
+     * simulation goes at this speed, multiplied by the time scale, or as fast as the machine runs the steps if it
+     * cannot hold it. Meant for a tool, such as a key of a debug mode held to reach the end of a level, or to see what
+     * happens after an hour of play.
+     *
+     * <p>
+     * An iteration runs the steps due until 0.1 second of real time has passed, then renders once; the steps left are
+     * given up, without being counted as dropped lag. It also gives them up, after the step that runs, when the speed
+     * asked changes or when a pause or a stop is requested: a game that ends the fast forward in an update stops at
+     * that step. Input states advanced at each step see a key held during all the steps of an iteration, since the
+     * platform reads the devices between two iterations. What follows real time, such as the music, is not
+     * accelerated, and a networked session must not be.
+     * </p>
+     *
+     * @param speed The speed in [{@link LoopConfig#NO_FAST_FORWARD}, {@link LoopConfig#MAX_FAST_FORWARD}]:
+     *            {@code 1.0} ends the fast forward, {@code 20.0} plays one minute in 3 seconds, the highest one plays
+     *            as fast as possible.
+     * @throws IllegalArgumentException If {@code speed} is outside its range or not a number.
+     */
+    public void setFastForward(double speed)
+    {
+        LoopConfig.checkFastForward(speed);
+        requestedFastForward = speed;
+    }
+
+    /**
+     * Returns the fast forward speed applied by the last iteration.
+     *
+     * @return The speed, {@link LoopConfig#NO_FAST_FORWARD} for none.
+     */
+    public double getFastForward()
+    {
+        return fastForward;
     }
 
     /**
@@ -308,6 +359,7 @@ public final class GameLoop implements LoopDriver
     private boolean applyRequests()
     {
         time.setTimeScale(requestedTimeScale);
+        fastForward = requestedFastForward;
         final boolean seen = pauseSeen.getAndSet(false);
         final boolean pause = pauseRequested;
         if (state == LoopState.CREATED)
@@ -356,19 +408,40 @@ public final class GameLoop implements LoopDriver
      */
     private void advance(long elapsedNanos, boolean resumed)
     {
+        final boolean fast = fastForward > LoopConfig.NO_FAST_FORWARD;
         if (!resumed)
         {
-            final long droppedNanos = time.add(elapsedNanos);
-            if (droppedNanos > 0L)
+            final long droppedNanos = time.add(elapsedNanos, fastForward);
+            if (droppedNanos > 0L && !fast)
             {
                 reportLag(droppedNanos);
             }
         }
-        while (time.takeStep())
+        boolean stepping = time.takeStep();
+        while (stepping)
         {
             update.update(stepSeconds);
+            if (fast && isFastForwardOver())
+            {
+                time.clear();
+            }
+            stepping = time.takeStep();
         }
         alpha = time.getAlpha();
+    }
+
+    /**
+     * Tells whether the iteration gives up the steps left of its fast forward: the time of its steps is spent, or a
+     * request made meanwhile changes what follows.
+     *
+     * @return {@code true} if no step follows before the render.
+     */
+    private boolean isFastForwardOver()
+    {
+        return Double.compare(requestedFastForward, fastForward) != 0
+               || pauseRequested
+               || stopRequested
+               || clock.nanoTime() - lastNanos >= FAST_FORWARD_NANOS;
     }
 
     /**

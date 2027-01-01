@@ -55,6 +55,8 @@ public final class GameLoopExample
     private static final long FRAME_NANOS = 16_666_667L;
     /** Nanoseconds per second. */
     private static final long NANOS_PER_SECOND = 1_000_000_000L;
+    /** Speed of the fast forward. */
+    private static final double FAST_FORWARD = 20.0;
 
     /**
      * Private constructor.
@@ -115,6 +117,35 @@ public final class GameLoopExample
             clock.nanos += NANOS_PER_SECOND / frameRate;
             loop.iterate();
         }
+        loop.stop();
+        loop.iterate();
+
+        return new Result(game.updates, game.frames, loop.getState());
+    }
+
+    /**
+     * Runs the 3 seconds of simulated time of {@link #run(Log)} at {@value #FAST_FORWARD} times real time
+     * ({@link GameLoop#setFastForward(double)}, ADR-0635), as a debug key held to reach the end of a level does: the
+     * same steps in fewer frames.
+     *
+     * @param log The log given to the loop for its inbox reports.
+     * @return The number of updates and frames, and the final state of the loop.
+     */
+    public static Result runFastForward(Log log)
+    {
+        final SimulatedClock clock = new SimulatedClock();
+        final Game game = new Game();
+        final GameLoop loop = new GameLoop(LoopConfig.DEFAULT, clock, log, game, game);
+        final long updates = Math.round(SIMULATED_SECONDS * LoopConfig.DEFAULT.updateRate());
+
+        loop.iterate();
+        loop.setFastForward(FAST_FORWARD);
+        while (game.updates < updates)
+        {
+            clock.nanos += FRAME_NANOS;
+            loop.iterate();
+        }
+        loop.setFastForward(LoopConfig.NO_FAST_FORWARD);
         loop.stop();
         loop.iterate();
 

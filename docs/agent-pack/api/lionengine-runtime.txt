@@ -9,6 +9,8 @@ final class GameLoop implements LoopDriver
   Inbox getInbox()
   LoopState getState()
   double getTimeScale()
+  void setFastForward(double speed)
+  double getFastForward()
   void setLagListener(LagListener listener)
   long getDroppedLagCount()
   double getDroppedLagSeconds()
@@ -31,6 +33,8 @@ record LoopConfig(int updateRate, double lagCapSeconds, double timeScale, double
   static final double DEFAULT_TIME_SCALE
   static final double MIN_TIME_SCALE
   static final double MAX_TIME_SCALE
+  static final double NO_FAST_FORWARD
+  static final double MAX_FAST_FORWARD
   static final double DEFAULT_SNAP_TOLERANCE_SECONDS
   static final int DEFAULT_INBOX_CAPACITY
   static final LoopConfig DEFAULT

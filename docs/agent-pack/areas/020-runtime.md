@@ -9,7 +9,7 @@
 - Example: `GameLoopExample`
 - Since: 11.0.0
 
-Fixed step of 60 Hz, seconds in the callbacks, interpolation with `alpha` in `[0, 1)`; the platform calls `iterate()` on the runtime thread. Pause, resume, stop and time scale from any thread; other threads post events to `getInbox()`. `LoopConfig.DEFAULT.withUpdateRate(rate)` changes the step; `withMaxFrameRate(rate)` caps the frames of a desktop window: a cap equal to a rate of 50 presents one frame per step on a 60 Hz monitor (Android ignores it). `loop.dropLag()` after a long load, so that the time it took is not caught up
+Fixed step of 60 Hz, seconds in the callbacks, interpolation with `alpha` in `[0, 1)`; the platform calls `iterate()` on the runtime thread. Pause, resume, stop and time scale from any thread; other threads post events to `getInbox()`. `LoopConfig.DEFAULT.withUpdateRate(rate)` changes the step; `withMaxFrameRate(rate)` caps the frames of a desktop window: a cap equal to a rate of 50 presents one frame per step on a 60 Hz monitor (Android ignores it). `loop.dropLag()` after a long load, so that the time it took is not caught up. `loop.setFastForward(speed)`, from 1 (none) to 1,000, runs the same steps faster and leaves out the frames there is no time for: a debug key held to cross a level in seconds, never in a networked session
 
 ## Switch scenes and show a pause overlay
 

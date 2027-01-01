@@ -88,6 +88,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 
 - The simulation runs at a fixed rate, 60 updates per second by default, the same on fast and slow machines; the motion is drawn smoothly between two updates (example `GameLoopExample`).
 - Pause and resume without a jump; slow and fast motion from 0.1 to 4 times (`setTimeScale`).
+- Fast forward up to 1,000 times, or as fast as the machine runs the steps, with the frames there is no time for left out: a debug key that reaches the end of a level in seconds (`GameLoop.setFastForward`, ADR-0635).
 - Under a heavy load the game slows down briefly instead of freezing, and the lost time is reported. A load longer than a frame is left out of the time of the game.
 - The frame rate is capped, for example at the update rate, so that each update is shown once on any monitor (`LoopConfig.maxFrameRate`).
 - Menus and presentation-only effects go on during a pause and a slow motion.
