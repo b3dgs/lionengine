@@ -46,6 +46,11 @@ Read only for a batch on a showcase game or on a `ui` window test, with
   file read with `Class.getResourceAsStream` beside an application class is not found (the files are one folder up:
   use `PackagedResources`); a rules test that needs a level takes it from the rules fixture of the game, never from
   `Assets`; and a member of the rules read only by a rules test stays package-private.
+- A new game joins the launcher of the showcase (ADR-0634) by: a constant of `launcher.CatalogGame`, in the order of the
+  strip; its picture `covers/<identifier>.png`, 640 by 360, the one of `docs/images/showcase-<identifier>.png`, with its
+  entry in `provenance.json`; its description `game.<identifier>` in the six files of `launcher/strings`, four lines
+  at most; its line in `launcher.app.DesktopGames` and in `WebGames` of `web/showcase`. The two `switch` do not compile without
+  it; `CatalogGameTest` and the `GameTest` of the launcher check the rest.
 - A game whose application is split by subject (`fell.app.<subject>`, ADR-0504): the classes of `<game>.app` are left
   out of the package rule by an `exclude` of `lionengine-showcase/pom.xml` (a regular expression on class names, one
   line per game), and a main class of a subject package that names another one fails in `process-classes` (the rule does not read

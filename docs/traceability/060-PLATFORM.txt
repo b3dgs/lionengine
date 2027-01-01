@@ -28,3 +28,5 @@
 | REQ-PLATFORM-011 | Should | VALIDATED | ADR-0593 | — | `ClipboardContract` (bound by `FakeClipboardTest`, `AwtClipboardTest`, `LwjglClipboardTest` and `WebClipboardTest`), `AndroidInputTest.testClipboard` and `testInputMethodActions` (device), `AndroidEditMenuTest`; classes and example: `Clipboard`, `TextFieldExample` | verified by tests; `IosClipboard` only compiled |
 + REQ-PLATFORM-009 | ADR | ADR-0554
 + REQ-PLATFORM-009 | Tests | `TInetSocketAddressTest` and `TMacTest` (the addresses and the code of the web against those of the JDK, no socket in a page), `GameTest.testMenuWithoutNetwork` of the showcase package `bog`; the smoke test of the website starts each showcase game in Chromium (ADR-0554)
++ REQ-DOC-001 | ADR | ADR-0634
++ REQ-DOC-001 | Tests | the tests of the showcase package `launcher` (ADR-0634): `CatalogGameTest` (the list of the games against their folders, a picture and a description in six languages for each), `ShelfTest` (the choice and the strip), `GameTest` (the keys, the pointer, a gamepad and a finger choose and play, the settings, the texts that fit) and `LaunchTest` (a window on each desktop platform)

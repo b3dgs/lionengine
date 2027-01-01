@@ -20,6 +20,8 @@ import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
 
+import com.b3dgs.lionengine.render.RenderStage;
+
 /**
  * Draws a texture over a viewport of the bound framebuffer: the present program, its quads, and the quads of the
  * passes of the filters (ADR-0062, ADR-0064, ADR-0114, ADR-0135, REQ-FILTER-002, REQ-FILTER-007).
@@ -89,6 +91,24 @@ final class GlPresenter
         return buffer;
     }
 
+    /**
+     * Draws a quad of the bound vertex buffer with the program in use.
+     *
+     * @param gl The binding.
+     * @param first The first vertex of the quad.
+     */
+    private static void strip(Gl gl, int first)
+    {
+        gl.glEnableVertexAttribArray(0);
+        gl.glVertexAttribPointer(0, PAIR, GlValues.FLOAT, false, STRIDE, 0);
+        gl.glEnableVertexAttribArray(1);
+        gl.glVertexAttribPointer(1, PAIR, GlValues.FLOAT, false, STRIDE, PAIR * FLOAT_BYTES);
+        gl.glDisableVertexAttribArray(COLOR_ATTRIBUTE);
+        gl.glDrawArrays(GlValues.TRIANGLE_STRIP, first, VERTICES);
+    }
+
+    /** Values of the quad of a clip rectangle. */
+    private final FloatBuffer clipValues = values(new float[VERTICES * 2 * PAIR]);
     /** Values of the quads. */
     private final FloatBuffer quadValues = values(QUAD);
     /** Values of the libretro quads. */
@@ -105,6 +125,8 @@ final class GlPresenter
     private int quadBuffer;
     /** Vertex buffer of the libretro quads. */
     private int libretroBuffer;
+    /** Vertex buffer of the quad of a clip rectangle. */
+    private int clipBuffer;
 
     /** Source of the vertex shader, with its header. */
     private final String vertex;
@@ -147,6 +169,8 @@ final class GlPresenter
                             LIBRETRO_QUAD.length * FLOAT_BYTES,
                             libretroValues,
                             GlValues.STATIC_DRAW);
+            gl.glGenBuffers(1, names, 0);
+            clipBuffer = names[0];
         }
     }
 
@@ -162,6 +186,37 @@ final class GlPresenter
         gl.glUseProgram(program);
         gl.glUniform1i(textureLocation, 0);
         drawQuad(gl, texture, filter);
+    }
+
+    /**
+     * Draws the part of a texture inside the viewport of a stage at the same place of the bound target, which has the
+     * size of the texture, with nearest-neighbor sampling. The quad has the edges of the viewport clipped to the target
+     * and does not rely on the scissor test to cut it: the software renderer of macOS loses a triangle of a quad larger
+     * than the scissor rectangle on Apple silicon.
+     *
+     * @param gl The binding.
+     * @param source The texture drawn, of the size of the bound target.
+     * @param stage The stage, whose viewport meets the target.
+     */
+    void drawInside(Gl gl, GlTarget source, RenderStage stage)
+    {
+        final int width = source.getWidth();
+        final int height = source.getHeight();
+        final double left = stage.getClipLeft(width) / (double) width;
+        final double right = stage.getClipRight(width) / (double) width;
+        final double bottom = (height - stage.getClipBottom(height)) / (double) height;
+        final double top = (height - stage.getClipTop(height)) / (double) height;
+        putCorner(0, left, bottom);
+        putCorner(1, right, bottom);
+        putCorner(2, left, top);
+        putCorner(VERTICES - 1, right, top);
+
+        gl.glUseProgram(program);
+        gl.glUniform1i(textureLocation, 0);
+        bind(gl, GlValues.TEXTURE0, source.getTexture(), GlValues.NEAREST);
+        gl.glBindBuffer(GlValues.ARRAY_BUFFER, clipBuffer);
+        gl.glBufferData(GlValues.ARRAY_BUFFER, VERTICES * STRIDE, clipValues, GlValues.DYNAMIC_DRAW);
+        strip(gl, 0);
     }
 
     /**
@@ -284,11 +339,22 @@ final class GlPresenter
     private void quad(Gl gl, int first)
     {
         gl.glBindBuffer(GlValues.ARRAY_BUFFER, quadBuffer);
-        gl.glEnableVertexAttribArray(0);
-        gl.glVertexAttribPointer(0, PAIR, GlValues.FLOAT, false, STRIDE, 0);
-        gl.glEnableVertexAttribArray(1);
-        gl.glVertexAttribPointer(1, PAIR, GlValues.FLOAT, false, STRIDE, PAIR * FLOAT_BYTES);
-        gl.glDisableVertexAttribArray(COLOR_ATTRIBUTE);
-        gl.glDrawArrays(GlValues.TRIANGLE_STRIP, first, VERTICES);
+        strip(gl, first);
+    }
+
+    /**
+     * Writes a vertex of the quad of a clip rectangle.
+     *
+     * @param vertex The index of the vertex.
+     * @param x The horizontal texture coordinate, the same part of the width of the target.
+     * @param y The vertical texture coordinate, the same part of the height of the target from its bottom.
+     */
+    private void putCorner(int vertex, double x, double y)
+    {
+        final int index = vertex * 2 * PAIR;
+        clipValues.put(index, (float) (2.0 * x - 1.0));
+        clipValues.put(index + 1, (float) (2.0 * y - 1.0));
+        clipValues.put(index + PAIR, (float) x);
+        clipValues.put(index + PAIR + 1, (float) y);
     }
 }

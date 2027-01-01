@@ -1,0 +1,23 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "en",
+  "comment": "The texts of the launcher of the showcase in English (ADR-0204, ADR-0634): one description for each game, in capitals, with the characters of GameText.CHARACTERS.",
+  "strings": {
+    "launcher.help": "ARROWS: CHOOSE   ENTER: PLAY",
+    "launcher.help.touch": "TAP A GAME TO CHOOSE IT, AGAIN TO PLAY",
+    "launcher.language": "L: {0}",
+    "launcher.display": "F: {0}",
+    "launcher.quit": "ESC: QUIT",
+    "game.fox_hop": "A FOX HOPS THROUGH A MEADOW OF SLOPES, WATERFALLS AND COINS, IN A LEVEL YOU CAN EDIT.",
+    "game.neon_rally": "TWO PADDLES AND A BALL OVER A NEON GRID, AGAINST THE COMPUTER OR A FRIEND.",
+    "game.pearl_puff": "A PUFFER FISH GATHERS PEARLS IN A CORAL MAZE WHILE THE JELLIES HUNT IT. ONE OR TWO PLAYERS.",
+    "game.star_moth": "A MOTH-SHAPED SHIP SHOOTS ITS WAY THROUGH THE ROCKS AND FOES OF A NEBULA.",
+    "game.grim_hollow": "A LONE HERO AGAINST THE DEAD OF A CURSED VILLAGE: SWORDS, BOWS, LOOT AND A RANDOM MAP.",
+    "game.bog_and_bone": "GOBLINS AGAINST SKELETONS: GATHER, BUILD AND RAISE AN ARMY ON A MARSH. PLAY IT WITH A MOUSE.",
+    "game.copper_coast": "A CONVERTIBLE, A ROAD ALONG THE SEA AND THE CLOCK TO BEAT.",
+    "game.crimson_fell": "A MEDIEVAL DUEL WITH SWORD OR AXE, FOR ONE OR TWO PLAYERS, IN EVERY WEATHER.",
+    "game.windfall_ridge": "TWO CREWS OF CARTS THROW CROPS ACROSS A RIDGE THAT EVERY SHOT DIGS. MIND THE WIND.",
+    "game.moonlit_colonnade": "AN ENDLESS WALK AT NIGHT BETWEEN COLUMNS: A SHORT DEMO OF DEPTH, WITHOUT A GOAL."
+  }
+}

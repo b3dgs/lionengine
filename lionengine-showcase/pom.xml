@@ -255,6 +255,8 @@
                          launcher, the scenes) and are the only ones left out of the package rule. The application of
                          Windfall Ridge is split the same way under ridge.app. -->
                     <excludes>
+                        <!-- ADR-0634: the one class of the launcher that names the programs of the games. -->
+                        <exclude>com\.b3dgs\.lionengine\.showcase\.launcher\.app\.DesktopGames(\$.*)?</exclude>
                         <exclude>com\.b3dgs\.lionengine\.showcase\.fell\.app\.[^.]+</exclude>
                         <exclude>com\.b3dgs\.lionengine\.showcase\.ridge\.app\.[^.]+</exclude>
                     </excludes>
