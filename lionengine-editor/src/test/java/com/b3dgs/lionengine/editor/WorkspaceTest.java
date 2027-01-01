@@ -29,6 +29,7 @@ import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -118,6 +119,32 @@ final class WorkspaceTest
         assertEquals(List.of("OPENED dust.json", "CHANGED dust.json", "CHANGED dust.json", "CHANGED dust.json",
                              "SAVED dust.json"),
                      recorder.getChanges());
+    }
+
+    /**
+     * Test that the opening tells each file checked, from none to all.
+     *
+     * @param temp The copy of the folder.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testProgress(@TempDir Path temp) throws IOException
+    {
+        Projects.copyExamples(temp);
+        final List<String> steps = new ArrayList<>();
+        final List<File> folders = List.of(temp.toFile());
+        final EditorRegistry registry = Projects.engine(temp.toFile()).getRegistry();
+
+        final Workspace workspace = new Workspace(registry,
+                                                  folders,
+                                                  (done, total) -> steps.add(done + "/" + total));
+
+        final int count = workspace.getFiles().size();
+        assertTrue(count > 0);
+        assertEquals(count + 1, steps.size());
+        assertEquals("0/" + count, steps.getFirst());
+        assertEquals(count + "/" + count, steps.getLast());
+        assertThrows(IllegalArgumentException.class, () -> new Workspace(registry, folders, null));
     }
 
     /**

@@ -89,6 +89,7 @@ The documents and their operations are in [`edit-documents.md`](edit-documents.m
 - Tabs: one per file, with its icon, its name after a `*` while its document is changed, after its folder when another file has the same name. A file that cannot be opened as a document is shown as read-only text, at the line of its problem.
 - Problems: a row per problem with file, line, column, path and message, then the groups refused by an attached game. A double click opens the file.
 - Closing a tab, opening another project and closing the window ask first about the changed documents: save, discard or cancel. A failed save, or the version of the disk taken instead, stops the closing.
+- A project that takes more than 200 milliseconds to open shows a progress bar over the window, with the number of files checked; its files are read away from the event thread (`WorkspaceProgress`), and the actions of the window wait.
 - When the window regains the focus, `checkDisk()` runs, each conflict is asked, then `refresh()`. An import calls `refresh()` too.
 - The themes are the light and the dark ones of FlatLaf, light by default. FlatLaf follows the scale of the screen. The size of the texts is chosen at 100, 115, 130 or 150 % of that of the system; the icons follow it.
 - Accessibility: every icon button has a tool tip and an accessible name, every action of the tool bar has an item in a menu, the panels are reached with the Tab key and the lists with the arrows, and no state is told by a color alone.
@@ -216,8 +217,11 @@ Signatures: [`lionengine-editor.txt`](../agent-pack/api/lionengine-editor.txt), 
 | `FormatData`, `FormatKind`, `FileIcon`, `FileIconFinder` (`editor`) | kind, name and picture of the files of a format | `BombEditor` |
 | `SwingLauncher`, `CustomInspector`, `EditorIcon` (`editor-swing`) | launcher, component of an inspector, icons it may use | `BombEditor` |
 | `GameTool`, `GameToolFactory`, `GameToolContext`, `GameToolPress` (`editor-swing`) | tool of a game in the level tab | `CoinTool` |
+| `GroundTool`, `DecorationTool`, `GroundMoveTool`, `GroundLibrary`, `CheckpointTool` (`editor-swing`, packages `ground`, `checkpoint`) | ready tools of the level tab, given by the launcher ([`level-format.md`](level-format.md), "Ground, decoration and checkpoint tools") | `GroundTools` |
+| `Form`, `FormNumber` (`editor-swing`) | form of a tool or an inspector of a game: labeled numbers, choices, checks | |
+| `ColorPicker`, `ColorKey`, `GradientEditor` (`editor-swing`, package `color`) | color picker and vertical gradient of key colors, for a tool or an inspector of a game | |
 
-The rest of `editor-swing` is package-private, in one package whose `package-info.java` maps its classes by feature (ADR-0493).
+The rest of `editor-swing` is package-private. The window is in one package whose `package-info.java` maps its classes by feature (ADR-0493).
 
 ## Files and formats
 

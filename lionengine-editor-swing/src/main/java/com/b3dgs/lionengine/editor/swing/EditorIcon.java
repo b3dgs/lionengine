@@ -206,6 +206,13 @@ public enum EditorIcon implements Icon
     /** An arrow of the mouse. */
     SELECT(Tone.NEUTRAL,
            "M 3.5 1.5 L 3.5 12.5 L 6.4 9.8 L 8.4 14.2 L 10.3 13.4 L 8.4 9.1 L 12.4 9 Z"),
+    /** Arrows to the four sides. */
+    MOVE(Tone.NEUTRAL,
+         "M 8 1.5 L 8 14.5 M 1.5 8 L 14.5 8 M 6 3.5 L 8 1.5 L 10 3.5 M 6 12.5 L 8 14.5 L 10 12.5 M 3.5 6 L 1.5 8 L "
+         + "3.5 10 M 12.5 6 L 14.5 8 L 12.5 10"),
+    /** A tree. */
+    DECORATION(Tone.GREEN,
+               "M 8 1.5 L 12.5 7 L 10.5 7 L 13.5 11.5 L 2.5 11.5 L 5.5 7 L 3.5 7 Z M 8 11.5 L 8 14.5"),
     /** A brush. */
     BRUSH(Tone.GREEN,
           "M 14 2 L 7.5 8.3 L 6 6.8 Z F M 6.2 8 C 3.5 8 4 11 1.5 12.8 C 5 14.5 8.5 13.5 8 9.8 Z"),

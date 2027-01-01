@@ -98,19 +98,11 @@ public final class Workspace
     static final String CANNOT_READ = "Cannot read the file: ";
     /** Error of a file that is not a data file of the project. */
     private static final String NOT_DATA = "Not a data file of the project: ";
-
-    /**
-     * Returns a file as the workspace names it.
-     *
-     * @param file The file (never {@code null}).
-     * @return The file, absolute and normalized.
-     * @throws IllegalArgumentException If the file is {@code null}.
-     */
-    private static File normalize(File file)
+    /** The progress nobody follows. */
+    private static final WorkspaceProgress NO_PROGRESS = (done, total) ->
     {
-        Checks.notNull(file, "File");
-        return file.getAbsoluteFile().toPath().normalize().toFile();
-    }
+        // Nothing to tell
+    };
 
     /** The registry. */
     private final EditorRegistry registry;
@@ -144,16 +136,36 @@ public final class Workspace
      */
     public Workspace(EditorRegistry registry, List<File> folders)
     {
+        this(registry, folders, NO_PROGRESS);
+    }
+
+    /**
+     * Opens a project as {@link #Workspace(EditorRegistry, List)}, telling how far it is.
+     *
+     * @param registry The registry of the formats and the resource roots, filled by the extensions (never
+     *            {@code null}).
+     * @param folders The folders of the project, at least one (never {@code null}, no {@code null} element).
+     * @param progress Told after each file checked, by the calling thread (never {@code null}).
+     * @throws IllegalArgumentException If an argument is {@code null}, no folder is given, or a path is not an existing
+     *             folder.
+     * @since 11.0.0
+     */
+    public Workspace(EditorRegistry registry, List<File> folders, WorkspaceProgress progress)
+    {
         if (registry == null || folders == null || folders.isEmpty())
         {
             throw new IllegalArgumentException("Registry and at least one folder are required");
+        }
+        if (progress == null)
+        {
+            throw new IllegalArgumentException("Progress is required");
         }
         this.registry = registry;
         validator = new Validator(registry);
         final List<File> list = new ArrayList<>(folders.size());
         for (final File folder : folders)
         {
-            final File path = normalize(folder);
+            final File path = DataFiles.normalize(folder);
             if (!path.isDirectory())
             {
                 throw new IllegalArgumentException("Not a folder: " + folder);
@@ -161,7 +173,7 @@ public final class Workspace
             list.add(path);
         }
         this.folders = Collections.unmodifiableList(list);
-        list(new HashMap<>(), new ArrayList<>());
+        list(new HashMap<>(), new ArrayList<>(), progress);
     }
 
     /**
@@ -206,7 +218,7 @@ public final class Workspace
      */
     public ProjectFile getFile(File file)
     {
-        final Integer index = indexes.get(normalize(file));
+        final Integer index = indexes.get(DataFiles.normalize(file));
         return index == null ? null : fileList.get(index.intValue());
     }
 
@@ -299,7 +311,7 @@ public final class Workspace
      */
     public ResourceKey getKey(File file)
     {
-        final File path = normalize(file);
+        final File path = DataFiles.normalize(file);
         final Integer index = indexes.get(path);
         if (index == null)
         {
@@ -339,7 +351,7 @@ public final class Workspace
      */
     File getFolder(File file)
     {
-        final File path = normalize(file);
+        final File path = DataFiles.normalize(file);
         final Integer index = indexes.get(path);
         if (index == null)
         {
@@ -383,7 +395,7 @@ public final class Workspace
      */
     public List<File> findUnsavedCauses(File file)
     {
-        final File path = normalize(file);
+        final File path = DataFiles.normalize(file);
         final File resources = getFolder(path);
         final int index = indexes.get(path).intValue();
         final List<OpenedFile> changed = new ArrayList<>();
@@ -414,7 +426,7 @@ public final class Workspace
      */
     ProjectFile checkEdited(File file) throws IOException
     {
-        final File path = normalize(file);
+        final File path = DataFiles.normalize(file);
         final File resources = getFolder(path);
         final EditDocument document = getDocument(path);
         final byte[] bytes = document == null ? Files.readAllBytes(path.toPath()) : document.toBytes();
@@ -448,7 +460,7 @@ public final class Workspace
      */
     public EditDocument open(File file) throws IOException
     {
-        final File path = normalize(file);
+        final File path = DataFiles.normalize(file);
         OpenedFile document = opened.get(path);
         if (document == null)
         {
@@ -479,7 +491,7 @@ public final class Workspace
      */
     public EditDocument getDocument(File file)
     {
-        final OpenedFile document = opened.get(normalize(file));
+        final OpenedFile document = opened.get(DataFiles.normalize(file));
         return document == null ? null : document.getDocument();
     }
 
@@ -706,7 +718,7 @@ public final class Workspace
             known.put(file.file(), file);
         }
         final List<File> added = new ArrayList<>();
-        list(known, added);
+        list(known, added, NO_PROGRESS);
         final int count = before.size();
         for (int i = 0; i < count; i++)
         {
@@ -800,7 +812,7 @@ public final class Workspace
      */
     public void writeJournal(File file) throws IOException
     {
-        DataFiles.write(normalize(file), journal.toBytes());
+        DataFiles.write(DataFiles.normalize(file), journal.toBytes());
     }
 
     /**
@@ -843,8 +855,9 @@ public final class Workspace
      *
      * @param known The files checked before, taken as they are, filled with the new ones.
      * @param added Receives the files checked by this call, in the order of the list.
+     * @param progress Told after each file.
      */
-    private void list(Map<File, ProjectFile> known, List<File> added)
+    private void list(Map<File, ProjectFile> known, List<File> added, WorkspaceProgress progress)
     {
         final Map<File, File> found = new LinkedHashMap<>();
         for (final File folder : folders)
@@ -853,9 +866,11 @@ public final class Workspace
             DataFiles.collectProject(folder, children);
             for (final File child : children)
             {
-                found.putIfAbsent(normalize(child), folder);
+                found.putIfAbsent(DataFiles.normalize(child), folder);
             }
         }
+        int done = 0;
+        progress.advance(done, found.size());
         for (final Map.Entry<File, File> entry : found.entrySet())
         {
             if (!known.containsKey(entry.getKey()))
@@ -863,6 +878,8 @@ public final class Workspace
                 known.put(entry.getKey(), read(entry.getKey(), entry.getValue(), DataFiles.NONE_EDITED));
                 added.add(entry.getKey());
             }
+            done++;
+            progress.advance(done, found.size());
         }
         fileList.clear();
         fileFolders.clear();
@@ -1070,7 +1087,7 @@ public final class Workspace
      */
     OpenedFile require(File file)
     {
-        final OpenedFile document = opened.get(normalize(file));
+        final OpenedFile document = opened.get(DataFiles.normalize(file));
         if (document == null)
         {
             throw new IllegalStateException("File not opened: " + file);

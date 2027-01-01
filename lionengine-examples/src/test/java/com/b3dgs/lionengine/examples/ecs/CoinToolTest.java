@@ -135,7 +135,8 @@ final class CoinToolTest
         assertEquals('C', tool.getKey());
         assertNotNull(tool.getIcon());
         assertNotNull(tool.getPalette());
-        assertEquals(1, BombEditor.getTools().size());
+        assertEquals(List.of("Coins", "Ground brush", "Decorations", "Move"),
+                     BombEditor.getTools().stream().map(factory -> factory.create(context).getName()).toList());
     }
 
     /**

@@ -18,7 +18,10 @@ package com.b3dgs.lionengine.editor.swing;
 
 import java.io.File;
 import java.util.List;
+import java.util.function.Function;
 
+import com.b3dgs.lionengine.editor.Workspace;
+import com.b3dgs.lionengine.editor.WorkspaceProgress;
 import com.b3dgs.lionengine.network.ServerInfo;
 
 /**
@@ -58,6 +61,15 @@ interface Dialogs
      * @param error The error, its message shown.
      */
     void showError(Exception error);
+
+    /**
+     * Opens a project, its progress shown when it takes time.
+     *
+     * @param opening Opens the project, telling its progress.
+     * @return The project.
+     * @throws IllegalArgumentException If a folder cannot be opened.
+     */
+    Workspace load(Function<WorkspaceProgress, Workspace> opening);
 
     /**
      * Asks for the folders of a project.

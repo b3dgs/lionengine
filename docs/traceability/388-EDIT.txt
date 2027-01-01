@@ -308,3 +308,5 @@
 + REQ-EDIT-012 | Tests | `GameToolTest` (the tools of a game: gestures, keys, palette, several files undone and saved together, a tool that fails), `LevelDrawingSpritesTest.testTiles`, `InspectorPanelTest.testWholeDocumentKept` of `editor-swing`; `CoinToolTest` of `examples`
 + REQ-EDIT-012 | ADR | ADR-0636
 + REQ-EDIT-012 | Tests | `KeyKindsTest` (the files a resource key can name, learned from the project), `ListChoiceTest` (the list with a search field), `InspectorStructureEditTest.testPrompt` (a key added is chosen), `ViewPanelTest.testFailure` (a scene that fails stops its view alone)
++ REQ-EDIT-012 | ADR | ADR-0638
++ REQ-EDIT-012 | Tests | `GroundToolTest`, `GroundPartsTest` and `CheckpointToolTest` (the ready tools over small maps: floors, slopes, borders, skyline, decorations, parts moved or refused, checkpoints), `GroundSurfaceTest`, `FormTest`, `ColorKeyTest`, `GradientEditorTest` of `editor-swing`; `CoinToolTest` of `examples`

@@ -6,10 +6,30 @@ package com.b3dgs.lionengine.editor.swing
 interface CustomInspector
   JComponent create(InspectorModel model, InspectorRow row)
 enum EditorIcon implements Icon
-  OPEN, SAVE, SAVE_ALL, UNDO, REDO, CLOSE, ADD, REMOVE, RENAME, RESET, UP, DOWN, FOLD, UNFOLD, EXPAND, COLLAPSE, BROWSE, SEARCH, FILTER, GROUP, THEME, HELP, PANEL_LEFT, PANEL_BOTTOM, PLAY, PAUSE, STEP, RESTART, PLAY_HERE, LINK, BACKGROUND, ZOOM_IN, ZOOM_OUT, BURST, GRID, SIDES, FLOORS, MARKS, MARKERS, NAMES, GAME, RESIZE, LAYERS, SHOWN, HIDDEN, PAINT, ERASE, FILL, PICK, SELECT, BRUSH, BLOCK, PLACE, POINT, RECTANGLE, POLYGON, POLYLINE, HEIGHTS, ENTRY, CHECKPOINT, EXIT, FOLDER, LEVEL, TILES, SPRITE, OBJECT, EFFECT, SCENERY, INTERFACE, TEXT, SOUND, CONTROL, TEST, DATA, TECHNICAL, MAP, ERROR, WARNING, VALID
+  OPEN, SAVE, SAVE_ALL, UNDO, REDO, CLOSE, ADD, REMOVE, RENAME, RESET, UP, DOWN, FOLD, UNFOLD, EXPAND, COLLAPSE, BROWSE, SEARCH, FILTER, GROUP, THEME, HELP, PANEL_LEFT, PANEL_BOTTOM, PLAY, PAUSE, STEP, RESTART, PLAY_HERE, LINK, BACKGROUND, ZOOM_IN, ZOOM_OUT, BURST, GRID, SIDES, FLOORS, MARKS, MARKERS, NAMES, GAME, RESIZE, LAYERS, SHOWN, HIDDEN, PAINT, ERASE, FILL, PICK, SELECT, MOVE, DECORATION, BRUSH, BLOCK, PLACE, POINT, RECTANGLE, POLYGON, POLYLINE, HEIGHTS, ENTRY, CHECKPOINT, EXIT, FOLDER, LEVEL, TILES, SPRITE, OBJECT, EFFECT, SCENERY, INTERFACE, TEXT, SOUND, CONTROL, TEST, DATA, TECHNICAL, MAP, ERROR, WARNING, VALID
   void paintIcon(Component component, Graphics graphics, int x, int y)
   int getIconWidth()
   int getIconHeight()
+final class Form
+  Form()
+  JComponent getComponent()
+  JComponent getRows()
+  void clear()
+  void refresh()
+  void onRefresh(Runnable refresh)
+  void addTitle(Icon icon, String title, String about)
+  void addSection(String title)
+  void addNote(String text)
+  JButton addButton(Icon icon, String text, String tip, Runnable action)
+  JSpinner addNumber(String label, FormNumber number, DoubleSupplier value, DoubleConsumer change)
+  JComboBox<String> addChoice(String label, String tip, List<String> choices, IntSupplier value, IntConsumer change)
+  JCheckBox addCheck(String label, String tip, BooleanSupplier value, Consumer<Boolean> change)
+  void addRow(String label, String tip, JComponent editor, String unit)
+  void addWide(JComponent wide, int before)
+record FormNumber(double min, double max, double step, String unit, String tip)
+  static FormNumber whole(int min, int max, String unit, String tip)
+  double clamp(double value)
+  String getPattern()
 interface GameTool
   String getName()
   Icon getIcon()
@@ -41,8 +61,118 @@ interface GameToolContext
 interface GameToolFactory
   GameTool create(GameToolContext context)
 record GameToolPress(double x, double y, double tolerance, int clicks, boolean free)
+record GroundSurface(double left, double right)
+  static final GroundSurface FLOOR
+  static GroundSurface of(TilesetDefinition tileset, int tile)
+  static boolean isInside(TilesetDefinition tileset, int tile, int over)
+interface GroundSurfaces
+  GroundSurface get(TilesetDefinition tileset, int tile, int marks)
 final class SwingLauncher
   static void main(String[] args)
   static void run(String[] args, EditorExtension... extensions)
   static void run(String[] args, Map<String, CustomInspector> inspectors, EditorExtension... extensions)
   static void run(String[] args, Map<String, CustomInspector> inspectors, List<GameToolFactory> tools, EditorExtension... extensions)
+
+package com.b3dgs.lionengine.editor.swing.checkpoint
+
+record CheckpointRules(GroundSurfaces surfaces, String start, double feet, int height)
+  static CheckpointRules of(String start)
+final class CheckpointTool implements GameTool
+  CheckpointTool(GameToolContext context, CheckpointRules rules)
+  String getName()
+  Icon getIcon()
+  String getUse()
+  int getKey()
+  JComponent getPalette()
+  JComponent getProperties()
+  void press(GameToolPress press)
+  void drag(GameToolPress press)
+  void release(GameToolPress press)
+  void move(GameToolPress press)
+  void cancel()
+  void remove()
+  void update()
+  void draw(LevelShown shown, LevelPen pen)
+final class StartView
+  static void show(GameToolContext context)
+
+package com.b3dgs.lionengine.editor.swing.color
+
+final class ColorButton
+  ColorButton(String name, IntSupplier color, boolean limited, ColorPicker.Listener change)
+  JComponent getComponent()
+  void refresh()
+final class ColorDigits
+  static String format(int color)
+  static int parse(String digits)
+record ColorKey(int line, int color)
+  static List<ColorKey> fit(List<ColorKey> steps, int tolerance)
+  static int distance(int one, int two)
+  static int colorAt(List<ColorKey> keys, int line)
+final class ColorPicker
+  ColorPicker(Listener listener)
+  JComponent getComponent()
+  void show(int shown, boolean limit, List<Integer> inUse)
+  interface Listener
+    void change(int color, boolean held)
+record ColorSquare(int side, int color, boolean list)implements Icon
+  void paintIcon(Component component, Graphics g, int x, int y)
+  int getIconWidth()
+  int getIconHeight()
+final class GradientEditor
+  GradientEditor(Listener listener)
+  JComponent getComponent()
+  void show(List<ColorKey> shown, int lines, boolean limited, List<Integer> colors)
+  interface Listener
+    void change(List<ColorKey> keys, boolean held)
+    void refresh()
+
+package com.b3dgs.lionengine.editor.swing.ground
+
+final class DecorationTool implements GameTool
+  DecorationTool(GameToolContext context, GroundLibrary library)
+  String getName()
+  Icon getIcon()
+  String getUse()
+  int getKey()
+  JComponent getPalette()
+  void update()
+  void move(GameToolPress press)
+  void drag(GameToolPress press)
+  void press(GameToolPress press)
+  void release(GameToolPress press)
+  void cancel()
+  void draw(LevelShown shown, LevelPen pen)
+final class GroundLibrary
+  GroundLibrary()
+  GroundLibrary(GroundSurfaces surfaces, Predicate<ResourceKey> models)
+  List<String> learn(Workspace workspace, ResourceKey tileset)throws IOException
+final class GroundMoveTool implements GameTool
+  GroundMoveTool(GameToolContext context, GroundLibrary library)
+  String getName()
+  Icon getIcon()
+  String getUse()
+  int getKey()
+  JComponent getPalette()
+  void update()
+  void move(GameToolPress press)
+  void press(GameToolPress press)
+  void drag(GameToolPress press)
+  void release(GameToolPress press)
+  void remove()
+  void cancel()
+  void draw(LevelShown shown, LevelPen pen)
+final class GroundTool implements GameTool
+  GroundTool(GameToolContext context, GroundLibrary library)
+  String getName()
+  Icon getIcon()
+  String getUse()
+  int getKey()
+  JComponent getPalette()
+  void update()
+  void press(GameToolPress press)
+  void drag(GameToolPress press)
+  void move(GameToolPress press)
+  void release(GameToolPress press)
+  void cancel()
+  void draw(LevelShown shown, LevelPen pen)
