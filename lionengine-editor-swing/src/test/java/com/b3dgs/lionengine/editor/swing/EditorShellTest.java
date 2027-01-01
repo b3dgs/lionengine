@@ -156,6 +156,7 @@ final class EditorShellTest
                      + "    dust\n"
                      + "  hero\n",
                      shell.getLayout().getProject().getTree().getText());
+        assertEquals("11/11", dialogs.getProgress());
         assertEquals(1, shell.getLayout().getProblems().getTable().getRowCount());
         assertEquals(name + "/particles/broken.json", shell.getLayout().getProblems().getTable().getValueAt(0, 0));
         assertEquals(Integer.toString(Projects.BROKEN_LINE), shell.getLayout().getProblems().getTable().getValueAt(0, 1));

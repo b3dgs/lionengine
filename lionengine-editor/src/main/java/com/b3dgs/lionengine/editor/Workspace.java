@@ -98,6 +98,11 @@ public final class Workspace
     static final String CANNOT_READ = "Cannot read the file: ";
     /** Error of a file that is not a data file of the project. */
     private static final String NOT_DATA = "Not a data file of the project: ";
+    /** The progress nobody follows. */
+    private static final WorkspaceProgress NO_PROGRESS = (done, total) ->
+    {
+        // Nothing to tell
+    };
 
     /**
      * Returns a file as the workspace names it.
@@ -144,9 +149,29 @@ public final class Workspace
      */
     public Workspace(EditorRegistry registry, List<File> folders)
     {
+        this(registry, folders, NO_PROGRESS);
+    }
+
+    /**
+     * Opens a project as {@link #Workspace(EditorRegistry, List)}, telling how far it is.
+     *
+     * @param registry The registry of the formats and the resource roots, filled by the extensions (never
+     *            {@code null}).
+     * @param folders The folders of the project, at least one (never {@code null}, no {@code null} element).
+     * @param progress Told after each file checked, by the calling thread (never {@code null}).
+     * @throws IllegalArgumentException If an argument is {@code null}, no folder is given, or a path is not an existing
+     *             folder.
+     * @since 11.0.0
+     */
+    public Workspace(EditorRegistry registry, List<File> folders, WorkspaceProgress progress)
+    {
         if (registry == null || folders == null || folders.isEmpty())
         {
             throw new IllegalArgumentException("Registry and at least one folder are required");
+        }
+        if (progress == null)
+        {
+            throw new IllegalArgumentException("Progress is required");
         }
         this.registry = registry;
         validator = new Validator(registry);
@@ -161,7 +186,7 @@ public final class Workspace
             list.add(path);
         }
         this.folders = Collections.unmodifiableList(list);
-        list(new HashMap<>(), new ArrayList<>());
+        list(new HashMap<>(), new ArrayList<>(), progress);
     }
 
     /**
@@ -706,7 +731,7 @@ public final class Workspace
             known.put(file.file(), file);
         }
         final List<File> added = new ArrayList<>();
-        list(known, added);
+        list(known, added, NO_PROGRESS);
         final int count = before.size();
         for (int i = 0; i < count; i++)
         {
@@ -843,8 +868,9 @@ public final class Workspace
      *
      * @param known The files checked before, taken as they are, filled with the new ones.
      * @param added Receives the files checked by this call, in the order of the list.
+     * @param progress Told after each file.
      */
-    private void list(Map<File, ProjectFile> known, List<File> added)
+    private void list(Map<File, ProjectFile> known, List<File> added, WorkspaceProgress progress)
     {
         final Map<File, File> found = new LinkedHashMap<>();
         for (final File folder : folders)
@@ -856,6 +882,8 @@ public final class Workspace
                 found.putIfAbsent(normalize(child), folder);
             }
         }
+        int done = 0;
+        progress.advance(done, found.size());
         for (final Map.Entry<File, File> entry : found.entrySet())
         {
             if (!known.containsKey(entry.getKey()))
@@ -863,6 +891,8 @@ public final class Workspace
                 known.put(entry.getKey(), read(entry.getKey(), entry.getValue(), DataFiles.NONE_EDITED));
                 added.add(entry.getKey());
             }
+            done++;
+            progress.advance(done, found.size());
         }
         fileList.clear();
         fileFolders.clear();
