@@ -149,12 +149,13 @@ final class GameTest
     /**
      * Clicks a point.
      *
-     * @param x The horizontal position, in pixels.
-     * @param y The vertical position, in pixels.
+     * @param x The horizontal position in the layout, in pixels.
+     * @param y The vertical position in the layout, in pixels.
      */
     private void click(double x, double y)
     {
-        game.getInput().setPointer(0, x, y, true);
+        final int scale = game.getScale().get();
+        game.getInput().setPointer(0, x * scale, y * scale, true);
         tap(PointerButton.LEFT);
     }
 
@@ -219,6 +220,39 @@ final class GameTest
         final int place = getPlace();
         frames(STILL);
         assertEquals(place, getPlace());
+    }
+
+    /**
+     * A notch of the wheel toward the player chooses the next game, the other way the previous one.
+     */
+    @Test
+    void testWheel()
+    {
+        tap(PointerButton.WHEEL_DOWN);
+        tap(PointerButton.WHEEL_DOWN);
+        assertEquals(2, getPlace());
+        tap(PointerButton.WHEEL_UP);
+        assertEquals(1, getPlace());
+        assertNull(game.getChosen());
+    }
+
+    /**
+     * The frame has as many pixels as the surface holds whole times, and the thumbnails are made for them.
+     */
+    @Test
+    void testScale()
+    {
+        assertEquals(2, game.getScale().get());
+        assertEquals(2 * Assets.THUMB_WIDTH, game.getAssets().getThumb(0).getWidth());
+        platform.resize(2_000, 1_200);
+        frames(2);
+        assertEquals(3, game.getScale().get());
+        assertEquals(3 * Game.WIDTH, platform.getLogicalWidth());
+        assertEquals(3 * Assets.THUMB_WIDTH, game.getAssets().getThumb(0).getWidth());
+        platform.resize(500, 300);
+        frames(2);
+        assertEquals(1, game.getScale().get());
+        assertEquals(Assets.MARK_SIZE, game.getAssets().getMark().getWidth());
     }
 
     /**

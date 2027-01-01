@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.showcase.launcher.app;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 import com.b3dgs.lionengine.graphics.BitmapFont;
 import com.b3dgs.lionengine.graphics.FontLoader;
@@ -31,8 +32,8 @@ import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.launcher.CatalogGame;
 
 /**
- * The images of the launcher: the picture of each game at the size of the frame, its thumbnail reduced from it when it
- * is loaded, and what the screen is drawn with.
+ * The images of the launcher: the picture of each game at the size of the frame, its thumbnail and the mark of the
+ * header reduced to the pixels they cover on the screen, and what the screen is drawn with.
  */
 final class Assets
 {
@@ -41,78 +42,31 @@ final class Assets
     /** Height of a thumbnail, in pixels. */
     static final int THUMB_HEIGHT = 54;
 
+    /** Side of the mark of the header, in pixels. */
+    static final int MARK_SIZE = 32;
+
     /** The veil over the picture. */
     private static final ResourceKey VEIL = new ResourceKey("images/veil.png");
     /** The mark of the header. */
     private static final ResourceKey MARK = new ResourceKey("images/mark.png");
     /** The font. */
     private static final ResourceKey FONT = new ResourceKey("fonts/proportional.fnt");
-    /** Name of the derived images: the thumbnails, and the white drawn from nothing. */
-    private static final String THUMB = "thumb";
+    /** Start of the name of the reduced images, followed by their scale. */
+    private static final String REDUCED = "reduced-";
     /** Name of the white image. */
     private static final String WHITE = "white";
     /** Opaque white. */
     private static final int WHITE_COLOR = 0xFFFFFFFF;
-    /** Opaque alpha. */
-    private static final int OPAQUE = 0xFF000000;
-    /** Bits of a color channel. */
-    private static final int CHANNEL_BITS = 8;
-    /** Mask of a color channel. */
-    private static final int CHANNEL_MASK = 0xFF;
-    /** Number of color channels. */
-    private static final int CHANNELS = 3;
 
+    /** The files of the launcher. */
+    private final Resources resources;
+    /** The store of the textures. */
+    private final TextureStore textures;
     /**
-     * Reduces a picture to a thumbnail, each pixel the mean of those it covers.
-     *
-     * @param cover The picture, opaque.
-     * @return The thumbnail.
+     * The cache of the reduced images, {@code null} before the first ones: a cache belongs to the thread that made it,
+     * and the images of the files may be loaded on another one than the runtime thread.
      */
-    private static PixelBuffer reduce(Image cover)
-    {
-        final PixelBuffer thumb = new PixelBuffer(THUMB_WIDTH, THUMB_HEIGHT);
-        for (int y = 0; y < THUMB_HEIGHT; y++)
-        {
-            final int top = y * cover.getHeight() / THUMB_HEIGHT;
-            final int bottom = Math.max(top + 1, (y + 1) * cover.getHeight() / THUMB_HEIGHT);
-            for (int x = 0; x < THUMB_WIDTH; x++)
-            {
-                final int left = x * cover.getWidth() / THUMB_WIDTH;
-                final int right = Math.max(left + 1, (x + 1) * cover.getWidth() / THUMB_WIDTH);
-                thumb.setPixel(x, y, mean(cover, left, top, right, bottom));
-            }
-        }
-        return thumb;
-    }
-
-    /**
-     * Returns the mean color of a part of a picture.
-     *
-     * @param cover The picture, opaque.
-     * @param left The left edge.
-     * @param top The top edge.
-     * @param right The right edge, excluded.
-     * @param bottom The bottom edge, excluded.
-     * @return The color, opaque.
-     */
-    private static int mean(Image cover, int left, int top, int right, int bottom)
-    {
-        final int width = right - left;
-        final int count = width * (bottom - top);
-        int color = OPAQUE;
-        for (int channel = 0; channel < CHANNELS; channel++)
-        {
-            final int shift = channel * CHANNEL_BITS;
-            int sum = 0;
-            for (int i = 0; i < count; i++)
-            {
-                sum += cover.getPixel(left + i % width, top + i / width) >> shift & CHANNEL_MASK;
-            }
-            color |= sum / count << shift;
-        }
-        return color;
-    }
-
+    private ImageCache reductions;
     /** Sheets of the font. */
     private final SheetGroup sheets;
     /** Font. */
@@ -121,10 +75,16 @@ final class Assets
     private final List<Image> covers = new ArrayList<>();
     /** The thumbnails, by place. */
     private final List<Image> thumbs = new ArrayList<>();
+    /** The pictures of the titles, by place, {@code null} for a title written with the font. */
+    private final List<Image> titles = new ArrayList<>();
     /** The veil. */
     private final Image veilImage;
-    /** The mark. */
-    private final Image markImage;
+    /** The mark, large. */
+    private final Image markSource;
+    /** The mark, reduced. */
+    private Image markImage;
+    /** The scale of the reduced images, {@code 0} before the first ones. */
+    private int scale;
     /** White, tinted for the fills. */
     private final Image whiteImage;
 
@@ -137,20 +97,70 @@ final class Assets
      */
     Assets(Resources resources, TextureStore textures, List<CatalogGame> games)
     {
+        this.resources = resources;
+        this.textures = textures;
         final ImageCache cache = new ImageCache(resources, textures);
         sheets = new SheetGroup(cache);
         bitmapFont = new FontLoader(resources).load(sheets, FONT);
         for (final CatalogGame game : games)
         {
-            final Image cover = cache.load(game.getCover());
-            covers.add(cover);
-            thumbs.add(cache.add(game.getCover(), THUMB, reduce(cover)));
+            covers.add(cache.load(game.getCover()));
+            titles.add(game.getTitleWords().isEmpty() ? cache.load(game.getTitlePicture()) : null);
         }
         veilImage = cache.load(VEIL);
-        markImage = cache.load(MARK);
+        markSource = cache.load(MARK);
         final PixelBuffer white = new PixelBuffer(1, 1);
         white.setPixel(0, 0, WHITE_COLOR);
         whiteImage = cache.add(VEIL, WHITE, white);
+    }
+
+    /**
+     * Makes the thumbnails and the mark again when the scale of the frame changed. Runtime thread.
+     *
+     * @param wanted The pixels of the frame for each pixel of the layout.
+     */
+    void fit(int wanted)
+    {
+        if (wanted != scale)
+        {
+            releaseReduced();
+            scale = wanted;
+            if (reductions == null)
+            {
+                reductions = new ImageCache(resources, textures);
+            }
+            for (final Image cover : covers)
+            {
+                thumbs.add(reduce(cover, THUMB_WIDTH, THUMB_HEIGHT));
+            }
+            markImage = reduce(markSource, MARK_SIZE, MARK_SIZE);
+        }
+    }
+
+    /**
+     * Reduces an image to the pixels it covers on the screen.
+     *
+     * @param source The image.
+     * @param width The width in the layout, in pixels.
+     * @param height The height in the layout, in pixels.
+     * @return The image, as many times larger as the scale.
+     */
+    private Image reduce(Image source, int width, int height)
+    {
+        return reductions.add(source.getKey(), REDUCED + scale, Reducer.reduce(source, width * scale, height * scale));
+    }
+
+    /**
+     * Releases the thumbnails and the mark, if there are any.
+     */
+    private void releaseReduced()
+    {
+        thumbs.forEach(Image::release);
+        thumbs.clear();
+        if (markImage != null)
+        {
+            markImage.release();
+        }
     }
 
     /**
@@ -160,9 +170,10 @@ final class Assets
     {
         sheets.release();
         covers.forEach(Image::release);
-        thumbs.forEach(Image::release);
+        titles.stream().filter(Objects::nonNull).forEach(Image::release);
+        releaseReduced();
         veilImage.release();
-        markImage.release();
+        markSource.release();
         whiteImage.release();
     }
 
@@ -188,10 +199,21 @@ final class Assets
     }
 
     /**
-     * Returns the thumbnail of a game.
+     * Returns the picture of the title of a game.
      *
      * @param place The place of the game.
-     * @return The thumbnail.
+     * @return The picture, {@code null} for a title written with the font.
+     */
+    Image getTitle(int place)
+    {
+        return titles.get(place);
+    }
+
+    /**
+     * Returns the thumbnail of a game, once {@link #fit(int)} made it.
+     *
+     * @param place The place of the game.
+     * @return The thumbnail, as many times larger than in the layout as the scale.
      */
     Image getThumb(int place)
     {
@@ -209,9 +231,9 @@ final class Assets
     }
 
     /**
-     * Returns the mark of the header.
+     * Returns the mark of the header, once {@link #fit(int)} made it.
      *
-     * @return The mark.
+     * @return The mark, as many times larger than in the layout as the scale.
      */
     Image getMark()
     {

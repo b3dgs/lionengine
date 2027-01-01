@@ -59,7 +59,7 @@ Where the 31 areas stand (the table below): 31 *Available*, 0 *In progress*, 0 *
 
 Complete small games of `lionengine-showcase` show the areas working together. They run on the desktop, in the OpenGL window or, where OpenGL is not available or with the launch argument `--awt`, in the AWT window, and on Android by touch or with a gamepad where the game takes one, from the same game code (application `android/showcase`).
 
-The launcher `launcher.app.ShowcaseLauncher` shows a picture, the title and a short description of each game, in six languages, and starts the one chosen in its own window, then comes back; the web page opens on the same launcher (ADR-0634). A game joins it by one constant of `CatalogGame`.
+The launcher `launcher.app.ShowcaseLauncher` shows a picture, the title in the colors of the game, the kind and a short description of each game, in six languages, draws its small pictures at the resolution of the screen, and starts the one chosen in its own window, then comes back; the web page opens on the same launcher (ADR-0634). A game joins it by one constant of `CatalogGame`.
 
 | Game | What it is | What it shows of the engine |
 |---|---|---|

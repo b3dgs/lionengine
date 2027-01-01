@@ -92,7 +92,7 @@ final class CatalogGameTest
     }
 
     /**
-     * A game has a description in every language.
+     * A game has a description and the name of its kind in every language.
      *
      * @param game The game.
      */
@@ -105,6 +105,29 @@ final class CatalogGameTest
         {
             strings.setLanguage(language);
             assertTrue(strings.getTable().getKeys().contains(game.getDescriptionKey()), language + " " + game);
+            assertTrue(strings.getTable().getKeys().contains(game.getKind().getKey()), language + " " + game);
+        }
+    }
+
+    /**
+     * The colored words of a title make the whole title, and a game without them has a picture of its title.
+     *
+     * @param game The game.
+     */
+    @ParameterizedTest
+    @EnumSource
+    void testTitle(CatalogGame game)
+    {
+        if (game.getTitleWords().isEmpty())
+        {
+            final Image title = new ImageCache(resources, new RecordingBackend()).load(game.getTitlePicture());
+            assertTrue(title.getWidth() <= 576, () -> game + " " + title.getWidth());
+        }
+        else
+        {
+            final StringBuilder whole = new StringBuilder();
+            game.getTitleWords().forEach(word -> whole.append(word.text()));
+            assertEquals(game.getLabel(), whole.toString());
         }
     }
 

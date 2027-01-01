@@ -84,6 +84,8 @@ public final class Game extends ShowcaseGame
     private final Controls controls = new Controls();
     /** The images. */
     private final Assets assets;
+    /** The pixels of the frame for each one of the layout. */
+    private final FrameScale scale;
     /** The game chosen, {@code null} while none is. */
     private CatalogGame chosen;
     /** {@code true} on a touch screen. */
@@ -102,6 +104,7 @@ public final class Game extends ShowcaseGame
         shelf = new Shelf(games, Assets.THUMB_WIDTH, ShelfScene.GAP, WIDTH - 2 * ShelfScene.MARGIN);
         settings = new Settings(shelf);
         assets = new Assets(resources, getTextures(), games);
+        scale = new FrameScale(context.getPlatform());
         setFont(assets.getFont(), ShelfScene.LAYER_TEXT);
     }
 
@@ -200,6 +203,16 @@ public final class Game extends ShowcaseGame
     Controls getControls()
     {
         return controls;
+    }
+
+    /**
+     * Returns the scale of the frame.
+     *
+     * @return The scale.
+     */
+    FrameScale getScale()
+    {
+        return scale;
     }
 
     /**
