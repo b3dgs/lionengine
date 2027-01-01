@@ -13,6 +13,7 @@ adb shell settings put secure immersive_mode_confirmations confirmed
 export ADB="$(command -v adb)"
 export LC_ALL=C
 adb logcat -G 16M
+./5-confirm-sound-and-game.command < /dev/null 2>&1 | tail -40
 ./2-test-android-phone.command < /dev/null > run.txt 2>&1 &
 run=$!
 (adb logcat -v time "*:W" > system.txt 2>&1 &)

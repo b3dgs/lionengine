@@ -72,6 +72,10 @@ public final class Runner
             runner.pages();
             runner.pack("pages");
         }
+        else if ("confirm".equals(args[0]))
+        {
+            runner.confirmGains();
+        }
         else
         {
             runner.pc(args.length > 2);
@@ -441,6 +445,45 @@ public final class Runner
         pack("phone");
     }
 
+    /** The two measures of the faster sound and of the slow images of Windfall Ridge: this computer, then the phone. */
+    private void confirmGains() throws IOException, InterruptedException
+    {
+        say("Computer: " + System.getProperty("os.name") + " " + System.getProperty("os.version"));
+        System.out.println("STEP 1 of 2. The sound of this computer, less than a minute.");
+        tests("Sound output and delay", "tests-sound.txt", "audio-device", false, "audio-javasound");
+        for (final String line : read("tests-sound.txt").lines().filter(line -> line.contains("latency, request"))
+                                                       .map(line -> line.substring(line.indexOf("Java Sound"))).distinct().toList())
+        {
+            say("  " + line);
+        }
+        // Already a result to send, in case the phone stays away.
+        pack("confirm");
+        System.out.println();
+        System.out.println("STEP 2 of 2. The phone, about 4 minutes. It opens the game Windfall Ridge by itself, 3 times.");
+        System.out.println("Leave it unlocked and plugged in, and do not touch it.");
+        findAdb();
+        waitPhone();
+        say("Phone: " + output("shell", "getprop", "ro.product.model").strip() + ", Android "
+            + output("shell", "getprop", "ro.build.version.release").strip());
+        output("shell", "svc", "power", "stayon", "usb");
+        output("shell", "input", "keyevent", "KEYCODE_WAKEUP");
+        output("logcat", "-c");
+        if (install("LionEngine-games.apk") && install("games-tests.apk"))
+        {
+            instrument("Windfall Ridge, 3 times", "showcase.android", "tests-games.txt", "-e", "benchmark", "true",
+                       "-e", "ridge", "3", "-e", "class",
+                       ENGINE + "showcase.android.ShowcaseActivityTest#testFrameBenchmark");
+            collect("log-games.txt");
+            for (final String line : measures())
+            {
+                say(line);
+            }
+            output("uninstall", ENGINE + "showcase.android.test");
+        }
+        output("shell", "svc", "power", "stayon", "false");
+        pack("confirm");
+    }
+
     private void byHand() throws IOException, InterruptedException
     {
         System.out.println();
@@ -475,6 +518,10 @@ public final class Runner
         final List<String> lines = new ArrayList<>();
         for (final String log : List.of("log-engine.txt", "log-games.txt"))
         {
+            if (!Files.exists(results.resolve(log)))
+            {
+                continue;
+            }
             for (final String line : Files.readAllLines(results.resolve(log)))
             {
                 final String text = line.substring(line.indexOf("): ") + 3);

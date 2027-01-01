@@ -8,6 +8,19 @@ one file for you. Nothing is sent by itself.
 Unzip the whole folder first. Do not start anything from inside the zip.
 
 
+NEW: THE FASTER SOUND AND THE SMOOTHER GAME (about 6 minutes)
+-------------------------------------------------------------
+If you did A and B before, this is all there is to do.
+ 1. Turn the sound of the computer on. Close what plays sound.
+ 2. Plug the phone in, unlock it. "USB debugging" has to be on again (see B).
+ 3. Windows: double-click   5-confirm-sound-and-game.bat
+    Mac, Linux:             5-confirm-sound-and-game.command
+ 4. The computer plays short sounds, then the phone opens the game Windfall
+    Ridge 3 times. Do not touch the phone until the window says Done.
+    If the window asks to remove the games: type y, then Enter.
+SEND BACK: the file SEND-THIS-confirm.zip, made in this folder.
+
+
 A. THE COMPUTER (about 10 minutes)
 ----------------------------------
 Before: turn the speakers on. Plug a gamepad in, if you have one.

@@ -91,6 +91,19 @@ jobs:
           cd "$RUNNER_TEMP/kit/LionEngine-test-${{ matrix.system }}"
           cat results-pc/summary.txt
           grep -hE '\[X\]|✘|=>' results-pc/*.txt | cut -c1-250 | head -40 || true
+      # The sound of a virtual card; without a phone the launcher would wait, so it is stopped after the first result.
+      - name: Virtual sound card
+        if: runner.os == 'Windows'
+        uses: LABSN/sound-ci-helpers@v1
+      - name: Confirm the gains, the computer half
+        if: runner.os == 'Windows'
+        run: |
+          cd "$RUNNER_TEMP/kit/LionEngine-test-${{ matrix.system }}"
+          (cmd //c 5-confirm-sound-and-game.bat auto > confirm.txt 2>&1 &)
+          for _ in $(seq 60); do [ -f SEND-THIS-confirm.zip ] && break; sleep 2; done
+          sleep 15
+          cat confirm.txt results-confirm/summary.txt
+          taskkill //F //IM java.exe || true
       - name: Open the test program
         run: |
           cd "$RUNNER_TEMP/kit/LionEngine-test-${{ matrix.system }}"

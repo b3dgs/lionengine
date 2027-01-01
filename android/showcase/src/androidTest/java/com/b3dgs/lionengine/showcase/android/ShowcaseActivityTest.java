@@ -816,6 +816,18 @@ public final class ShowcaseActivityTest
               .append(" s of the game scene measured\n| Game | Median (ms) | p90 (ms) | p99 (ms) | Max (ms) |")
               .append(" Bytes per frame |\n|---|---|---|---|---|---|\n");
         long worst = 0L;
+        // Test kit only: Windfall Ridge alone, several times.
+        final String rounds = InstrumentationRegistry.getArguments().getString("ridge");
+        if (rounds != null)
+        {
+            for (int i = 0; i < Integer.parseInt(rounds); i++)
+            {
+                worst = Math.max(worst, measure(WindfallRidgeAndroid.class, "Windfall Ridge", report));
+            }
+            Log.i(TAG, report.toString());
+            assertTrue(report.toString(), worst <= BUDGET);
+            return;
+        }
         worst = Math.max(worst, measure(NeonRallyAndroid.class, "Neon Rally", report));
         worst = Math.max(worst, measure(PearlPuffAndroid.class, "Pearl Puff", report));
         worst = Math.max(worst, measure(FoxHopAndroid.class, "Fox Hop", report));
