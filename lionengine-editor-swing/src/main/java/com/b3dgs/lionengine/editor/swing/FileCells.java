@@ -32,6 +32,9 @@ import com.b3dgs.lionengine.editor.Workspace;
 @SuppressWarnings("serial")
 final class FileCells extends DefaultListCellRenderer
 {
+    /** The separator of the names of the project. */
+    private static final char SEPARATOR = '/';
+
     /** The workspace. */
     private final transient Workspace workspace;
 
@@ -55,7 +58,8 @@ final class FileCells extends DefaultListCellRenderer
     String getText(ProjectFile file)
     {
         final FormatData formats = workspace.getRegistry().getFormatData();
-        final String folder = ProjectPaths.getName(workspace.getFolders(), file.file().getParentFile());
+        final String name = ProjectPaths.getName(workspace.getFolders(), file.file());
+        final String folder = name.substring(0, Math.max(0, name.lastIndexOf(SEPARATOR)));
         return String.join("   -   ", FileNames.getShort(file.file()), folder, formats.getLabel(file.format()));
     }
 

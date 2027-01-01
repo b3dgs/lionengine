@@ -254,7 +254,8 @@ final class ProjectPanelTest
         quick.getField().setText("sprite");
         assertEquals("hero.json", quick.getList().getModel().getElementAt(0).file().getName());
         final FileCells cells = new FileCells(workspace);
-        assertTrue(cells.getText(workspace.getFile(quick.getChosen())).contains("crate"));
+        final String text = cells.getText(workspace.getFile(quick.getChosen()));
+        assertTrue(text.startsWith("crate   -   ") && text.contains("/objects   -   "), text);
     }
 
     /**
