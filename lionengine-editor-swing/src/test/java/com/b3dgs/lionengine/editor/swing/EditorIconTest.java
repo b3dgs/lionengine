@@ -199,7 +199,8 @@ final class EditorIconTest
         final Workspace workspace = new Workspace(registry, List.of(temp.toFile()));
         final Thumbnails thumbnails = new Thumbnails(new EditorState());
         final int[] told = new int[1];
-        thumbnails.setExecutor(Runnable::run);
+        final List<Runnable> waiting = new ArrayList<>();
+        thumbnails.setExecutor(waiting::add);
         thumbnails.setListener(() -> told[0]++);
 
         for (int i = 0; i < 2; i++)
@@ -208,7 +209,7 @@ final class EditorIconTest
             {
                 thumbnails.get(workspace, file);
             }
-            flush();
+            read(waiting);
         }
 
         assertEquals(3, told[0]);
@@ -218,16 +219,26 @@ final class EditorIconTest
         assertNull(get(thumbnails, workspace, temp, "wrong.json"));
         assertNull(get(thumbnails, workspace, temp, "objects/ball.json"));
         assertNull(get(thumbnails, workspace, temp, Projects.BROKEN));
-        final List<Runnable> waiting = new ArrayList<>();
-        thumbnails.setExecutor(waiting::add);
         final ObjectSprite sprite = new ObjectSprite(HERO, "walk");
         assertNull(thumbnails.get(workspace.getResources(Projects.getFile(temp, "hero.json")), null));
         assertNull(thumbnails.get(workspace.getResources(Projects.getFile(temp, "hero.json")), sprite));
-        waiting.forEach(Runnable::run);
-        flush();
+        read(waiting);
         assertNotNull(thumbnails.get(workspace.getResources(Projects.getFile(temp, "hero.json")), sprite));
         thumbnails.clear();
         assertNull(get(thumbnails, workspace, temp, "hero.json"));
+    }
+
+    /**
+     * Reads the pictures asked, which are shown only then, whatever the speed of the event thread.
+     *
+     * @param waiting The readings waiting, emptied.
+     * @throws Exception If the event thread failed.
+     */
+    private static void read(List<Runnable> waiting) throws Exception
+    {
+        waiting.forEach(Runnable::run);
+        waiting.clear();
+        flush();
     }
 
     /**
@@ -259,14 +270,15 @@ final class EditorIconTest
         registry.addObjectSprite(new ResourceKey("objects/hero.json"), HERO, "walk");
         final Workspace workspace = new Workspace(registry, List.of(temp.toFile()));
         final Thumbnails thumbnails = new Thumbnails(new EditorState());
-        thumbnails.setExecutor(Runnable::run);
+        final List<Runnable> waiting = new ArrayList<>();
+        thumbnails.setExecutor(waiting::add);
         final DefinitionPictures pictures = new DefinitionPictures(workspace, thumbnails);
         final LevelObject hero = new LevelObject(new ResourceKey("objects/hero.json"), null, null, 0.0, 0.0, null);
         final LevelObject other = new LevelObject(new ResourceKey("objects/other.json"), null, null, 0.0, 0.0, null);
         final LevelObject coin = new LevelObject(null, "game:coin", null, 0.0, 0.0, null);
 
         assertEquals(EditorIcon.OBJECT, pictures.get(hero));
-        flush();
+        read(waiting);
         assertEquals(DefinitionPictures.SIZE, ((PictureIcon) pictures.get(hero)).size());
         assertEquals(EditorIcon.OBJECT, pictures.get(other));
         assertEquals(EditorIcon.OBJECT, pictures.get(coin));
