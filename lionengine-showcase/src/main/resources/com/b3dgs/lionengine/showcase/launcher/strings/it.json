@@ -1,0 +1,23 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "it",
+  "comment": "The texts of the launcher of the showcase in Italian (ADR-0204, ADR-0634): one description for each game, in capitals, with the characters of GameText.CHARACTERS.",
+  "strings": {
+    "launcher.help": "FRECCE: SCEGLI   INVIO: GIOCA",
+    "launcher.help.touch": "TOCCA UN GIOCO PER SCEGLIERLO, ANCORA PER GIOCARE",
+    "launcher.language": "L: {0}",
+    "launcher.display": "F: {0}",
+    "launcher.quit": "ESC: ESCI",
+    "game.fox_hop": "UNA VOLPE SALTA IN UN PRATO DI PENDII, CASCATE E MONETE, IN UN LIVELLO CHE PUOI MODIFICARE.",
+    "game.neon_rally": "DUE RACCHETTE E UNA PALLA SU UNA GRIGLIA AL NEON, CONTRO IL COMPUTER O UN AMICO.",
+    "game.pearl_puff": "UN PESCE PALLA RACCOGLIE PERLE IN UN LABIRINTO DI CORALLO MENTRE LE MEDUSE LO INSEGUONO. UNO O DUE GIOCATORI.",
+    "game.star_moth": "UNA NAVE A FORMA DI FALENA SI FA STRADA TRA LE ROCCE E I NEMICI DI UNA NEBULOSA.",
+    "game.grim_hollow": "UN EROE SOLO CONTRO I MORTI DI UN VILLAGGIO MALEDETTO: SPADE, ARCHI, BOTTINO E UNA MAPPA CASUALE.",
+    "game.bog_and_bone": "GOBLIN CONTRO SCHELETRI: RACCOGLI, COSTRUISCI E SCHIERA UN ESERCITO IN UNA PALUDE. SI GIOCA CON IL MOUSE.",
+    "game.copper_coast": "UNA DECAPPOTTABILE, UNA STRADA LUNGO IL MARE E IL CRONOMETRO DA BATTERE.",
+    "game.crimson_fell": "UN DUELLO MEDIEVALE CON SPADA O ASCIA, PER UNO O DUE GIOCATORI, CON OGNI TEMPO.",
+    "game.windfall_ridge": "DUE SQUADRE DI CARRI LANCIANO ORTAGGI OLTRE UNA CRESTA CHE OGNI COLPO SCAVA. ATTENTI AL VENTO.",
+    "game.moonlit_colonnade": "UNA PASSEGGIATA NOTTURNA SENZA FINE TRA LE COLONNE: UNA BREVE DEMO DI PROFONDITÀ, SENZA SCOPO."
+  }
+}

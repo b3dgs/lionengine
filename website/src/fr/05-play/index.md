@@ -1,7 +1,7 @@
 ---
 title: Jouer aux jeux
 description: Neuf petits jeux faits avec LionEngine, à jouer dans le navigateur.
-source: b676ba45733c
+source: a42c14f29b33
 ---
 
 <script setup>
@@ -11,6 +11,8 @@ import { withBase } from 'vitepress'
 # Jouer aux jeux
 
 Ces neuf jeux sont fournis avec le moteur. Ils tournent ici, dans votre navigateur, à partir du même code Java que les versions pour le bureau et Android. Cliquez pour jouer : il n'y a rien à installer.
+
+<p><a class="launcher" :href="withBase('/play/')" target="_self">Ouvrir le lanceur des jeux</a> pour choisir avec les flèches ou une manette, sur toute la fenêtre.</p>
 
 <div class="games">
 <a :href="withBase('/play/?arg=fox-hop')" target="_self">

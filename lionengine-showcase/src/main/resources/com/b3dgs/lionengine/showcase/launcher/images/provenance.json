@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow: lionengine-showcase/src/assets/generate-launcher-assets.py, deterministic",
+  "model": "none: composed by the script, no generative image model, no third-party material; the script itself was written with an AI coding agent",
+  "date": "2027-01-01",
+  "comment": "Images of the launcher of the showcase (ADR-0634): the veil that darkens a cover under the texts; the icon of the window and the mark of the header, drawn from docs/logo/lionengine-icon.svg, the logo of the project (docs/logo/README.md, \"Provenance and license\")."
+}

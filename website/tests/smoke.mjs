@@ -17,6 +17,8 @@ const GAMES = join(DIST, 'play')
 /** The page that links the games, and the number of games. */
 const GAMES_PAGE = '05-play/'
 const GAMES_COUNT = 9
+/** Title of the launcher of the games, which the address without a game opens, written as the name of a game. */
+const LAUNCHER = 'lionengine-showcase'
 /** Longest load of a game, in milliseconds. */
 const GAME_TIMEOUT = 60_000
 /** The page whose screenshot is clicked to open the viewer. */
@@ -119,12 +121,13 @@ async function playGames() {
   const page = await browser.newPage({ viewport: { width: 640, height: 360 } })
   await page.goto(`${origin}${BASE}${GAMES_PAGE}`, { waitUntil: 'networkidle' })
   const links = await page.$$eval('.games a', (cards) => cards.map((card) => card.href))
+  const launcher = await page.$eval('a.launcher', (link) => link.href)
   await page.close()
   if (links.length !== GAMES_COUNT) {
     problems.push(`${GAMES_PAGE}: ${links.length} games linked, ${GAMES_COUNT} expected`)
   }
-  for (const link of links) {
-    const name = new URL(link).searchParams.get('arg')
+  for (const link of [launcher, ...links]) {
+    const name = new URL(link).searchParams.get('arg') ?? LAUNCHER
     const game = await browser.newPage({ viewport: { width: 640, height: 360 } })
     watch(game, () => name)
     await game.goto(link)

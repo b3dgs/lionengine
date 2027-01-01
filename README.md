@@ -97,10 +97,14 @@ cd lionengine && mvn -B -q install -DskipTests
 ```
 
 ```bash
-mvn -B -q -pl lionengine-showcase exec:java -Dexec.mainClass=com.b3dgs.lionengine.showcase.meadow.app.FoxHop
+mvn -B -q -pl lionengine-showcase exec:java -Dexec.mainClass=com.b3dgs.lionengine.showcase.launcher.app.ShowcaseLauncher
 ```
 
-A fox hops through a meadow. Swap the class to try the rest of the showcase, all in package `com.b3dgs.lionengine.showcase`:
+The launcher shows every game of the showcase: choose one with the arrows, `Enter` plays it, and the launcher comes back when you leave it. [It opens in the browser too](https://b3dgs.github.io/lionengine/play/).
+
+![The launcher of the showcase games](docs/images/showcase-launcher.png)
+
+Each game also starts alone, with its class in place of the one above, all in package `com.b3dgs.lionengine.showcase`:
 
 | Game | In the browser | Class | What it is |
 |---|---|---|---|
@@ -123,7 +127,7 @@ A fox hops through a meadow. Swap the class to try the rest of the showcase, all
 - **CRT look**: both platforms offer a CRT setting in the menus, a shader with OpenGL. AWT computes it on the processor, which is slow on a large screen.
 - **In a browser**: the links above open the games compiled by `web/showcase` ([`docs/features/web-frontend.md`](docs/features/web-frontend.md)), by keyboard, mouse, touch or gamepad; Bog and Bone joins there a match hosted on a computer ([`real-time-strategy.md`](docs/features/real-time-strategy.md#network-play)). `?build=js` in the address takes the JavaScript build instead of the WebAssembly one.
 - **Android**: the application `android/showcase` runs the nine games from the same code, by touch or gamepad ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build; `BogAndBoneAndroid` for Bog and Bone).
-- **Without Java or an IDE** ([ADR-0310](docs/decisions/0310-manual-workflows-that-package-a-showcase-game-for-desktop-and-android.md)): in the Actions tab, run `showcase-desktop` (Linux x64 or ARM64, Windows x64, 32-bit x86 or ARM64, macOS on Apple silicon or Intel) or `showcase-android`, then download the artifact. The desktop package holds its own Java runtime and two launchers, `<Name>` (AWT) and `<Name>-OpenGL` (LWJGL); the Android one is a debug APK. They are not signed: on macOS open the application with a right click the first time, on Android allow unknown applications. `scripts/package-showcase.sh <game>` builds the desktop package locally.
+- **Without Java or an IDE** ([ADR-0310](docs/decisions/0310-manual-workflows-that-package-a-showcase-game-for-desktop-and-android.md)): in the Actions tab, run `showcase-desktop` (Linux x64 or ARM64, Windows x64, 32-bit x86 or ARM64, macOS on Apple silicon or Intel) or `showcase-android`, then download the artifact. The desktop package holds its own Java runtime and two launchers, `<Name>` (AWT) and `<Name>-OpenGL` (LWJGL); the Android one is a debug APK. They are not signed: on macOS open the application with a right click the first time, on Android allow unknown applications. `scripts/package-showcase.sh <game>` builds the desktop package locally; the choice `showcase` packages the launcher with every game.
 
 </details>
 
