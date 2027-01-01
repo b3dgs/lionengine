@@ -23,11 +23,11 @@ A desktop module of its own, never a dependency of the game code or of an Androi
 ## Open the data folders of a game as a project of the desktop editor: its files by format with their problems, documents changed through one journal, undo, redo, save with the round trip, files changed on disk
 
 - Module: `editor` (desktop only)
-- Types: `Workspace`, `WorkspaceListener`, `WorkspaceChange`, `SaveConflictException`, `Validator`, `Problem`, `ProjectFile`
+- Types: `Workspace`, `WorkspaceProgress`, `WorkspaceListener`, `WorkspaceChange`, `SaveConflictException`, `Validator`, `Problem`, `ProjectFile`
 - Example: `ParticlePreviewExample`
 - Since: 11.0.0
 
-`new Workspace(registry, folders)` lists the data files of the folders with their format and `Problem`; `open(file)` gives the `EditDocument`; `apply(file, group[, merge])`, `undo(file)`, `redo(file)` go through one `Journal` (`writeJournal(file)`); `isChanged(file)`. `save(file)` and `saveAll()` check the bytes with the engine reader and write through a temporary file; a file changed on the disk since it was read is refused once with a `SaveConflictException` (`reload(file)`, or save again to write over it). `refresh()` finds the files created and deleted, `checkDisk()` the unchanged documents whose files changed. A `WorkspaceListener` hears each `WorkspaceChange`. Not thread-safe, headless
+`new Workspace(registry, folders[, progress])` lists the data files of the folders with their format and `Problem`, a `WorkspaceProgress` told after each; `open(file)` gives the `EditDocument`; `apply(file, group[, merge])`, `undo(file)`, `redo(file)` go through one `Journal` (`writeJournal(file)`); `isChanged(file)`. `save(file)` and `saveAll()` check the bytes with the engine reader and write through a temporary file; a file changed on the disk since it was read is refused once with a `SaveConflictException` (`reload(file)`, or save again to write over it). `refresh()` finds the files created and deleted, `checkDisk()` the unchanged documents whose files changed. A `WorkspaceListener` hears each `WorkspaceChange`. Not thread-safe, headless
 
 ## Tell the author, in a front end of the editor, which changed files a save broke on the disk
 
@@ -280,3 +280,21 @@ In the extension of the game: `registry.getFormatData().describe(format, FormatK
 - Since: 11.0.0
 
 `SwingLauncher.run(args, inspectors, List.of(MyTool::new), new GameEditor())`: one tool per level opened, its toggle before those of the engine, the first one selected. `press`, `drag`, `release` and `move` get positions in meters; `getKey` is a `KeyEvent` code. Change files through the context only: `context.apply(edits -> edits.addObject(layer, object))` for the level, `context.apply(file, group)` for another file, undone, saved and closed with the level. `draw(shown, pen)` shows what the tool would do, then `context.repaint()`; `context.tell(message)` says why a gesture did nothing
+
+## Draw the ground of a level in the desktop editor with a brush that learns the tiles, the slopes and the borders from the levels of the game, put decorations on it, move both, and edit its start and checkpoints
+
+- Module: `editor-swing` (desktop only)
+- Types: `GroundTool`, `DecorationTool`, `GroundMoveTool`, `GroundLibrary`, `GroundSurface`, `GroundSurfaces`, `CheckpointTool`, `CheckpointRules`, `StartView`
+- Example: `GroundTools`, `BombEditor`
+- Since: 11.0.0
+
+`GroundLibrary grounds = new GroundLibrary()` once, then a factory per tool: `context -> new GroundTool(context, grounds)`. `new GroundLibrary(surfaces, level -> ...)` when marks of the game change where an actor stands, or when some levels are no models. `grounds.learn(workspace, tileset)` in a test tells what each ground can draw. `new CheckpointTool(context, CheckpointRules.of("start"))`; `StartView.show(context)` centers the view on the start
+
+## Make the palette or the inspector of a tool of a game in the desktop editor: a form of numbers, choices and checks, a color picker, a gradient of key colors
+
+- Module: `editor-swing` (desktop only)
+- Types: `Form`, `FormNumber`, `ColorPicker`, `ColorKey`, `GradientEditor`
+- Example: none
+- Since: 11.0.0
+
+`form.addNumber(label, number, value, change)`: the value is read again at each `refresh()`. `ColorPicker.show(color, limited, inUse)` and `GradientEditor.show(keys, lines, limited, colors)`; their listener tells a drag in progress from its end, so that one drag is one undo. `ColorKey.fit(steps, tolerance)` turns a list of lines into few key colors

@@ -127,6 +127,19 @@ Positions and sizes are in meters, Y up, from the bottom-left corner of the cell
 - After a change, an undo or a redo of one of these files, the tool is told (`update`).
 - An exception of a tool is shown below the view; the tab goes on.
 
+### Ground, decoration and checkpoint tools
+
+Ready `GameTool`s a launcher gives beside its own. A launcher that gives none is unchanged.
+
+- `GroundLibrary` learns the grounds of a tileset from the levels of the project drawn with it, away from the event thread, once for all the tabs of a window. No rule is set by hand. A game tells which levels are models (`Predicate<ResourceKey>`, all by default): the others teach only the tilesets no model uses. It may tell where an actor stands in a cell (`GroundSurfaces`, by default the collision of the tile, `GroundSurface.of`). `learn(workspace, tileset)` learns at once and returns what each ground can draw, for the tests of the data of a game.
+- A ground is a style: floors and the slopes the models show for it, `x y`, `2x y` and `x 2y`, with its borders, without what stands on it. A join the models show once, or never, is not learnt. A tileset without a floor whose tiles make one silhouette is drawn as a skyline (clouds, trees in the distance). A tileset with neither draws nothing, and the tools say so.
+- `GroundTool` (key `D`) draws a ground along a drag, only with the slopes of its style and never two kinds of slope in one run that no model joins. A stroke without a solution changes nothing and says why. An end in the open gets the border of the style.
+- `DecorationTool` (key `T`) shows what the models put on their grounds, each once. A click puts the chosen one on the nearest place with the same ground under its foot and room for it; the modifier of the system and a click take one away and give the clean ground back.
+- `GroundMoveTool` (key `V`) takes a ground from its left border to its right one with what stands on it, or one decoration, and drags or deletes it. Its border is green where it fits and red where it does not, and there a release puts it back.
+- The level keeps tiles only. Grounds and decorations are found again from the tiles each time, in a level no tool has drawn too: no file is written beside it.
+- `CheckpointTool` (key `C`) edits the entries and the trigger areas a game starts and restarts from, with `CheckpointRules`: the name of the start, the height of the restart in its cell, the height of a new area.
+- They need square cells.
+
 ### Game data of the editor
 
 A launcher gives with `EditorRegistry.getLevels()`: `setProperties(schema)`, the properties of its levels; `setObjects(registry)`, its object kinds, read for their ids and schemas only; `addSprite(id, sheet, animation)`, what a kind looks like; `addImport(entry)`, the import table. A second sprite of a kind and a second import entry of the same type, property and value are refused; the two others replace what was set. A group and a save of a level are checked against its tilesets as edited (ADR-0491). A file that a level or a tileset names and that is missing is an error at the member that names it.
@@ -156,6 +169,7 @@ Signatures: [`level`](../agent-pack/api/lionengine-level.txt), [`tilemap`](../ag
 | `LevelReloader`, `LevelGame`, `LiveObjects` | `edit-live` | `LevelEditExample` |
 | `LevelPreview`, `LevelMarker` | `editor` (`editor.view`) | `LevelPreviewExample` |
 | `LevelTools`, `LevelGesture`, `LevelTool` | `editor` (`editor.view.level`) | none |
+| `GroundTool`, `DecorationTool`, `GroundMoveTool`, `GroundLibrary`, `CheckpointTool`, `CheckpointRules`, `StartView`, `GroundSurface`, `GroundSurfaces` | `editor-swing` (packages `ground`, `checkpoint`) | `GroundTools` |
 | `LevelImporter`, `ImportReport`, `LevelImport`, `LevelData` | `editor` | `LevelImportExample`, `BombEditor` |
 
 The recipes of [`../game-development-guide.md`](../game-development-guide.md) load a level and extend the editor for a game. Fox Hop of the showcase plays its level from `levels/meadow.json` and edits it in the running game.
@@ -218,7 +232,7 @@ This page describes the level editor. `lionengine.level` and `lionengine.tileset
 - `tilemap`: `TilesetLoaderTest`, `TilesetWriterTest`, `TilesetDefinitionTest`, `TilesetSchemaContractTest`. `composition`: `LevelObjectsTest`, `LevelObjectsCheckTest`; `LevelSceneExampleTest` runs the same at 30, 60 and 120 steps per second.
 - `edit`: `LevelEditsTest`, `LevelObjectEditsTest`, `LevelPlaceEditsTest` (each gesture applied, undone, redone, replayed on a changed level). `edit-live`: `LevelReloaderTest`, `LevelMarkReloaderTest`, `LevelModeTest`.
 - `editor`: `LevelFormatsTest`, `LevelImporterTest`, `ImportCommandTest`, `ImportedLevelsTest` (the maps of the examples and the showcase imported, equal to those of the loaders cell by cell), `LevelPreviewTest`, `LevelToolsTest`; `LevelPreviewExampleTest` compares the commands of the view with those of a game over 60 frames.
-- `editor-swing`: `GameToolTest` (gestures, files undone and saved together, a tool that fails), `LevelTabTest`, `LevelLayersTest`, `LevelObjectsTest`, `LevelValuesTest`, `LevelImportsTest`; `LevelWindowTest` in a window, tag `platform`.
+- `editor-swing`: `GameToolTest` (gestures, files undone and saved together, a tool that fails), `GroundToolTest`, `GroundPartsTest`, `GroundSurfaceTest`, `CheckpointToolTest`, `LevelTabTest`, `LevelLayersTest`, `LevelObjectsTest`, `LevelValuesTest`, `LevelImportsTest`; `LevelWindowTest` in a window, tag `platform`.
 - `RoundTripTest` and `ShowcaseRoundTripTest`: every level and tileset of the repository through the editor.
 
 ## Not done

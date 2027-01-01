@@ -217,8 +217,11 @@ Signatures: [`lionengine-editor.txt`](../agent-pack/api/lionengine-editor.txt), 
 | `FormatData`, `FormatKind`, `FileIcon`, `FileIconFinder` (`editor`) | kind, name and picture of the files of a format | `BombEditor` |
 | `SwingLauncher`, `CustomInspector`, `EditorIcon` (`editor-swing`) | launcher, component of an inspector, icons it may use | `BombEditor` |
 | `GameTool`, `GameToolFactory`, `GameToolContext`, `GameToolPress` (`editor-swing`) | tool of a game in the level tab | `CoinTool` |
+| `GroundTool`, `DecorationTool`, `GroundMoveTool`, `GroundLibrary`, `CheckpointTool` (`editor-swing`, packages `ground`, `checkpoint`) | ready tools of the level tab, given by the launcher ([`level-format.md`](level-format.md), "Ground, decoration and checkpoint tools") | `GroundTools` |
+| `Form`, `FormNumber` (`editor-swing`) | form of a tool or an inspector of a game: labeled numbers, choices, checks | |
+| `ColorPicker`, `ColorKey`, `GradientEditor` (`editor-swing`, package `color`) | color picker and vertical gradient of key colors, for a tool or an inspector of a game | |
 
-The rest of `editor-swing` is package-private, in one package whose `package-info.java` maps its classes by feature (ADR-0493).
+The rest of `editor-swing` is package-private. The window is in one package whose `package-info.java` maps its classes by feature (ADR-0493).
 
 ## Files and formats
 

@@ -44,6 +44,9 @@
  * {@code GameToolPress} are public; {@code GameTools} holds those of a tab, {@code LevelToolContext} is their context,
  * {@code TabFiles} the files they change and {@code TabHistory} the undo over them, {@code PenTiles} the tiles of the
  * pen;</li>
+ * <li>the ready tools a game gives to its launcher: the packages {@code ground} and {@code checkpoint}, over
+ * {@code GroundSurface}; what the tools and the inspectors of a game are made of: {@code Form}, {@code FormNumber} and
+ * the package {@code color};</li>
  * <li>the inspector: {@code InspectorPanel}, its lines in {@code RowsPanel}, {@code RowLayout}, {@code RowText} and
  * {@code RowFolds}, one component per kind of row in {@code RowEditors},
  * {@code NumberEditor}, {@code TextEditors}, {@code ChoiceEditors} and {@code StructureEditors};

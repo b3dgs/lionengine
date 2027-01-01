@@ -104,19 +104,6 @@ public final class Workspace
         // Nothing to tell
     };
 
-    /**
-     * Returns a file as the workspace names it.
-     *
-     * @param file The file (never {@code null}).
-     * @return The file, absolute and normalized.
-     * @throws IllegalArgumentException If the file is {@code null}.
-     */
-    private static File normalize(File file)
-    {
-        Checks.notNull(file, "File");
-        return file.getAbsoluteFile().toPath().normalize().toFile();
-    }
-
     /** The registry. */
     private final EditorRegistry registry;
     /** The check of the files. */
@@ -178,7 +165,7 @@ public final class Workspace
         final List<File> list = new ArrayList<>(folders.size());
         for (final File folder : folders)
         {
-            final File path = normalize(folder);
+            final File path = DataFiles.normalize(folder);
             if (!path.isDirectory())
             {
                 throw new IllegalArgumentException("Not a folder: " + folder);
@@ -231,7 +218,7 @@ public final class Workspace
      */
     public ProjectFile getFile(File file)
     {
-        final Integer index = indexes.get(normalize(file));
+        final Integer index = indexes.get(DataFiles.normalize(file));
         return index == null ? null : fileList.get(index.intValue());
     }
 
@@ -324,7 +311,7 @@ public final class Workspace
      */
     public ResourceKey getKey(File file)
     {
-        final File path = normalize(file);
+        final File path = DataFiles.normalize(file);
         final Integer index = indexes.get(path);
         if (index == null)
         {
@@ -364,7 +351,7 @@ public final class Workspace
      */
     File getFolder(File file)
     {
-        final File path = normalize(file);
+        final File path = DataFiles.normalize(file);
         final Integer index = indexes.get(path);
         if (index == null)
         {
@@ -408,7 +395,7 @@ public final class Workspace
      */
     public List<File> findUnsavedCauses(File file)
     {
-        final File path = normalize(file);
+        final File path = DataFiles.normalize(file);
         final File resources = getFolder(path);
         final int index = indexes.get(path).intValue();
         final List<OpenedFile> changed = new ArrayList<>();
@@ -439,7 +426,7 @@ public final class Workspace
      */
     ProjectFile checkEdited(File file) throws IOException
     {
-        final File path = normalize(file);
+        final File path = DataFiles.normalize(file);
         final File resources = getFolder(path);
         final EditDocument document = getDocument(path);
         final byte[] bytes = document == null ? Files.readAllBytes(path.toPath()) : document.toBytes();
@@ -473,7 +460,7 @@ public final class Workspace
      */
     public EditDocument open(File file) throws IOException
     {
-        final File path = normalize(file);
+        final File path = DataFiles.normalize(file);
         OpenedFile document = opened.get(path);
         if (document == null)
         {
@@ -504,7 +491,7 @@ public final class Workspace
      */
     public EditDocument getDocument(File file)
     {
-        final OpenedFile document = opened.get(normalize(file));
+        final OpenedFile document = opened.get(DataFiles.normalize(file));
         return document == null ? null : document.getDocument();
     }
 
@@ -825,7 +812,7 @@ public final class Workspace
      */
     public void writeJournal(File file) throws IOException
     {
-        DataFiles.write(normalize(file), journal.toBytes());
+        DataFiles.write(DataFiles.normalize(file), journal.toBytes());
     }
 
     /**
@@ -879,7 +866,7 @@ public final class Workspace
             DataFiles.collectProject(folder, children);
             for (final File child : children)
             {
-                found.putIfAbsent(normalize(child), folder);
+                found.putIfAbsent(DataFiles.normalize(child), folder);
             }
         }
         int done = 0;
@@ -1100,7 +1087,7 @@ public final class Workspace
      */
     OpenedFile require(File file)
     {
-        final OpenedFile document = opened.get(normalize(file));
+        final OpenedFile document = opened.get(DataFiles.normalize(file));
         if (document == null)
         {
             throw new IllegalStateException("File not opened: " + file);

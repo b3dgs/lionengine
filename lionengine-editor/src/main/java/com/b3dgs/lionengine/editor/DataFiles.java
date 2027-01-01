@@ -26,6 +26,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.function.Function;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Configuration;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.resources.FileProvider;
@@ -314,6 +315,19 @@ final class DataFiles
         {
             Files.write(file.toPath(), bytes);
         }
+    }
+
+    /**
+     * Returns a file as the workspace names it.
+     *
+     * @param file The file (never {@code null}).
+     * @return The file, absolute and normalized.
+     * @throws IllegalArgumentException If the file is {@code null}.
+     */
+    static File normalize(File file)
+    {
+        Checks.notNull(file, "File");
+        return file.getAbsoluteFile().toPath().normalize().toFile();
     }
 
     /**

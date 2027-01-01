@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.examples.ecs;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import javax.swing.JLabel;
 
@@ -93,7 +94,8 @@ import com.b3dgs.lionengine.resources.ResourceKey;
  * play from a point of a level ({@link #playFrom(PlayStart)}, given by {@link LevelData#setPlayFrom(PlayFrom)},
  * ADR-0446). A game with a format of its own ({@value #SCORES}) tells the kind and the name of its files, and the
  * picture the project panel shows them with ({@link com.b3dgs.lionengine.editor.FormatData}, ADR-0630). A game that
- * edits its levels its own way gives its tools to the launcher ({@link #getTools()}, {@link CoinTool}, ADR-0631).
+ * edits its levels its own way gives its tools to the launcher ({@link #getTools()}, {@link CoinTool}, ADR-0631),
+ * with the ready ones of the editor ({@link GroundTools}, ADR-0638).
  * </p>
  *
  * <pre>
@@ -293,13 +295,14 @@ public final class BombEditor implements EditorExtension
     }
 
     /**
-     * Returns what creates the tools of the game in the level tab, in the order of their toggles.
+     * Returns what creates the tools of the game in the level tab, in the order of their toggles: its own, then the
+     * ready ones of the editor ({@link GroundTools}).
      *
-     * @return The tool that puts coins.
+     * @return The tool that puts coins, the ground brush, the decorations and the move of both.
      */
     public static List<GameToolFactory> getTools()
     {
-        return List.of(CoinTool.FACTORY);
+        return Stream.concat(Stream.of(CoinTool.FACTORY), GroundTools.create().stream()).toList();
     }
 
     /**

@@ -25,6 +25,8 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Function;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import javax.swing.BorderFactory;
 import javax.swing.JDialog;
@@ -45,6 +47,8 @@ import com.b3dgs.lionengine.editor.WorkspaceProgress;
  */
 final class ProjectLoading extends SwingWorker<Workspace, int[]>
 {
+    /** The logger. */
+    private static final Logger LOG = Logger.getLogger(ProjectLoading.class.getName());
     /** How long a project opens before the bar is shown, in milliseconds. */
     private static final long SHOWN_AFTER = 200L;
     /** The space around the bar, in AWT units. */
@@ -90,6 +94,7 @@ final class ProjectLoading extends SwingWorker<Workspace, int[]>
         }
         catch (final TimeoutException exception)
         {
+            LOG.log(Level.FINE, "The project takes some time", exception);
             show(parent);
         }
         catch (final InterruptedException | ExecutionException exception)
