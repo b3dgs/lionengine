@@ -3256,53 +3256,7 @@ def bars():
     return image
 
 
-def big_text(text, scale, top_color, bottom_color):
-    """A line of large letters from the glyphs of the font, with a vertical gradient and an outline: each letter is
-    cut like a stone, lit along its top and left edges, shaded along the others, and its stain drips unevenly."""
-    width = len(text) * 6 * scale
-    image = canvas(width + 4, 7 * scale + 4)
-    draw = ImageDraw.Draw(image)
-    rng = random.Random(len(text) * 97 + scale)
-    for index, character in enumerate(text):
-        rows = RALLY.FONT[character].split(" ")
-        for row, line in enumerate(rows):
-            for column, value in enumerate(line):
-                if value == "#":
-                    x, y = 2 + (index * 6 + column) * scale, 2 + row * scale
-                    drip = rng.randrange(-scale, scale + 1) / (6.0 * scale)
-                    for step in range(scale):
-                        ratio = min(1.0, max(0.0, (row + step / scale) / 6.5 + drip))
-                        ratio = ratio * ratio
-                        color = tuple(int(top_color[i] * (1 - ratio) + bottom_color[i] * ratio) for i in range(3))
-                        draw.line([(x, y + step), (x + scale - 1, y + step)], fill=color + (255,))
-    source = image.copy().load()
-    pixels = image.load()
-    for y in range(image.height):
-        for x in range(image.width):
-            if source[x, y][3] == 0:
-                continue
-            lit_edge = source[x - 1, y][3] == 0 or source[x, y - 1][3] == 0
-            dark_edge = source[x + 1, y][3] == 0 or source[x, y + 1][3] == 0
-            deep_edge = source[x + 2, y][3] == 0 or source[x, y + 2][3] == 0
-            if lit_edge:
-                pixels[x, y] = tone(source[x, y], 2)
-            elif dark_edge:
-                pixels[x, y] = tone(source[x, y], -2)
-            elif deep_edge:
-                pixels[x, y] = tone(source[x, y], -1)
-    cell = lit(image.width, image.height)
-    cell.stamp(image, "flat")
-    cell.outline(OUTLINE)
-    cell.outline(OUTLINE)
-    return cell.image()
-
-
-def title():
-    """The title: GRIM HOLLOW in bone letters stained at the bottom."""
-    return big_text("GRIM HOLLOW", 6, BONE_LIGHT, (150, 50, 54, 255))
-
-
-MOON = (492, 74)
+MOON = (580, 74)
 
 
 def skyline(seed, base, swell, ripple):
@@ -3358,11 +3312,11 @@ def backdrop():
                           fill=(170, 184, 214, alpha))
     image.alpha_composite(glow)
     draw = ImageDraw.Draw(image)
-    draw.ellipse([452, 34, 532, 114], fill=(104, 108, 132, 255))
-    draw.ellipse([455, 37, 529, 111], fill=(206, 200, 184, 255))
-    draw.chord([455, 37, 529, 111], 20, 150, fill=(186, 180, 170, 255))
-    draw.ellipse([462, 42, 510, 86], fill=(222, 216, 198, 255))
-    for x, y, r in ((478, 62, 7), (502, 84, 9), (496, 54, 4), (474, 88, 5), (512, 66, 3)):
+    draw.ellipse([540, 34, 620, 114], fill=(104, 108, 132, 255))
+    draw.ellipse([543, 37, 617, 111], fill=(206, 200, 184, 255))
+    draw.chord([543, 37, 617, 111], 20, 150, fill=(186, 180, 170, 255))
+    draw.ellipse([550, 42, 598, 86], fill=(222, 216, 198, 255))
+    for x, y, r in ((566, 62, 7), (590, 84, 9), (584, 54, 4), (562, 88, 5), (600, 66, 3)):
         draw.ellipse([x - r, y - r, x + r, y + r], fill=(176, 170, 160, 255))
         draw.arc([x - r, y - r, x + r, y + r], 180, 300, fill=(150, 146, 144, 255))
         draw.arc([x - r, y - r, x + r, y + r], 0, 110, fill=(226, 220, 204, 255))
@@ -4460,14 +4414,13 @@ def main():
     icons().save(os.path.join(IMAGES, "icons.png"))
     cursor().save(os.path.join(IMAGES, "cursor.png"))
     bars().save(os.path.join(IMAGES, "gauge.png"))
-    title().save(os.path.join(IMAGES, "title.png"))
     backdrop().convert("RGB").save(os.path.join(IMAGES, "backdrop.png"))
     canvas(4, color=WHITE).save(os.path.join(IMAGES, "white.png"))
     provenance(IMAGES, "Images of the Grim Hollow showcase game (ADR-0183, ADR-0188): tiles (each water tile in the "
                        "four frames of its shimmer, ADR-0268; the variants of the grounds and the upright parts of "
                        "the props, ADR-0313), the soldier and what it wears (one sheet per item, laid out as the "
                        "soldier), skeleton, goblin, troll, trees, barrel, fire, shadows, effects, items on the "
-                       "ground, display icons, cursor, title, menu picture and font, drawn part by part and lit "
+                       "ground, display icons, cursor, menu picture and font, drawn part by part and lit "
                        "from the top left, each part dropping its shadow. The font reuses the 5 by 7 glyphs of the "
                        "Neon Rally script with a dark outline.",
                lit=True, date="2026-12-10")

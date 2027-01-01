@@ -16,7 +16,9 @@ meter (the scale of the demo at its reference depth, a frame of 640 by 360 pixel
 - tree.png, 96 by 160: a cypress of 3 m by 5 m;
 - glow.png, 24 by 24: a firefly;
 - icon.png, 64 by 64: the icon of the window;
-- provenance.json: the record of the folder.
+- provenance.json: the record of the folder;
+and, in android/showcase/src/main/res/mipmap-xxxhdpi, showcase_colonnade.png, 192 by 192: the same icon for the activity
+on Android.
 
 Everything is drawn from the constants below and a fixed pseudo-random sequence (a linear congruential generator, no
 clock, no random module): two runs give the same files. No generative image model, no third-party material.
@@ -33,6 +35,11 @@ sys.dont_write_bytecode = True
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "..", "main", "resources", "com", "b3dgs", "lionengine", "showcase", "colonnade", "images")
+ANDROID = os.path.join(HERE, "..", "..", "..", "android", "showcase", "src", "main", "res", "mipmap-xxxhdpi")
+
+# Side of the icon of the window, and the factor of the one of the activity.
+ICON = 64
+LAUNCHER_FACTOR = 3
 
 WIDTH = 640
 HEIGHT = 360
@@ -238,20 +245,22 @@ def glow():
     return image
 
 
-def icon(column, backdrop_image):
-    """Draws the icon of the window: two columns before the moon."""
-    size = 64
+def icon(column, backdrop_image, factor):
+    """Draws the icon of the window, or of an activity at a whole factor of its size: two columns before the moon."""
+    size = ICON * factor
     image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    sky = backdrop_image.crop((436, 26, 500, 90))
+    sky = backdrop_image.crop((436, 26, 436 + ICON, 26 + ICON)).resize((size, size), Image.LANCZOS)
     mask = Image.new("L", (size * 4, size * 4), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, size * 4 - 1, size * 4 - 1], radius=48, fill=255)
-    image.paste(sky, (0, 0), mask.resize((size, size), Image.LANCZOS))
-    ground = Image.new("RGBA", (size, 14), GROUND_NEAR + (255,))
-    image.paste(ground, (0, size - 14), mask.resize((size, size), Image.LANCZOS).crop((0, size - 14, size, size)))
-    small = column.resize((12, 48), Image.LANCZOS)
-    large = column.resize((16, 60), Image.LANCZOS)
-    image.alpha_composite(small, (36, 8))
-    image.alpha_composite(large, (8, 2))
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, size * 4 - 1, size * 4 - 1], radius=48 * factor, fill=255)
+    mask = mask.resize((size, size), Image.LANCZOS)
+    image.paste(sky, (0, 0), mask)
+    top = size - 14 * factor
+    ground = Image.new("RGBA", (size, 14 * factor), GROUND_NEAR + (255,))
+    image.paste(ground, (0, top), mask.crop((0, top, size, size)))
+    small = column.resize((12 * factor, 48 * factor), Image.LANCZOS)
+    large = column.resize((16 * factor, 60 * factor), Image.LANCZOS)
+    image.alpha_composite(small, (36 * factor, 8 * factor))
+    image.alpha_composite(large, (8 * factor, 2 * factor))
     return image
 
 
@@ -269,10 +278,11 @@ def main():
         "slab.png": slab(),
         "tree.png": tree(),
         "glow.png": glow(),
-        "icon.png": icon(column, sky),
+        "icon.png": icon(column, sky, 1),
     }
     for name, image in images.items():
         image.save(os.path.join(OUT, name), optimize=False)
+    icon(column, sky, LAUNCHER_FACTOR).save(os.path.join(ANDROID, "showcase_colonnade.png"), optimize=False)
     record = {
         "format": "lionengine.provenance",
         "version": 1,
@@ -287,7 +297,8 @@ def main():
         "comment": "Images of the Moonlit Colonnade depth demo of the showcase (REQ-DEPTH-002 to REQ-DEPTH-004), at "
                    "32 pixels per meter: the night sky and the ground, two lines of mountains that repeat side by "
                    "side, a stone column, a gate, a joint of the paving, a cypress, a firefly and the icon of the "
-                   "window. Run the script again to regenerate them.",
+                   "window, which the script also writes at 192 by 192 pixels for Android, "
+                   "android/showcase/src/main/res/mipmap-xxxhdpi/showcase_colonnade.png. Run the script again to regenerate them.",
     }
     with open(os.path.join(OUT, "provenance.json"), "w", encoding="utf-8", newline="\n") as file:
         json.dump(record, file, indent=2)

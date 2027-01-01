@@ -48,9 +48,10 @@ Read only for a batch on a showcase game or on a `ui` window test, with
   `Assets`; and a member of the rules read only by a rules test stays package-private.
 - A new game joins the launcher of the showcase (ADR-0634) by: a constant of `launcher.CatalogGame`, in the order of the
   strip, with its `GameKind` (a new kind needs `kind.<constant>` in the six files of `launcher/strings`) and the colors of its
-  title, one for each word, those of its menu, or none and the picture `titles/<identifier>.png` when the menu draws one; its picture `covers/<identifier>.png`, 640 by 360, the one of `docs/images/showcase-<identifier>.png`, with its
+  title, one for each word, those of its menu; its picture `covers/<identifier>.png`, 640 by 360, the one of `docs/images/showcase-<identifier>.png`, with its
   entry in `provenance.json`; its description `game.<identifier>` in the six files of `launcher/strings`, four lines
-  at most; its line in `launcher.app.DesktopGames` and in `WebGames` of `web/showcase`. The two `switch` do not compile without
+  at most; its line in `launcher.app.DesktopGames` and in `WebGames` of `web/showcase`; its card in `website/src/05-play/index.md` and
+  its French page, with `GAMES_COUNT` of `website/tests/smoke.mjs` (only the publication of the website runs that test). The two `switch` do not compile without
   it; `CatalogGameTest` and the `GameTest` of the launcher check the rest. The launcher is laid out in 640 by 360 and drawn
   in as many pixels as the surface holds whole times (`FrameScale`): divide the pointer by that scale.
 - A game whose application is split by subject (`fell.app.<subject>`, ADR-0504): the classes of `<game>.app` are left

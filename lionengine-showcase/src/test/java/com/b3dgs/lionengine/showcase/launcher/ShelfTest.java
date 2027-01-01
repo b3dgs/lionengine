@@ -104,6 +104,42 @@ final class ShelfTest
     }
 
     /**
+     * The strip follows the pointer that holds it up to its two ends, the same game chosen, and slides on once it is
+     * let go.
+     */
+    @Test
+    void testDrag()
+    {
+        final double end = (double) VIEW - WIDTH;
+        shelf.drag(-50.0);
+        assertEquals(-50.0, shelf.getLeft(0));
+        shelf.drag(80.0);
+        assertEquals(0.0, shelf.getLeft(0));
+        shelf.drag(-5_000.0);
+        assertEquals(end, shelf.getLeft(4));
+        assertEquals(0, shelf.getIndex());
+
+        shelf.release(200.0);
+        assertEquals(end, shelf.getLeft(4));
+        settle();
+        assertEquals(end + 50.0, shelf.getLeft(4));
+        shelf.release(-9_000.0);
+        settle();
+        assertEquals(end, shelf.getLeft(4));
+    }
+
+    /**
+     * A strip whose games all fit in the view does not move.
+     */
+    @Test
+    void testDragShort()
+    {
+        final Shelf small = new Shelf(GAMES.subList(0, 2), WIDTH, GAP, VIEW);
+        small.drag(-50.0);
+        assertEquals(0.0, small.getLeft(0));
+    }
+
+    /**
      * A shelf opens on a game without sliding, and ignores a game it does not hold.
      */
     @Test

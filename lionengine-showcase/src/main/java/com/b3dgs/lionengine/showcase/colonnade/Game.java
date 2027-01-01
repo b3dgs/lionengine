@@ -16,11 +16,14 @@
  */
 package com.b3dgs.lionengine.showcase.colonnade;
 
+import java.util.List;
+
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.GameWiring;
 import com.b3dgs.lionengine.graphics.ImageCache;
+import com.b3dgs.lionengine.input.InputDevice;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.runtime.Scene;
@@ -37,7 +40,8 @@ import com.b3dgs.lionengine.showcase.Showcase;
  * {@link Showcase} of its own instead of a {@code ShowcaseGame}, which holds what the games share. The frame is
  * {@value #WIDTH} by {@value #HEIGHT} pixels. Each update step advances the input, then the scene; the images are
  * loaded at the creation and released by {@link #close()}. The platform and the render backend are given by the
- * caller: {@link MoonlitColonnade} uses the desktop ones, the tests the headless ones.
+ * caller: {@link MoonlitColonnade} uses the desktop ones, the Android activity and the web page their own, the tests
+ * the headless ones.
  * </p>
  *
  * @since 11.0.0
@@ -57,7 +61,19 @@ public final class Game implements Showcase
      */
     public static Game create(GameContext context)
     {
-        return new Game(context, PackagedResources.create(Game.class));
+        return create(context, PackagedResources.create(Game.class));
+    }
+
+    /**
+     * Creates the demo on a platform, with its files given by the caller: the assets of an application or of a page.
+     *
+     * @param context What the launcher gives the game, its wiring not started.
+     * @param resources The resources serving the files of the demo under their keys.
+     * @return The demo.
+     */
+    public static Game create(GameContext context, Resources resources)
+    {
+        return new Game(context, resources);
     }
 
     /** The loop wiring. */
@@ -111,6 +127,15 @@ public final class Game implements Showcase
     public InputState getInput()
     {
         return input;
+    }
+
+    @Override
+    public void attachGamepads(List<InputDevice> slots)
+    {
+        if (!slots.isEmpty())
+        {
+            slots.get(0).attach(input);
+        }
     }
 
     @Override

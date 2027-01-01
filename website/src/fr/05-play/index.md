@@ -1,7 +1,7 @@
 ---
 title: Jouer aux jeux
-description: Neuf petits jeux faits avec LionEngine, à jouer dans le navigateur.
-source: a42c14f29b33
+description: Neuf petits jeux et une démo faits avec LionEngine, à jouer dans le navigateur.
+source: ea9baf548738
 ---
 
 <script setup>
@@ -10,7 +10,7 @@ import { withBase } from 'vitepress'
 
 # Jouer aux jeux
 
-Ces neuf jeux sont fournis avec le moteur. Ils tournent ici, dans votre navigateur, à partir du même code Java que les versions pour le bureau et Android. Cliquez pour jouer : il n'y a rien à installer.
+Ces neuf jeux et cette démo sont fournis avec le moteur. Ils tournent ici, dans votre navigateur, à partir du même code Java que les versions pour le bureau et Android. Cliquez pour jouer : il n'y a rien à installer.
 
 <p><a class="launcher" :href="withBase('/play/')" target="_self">Ouvrir le lanceur des jeux</a> pour choisir avec les flèches ou une manette, sur toute la fenêtre.</p>
 
@@ -59,6 +59,11 @@ Ces neuf jeux sont fournis avec le moteur. Ils tournent ici, dans votre navigate
   <img src="../../../../docs/images/showcase-neon-rally.png" width="640" height="360" alt="Neon Rally : deux raquettes et une balle sur une grille de néon">
   <strong>Neon Rally</strong>
   <span>Un jeu de balle à deux raquettes, contre l'ordinateur ou un ami.</span>
+</a>
+<a :href="withBase('/play/?arg=moonlit-colonnade')" target="_self">
+  <img src="../../../../docs/images/showcase-moonlit-colonnade.png" width="640" height="360" alt="Moonlit Colonnade : une marche entre des colonnes sous la lune">
+  <strong>Moonlit Colonnade</strong>
+  <span>Une courte démo de profondeur : une marche sans fin, la nuit. Faites glisser pour vous diriger.</span>
 </a>
 </div>
 

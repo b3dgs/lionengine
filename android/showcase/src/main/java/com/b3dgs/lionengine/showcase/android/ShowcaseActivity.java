@@ -76,6 +76,8 @@ public abstract class ShowcaseActivity extends GameActivity
     public static final String FELL = "fell";
     /** Asset folder of Windfall Ridge. */
     public static final String RIDGE = "ridge";
+    /** Asset folder of Moonlit Colonnade. */
+    public static final String COLONNADE = "colonnade";
     /** Asset folder of the files shared by every game, such as the common strings files. */
     public static final String COMMON = "common";
 

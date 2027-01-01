@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.launcher.app;
 
 import java.util.List;
+import java.util.function.Consumer;
 
 import com.b3dgs.lionengine.audio.AudioBackend;
 import com.b3dgs.lionengine.composition.GameContext;
@@ -44,6 +45,9 @@ public final class Game extends ShowcaseGame
     public static final int HEIGHT = 360;
     /** Title of the window. */
     public static final String TITLE = "LionEngine Showcase";
+
+    /** Page of the project, which the mark of the header opens. */
+    public static final String PAGE = "https://github.com/b3dgs/lionengine";
 
     /** Name of the launcher: its package, the folder of its settings file. */
     private static final String NAME = "launcher";
@@ -88,6 +92,11 @@ public final class Game extends ShowcaseGame
     private final FrameScale scale;
     /** The game chosen, {@code null} while none is. */
     private CatalogGame chosen;
+    /** Opens a page in the browser of the player, nothing until the program gives it. */
+    private Consumer<String> browser = page ->
+    {
+        // A program without a browser opens nothing.
+    };
     /** {@code true} on a touch screen. */
     private boolean touch;
 
@@ -155,6 +164,24 @@ public final class Game extends ShowcaseGame
     public CatalogGame getChosen()
     {
         return chosen;
+    }
+
+    /**
+     * Gives the launcher what opens a page, before the start: each program has its own way to reach a browser.
+     *
+     * @param browser Opens the page of an address, called on the runtime thread.
+     */
+    public void setBrowser(Consumer<String> browser)
+    {
+        this.browser = browser;
+    }
+
+    /**
+     * Opens the page of the project, the launcher staying open.
+     */
+    void openPage()
+    {
+        browser.accept(PAGE);
     }
 
     /**

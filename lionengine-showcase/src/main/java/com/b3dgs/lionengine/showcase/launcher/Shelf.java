@@ -28,6 +28,8 @@ public final class Shelf
 {
     /** Share of the distance left that the strip keeps after a second. */
     private static final double REMAINING = 1.0e-5;
+    /** Time a strip let go keeps its speed, in seconds. */
+    private static final double GLIDE = 0.25;
     /** Distance under which the strip stands still, in pixels. */
     private static final double STILL = 0.5;
 
@@ -87,6 +89,39 @@ public final class Shelf
         index = place;
         final double left = (double) index * pitch;
         target = Math.clamp(target, left + width - view, left);
+    }
+
+    /**
+     * Slides the strip with the pointer that holds it, the chosen game staying the same, up to its first or its last
+     * picture.
+     *
+     * @param distance The distance, in pixels, positive to the right.
+     */
+    public void drag(double distance)
+    {
+        slide(scroll - distance);
+        scroll = target;
+    }
+
+    /**
+     * Lets the strip go: it slides on for a moment.
+     *
+     * @param speed The speed of the pointer that held it, in pixels per second, positive to the right.
+     */
+    public void release(double speed)
+    {
+        slide(scroll - speed * GLIDE);
+    }
+
+    /**
+     * Sends the strip to a place, within its two ends.
+     *
+     * @param place The place, in pixels.
+     */
+    private void slide(double place)
+    {
+        final double end = (double) games.size() * pitch - pitch + width - view;
+        target = Math.clamp(place, 0.0, Math.max(0.0, end));
     }
 
     /**

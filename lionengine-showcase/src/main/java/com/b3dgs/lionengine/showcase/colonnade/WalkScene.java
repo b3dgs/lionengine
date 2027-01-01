@@ -23,7 +23,7 @@ import com.b3dgs.lionengine.render.RenderBackend;
 import com.b3dgs.lionengine.runtime.Scene;
 
 /**
- * The one scene of the demo: each step reads the keys and advances the walker and the walk; each frame sets the camera
+ * The one scene of the demo: each step reads the input and advances the walker and the walk; each frame sets the camera
  * of the projection where the walker is, then draws the scenery and the objects (ADR-0304), after a first drawing from
  * under the ground, whose picture is the reflection of the night on the wet stones (ADR-0599).
  *
@@ -49,6 +49,8 @@ final class WalkScene implements Scene
     private final Reflection reflection;
     /** The input of the demo. */
     private final InputState input;
+    /** What the player asks of the walk. */
+    private final Steering steering;
     /** The render commands of the frame. */
     private final CommandBuffer commands;
     /** Called when the player ends the demo. */
@@ -70,6 +72,7 @@ final class WalkScene implements Scene
         this.input = input;
         this.commands = commands;
         this.quit = quit;
+        steering = new Steering(input);
         scenery = new Scenery(art, projection);
         colonnade = new Colonnade(art, projection);
         reflection = new Reflection(renderer);
@@ -167,7 +170,8 @@ final class WalkScene implements Scene
         {
             quit.run();
         }
-        walk.update(Keys.axis(input, Keys.LEFT, Keys.RIGHT), Keys.axis(input, Keys.SLOWER, Keys.FASTER), stepSeconds);
+        steering.update();
+        walk.update(steering.getSteer(), steering.getThrottle(), stepSeconds);
         colonnade.update(stepSeconds, walk.getZ());
     }
 

@@ -64,8 +64,8 @@ val sharedShowcase = tasks.register<Sync>("sharedShowcase") {
             "com/b3dgs/lionengine/showcase/ridge/app/WindfallRidge.java",
             "com/b3dgs/lionengine/showcase/launcher/app/DesktopGames.java",
             "com/b3dgs/lionengine/showcase/launcher/app/ShowcaseLauncher.java",
-            // The depth demonstration is no game of the page.
-            "com/b3dgs/lionengine/showcase/colonnade/**",
+            "com/b3dgs/lionengine/showcase/launcher/app/DesktopBrowser.java",
+            "com/b3dgs/lionengine/showcase/colonnade/MoonlitColonnade.java",
         )
     }
     into(layout.buildDirectory.dir("generated/sharedShowcase"))
@@ -79,5 +79,5 @@ extensions.configure<SourceSetContainer> {
 
 tasks.named<Sync>("webAssets") {
     from(repositoryRoot.resolve("lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase"))
-    exclude("colonnade/**", "**/*provenance.json")
+    exclude("**/*provenance.json")
 }

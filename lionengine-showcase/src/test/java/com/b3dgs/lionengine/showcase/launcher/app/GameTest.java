@@ -23,6 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.AfterEach;
@@ -279,6 +280,67 @@ final class GameTest
         frames(STILL);
         click(x, STRIP);
         assertEquals(GAMES.get(2), game.getChosen());
+    }
+
+    /**
+     * Moves the pointer held down, one step after the other.
+     *
+     * @param from The horizontal position of the start in the layout, in pixels.
+     * @param to The horizontal position of the end in the layout, in pixels.
+     * @param y The vertical position in the layout, in pixels.
+     */
+    private void drag(double from, double to, double y)
+    {
+        final int scale = game.getScale().get();
+        final int steps = 10;
+        for (int step = 0; step <= steps; step++)
+        {
+            game.getInput().setPointer(0, (from + (to - from) * step / steps) * scale, y * scale, true);
+            if (step == 0)
+            {
+                game.getInput().press(PointerButton.LEFT);
+            }
+            frames(1);
+        }
+        game.getInput().release(PointerButton.LEFT);
+        frames(1);
+    }
+
+    /**
+     * The strip dragged to the left shows the last games, without choosing or playing one; the game under the pointer
+     * is then chosen by a click. A drag that starts elsewhere moves nothing.
+     */
+    @Test
+    void testDrag()
+    {
+        drag(500.0, 100.0, 150.0);
+        frames(STILL);
+        assertEquals(0.0, game.getShelf().getLeft(0));
+
+        drag(ShelfScene.MARGIN + 600.0, ShelfScene.MARGIN + 10.0, STRIP);
+        assertTrue(game.getShelf().getLeft(0) <= -400.0, () -> "Left " + game.getShelf().getLeft(0));
+        frames(STILL);
+        final int last = GAMES.size() - 1;
+        assertEquals((double) Game.WIDTH - 2 * ShelfScene.MARGIN - Assets.THUMB_WIDTH, game.getShelf().getLeft(last));
+        assertEquals(0, getPlace());
+        assertNull(game.getChosen());
+
+        click(Game.WIDTH - ShelfScene.MARGIN - 10.0, STRIP);
+        assertEquals(last, getPlace());
+    }
+
+    /**
+     * A click on the mark of the header opens the page of the project, and the launcher goes on.
+     */
+    @Test
+    void testPage()
+    {
+        final List<String> pages = new ArrayList<>();
+        click(ShelfScene.MARGIN + 10.0, 30.0);
+        game.setBrowser(pages::add);
+        click(ShelfScene.MARGIN + 10.0, 30.0);
+        assertEquals(List.of("https://github.com/b3dgs/lionengine"), pages);
+        assertTrue(isRunning());
     }
 
     /**

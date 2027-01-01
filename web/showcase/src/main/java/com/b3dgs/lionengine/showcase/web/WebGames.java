@@ -16,16 +16,13 @@
  */
 package com.b3dgs.lionengine.showcase.web;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.showcase.Showcase;
 import com.b3dgs.lionengine.showcase.launcher.CatalogGame;
 
 /**
- * Games of the page (REQ-DOC-001, ADR-0554): those of the catalog, the depth demonstration left out.
+ * Games of the page (REQ-DOC-001, ADR-0554): those of the catalog.
  *
  * @since 11.0.0
  */
@@ -37,36 +34,6 @@ final class WebGames
     static final int HEIGHT = 360;
 
     /**
-     * Returns the games a page runs.
-     *
-     * @return The games, in the order of the catalog.
-     */
-    static List<CatalogGame> getGames()
-    {
-        final List<CatalogGame> games = new ArrayList<>();
-        for (final CatalogGame game : CatalogGame.values())
-        {
-            if (game != CatalogGame.MOONLIT_COLONNADE)
-            {
-                games.add(game);
-            }
-        }
-        return games;
-    }
-
-    /**
-     * Finds the game of an address.
-     *
-     * @param identifier The identifier of the game, such as {@code fox-hop}.
-     * @return The game, {@code null} if the page has none of this name.
-     */
-    static CatalogGame find(String identifier)
-    {
-        final CatalogGame game = CatalogGame.find(identifier);
-        return getGames().contains(game) ? game : null;
-    }
-
-    /**
      * Creates a game. The {@code switch} covers the whole catalog: a new game does not compile without its line. Pearl
      * Puff has a new maze and Neon Rally other rebounds at each launch; Windfall Ridge comes without its network match,
      * since a page opens no socket; Bog and Bone joins a host over WebSocket ({@link WebShowcase}).
@@ -75,7 +42,6 @@ final class WebGames
      * @param context What the launcher gives.
      * @param resources The files of the game.
      * @return The game.
-     * @throws IllegalArgumentException If the page does not run the game.
      */
     static Showcase create(CatalogGame game, GameContext context, Resources resources)
     {
@@ -91,7 +57,7 @@ final class WebGames
             case BOG_AND_BONE -> com.b3dgs.lionengine.showcase.bog.app.Game.create(context, resources);
             case PEARL_PUFF -> com.b3dgs.lionengine.showcase.reef.app.Game.create(context, resources, seed);
             case NEON_RALLY -> com.b3dgs.lionengine.showcase.rally.app.Game.create(context, resources, seed);
-            case MOONLIT_COLONNADE -> throw new IllegalArgumentException("Not in a page: " + game.getTitle());
+            case MOONLIT_COLONNADE -> com.b3dgs.lionengine.showcase.colonnade.Game.create(context, resources);
         };
     }
 
