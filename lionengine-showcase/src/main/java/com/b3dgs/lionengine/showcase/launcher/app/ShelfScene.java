@@ -320,7 +320,7 @@ final class ShelfScene implements Scene
         }
         else if (sliding)
         {
-            if (grip.getDistance() != 0.0)
+            if (grip.isDragging())
             {
                 shelf.drag(grip.getDistance());
             }
@@ -455,10 +455,8 @@ final class ShelfScene implements Scene
 
     /**
      * Draws the title of the chosen game as its menu does: its words in their colors.
-     *
-     * @param commands The render commands.
      */
-    private void renderTitle(CommandBuffer commands)
+    private void renderTitle()
     {
         final GameText text = game.getText();
         final CatalogGame chosen = shelf.getGame();
@@ -541,7 +539,7 @@ final class ShelfScene implements Scene
                   1,
                   page ? BRIGHT : WHITE);
         text.drawRight(rank, (double) Game.WIDTH - MARGIN, HEADER_TEXT_Y, 1, WHITE);
-        renderTitle(commands);
+        renderTitle();
         text.draw(strings.get(chosen.getKind().getKey()), MARGIN, KIND_Y, 1, ORANGE);
         description.draw(commands, strings.get(chosen.getDescriptionKey()), 0, MARGIN, DESCRIPTION_Y);
 

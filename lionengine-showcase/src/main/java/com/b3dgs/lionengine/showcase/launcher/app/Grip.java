@@ -100,6 +100,16 @@ final class Grip
     }
 
     /**
+     * Tells whether the pointer moved since it was put, up to the step that lifts it.
+     *
+     * @return {@code true} during a drag.
+     */
+    boolean isDragging()
+    {
+        return moved && (held || lifted);
+    }
+
+    /**
      * Tells whether the pointer that moved was lifted at this step.
      *
      * @return {@code true} at the end of a drag.
