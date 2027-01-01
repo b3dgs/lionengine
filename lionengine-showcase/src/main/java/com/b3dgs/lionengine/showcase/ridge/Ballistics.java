@@ -199,6 +199,7 @@ public final class Ballistics
     private void fly(CropKind kind)
     {
         final boolean bouncer = kind == CropKind.BOUNCER;
+        final double top = getTop();
         if (muzzle.isBlocked() && !bouncer)
         {
             landing = Landing.GROUND;
@@ -210,7 +211,7 @@ public final class Ballistics
             final double moveY = velocityY * step;
             double part = march(moveX, moveY, bouncer ? Tuning.BOUNCER_RADIUS : Tuning.SHOT_RADIUS);
             boolean hit = part < 1.0;
-            if (!bouncer)
+            if (!bouncer && Math.min(y, y + moveY) <= top)
             {
                 part = Math.min(part, findCart(moveX, moveY, part));
                 hit |= target != Events.NO_CART;
@@ -218,6 +219,24 @@ public final class Ballistics
             move(moveX * part, moveY * part);
             end(hit);
         }
+    }
+
+    /**
+     * Returns the height above which a shot meets no cart: most of an arc is there, where no cart is looked at.
+     *
+     * @return The height, in meters.
+     */
+    private double getTop()
+    {
+        double highest = 0.0;
+        for (final Cart cart : field.getCarts().getAll())
+        {
+            if (cart.isAlive())
+            {
+                highest = Math.max(highest, cart.getY());
+            }
+        }
+        return highest + Tuning.CART_HEIGHT / 2.0 + 2.0 * Tuning.SHOT_RADIUS;
     }
 
     /**

@@ -1,0 +1,1 @@
+index: - [`ADR-0633`](0633-windfall-ridge-spreads-the-search-of-its-computer-evenly.md) — Windfall Ridge spreads the search of its computer evenly: cut by the shots it follows, 12 a step, it goes on until it is over (ACCEPTED, 2027-01-01).
