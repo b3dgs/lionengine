@@ -1,0 +1,1 @@
+index: - [`ADR-0630`](0630-the-desktop-editor-shows-files-by-kind-icon-and-picture.md) — The desktop editor shows files by kind, icon and picture: a filtered project panel, a tool bar and a file finder, the tools of a level beside a view that fills its panel, the texts at a chosen size; `FormatData`, `FileIcon`, `EditorIcon` (ACCEPTED, 2026-12-31).

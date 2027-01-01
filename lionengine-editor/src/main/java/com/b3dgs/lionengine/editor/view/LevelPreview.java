@@ -127,6 +127,8 @@ public final class LevelPreview implements ViewScene
     public static final int MIN_ZOOM = 1;
     /** Largest zoom. */
     public static final int MAX_ZOOM = 8;
+    /** Name of the size of the frame in a refusal. */
+    private static final String LOGICAL_FRAME = "Logical frame";
     /** No cell: a position outside the level, or no level shown. */
     public static final int NO_CELL = LevelCells.NONE;
     /** Half. */
@@ -184,7 +186,7 @@ public final class LevelPreview implements ViewScene
         Checks.notNull(registry, "Registry");
         Checks.notNull(resources, "Resources");
         Checks.notNull(textures, "Textures");
-        Checks.positive(logicalWidth, logicalHeight, "Logical frame");
+        Checks.positive(logicalWidth, logicalHeight, LOGICAL_FRAME);
         if (!LevelReader.FORMAT.equals(document.getFormat()))
         {
             throw new IllegalArgumentException("Not a level file: " + document.getFormat());
@@ -442,6 +444,22 @@ public final class LevelPreview implements ViewScene
             throw new IllegalArgumentException("Zoom out of [1, " + MAX_ZOOM + "]: " + value);
         }
         frame.setZoom(value);
+    }
+
+    /**
+     * Sets the size of the logical frame the preview draws, its center and its zoom kept: the view shows more of the
+     * level in a larger place (ADR-0630), once it has that size ({@code EngineView.resize}).
+     *
+     * @param logicalWidth The logical frame width in pixels (positive).
+     * @param logicalHeight The logical frame height in pixels (positive).
+     * @throws IllegalArgumentException If a size is not positive; nothing changes then.
+     * @throws IllegalStateException If the preview is closed.
+     */
+    public void resize(int logicalWidth, int logicalHeight)
+    {
+        checkOpen();
+        Checks.positive(logicalWidth, logicalHeight, LOGICAL_FRAME);
+        frame.resize(logicalWidth, logicalHeight);
     }
 
     /**

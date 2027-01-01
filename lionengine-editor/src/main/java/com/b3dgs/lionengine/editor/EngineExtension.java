@@ -146,6 +146,7 @@ public final class EngineExtension implements EditorExtension
         registry.addFormat(AtlasLoader.FORMAT, AtlasLoader.getSchema(), PackingReader::readAtlas);
         registry.addFormat(PackingList.FORMAT, PackingList.SCHEMA, PackingReader::readPacking);
         registry.addFormat(PlaytestSchema.FORMAT, PlaytestSchema.SCHEMA, new PlaytestReader(registry));
+        EngineFormats.describe(registry.getFormatData());
     }
 
     /**

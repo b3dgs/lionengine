@@ -32,6 +32,7 @@ import javax.swing.table.DefaultTableModel;
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.editor.Problem;
 import com.b3dgs.lionengine.editor.ProjectPaths;
+import com.formdev.flatlaf.util.UIScale;
 
 /**
  * The problems panel of the window (desktop-editor.md, "The window"): one row per problem that {@code validate}
@@ -43,6 +44,11 @@ final class ProblemsPanel
     private static final String[] COLUMNS =
     {
         "File", "Line", "Column", "Path", "Message"
+    };
+    /** The widths of the columns, in pixels at scale 1, shared in proportion. */
+    private static final int[] WIDTHS =
+    {
+        240, 45, 55, 160, 700
     };
     /** The clicks of a double click. */
     private static final int DOUBLE_CLICK = 2;
@@ -81,6 +87,12 @@ final class ProblemsPanel
         table.setName("problems");
         table.setDefaultEditor(Object.class, null);
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setShowGrid(false);
+        table.setFillsViewportHeight(true);
+        for (int i = 0; i < WIDTHS.length; i++)
+        {
+            table.getColumnModel().getColumn(i).setPreferredWidth(UIScale.scale(WIDTHS[i]));
+        }
         table.addMouseListener(new MouseAdapter()
         {
             @Override

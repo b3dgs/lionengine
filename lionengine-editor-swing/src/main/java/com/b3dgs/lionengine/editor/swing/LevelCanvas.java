@@ -19,10 +19,13 @@ package com.b3dgs.lionengine.editor.swing;
 import java.awt.BorderLayout;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.event.MouseWheelEvent;
+import java.awt.image.BufferedImage;
 import java.util.function.IntSupplier;
 
 import javax.swing.JComponent;
 import javax.swing.JPanel;
+import javax.swing.JScrollBar;
 import javax.swing.SwingUtilities;
 
 import com.b3dgs.lionengine.editor.view.LevelPreview;
@@ -39,19 +42,16 @@ import com.b3dgs.lionengine.level.Level;
  * {@link LevelNavigation}. The left button runs the selected tool on the selected layer: each position of the view
  * becomes the {@link LevelPress} given to the {@link LevelTools}, whose gestures are each applied as one group
  * (REQ-EDIT-015, ADR-0436); the positions of the object tools snap to half a tile, and the marks tool adds its mark,
- * unless the menu shortcut key of the system is held; the middle button drags the level; the cell under the pointer is
- * outlined. While the view has the focus, {@code Delete} removes the selected place, object or shape and {@code Escape}
- * drops the gesture ({@link LevelKeys}). Thread: the Swing event thread.
+ * unless the menu shortcut key of the system is held; the middle button drags the level, the wheel moves it or changes
+ * the zoom; the cell under the pointer is outlined. While the view has the focus, {@code Delete} removes the selected
+ * place, object or shape and {@code Escape} drops the gesture ({@link LevelKeys}). Thread: the Swing event thread.
  */
 final class LevelCanvas
 {
     /** The distance a point may be from a shape or a point to pick it, in AWT units. */
     static final int PICK = 6;
-    /**
-     * The width of the palettes at the right of the view, the same for every tool, in AWT units: a palette wider
-     * scrolls or is clipped rather than taking the width of the view (issue #1390).
-     */
-    static final int PALETTE_WIDTH = 288;
+    /** What a notch of the wheel moves the level, in pixels of the logical frame. */
+    static final int NOTCH = 32;
 
     /** The view. */
     private final ViewPanel view;
@@ -71,6 +71,12 @@ final class LevelCanvas
     private final IntSupplier layer;
     /** The view under its overlay. */
     private final JComponent layered;
+    /** Width of the frame of the game in pixels. */
+    private final int gameWidth;
+    /** Height of the frame of the game in pixels. */
+    private final int gameHeight;
+    /** {@code true} once the view took the size of its panel. */
+    private boolean sized;
     /** The last cell of the level under the pointer, kept when the pointer leaves the view, {@code null} if none. */
     private TileCell cursor;
 
@@ -95,6 +101,8 @@ final class LevelCanvas
         overlay = new LevelOverlay(preview, sides, controls, layer);
         navigation = new LevelNavigation(preview, view);
         layered = overlay.over(view);
+        gameWidth = view.getFrame().getWidth();
+        gameHeight = view.getFrame().getHeight();
     }
 
     /**
@@ -107,26 +115,63 @@ final class LevelCanvas
         final MouseAdapter pointer = new Pointer(this);
         view.addMouseListener(pointer);
         view.addMouseMotionListener(pointer);
+        view.addMouseWheelListener(pointer);
+        controls.getTools().bindKeys(view);
         LevelKeys.bind(view, this::remove, this::cancel);
         assistant.bind(layered::repaint);
         navigation.bind();
+        view.fill(this::fill);
         return this;
     }
 
     /**
-     * Creates the middle and the right of the tab: the view under its overlay with its scroll bars, and the palette at
-     * its right, {@link #PALETTE_WIDTH} wide whatever the tool, so that the view keeps its width when the tool
-     * changes.
+     * Gives the level the whole view, which took the size of its panel. The first time, the zoom becomes the largest
+     * one at which the view still shows a whole frame of the game.
+     */
+    private void fill()
+    {
+        final BufferedImage frame = view.getFrame();
+        preview.resize(frame.getWidth(), frame.getHeight());
+        if (!sized)
+        {
+            sized = true;
+            controls.zoom(ViewPanel.fit(frame.getWidth(), frame.getHeight(), gameWidth, gameHeight) - 1);
+        }
+        navigation.update();
+    }
+
+    /**
+     * Creates the middle of the tab: the tools at the left of the view under its overlay with its scroll bars.
      *
-     * @param palette The palette.
      * @return The panel.
      */
-    JComponent createCenter(JComponent palette)
+    JComponent createCenter()
     {
         final JPanel center = new JPanel(new BorderLayout());
         center.add(navigation.wrap(layered), BorderLayout.CENTER);
-        center.add(TabContents.fixWidth(palette, PALETTE_WIDTH), BorderLayout.EAST);
+        center.add(controls.getTools().getComponent(), BorderLayout.LINE_START);
         return center;
+    }
+
+    /**
+     * Turns the wheel over the view: it moves the level up and down, to the sides with Shift held, and changes the zoom
+     * with the menu shortcut key of the system held.
+     *
+     * @param notches The notches, positive towards the user.
+     * @param shift {@code true} with Shift held.
+     * @param shortcut {@code true} with the menu shortcut key held.
+     */
+    void turn(int notches, boolean shift, boolean shortcut)
+    {
+        if (shortcut)
+        {
+            controls.zoom(-notches);
+        }
+        else
+        {
+            final JScrollBar moved = shift ? navigation.getHorizontal() : navigation.getVertical();
+            moved.setValue(moved.getValue() + notches * NOTCH);
+        }
     }
 
     /**
@@ -517,6 +562,12 @@ final class LevelCanvas
         public void mouseMoved(MouseEvent event)
         {
             canvas.hover(event.getX(), event.getY(), isFree(event));
+        }
+
+        @Override
+        public void mouseWheelMoved(MouseWheelEvent event)
+        {
+            canvas.turn(event.getWheelRotation(), event.isShiftDown(), isFree(event));
         }
 
         @Override

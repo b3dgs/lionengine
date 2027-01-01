@@ -706,6 +706,11 @@ class EditorWorkflowTest(unittest.TestCase):
         self.assertIn("name: ${{ steps.package.outputs.archive-name }}", self.EDITOR)
         self.assertIn("if-no-files-found: error", self.EDITOR)
 
+    def test_launchers_started(self):
+        package, check = self.EDITOR.index("scripts/package-editor.sh"), self.EDITOR.rindex("scripts/check-editor-package.sh")
+        self.assertLess(package, check)
+        self.assertLess(check, self.EDITOR.index("Upload the package"))
+
     def test_pinned_actions(self):
         editor = set(re.findall(r"uses: (\S+)", self.EDITOR))
         self.assertTrue(editor)

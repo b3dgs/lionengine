@@ -216,6 +216,12 @@ final class SwingDialogs implements Dialogs
     }
 
     @Override
+    public void showKeys(String text)
+    {
+        JOptionPane.showMessageDialog(parent, text, "Keyboard shortcuts", JOptionPane.PLAIN_MESSAGE);
+    }
+
+    @Override
     public GameAddress askAttach(GameAddress offered, List<ServerInfo> found)
     {
         return GameDialogs.askAttach(parent, offered, found);

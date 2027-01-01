@@ -123,6 +123,13 @@ interface Dialogs
     void showAbout(String text);
 
     /**
+     * Shows the keys of the window.
+     *
+     * @param text The keys, one per line.
+     */
+    void showKeys(String text);
+
+    /**
      * Asks where to attach to a game: its address, port, way and pairing code, among the games found by a search
      * (editor-attachment.md, "In the window", ADR-0404).
      *

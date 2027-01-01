@@ -30,10 +30,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JSpinner;
 import javax.swing.JTextArea;
-import javax.swing.JTree;
 import javax.swing.text.BadLocationException;
 
 import org.junit.jupiter.api.AfterEach;
@@ -41,7 +41,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import com.b3dgs.lionengine.edit.EditDocument;
-import com.b3dgs.lionengine.editor.ProjectFile;
 
 /**
  * Test the {@link EditorShell} without a display (desktop-editor.md, "The window" and "Tests", ADR-0363): the project
@@ -130,7 +129,7 @@ final class EditorShellTest
     }
 
     /**
-     * Test the project: its files in the tree with their format and the mark of a problem, the problems with their
+     * Test the project: its files in the tree but the technical ones, the problems with their
      * line, and the recent projects.
      *
      * @param temp The copy of the project.
@@ -147,30 +146,23 @@ final class EditorShellTest
 
         final String name = temp.toFile().getName();
         assertEquals(name + "\n"
-                     + "  hero.json (lionengine.sheet)\n"
-                     + "  hero.png.provenance.json (lionengine.provenance)\n"
                      + "  objects\n"
-                     + "    ball.json (lionengine.object)\n"
-                     + "    crate.json (lionengine.object)\n"
-                     + "    hero.json (lionengine.object)\n"
-                     + "    provenance.json (lionengine.provenance)\n"
-                     + "    wedge.json (lionengine.object)\n"
+                     + "    ball\n"
+                     + "    crate\n"
+                     + "    hero\n"
+                     + "    wedge\n"
                      + "  particles\n"
-                     + "    broken.json (lionengine.particles) - invalid\n"
-                     + "    dust.json (lionengine.particles)\n"
-                     + "    provenance.json (lionengine.provenance)\n"
-                     + "  provenance.json (lionengine.provenance)\n",
-                     shell.getTree().getText());
-        assertEquals("a.json (" + ProjectTree.NO_FORMAT + ")", ProjectTree.getLabel(new ProjectFile(new File("a.json"),
-                                                                                                    null,
-                                                                                                    null)));
-        assertEquals(1, shell.getProblems().getTable().getRowCount());
-        assertEquals(name + "/particles/broken.json", shell.getProblems().getTable().getValueAt(0, 0));
-        assertEquals(Integer.toString(Projects.BROKEN_LINE), shell.getProblems().getTable().getValueAt(0, 1));
+                     + "    broken\n"
+                     + "    dust\n"
+                     + "  hero\n",
+                     shell.getLayout().getProject().getTree().getText());
+        assertEquals(1, shell.getLayout().getProblems().getTable().getRowCount());
+        assertEquals(name + "/particles/broken.json", shell.getLayout().getProblems().getTable().getValueAt(0, 0));
+        assertEquals(Integer.toString(Projects.BROKEN_LINE), shell.getLayout().getProblems().getTable().getValueAt(0, 1));
         assertEquals(List.of(List.of(temp.toFile().getAbsoluteFile().toPath().normalize().toFile())),
                      state.getRecent());
         assertTrue(changes[0] > 0);
-        assertTrue(shell.getContent().isVisible());
+        assertTrue(shell.getLayout().getComponent().isVisible());
     }
 
     /**
@@ -204,24 +196,24 @@ final class EditorShellTest
         final File dust = Projects.copyExamples(temp);
         dialogs.setFolders(List.of(temp.toFile()));
         shell.chooseProject();
-        assertTrue(shell.getTree().open(dust));
+        assertTrue(shell.getLayout().getProject().getTree().open(dust));
         shell.openFile(dust);
 
         assertEquals(List.of(dust), shell.getTabs().getFiles());
         assertEquals(dust, shell.getTabs().getShown());
-        assertEquals("dust.json", shell.getTabs().getTitle(dust));
+        assertEquals("dust", shell.getTabs().getTitle(dust));
         assertEquals(4.0, getDrag(dust), PRECISION);
         assertFalse(shell.canUndo());
         assertFalse(shell.canSave());
 
         shell.getWorkspace().apply(dust, Projects.drag(Projects.NEW_DRAG));
-        assertEquals("*dust.json", shell.getTabs().getTitle(dust));
+        assertEquals("*dust", shell.getTabs().getTitle(dust));
         assertEquals(6.0, getDrag(dust), PRECISION);
         assertTrue(shell.canSave());
         assertTrue(shell.hasChanges());
 
         shell.undo();
-        assertEquals("dust.json", shell.getTabs().getTitle(dust));
+        assertEquals("dust", shell.getTabs().getTitle(dust));
         assertFalse(shell.canUndo());
         assertTrue(shell.canRedo());
         shell.redo();
@@ -229,7 +221,7 @@ final class EditorShellTest
         assertTrue(shell.save());
 
         final EditDocument document = shell.getWorkspace().getDocument(dust);
-        assertEquals("dust.json", shell.getTabs().getTitle(dust));
+        assertEquals("dust", shell.getTabs().getTitle(dust));
         assertEquals(Projects.NEW_DRAG, document.getRoot().get("drag").asLong());
         assertEquals(Projects.NEW_DRAG, Projects.readDrag(temp), PRECISION);
         assertFalse(shell.hasChanges());
@@ -250,8 +242,8 @@ final class EditorShellTest
         final File broken = Projects.getFile(temp, Projects.BROKEN);
         shell.openProject(List.of(temp.toFile()));
 
-        shell.getProblems().open(0);
-        shell.getProblems().open(1);
+        shell.getLayout().getProblems().open(0);
+        shell.getLayout().getProblems().open(1);
 
         assertEquals(List.of(broken), shell.getTabs().getFiles());
         final JTextArea text = find(shell.getTabs().getContent(broken), JTextArea.class);
@@ -366,7 +358,7 @@ final class EditorShellTest
         dialogs.setReload(true);
         shell.checkDisk();
         assertEquals(2L, shell.getWorkspace().getDocument(dust).getRoot().get("drag").asLong());
-        assertEquals("dust.json", shell.getTabs().getTitle(dust));
+        assertEquals("dust", shell.getTabs().getTitle(dust));
         assertEquals(List.of("reload dust.json", "reload dust.json"), dialogs.getCalls());
     }
 
@@ -405,18 +397,18 @@ final class EditorShellTest
     @Test
     void testPanels()
     {
-        final JTree tree = shell.getTree().getComponent();
+        final JComponent project = shell.getLayout().getProject().getComponent();
         shell.setPanels(false, true);
 
-        assertFalse(tree.isVisible());
-        assertTrue(shell.getProblems().getComponent().isVisible());
+        assertFalse(project.isVisible());
+        assertTrue(shell.getLayout().getProblems().getComponent().isVisible());
         assertFalse(state.isTreeShown());
         assertTrue(state.isProblemsShown());
         assertEquals(EditorState.DEFAULT_TREE_DIVIDER, state.getTreeDivider());
 
         shell.setPanels(true, false);
-        assertTrue(tree.isVisible());
-        assertFalse(shell.getProblems().getComponent().isVisible());
+        assertTrue(project.isVisible());
+        assertFalse(shell.getLayout().getProblems().getComponent().isVisible());
         shell.storeLayout();
         assertEquals(EditorState.DEFAULT_PROBLEMS_DIVIDER, state.getProblemsDivider());
     }
@@ -440,7 +432,7 @@ final class EditorShellTest
 
         ((JSpinner) KindsFile.find(inspector.getComponent(), "/drag")).setValue(Double.valueOf(5.0));
 
-        assertEquals("*dust.json", shell.getTabs().getTitle(dust));
+        assertEquals("*dust", shell.getTabs().getTitle(dust));
         assertEquals(5.0, getDrag(dust), PRECISION);
         assertTrue(shell.canUndo());
         shell.undo();

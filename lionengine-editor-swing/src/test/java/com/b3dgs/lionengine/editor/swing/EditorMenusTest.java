@@ -165,7 +165,7 @@ final class EditorMenusTest
         menus.getItem(EditorMenus.TREE).doClick(0);
         assertFalse(state.isTreeShown());
         menus.getItem(EditorMenus.PROBLEMS).doClick(0);
-        assertFalse(state.isProblemsShown());
+        assertTrue(state.isProblemsShown());
         menus.getItem(EditorMenus.TREE).doClick(0);
 
         assertTrue(state.isTreeShown());

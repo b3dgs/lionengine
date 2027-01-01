@@ -42,9 +42,9 @@ final class LevelFrame
     /** The camera of the frame, at the scale of the game. */
     private final Camera camera;
     /** Logical frame width in pixels. */
-    private final int logicalWidth;
+    private int logicalWidth;
     /** Logical frame height in pixels. */
-    private final int logicalHeight;
+    private int logicalHeight;
     /** Pixels of the logical frame per meter at the zoom 1: the scale of the game. */
     private final double pixelsPerMeter;
     /** Viewport of the frame, at the zoom. */
@@ -123,6 +123,19 @@ final class LevelFrame
     void setZoom(int value)
     {
         zoom = value;
+        compute();
+    }
+
+    /**
+     * Sets the size of the logical frame, the center and the zoom kept.
+     *
+     * @param newWidth The logical frame width in pixels, positive.
+     * @param newHeight The logical frame height in pixels, positive.
+     */
+    void resize(int newWidth, int newHeight)
+    {
+        logicalWidth = newWidth;
+        logicalHeight = newHeight;
         compute();
     }
 

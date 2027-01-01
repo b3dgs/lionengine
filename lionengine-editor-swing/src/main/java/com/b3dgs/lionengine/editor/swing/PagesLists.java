@@ -16,7 +16,6 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
-import java.awt.BorderLayout;
 import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,9 +24,9 @@ import java.util.function.IntConsumer;
 import javax.swing.DefaultListModel;
 import javax.swing.JButton;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.ListSelectionModel;
 
 import com.b3dgs.lionengine.editor.view.PagesPreview;
@@ -48,7 +47,7 @@ final class PagesLists
     /** Name of the button that removes a page. */
     static final String NAME_REMOVE = "removePage";
     /** The width of the lists. */
-    private static final int WIDTH = 140;
+    private static final int WIDTH = 190;
 
     /**
      * Creates a list.
@@ -129,18 +128,12 @@ final class PagesLists
      */
     PagesLists bind()
     {
-        final JButton add = ViewControls.button(NAME_ADD, "Add page");
-        final JButton remove = ViewControls.button(NAME_REMOVE, "Remove");
+        final JButton add = Widgets.button(NAME_ADD, EditorIcon.ADD, "Add a page");
+        final JButton remove = Widgets.button(NAME_REMOVE, EditorIcon.REMOVE, "Remove the page");
         add.addActionListener(event -> canvas.addPage());
         remove.addActionListener(event -> canvas.removePage());
-        final JPanel buttons = new JPanel(new WrapLayout());
-        buttons.add(add);
-        buttons.add(remove);
-        final JPanel top = new JPanel(new BorderLayout());
-        top.add(new JScrollPane(pages), BorderLayout.CENTER);
-        top.add(buttons, BorderLayout.SOUTH);
-        component.add(top);
-        component.add(new JScrollPane(widgets));
+        component.add(Panes.stack(Panes.line(new JLabel("Pages"), Panes.bar(add, remove)), Panes.scroll(pages), null));
+        component.add(Panes.stack(Panes.line(new JLabel("Widgets"), Panes.bar()), Panes.scroll(widgets), null));
         TabContents.fixWidth(component, WIDTH);
         bind(pages, canvas::selectPage);
         bind(widgets, canvas::select);

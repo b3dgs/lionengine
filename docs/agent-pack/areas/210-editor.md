@@ -262,3 +262,12 @@ The launcher gives its hook with `registry.setPlaytest(game)`. `PlaytestGame.get
 - Since: 11.0.0
 
 In the extension of a launcher: `registry.getPages().setTheme((sheets, resources) -> theme)` and `setStrings(key)`; a `lionengine.pages` file then opens in a tab that shows its pages in the look of the game (`features/interface-pages.md`). For a tool, without a window: `new PagesPreview(document, registry, resources, textures, width, height)` is the `ViewScene` of an `EngineView` (`selectPage`, `getWidgets`, `getWidgetAt`, `reload` after each change), and `PageEdits.of(document, page)` gives each change as a group for `Workspace.apply` (`place`, `add`, `remove`, `reorder`, `arrange`)
+
+## Show the data files of a game in the desktop editor by their kind, with a readable name and a picture of their own, so that the project panel sorts, filters and finds them
+
+- Module: `editor` (desktop only)
+- Types: `FormatData`, `FormatKind`, `FileIcon`, `FileIconFinder`, `EditorRegistry`
+- Example: `BombEditor`
+- Since: 11.0.0
+
+In the extension of the game: `registry.getFormatData().describe(format, FormatKind.DATA, "Scores")` for each format of the game; `setIcon(format, root -> FileIcon.of(sheetKey))` gives a file the sprite its document names (`null` keeps the icon of the kind). `new FileIcon(sheet, animation, cell)`: the first frame of an animation, else a cell, `FileIcon.CHOSEN` for the one that shows best. The object files and the sheets have theirs already; a kind of object of a level takes that of `registry.getLevels().addSprite(id, sheet, animation)`. An inspector of the game may use the icons `EditorIcon` of `editor-swing`

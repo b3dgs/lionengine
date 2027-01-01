@@ -26,15 +26,22 @@
  * </p>
  * <ul>
  * <li>the window: {@code EditorWindow}, {@code EditorShell} (what the menus and the keys do), {@code EditorMenus},
- * {@code DocumentTabs}, {@code ProjectTree}, {@code ProblemsPanel}, {@code EditorState}, {@code Themes};</li>
+ * {@code EditorToolBar}, {@code StatusBar}, {@code WelcomePage}, {@code QuickOpen}, {@code ShellLayout},
+ * {@code DocumentTabs}, {@code ProblemsPanel}, {@code EditorState}, {@code Themes};</li>
+ * <li>the project panel: {@code ProjectPanel}, its tree {@code ProjectTree} ({@code TreeNodes}, {@code TreeEntry},
+ * {@code TreeCells}), its filter {@code ProjectFilter} and {@code KindsMenu}, the names in {@code FileNames};</li>
+ * <li>the icons and the pictures: {@code EditorIcon}, {@code IconShape}, {@code PictureIcon}, {@code ColorIcon},
+ * {@code Thumbnails} and {@code IconCells}; what the components share: {@code Widgets}, {@code Panes};</li>
  * <li>a tab: {@code TabContents} chooses it by the format, {@code PreviewViews} opens its view ({@code ViewPanel},
  * {@code ViewTimer}, {@code ViewControls}), {@code PreviewPane} lays out what the tabs share, {@code RefusalLine} tells
  * what was refused; {@code ParticleTab}, {@code SheetTab}, {@code ObjectTab}, {@code LevelTab} and
  * {@code LevelThemeTab}; {@code GameTab} for a view the game registered;</li>
  * <li>the level tab: {@code LevelCanvas} gives the pointer to the {@code LevelTools} of {@code editor.view.level},
- * {@code LevelPalettes} holds the palettes they read, {@code BrushAssistant} helps the brush, {@code LevelOverlay} is
+ * {@code ToolStrip} the icons of the tools, {@code LevelPalettes} holds the palettes they read, {@code
+ * DefinitionPictures} the pictures of the objects, {@code BrushAssistant} helps the brush, {@code LevelOverlay} is
  * what is drawn over the view, {@code LevelSides} the palettes and the inspectors, {@code LayerList} the layers;</li>
- * <li>the inspector: {@code InspectorPanel}, one component per kind of row in {@code RowEditors},
+ * <li>the inspector: {@code InspectorPanel}, its lines in {@code RowsPanel}, {@code RowLayout}, {@code RowText} and
+ * {@code RowFolds}, one component per kind of row in {@code RowEditors},
  * {@code NumberEditor}, {@code TextEditors}, {@code ChoiceEditors} and {@code StructureEditors};
  * {@code ObjectInspector} puts the position of a placed object over the same panel;</li>
  * <li>a running game: {@code GameControls}, {@code GameDialogs}; the stage map: {@code StageMapPanel},

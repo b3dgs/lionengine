@@ -145,7 +145,7 @@ final class ParticleWindowTest
             shell.openFile(dust);
             frame = new JFrame("particles");
             frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-            frame.add(shell.getContent());
+            frame.add(shell.getLayout().getComponent());
             frame.setSize(1280, 720);
             frame.setVisible(true);
             return ParticleTab.of(shell.getTabs().getContent(dust));

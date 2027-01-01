@@ -24,6 +24,7 @@ import java.util.function.Predicate;
 
 import javax.swing.JComponent;
 import javax.swing.JPanel;
+import javax.swing.JTabbedPane;
 
 import com.b3dgs.lionengine.editor.LevelDrawing;
 import com.b3dgs.lionengine.editor.Workspace;
@@ -41,15 +42,17 @@ import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * The sides of the level tab that follow the selection (level-format.md, "Level tab", ADR-0389,
- * ADR-0391): at the right, the tile palette of the selected tile layer or the palette of the definitions of the
- * selected object layer; at the left below the layers, the inspector of the level, or the inspector of the object
- * selected by the object tools ({@link ObjectTools}), which place the definition of the palette; the palette of the
- * marks while the marks tool is selected ({@link CellTools}), and the inspector of the entry, checkpoint or exit
- * selected by the place tools ({@link PlaceTools}, REQ-EDIT-015, ADR-0436). Thread: the Swing event thread.
+ * The sides of the level tab that follow the selection (level-format.md, "Level tab", ADR-0389, ADR-0391): at the
+ * right, in one tab, the tile palette of the selected tile layer or the palette of the definitions of the selected
+ * object layer; in the other, the inspector of the level, or the inspector of the object selected by the object tools
+ * ({@link ObjectTools}), which place the definition of the palette; the palette of the marks while the marks tool is
+ * selected ({@link CellTools}), and the inspector of the entry, checkpoint or exit selected by the place tools ({@link
+ * PlaceTools}, REQ-EDIT-015, ADR-0436). Thread: the Swing event thread.
  */
 final class LevelSides
 {
+    /** The name of the tabs of the palettes and the inspectors. */
+    static final String NAME_SIDEBAR = "sidebar";
     /** The card of the tile palette. */
     private static final String CARD_TILES = "tiles";
     /** The card of the palette of the definitions. */
@@ -79,6 +82,8 @@ final class LevelSides
     private final CardLayout inspectorCards = new CardLayout();
     /** The inspectors. */
     private final JPanel inspectors = new JPanel(inspectorCards);
+    /** The palettes and the inspectors, one tab each. */
+    private final JTabbedPane sidebar = new JTabbedPane();
     /** {@code true} while the palette of the definitions is shown. */
     private boolean definitionsShown;
     /** {@code true} while the inspector of an object is shown. */
@@ -141,6 +146,9 @@ final class LevelSides
         inspectors.add(inspector, CARD_LEVEL);
         inspectors.add(object.getComponent(), CARD_OBJECT);
         inspectors.add(place.getComponent(), CARD_PLACE);
+        sidebar.setName(NAME_SIDEBAR);
+        sidebar.addTab("Palette", EditorIcon.PAINT, palettes);
+        sidebar.addTab("Properties", EditorIcon.CONTROL, inspectors);
     }
 
     /**
@@ -150,6 +158,10 @@ final class LevelSides
      */
     void setTool(LevelTool selectedTool)
     {
+        if (selectedTool != tool && selectedTool.getGroup() != LevelTool.Group.SELECTION)
+        {
+            sidebar.setSelectedComponent(palettes);
+        }
         tool = selectedTool;
     }
 
@@ -198,6 +210,11 @@ final class LevelSides
             card = objectShown ? CARD_OBJECT : CARD_LEVEL;
         }
         inspectorCards.show(inspectors, card);
+        final boolean selects = tool.getGroup() == LevelTool.Group.SELECTION || placeShown;
+        if (selects && !card.equals(CARD_LEVEL))
+        {
+            sidebar.setSelectedComponent(inspectors);
+        }
         int layer = LayerList.NO_LAYER;
         if (item != null)
         {
@@ -306,6 +323,17 @@ final class LevelSides
     JComponent getPalettes()
     {
         return palettes;
+    }
+
+    /**
+     * Returns the palettes and the inspectors, one tab each: a tool that has a palette shows it, a selection shows its
+     * inspector.
+     *
+     * @return The tabs, at the right of the view.
+     */
+    JComponent getSidebar()
+    {
+        return sidebar;
     }
 
     /**

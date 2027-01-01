@@ -16,16 +16,22 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
-import com.formdev.flatlaf.FlatDarkLaf;
+import java.util.Map;
+
 import com.formdev.flatlaf.FlatLaf;
-import com.formdev.flatlaf.FlatLightLaf;
+import com.formdev.flatlaf.themes.FlatMacDarkLaf;
+import com.formdev.flatlaf.themes.FlatMacLightLaf;
 
 /**
- * The themes of the window (ADR-0334 decision 1): the light and the dark theme of FlatLaf, which also follows the
- * scale of the screen.
+ * The themes of the window (ADR-0334 decision 1): the light and the dark theme of FlatLaf, with the
+ * rounded widgets of its macOS themes on every system (ADR-0630), which also follow the scale of the screen; and the
+ * size of the texts, as a part of that of the system.
  */
 final class Themes
 {
+    /** The background of the entries selected: soft, so that their icons keep their colors. */
+    private static final String SELECTION = "mix(@accentBaseColor,@componentBackground,28%)";
+
     /**
      * Installs a theme as the look and feel, before the components are created.
      *
@@ -34,14 +40,18 @@ final class Themes
      */
     static boolean install(String theme)
     {
+        if (FlatLaf.getGlobalExtraDefaults() == null)
+        {
+            setTextSize(EditorState.TEXT_SIZES.get(0).intValue());
+        }
         final boolean installed;
         if (EditorState.DARK.equals(theme))
         {
-            installed = FlatDarkLaf.setup();
+            installed = FlatMacDarkLaf.setup();
         }
         else
         {
-            installed = FlatLightLaf.setup();
+            installed = FlatMacLightLaf.setup();
         }
         return installed;
     }
@@ -67,6 +77,25 @@ final class Themes
     static String getInstalled()
     {
         return FlatLaf.isLafDark() ? EditorState.DARK : EditorState.LIGHT;
+    }
+
+    /**
+     * Sets the size of the texts for the next theme installed or switched to; icons and rows follow it.
+     *
+     * @param percent The size, in percents of that of the system.
+     */
+    static void setTextSize(int percent)
+    {
+        FlatLaf.setGlobalExtraDefaults(Map.of("defaultFont",
+                                              percent + "%",
+                                              "Tree.selectionBackground",
+                                              SELECTION,
+                                              "Tree.selectionForeground",
+                                              "$Tree.foreground",
+                                              "List.selectionBackground",
+                                              SELECTION,
+                                              "List.selectionForeground",
+                                              "$List.foreground"));
     }
 
     /**

@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
+import java.awt.Component;
 import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.io.File;
@@ -95,8 +96,42 @@ final class EditorMenus
     static final String STEP = "step";
     /** The name of the item playing from the cursor. */
     static final String PLAY_FROM = "playFromCursor";
+    /** The name of the item finding a file by its name. */
+    static final String QUICK_OPEN = "quickOpen";
+    /** The name of the item moving to the search field of the project panel. */
+    static final String SEARCH_FILES = "searchFiles";
+    /** The name of the item switching between the light and the dark theme. */
+    static final String THEME = "theme";
+    /** The name of the item listing the keys. */
+    static final String KEYS = "keys";
+    /** Prefix of the names of the items of the sizes of the texts, followed by the percents. */
+    static final String TEXT_SIZE = "textSize";
     /** Prefix of the names of the items of the slowdowns, followed by the slowdown. */
     static final String SLOWDOWN = "slowdown";
+    /** The icons, by name of item. */
+    private static final Map<String, EditorIcon> ICONS = Map.ofEntries(Map.entry(OPEN, EditorIcon.OPEN),
+                                                                       Map.entry(CLOSE, EditorIcon.CLOSE),
+                                                                       Map.entry(SAVE, EditorIcon.SAVE),
+                                                                       Map.entry(SAVE_ALL, EditorIcon.SAVE_ALL),
+                                                                       Map.entry(UNDO, EditorIcon.UNDO),
+                                                                       Map.entry(REDO, EditorIcon.REDO),
+                                                                       Map.entry(QUICK_OPEN, EditorIcon.SEARCH),
+                                                                       Map.entry(SEARCH_FILES, EditorIcon.FILTER),
+                                                                       Map.entry(STAGE_MAP, EditorIcon.MAP),
+                                                                       Map.entry(THEME, EditorIcon.THEME),
+                                                                       Map.entry(ATTACH, EditorIcon.LINK),
+                                                                       Map.entry(PLAY_FROM, EditorIcon.PLAY_HERE),
+                                                                       Map.entry(PAUSE, EditorIcon.PAUSE),
+                                                                       Map.entry(RESUME, EditorIcon.PLAY),
+                                                                       Map.entry(STEP, EditorIcon.STEP),
+                                                                       Map.entry(KEYS, EditorIcon.HELP));
+    /** The keys of the views, after those of the menus. */
+    private static final String VIEW_KEYS = """
+
+            Over a picture: the wheel changes the zoom
+            Over a level: the wheel moves it, sideways with Shift, and zooms with %s; the middle button drags it
+            In a level: Delete removes the selection, Escape cancels, a letter takes a tool (its tool tip tells which)
+            In the tiles: the arrow keys choose the next tile""";
     /** The separator of the folder names of a recent project. */
     private static final String FOLDERS = ", ";
 
@@ -151,6 +186,7 @@ final class EditorMenus
         bar.add(createView(theme));
         bar.add(createGame());
         final JMenu help = new JMenu("Help");
+        help.add(item(KEYS, "Keyboard shortcuts", KeyStroke.getKeyStroke(KeyEvent.VK_F1, 0), this::showKeys));
         help.add(item(ABOUT_ITEM, "About", null, () -> shell.getDialogs().showAbout(ABOUT)));
         bar.add(help);
         update();
@@ -169,11 +205,14 @@ final class EditorMenus
         items.get(IMPORT).setEnabled(project);
         items.get(IMPORT_PICTURE).setEnabled(project);
         items.get(STAGE_MAP).setEnabled(project);
+        items.get(QUICK_OPEN).setEnabled(project);
+        items.get(SEARCH_FILES).setEnabled(project);
         items.get(UNDO).setEnabled(shell.canUndo());
         items.get(REDO).setEnabled(shell.canRedo());
         updateGame();
         final EditorState state = shell.getState();
         items.get(state.getTheme()).setSelected(true);
+        items.get(TEXT_SIZE + state.getTextSize()).setSelected(true);
         items.get(TREE).setSelected(state.isTreeShown());
         items.get(PROBLEMS).setSelected(state.isProblemsShown());
         recent.removeAll();
@@ -198,6 +237,17 @@ final class EditorMenus
     AbstractButton getItem(String name)
     {
         return items.get(name);
+    }
+
+    /**
+     * Returns the key of an item.
+     *
+     * @param name The name of the item.
+     * @return The key, {@code null} for none.
+     */
+    KeyStroke getKey(String name)
+    {
+        return items.get(name) instanceof final JMenuItem item ? item.getAccelerator() : null;
     }
 
     /**
@@ -232,6 +282,7 @@ final class EditorMenus
         file.add(item(OPEN, "Open project...", key(KeyEvent.VK_O, 0), shell::chooseProject));
         recent.setName("recent");
         file.add(recent);
+        file.add(item(QUICK_OPEN, "Find a file...", key(KeyEvent.VK_P, 0), () -> QuickOpen.show(shell)));
         file.addSeparator();
         file.add(item(CLOSE, "Close", key(KeyEvent.VK_W, 0), shell::closeShown));
         file.add(item(SAVE, "Save", key(KeyEvent.VK_S, 0), shell::save));
@@ -256,6 +307,11 @@ final class EditorMenus
         edit.add(item(UNDO, "Undo", key(KeyEvent.VK_Z, 0), shell::undo));
         final KeyStroke redo = mac ? key(KeyEvent.VK_Z, InputEvent.SHIFT_DOWN_MASK) : key(KeyEvent.VK_Y, 0);
         edit.add(item(REDO, "Redo", redo, shell::redo));
+        edit.addSeparator();
+        edit.add(item(SEARCH_FILES,
+                      "Search in the project panel",
+                      key(KeyEvent.VK_F, 0),
+                      () -> shell.getLayout().getProject().focusSearch()));
         return edit;
     }
 
@@ -331,14 +387,73 @@ final class EditorMenus
         dark.addActionListener(event -> theme.accept(EditorState.DARK));
         themes.add(light);
         themes.add(dark);
+        view.add(item(THEME, "Switch between light and dark", null, () -> theme.accept(getOtherTheme())));
         view.add(light);
         view.add(dark);
+        view.add(createTextSizes(theme));
         view.addSeparator();
         view.add(register(TREE, new JCheckBoxMenuItem("File tree"))).addActionListener(event -> setPanels());
         view.add(register(PROBLEMS, new JCheckBoxMenuItem("Problems"))).addActionListener(event -> setPanels());
         view.addSeparator();
         view.add(item(STAGE_MAP, "Stage map", null, () -> StageMapPanel.show(shell)));
         return view;
+    }
+
+    /**
+     * Creates the menu of the sizes of the texts.
+     *
+     * @param theme Switches the theme, which the size applies to.
+     * @return The menu.
+     */
+    private JMenu createTextSizes(Consumer<String> theme)
+    {
+        final JMenu menu = new JMenu("Text size");
+        final ButtonGroup sizes = new ButtonGroup();
+        for (final Integer size : EditorState.TEXT_SIZES)
+        {
+            final JRadioButtonMenuItem item = register(TEXT_SIZE + size, new JRadioButtonMenuItem(size + " %"));
+            item.addActionListener(event ->
+            {
+                shell.getState().setTextSize(size.intValue());
+                Themes.setTextSize(size.intValue());
+                theme.accept(shell.getState().getTheme());
+            });
+            sizes.add(item);
+            menu.add(item);
+        }
+        return menu;
+    }
+
+    /**
+     * Returns the theme that is not in use.
+     *
+     * @return The other theme.
+     */
+    private String getOtherTheme()
+    {
+        return EditorState.DARK.equals(shell.getState().getTheme()) ? EditorState.LIGHT : EditorState.DARK;
+    }
+
+    /**
+     * Shows the keys of the menus, then those of the views.
+     */
+    private void showKeys()
+    {
+        final StringBuilder text = new StringBuilder();
+        for (final Component menu : bar.getComponents())
+        {
+            for (final Component item : ((JMenu) menu).getMenuComponents())
+            {
+                final KeyStroke key = item.getName() == null ? null : getKey(item.getName());
+                if (key != null)
+                {
+                    text.append(EditorToolBar.getText(key)).append("  ").append(items.get(item.getName()).getText());
+                    text.append('\n');
+                }
+            }
+        }
+        final String zoom = InputEvent.getModifiersExText(mask);
+        shell.getDialogs().showKeys(text.append(String.format(VIEW_KEYS, zoom)).toString());
     }
 
     /**
@@ -374,6 +489,7 @@ final class EditorMenus
     {
         final JMenuItem item = new JMenuItem(text);
         item.setAccelerator(key);
+        item.setIcon(ICONS.get(name));
         item.addActionListener(event -> task.run());
         register(name, item);
         return item;

@@ -36,7 +36,6 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
-import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.JSpinner;
 import javax.swing.JTextArea;
@@ -149,7 +148,7 @@ final class InspectorPanelTest
             };
             case ALTERNATIVES -> new Object[]
             {
-                key, JPanel.class
+                key, JComboBox.class
             };
             default -> new Object[]
             {
@@ -288,9 +287,11 @@ final class InspectorPanelTest
         final Workspace workspace = KindsFile.open(temp, KindsFile.registry(), KindsFile.TEXT);
         final InspectorPanel panel = KindsFile.panel(workspace, temp, new FakeInspectorDialogs(), Map.of());
 
-        assertEquals("count", KindsFile.get(panel, "/count" + RowLayout.LABEL, JLabel.class).getText());
-        assertEquals("total" + RowLayout.DEFAULT, KindsFile.get(panel, "/total" + RowLayout.LABEL, JLabel.class)
-                                                          .getText());
+        assertEquals("Count", KindsFile.get(panel, "/count" + RowLayout.LABEL, JLabel.class).getText());
+        assertEquals("Total" + RowText.DEFAULT,
+                     KindsFile.get(panel, "/total" + RowLayout.LABEL, JLabel.class)
+                              .getAccessibleContext()
+                              .getAccessibleName());
         assertEquals("High. Not below low.",
                      KindsFile.get(panel, "/high" + RowLayout.LABEL, JLabel.class).getToolTipText());
         assertEquals("High. Not below low.", KindsFile.get(panel, "/high", JSpinner.class).getToolTipText());
@@ -299,7 +300,7 @@ final class InspectorPanelTest
         assertEquals("none", KindsFile.get(panel, "/title", JTextField.class).getText());
         assertEquals("4, max 8", KindsFile.get(panel, "/title" + LengthLabel.LENGTH, JLabel.class).getText());
         assertEquals("star", KindsFile.get(panel, "/icon#form", JTextField.class).getText());
-        assertTrue(KindsFile.get(panel, "#shape#0", JComponent.class).isEnabled());
+        assertTrue(KindsFile.get(panel, "#shape", JComponent.class).isEnabled());
         assertEquals("1, min 1, max 2", LengthLabel.getText(1, 1, 2));
     }
 
@@ -322,7 +323,8 @@ final class InspectorPanelTest
         final Workspace workspace = KindsFile.open(temp, registry, EMPTY);
         final InspectorRow row = new InspectorModel(workspace, KindsFile.file(temp)).getRows().get(0);
 
-        assertEquals("velocity (meters per second) (default)", RowLayout.getLabel(row));
+        assertEquals("Velocity (m/s)", RowText.getLabel(row));
+        assertEquals("Velocity (m/s)" + RowText.DEFAULT, RowText.getAccessibleName(row));
     }
 
     /**
@@ -340,7 +342,7 @@ final class InspectorPanelTest
         KindsFile.get(panel, "/factor" + StructureEditors.FOLD, JButton.class).doClick();
 
         assertNull(KindsFile.find(panel.getComponent(), "/factor/x"));
-        assertEquals("Unfold", KindsFile.get(panel, "/factor" + StructureEditors.FOLD, JButton.class).getText());
+        assertEquals("Unfold Factor", KindsFile.get(panel, "/factor" + StructureEditors.FOLD, JButton.class).getToolTipText());
         KindsFile.get(panel, "/factor" + StructureEditors.FOLD, JButton.class).doClick();
         assertNotNull(KindsFile.find(panel.getComponent(), "/factor/x"));
 

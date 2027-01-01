@@ -59,7 +59,10 @@ final class BlockPalette implements BlockChoices
     /** The renderer of the list, with the pictures of the blocks. */
     private final BrushPalette.IconRenderer renderer = new BrushPalette.IconRenderer();
     /** The button cutting a block. */
-    private final JButton cut = ViewControls.button(NAME_CUT, "Cut block");
+    private final JButton cut = Widgets.action(NAME_CUT,
+                                               EditorIcon.BLOCK,
+                                               "Cut block",
+                                               "Make a block of the cells selected");
     /** The refusal of the last cut. */
     private final JLabel refusal = new JLabel();
     /** The panel. */

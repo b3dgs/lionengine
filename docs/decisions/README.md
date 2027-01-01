@@ -598,6 +598,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0626`](0626-an-interface-mirrored-for-a-language-read-from-right-to-left.md) — An interface mirrored for a language read from right to left: `UiScreen.setMirror` and `InventoryUi.setMirror`, the places, the alignment, the pointer and the directions turned at the edge of the screen, the pages unchanged; `REQ-UI-011` (ACCEPTED, 2026-12-30).
 - [`ADR-0627`](0627-star-moth-mirrored-in-arabic-and-hebrew.md) — Star Moth mirrored in Arabic and Hebrew: the menu shared by the showcase games follows the direction of the language, the option of the language keeps its directions, the display of a flight changes sides (ACCEPTED, 2026-12-30).
 - [`ADR-0628`](0628-shadows-of-the-tiles-of-isometric-and-hexagonal-maps.md) — `TileShadows` on isometric and hexagonal maps: the solid tiles of a `TileLayoutView`, raised with their ground, from their foot to the top of their wall (ACCEPTED, 2026-12-30).
+- [`ADR-0630`](0630-the-desktop-editor-shows-files-by-kind-icon-and-picture.md) — The desktop editor shows files by kind, icon and picture: a filtered project panel, a tool bar and a file finder, the tools of a level beside a view that fills its panel, the texts at a chosen size; `FormatData`, `FileIcon`, `EditorIcon` (ACCEPTED, 2026-12-31).
 
 <!-- generated:end accepted-decisions -->
 

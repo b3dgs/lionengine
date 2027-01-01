@@ -58,11 +58,28 @@ final class EditorRegistry
   ObjectSprite getObjectSprite(ResourceKey object)
   LevelData getLevels()
   PagesData getPages()
+  FormatData getFormatData()
   World getWorld()
   TraitFactoryRegistry getTraits()
 final class EngineExtension implements EditorExtension
   EngineExtension()
   void register(EditorRegistry registry)
+record FileIcon(ResourceKey sheet, String animation, int cell)
+  static final int CHOSEN
+  static FileIcon of(ResourceKey sheet)
+  static FileIcon of(ObjectSprite sprite)
+interface FileIconFinder
+  FileIcon find(JsonValue root)
+final class FormatData
+  static final String NO_FORMAT
+  void describe(String format, FormatKind kind, String label)
+  void setIcon(String format, FileIconFinder finder)
+  FormatKind getKind(String format)
+  String getLabel(String format)
+  FileIconFinder getIcon(String format)
+enum FormatKind
+  LEVEL, TILES, SPRITE, OBJECT, EFFECT, SCENERY, INTERFACE, TEXT, SOUND, CONTROL, TEST, DATA, TECHNICAL
+  String getLabel()
 interface FormatReader
   void read(DataFile file)
 record ImportReport(File level, List<File> written, List<String> review)
@@ -214,6 +231,7 @@ final class Validator
 final class ViewPlatform extends AbstractPlatform
   ViewPlatform(int logicalWidth, int logicalHeight, LogSink logSink)
   void iterate()
+  void resize(int width, int height)
   void close()
   <T> T getCapability(Class<T> type)
   void start(LoopDriver driver, Inbox inbox)
@@ -232,6 +250,7 @@ final class Workspace
   Resources getResources(File file)
   Resources getEditedResources(File file)
   Resources getLiveResources(File file)
+  ResourceKey getKey(File file)
   List<Problem> getProblems()
   List<File> findUnsavedCauses(File file)
   boolean canOpen(File file)
@@ -357,6 +376,7 @@ final class EngineView
   EngineView(RenderBackend backend, int logicalWidth, int logicalHeight, ViewSceneFactory factory, Clock clock, Log log)
   GameLoop getLoop()
   ViewScene getScene()
+  void resize(int logicalWidth, int logicalHeight)
   void setFrameListener(FrameListener listener)
   void play()
   void pause()
@@ -399,6 +419,7 @@ final class LevelPreview implements ViewScene
   double getX()
   double getY()
   void setZoom(int value)
+  void resize(int logicalWidth, int logicalHeight)
   int getZoom()
   double getScale()
   double toMetersX(double frameX)

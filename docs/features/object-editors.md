@@ -5,7 +5,7 @@ The two tabs of the desktop editor for a sprite sheet file and for an object def
 - State: Available
 - Modules: `editor` (previews), `editor-swing` (tabs), with `ecs` (registry over another world) and `debug` (drawing of the shapes)
 - Requirements: `REQ-EDIT-012`, `REQ-EDIT-006`, `REQ-DEBUG-004`
-- Decision records (the reasons, opened by number): ADR-0330, ADR-0334, ADR-0370, ADR-0371, ADR-0372, ADR-0373, ADR-0374, ADR-0375, ADR-0376, ADR-0377, ADR-0469, ADR-0477, ADR-0480, ADR-0484, ADR-0491
+- Decision records (the reasons, opened by number): ADR-0330, ADR-0334, ADR-0370, ADR-0371, ADR-0372, ADR-0373, ADR-0374, ADR-0375, ADR-0376, ADR-0377, ADR-0469, ADR-0477, ADR-0480, ADR-0484, ADR-0491, ADR-0630
 
 ## What it does
 
@@ -56,8 +56,8 @@ The workspace, the inspector, the views and the shell are those of [`desktop-edi
 ### The tabs
 
 - `TabContents` chooses the tab of a document in one table by format: particles, sheet, object, level and level theme, then the formats a game gives a view of ([`desktop-editor.md`](desktop-editor.md)).
-- Every tab has the common content `PreviewPane`: the inspector at the left; at the right the controls, a list beside the view, and a line of the refusal below it (`Not shown by the preview: <reason>`).
-- The controls of every view (`ViewControls`): pause and play, one step, the time scales `1`, `1/2` and `1/4`, the zoom, the background color. They are kept for the life of the tab and never written in a file.
+- Every tab has the common content `PreviewPane`: the controls above the view, a list beside it, the inspector at the right, and a line of the refusal below the view (`Not shown by the preview: <reason>`).
+- The controls of every view (`ViewControls`), icons with a tool tip: pause and play, one step, the time scales `1`, `1/2` and `1/4`, the zoom, also changed by the wheel over the view (in a level, with the shortcut key of the system held), the background color. They are kept for the life of the tab and never written in a file.
 - An overlay is painted by Swing over the frame, outside the commands of the engine, so it does not change the render parity.
 
 ### The sheet tab
@@ -71,7 +71,7 @@ The workspace, the inspector, the views and the shell are those of [`desktop-edi
 ### The object tab
 
 - The list beside the view holds the traits of the file in their order. "Add" asks an id among those the file does not name and adds the entry with its required members, asking for a value that cannot be built; "Remove" removes the selected one. Each is one group; a refusal is shown under the list as `Not applied: <reason>`.
-- Two toggles, "Shapes" and "Sprite", hide what the view draws.
+- Two toggles, for the shapes and for the sprite, hide what the view draws.
 - The sprite is the one the launcher gives, and the button "Choose sprite" is then disabled. Else it is the one chosen in the tab: "None" or a sheet file without problem under the resource folder of the object file, then one of its animations. A sprite not drawn is shown as `Sprite not shown: <reason>`.
 - The choice, when its sprite can be loaded, is kept in the state file of the editor, never in the project, and restored when the tab opens again, in this window or the next.
 - The shell tells the other tabs each change, reload or closing of a file (`PreviewTab.follow`): the object tab reads the sheet of its sprite again when it changes.

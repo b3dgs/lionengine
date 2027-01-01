@@ -691,6 +691,31 @@ final class LevelPreviewTest
     }
 
     /**
+     * The frame resized: the center and the zoom kept, more of the level shown; a size not positive refused.
+     *
+     * @throws IOException If the level cannot be read.
+     */
+    @Test
+    void testResize() throws IOException
+    {
+        final LevelPreview preview = preview(open());
+        final double x = preview.getX();
+        preview.setZoom(2);
+
+        preview.resize(WIDTH * 2, HEIGHT * 2);
+
+        assertEquals(2, preview.getZoom());
+        assertEquals(x, preview.getX(), EPSILON);
+        assertEquals(0.0, preview.toMetersX(0.0), EPSILON);
+        assertEquals(3.0, preview.toMetersY(0.0), EPSILON);
+        assertThrows(IllegalArgumentException.class, () -> preview.resize(0, HEIGHT));
+        assertThrows(IllegalArgumentException.class, () -> preview.resize(WIDTH, 0));
+        assertEquals(0.0, preview.toMetersX(0.0), EPSILON);
+        preview.close();
+        assertThrows(IllegalStateException.class, () -> preview.resize(WIDTH, HEIGHT));
+    }
+
+    /**
      * The view moved, without a sweep; a position too far or not finite refused, the view unchanged; a center between
      * two pixels draws the tiles from the whole pixel of the camera and converts through its view transform.
      *

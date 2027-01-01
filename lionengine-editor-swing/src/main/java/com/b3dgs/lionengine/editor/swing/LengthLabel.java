@@ -94,12 +94,14 @@ final class LengthLabel implements DocumentListener
     }
 
     /**
-     * Shows the length of the text.
+     * Shows the length of the text, nothing when it has no maximum and is long enough.
      */
     private void update()
     {
         final String text = field.getText();
-        label.setText(getText(text.codePointCount(0, text.length()), min, max));
+        final int length = text.codePointCount(0, text.length());
+        final boolean told = max < Integer.MAX_VALUE || length < min;
+        label.setText(told ? getText(length, min, max) : "");
     }
 
     @Override

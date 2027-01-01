@@ -16,11 +16,11 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
@@ -47,8 +47,8 @@ final class TileCells extends JComponent
     static final String NAME = "tiles";
     /** The size a cell is enlarged to, at least, by a whole factor, in AWT units. */
     private static final int CELL_SIZE = 32;
-    /** The margin of an index in its cell, in AWT units. */
-    private static final int MARGIN = 2;
+    /** What the second line of the frame of the selected tile is smaller by, in AWT units. */
+    private static final int FRAME = 3;
     /** The values of the bounds of a tile: left, top, width and height. */
     private static final int FIELDS = 4;
     /** The offset of the width in the bounds of a tile. */
@@ -73,6 +73,8 @@ final class TileCells extends JComponent
         super();
 
         setName(NAME);
+        setFocusable(true);
+        setToolTipText(NAME);
     }
 
     /**
@@ -87,6 +89,7 @@ final class TileCells extends JComponent
             @Override
             public void mousePressed(MouseEvent event)
             {
+                requestFocusInWindow();
                 final int tile = getTileAt(event.getX(), event.getY());
                 if (tile != TileMap.EMPTY)
                 {
@@ -94,6 +97,32 @@ final class TileCells extends JComponent
                 }
             }
         });
+        Widgets.onKey(this, KeyEvent.VK_LEFT, () -> move(-1, 0, pressed));
+        Widgets.onKey(this, KeyEvent.VK_RIGHT, () -> move(1, 0, pressed));
+        Widgets.onKey(this, KeyEvent.VK_UP, () -> move(0, -1, pressed));
+        Widgets.onKey(this, KeyEvent.VK_DOWN, () -> move(0, 1, pressed));
+    }
+
+    /**
+     * Presses the tile beside the selected one, nothing without selection or outside the tiles.
+     *
+     * @param x The step to the right, in tiles.
+     * @param y The step down, in tiles.
+     * @param pressed Receives the tile.
+     */
+    private void move(int x, int y, IntConsumer pressed)
+    {
+        if (selected != TileMap.EMPTY)
+        {
+            final Rectangle bounds = getTileBounds(selected);
+            final int next = getTileAt((int) bounds.getCenterX() + x * bounds.width,
+                                       (int) bounds.getCenterY() + y * bounds.height);
+            if (next != TileMap.EMPTY)
+            {
+                pressed.accept(next);
+                scrollRectToVisible(getTileBounds(next));
+            }
+        }
     }
 
     /**
@@ -103,7 +132,7 @@ final class TileCells extends JComponent
      */
     JScrollPane createScroll()
     {
-        return new JScrollPane(this);
+        return Panes.scroll(this);
     }
 
     /**
@@ -215,6 +244,13 @@ final class TileCells extends JComponent
     }
 
     @Override
+    public String getToolTipText(MouseEvent event)
+    {
+        final int tile = getTileAt(event.getX(), event.getY());
+        return tile == TileMap.EMPTY ? null : "Tile " + tile;
+    }
+
+    @Override
     protected void paintComponent(Graphics graphics)
     {
         super.paintComponent(graphics);
@@ -224,10 +260,9 @@ final class TileCells extends JComponent
             try
             {
                 g.drawImage(image, 0, 0, image.getWidth() * scale, image.getHeight() * scale, null);
-                final int ascent = g.getFontMetrics().getAscent();
                 for (int i = 0; i < getTileCount(); i++)
                 {
-                    paintTile(g, i, ascent);
+                    paintTile(g, i);
                 }
             }
             finally
@@ -238,13 +273,12 @@ final class TileCells extends JComponent
     }
 
     /**
-     * Paints the outline and the index of a tile, filled when selected.
+     * Paints the outline of a tile, filled and thicker when selected.
      *
      * @param g The graphics.
      * @param tile The tile.
-     * @param ascent The ascent of the font.
      */
-    private void paintTile(Graphics2D g, int tile, int ascent)
+    private void paintTile(Graphics2D g, int tile)
     {
         final Rectangle bounds = getTileBounds(tile);
         if (tile == selected)
@@ -254,9 +288,9 @@ final class TileCells extends JComponent
         }
         g.setColor(tile == selected ? SheetOverlay.MARK : SheetOverlay.CELL);
         g.drawRect(bounds.x, bounds.y, bounds.width - 1, bounds.height - 1);
-        g.setColor(Color.BLACK);
-        g.drawString(String.valueOf(tile), bounds.x + MARGIN + 1, bounds.y + MARGIN + ascent + 1);
-        g.setColor(Color.WHITE);
-        g.drawString(String.valueOf(tile), bounds.x + MARGIN, bounds.y + MARGIN + ascent);
+        if (tile == selected)
+        {
+            g.drawRect(bounds.x + 1, bounds.y + 1, bounds.width - FRAME, bounds.height - FRAME);
+        }
     }
 }

@@ -214,6 +214,8 @@ public final class EditorRegistry
     private final LevelData levels = LevelData.create();
     /** What the game gives for its interface pages. */
     private final PagesData pages = PagesData.create();
+    /** What the editor shows the formats as. */
+    private final FormatData formatData = FormatData.create();
     /** The pictures of the documents, {@code null} until a launcher gives them. */
     private EditorPictures pictures;
     /** The playtest hook of the game, {@code null} until its launcher gives one. */
@@ -773,6 +775,17 @@ public final class EditorRegistry
     public PagesData getPages()
     {
         return pages;
+    }
+
+    /**
+     * Returns how the desktop editor shows the files of each format: their kind, the name of the format, the picture
+     * of a file (ADR-0630).
+     *
+     * @return The data, which a game completes with its own formats.
+     */
+    public FormatData getFormatData()
+    {
+        return formatData;
     }
 
     /**

@@ -27,7 +27,6 @@ import java.util.Map;
 import java.util.function.Function;
 
 import javax.swing.JComponent;
-import javax.swing.JSplitPane;
 
 import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.DefinitionException;
@@ -39,8 +38,8 @@ import com.b3dgs.lionengine.editor.WorkspaceListener;
 import com.b3dgs.lionengine.resources.ResourceException;
 
 /**
- * The content of the window over a {@link Workspace} (desktop-editor.md, "The window", ADR-0363): the file tree on the
- * left, the tabs of the documents in the middle and the problems at the bottom, split by resizable dividers; and the
+ * The content of the window over a {@link Workspace} (desktop-editor.md, "The window", ADR-0363): the parts of
+ * the window ({@link ShellLayout}: the files, the tabs of the documents, the problems, the status bar); and the
  * actions of the menus (open a project, open a file, save, save all, close, undo and redo of the document shown,
  * export the journal, import a level (ADR-0391), the question on closing).
  *
@@ -61,18 +60,14 @@ final class EditorShell implements WorkspaceListener
     private final EditorState state;
     /** The dialogs. */
     private final Dialogs dialogs;
-    /** The file tree. */
-    private final ProjectTree tree = new ProjectTree(this::openFile);
     /** The tabs of the documents. */
     private final DocumentTabs tabs = new DocumentTabs(this::close);
-    /** The problems. */
-    private final ProblemsPanel problems = new ProblemsPanel(this::openFile);
     /** The attachment to a running game (ADR-0404). */
     private final GameControls game = new GameControls(this);
-    /** The split of the tabs and the problems. */
-    private final JSplitPane center;
-    /** The split of the tree and the center. */
-    private final JSplitPane content;
+    /** The pictures of the files. */
+    private final Thumbnails thumbnails;
+    /** The parts of the window. */
+    private final ShellLayout layout;
     /** Notified after each change, to update the menus. */
     private Runnable changed = () ->
     {
@@ -104,12 +99,15 @@ final class EditorShell implements WorkspaceListener
         this.registry = registry;
         this.state = state;
         this.dialogs = dialogs;
-        center = new JSplitPane(JSplitPane.VERTICAL_SPLIT, tabs.getComponent(), problems.getComponent());
-        center.setResizeWeight(1.0);
-        center.setDividerLocation(state.getProblemsDivider());
-        content = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, tree.getComponent(), center);
-        content.setDividerLocation(state.getTreeDivider());
-        setPanels(state.isTreeShown(), state.isProblemsShown());
+        thumbnails = new Thumbnails(state);
+        layout = new ShellLayout(state,
+                                 thumbnails,
+                                 tabs.getComponent(),
+                                 game.getStatus(),
+                                 this::openFile,
+                                 () -> setPanels(state.isTreeShown(), !state.isProblemsShown()));
+        tabs.getComponent().addChangeListener(event -> showDocuments());
+        layout.setWelcome(null, this::chooseProject, this::openProject);
     }
 
     /**
@@ -147,7 +145,9 @@ final class EditorShell implements WorkspaceListener
                 workspace = next;
                 workspace.addListener(this);
                 state.addRecent(workspace.getFolders());
-                refreshProject();
+                layout.getProject().setProject(workspace);
+                refreshProblems();
+                layout.setWelcome(workspace, this::chooseProject, this::openProject);
                 opened = true;
             }
             catch (final IllegalArgumentException exception)
@@ -183,12 +183,14 @@ final class EditorShell implements WorkspaceListener
                                                                              inspectors,
                                                                              inspectorDialogs);
                     tabs.add(file, getTitle(file), file.getPath(), createContent(file, inspector));
+                    updateTitles();
                 }
                 else
                 {
                     final String text = Files.readString(file.toPath(), StandardCharsets.UTF_8);
                     final int line = TabContents.getLine(workspace.getFile(file));
-                    tabs.add(file, file.getName(), file.getPath(), TabContents.createText(text, line));
+                    tabs.add(file, getTitle(file), file.getPath(), TabContents.createText(text, line));
+                    updateTitles();
                 }
             }
             catch (final IOException | DefinitionException | ResourceException exception)
@@ -483,11 +485,8 @@ final class EditorShell implements WorkspaceListener
      */
     void setPanels(boolean treeShown, boolean problemsShown)
     {
-        storeLayout();
-        tree.getComponent().setVisible(treeShown);
-        problems.getComponent().setVisible(problemsShown);
-        state.setShown(treeShown, problemsShown);
-        restoreLayout();
+        layout.setPanels(treeShown, problemsShown);
+        changed.run();
     }
 
     /**
@@ -495,9 +494,7 @@ final class EditorShell implements WorkspaceListener
      */
     void storeLayout()
     {
-        final int treeDivider = state.isTreeShown() ? content.getDividerLocation() : state.getTreeDivider();
-        final int problemsDivider = state.isProblemsShown() ? center.getDividerLocation() : state.getProblemsDivider();
-        state.setDividers(treeDivider, problemsDivider);
+        layout.store();
     }
 
     /**
@@ -562,7 +559,7 @@ final class EditorShell implements WorkspaceListener
     {
         if (workspace != null)
         {
-            problems.setProblems(workspace.getFolders(), workspace.getProblems(), game.getProblems());
+            layout.setProblems(workspace, game.getProblems());
         }
     }
 
@@ -615,13 +612,23 @@ final class EditorShell implements WorkspaceListener
     }
 
     /**
-     * Returns the file tree.
+     * Returns the parts of the window.
      *
-     * @return The tree.
+     * @return The parts.
      */
-    ProjectTree getTree()
+    ShellLayout getLayout()
     {
-        return tree;
+        return layout;
+    }
+
+    /**
+     * Returns the pictures of the files.
+     *
+     * @return The pictures.
+     */
+    Thumbnails getThumbnails()
+    {
+        return thumbnails;
     }
 
     /**
@@ -632,26 +639,6 @@ final class EditorShell implements WorkspaceListener
     DocumentTabs getTabs()
     {
         return tabs;
-    }
-
-    /**
-     * Returns the problems.
-     *
-     * @return The problems.
-     */
-    ProblemsPanel getProblems()
-    {
-        return problems;
-    }
-
-    /**
-     * Returns the content of the window.
-     *
-     * @return The split of the tree and the center.
-     */
-    JComponent getContent()
-    {
-        return content;
     }
 
     /**
@@ -712,17 +699,34 @@ final class EditorShell implements WorkspaceListener
     }
 
     /**
-     * Shows the dividers at the positions of the editor's state.
+     * Shows the tabs or the welcome page, and the path of the file shown.
      */
-    private void restoreLayout()
+    private void showDocuments()
     {
-        if (state.isTreeShown())
+        final File shown = tabs.getShown();
+        final String path;
+        if (shown == null || workspace == null)
         {
-            content.setDividerLocation(state.getTreeDivider());
+            path = null;
         }
-        if (state.isProblemsShown())
+        else
         {
-            center.setDividerLocation(state.getProblemsDivider());
+            path = FileNames.getPath(workspace, shown);
+        }
+        layout.showDocuments(shown, path);
+    }
+
+    /**
+     * Shows the titles and the icons of the tabs again: a name used by two files of the project tells their folder.
+     */
+    private void updateTitles()
+    {
+        final List<File> files = tabs.getFiles();
+        for (int i = 0; i < files.size(); i++)
+        {
+            final File file = files.get(i);
+            tabs.setTitle(file, getTitle(file));
+            tabs.setIcon(file, FileNames.getIcon(workspace, file));
         }
     }
 
@@ -731,7 +735,7 @@ final class EditorShell implements WorkspaceListener
      */
     private void refreshProject()
     {
-        tree.setFiles(workspace.getFolders(), workspace.getFiles());
+        layout.getProject().refresh();
         refreshProblems();
     }
 
@@ -749,12 +753,14 @@ final class EditorShell implements WorkspaceListener
     /**
      * Returns the title of the tab of a document.
      *
-     * @param file An opened file.
-     * @return Its name, marked when its document is changed.
+     * @param file A file shown.
+     * @return Its short name, with its folder when another file of the project has it, marked when its document is
+     *         changed.
      */
     private String getTitle(File file)
     {
-        return workspace.isChanged(file) ? DocumentTabs.CHANGED + file.getName() : file.getName();
+        final String name = FileNames.getUnique(workspace.getFiles(), file);
+        return workspace.getDocument(file) != null && workspace.isChanged(file) ? DocumentTabs.CHANGED + name : name;
     }
 
     /**
@@ -811,8 +817,16 @@ final class EditorShell implements WorkspaceListener
     {
         switch (change)
         {
-            case PROBLEM, FILES -> refreshProject();
-            case SAVED -> updateTab(file);
+            case PROBLEM, FILES ->
+            {
+                refreshProject();
+                updateTitles();
+            }
+            case SAVED ->
+            {
+                thumbnails.clear();
+                updateTab(file);
+            }
             case CHANGED, RELOADED ->
             {
                 updateTab(file);

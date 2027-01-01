@@ -21,9 +21,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.b3dgs.lionengine.DefinitionException;
 import com.b3dgs.lionengine.JsonArray;
@@ -31,6 +33,7 @@ import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonReader;
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.JsonWriter;
+import com.b3dgs.lionengine.editor.FormatKind;
 import com.b3dgs.lionengine.editor.ObjectSprite;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
@@ -65,14 +68,19 @@ final class EditorState
     static final String LIGHT = "light";
     /** The dark theme of FlatLaf. */
     static final String DARK = "dark";
-    /** The default width of the window, in pixels. */
-    static final int DEFAULT_WIDTH = 1280;
-    /** The default height of the window, in pixels. */
-    static final int DEFAULT_HEIGHT = 800;
+    /** The default width of the window, in pixels, less on a smaller screen. */
+    static final int DEFAULT_WIDTH = 1600;
+    /** The default height of the window, in pixels, less on a smaller screen. */
+    static final int DEFAULT_HEIGHT = 1000;
     /** The default position of the divider of the file tree from the left, in pixels. */
-    static final int DEFAULT_TREE_DIVIDER = 280;
+    static final int DEFAULT_TREE_DIVIDER = 320;
     /** The default position of the divider of the problems from the top, in pixels. */
-    static final int DEFAULT_PROBLEMS_DIVIDER = 560;
+    static final int DEFAULT_PROBLEMS_DIVIDER = 640;
+    /** The sizes of the texts, in percents of that of the system. */
+    static final List<Integer> TEXT_SIZES = List.of(Integer.valueOf(100),
+                                                    Integer.valueOf(115),
+                                                    Integer.valueOf(130),
+                                                    Integer.valueOf(150));
 
     /** The member of the format. */
     private static final String MEMBER_FORMAT = "format";
@@ -92,7 +100,15 @@ final class EditorState
     private static final String MEMBER_TREE_SHOWN = "treeShown";
     /** The member of the problems shown. */
     private static final String MEMBER_PROBLEMS_SHOWN = "problemsShown";
-    /** The member of the seed of the brush of the level tab. */
+    /** The member of the kinds of files hidden. */
+    private static final String MEMBER_HIDDEN_KINDS = "hiddenKinds";
+    /** The member of the grouping of the files. */
+    private static final String MEMBER_GROUPED = "grouped";
+    /** The member of the size of the texts. */
+    private static final String MEMBER_TEXT_SIZE = "textSize";
+    /** The member of the window maximized. */
+    private static final String MEMBER_MAXIMIZED = "maximized";
+    /** The member of the seed of the brush. */
     private static final String MEMBER_BRUSH_SEED = "brushSeed";
     /** The member of the recent projects. */
     private static final String MEMBER_RECENT = "recent";
@@ -157,7 +173,15 @@ final class EditorState
     /** The file tree shown. */
     private boolean treeShown = true;
     /** The problems shown. */
-    private boolean problemsShown = true;
+    private boolean problemsShown;
+    /** The kinds of files hidden in the project panel. */
+    private final Set<FormatKind> hiddenKinds = EnumSet.of(FormatKind.TECHNICAL);
+    /** Whether the project panel groups the files by kind. */
+    private boolean grouped;
+    /** The size of the texts, in percents of that of the system. */
+    private int textSize = TEXT_SIZES.get(0).intValue();
+    /** Whether the window is maximized. */
+    private boolean maximized;
     /** The seed of the brush of the level tab (ADR-0437). */
     private int brushSeed = 1;
     /** The recent projects, the most recent first. */
@@ -192,6 +216,15 @@ final class EditorState
         writer.name(MEMBER_PROBLEMS_DIVIDER).value(problemsDivider);
         writer.name(MEMBER_TREE_SHOWN).value(treeShown);
         writer.name(MEMBER_PROBLEMS_SHOWN).value(problemsShown);
+        writer.name(MEMBER_HIDDEN_KINDS).beginArray();
+        for (final FormatKind kind : hiddenKinds)
+        {
+            writer.value(kind.name());
+        }
+        writer.endArray();
+        writer.name(MEMBER_GROUPED).value(grouped);
+        writer.name(MEMBER_TEXT_SIZE).value(textSize);
+        writer.name(MEMBER_MAXIMIZED).value(maximized);
         writer.name(MEMBER_BRUSH_SEED).value(brushSeed);
         writer.name(MEMBER_RECENT).beginArray();
         for (final List<File> project : recent)
@@ -328,6 +361,94 @@ final class EditorState
     }
 
     /**
+     * Returns the kinds of files hidden in the project panel.
+     *
+     * @return The kinds (an unmodifiable view), the technical files by default.
+     */
+    Set<FormatKind> getHiddenKinds()
+    {
+        return Collections.unmodifiableSet(hiddenKinds);
+    }
+
+    /**
+     * Hides or shows a kind of files in the project panel.
+     *
+     * @param kind The kind.
+     * @param hidden {@code true} to hide it.
+     */
+    void setHidden(FormatKind kind, boolean hidden)
+    {
+        if (hidden)
+        {
+            hiddenKinds.add(kind);
+        }
+        else
+        {
+            hiddenKinds.remove(kind);
+        }
+    }
+
+    /**
+     * Tells whether the project panel groups the files by kind.
+     *
+     * @return {@code true} by kind, {@code false} by folder.
+     */
+    boolean isGrouped()
+    {
+        return grouped;
+    }
+
+    /**
+     * Sets whether the project panel groups the files by kind.
+     *
+     * @param grouped {@code true} by kind, {@code false} by folder.
+     */
+    void setGrouped(boolean grouped)
+    {
+        this.grouped = grouped;
+    }
+
+    /**
+     * Returns the size of the texts.
+     *
+     * @return The size, one of {@link #TEXT_SIZES}, in percents of that of the system.
+     */
+    int getTextSize()
+    {
+        return textSize;
+    }
+
+    /**
+     * Sets the size of the texts.
+     *
+     * @param size The size in percents, the first of {@link #TEXT_SIZES} for one that is not in them.
+     */
+    void setTextSize(int size)
+    {
+        textSize = TEXT_SIZES.contains(Integer.valueOf(size)) ? size : TEXT_SIZES.get(0).intValue();
+    }
+
+    /**
+     * Tells whether the window is maximized.
+     *
+     * @return {@code true} if maximized.
+     */
+    boolean isMaximized()
+    {
+        return maximized;
+    }
+
+    /**
+     * Sets whether the window is maximized.
+     *
+     * @param maximized {@code true} if maximized.
+     */
+    void setMaximized(boolean maximized)
+    {
+        this.maximized = maximized;
+    }
+
+    /**
      * Returns the seed of the brush of the level tab.
      *
      * @return The seed, positive, {@code 1} by default.
@@ -447,6 +568,13 @@ final class EditorState
         treeShown = readBoolean(root, MEMBER_TREE_SHOWN, treeShown);
         problemsShown = readBoolean(root, MEMBER_PROBLEMS_SHOWN, problemsShown);
         brushSeed = Math.max(0, readInt(root, MEMBER_BRUSH_SEED, brushSeed));
+        grouped = readBoolean(root, MEMBER_GROUPED, grouped);
+        setTextSize(readInt(root, MEMBER_TEXT_SIZE, textSize));
+        maximized = readBoolean(root, MEMBER_MAXIMIZED, maximized);
+        if (root.has(MEMBER_HIDDEN_KINDS))
+        {
+            readKinds(root.get(MEMBER_HIDDEN_KINDS).asArray());
+        }
         if (root.has(MEMBER_RECENT))
         {
             final JsonArray projects = root.get(MEMBER_RECENT).asArray();
@@ -462,6 +590,26 @@ final class EditorState
             for (int i = 0; i < sprites.size(); i++)
             {
                 readSprite(sprites.get(i).asObject());
+            }
+        }
+    }
+
+    /**
+     * Reads the kinds hidden; a name that is not a kind is ignored, as an unknown member is.
+     *
+     * @param names The names of the kinds.
+     */
+    private void readKinds(JsonArray names)
+    {
+        hiddenKinds.clear();
+        for (int i = 0; i < names.size(); i++)
+        {
+            for (final FormatKind kind : FormatKind.values())
+            {
+                if (kind.name().equals(names.get(i).asString()))
+                {
+                    hiddenKinds.add(kind);
+                }
             }
         }
     }

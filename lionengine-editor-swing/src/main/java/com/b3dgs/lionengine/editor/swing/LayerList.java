@@ -16,19 +16,22 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
-import java.awt.BorderLayout;
-import java.awt.GridLayout;
+import java.awt.Point;
+import java.awt.Rectangle;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import javax.swing.DefaultListModel;
+import javax.swing.Icon;
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JList;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
+import javax.swing.JToggleButton;
 import javax.swing.ListSelectionModel;
 
 import com.b3dgs.lionengine.editor.view.LevelPreview;
@@ -36,6 +39,7 @@ import com.b3dgs.lionengine.editor.view.level.LevelEdit;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelLayer;
 import com.b3dgs.lionengine.level.TileLayer;
+import com.formdev.flatlaf.util.UIScale;
 
 /**
  * The list of the layers of the level tab (level-format.md, "Level tab", ADR-0389), at the left above
@@ -77,6 +81,8 @@ final class LayerList
     static final String DEFAULT_NAME = "layer ";
     /** No layer selected. */
     static final int NO_LAYER = -1;
+    /** The width of the eye at the end of a row, in pixels at scale 1. */
+    static final int EYE = 26;
     /** The rows of the list shown at least, its panel never smaller in the split of the tab. */
     private static final int VISIBLE_ROWS = 4;
 
@@ -95,21 +101,28 @@ final class LayerList
     /** The list. */
     private final JList<String> list = new JList<>(model);
     /** The button adding a tile layer. */
-    private final JButton addTiles = ViewControls.button(NAME_ADD_TILES, "Add tiles");
+    private final JButton addTiles = Widgets.button(NAME_ADD_TILES,
+                                                   EditorIcon.TILES,
+                                                   "Add a tile layer above the selected one");
     /** The button adding an object layer. */
-    private final JButton addObjects = ViewControls.button(NAME_ADD_OBJECTS, "Add objects");
+    private final JButton addObjects = Widgets.button(NAME_ADD_OBJECTS,
+                                                     EditorIcon.OBJECT,
+                                                     "Add an object layer above the selected one");
     /** The button removing the selected layer. */
-    private final JButton remove = ViewControls.button(NAME_REMOVE, "Remove");
+    private final JButton remove = Widgets.button(NAME_REMOVE, EditorIcon.REMOVE, "Remove the layer");
     /** The button renaming the selected layer. */
-    private final JButton rename = ViewControls.button(NAME_RENAME, "Rename");
+    private final JButton rename = Widgets.button(NAME_RENAME, EditorIcon.RENAME, "Rename the layer");
     /** The button moving the selected layer up. */
-    private final JButton up = ViewControls.button(NAME_UP, "Up");
+    private final JButton up = Widgets.button(NAME_UP, EditorIcon.UP, "Draw the layer above the next one");
     /** The button moving the selected layer down. */
-    private final JButton down = ViewControls.button(NAME_DOWN, "Down");
+    private final JButton down = Widgets.button(NAME_DOWN, EditorIcon.DOWN, "Draw the layer below the previous one");
     /** The toggle hiding the selected layer. */
-    private final JCheckBox hide = new JCheckBox("Hide in view");
+    private final JToggleButton hide = Widgets.toggle(NAME_HIDDEN,
+                                                        EditorIcon.HIDDEN,
+                                                        "Hide the layer in the view",
+                                                        false);
     /** The list and its buttons. */
-    private final JPanel panel = new JPanel(new BorderLayout());
+    private final JPanel panel;
     /** The index of the selected layer in the level, {@link #NO_LAYER} if none. */
     private int layer = NO_LAYER;
     /** {@code true} while the list is filled: its selection events are not the user's. */
@@ -140,22 +153,12 @@ final class LayerList
         this.selection = selection;
         list.setName(NAME_LIST);
         list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
-        hide.setName(NAME_HIDDEN);
-        addTiles.setToolTipText("Add a tile layer above the selected one");
-        addObjects.setToolTipText("Add an object layer above the selected one");
-        up.setToolTipText("Draw the layer above the next one");
-        down.setToolTipText("Draw the layer below the previous one");
-        final JPanel buttons = new JPanel(new GridLayout(0, 2));
-        buttons.add(addTiles);
-        buttons.add(addObjects);
-        buttons.add(rename);
-        buttons.add(remove);
-        buttons.add(up);
-        buttons.add(down);
-        buttons.add(hide);
+        list.setCellRenderer(new LayerCells(this::getIcon));
         list.setVisibleRowCount(VISIBLE_ROWS);
-        panel.add(new JScrollPane(list), BorderLayout.CENTER);
-        panel.add(buttons, BorderLayout.SOUTH);
+        panel = Panes.stack(Panes.line(new JLabel("Layers"),
+                                       Panes.bar(addTiles, addObjects, null, rename, up, down, hide, remove)),
+                            Panes.scroll(list),
+                            null);
         panel.setMinimumSize(panel.getPreferredSize());
     }
 
@@ -180,6 +183,14 @@ final class LayerList
         up.addActionListener(event -> move(1));
         down.addActionListener(event -> move(-1));
         hide.addActionListener(event -> setHidden(hide.isSelected()));
+        list.addMouseListener(new MouseAdapter()
+        {
+            @Override
+            public void mouseClicked(MouseEvent event)
+            {
+                clicked(event.getX(), event.getY());
+            }
+        });
         return this;
     }
 
@@ -344,6 +355,23 @@ final class LayerList
     }
 
     /**
+     * Hides or shows the layer whose eye is clicked.
+     *
+     * @param x The horizontal position in the list.
+     * @param y The vertical position in the list.
+     */
+    void clicked(int x, int y)
+    {
+        final int row = list.locationToIndex(new Point(x, y));
+        final Rectangle bounds = row < 0 ? null : list.getCellBounds(row, row);
+        if (bounds != null && bounds.contains(x, y) && x >= bounds.x + bounds.width - UIScale.scale(EYE))
+        {
+            select(toLayer(row));
+            setHidden(preview.isLayerVisible(getLayers().get(layer).name()));
+        }
+    }
+
+    /**
      * Returns the list.
      *
      * @return The list of the names shown, from the top layer down.
@@ -417,6 +445,21 @@ final class LayerList
     {
         final String kind = shown instanceof TileLayer ? TILES : OBJECTS;
         return shown.name() + kind + (preview.isLayerVisible(shown.name()) ? "" : HIDDEN);
+    }
+
+    /**
+     * Returns the icon of the kind of a layer.
+     *
+     * @param row The row in the list.
+     * @return The icon.
+     */
+    private Icon getIcon(int row)
+    {
+        final int index = toLayer(row);
+        final boolean tiles = index >= 0
+                              && index < getLayers().size()
+                              && getLayers().get(index) instanceof TileLayer;
+        return tiles ? EditorIcon.TILES : EditorIcon.OBJECT;
     }
 
     /**

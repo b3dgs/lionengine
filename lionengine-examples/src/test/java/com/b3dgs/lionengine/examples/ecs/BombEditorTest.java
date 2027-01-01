@@ -50,6 +50,8 @@ import com.b3dgs.lionengine.editor.EditorExtension;
 import com.b3dgs.lionengine.editor.EditorLauncher;
 import com.b3dgs.lionengine.editor.EditorRegistry;
 import com.b3dgs.lionengine.editor.EngineExtension;
+import com.b3dgs.lionengine.editor.FormatData;
+import com.b3dgs.lionengine.editor.FormatKind;
 import com.b3dgs.lionengine.editor.LevelImport;
 import com.b3dgs.lionengine.editor.LevelPen;
 import com.b3dgs.lionengine.editor.LevelShown;
@@ -615,5 +617,22 @@ final class BombEditorTest
         assertTrue(lines.contains("Applied 0 of 1 groups to 0 files."), lines);
         assertEquals(1, code);
         assertArrayEquals(before, Files.readAllBytes(folder.resolve(ObjectDefinitionExample.SOURCE)));
+    }
+
+    /**
+     * Test the files of the format of the game: named, sorted and drawn as the game says.
+     */
+    @Test
+    void testFormatOfTheGame()
+    {
+        final EditorRegistry registry = new EditorRegistry();
+        new EngineExtension().register(registry);
+        new BombEditor().register(registry);
+
+        final FormatData formats = registry.getFormatData();
+
+        assertEquals("Best scores", formats.getLabel(BombEditor.SCORES));
+        assertEquals(FormatKind.DATA, formats.getKind(BombEditor.SCORES));
+        assertEquals(BombEditor.SCORES_ICON, formats.getIcon(BombEditor.SCORES).find(null));
     }
 }

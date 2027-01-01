@@ -5,7 +5,7 @@ An application image of the desktop editor that opens its window and runs its co
 - State: Available
 - Modules: none of the engine; `scripts/package-editor.sh`, `.github/workflows/editor-desktop.yml`
 - Requirements: `REQ-EDIT-011`
-- Decision records (the reasons, opened by number): ADR-0310, ADR-0336, ADR-0393, ADR-0394, ADR-0408, ADR-0417, ADR-0418
+- Decision records (the reasons, opened by number): ADR-0310, ADR-0336, ADR-0393, ADR-0394, ADR-0408, ADR-0417, ADR-0418, ADR-0630
 
 ## What it does
 
@@ -34,12 +34,13 @@ scripts/package-editor.sh --check-image DIR
 ### The check of an image
 
 - `--check-image DIR` fails, with exit code `1`, unless the image holds the JARs of `lionengine-editor-swing`, `lionengine-editor` and FlatLaf, no LWJGL JAR and no JAR of natives, `RUNTIME.txt`, and the legal notices of `java.base`. The script ends with this check before it writes the archive.
+- `scripts/check-editor-package.sh DIR` runs the image on the system it is for: the command line launcher checks the data of an example and draws a sheet into `sheet.png`; the window launcher opens that folder and must still run 30 seconds later with a window on the screen, saved into `window.png`.
 - The editor links `edit-session`, since it attaches to games: the check of the release builds of the games ([`editor-attachment.md`](editor-attachment.md)) does not apply to it.
 
 ### The workflow
 
 - `editor-desktop` is started by hand only (Actions, Run workflow), outside the checks of a pull request. Its input `system` is `all`, `linux`, `windows`, `macos`, `macos-x64`, `windows-x86`, `windows-arm64` or `linux-arm64`, with the runners and JDK distributions of `showcase-desktop.yml`, at version 21: Temurin for `linux` and `windows`, BellSoft Liberica for `macos`, `macos-x64`, `windows-arm64`, `linux-arm64` and, in 32 bits, `windows-x86`.
-- It gives the script the source URL of the JDK distribution and keeps the archive as an artifact for 30 days.
+- It gives the script the source URL of the JDK distribution, starts both launchers of the image (`check-editor-package.sh`), and keeps the archive and the two pictures as an artifact for 30 days.
 
 ## Platforms
 
@@ -52,12 +53,12 @@ This packages the editor; it changes no schema and no view.
 ## Tests
 
 - `EditorPackageCheckTest` of `scripts/test-ci.py`: a complete image, a missing notice, an LWJGL native, a missing JAR.
-- `EditorWorkflowTest` of the same file: the workflow is manual, with the systems of the showcase packages.
+- `EditorWorkflowTest` of the same file: the workflow is manual, with the systems of the showcase packages, and starts the launchers.
 - A run of the workflow per system, by hand (`REQ-EDIT-011`).
 
 ## Not done
 
-- No image of Windows or macOS has been checked: the owner runs the workflow on each system.
+- The images are started by the machines of GitHub only: no person has used one on a Windows PC or a Mac.
 - The images are not signed: macOS and Windows ask for a confirmation at the first start. There is no installer and no update mechanism.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

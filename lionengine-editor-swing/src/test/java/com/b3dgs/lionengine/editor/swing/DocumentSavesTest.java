@@ -155,7 +155,7 @@ final class DocumentSavesTest
         assertOffered();
         assertFalse(shell.hasChanges());
         assertEquals(List.of(), shell.getWorkspace().getProblems());
-        assertEquals(0, shell.getProblems().getTable().getRowCount());
+        assertEquals(0, shell.getLayout().getProblems().getTable().getRowCount());
     }
 
     /**
@@ -175,7 +175,7 @@ final class DocumentSavesTest
         assertTrue(workspace.isChanged(tileset));
         assertArrayEquals(workspace.getDocument(level).toBytes(), Files.readAllBytes(level.toPath()));
         assertArrayEquals(tiles, Files.readAllBytes(tileset.toPath()));
-        assertEquals(1, shell.getProblems().getTable().getRowCount());
+        assertEquals(1, shell.getLayout().getProblems().getTable().getRowCount());
     }
 
     /**
