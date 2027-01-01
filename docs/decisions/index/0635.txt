@@ -1,0 +1,1 @@
+index: - [`ADR-0635`](0635-a-fast-forward-of-the-game-loop.md) — A fast forward of the game loop: the same steps up to 1,000 times faster, 0.1 s of steps at most before each frame, no lag reported, ended at the step that asks it; `GameLoop.setFastForward` (ACCEPTED, 2027-01-01).

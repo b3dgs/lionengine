@@ -71,6 +71,10 @@ public record LoopConfig(int updateRate,
     public static final double MIN_TIME_SCALE = 0.1;
     /** Highest time scale: 4.0. */
     public static final double MAX_TIME_SCALE = 4.0;
+    /** Fast forward speed that leaves the simulation at the time scale: 1.0. */
+    public static final double NO_FAST_FORWARD = 1.0;
+    /** Highest fast forward speed: 1,000 times real time, in practice as fast as the machine runs the steps. */
+    public static final double MAX_FAST_FORWARD = 1000.0;
     /** Default vsync snapping tolerance: 0.25 ms. */
     public static final double DEFAULT_SNAP_TOLERANCE_SECONDS = 0.000_25;
     /** Default inbox capacity: 1,024 events. */
@@ -98,6 +102,21 @@ public record LoopConfig(int updateRate,
         if (!(scale >= MIN_TIME_SCALE && scale <= MAX_TIME_SCALE))
         {
             throw new IllegalArgumentException("Time scale outside [0.1, 4.0]: " + scale);
+        }
+    }
+
+    /**
+     * Checks a fast forward speed.
+     *
+     * @param speed The speed.
+     * @throws IllegalArgumentException If the speed is outside [{@link #NO_FAST_FORWARD}, {@link #MAX_FAST_FORWARD}]
+     *             or not a number.
+     */
+    static void checkFastForward(double speed)
+    {
+        if (!(speed >= NO_FAST_FORWARD && speed <= MAX_FAST_FORWARD))
+        {
+            throw new IllegalArgumentException("Fast forward speed outside [1, 1000]: " + speed);
         }
     }
 
