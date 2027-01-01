@@ -122,6 +122,7 @@ final class ShowcaseRoundTripTest
         final List<String> folders = new ArrayList<>(games.keySet());
         folders.add("colonnade");
         folders.add("common");
+        folders.add("launcher");
 
         for (final String folder : folders)
         {
@@ -142,7 +143,7 @@ final class ShowcaseRoundTripTest
                                    Map.entry("lionengine.playtest", Integer.valueOf(2)),
                                    Map.entry("lionengine.sheet", Integer.valueOf(83)),
                                    Map.entry("lionengine.skeleton", Integer.valueOf(1)),
-                                   Map.entry("lionengine.strings", Integer.valueOf(66)),
+                                   Map.entry("lionengine.strings", Integer.valueOf(72)),
                                    Map.entry("lionengine.theme", Integer.valueOf(4)),
                                    Map.entry("lionengine.tileset", Integer.valueOf(4)),
                                    Map.entry("lionengine.water", Integer.valueOf(4))),

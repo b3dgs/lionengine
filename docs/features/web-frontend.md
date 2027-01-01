@@ -43,9 +43,9 @@ The front-end that runs a game in a web page: the platform over a canvas, the We
 
 ### The showcase games (`web/showcase`)
 
-- One page runs the nine games from the sources of `lionengine-showcase`, their desktop classes left out: `?arg=` takes the title in lower case with dashes (`fox-hop`), Fox Hop without it. It loads the files of the chosen game only.
+- One page runs the nine games from the sources of `lionengine-showcase`, their desktop classes left out: `?arg=` takes the title in lower case with dashes (`fox-hop`). Without it, or with an unknown name, the page opens the launcher of the games, which goes to the address of the game chosen and keeps the other parameters ([ADR-0634](../decisions/0634-one-launcher-for-the-showcase-games.md)). The page loads the files of the chosen game only.
 - The touch buttons show where the first pointer of the device is a finger. Bog and Bone joins a match hosted on a computer ([`real-time-strategy.md`](real-time-strategy.md#network-play)); Windfall Ridge has no network match, since a page cannot encrypt a session. The settings and the records are kept in the browser.
-- Quitting a game goes back to the page the player came from, or starts it again in a tab opened for it.
+- Quitting a game goes back to the page the player came from, the launcher or the website, or starts it again in a tab opened for it. Quitting the launcher goes back to the page that links it.
 - The website gives this page under `play/`, and `website.yml` builds it, after a green gate that holds a change of the website, of the examples, of `web/` or of the showcase, or by hand ([ADR-0602](../decisions/0602-a-fast-check-before-the-merge-and-a-gate-after-it.md)); a change of the engine alone reaches the games with the next of them.
 
 ### Platform object (`platform-web`)
@@ -124,7 +124,7 @@ python3 -I ../scripts/verify-web.py [--browser <executable>]               # the
 
 - JVM, in the `android` job of `build.yml`: `platform-web` over a page of the test (`PlatformContract`, `PointerCaptureContract`, `SystemCursorContract`, `WindowAppearanceContract`), `input-web` (`InputDeviceContract`, `WheelDeviceContract`, touches, gamepads), `resources-web` (`ResourceProviderContract`, `WritableProviderContract`), the pace of `audio-web`, and `classlib-web` against the classes of the JDK.
 - Browser, in the same job: `web/verification` draws a frame, with a shader, a mesh and a texture drawn into, and reads it back, checks a large direct buffer in a page whose memory cannot be extended, the files, the images, a TrueType font, an Arabic and a Hindi text, an MP3 file, the saves, the replaced classes, a thread that waits and is woken, a key and a touch, the sound, an HTTP request, a WebSocket connection, a game session over WebSocket, and a second launch.
-- Showcase games: the `android` job compiles them; the smoke test of the website (`website/tests/smoke.mjs`) starts each one in Chromium from its link.
+- Showcase games: the `android` job compiles them; the smoke test of the website (`website/tests/smoke.mjs`) starts the launcher and each game in Chromium from its link.
 - To look at an example: serve `web/examples/build/web` (`python3 -m http.server`) and open it, with `?arg=desert`, `?arg=rectangle`, `?arg=sound` or `?arg=text` for another one.
 
 ## Not done

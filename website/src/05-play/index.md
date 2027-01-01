@@ -11,6 +11,8 @@ import { withBase } from 'vitepress'
 
 These nine games come with the engine. They run right here, in your browser, from the same Java code as the desktop and Android versions. Click one to play: there is nothing to install.
 
+<p><a class="launcher" :href="withBase('/play/')" target="_self">Open the launcher of the games</a> to choose with the arrows or a gamepad, on the full window.</p>
+
 <div class="games">
 <a :href="withBase('/play/?arg=fox-hop')" target="_self">
   <img src="../../../docs/images/showcase-fox-hop.png" width="640" height="360" alt="Fox Hop: a fox in a meadow">
