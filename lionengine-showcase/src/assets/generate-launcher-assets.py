@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Writes the images of the launcher of the showcase (ADR-0634): the veil that darkens a cover where the launcher writes
-over it, the mark of its header and the icon of its window, both drawn from docs/logo/lionengine-icon.svg.
+over it, the mark of its header and the icon of its window, both drawn from docs/logo/lionengine-icon.svg, and the titles that
+two games draw as pictures.
 
 Needs Pillow, and Node.js with Playwright and Chromium to draw the SVG. Run it from any folder:
 python3 lionengine-showcase/src/assets/generate-launcher-assets.py
@@ -20,7 +21,9 @@ WIDTH = 640
 HEIGHT = 360
 VEIL_COLOR = (8, 10, 20)
 ICON = 64
-MARK = 24
+# The mark is reduced by the launcher to the pixels it covers, at most six times its 32 pixels.
+MARK = 192
+TITLES = {"bog": "bog-and-bone", "hollow": "grim-hollow"}
 # A Bayer matrix: the veil has few levels of opacity, ordered noise hides their steps.
 BAYER = ((0, 8, 2, 10), (12, 4, 14, 6), (3, 11, 1, 9), (15, 7, 13, 5))
 
@@ -62,6 +65,16 @@ def write_logo():
             logo.resize((size, size), Image.Resampling.LANCZOS).save(OUTPUT / name, optimize=True)
 
 
+def write_titles():
+    """Copies the titles the games draw as pictures, cut to their letters."""
+    target = OUTPUT.parent / "titles"
+    target.mkdir(exist_ok=True)
+    for folder, name in TITLES.items():
+        title = Image.open(OUTPUT.parents[1] / folder / "images/title.png").convert("RGBA")
+        title.crop(title.getbbox()).save(target / (name + ".png"), optimize=True)
+
+
 if __name__ == "__main__":
+    write_titles()
     write_veil()
     write_logo()
