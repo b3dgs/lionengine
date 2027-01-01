@@ -142,7 +142,7 @@ The launcher `launcher.app.ShowcaseLauncher` shows a picture, the title in the c
 [`features/sprite-sheet.md`](features/sprite-sheet.md), [`features/sprite.md`](features/sprite.md), [`features/animated-sprite.md`](features/animated-sprite.md), [`features/skeleton.md`](features/skeleton.md), [`features/background-file.md`](features/background-file.md)
 
 - PNG and GIF images give the same pixels on every platform (example `ImageDecodingExample`); JPEG and BMP on the desktop, and WebP too on Android, on iOS and in a browser, by an optional decoder (example `ImageFormatsExample`).
-- An image is decoded once, shared between scenes and freed with its last user, with an optional limit of memory; a changed image is reloaded during development (example `ImageCacheExample`).
+- An image is decoded once, shared between scenes and freed with its last user, with an optional limit of memory; a changed image is reloaded during development (example `ImageCacheExample`). On request, the pixels of the image files leave the memory once the graphics card has them, and are read again from their file when needed (example `PackedAtlasExample`).
 - A sprite sheet cuts an image into a grid of cells, in code or in a file that also declares animations and color templates (examples `SpriteSheetExample`, `SheetLoaderExample`).
 - Many sprites share one image; each is moved, scaled, mirrored, turned around its pivot, tinted and faded at each frame (examples `SpriteExample`, `SpriteSharingExample`), or flashed to a silhouette and color-graded once (example `ColorTransformExample`).
 - Color variants of a sprite, such as team colors, come from a color template, without another image file (example `TeamColorExample`).

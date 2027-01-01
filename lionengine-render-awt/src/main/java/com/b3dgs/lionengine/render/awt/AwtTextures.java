@@ -33,8 +33,9 @@ import com.b3dgs.lionengine.render.TextureStore;
  * <p>
  * Each texture keeps the shared pixel array until it is released; its image is created at its first use or at
  * {@link #prepare(int)}, on the runtime thread, which is the render thread. The image wraps the shared array without
- * copying it, so a texture is held once in memory (ADR-0047, decision 2). Handles count from {@code 1} and
- * are never reused, so a released handle never draws another texture. Runtime thread only.
+ * copying it, so a texture is held once in memory (ADR-0047, decision 2). Handles are
+ * never given twice, so a released handle never draws another texture; their slots are, so that the tables do not grow
+ * with the number of textures created ({@link AwtHandles}, ADR-0641). Runtime thread only.
  * </p>
  *
  * <p>
@@ -57,26 +58,26 @@ final class AwtTextures implements TextureStore
         0x00FF0000, 0x0000FF00, 0x000000FF, 0xFF000000
     };
 
-    /** Pixels by handle, {@code null} for a free slot. */
+    /** Pixels by slot, {@code null} for a free slot. */
     private int[][] pixels = new int[INITIAL_SLOTS][];
-    /** Widths by handle. */
+    /** Widths by slot. */
     private int[] widths = new int[INITIAL_SLOTS];
-    /** Heights by handle. */
+    /** Heights by slot. */
     private int[] heights = new int[INITIAL_SLOTS];
-    /** Images by handle, {@code null} until uploaded. */
+    /** Images by slot, {@code null} until uploaded. */
     private BufferedImage[] images = new BufferedImage[INITIAL_SLOTS];
-    /** Slots of the index maps by handle, {@code null} for another resource. */
+    /** Slots of the index maps by slot, {@code null} for another resource. */
     private byte[][] slots = new byte[INITIAL_SLOTS][];
-    /** Left edges of the rectangles of the index maps by handle, in texture pixels. */
+    /** Left edges of the rectangles of the index maps by slot, in texture pixels. */
     private int[] originsX = new int[INITIAL_SLOTS];
-    /** Top edges of the rectangles of the index maps by handle, in texture pixels. */
+    /** Top edges of the rectangles of the index maps by slot, in texture pixels. */
     private int[] originsY = new int[INITIAL_SLOTS];
-    /** Numbers of colors of the index maps and of the line palettes by handle, {@code 0} for a texture. */
+    /** Numbers of colors of the index maps and of the line palettes by slot, {@code 0} for a texture. */
     private int[] colors = new int[INITIAL_SLOTS];
-    /** State of the textures made to be drawn into, by handle. */
+    /** State of the textures made to be drawn into, by slot. */
     private byte[] targets = new byte[INITIAL_SLOTS];
-    /** Last handle given. */
-    private int last;
+    /** Handles and their slots, the index of every table. */
+    private final AwtHandles handles = new AwtHandles();
 
     /**
      * Creates an empty store.
@@ -98,15 +99,16 @@ final class AwtTextures implements TextureStore
         {
             return null;
         }
-        if (images[texture] == null)
+        final int slot = handles.find(texture);
+        if (images[slot] == null)
         {
-            final int width = widths[texture];
-            final int height = heights[texture];
-            final DataBufferInt buffer = new DataBufferInt(pixels[texture], width * height);
+            final int width = widths[slot];
+            final int height = heights[slot];
+            final DataBufferInt buffer = new DataBufferInt(pixels[slot], width * height);
             final WritableRaster raster = Raster.createPackedRaster(buffer, width, height, width, MASKS, null);
-            images[texture] = new BufferedImage(ColorModel.getRGBdefault(), raster, false, null);
+            images[slot] = new BufferedImage(ColorModel.getRGBdefault(), raster, false, null);
         }
-        return images[texture];
+        return images[slot];
     }
 
     /**
@@ -117,7 +119,7 @@ final class AwtTextures implements TextureStore
      */
     int[] getPixels(int texture)
     {
-        return pixels[texture];
+        return pixels[handles.find(texture)];
     }
 
     /**
@@ -128,7 +130,7 @@ final class AwtTextures implements TextureStore
      */
     int getWidth(int texture)
     {
-        return widths[texture];
+        return widths[handles.find(texture)];
     }
 
     /**
@@ -139,7 +141,7 @@ final class AwtTextures implements TextureStore
      */
     int getHeight(int texture)
     {
-        return heights[texture];
+        return heights[handles.find(texture)];
     }
 
     /**
@@ -150,7 +152,8 @@ final class AwtTextures implements TextureStore
      */
     boolean isAlive(int texture)
     {
-        return texture > 0 && texture <= last && pixels[texture] != null && colors[texture] == 0;
+        final int slot = handles.find(texture);
+        return pixels[slot] != null && colors[slot] == 0;
     }
 
     /**
@@ -161,7 +164,7 @@ final class AwtTextures implements TextureStore
      */
     boolean isIndexMap(int handle)
     {
-        return handle > 0 && handle <= last && slots[handle] != null;
+        return slots[handles.find(handle)] != null;
     }
 
     /**
@@ -172,7 +175,8 @@ final class AwtTextures implements TextureStore
      */
     boolean isLinePalette(int handle)
     {
-        return handle > 0 && handle <= last && pixels[handle] != null && colors[handle] != 0;
+        final int slot = handles.find(handle);
+        return pixels[slot] != null && colors[slot] != 0;
     }
 
     /**
@@ -184,7 +188,7 @@ final class AwtTextures implements TextureStore
      */
     boolean isRaster(int indexMap, int linePalette)
     {
-        return isIndexMap(indexMap) && isLinePalette(linePalette) && colors[indexMap] == colors[linePalette];
+        return isIndexMap(indexMap) && isLinePalette(linePalette) && getColors(indexMap) == getColors(linePalette);
     }
 
     /**
@@ -196,7 +200,7 @@ final class AwtTextures implements TextureStore
      */
     byte[] getSlots(int indexMap)
     {
-        return slots[indexMap];
+        return slots[handles.find(indexMap)];
     }
 
     /**
@@ -207,7 +211,7 @@ final class AwtTextures implements TextureStore
      */
     int getOriginX(int indexMap)
     {
-        return originsX[indexMap];
+        return originsX[handles.find(indexMap)];
     }
 
     /**
@@ -218,7 +222,7 @@ final class AwtTextures implements TextureStore
      */
     int getOriginY(int indexMap)
     {
-        return originsY[indexMap];
+        return originsY[handles.find(indexMap)];
     }
 
     /**
@@ -229,20 +233,20 @@ final class AwtTextures implements TextureStore
      */
     int getColors(int handle)
     {
-        return colors[handle];
+        return colors[handles.find(handle)];
     }
 
     /**
-     * Takes the next handle, growing the arrays when full.
+     * Takes the next handle, growing the tables when full.
      *
      * @return The handle.
      */
     private int next()
     {
-        last++;
-        if (last == pixels.length)
+        final int handle = handles.take();
+        final int capacity = handles.getCapacity();
+        if (capacity > pixels.length)
         {
-            final int capacity = pixels.length * 2;
             pixels = Arrays.copyOf(pixels, capacity);
             widths = Arrays.copyOf(widths, capacity);
             heights = Arrays.copyOf(heights, capacity);
@@ -253,7 +257,7 @@ final class AwtTextures implements TextureStore
             colors = Arrays.copyOf(colors, capacity);
             targets = Arrays.copyOf(targets, capacity);
         }
-        return last;
+        return handle;
     }
 
     @Override
@@ -264,9 +268,10 @@ final class AwtTextures implements TextureStore
             throw new IllegalArgumentException("Invalid texture: " + width + 'x' + height);
         }
         final int texture = next();
-        pixels[texture] = argb;
-        widths[texture] = width;
-        heights[texture] = height;
+        final int slot = handles.find(texture);
+        pixels[slot] = argb;
+        widths[slot] = width;
+        heights[slot] = height;
         return texture;
     }
 
@@ -275,7 +280,7 @@ final class AwtTextures implements TextureStore
     {
         Checks.positive(width, height, "Texture");
         final int texture = create(width, height, new int[width * height]);
-        targets[texture] = EMPTY;
+        targets[handles.find(texture)] = EMPTY;
         return texture;
     }
 
@@ -287,7 +292,7 @@ final class AwtTextures implements TextureStore
      */
     boolean isTarget(int texture)
     {
-        return isAlive(texture) && targets[texture] != 0;
+        return isAlive(texture) && targets[handles.find(texture)] != 0;
     }
 
     /**
@@ -297,7 +302,7 @@ final class AwtTextures implements TextureStore
      */
     void setDrawn(int texture)
     {
-        targets[texture] = DRAWN;
+        targets[handles.find(texture)] = DRAWN;
     }
 
     /**
@@ -308,7 +313,7 @@ final class AwtTextures implements TextureStore
      */
     boolean isDrawn(int texture)
     {
-        return isAlive(texture) && targets[texture] == DRAWN;
+        return isAlive(texture) && targets[handles.find(texture)] == DRAWN;
     }
 
     @Override
@@ -316,12 +321,13 @@ final class AwtTextures implements TextureStore
     {
         RasterResources.checkIndexMap(x, y, width, height, colorCount, mapSlots);
         final int indexMap = next();
-        slots[indexMap] = mapSlots;
-        originsX[indexMap] = x;
-        originsY[indexMap] = y;
-        widths[indexMap] = width;
-        heights[indexMap] = height;
-        colors[indexMap] = colorCount;
+        final int slot = handles.find(indexMap);
+        slots[slot] = mapSlots;
+        originsX[slot] = x;
+        originsY[slot] = y;
+        widths[slot] = width;
+        heights[slot] = height;
+        colors[slot] = colorCount;
         return indexMap;
     }
 
@@ -337,10 +343,11 @@ final class AwtTextures implements TextureStore
     {
         RasterResources.checkLinePalette(colorCount, lines, rgb);
         final int linePalette = next();
-        pixels[linePalette] = rgb;
-        widths[linePalette] = colorCount;
-        heights[linePalette] = lines;
-        colors[linePalette] = colorCount;
+        final int slot = handles.find(linePalette);
+        pixels[slot] = rgb;
+        widths[slot] = colorCount;
+        heights[slot] = lines;
+        colors[slot] = colorCount;
         return linePalette;
     }
 
@@ -373,12 +380,15 @@ final class AwtTextures implements TextureStore
     @Override
     public void release(int texture)
     {
-        if (texture > 0 && texture <= last)
+        final int slot = handles.find(texture);
+        if (slot > 0)
         {
-            pixels[texture] = null;
-            images[texture] = null;
-            slots[texture] = null;
-            colors[texture] = 0;
+            pixels[slot] = null;
+            images[slot] = null;
+            slots[slot] = null;
+            colors[slot] = 0;
+            targets[slot] = 0;
+            handles.release(texture);
         }
     }
 }

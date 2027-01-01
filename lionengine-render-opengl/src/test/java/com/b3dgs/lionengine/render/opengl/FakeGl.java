@@ -440,7 +440,7 @@ public final class FakeGl implements Gl
     }
 
     /**
-     * Returns the number of texture images given with data.
+     * Returns the number of texture images, and of bands of images, given with data.
      *
      * @return The number of uploads.
      */
@@ -1034,12 +1034,6 @@ public final class FakeGl implements Gl
     }
 
     @Override
-    public void glDeleteBuffers(int count, int[] names, int offset)
-    {
-        delete(count, names, offset);
-    }
-
-    @Override
     public void glDeleteFramebuffers(int count, int[] names, int offset)
     {
         delete(count, names, offset);
@@ -1293,6 +1287,22 @@ public final class FakeGl implements Gl
             }
             uploads++;
         }
+    }
+
+    @Override
+    public void glTexSubImage2D(int target, int y, int width, int height, int format, int type, Buffer pixels)
+    {
+        if (recording)
+        {
+            final int rowBytes = width * QUAD_VERTICES;
+            if (images[texture] == null)
+            {
+                images[texture] = new byte[widths[texture] * heights[texture] * QUAD_VERTICES];
+            }
+            final byte[] rows = unpack((ByteBuffer) pixels, rowBytes, height);
+            System.arraycopy(rows, 0, images[texture], y * rowBytes, rows.length);
+        }
+        uploads++;
     }
 
     @Override

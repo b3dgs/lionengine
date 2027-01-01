@@ -46,7 +46,8 @@ import com.b3dgs.lionengine.resources.Resources;
  *
  * <p>
  * An image already cached stays as it is, and a page is given a texture only when an image of it is taken. A failed
- * load changes nothing in the cache.
+ * load changes nothing in the cache. The pixels of a page may leave the memory once the graphics card has them
+ * ({@link ImageCache#setPixelsDropped(boolean)}).
  * </p>
  *
  * @since 11.0.0
@@ -189,7 +190,12 @@ public final class AtlasLoader
         {
             if (pixels[i] != null)
             {
-                pages[i] = new ImagePage(cache, pixels[i].getWidth(), pixels[i].getHeight(), pixels[i].array(), true);
+                pages[i] = new ImagePage(cache,
+                                         pixels[i].getWidth(),
+                                         pixels[i].getHeight(),
+                                         pixels[i].array(),
+                                         true,
+                                         cache.getFile(definition.getPages().get(i)));
                 count++;
             }
         }

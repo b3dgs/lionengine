@@ -123,7 +123,7 @@ Details: [`features/audio-short-and-long-sounds.md`](../features/audio-short-and
 ## Images, sprites and animations (ADR-0003, ADR-0026, ADR-0033)
 
 - A shared immutable **source** (image and region, held by the reference-counted cache of `graphics`) is separate from a lightweight mutable **sprite instance**, changed in the update phase only. A sprite owns no image and never bakes; a position computed for the frame is given to its render, which never changes it.
-- An image releases its texture with its last handle. A sheet group is reference-counted through its handles, each released by its acquirer (normally the scene, and the tile map for its tileset), the last release freeing every image together. Context loss is recovered by the texture store from the pixel arrays it keeps, without the cache (ADR-0047).
+- An image releases its texture with its last handle. A sheet group is reference-counted through its handles, each released by its acquirer (normally the scene, and the tile map for its tileset), the last release freeing every image together. Context loss is recovered by the texture store from the pixel arrays it keeps, without the cache (ADR-0047), or from the file of an image whose pixels the game asked to drop (ADR-0641).
 - The PNG and GIF decoders are pure Java and registered by default; other formats come from optional decoder modules (`graphics-imageio`, `graphics-android`) registered explicitly.
 - The tint and the alpha of a color transform are applied per frame by every render backend (ADR-0479), its other parts are baked once by the cache into a shared variant (ADR-0056).
 - Animation time advances with the simulation step only; rendering only reads (REQ-LOOP-006).

@@ -17,13 +17,15 @@
 package com.b3dgs.lionengine.graphics;
 
 import com.b3dgs.lionengine.render.TextureStore;
+import com.b3dgs.lionengine.resources.ResourceKey;
 
 /**
  * Pixels and texture of cached images: the page of an atlas, shared by the images packed in it, each one bordered by
  * one pixel repeating its edges (ADR-0228 decisions 3, 10 and 11), or the page of one image that fills it.
  *
  * <p>
- * The pixels are never modified after creation; the texture store shares them read-only (ADR-0047). The page counts
+ * The pixels are never modified after creation; the texture store shares them read-only (ADR-0047). Those of an image
+ * file may be dropped once uploaded, and read again from it ({@link FilePixels}, ADR-0641). The page counts
  * its bytes in the cache and its images still cached; the last one to leave the cache releases the texture and frees
  * the bytes. A development reload of an image of the page replaces the pixels and the texture together, with new ones.
  * Runtime thread only, checked by the cache.
@@ -64,8 +66,13 @@ final class ImagePage
     private int width;
     /** Height in pixels. */
     private int height;
-    /** The pixels, packed {@code 0xAARRGGBB}, row-major; {@code null} once the page left memory. */
+    /**
+     * The pixels, packed {@code 0xAARRGGBB}, row-major; {@code null} once the page left memory, or when {@link #file}
+     * gives them.
+     */
     private int[] argb;
+    /** The pixels that can be read again from their file, {@code null} when the page keeps them. */
+    private FilePixels file;
     /** The texture of the pixels. */
     private int texture;
     /** Number of images of the page still cached. */
@@ -79,8 +86,9 @@ final class ImagePage
      * @param height The height in pixels.
      * @param argb The pixels, owned by the page from now on and never modified.
      * @param atlas {@code true} for the page of an atlas, {@code false} for the page of one image.
+     * @param key The image file to read the pixels from once they were dropped, {@code null} to keep them.
      */
-    ImagePage(ImageCache cache, int width, int height, int[] argb, boolean atlas)
+    ImagePage(ImageCache cache, int width, int height, int[] argb, boolean atlas, ResourceKey key)
     {
         super();
 
@@ -88,10 +96,34 @@ final class ImagePage
         textures = cache.getTextures();
         this.width = width;
         this.height = height;
-        this.argb = argb;
         this.atlas = atlas;
-        texture = textures.create(width, height, argb);
+        texture = create(argb, key);
         cache.claim(getBytes());
+    }
+
+    /**
+     * Creates a texture of the size of the page and takes its pixels.
+     *
+     * @param pixels The pixels.
+     * @param key The image file to read them from once they were dropped, {@code null} to keep them.
+     * @return The texture.
+     */
+    private int create(int[] pixels, ResourceKey key)
+    {
+        final int created;
+        if (key == null)
+        {
+            file = null;
+            argb = pixels;
+            created = textures.create(width, height, pixels);
+        }
+        else
+        {
+            file = new FilePixels(cache, key, width, height, pixels);
+            argb = null;
+            created = textures.createFrom(width, height, file);
+        }
+        return created;
     }
 
     /**
@@ -112,13 +144,15 @@ final class ImagePage
         {
             textures.release(texture);
             argb = null;
+            file = null;
             cache.free(getBytes());
         }
     }
 
     /**
      * Replaces an image of the page, of the same size, for a development reload: creates the texture of a copy of the
-     * pixels with the new image, then releases the previous one.
+     * pixels with the new image, then releases the previous one. The page keeps its pixels from then on: no file holds
+     * them.
      *
      * @param left The left edge of the image in the page.
      * @param top The top edge of the image in the page.
@@ -127,12 +161,11 @@ final class ImagePage
      */
     void replace(int left, int top, int[] pixels, int imageWidth)
     {
-        final int[] copy = argb.clone();
+        final int[] copy = getPixels().clone();
         draw(copy, width, left, top, pixels, imageWidth);
-        final int newTexture = textures.create(width, height, copy);
-        textures.release(texture);
-        argb = copy;
-        texture = newTexture;
+        final int previous = texture;
+        texture = create(copy, null);
+        textures.release(previous);
     }
 
     /**
@@ -145,13 +178,12 @@ final class ImagePage
      */
     void replace(int newWidth, int newHeight, int[] newArgb)
     {
-        final int newTexture = textures.create(newWidth, newHeight, newArgb);
-        textures.release(texture);
+        final int previous = texture;
         cache.free(getBytes());
         width = newWidth;
         height = newHeight;
-        argb = newArgb;
-        texture = newTexture;
+        texture = create(newArgb, file == null ? null : file.getKey());
+        textures.release(previous);
         cache.claim(getBytes());
     }
 
@@ -196,13 +228,15 @@ final class ImagePage
     }
 
     /**
-     * Returns the pixels, read-only.
+     * Returns the pixels, read-only, decoded again from their file if they were dropped.
      *
      * @return The pixels of the page, never modified.
+     * @throws com.b3dgs.lionengine.resources.ResourceException If they were dropped and the file can no longer be read.
+     * @throws ImageDecodingException If they were dropped and the file is no longer an image of the same size.
      */
     int[] getPixels()
     {
-        return argb;
+        return file == null ? argb : file.getPixels();
     }
 
     /**

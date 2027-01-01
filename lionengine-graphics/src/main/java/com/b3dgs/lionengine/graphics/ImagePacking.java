@@ -230,7 +230,7 @@ final class ImagePacking
         for (int page = 0; page < count; page++)
         {
             final int width = packer.getPageWidth(page);
-            pages[page] = new ImagePage(cache, width, packer.getPageHeight(page), pixels[page], true);
+            pages[page] = new ImagePage(cache, width, packer.getPageHeight(page), pixels[page], true, null);
         }
         return pages;
     }

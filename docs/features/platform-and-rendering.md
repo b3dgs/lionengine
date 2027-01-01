@@ -82,7 +82,7 @@ With `d` a channel of the frame, `s` the texel times the tint and `a` the opacit
 
 ### Textures and presentation
 
-- `TextureStore.create(width, height, argb)` gives a handle, an `int` never reused, from straight-alpha `0xAARRGGBB` pixels, row by row. The array is shared: the caller does not change it, and the backend keeps it to make the texture again after a loss of the context.
+- `TextureStore.create(width, height, argb)` gives a handle, an `int` never reused, from straight-alpha `0xAARRGGBB` pixels, row by row. The array is shared: the caller does not change it, and the backend keeps it to make the texture again after a loss of the context. `createFrom(width, height, source)` asks a `PixelSource` for them at each upload instead, and tells it when it no longer needs them; a backend that draws from the pixels keeps them (ADR-0641).
 - A texture is uploaded at its first use, or by `prepare` during a loading. One larger than the context can hold draws nothing, and `prepare` refuses it with an `IllegalArgumentException`, the texture staying alive. `release` is idempotent. An entry whose texture is released draws nothing.
 - `RenderBackend.present(commands)` clears the logical frame to opaque black, draws the entries, then scales the frame to the surface with the geometry and the filters in effect, black around it. It does not change the buffer.
 
@@ -127,7 +127,7 @@ Signatures: [`lionengine-platform-api.txt`](../agent-pack/api/lionengine-platfor
 | `Viewport` | clip, offset and zoom | `ZoomedViewExample` |
 | `CommandBuffer.setViewport` with a rotation | a turned view | `TurnedViewExample` |
 | `Shapes` | primitives | `DebugShapesExample` |
-| `RenderBackend`, `TextureStore` | a renderer | |
+| `RenderBackend`, `TextureStore`, `PixelSource` | a renderer, its textures and the owner of their pixels | |
 | `HeadlessGame`, `HeadlessPlatform`, `RecordingBackend` | a game in a test | `HeadlessGameTest` |
 | `AbstractPlatform`, `PlatformListeners`, `PlatformEvents`, `PostedPlatformEvent`, `ThreadWorkerPool`, `FramePacer`, `DisplayState`; `LitEntries` | for the author of a platform or of a renderer | `PlatformSupportExample` |
 

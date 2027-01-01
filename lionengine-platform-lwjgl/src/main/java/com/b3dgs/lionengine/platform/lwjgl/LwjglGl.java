@@ -112,15 +112,6 @@ final class LwjglGl extends LwjglProgramGl
     }
 
     @Override
-    public void glDeleteBuffers(int count, int[] names, int offset)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            GL15C.glDeleteBuffers(names[offset + i]);
-        }
-    }
-
-    @Override
     public void glDeleteFramebuffers(int count, int[] names, int offset)
     {
         for (int i = 0; i < count; i++)
@@ -252,6 +243,12 @@ final class LwjglGl extends LwjglProgramGl
     {
         final long address = pixels == null ? MemoryUtil.NULL : MemoryUtil.memAddress(pixels);
         GL11C.nglTexImage2D(target, 0, internalFormat, width, height, 0, format, type, address);
+    }
+
+    @Override
+    public void glTexSubImage2D(int target, int y, int width, int height, int format, int type, Buffer pixels)
+    {
+        GL11C.nglTexSubImage2D(target, 0, 0, y, width, height, format, type, MemoryUtil.memAddress(pixels));
     }
 
     @Override

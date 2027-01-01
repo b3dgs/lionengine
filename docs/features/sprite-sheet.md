@@ -4,8 +4,8 @@ Decoded images shared by a cache, and images cut into numbered cells grouped und
 
 - State: Available
 - Modules: `graphics`, `graphics-imageio` (desktop), `graphics-android`, `examples`
-- Requirements: `REQ-SHEET-001` to `REQ-SHEET-003`, `REQ-SPRITE-002`, `REQ-SPRITE-009`, `REQ-RES-004`, `REQ-RES-005`, `REQ-DEF-001`, `REQ-DEF-002`
-- Decision records (the reasons, opened by number): ADR-0003, ADR-0005, ADR-0007, ADR-0019, ADR-0026, ADR-0032, ADR-0033, ADR-0047, ADR-0054, ADR-0055, ADR-0105, ADR-0116, ADR-0119, ADR-0120, ADR-0228, ADR-0237, ADR-0461, ADR-0499
+- Requirements: `REQ-SHEET-001` to `REQ-SHEET-003`, `REQ-SPRITE-002`, `REQ-SPRITE-009`, `REQ-SPRITE-024`, `REQ-RES-004`, `REQ-RES-005`, `REQ-DEF-001`, `REQ-DEF-002`
+- Decision records (the reasons, opened by number): ADR-0003, ADR-0005, ADR-0007, ADR-0019, ADR-0026, ADR-0032, ADR-0033, ADR-0047, ADR-0054, ADR-0055, ADR-0105, ADR-0116, ADR-0119, ADR-0120, ADR-0228, ADR-0237, ADR-0461, ADR-0499, ADR-0641
 
 ## What it does
 
@@ -43,6 +43,9 @@ The last two are registered by the game, by extension: `cache.setDecoder("jpg", 
 - `getUsedBytes()` counts 4 bytes per pixel. With a limit (none by default), an image that would exceed it is refused with an `IllegalStateException`, and nothing is cached.
 - `reload(key)`, for the development, decodes a cached image again and gives every handle its new pixels; the derived images keep theirs, and a failure changes nothing. It is called between two frames. A sheet keeps its cells: when the size of its image changes, it is released and added again. A packed image keeps its size, else the reload is refused.
 - Refused with an `IllegalStateException`: an image already cached in `add`, one that is not in `acquire`, and a call on another thread than the owner of the cache, the thread of its first operation. Errors of the content start with the key; a key without a decoder is an `ImageDecodingException`, before anything is read.
+- `setPixelsDropped(true)`: the pixels of the images read from a file afterwards, pages of an atlas file included, leave the memory once the graphics card has them. They are decoded again from the file after a lost rendering context, or when the game reads them (`getPixel`, `copyToBuffer`, `bake`, the chunks of a tile map), and then stay until the next upload: read them while the game loads. `false` by default.
+- The images made by code always keep their pixels: `add`, `bake`, the pages of `pack`, and a page of an atlas file once one of its images was reloaded.
+- A file that cannot be read again throws the exception of `load` out of the frame; one whose size changed, an `ImageDecodingException`. The AWT backend draws from the pixels and keeps them. `getUsedBytes()` does not depend on the choice.
 
 ### Sheets
 
@@ -94,7 +97,7 @@ Signatures: [`lionengine-graphics.txt`](../agent-pack/api/lionengine-graphics.tx
 ## Lifecycle and threads
 
 - The cache and the groups run on the runtime thread. The images are released after the loop: once the thread that owned the cache has ended, the next one becomes its owner (ADR-0119).
-- A lost rendering context needs nothing from the cache: the texture store keeps the pixels.
+- A lost rendering context needs nothing from the cache: the texture store keeps the pixels, or reads them again from their file when the game asked to drop them, at the first frame that draws the image.
 - A decoder holds no state.
 
 ## Platforms
@@ -108,7 +111,7 @@ The schema of `lionengine.sheet` is exported and checked by the command line, a 
 ## Tests
 
 - `ImageDecoderContract`, in the test JAR, run by every decoder; `PngDecoderTest`, `PngChunksTest`, `GifDecoderTest`, `GifLzwTest`; `PngWriter` and `GifWriter` make images in memory for the tests.
-- `ImageCacheConventionTest`, `ImageCacheTest`, `ImageCachePackTest`, `ImageDrawTest`, `PixelBufferTest`.
+- `ImageCacheConventionTest`, `ImageCacheTest`, `ImageCachePackTest`, `ImagePixelsTest` (the pixels dropped and read again), `ImageDrawTest`, `PixelBufferTest`.
 - `SheetGridTest`, `SheetFramesTest`, `SpriteSheetTest`, `SheetGroupTest`, `SheetDefinitionTest`, `SheetLoaderTest`, `SheetReloadTest`.
 - One test per example in `examples`.
 - On an Android device or emulator: `GraphicsTest` and `BitmapFactoryDecoderTest` of `android/verification`, commands in [`android-compatibility.md`](../android-compatibility.md), "Android verification job".
@@ -116,6 +119,7 @@ The schema of `lionengine.sheet` is exported and checked by the command line, a 
 ## Not done
 
 - Interlaced PNG files, animated PNG and GIF files beyond the first image.
+- Dropping the pixels of images made by code, or reading them again on a loading worker.
 - A live reload that changes the cells of a sheet.
 
 <!-- batch-status (read by scripts/generate-docs.py for the tables of README.md)

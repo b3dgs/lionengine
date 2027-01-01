@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.resources.ResourceKey;
+
 /**
  * Image held by an {@link ImageCache}: a region of an {@link ImagePage}, which holds its immutable pixels and its
  * texture, and its reference count, shared by every {@link Image} handle acquired on it (ADR-0019, ADR-0026, ADR-0047).
@@ -37,11 +39,12 @@ final class ImageEntry
      * @param width The width in pixels.
      * @param height The height in pixels.
      * @param argb The pixels, owned by the page of the entry from now on and never modified.
+     * @param file The image file to read the pixels from once they were dropped, {@code null} to keep them.
      * @return The entry, without handle yet.
      */
-    static ImageEntry create(ImageCache cache, ImageKey key, int width, int height, int[] argb)
+    static ImageEntry create(ImageCache cache, ImageKey key, int width, int height, int[] argb, ResourceKey file)
     {
-        return new ImageEntry(cache, key, new ImagePage(cache, width, height, argb, false), 0, 0, width, height);
+        return new ImageEntry(cache, key, new ImagePage(cache, width, height, argb, false, file), 0, 0, width, height);
     }
 
     /** The cache holding the entry. */

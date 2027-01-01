@@ -5,7 +5,7 @@ Images packed into a few shared textures, at load or when the game is built, so 
 - State: Available
 - Modules: `graphics`; the command `pack` in `editor`; its drawers in `tilemap`, `scenery`, `ui`, `inventory-ui`
 - Requirements: `REQ-ATLAS-001` to `REQ-ATLAS-006`
-- Decision records (the reasons, opened by number): ADR-0018, ADR-0026, ADR-0032, ADR-0055, ADR-0058, ADR-0209, ADR-0228, ADR-0237, ADR-0241, ADR-0461, ADR-0568
+- Decision records (the reasons, opened by number): ADR-0018, ADR-0026, ADR-0032, ADR-0055, ADR-0058, ADR-0209, ADR-0228, ADR-0237, ADR-0241, ADR-0461, ADR-0568, ADR-0641
 
 ## What it does
 
@@ -40,6 +40,7 @@ Units: pixels of the images and of the textures.
 - To list in `images`, never in `sheets` nor `sheetFolders`: a tileset and a grid font, which refuse a frame sheet; a normal map and its image; a sheet whose pixels or rows a game reads itself.
 - A game that draws a cell with `SpriteSheet.draw` or the engine drawers changes nothing. One that adds a cell to the commands itself adds `getCellOffsetX(cell)` and `getCellOffsetY(cell)`, and reads the size with an index.
 - `ImageCache.load` of the image of a trimmed sheet reads its image file; `has`, `get` and `isPacked` of the atlas know the images packed whole only.
+- The pages follow `ImageCache.setPixelsDropped` (`PackedAtlasExample`); those of `ImageCache.pack` keep their pixels, which no file holds.
 - `AtlasBuilder` and `BuiltAtlas` are what the command uses, for a tool of a game.
 
 ### Drawing a packed image

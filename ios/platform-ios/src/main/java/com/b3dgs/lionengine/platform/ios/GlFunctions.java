@@ -89,9 +89,6 @@ final class GlFunctions
     static native int glCreateShader(int type);
 
     @Bridge
-    static native void glDeleteBuffers(int count, int[] names);
-
-    @Bridge
     static native void glDeleteFramebuffers(int count, int[] names);
 
     @Bridge
@@ -191,6 +188,17 @@ final class GlFunctions
                                     int format,
                                     int type,
                                     Buffer pixels);
+
+    @Bridge
+    static native void glTexSubImage2D(int target,
+                                       int level,
+                                       int left,
+                                       int top,
+                                       int width,
+                                       int height,
+                                       int format,
+                                       int type,
+                                       Buffer pixels);
 
     @Bridge
     static native void glTexParameteri(int target, int parameter, int param);

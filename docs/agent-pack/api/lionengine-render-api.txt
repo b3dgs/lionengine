@@ -208,6 +208,9 @@ record PassScale(Type typeX, float x, Type typeY, float y)
   int height(int sourceHeight, int outputHeight)
   enum Type
     SOURCE, OUTPUT, ABSOLUTE
+interface PixelSource
+  int[] getPixels()
+  void dropPixels()
 final class RasterResources
   static final int MAX_COLORS
   static void checkIndexMap(int x, int y, int width, int height, int colors, byte[] slots)
@@ -348,6 +351,7 @@ final class TargetCommands
   void check(CommandBuffer commands, int width, int height)
 interface TextureStore
   int create(int width, int height, int[] argb)
+  default int createFrom(int width, int height, PixelSource source)
   default int createTarget(int width, int height)
   default int createIndexMap(int x, int y, int width, int height, int colors, byte[] slots)
   default int createLinePalette(int colors, int lines, int[] rgb)

@@ -169,15 +169,6 @@ public interface Gl
     int glCreateShader(int type);
 
     /**
-     * Deletes buffer objects.
-     *
-     * @param count The number of names.
-     * @param names The names to delete (never {@code null}).
-     * @param offset The index of the first name in the array.
-     */
-    void glDeleteBuffers(int count, int[] names, int offset);
-
-    /**
      * Deletes framebuffer objects.
      *
      * @param count The number of names.
@@ -410,6 +401,20 @@ public interface Gl
      * @param pixels The pixels, from the position of the buffer, {@code null} to allocate without data.
      */
     void glTexImage2D(int target, int internalFormat, int width, int height, int format, int type, Buffer pixels);
+
+    /**
+     * Replaces rows of the image of mipmap level {@code 0} of the bound texture, from its left edge: calls
+     * {@code glTexSubImage2D(target, 0, 0, y, width, height, format, type, pixels)}.
+     *
+     * @param target The target.
+     * @param y The first row replaced.
+     * @param width The width in pixels.
+     * @param height The number of rows.
+     * @param format The format of the pixels.
+     * @param type The type of the pixel components.
+     * @param pixels The pixels, from the position of the buffer (never {@code null}).
+     */
+    void glTexSubImage2D(int target, int y, int width, int height, int format, int type, Buffer pixels);
 
     /**
      * Sets a parameter of the bound texture.
