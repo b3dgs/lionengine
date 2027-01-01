@@ -249,6 +249,32 @@ final class GroundToolTest
     }
 
     /**
+     * Test that a ground the maps cut at several places teaches no border there, when it goes on nearly everywhere
+     * else, but that the top of a floor is one.
+     */
+    @Test
+    void testCut()
+    {
+        final GroundTiles tiles = library.get(GroundWorld.GROUNDS).pairs().getTiles();
+        final int none = tiles.getNone();
+        final GroundMap map = new GroundMap(40, 20, none);
+        for (int x = 4; x < 14; x++)
+        {
+            map.set(x, 10, GroundWorld.TOP, 0);
+            for (int y = x < 7 ? 9 : 1; y < 10; y++)
+            {
+                map.set(x, y, GroundWorld.INSIDE, 0);
+            }
+        }
+        final GroundPairs pairs = new GroundPairs(tiles, List.of(map));
+
+        assertTrue(pairs.getOver(none, GroundWorld.INSIDE) > 0.0);
+        assertTrue(pairs.getBeside(GroundWorld.INSIDE, none) > 0.0);
+        assertEquals(0.0, pairs.getOver(GroundWorld.TOP, none));
+        assertEquals(0.0, pairs.getOver(GroundWorld.INSIDE, GroundWorld.INSIDE));
+    }
+
+    /**
      * Test the clouds: their top follows the hand with pieces that join as in the map, another look is drawn, and the
      * eraser takes them away.
      * 

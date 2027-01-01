@@ -28,6 +28,9 @@ import java.util.Arrays;
  */
 record SkylineColumn(int[] values, int[] marks, int top, int bottom)
 {
+    /** The rows a picture needs to be known again. */
+    private static final int LOOK = 2;
+
     /**
      * Create a column.
      * 
@@ -84,20 +87,20 @@ record SkylineColumn(int[] values, int[] marks, int top, int bottom)
     }
 
     /**
-     * Tell whether every cell was seen at the left of the one of another column.
+     * Tell whether the column shows the same picture as another one, drawn lower in the map.
      * 
-     * @param pairs The pairs seen.
-     * @param other The column at the right.
-     * @return {@code true} if it may be before it.
+     * @param other The other column.
+     * @return {@code true} if it does.
      */
-    boolean isBefore(GroundPairs pairs, SkylineColumn other)
+    boolean isLower(SkylineColumn other)
     {
-        boolean seen = true;
-        for (int y = 0; y < values.length && seen; y++)
+        final int down = other.top - top;
+        boolean same = bottom == 0 && top >= LOOK && down >= 0;
+        for (int y = 0; y < top && same; y++)
         {
-            seen = pairs.getBeside(values[y], other.values[y]) <= 0.0;
+            same = values[y] == other.values[y + down];
         }
-        return seen;
+        return same;
     }
 
     /**

@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.editor.swing.ground;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Random;
+import java.util.stream.IntStream;
 
 /**
  * Draws a skyline along the line of the hand: the tops of its columns stay as near the line as the joins that the maps
@@ -40,6 +41,10 @@ final class SkylineBrush
     private static final double AWAY = 1.5;
     /** What a join that the maps never show costs. */
     private static final double UNSEEN = 1000.0;
+    /** The columns after which a part may come again at no cost, for each picture of a column. */
+    private static final double AGAIN = 1.5;
+    /** What each column that is missing until there costs. */
+    private static final double REPEATED = 1.5;
     /** What chance adds at most. */
     private static final double CHANCE = 1.5;
 
@@ -53,6 +58,10 @@ final class SkylineBrush
     private final int lowest;
     /** The number of moves. */
     private final int moves;
+    /** The columns after which a part may come again at no cost. */
+    private final int delay;
+    /** The state before each one, by column of the line. */
+    private int[][] from = new int[0][];
 
     /**
      * Create a brush.
@@ -69,6 +78,8 @@ final class SkylineBrush
         this.map = map;
         lowest = -skyline.getColumns().stream().mapToInt(SkylineColumn::top).max().orElse(0);
         moves = map.getHeight() - lowest + 1;
+        final int count = skyline.getColumns().size();
+        delay = (int) (AGAIN * IntStream.range(0, count).filter(i -> skyline.getLook(i) == i).count());
     }
 
     /**
@@ -99,12 +110,12 @@ final class SkylineBrush
         {
             chances[i] = CHANCE * random.nextDouble();
         }
-        final int[][] from = new int[wanted.length][];
+        from = new int[wanted.length][];
         double[] costs = null;
         for (int i = 0; i < wanted.length; i++)
         {
             from[i] = new int[columns.size() * moves];
-            costs = advance(costs, from[i], left + i, wanted[i], chances);
+            costs = advance(costs, i, left + i, wanted[i], chances);
         }
         final GroundMap after = map.copy();
         int state = findLast(costs, right);
@@ -120,28 +131,28 @@ final class SkylineBrush
      * Add a column to the lines.
      * 
      * @param last What the lines cost so far by their last state, {@code null} for none.
-     * @param from The state before each one, set here.
+     * @param index The index of the column in the line.
      * @param x The column of the map.
      * @param wanted The height wanted.
      * @param chances What chance adds to each column.
      * @return What the lines cost by their last state.
      */
-    private double[] advance(double[] last, int[] from, int x, int wanted, double[] chances)
+    private double[] advance(double[] last, int index, int x, int wanted, double[] chances)
     {
         final List<SkylineColumn> columns = skyline.getColumns();
-        final double[] costs = new double[from.length];
+        final double[] costs = new double[from[index].length];
         Arrays.fill(costs, Double.POSITIVE_INFINITY);
         for (int i = 0; i < columns.size(); i++)
         {
             final SkylineColumn column = columns.get(i);
-            for (int move = 0; move < moves; move++)
+            for (int move = 0; move < moves && skyline.getLook(i) == i; move++)
             {
                 if (isMovable(column, move + lowest))
                 {
                     final int state = i * moves + move;
                     final double own = getCost(column, move + lowest, x, wanted);
                     costs[state] = own + chances[i] + (last == null ? join(x - 1, x, column, move + lowest)
-                                                                    : find(last, from, state));
+                                                                    : find(last, index, state));
                 }
             }
         }
@@ -164,32 +175,82 @@ final class SkylineBrush
      * Find the best state before one.
      * 
      * @param last What the lines cost by their last state.
-     * @param from The state before each one, set here.
+     * @param index The index of the column in the line.
      * @param state The state.
      * @return What the line costs with the join.
      */
-    private double find(double[] last, int[] from, int state)
+    private double find(double[] last, int index, int state)
     {
         final int column = state / moves;
         final int move = state % moves;
-        final int[] before = skyline.getBefore(column);
-        final float[] joins = skyline.getCosts(column);
         double best = Double.POSITIVE_INFINITY;
-        for (int i = 0; i < before.length; i++)
+        for (final SkylineJoint joint : skyline.getJoints(column))
         {
-            final boolean free = column == 0 && before[i] != 0;
-            final int fixed = before[i] == 0 ? -lowest : move;
-            for (int other = free ? 0 : fixed; other < (free ? moves : fixed + 1); other++)
+            final boolean ending = column == 0 && joint.left() != 0;
+            final int high = ending ? getLimit(joint) : getMove(joint, column, move);
+            for (int other = ending ? 0 : Math.max(0, high); other <= high; other++)
             {
-                final int one = before[i] * moves + other;
-                if (last[one] + joins[i] < best)
+                final int one = joint.left() * moves + other;
+                final double cost = last[one] + joint.cost();
+                if (cost < best && cost + getAgain(index - 1, one, column) < best)
                 {
-                    best = last[one] + joins[i];
-                    from[state] = one;
+                    best = cost + getAgain(index - 1, one, column);
+                    from[index][state] = one;
                 }
             }
         }
         return best;
+    }
+
+    /**
+     * Get the move of the column at the left of one.
+     * 
+     * @param joint The joint.
+     * @param column The index of the one at the right.
+     * @param move Its move.
+     * @return The move, below 0 for none.
+     */
+    private int getMove(SkylineJoint joint, int column, int move)
+    {
+        final int other = joint.left() == 0 ? -lowest : move + joint.rise();
+        return other < moves && (column == 0 || move <= getLimit(joint)) ? other : -1;
+    }
+
+    /**
+     * Get the highest move that a joint allows.
+     * 
+     * @param joint The joint.
+     * @return The move.
+     */
+    private int getLimit(SkylineJoint joint)
+    {
+        return (int) Math.min(moves - 1L, (long) joint.limit() - lowest);
+    }
+
+    /**
+     * Get what it costs to start again a part that the line showed not long before. The same picture twice in a row is
+     * none: it fills.
+     * 
+     * @param index The index of the last column of the line.
+     * @param last The last state.
+     * @param column The column that would come next.
+     * @return The cost, 0 for one that goes on.
+     */
+    private double getAgain(int index, int last, int column)
+    {
+        int away = delay;
+        if (column != 0 && column != last / moves + 1 && column != last / moves)
+        {
+            int state = last;
+            away = 0;
+            while (away < delay && away <= index && state / moves != column)
+            {
+                state = from[index - away][state];
+                away++;
+            }
+            away = away > index ? delay : away;
+        }
+        return REPEATED * (delay - away);
     }
 
     /**

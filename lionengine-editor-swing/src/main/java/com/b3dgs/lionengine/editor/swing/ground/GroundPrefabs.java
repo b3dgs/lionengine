@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,7 +29,7 @@ import com.b3dgs.lionengine.editor.swing.ground.GroundThing.Cell;
 
 /**
  * The things that the maps of a tileset show whole, each once: what touches a ground elsewhere than under it, what is
- * cut, and what is only several others side by side is left out.
+ * cut, and what is only several others side by side is left out. Of those that look the same, the most used is kept.
  */
 final class GroundPrefabs
 {
@@ -43,8 +44,8 @@ final class GroundPrefabs
 
     /** The pairs seen. */
     private final GroundPairs pairs;
-    /** The things and how many times each is seen. */
-    private final Map<GroundThing, Integer> seen = new HashMap<>();
+    /** What the maps hold. */
+    private final GroundObjects objects;
 
     /**
      * Create the prefabs, none.
@@ -55,6 +56,7 @@ final class GroundPrefabs
     {
         super();
         this.pairs = pairs;
+        objects = new GroundObjects();
     }
 
     /**
@@ -64,15 +66,7 @@ final class GroundPrefabs
      */
     void learn(GroundThings things)
     {
-        for (final GroundThings.Placed placed : things.getThings())
-        {
-            final GroundThing thing = placed.thing();
-            final boolean small = thing.width() <= WIDEST && thing.high() - Math.min(0, thing.low()) <= HIGHEST;
-            if (placed.free() && small && !thing.feet().isEmpty() && !isCut(thing))
-            {
-                seen.merge(thing, Integer.valueOf(1), Integer::sum);
-            }
-        }
+        objects.learn(things.getThings());
     }
 
     /**
@@ -82,44 +76,63 @@ final class GroundPrefabs
      */
     List<GroundThing> getThings()
     {
+        final Map<GroundThing, Integer> seen = new HashMap<>();
+        for (final GroundThing thing : objects.getObjects())
+        {
+            final boolean small = thing.width() <= WIDEST && thing.high() - Math.min(0, thing.low()) <= HIGHEST;
+            if (small && !thing.feet().isEmpty() && !isCut(thing))
+            {
+                seen.merge(thing, Integer.valueOf(1), Integer::sum);
+            }
+        }
         final List<GroundThing> all = new ArrayList<>(seen.keySet());
         all.sort(Comparator.comparingInt((GroundThing thing) -> thing.cells().size())
                            .thenComparing(thing -> -seen.get(thing).intValue())
                            .thenComparing(GroundThing::toString));
-        final List<GroundThing> kept = new ArrayList<>();
+        final GroundParting parting = new GroundParting(pairs);
+        final Map<GroundThing, Integer> kept = new LinkedHashMap<>();
         for (final GroundThing thing : all)
         {
-            if (!isMade(thing, kept))
+            for (final GroundThing part : parting.split(thing, kept.keySet()))
             {
-                kept.add(thing);
+                if (part.equals(thing) || !isCut(part))
+                {
+                    keep(kept, parting, part, seen.get(thing).intValue());
+                }
             }
         }
-        return kept.reversed();
+        return kept.keySet().stream().sorted(Comparator.comparingInt(thing -> -thing.cells().size())).toList();
     }
 
     /**
-     * Tell whether a thing is made of others side by side.
+     * Keep a thing, or the most used of it and of the one that looks like it.
      * 
+     * @param kept The things kept and how many times each is seen, updated.
+     * @param parting Compares them.
      * @param thing The thing.
-     * @param others The smaller things.
-     * @return {@code true} if they hold all its cells.
+     * @param count How many times it is seen.
      */
-    private static boolean isMade(GroundThing thing, List<GroundThing> others)
+    private static void keep(Map<GroundThing, Integer> kept, GroundParting parting, GroundThing thing, int count)
     {
-        final Set<Cell> left = new HashSet<>(thing.cells());
-        final Set<Cell> all = Set.copyOf(left);
-        for (int i = others.size() - 1; i >= 0 && !left.isEmpty(); i--)
+        final GroundThing alike = kept.keySet()
+                                      .stream()
+                                      .filter(other -> parting.isAlike(other, thing))
+                                      .findFirst()
+                                      .orElse(null);
+        final int before = alike == null ? 0 : kept.get(alike).intValue();
+        if (alike == null)
         {
-            final GroundThing other = others.get(i);
-            final Cell first = other.cells().getFirst();
-            thing.cells()
-                 .stream()
-                 .filter(cell -> cell.value() == first.value())
-                 .map(cell -> other.move(cell.x() - first.x(), cell.y() - first.y()))
-                 .filter(all::containsAll)
-                 .forEach(left::removeAll);
+            kept.put(thing, Integer.valueOf(count));
         }
-        return left.isEmpty();
+        else if (count > before)
+        {
+            kept.remove(alike);
+            kept.put(thing, Integer.valueOf(count + before));
+        }
+        else
+        {
+            kept.put(alike, Integer.valueOf(count + before));
+        }
     }
 
     /**

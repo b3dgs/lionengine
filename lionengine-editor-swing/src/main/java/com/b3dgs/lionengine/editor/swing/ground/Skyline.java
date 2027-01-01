@@ -18,7 +18,9 @@ package com.b3dgs.lionengine.editor.swing.ground;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 /**
@@ -37,9 +39,9 @@ final class Skyline
     /** The columns, the empty one first. */
     private final List<SkylineColumn> columns;
     /** The columns that may be before each one. */
-    private final int[][] before;
-    /** What each of them costs. */
-    private final float[][] costs;
+    private final List<List<SkylineJoint>> joints;
+    /** The column each one shows the picture of, itself for most of them. */
+    private final int[] looks;
 
     /**
      * Create a skyline.
@@ -72,50 +74,110 @@ final class Skyline
                 last = one;
             }
         }
-        final int count = columns.size();
-        final float[][] joins = new float[count][count];
-        for (int right = 0; right < count; right++)
+        looks = columns.stream().mapToInt(this::findLook).toArray();
+        final Set<SkylineJoint> known = new HashSet<>();
+        followed.forEach(pair -> known.add(getKnown(pair[0], pair[1])));
+        joints = IntStream.range(0, looks.length)
+                          .parallel()
+                          .mapToObj(i -> looks[i] == i ? join(pairs, i, known) : List.<SkylineJoint>of())
+                          .toList();
+        cut();
+    }
+
+    /**
+     * Find the highest column with the picture of one.
+     * 
+     * @param column The column.
+     * @return Its index, the one of the column for most of them.
+     */
+    private int findLook(SkylineColumn column)
+    {
+        int look = find(column);
+        for (int i = 0; i < columns.size(); i++)
         {
-            for (int left = 0; left < count; left++)
+            look = columns.get(i).top() > columns.get(look).top() && column.isLower(columns.get(i)) ? i : look;
+        }
+        return look;
+    }
+
+    /**
+     * Get the joint of two columns beside each other in a map.
+     * 
+     * @param left The index of the left one.
+     * @param right The index of the right one.
+     * @return The joint of the columns with their pictures, its limit being the index of the right one.
+     */
+    private SkylineJoint getKnown(int left, int right)
+    {
+        final int one = looks[left];
+        final int other = looks[right];
+        final int down = columns.get(one).top() - columns.get(left).top();
+        final int lower = columns.get(other).top() - columns.get(right).top();
+        return new SkylineJoint(one, one == 0 || other == 0 ? 0 : lower - down, other, 0.0F);
+    }
+
+    /**
+     * Find the columns that may be before one, at the same height or not.
+     * 
+     * @param pairs The pairs seen.
+     * @param right The index of the column.
+     * @param known The joints of the maps.
+     * @return The joints.
+     */
+    private List<SkylineJoint> join(GroundPairs pairs, int right, Set<SkylineJoint> known)
+    {
+        final List<SkylineJoint> found = new ArrayList<>();
+        final int highest = isFixed() ? 0 : columns.get(right).values().length - 1;
+        for (final int left : IntStream.range(0, looks.length).filter(i -> looks[i] == i).toArray())
+        {
+            final int most = Math.min(left, right) == 0 ? 0 : highest;
+            for (int rise = -most; rise <= most; rise++)
             {
-                joins[right][left] = columns.get(left).isBefore(pairs, columns.get(right)) ? OTHER
-                                                                                          : Float.POSITIVE_INFINITY;
+                final int limit = SkylineJoint.getLimit(pairs, columns.get(left), columns.get(right), rise);
+                if (limit > -getShown(left, right, rise))
+                {
+                    final boolean seen = known.contains(new SkylineJoint(left, rise, right, 0.0F));
+                    found.add(new SkylineJoint(left, rise, limit, seen ? 0.0F : OTHER));
+                }
             }
         }
-        followed.forEach(pair -> joins[pair[1]][pair[0]] = 0.0F);
-        cut(joins);
-        before = new int[count][];
-        costs = new float[count][];
-        for (int i = 0; i < count; i++)
-        {
-            final float[] row = joins[i];
-            before[i] = IntStream.range(0, count).filter(left -> Float.isFinite(row[left])).toArray();
-            costs[i] = new float[before[i].length];
-            for (int j = 0; j < costs[i].length; j++)
-            {
-                costs[i][j] = row[before[i][j]];
-            }
-        }
+        return found;
+    }
+
+    /**
+     * Get how high the lower of two columns side by side is.
+     * 
+     * @param left The index of the left one.
+     * @param right The index of the right one, 0 for none: the left one counts alone.
+     * @param rise The rows the left one is higher.
+     * @return The height, rows from the bottom of the right one.
+     */
+    private int getShown(int left, int right, int rise)
+    {
+        final int top = columns.get(left).top();
+        return right == 0 ? top : Math.min(columns.get(right).top(), top + rise);
     }
 
     /**
      * Let any column start or end a skyline that never does in the maps, such as a road from one side to the other.
-     * 
-     * @param joins What each join costs, by the column at the right then by the one at the left.
      */
-    private static void cut(float[][] joins)
+    private void cut()
     {
-        boolean started = false;
-        boolean ended = false;
-        for (int i = 1; i < joins.length; i++)
+        final List<SkylineJoint> last = joints.get(0);
+        final boolean ended = last.stream().anyMatch(joint -> joint.left() > 0);
+        final boolean started = joints.stream()
+                                      .skip(1)
+                                      .anyMatch(list -> list.stream().anyMatch(joint -> joint.left() == 0));
+        for (int i = 1; i < joints.size(); i++)
         {
-            started |= Float.isFinite(joins[i][0]);
-            ended |= Float.isFinite(joins[0][i]);
-        }
-        for (int i = 1; i < joins.length; i++)
-        {
-            joins[i][0] = started ? joins[i][0] : CUT;
-            joins[0][i] = ended ? joins[0][i] : CUT;
+            if (!ended)
+            {
+                last.add(new SkylineJoint(i, 0, SkylineJoint.FREE, CUT));
+            }
+            if (!started)
+            {
+                joints.get(i).add(new SkylineJoint(0, 0, SkylineJoint.FREE, CUT));
+            }
         }
     }
 
@@ -190,21 +252,21 @@ final class Skyline
      * Get the columns that may be before one.
      * 
      * @param column The index of the column.
-     * @return Their indexes.
+     * @return The joints.
      */
-    int[] getBefore(int column)
+    List<SkylineJoint> getJoints(int column)
     {
-        return before[column];
+        return joints.get(column);
     }
 
     /**
-     * Get what the columns before one cost.
+     * Get the column that one shows the picture of: the same cloud is drawn at several heights.
      * 
      * @param column The index of the column.
-     * @return The costs, in the same order.
+     * @return The index of the highest column with its picture.
      */
-    float[] getCosts(int column)
+    int getLook(int column)
     {
-        return costs[column];
+        return looks[column];
     }
 }
