@@ -76,7 +76,7 @@ A session between the desktop editor and a game in a development build, on the s
 
 ### In the game
 
-- A game creates a `GameSession` over its `LiveEditor` in a development build only, starts it, calls `update()` once per step, and closes it before its editor.
+- A game creates a `GameSession` over its `LiveEditor` in a development build only, starts it, calls `update()` once per step, and closes it before its editor. Closing it writes to the network: on Android, where the game closes on the main thread when its activity is destroyed, it is closed on another thread, waited for, as `EditorSessions` of the Android showcase does.
 - Fox Hop starts it with its in-game editor, behind the interface `EditorAttach`, which names no type of `edit-session`: over UDP on `127.0.0.1` on the desktop; over UDP on every interface and TCP on `127.0.0.1` on Android, with `-Pshowcase.develop=true`. When a transport does not open (a port in use), none is kept: there is no session, a `WARNING` tells why and the game goes on.
 - The log of Android does not show `INFO`: the code is read in the notice line.
 
