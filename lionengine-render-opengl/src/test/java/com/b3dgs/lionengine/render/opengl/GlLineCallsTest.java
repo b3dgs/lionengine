@@ -254,6 +254,7 @@ final class GlLineCallsTest
         {
             8, HEIGHT - 30, 40, 20
         }, copy.scissor());
+        GlFixtures.assertCut(copy, WIDTH, HEIGHT);
         assertFalse(strips.blend());
         assertNull(strips.scissor());
         assertEquals(entry.framebuffer(), strips.framebuffer());

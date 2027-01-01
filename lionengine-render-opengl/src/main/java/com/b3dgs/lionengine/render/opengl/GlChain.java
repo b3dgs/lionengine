@@ -195,7 +195,7 @@ final class GlChain
             filters.getFilter(stage.getFilter()).run(gl, presenter, frame, effect, values);
             frame.bind(gl);
             GlScissor.set(gl, stage, width, height);
-            presenter.draw(gl, effect.getTexture(), GlValues.NEAREST);
+            presenter.drawInside(gl, effect, stage);
         }
         return run;
     }
@@ -218,7 +218,7 @@ final class GlChain
         effect.bind(gl);
         GlScissor.set(gl, stage, frame.getWidth(), frame.getHeight());
         gl.glDisable(GlValues.BLEND);
-        presenter.draw(gl, frame.getTexture(), GlValues.NEAREST);
+        presenter.drawInside(gl, frame, stage);
         gl.glDisable(GlValues.SCISSOR_TEST);
         return effect.getTexture();
     }

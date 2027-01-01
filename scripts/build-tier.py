@@ -54,6 +54,9 @@ def first_match(path, listed):
 # Each rollout stage adds one kind of selection. The complete candidate plan is always printed.
 STAGES = ("observe", "games", "android", "modules", "all")
 GAMES = {"bog", "coast", "colonnade", "fell", "hollow", "meadow", "nebula", "rally", "reef", "ridge"}
+# The folders beside those of the games: the common files, and the launcher, which names every game (ADR-0634). Their
+# tests always run, and a change in one reaches every game.
+SHARED = {"common", "launcher"}
 SHOWCASE = "com/b3dgs/lionengine/showcase/"
 # Editor checks use example and Showcase files directly. The AWT allocation regression of ADR-0253
 # also appeared on a game-only change. Preserve those tests even when the graph has no changed producer.
@@ -224,7 +227,7 @@ def independent_packages(base):
                 continue
             return False
         for folder in root.iterdir():
-            if not folder.is_dir() or folder.name == "common":
+            if not folder.is_dir() or folder.name in SHARED:
                 continue
             if folder.name not in GAMES:
                 return False

@@ -86,7 +86,7 @@ The page `05-play` links the showcase games, compiled for the browser by `web/sh
 mvn -B -q install -DskipTests && (cd web && ./gradlew :showcase:webPage) && cp -r web/showcase/build/web website/.vitepress/dist/play
 ```
 
-A link of a game is `withBase('/play/?arg=<game>')` with `target="_self"`: the router of the site does not know this page. The smoke test then starts every game linked.
+A link of a game is `withBase('/play/?arg=<game>')` with `target="_self"`: the router of the site does not know this page. The link of the launcher, `withBase('/play/')`, has the class `launcher`. The smoke test then starts the launcher and every game linked.
 
 ## Before committing
 

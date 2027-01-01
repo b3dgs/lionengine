@@ -88,13 +88,15 @@ The showcase game Grim Hollow is lit this way at night: a lantern on the soldier
 
 The GPU paths use OpenGL ES 2.0 only, the same on the desktop and on Android.
 
+A target drawn into another one inside a viewport (the light map, the result of an effect, the copy of a line scroll) is a quad with the edges of this viewport, never a larger quad cut by the scissor test: on Apple silicon, the software OpenGL renderer of macOS loses a triangle of such a quad, and half of the viewport stays unlit.
+
 ## Editor impact
 
 None: no file format and no parameter schema. A light has no file, so a level cannot hold one ([`level-format.md`](level-format.md)).
 
 ## Tests
 
-- `RenderBackendContract`, on `render-awt`, on `render-opengl` over a fake and on desktop OpenGL (tag `platform`): the pixels of each stage, the viewport, the order, the formulas.
+- `RenderBackendContract`, on `render-awt`, on `render-opengl` over a fake and on desktop OpenGL (tag `platform`): the pixels of each stage, the viewport, the order, the formulas. `GlRenderBackendTest` and `GlLineCallsTest`: the edges of the quads drawn inside a viewport.
 - `ShadowBackendContract`, on the same renderers: each pixel of a shadow against rays counted one by one, sharp and soft, for each kind of edge, with a viewport, a zoom and normal maps.
 - `OccluderTest`, `CommandBufferShadowTest`, `GlShadowsTest`, `TileShadowsTest`, `TileLayoutShadowsTest`; `ShadowExamplesTest`; `ShadowPanel` drawn and checked on each platform (`AndroidShadowTest`, the pages of `web/verification` and `ios/verification`).
 - `DesktopRendererParityTest` compares AWT and OpenGL; `AndroidRenderParityTest` compares the emulator with the formulas.
