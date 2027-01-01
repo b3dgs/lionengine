@@ -75,8 +75,12 @@ final class EditorShell implements WorkspaceListener
     };
     /** The workspace, {@code null} before a project is opened. */
     private Workspace workspace;
+    /** The files each tab changes. */
+    private final TabFiles changes = new TabFiles(tabs, this::getWorkspace);
     /** The components of the inspectors of the extensions, by inspector name (ADR-0365). */
     private final Map<String, CustomInspector> inspectors = new HashMap<>();
+    /** What creates the tools of the game in a level tab. */
+    private final List<GameToolFactory> tools = new ArrayList<>();
     /** Follows the changes of the workspace beside the tabs: the stage map, {@code null} for none (ADR-0438). */
     private WorkspaceListener follower;
     /** The questions of the inspectors, created over each inspector. */
@@ -217,7 +221,7 @@ final class EditorShell implements WorkspaceListener
     boolean canUndo()
     {
         final File shown = getDocumentShown();
-        return shown != null && workspace.getDocument(shown).canUndo();
+        return shown != null && changes.canUndo(shown);
     }
 
     /**
@@ -228,7 +232,7 @@ final class EditorShell implements WorkspaceListener
     boolean canRedo()
     {
         final File shown = getDocumentShown();
-        return shown != null && workspace.getDocument(shown).canRedo();
+        return shown != null && changes.canRedo(shown);
     }
 
     /**
@@ -240,7 +244,7 @@ final class EditorShell implements WorkspaceListener
         {
             try
             {
-                workspace.undo(getDocumentShown());
+                changes.undo(getDocumentShown());
             }
             catch (final DefinitionException | ResourceException exception)
             {
@@ -258,7 +262,7 @@ final class EditorShell implements WorkspaceListener
         {
             try
             {
-                workspace.redo(getDocumentShown());
+                changes.redo(getDocumentShown());
             }
             catch (final DefinitionException | ResourceException exception)
             {
@@ -275,7 +279,7 @@ final class EditorShell implements WorkspaceListener
     boolean canSave()
     {
         final File shown = getDocumentShown();
-        return shown != null && workspace.isChanged(shown);
+        return shown != null && changes.isChanged(shown);
     }
 
     /**
@@ -290,7 +294,7 @@ final class EditorShell implements WorkspaceListener
     boolean save()
     {
         final File shown = getDocumentShown();
-        return shown != null && DocumentSaves.save(workspace, dialogs, List.of(shown));
+        return shown != null && DocumentSaves.save(workspace, dialogs, changes.getChanged(shown));
     }
 
     /**
@@ -511,6 +515,16 @@ final class EditorShell implements WorkspaceListener
     }
 
     /**
+     * Adds a tool of the game to the level tabs opened from now on.
+     *
+     * @param tool What creates the tool.
+     */
+    void addTool(GameToolFactory tool)
+    {
+        tools.add(tool);
+    }
+
+    /**
      * Sets the clock of the loops of the views opened next, in place of {@code System::nanoTime}.
      *
      * @param clock The clock (never {@code null}).
@@ -648,17 +662,17 @@ final class EditorShell implements WorkspaceListener
      */
     private void closeDocument(File file)
     {
-        final Answer answer = workspace.isChanged(file) ? dialogs.askSave(file.getName()) : Answer.DISCARD;
+        final Answer answer = changes.isChanged(file) ? dialogs.askSave(file.getName()) : Answer.DISCARD;
         if (answer == Answer.DISCARD)
         {
-            workspace.close(file);
+            changes.close(file);
         }
         else if (answer == Answer.SAVE)
         {
             tabs.select(file);
             if (save())
             {
-                workspace.close(file);
+                changes.close(file);
             }
         }
     }
@@ -686,6 +700,7 @@ final class EditorShell implements WorkspaceListener
                                                                  inspectorDialogs.apply(inspector),
                                                                  clock,
                                                                  state);
+                tab.addTools(tools);
                 views.add(tab.getView());
                 views.start();
                 shown = tab.getComponent();
@@ -731,15 +746,6 @@ final class EditorShell implements WorkspaceListener
     }
 
     /**
-     * Shows the files and the problems of the project again.
-     */
-    private void refreshProject()
-    {
-        layout.getProject().refresh();
-        refreshProblems();
-    }
-
-    /**
      * Returns the file of the document shown.
      *
      * @return The file, {@code null} if no tab is shown or the tab shown is not a document.
@@ -760,7 +766,7 @@ final class EditorShell implements WorkspaceListener
     private String getTitle(File file)
     {
         final String name = FileNames.getUnique(workspace.getFiles(), file);
-        return workspace.getDocument(file) != null && workspace.isChanged(file) ? DocumentTabs.CHANGED + name : name;
+        return workspace.getDocument(file) != null && changes.isChanged(file) ? DocumentTabs.CHANGED + name : name;
     }
 
     /**
@@ -794,6 +800,7 @@ final class EditorShell implements WorkspaceListener
             if (!files.get(i).equals(file))
             {
                 TabContents.follow(tabs.getContent(files.get(i)), file, document);
+                changes.showTitle(files.get(i), file, this::getTitle);
             }
         }
     }
@@ -815,17 +822,20 @@ final class EditorShell implements WorkspaceListener
     @Override
     public void notifyWorkspaceChanged(WorkspaceChange change, File file)
     {
+        changes.notifyWorkspaceChanged(change, file);
         switch (change)
         {
             case PROBLEM, FILES ->
             {
-                refreshProject();
+                layout.getProject().refresh();
+                refreshProblems();
                 updateTitles();
             }
             case SAVED ->
             {
                 thumbnails.clear();
                 updateTab(file);
+                updateTitles();
             }
             case CHANGED, RELOADED ->
             {

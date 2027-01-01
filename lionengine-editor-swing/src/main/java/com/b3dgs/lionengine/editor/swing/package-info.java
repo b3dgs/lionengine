@@ -40,6 +40,10 @@
  * {@code ToolStrip} the icons of the tools, {@code LevelPalettes} holds the palettes they read, {@code
  * DefinitionPictures} the pictures of the objects, {@code BrushAssistant} helps the brush, {@code LevelOverlay} is
  * what is drawn over the view, {@code LevelSides} the palettes and the inspectors, {@code LayerList} the layers;</li>
+ * <li>the tools of a game in the level tab: {@code GameTool}, {@code GameToolFactory}, {@code GameToolContext} and
+ * {@code GameToolPress} are public; {@code GameTools} holds those of a tab, {@code LevelToolContext} is their context,
+ * {@code TabFiles} the files they change and {@code TabHistory} the undo over them, {@code PenTiles} the tiles of the
+ * pen;</li>
  * <li>the inspector: {@code InspectorPanel}, its lines in {@code RowsPanel}, {@code RowLayout}, {@code RowText} and
  * {@code RowFolds}, one component per kind of row in {@code RowEditors},
  * {@code NumberEditor}, {@code TextEditors}, {@code ChoiceEditors} and {@code StructureEditors};

@@ -438,6 +438,7 @@ One line per task: what to do, the module that holds it, the entry-point types, 
 - Generate a theme file from a few key colors (the sky from `skyTop` to `skyHorizon`, each source color of a raster palette moved toward `light` at the top of the level and toward `shade` at the bottom by a `contrast` in [0, 1], optionally at 4 bits per component), the same colors giving the same bytes | `editor` (desktop only) | `ThemeGenerator` | `ThemeGenerateExample`
 - Lay out the interface pages of a file in the desktop editor, with the theme and the strings of the game | `editor` (desktop only), `edit` (package `edit.page`) | `PagesPreview`, `PageEdits`, `PageArea`, `PageHandle`, `PageArrangement`, `PageWidgetKind`, `PagesData`, `PagesTheme`, `EditorRegistry`, `InspectorModel` | `PagesPreviewExample`
 - Show the data files of a game in the desktop editor by their kind, with a readable name and a picture of their own, so that the project panel sorts, filters and finds them | `editor` (desktop only) | `FormatData`, `FormatKind`, `FileIcon`, `FileIconFinder`, `EditorRegistry` | `BombEditor`
+- Give the level tab of the desktop editor a tool of the game, with its toggle, its palette and its gestures on the level | `editor-swing` (desktop only) | `GameTool`, `GameToolFactory`, `GameToolContext`, `GameToolPress`, `SwingLauncher`, `LevelPen` | `CoinTool` (`CoinToolTest`), `BombEditor`
 
 ## Tutorials ([`areas/990-tutorials.md`](areas/990-tutorials.md))
 

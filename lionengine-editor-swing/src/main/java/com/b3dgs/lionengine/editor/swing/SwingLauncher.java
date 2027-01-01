@@ -97,13 +97,45 @@ public final class SwingLauncher
      */
     public static void run(String[] args, Map<String, CustomInspector> inspectors, EditorExtension... extensions)
     {
+        run(args, inspectors, List.of(), extensions);
+    }
+
+    /**
+     * Opens the window, or runs a command and exits the process with its code, with the Swing components of the
+     * inspectors and the tools of the game in the level tab ({@link GameTool}), both used by the window only.
+     *
+     * @param args The folders of a project, or a command and its arguments (never {@code null}).
+     * @param inspectors The components of the inspectors, by name (never {@code null}, no {@code null} key or
+     *            component).
+     * @param tools What creates the tools of the game, in the order of their toggles (never {@code null}, no
+     *            {@code null} element).
+     * @param extensions The extensions after that of the engine, in order (never {@code null}, no {@code null}
+     *            element).
+     * @throws IllegalArgumentException If an argument, a component, a tool or an extension is {@code null}.
+     * @since 11.0.0
+     */
+    public static void run(String[] args,
+                           Map<String, CustomInspector> inspectors,
+                           List<GameToolFactory> tools,
+                           EditorExtension... extensions)
+    {
         checkInspectors(inspectors);
+        Checks.notNull(tools, "Tools");
+        for (final GameToolFactory tool : tools)
+        {
+            Checks.notNull(tool, "Tool");
+        }
         if (isWindow(args, GraphicsEnvironment.isHeadless()))
         {
             final EditorRegistry registry = EditorLauncher.createRegistry(withPictures(extensions));
             final List<File> folders = getFolders(args);
             final File state = new File(EditorState.getFolder(), EditorState.FILE);
-            EventQueue.invokeLater(() -> EditorWindow.open(registry, folders, state, SwingDialogs::new, inspectors));
+            EventQueue.invokeLater(() -> EditorWindow.open(registry,
+                                                           folders,
+                                                           state,
+                                                           SwingDialogs::new,
+                                                           inspectors,
+                                                           tools));
         }
         else
         {

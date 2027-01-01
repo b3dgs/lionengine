@@ -67,6 +67,8 @@ final class LevelSides
     private static final String CARD_PLACE = "place";
     /** The card of the brush palette. */
     private static final String CARD_BRUSH = "brush";
+    /** The start of the cards of a tool of the game, followed by its name. */
+    private static final String CARD_GAME = "game-";
     /** The card of the blocks palette. */
     private static final String CARD_BLOCKS = "blocks";
 
@@ -100,6 +102,8 @@ final class LevelSides
     private LevelTool tool = LevelTool.PAINT;
     /** {@code true} while the inspector of a place is shown. */
     private boolean placeShown;
+    /** The tool of the game selected, {@code null} while a tool of the engine is. */
+    private GameTool game;
     /** The drawings of the game over the view. */
     private final List<LevelDrawing> drawings;
     /** The key of the level file and its resources as edited, for the drawings of the game. */
@@ -166,6 +170,53 @@ final class LevelSides
     }
 
     /**
+     * Adds the palettes and the properties of the tools of the game.
+     *
+     * @param added The tools.
+     */
+    void addGame(List<GameTool> added)
+    {
+        for (final GameTool one : added)
+        {
+            palettes.add(one.getPalette(), CARD_GAME + one.getName());
+            final JComponent properties = one.getProperties();
+            if (properties != null)
+            {
+                inspectors.add(properties, CARD_GAME + one.getName());
+            }
+        }
+    }
+
+    /**
+     * Sets the tool of the game, whose palette and properties take the place of those of the engine.
+     *
+     * @param selectedGame The tool, {@code null} while a tool of the engine is selected.
+     */
+    void setGame(GameTool selectedGame)
+    {
+        final GameTool former = game;
+        game = selectedGame;
+        if (game != null && game != former)
+        {
+            sidebar.setSelectedComponent(palettes);
+        }
+        if (game != former)
+        {
+            showSelection();
+        }
+    }
+
+    /**
+     * Shows the properties of the tool of the game, or its palette.
+     *
+     * @param shown {@code true} for the properties.
+     */
+    void showGameProperties(boolean shown)
+    {
+        sidebar.setSelectedComponent(shown ? inspectors : palettes);
+    }
+
+    /**
      * Shows the palette of the selected layer.
      *
      * @param layer The index of the selected layer, {@link LayerList#NO_LAYER} for none.
@@ -186,7 +237,14 @@ final class LevelSides
             choices.getDefinitions().show(files, ids);
         }
         definitionsShown = objects;
-        paletteCards.show(palettes, objects ? CARD_DEFINITIONS : getCard(layer));
+        if (game == null)
+        {
+            paletteCards.show(palettes, objects ? CARD_DEFINITIONS : getCard(layer));
+        }
+        else
+        {
+            paletteCards.show(palettes, CARD_GAME + game.getName());
+        }
     }
 
     /**
@@ -200,17 +258,9 @@ final class LevelSides
         final PlaceItem selectedPlace = tools.getPlaces().getSelection();
         objectShown = object.show(item, preview.getLevel());
         placeShown = !objectShown && place.show(selectedPlace, preview.getLevel());
-        final String card;
-        if (placeShown)
-        {
-            card = CARD_PLACE;
-        }
-        else
-        {
-            card = objectShown ? CARD_OBJECT : CARD_LEVEL;
-        }
+        final String card = getInspectorCard();
         inspectorCards.show(inspectors, card);
-        final boolean selects = tool.getGroup() == LevelTool.Group.SELECTION || placeShown;
+        final boolean selects = game == null && (tool.getGroup() == LevelTool.Group.SELECTION || placeShown);
         if (selects && !card.equals(CARD_LEVEL))
         {
             sidebar.setSelectedComponent(inspectors);
@@ -225,6 +275,29 @@ final class LevelSides
             layer = selectedPlace.layer();
         }
         return layer;
+    }
+
+    /**
+     * Returns the card of the inspectors to show.
+     *
+     * @return The card of the tool of the game, else of the selected place or object, else of the level.
+     */
+    private String getInspectorCard()
+    {
+        final String card;
+        if (game != null && game.getProperties() != null)
+        {
+            card = CARD_GAME + game.getName();
+        }
+        else if (placeShown)
+        {
+            card = CARD_PLACE;
+        }
+        else
+        {
+            card = objectShown ? CARD_OBJECT : CARD_LEVEL;
+        }
+        return card;
     }
 
     /**

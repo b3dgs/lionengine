@@ -118,13 +118,18 @@ final class RowLayout
     }
 
     /**
-     * Adds a component on a whole line.
+     * Adds a component on a whole line, as wide as the inspector.
      *
      * @param component The component.
      */
     void addWhole(JComponent component)
     {
-        add(component, 0, 0, COLUMNS);
+        final GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridy = line;
+        constraints.gridwidth = COLUMNS;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        constraints.weightx = 1.0;
+        grid.add(component, constraints);
         line++;
     }
 

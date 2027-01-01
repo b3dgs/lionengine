@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.editor;
 
+import com.b3dgs.lionengine.resources.ResourceKey;
+
 /**
  * The pen a {@link LevelDrawing} draws with over the view of a level (ADR-0445): lines, rectangles, circles, texts and
  * frames of sprite sheets (ADR-0450) in meters of the level, from the bottom-left corner of its cell {@code (0, 0)}, Y
@@ -114,4 +116,20 @@ public interface LevelPen
      * @since 11.0.0
      */
     void sprite(ObjectSprite sprite, int frame, double x, double y, boolean mirror);
+
+    /**
+     * Draws the picture of a tile of a tileset (ADR-0631): its lower left corner at the position, one pixel of the
+     * picture as one logical pixel of the game at the scale and the zoom of the view; drawn where the call is made
+     * among the other calls of the drawing, whatever the color. The tileset is read with the resources of the level
+     * shown ({@link LevelShown#resources()}) and kept by the view while they are the same. A tileset that is missing
+     * or not valid, or a tile it lacks draws nothing, logged once per message; the drawing goes on.
+     *
+     * @param tileset The key of the tileset file (never {@code null}).
+     * @param tile The tile, from {@code 0}.
+     * @param x The horizontal position of the left of the picture, in meters.
+     * @param y The vertical position of the bottom of the picture, in meters, Y up.
+     * @throws IllegalArgumentException If the key is {@code null}.
+     * @since 11.0.0
+     */
+    void tile(ResourceKey tileset, int tile, double x, double y);
 }

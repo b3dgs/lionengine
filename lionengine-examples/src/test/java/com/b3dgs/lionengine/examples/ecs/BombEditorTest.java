@@ -400,6 +400,12 @@ final class BombEditorTest
                 drawn.add("sprite " + sprite.sheet().path() + " " + sprite.animation() + " " + frame + " " + x + " " + y
                           + " " + mirror);
             }
+
+            @Override
+            public void tile(ResourceKey tileset, int tile, double x, double y)
+            {
+                drawn.add("tile " + tileset.path() + " " + tile + " " + x + " " + y);
+            }
         });
 
         final String sprite = "sprite composition/level/runner.json idle 0 ";
