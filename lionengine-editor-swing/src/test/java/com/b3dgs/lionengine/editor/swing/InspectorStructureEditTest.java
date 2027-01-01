@@ -42,6 +42,8 @@ import org.junit.jupiter.api.io.TempDir;
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.Parameter;
+import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.editor.Workspace;
 
 /**
@@ -144,6 +146,25 @@ final class InspectorStructureEditTest
         click("/image" + TextEditors.CHOOSE);
         assertEquals(KindsFile.FILE, root().get("image").asString());
         assertEquals(KindsFile.FILE, KindsFile.get(panel, "/image", JTextField.class).getText());
+    }
+
+    /**
+     * Test the questions of a value added: a resource key is chosen in the files, another value is typed.
+     */
+    @Test
+    void testPrompt()
+    {
+        final Schema schema = new Schema();
+        final Parameter<String> key = schema.resourceKey("key").description("Key.").required();
+        final Parameter<String> text = schema.text("text").description("Text.").required();
+        dialogs.setChosen(null);
+        dialogs.setValue(ValueText.string("typed"));
+
+        assertEquals(KindsFile.FILE, panel.getPrompt().ask("/image", key).asString());
+        assertEquals("typed", panel.getPrompt().ask("/image", text).asString());
+        dialogs.setChosen("none");
+        dialogs.setAnswers((String) null);
+        assertNull(panel.getPrompt().ask("/image", key));
     }
 
     /**

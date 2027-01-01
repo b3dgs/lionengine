@@ -124,7 +124,7 @@ final class ChoiceEditors
             final int form = box.getSelectedIndex();
             if (form >= 0 && form != row.getForm())
             {
-                panel.post(row, model -> model.setForm(row, form, panel.getDialogs()));
+                panel.post(row, model -> model.setForm(row, form, panel.getPrompt()));
             }
         });
         return box;
@@ -146,7 +146,7 @@ final class ChoiceEditors
             final int alternative = box.getSelectedIndex();
             if (alternative >= 0 && alternative != row.getForm())
             {
-                panel.post(row, model -> model.setAlternative(row, alternative, panel.getDialogs()));
+                panel.post(row, model -> model.setAlternative(row, alternative, panel.getPrompt()));
             }
         });
         return box;

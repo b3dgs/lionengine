@@ -109,7 +109,7 @@ final class StructureEditors
             add.addActionListener(event ->
             {
                 panel.unfold(row);
-                panel.post(row, model -> model.add(row, panel.getDialogs()));
+                panel.post(row, model -> model.add(row, panel.getPrompt()));
             });
         }
         else
@@ -228,7 +228,7 @@ final class StructureEditors
         if (key != null)
         {
             panel.unfold(map);
-            panel.post(map, model -> model.put(map, key, panel.getDialogs()));
+            panel.post(map, model -> model.put(map, key, panel.getPrompt()));
         }
     }
 

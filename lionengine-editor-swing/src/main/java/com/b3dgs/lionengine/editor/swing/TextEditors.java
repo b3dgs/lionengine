@@ -186,7 +186,7 @@ final class TextEditors
     }
 
     /**
-     * Asks a file under the resource root of the document, then posts its key.
+     * Asks a file a resource key can name, then posts its key.
      *
      * @param panel The inspector.
      * @param row The row.
@@ -195,24 +195,42 @@ final class TextEditors
     {
         try
         {
-            final List<String> keys = panel.getModel().getResourceKeys();
-            if (keys.isEmpty())
+            final String key = askKey(panel, row.getPointer());
+            if (key != null)
             {
-                panel.refuse(row, "No file under the resource root of the document.", null);
-            }
-            else
-            {
-                final String key = panel.getDialogs().choose("Resource key of " + row.getName(), keys);
-                if (key != null)
-                {
-                    panel.postValue(row, key);
-                }
+                panel.postValue(row, key);
             }
         }
-        catch (final IOException exception)
+        catch (final IllegalArgumentException exception)
         {
             panel.refuse(row, exception, null);
         }
+    }
+
+    /**
+     * Asks a file a resource key can name.
+     *
+     * @param panel The inspector.
+     * @param pointer The pointer of the value.
+     * @return The key, {@code null} if cancelled.
+     * @throws IllegalArgumentException If there is no file to choose.
+     */
+    static String askKey(InspectorPanel panel, String pointer)
+    {
+        final List<String> keys;
+        try
+        {
+            keys = panel.getModel().getResourceKeys(pointer);
+        }
+        catch (final IOException exception)
+        {
+            throw new IllegalArgumentException(exception.getMessage(), exception);
+        }
+        if (keys.isEmpty())
+        {
+            throw new IllegalArgumentException("No file to choose under the resource root of the document.");
+        }
+        return panel.getDialogs().choose("Choose a file for " + pointer, keys);
     }
 
     /**

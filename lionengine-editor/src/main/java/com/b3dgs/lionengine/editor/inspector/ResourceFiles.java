@@ -45,18 +45,10 @@ final class ResourceFiles
      */
     static List<String> list(File file, String key) throws IOException
     {
-        File root = file.getAbsoluteFile().getParentFile();
-        for (int i = 0; i < key.length() && root != null; i++)
-        {
-            if (key.charAt(i) == SLASH)
-            {
-                root = root.getParentFile();
-            }
-        }
+        final Path folder = KeyKinds.getRoot(file, key);
         List<String> keys = List.of();
-        if (root != null)
+        if (folder != null)
         {
-            final Path folder = root.toPath();
             try (Stream<Path> paths = Files.walk(folder))
             {
                 keys = paths.filter(Files::isRegularFile)

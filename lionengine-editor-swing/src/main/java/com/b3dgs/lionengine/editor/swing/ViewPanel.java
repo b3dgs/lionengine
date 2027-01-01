@@ -23,6 +23,9 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferInt;
+import java.util.function.Consumer;
+import java.util.logging.Level;
+import java.util.logging.Logger;
 
 import javax.swing.JComponent;
 import javax.swing.UIManager;
@@ -31,6 +34,7 @@ import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.Clock;
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.editor.Problem;
 import com.b3dgs.lionengine.editor.ViewPlatform;
 import com.b3dgs.lionengine.editor.view.EngineView;
 import com.b3dgs.lionengine.editor.view.ViewSceneFactory;
@@ -60,6 +64,12 @@ final class ViewPanel extends JComponent
 {
     /** Key of the background color of the theme. */
     private static final String BACKGROUND = "Panel.background";
+    /** Start of the message of a scene that failed. */
+    private static final String STOPPED = "The view stopped, open the file again: ";
+    /** Name of a listener in the message of a null one. */
+    private static final String LISTENER = "Listener";
+    /** The logger. */
+    private static final Logger LOG = Logger.getLogger(ViewPanel.class.getName());
 
     /**
      * Returns the largest whole factor by which a logical frame fits an area, at least 1.
@@ -89,6 +99,10 @@ final class ViewPanel extends JComponent
     private transient Runnable filled;
     /** {@code true} once closed. */
     private boolean closed;
+    /** {@code true} once the scene failed: its loop cannot run again. */
+    private boolean failed;
+    /** Told why the scene failed, {@code null} for none. */
+    private transient Consumer<String> failure;
 
     /**
      * Creates a view of the logical frame size of the registry and starts its loop.
@@ -175,12 +189,46 @@ final class ViewPanel extends JComponent
      */
     void iterate()
     {
-        if (!closed && view.isActive())
+        if (!closed && !failed && view.isActive())
         {
-            fillPanel();
-            platform.iterate();
+            try
+            {
+                fillPanel();
+                platform.iterate();
+            }
+            // CHECKSTYLE IGNORE LINE: IllegalCatch
+            catch (final RuntimeException exception)
+            {
+                fail(exception);
+            }
             repaint();
         }
+    }
+
+    /**
+     * Stops a view whose scene failed: a scene of a game must not stop the other views, nor fail again at each frame.
+     *
+     * @param exception What the scene threw.
+     */
+    private void fail(RuntimeException exception)
+    {
+        failed = true;
+        LOG.log(Level.WARNING, exception, () -> STOPPED + getName());
+        if (failure != null)
+        {
+            failure.accept(STOPPED + Problem.describe(exception));
+        }
+    }
+
+    /**
+     * Sets what is told why the scene failed.
+     *
+     * @param listener The listener (never {@code null}).
+     */
+    void setFailure(Consumer<String> listener)
+    {
+        Checks.notNull(listener, LISTENER);
+        failure = listener;
     }
 
     /**
@@ -192,7 +240,7 @@ final class ViewPanel extends JComponent
      */
     void fill(Runnable listener)
     {
-        Checks.notNull(listener, "Listener");
+        Checks.notNull(listener, LISTENER);
         filled = listener;
     }
 
@@ -224,8 +272,28 @@ final class ViewPanel extends JComponent
         if (!closed)
         {
             closed = true;
-            view.close();
+            closeScene();
             platform.close();
+        }
+    }
+
+    /**
+     * Closes the scene; one that failed may not close, what it holds goes with the view.
+     */
+    private void closeScene()
+    {
+        try
+        {
+            view.close();
+        }
+        // CHECKSTYLE IGNORE LINE: IllegalCatch
+        catch (final RuntimeException exception)
+        {
+            if (!failed)
+            {
+                throw exception;
+            }
+            LOG.log(Level.FINE, exception, () -> STOPPED + getName());
         }
     }
 

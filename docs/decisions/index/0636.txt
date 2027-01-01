@@ -1,0 +1,1 @@
+index: - [`ADR-0636`](0636-a-resource-key-is-chosen-among-the-files-it-can-name.md) — A resource key is chosen among the files it can name: the kinds the same value names in the files of the project of the same format, in a list with a search field; a view whose scene fails stops alone and says why; `InspectorModel.getResourceKeys` (ACCEPTED, 2027-01-01).

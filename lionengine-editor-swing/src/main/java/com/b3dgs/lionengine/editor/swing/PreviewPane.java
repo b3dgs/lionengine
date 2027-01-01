@@ -71,6 +71,7 @@ final class PreviewPane
         this.inspector = inspector;
         this.view = view;
         view.setName(NAME_VIEW);
+        view.setFailure(refusal::stop);
         side.add(center, BorderLayout.CENTER);
         side.add(refusal.getLabel(), BorderLayout.SOUTH);
         split = new SideSplit(side, right);

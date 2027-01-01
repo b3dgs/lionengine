@@ -604,6 +604,7 @@ Decisions must be atomic (one main decision each), motivated, and describe both 
 - [`ADR-0633`](0633-windfall-ridge-spreads-the-search-of-its-computer-evenly.md) — Windfall Ridge spreads the search of its computer evenly: cut by the shots it follows, 12 a step, it goes on until it is over (ACCEPTED, 2027-01-01).
 - [`ADR-0634`](0634-one-launcher-for-the-showcase-games.md) — One launcher for the showcase games (owner's request): a picture, a title and a description for each game of the list `CatalogGame`, written with the engine; on the desktop the game chosen runs in its own window, then the launcher comes back; in the web page the address without a game opens it; `package-showcase.sh showcase` packages every game; Android keeps an icon for each game (ACCEPTED, 2027-01-01).
 - [`ADR-0635`](0635-a-fast-forward-of-the-game-loop.md) — A fast forward of the game loop: the same steps up to 1,000 times faster, 0.1 s of steps at most before each frame, no lag reported, ended at the step that asks it; `GameLoop.setFastForward` (ACCEPTED, 2027-01-01).
+- [`ADR-0636`](0636-a-resource-key-is-chosen-among-the-files-it-can-name.md) — A resource key is chosen among the files it can name: the kinds the same value names in the files of the project of the same format, in a list with a search field; a view whose scene fails stops alone and says why; `InspectorModel.getResourceKeys` (ACCEPTED, 2027-01-01).
 
 <!-- generated:end accepted-decisions -->
 
