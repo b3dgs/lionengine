@@ -26,12 +26,17 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.InvocationTargetException;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
+import com.b3dgs.lionengine.input.GamepadAxis;
+import com.b3dgs.lionengine.input.GamepadButton;
 import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
 
 /**
- * Tests the keys of the demo: each action has its two keys, and two opposite actions read as a direction (ADR-0304).
+ * Tests the keys of the demo: each direction has its keys and its buttons, and two opposite ones cancel each other
+ * (ADR-0304).
  */
 final class KeysTest
 {
@@ -82,7 +87,7 @@ final class KeysTest
     }
 
     /**
-     * The arrows and the letters steer and change the speed.
+     * The arrows, the letters and the directional pad steer and change the speed.
      */
     @Test
     void testBindings()
@@ -96,6 +101,10 @@ final class KeysTest
         assertEquals(-1.0, throttle(Key.DOWN), DELTA);
         assertEquals(-1.0, throttle(Key.S), DELTA);
         assertEquals(0.0, steer(Key.UP), DELTA);
+        assertEquals(-1.0, steer(GamepadButton.DPAD_LEFT), DELTA);
+        assertEquals(1.0, steer(GamepadButton.DPAD_RIGHT), DELTA);
+        assertEquals(1.0, throttle(GamepadButton.DPAD_UP), DELTA);
+        assertEquals(-1.0, throttle(GamepadButton.DPAD_DOWN), DELTA);
     }
 
     /**
@@ -112,14 +121,36 @@ final class KeysTest
     }
 
     /**
-     * The escape key is the quit action, pressed once.
+     * The left stick steers, and pushed away it makes the walk faster.
      */
     @Test
-    void testQuit()
+    void testStick()
+    {
+        input.setAxis(GamepadAxis.LEFT_X, 1.0);
+        input.advance();
+        assertEquals(1.0, input.getValue(Keys.STICK_X), DELTA);
+
+        input.setAxis(GamepadAxis.LEFT_X, 0.0);
+        input.setAxis(GamepadAxis.LEFT_Y, -1.0);
+        input.advance();
+        assertEquals(1.0, input.getValue(Keys.STICK_Y), DELTA);
+    }
+
+    /**
+     * The escape key, the back key of a device and the button {@code B} are the quit action, pressed once.
+     *
+     * @param key The key or the button.
+     */
+    @ParameterizedTest
+    @ValueSource(ints =
+    {
+        Key.ESCAPE, Key.BACK, GamepadButton.B
+    })
+    void testQuit(int key)
     {
         assertFalse(input.wasPressed(Keys.QUIT));
 
-        input.press(Key.ESCAPE);
+        input.press(key);
         input.advance();
 
         assertTrue(input.wasPressed(Keys.QUIT));

@@ -14,7 +14,7 @@ The front-end that runs a game on Android from API 26: the platform over an acti
 - Reads the files of the game from the assets of the application, and decodes every image format the device knows.
 - Plays with touch, keys, a hardware keyboard and gamepads, with their rumble and that of the phone.
 - Plays sounds and OGG, MP3 or WAV music, silent in the background or without the audio focus.
-- Runs nine showcase games.
+- Runs the nine showcase games and the depth demo, one icon each.
 
 ## Rules
 

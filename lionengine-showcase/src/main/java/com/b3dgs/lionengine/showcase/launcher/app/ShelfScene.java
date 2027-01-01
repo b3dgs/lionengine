@@ -34,7 +34,8 @@ import com.b3dgs.lionengine.showcase.launcher.Shelf;
  *
  * <p>
  * The arrows and the wheel of the mouse choose and {@code ENTER} plays. A click on a
- * thumbnail chooses its game, and plays it if it was chosen.
+ * thumbnail chooses its game, and plays it if it was chosen; the strip slides under the pointer that drags it. The
+ * mark opens the page of the project.
  * </p>
  */
 final class ShelfScene implements Scene
@@ -68,8 +69,6 @@ final class ShelfScene implements Scene
     private static final int TITLE_Y = 108;
     /** Scale of the title. */
     private static final int TITLE_SCALE = 4;
-    /** Bottom of the letters of a title drawn as a picture, in pixels. */
-    private static final int TITLE_BOTTOM = 138;
     /** Offset of the shadow of the title, in pixels. */
     private static final int SHADOW = 2;
     /** Top of the kind of the game, in pixels. */
@@ -110,8 +109,12 @@ final class ShelfScene implements Scene
     private static final int SHADE = 0xC0080A14;
     /** Text of the play button. */
     private static final int DARK = 0xFF14110F;
+    /** Width of the header that opens the page of the project, from the mark to the end of its text, in pixels. */
+    private static final int HEADER_WIDTH = 180;
     /** Header. */
     private static final String HEADER = "LIONENGINE SHOWCASE";
+    /** Header under the pointer: the address it opens, without its protocol. */
+    private static final String HEADER_PAGE = "GITHUB.COM/B3DGS/LIONENGINE";
     /** Separator of the place of the game and the number of games. */
     private static final String OF = " / ";
 
@@ -129,6 +132,10 @@ final class ShelfScene implements Scene
     private final Button display = new Button(FOOTER_Y, FOOTER_HEIGHT);
     /** Leaves the launcher. */
     private final Button leave = new Button(FOOTER_Y, FOOTER_HEIGHT);
+    /** What presses the screen. */
+    private final Grip grip = new Grip();
+    /** {@code true} while the strip follows what presses it. */
+    private boolean sliding;
     /** The view of the layout over the frame, {@code null} before the first render. */
     private Viewport view;
     /** Place of the game among the games, as shown. */
@@ -275,6 +282,53 @@ final class ShelfScene implements Scene
         {
             game.leave();
         }
+        else if (isHeader(x, y))
+        {
+            game.openPage();
+        }
+    }
+
+    /**
+     * Tells whether a point is on the mark or on the text of the header.
+     *
+     * @param x The horizontal position, in pixels.
+     * @param y The vertical position, in pixels.
+     * @return {@code true} if it is.
+     */
+    private static boolean isHeader(double x, double y)
+    {
+        return x >= MARGIN && x < MARGIN + HEADER_WIDTH && y >= HEADER_Y && y < HEADER_Y + Assets.MARK_SIZE;
+    }
+
+    /**
+     * Answers the mouse button or the finger: a click, or the strip that slides.
+     *
+     * @param input The input.
+     * @param seconds The duration of the step, in seconds.
+     */
+    private void point(MenuInput input, double seconds)
+    {
+        final boolean pressed = input.wasPressed(Controls.CLICK);
+        grip.update(pressed, input.getState().isDown(Controls.CLICK), getPointerX(), getPointerY(), seconds);
+        if (pressed)
+        {
+            sliding = grip.getStartY() >= STRIP_Y && grip.getStartY() < STRIP_Y + Assets.THUMB_HEIGHT;
+        }
+        if (grip.isClick())
+        {
+            click(grip.getStartX(), grip.getStartY());
+        }
+        else if (sliding)
+        {
+            if (grip.getDistance() != 0.0)
+            {
+                shelf.drag(grip.getDistance());
+            }
+            if (grip.isDropped())
+            {
+                shelf.release(grip.getSpeed());
+            }
+        }
     }
 
     /**
@@ -299,10 +353,6 @@ final class ShelfScene implements Scene
         else if (input.wasPressed(Controls.DISPLAY))
         {
             changeDisplay();
-        }
-        else if (input.wasPressed(Controls.CLICK))
-        {
-            click(getPointerX(), getPointerY());
         }
     }
 
@@ -404,28 +454,20 @@ final class ShelfScene implements Scene
     }
 
     /**
-     * Draws the title of the chosen game as its menu does: its picture, or its words in their colors.
+     * Draws the title of the chosen game as its menu does: its words in their colors.
      *
      * @param commands The render commands.
      */
     private void renderTitle(CommandBuffer commands)
     {
-        final Image picture = game.getAssets().getTitle(shown);
-        if (picture == null)
+        final GameText text = game.getText();
+        final CatalogGame chosen = shelf.getGame();
+        text.draw(chosen.getLabel(), (double) MARGIN + SHADOW, (double) TITLE_Y + SHADOW, TITLE_SCALE, SHADE);
+        double left = MARGIN;
+        for (final CatalogGame.TitleWord word : chosen.getTitleWords())
         {
-            final GameText text = game.getText();
-            final CatalogGame chosen = shelf.getGame();
-            text.draw(chosen.getLabel(), (double) MARGIN + SHADOW, (double) TITLE_Y + SHADOW, TITLE_SCALE, SHADE);
-            double left = MARGIN;
-            for (final CatalogGame.TitleWord word : chosen.getTitleWords())
-            {
-                text.draw(word.text(), left, TITLE_Y, TITLE_SCALE, word.color());
-                left += text.width(word.text(), TITLE_SCALE);
-            }
-        }
-        else
-        {
-            picture.draw(commands).position(MARGIN, (float) (TITLE_BOTTOM - picture.getHeight())).layer(LAYER_TEXT);
+            text.draw(word.text(), left, TITLE_Y, TITLE_SCALE, word.color());
+            left += text.width(word.text(), TITLE_SCALE);
         }
     }
 
@@ -465,6 +507,7 @@ final class ShelfScene implements Scene
             shelf.move(move);
         }
         press(controls.getInput());
+        point(controls.getInput(), stepSeconds);
     }
 
     @Override
@@ -491,7 +534,12 @@ final class ShelfScene implements Scene
         final Image mark = game.getAssets().getMark();
         final float reduced = game.getScale().getReduction();
         mark.draw(commands).position(MARGIN, HEADER_Y).scale(reduced, reduced).layer(LAYER_TEXT);
-        text.draw(HEADER, (double) MARGIN + Assets.MARK_SIZE + HEADER_GAP, HEADER_TEXT_Y, 1, WHITE);
+        final boolean page = isHeader(getPointerX(), getPointerY());
+        text.draw(page ? HEADER_PAGE : HEADER,
+                  (double) MARGIN + Assets.MARK_SIZE + HEADER_GAP,
+                  HEADER_TEXT_Y,
+                  1,
+                  page ? BRIGHT : WHITE);
         text.drawRight(rank, (double) Game.WIDTH - MARGIN, HEADER_TEXT_Y, 1, WHITE);
         renderTitle(commands);
         text.draw(strings.get(chosen.getKind().getKey()), MARGIN, KIND_Y, 1, ORANGE);

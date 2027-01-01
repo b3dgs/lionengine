@@ -49,6 +49,8 @@ final class Paint
     static final int BONE = 0xFFE6DEC6;
     /** Ember, the color of what is chosen. */
     static final int EMBER = 0xFFE8A040;
+    /** Moss of the bog, the start of the title. */
+    static final int MOSS = 0xFF9CC45A;
     /** Ash, the color of the headings and the help. */
     static final int ASH = 0xFF8C8698;
     /** Color of an option that does not apply. */

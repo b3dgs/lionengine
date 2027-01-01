@@ -20,12 +20,13 @@ import com.b3dgs.lionengine.showcase.DesktopLauncher;
 import com.b3dgs.lionengine.showcase.GameIcon;
 
 /**
- * Moonlit Colonnade on the desktop: a window and the keyboard, through the {@link DesktopLauncher} of the showcase,
- * with the icon of the demo (REQ-DOC-001, ADR-0304).
+ * Moonlit Colonnade on the desktop: a window, the keyboard, a gamepad and the mouse, through the
+ * {@link DesktopLauncher} of the showcase, with the icon of the demo (REQ-DOC-001, ADR-0304).
  *
  * <p>
  * The walk goes on by itself. The left and right arrows (or {@code A} and {@code D}) move the walker across the walk,
- * the up and down arrows (or {@code W} and {@code S}) change its speed, and the escape key ends the demo.
+ * the up and down arrows (or {@code W} and {@code S}) change its speed, the left stick of a gamepad and the mouse, its
+ * button held, do both, and the escape key ends the demo.
  * </p>
  *
  * @since 11.0.0

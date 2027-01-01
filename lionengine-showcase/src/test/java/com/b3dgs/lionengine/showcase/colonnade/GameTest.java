@@ -29,7 +29,13 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.audio.SilentAudioBackend;
+import com.b3dgs.lionengine.input.BindingsBuilder;
+import com.b3dgs.lionengine.input.FakeDevice;
+import com.b3dgs.lionengine.input.GamepadAxis;
+import com.b3dgs.lionengine.input.InputDevice;
+import com.b3dgs.lionengine.input.InputState;
 import com.b3dgs.lionengine.input.Key;
+import com.b3dgs.lionengine.input.PointerButton;
 import com.b3dgs.lionengine.showcase.DisplayOptions;
 import com.b3dgs.lionengine.showcase.GameContexts;
 import com.b3dgs.lionengine.testsupport.HeadlessPlatform;
@@ -274,6 +280,40 @@ final class GameTest
 
         assertTrue(walk.getX(1.0) > Walk.MAX_STEER - Walk.SWAY - 1.0e-9);
         assertTrue(game.getScene().getProjection().getCameraX() > 1.0);
+    }
+
+    /**
+     * A finger put on the frame and moved up and to the right walks faster, to the right.
+     */
+    @Test
+    void testFinger()
+    {
+        final Walk walk = game.getScene().getWalk();
+        game.getInput().setPointer(0, 300.0, 200.0, true);
+        game.getInput().press(PointerButton.LEFT);
+        frames(1);
+        game.getInput().setPointer(0, 400.0, 100.0, true);
+        frames(5 * SECOND);
+
+        assertEquals(Walk.MAX_SPEED, walk.getSpeed(), 1.0e-9);
+        assertTrue(walk.getX(1.0) > Walk.MAX_STEER - Walk.SWAY - 1.0e-9);
+    }
+
+    /**
+     * The first gamepad plays; a machine without gamepads plays too.
+     */
+    @Test
+    void testGamepad()
+    {
+        final InputState other = new InputState(new BindingsBuilder().build());
+        final FakeDevice pad = new FakeDevice(game.getInbox(), other, 1, false);
+        game.attachGamepads(List.of());
+        game.attachGamepads(List.<InputDevice>of(pad));
+        pad.connect();
+        pad.axis(GamepadAxis.LEFT_Y, -1.0);
+        frames(5 * SECOND);
+
+        assertEquals(Walk.MAX_SPEED, game.getScene().getWalk().getSpeed(), 1.0e-9);
     }
 
     /**

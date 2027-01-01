@@ -692,6 +692,38 @@ public final class ShowcaseActivityTest
     }
 
     /**
+     * Moonlit Colonnade starts, its walk held with a finger goes on, and the back key ends it.
+     *
+     * @throws InterruptedException If interrupted.
+     */
+    @Test
+    public void testMoonlitColonnade() throws InterruptedException
+    {
+        try (ActivityScenario<MoonlitColonnadeAndroid> scenario = ActivityScenario.launch(MoonlitColonnadeAndroid.class))
+        {
+            final AtomicReference<Showcase> demo = new AtomicReference<>();
+            final AtomicReference<ShowcaseActivity> shown = new AtomicReference<>();
+            scenario.onActivity(activity ->
+            {
+                shown.set(activity);
+                demo.set(activity.getGame());
+            });
+            final Showcase game = demo.get();
+            waitFrames(game, SMOKE_FRAMES);
+            touch(game, FINGER_X, FINGER_Y, SMOKE_FRAMES);
+            waitFrames(game, SMOKE_FRAMES);
+
+            assertTrue(game.getInbox().post(() -> game.getInput().press(Key.BACK)));
+            final long end = SystemClock.uptimeMillis() + TIMEOUT_MILLIS;
+            while (!shown.get().isFinishing())
+            {
+                assertTrue("The activity ends", SystemClock.uptimeMillis() < end);
+                SystemClock.sleep(POLL_MILLIS);
+            }
+        }
+    }
+
+    /**
      * Returns a method of a scene that the test package cannot call.
      *
      * @param scene The scene.

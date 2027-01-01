@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.web;
 
 import java.io.IOException;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.teavm.jso.JSBody;
@@ -91,6 +92,16 @@ public final class WebShowcase
     private static native void open(String game);
 
     /**
+     * Opens a page of another site in a new tab, or in this one when the browser refuses a new tab.
+     *
+     * @param address The address of the page.
+     */
+    @JSBody(params = "address",
+            script = "var tab = window.open(address, '_blank');"
+                     + "if (tab) { tab.opener = null; } else { location.assign(address); }")
+    private static native void openPage(String address);
+
+    /**
      * Tells whether the page is read over an encrypted connection.
      *
      * @return {@code true} over {@code https://}.
@@ -107,7 +118,7 @@ public final class WebShowcase
      */
     public static void main(String[] arguments) throws IOException
     {
-        final CatalogGame game = arguments.length > 0 ? WebGames.find(arguments[0]) : null;
+        final CatalogGame game = arguments.length > 0 ? CatalogGame.find(arguments[0]) : null;
         if (game == null)
         {
             choose();
@@ -130,7 +141,8 @@ public final class WebShowcase
         {
             launcher.set(com.b3dgs.lionengine.showcase.launcher.app.Game.create(context,
                                                                                 resources,
-                                                                                WebGames.getGames()));
+                                                                                List.of(CatalogGame.values())));
+            launcher.get().setBrowser(WebShowcase::openPage);
             return launcher.get();
         });
         final CatalogGame chosen = launcher.get().getChosen();

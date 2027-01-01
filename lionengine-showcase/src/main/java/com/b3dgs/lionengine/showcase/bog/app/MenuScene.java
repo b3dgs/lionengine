@@ -18,7 +18,6 @@ package com.b3dgs.lionengine.showcase.bog.app;
 
 import java.util.List;
 
-import com.b3dgs.lionengine.graphics.Image;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.showcase.GameStrings;
 import com.b3dgs.lionengine.showcase.GameText;
@@ -79,8 +78,16 @@ final class MenuScene extends ShowcaseMenu<Game>
     private static final String PLAY_KEYS = "menu.play";
     /** Capacity of the help line of the game. */
     private static final int LINE_CAPACITY = 128;
-    /** Top of the title image, in pixels. */
-    private static final int TITLE_Y = 26;
+    /** Start of the title, in the first color. */
+    private static final String TITLE_START = "BOG ";
+    /** End of the title, in the second color. */
+    private static final String TITLE_END = "AND BONE";
+    /** Scale of the title. */
+    private static final int TITLE_SCALE = 6;
+    /** Top edge of the title, in pixels. */
+    private static final int TITLE_Y = 24;
+    /** Offset of the shadow of the title, in pixels. */
+    private static final int SHADOW = 3;
     /** Height of the heading, in pixels. */
     private static final int HEADING_Y = 84;
     /** Height of the help line of the game, in pixels. */
@@ -89,8 +96,6 @@ final class MenuScene extends ShowcaseMenu<Game>
     private static final int HELP_Y = 338;
     /** Layer of the backdrop. */
     private static final int BACK_LAYER = 1;
-    /** Layer of the title. */
-    private static final int TITLE_LAYER = 2;
     /** Layer of the fills of the options, under their texts on the text layer. */
     private static final int MENU_LAYER = Paint.TEXT_LAYER - 1;
     /** Color of the frame behind the heading and the options. */
@@ -298,11 +303,16 @@ final class MenuScene extends ShowcaseMenu<Game>
         final CommandBuffer commands = game.getCommands();
         final Assets assets = game.getAssets();
         assets.getBackdrop().draw(commands).position(0.0F, 0.0F).layer(BACK_LAYER);
-        final Image title = assets.getTitle();
-        final int left = (Game.WIDTH - title.getWidth()) / 2;
-        title.draw(commands).position((float) left, TITLE_Y).layer(TITLE_LAYER);
         final GameText text = game.getText();
         final double center = Game.WIDTH / 2.0;
+        text.drawTitle(TITLE_START,
+                       TITLE_END,
+                       center + SHADOW,
+                       (double) TITLE_Y + SHADOW,
+                       TITLE_SCALE,
+                       FRAME_COLOR,
+                       FRAME_COLOR);
+        text.drawTitle(TITLE_START, TITLE_END, center, TITLE_Y, TITLE_SCALE, Paint.MOSS, Paint.BONE);
         final GameStrings strings = game.getStrings();
         final int page = getPage();
         text.drawCentered(strings.get(HEADINGS[page]), center, HEADING_Y, 1, Paint.ASH);
