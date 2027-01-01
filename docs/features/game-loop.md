@@ -4,13 +4,14 @@ The simulation runs at a fixed step whatever the speed of the machine, each fram
 
 - State: Available
 - Modules: `runtime`, `core`
-- Requirements: `REQ-LOOP-001` to `REQ-LOOP-012`, `REQ-RT-001` to `REQ-RT-004`, `REQ-RT-009`, `REQ-RT-010`, `REQ-TEST-001`
-- Decision records (the reasons, opened by number): ADR-0017, ADR-0018, ADR-0019, ADR-0031, ADR-0037, ADR-0040, ADR-0055, ADR-0448, ADR-0458, ADR-0473, ADR-0485, ADR-0533
+- Requirements: `REQ-LOOP-001` to `REQ-LOOP-013`, `REQ-RT-001` to `REQ-RT-004`, `REQ-RT-009`, `REQ-RT-010`, `REQ-TEST-001`
+- Decision records (the reasons, opened by number): ADR-0017, ADR-0018, ADR-0019, ADR-0031, ADR-0037, ADR-0040, ADR-0055, ADR-0448, ADR-0458, ADR-0473, ADR-0485, ADR-0533, ADR-0635
 
 ## What it does
 
 - `GameLoop` calls an update of constant duration as many times as the time elapsed asks, then draws one frame with the fraction of step left.
 - A game pauses, resumes, stops and slows the simulation from any thread.
+- A fast forward plays a long sequence in a short time: it runs the same steps and leaves out the frames there is no time for.
 - `Inbox` delivers the events of other threads on the runtime thread, between two steps.
 - `AsyncHandle` and `LoadGroup` follow loads that worker threads read and decode.
 
@@ -36,7 +37,7 @@ The simulation runs at a fixed step whatever the speed of the machine, each fram
 
 In this order:
 
-1. The requests are read: time scale, pause, resume.
+1. The requests are read: time scale, fast forward, pause, resume.
 2. The inbox is delivered, in the order of arrival.
 3. The elapsed time is measured; the first iteration measures `0`. While paused, or at the iteration that resumes, it is discarded and step 4 is skipped; a resume also clears the time accumulated.
 4. The elapsed time is snapped to 1 to 4 steps when it is within the tolerance of them; cut to the lag cap, the excess being counted and told to the `LagListener`; multiplied by the time scale, rounded to nanoseconds with the remainder carried; and accumulated. One update runs for each whole step accumulated, with the constant step in seconds.
@@ -46,10 +47,21 @@ In this order:
 - A pause cancelled before the next iteration still discards the elapsed time, so a short trip to the background causes no catch-up.
 - `dropLag()` discards once the time elapsed since the last measure, without a pause, after a load longer than a frame.
 - The `LagListener` is told before the updates of its iteration; `getDroppedLagCount()` and `getDroppedLagSeconds()` give the totals.
+- `setFastForward(speed)` of `GameLoop`, from any thread, in `[1, 1000]`, `1` ending it: see "Fast forward".
 - `setTimeScale` refuses a value out of the range at the call.
 - `stop()` never interrupts a step, and a second call changes nothing.
 - A machine that is too slow draws fewer frames: below the lag cap, no update is dropped.
 - A game interpolates with `alpha` between two states by default; an extrapolation is code of the game. Neither state is ever used by the next update.
+
+### Fast forward
+
+- From the next iteration after `GameLoop.setFastForward(speed)`, the elapsed time is multiplied by the speed as well as by the time scale. The steps are those of real time: same duration, same order, none skipped.
+- The steps of one iteration run back to back for 0.1 s of real time at most, measured after each step; then one frame is drawn. A machine that holds the speed draws every frame; one that does not draws about ten per second and runs steps the rest of the time. The speed `1000` is in practice as fast as the machine runs the steps.
+- The steps left at the end of these 0.1 s are given up. They, and the time cut to the lag cap, are not dropped lag: nothing is counted nor told to the `LagListener`.
+- A speed changed, a pause or a stop asked during an update ends the steps of the iteration after that update, so a game stops at the step it chooses.
+- The platform reads its devices between two iterations: a key is seen held, or released, during all the steps of an iteration, so it answers within about 0.1 s.
+- What follows real time is not accelerated: the music, the sounds already started, the animations advanced by the real elapsed time of the render.
+- A networked session runs without fast forward, as it runs at the time scale 1.
 
 ### States
 
@@ -104,6 +116,7 @@ None: the loop has no data file. The in-game editor posts its changes to the inb
 ## Tests
 
 - `GameLoopTest`, `LoopConfigTest`: exact update counts from a clock the test moves, the lag, the snapping, the pause, the time scale, no drift over a long run, the failures.
+- `GameLoopFastForwardTest`: the speed held, the time scale, the 0.1 s of a slow machine, no lag reported, the end asked by an update, the pause, the stop, the range.
 - `GameLoopInboxTest`: order, overflow, an event posted during a delivery, the close at a stop, at a failure and during a delivery, a discard that fails. `GameWiringTest.testCloseInbox` of `composition`: the close without a last iteration.
 - `AsyncLoadingTest` (the result that waits at the close and the one that arrives after, discarded once), `LoadGroupTest` of `core`; `LoadingScreenExampleTest`.
 - `LoopDriverContract`, in the test JAR of `core`, bound by `GameLoop` and by `ManualLoopDriver`. `ControllableClock` is in the test JAR of `runtime`; `ManualLoopDriver`, `InboxSpy` and `FakeWorkerPool` in that of `core`.

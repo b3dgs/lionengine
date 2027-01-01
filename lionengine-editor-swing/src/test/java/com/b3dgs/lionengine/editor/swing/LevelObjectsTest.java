@@ -300,7 +300,7 @@ final class LevelObjectsTest
 
         tab.getLayers().select(0);
         assertFalse(tab.getSides().isDefinitionsShown());
-        assertFalse(click(tab, 1.0, 1.0, 1));
+        assertEquals(LevelTool.PAINT, tab.getControls().getTool());
     }
 
     /**

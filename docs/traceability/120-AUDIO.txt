@@ -59,3 +59,5 @@
 + REQ-AUDIO-002 | ADR | ADR-0621
 + REQ-AUDIO-002 | Tests | `GameTest` of the showcase package `rally.app` (the music of Neon Rally in MP3, ADR-0621)
 + REQ-AUDIO-003 | ADR | ADR-0623
++ REQ-AUDIO-003 | ADR | ADR-0632
++ REQ-AUDIO-003 | Tests | `LineFillTest` and `LineOutputTest` (what the line of Java Sound holds, a buffer mixed as late as possible, the growth when it runs dry; ADR-0632)

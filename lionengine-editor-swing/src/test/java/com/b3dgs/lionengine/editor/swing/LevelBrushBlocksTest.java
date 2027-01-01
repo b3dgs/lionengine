@@ -215,26 +215,25 @@ final class LevelBrushBlocksTest
         tab.getLayers().select(GROUND);
         final JComponent palettes = tab.getSides().getPalettes();
         layout(tab.getComponent());
-        assertEquals(LevelCanvas.PALETTE_WIDTH, palettes.getWidth());
-        final int view = palettes.getX();
-        assertTrue(view > LevelCanvas.PALETTE_WIDTH, () -> String.valueOf(view));
+        final int width = palettes.getWidth();
+        assertTrue(width > 0, () -> String.valueOf(width));
 
         tab.getControls().setTool(LevelTool.BRUSH);
         final BrushPalette palette = tab.getSides().getChoices().getBrush();
         final String report = BrushTools.REPORTED + "(1, 2) ".repeat(400);
         palette.setReport(report);
         layout(tab.getComponent());
-        assertEquals(LevelCanvas.PALETTE_WIDTH, palettes.getWidth(), "the brush palette as wide as the tiles");
-        assertEquals(view, palettes.getX(), "the view keeps its width");
+        assertEquals(width, palettes.getWidth(), "the brush palette as wide as the tiles");
         assertEquals(report, palette.getReport().getToolTipText());
         palette.setReport("");
         assertNull(palette.getReport().getToolTipText());
     }
 
     /**
-     * Test the width of the controls (the reproducer of issue #1390): in a window 1280 units wide, the bar of the level
-     * tab wraps its controls onto a second row, every control, the toggle of the game, the seed of the brush and the
-     * button resizing the level included, laid out with a size inside the bar.
+     * Test the width of the controls (the reproducer of issue #1390): in a window 1280 units wide, every control
+     * of the bar of the level tab, the toggle of the game, the seed of the brush and the button resizing the level
+     * included, is laid out with a size inside the bar; in a window too narrow for one row, whatever the font of the
+     * system, the bar wraps its controls onto a second one.
      *
      * @param temp The copy of the project.
      * @throws IOException If a file cannot be copied.
@@ -245,14 +244,13 @@ final class LevelBrushBlocksTest
         final LevelTab tab = open(temp);
         final JComponent bar = tab.getControls().getComponent();
         layout(tab.getComponent());
-        final Rectangle inside = new Rectangle(bar.getSize());
+        assertInside(bar);
+
+        final int narrow = bar.getPreferredSize().width * 2 / 3;
+        tab.getComponent().setSize(narrow, WINDOW_HEIGHT);
+        layoutTree(tab.getComponent());
+        assertInside(bar);
         final Component[] controls = bar.getComponents();
-        for (final Component control : controls)
-        {
-            final Rectangle bounds = control.getBounds();
-            assertFalse(bounds.isEmpty(), control::toString);
-            assertTrue(inside.contains(bounds), () -> bounds + " outside " + inside + ": " + control);
-        }
         assertTrue(controls[controls.length - 1].getY() > controls[0].getY(), "the bar wraps onto a second row");
         assertEquals(bar.getPreferredSize().height, bar.getHeight());
         final List<String> names = Arrays.stream(controls).map(Component::getName).toList();
@@ -260,6 +258,22 @@ final class LevelBrushBlocksTest
                                              LevelControls.NAME_SEED,
                                              LevelControls.NAME_RESIZE)),
                    names::toString);
+    }
+
+    /**
+     * Checks that every control of a bar has a size and is inside it.
+     *
+     * @param bar The bar, laid out.
+     */
+    private static void assertInside(JComponent bar)
+    {
+        final Rectangle inside = new Rectangle(bar.getSize());
+        for (final Component control : bar.getComponents())
+        {
+            final Rectangle bounds = control.getBounds();
+            assertFalse(bounds.isEmpty(), control::toString);
+            assertTrue(inside.contains(bounds), () -> bounds + " outside " + inside + ": " + control);
+        }
     }
 
     /**

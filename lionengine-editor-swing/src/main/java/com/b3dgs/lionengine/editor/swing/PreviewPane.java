@@ -20,10 +20,9 @@ import java.awt.BorderLayout;
 
 import javax.swing.JComponent;
 import javax.swing.JPanel;
-import javax.swing.JSplitPane;
 
 /**
- * The content of a tab with a preview, the same for each format (ADR-0480): the inspector of the document at the left;
+ * The content of a tab with a preview, the same for each format (ADR-0480): the inspector of the document at the right;
  * beside it the view of the engine, under its controls, with a list at its left when the format has one, over the line
  * of the refusals. Thread: the Swing event thread.
  */
@@ -31,10 +30,6 @@ final class PreviewPane
 {
     /** The name of the view. */
     static final String NAME_VIEW = "view";
-    /** The width of the inspector when the tab opens, in pixels. */
-    private static final int INSPECTOR_WIDTH = 420;
-    /** The part of the width added to the window that goes to the inspector. */
-    private static final double RESIZE_WEIGHT = 0.3;
 
     /** The inspector of the document. */
     private final JComponent inspector;
@@ -45,10 +40,10 @@ final class PreviewPane
     /** The side of the view. */
     private final JPanel side = new JPanel(new BorderLayout());
     /** The content of the tab. */
-    private final JSplitPane split;
+    private final SideSplit split;
 
     /**
-     * Creates the content, the inspector alone at the left.
+     * Creates the content, the inspector alone at the right.
      *
      * @param name The name of the content.
      * @param inspector The inspector of the document (never {@code null}).
@@ -63,25 +58,24 @@ final class PreviewPane
      * Creates the content.
      *
      * @param name The name of the content.
-     * @param left The left side, which holds the inspector (never {@code null}).
+     * @param right The right side, which holds the inspector (never {@code null}).
      * @param inspector The inspector of the document (never {@code null}).
      * @param view The view (never {@code null}).
      * @param center The component that shows the view: the view, or what holds it, such as its overlay (never
      *            {@code null}).
      */
-    PreviewPane(String name, JComponent left, JComponent inspector, ViewPanel view, JComponent center)
+    PreviewPane(String name, JComponent right, JComponent inspector, ViewPanel view, JComponent center)
     {
         super();
 
         this.inspector = inspector;
         this.view = view;
         view.setName(NAME_VIEW);
+        view.setFailure(refusal::stop);
         side.add(center, BorderLayout.CENTER);
         side.add(refusal.getLabel(), BorderLayout.SOUTH);
-        split = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, left, side);
+        split = new SideSplit(side, right);
         split.setName(name);
-        split.setResizeWeight(RESIZE_WEIGHT);
-        split.setDividerLocation(INSPECTOR_WIDTH);
     }
 
     /**
@@ -93,6 +87,18 @@ final class PreviewPane
     PreviewPane withControls(JComponent controls)
     {
         side.add(controls, BorderLayout.NORTH);
+        return this;
+    }
+
+    /**
+     * Lets the wheel over the view change the zoom of its controls.
+     *
+     * @param controls The controls.
+     * @return This content.
+     */
+    PreviewPane withZoom(ViewControls controls)
+    {
+        view.addMouseWheelListener(event -> controls.zoom(-event.getWheelRotation()));
         return this;
     }
 
@@ -153,7 +159,7 @@ final class PreviewPane
     /**
      * Returns the content of the tab.
      *
-     * @return The split of the inspector and the view.
+     * @return The split of the view and the inspector.
      */
     JComponent getComponent()
     {

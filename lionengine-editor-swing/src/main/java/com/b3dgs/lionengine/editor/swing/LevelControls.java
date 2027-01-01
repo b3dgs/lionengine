@@ -21,10 +21,10 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
-import javax.swing.JComboBox;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JSpinner;
+import javax.swing.JToggleButton;
 import javax.swing.SpinnerNumberModel;
 
 import com.b3dgs.lionengine.editor.view.EngineView;
@@ -43,14 +43,14 @@ import com.b3dgs.lionengine.level.Level;
  */
 final class LevelControls
 {
-    /** The name of the tool combo box. */
-    static final String NAME_TOOL = "tool";
     /** The name of the toggle of the grid. */
     static final String NAME_GRID = "grid";
     /** The prefix of the name of the toggle of a family: followed by its bit in {@link FamiliesOverlay}. */
     static final String NAME_FAMILY = "family";
     /** The name of the toggle of the drawings of the game. */
     static final String NAME_GAME = "game";
+    /** The width of the seed, in characters. */
+    private static final int SEED_COLUMNS = 6;
     /** The name of the seed of the brush. */
     static final String NAME_SEED = "seed";
     /** The name of the button resizing the level. */
@@ -92,23 +92,28 @@ final class LevelControls
     /** The questions. */
     private final InspectorDialogs dialogs;
     /** The tool of the left button. */
-    private final JComboBox<LevelTool> tools = new JComboBox<>(LevelTool.values());
+    private final ToolStrip tools = new ToolStrip();
     /** The toggle of the grid. */
-    private final JCheckBox grid = new JCheckBox("Grid", true);
+    private final JToggleButton grid = Widgets.toggle(NAME_GRID, EditorIcon.GRID, "Show the cells of the level", true);
     /** The toggle of the drawings of the game. */
-    private final JCheckBox game = new JCheckBox("Game", true);
+    private final JToggleButton game = Widgets.toggle(NAME_GAME,
+                                                       EditorIcon.GAME,
+                                                       "Show what the game draws over the level",
+                                                       true);
     /** The toggles of the families, in the order of their bits. */
-    private final JCheckBox[] families = {
-        family(FamiliesOverlay.SIDES, "Sides", "Show the solid sides of the cells of the selected tile layer"),
-        family(FamiliesOverlay.FLOORS, "Floors", "Show the floors of the cells of the selected tile layer"),
-        family(FamiliesOverlay.MARKS, "Marks", "Show the marks of the cells of the selected tile layer"),
-        family(FamiliesOverlay.MARKERS, "Markers", "Show the entries, the checkpoints and the exits"),
-        family(FamiliesOverlay.NAMES, "Names", "Show the names of the entries, the checkpoints and the exits")
+    private final JToggleButton[] families = {
+        family(FamiliesOverlay.SIDES, EditorIcon.SIDES, "Show the solid sides of the cells of the selected tile layer"),
+        family(FamiliesOverlay.FLOORS, EditorIcon.FLOORS, "Show the floors of the cells of the selected tile layer"),
+        family(FamiliesOverlay.MARKS, EditorIcon.MARKS, "Show the marks of the cells of the selected tile layer"),
+        family(FamiliesOverlay.MARKERS, EditorIcon.MARKERS, "Show the entries, the checkpoints and the exits"),
+        family(FamiliesOverlay.NAMES, EditorIcon.NAMES, "Show the names of the entries, the checkpoints and the exits")
     };
     /** The seed of the brush: the same seed gives the same tiles (ADR-0437). */
     private final JSpinner seed = new JSpinner(new SpinnerNumberModel(1, 0, Integer.MAX_VALUE, 1));
     /** The button resizing the level. */
-    private final JButton resize = ViewControls.button(NAME_RESIZE, "Resize");
+    private final JButton resize = Widgets.button(NAME_RESIZE,
+                                                  EditorIcon.RESIZE,
+                                                  "Resize the level, anchored at its bottom-left corner");
 
     /**
      * Creates the controls; {@link #bind(Runnable, Runnable)} binds their actions.
@@ -124,22 +129,16 @@ final class LevelControls
         this.dialogs = dialogs;
         controls = new ViewControls(view, dialogs, zoom, null, null);
         controls.getComponent().setName(ParticleTab.NAME_CONTROLS);
-        tools.setName(NAME_TOOL);
-        tools.setToolTipText("Tool of the left button");
-        grid.setName(NAME_GRID);
-        grid.setToolTipText("Show the cells of the level");
-        resize.setToolTipText("Resize the level, anchored at its bottom-left corner");
-        controls.add(tools);
         controls.add(grid);
-        for (final JCheckBox family : families)
+        for (final JToggleButton family : families)
         {
             controls.add(family);
         }
-        game.setName(NAME_GAME);
-        game.setToolTipText("Show what the game draws over the level");
         controls.add(game);
         seed.setName(NAME_SEED);
+        ((JSpinner.DefaultEditor) seed.getEditor()).getTextField().setColumns(SEED_COLUMNS);
         seed.setToolTipText("Seed of the brush: the same seed paints the same tiles");
+        controls.add(new JLabel("Seed"));
         controls.add(seed);
         controls.add(resize);
     }
@@ -148,16 +147,13 @@ final class LevelControls
      * Creates the toggle of a family, off.
      *
      * @param bit The bit of the family.
-     * @param text The text of the toggle.
+     * @param icon The icon of the toggle.
      * @param tip The tool tip of the toggle.
      * @return The toggle, named {@link #NAME_FAMILY} followed by the bit.
      */
-    private static JCheckBox family(int bit, String text, String tip)
+    private static JToggleButton family(int bit, EditorIcon icon, String tip)
     {
-        final JCheckBox toggle = new JCheckBox(text, false);
-        toggle.setName(NAME_FAMILY + bit);
-        toggle.setToolTipText(tip);
-        return toggle;
+        return Widgets.toggle(NAME_FAMILY + bit, icon, tip, false);
     }
 
     /**
@@ -173,11 +169,11 @@ final class LevelControls
         controls.bind();
         grid.addActionListener(event -> repaint.run());
         game.addActionListener(event -> repaint.run());
-        for (final JCheckBox family : families)
+        for (final JToggleButton family : families)
         {
             family.addActionListener(event -> repaint.run());
         }
-        tools.addActionListener(event -> toolChanged.run());
+        tools.setChanged(toolChanged);
         resize.addActionListener(event -> resizer.run());
         return this;
     }
@@ -260,7 +256,7 @@ final class LevelControls
      */
     LevelTool getTool()
     {
-        return (LevelTool) tools.getSelectedItem();
+        return tools.getSelected();
     }
 
     /**
@@ -270,7 +266,27 @@ final class LevelControls
      */
     void setTool(LevelTool tool)
     {
-        tools.setSelectedItem(tool);
+        tools.select(tool);
+    }
+
+    /**
+     * Returns the strip of the tools.
+     *
+     * @return The strip, at the left of the view.
+     */
+    ToolStrip getTools()
+    {
+        return tools;
+    }
+
+    /**
+     * Changes the zoom.
+     *
+     * @param delta What is added to the zoom.
+     */
+    void zoom(int delta)
+    {
+        controls.zoom(delta);
     }
 
     /**

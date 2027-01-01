@@ -114,13 +114,14 @@ final class FixedStepAccumulator
      * Adds an elapsed real time: snaps it, caps it, scales it and accumulates it.
      *
      * @param elapsedNanos The elapsed real time, in nanoseconds, not negative.
+     * @param speed The speed that multiplies the time scale, {@code 1.0} for none.
      * @return The real time dropped by the lag cap, in nanoseconds, {@code 0} if none.
      */
-    long add(long elapsedNanos)
+    long add(long elapsedNanos, double speed)
     {
         final long snapped = snap(elapsedNanos);
         final long kept = cap(snapped);
-        final double scaled = kept * timeScale + remainder;
+        final double scaled = kept * timeScale * speed + remainder;
         final long scaledNanos = Math.round(scaled);
         remainder = scaled - scaledNanos;
         accumulator += scaledNanos;

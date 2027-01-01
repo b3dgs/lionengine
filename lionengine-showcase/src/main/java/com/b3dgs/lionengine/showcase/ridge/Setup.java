@@ -37,7 +37,7 @@ public record Setup(Landscape landscape, Seat first, Seat second, Skill skill)
      * The version of the rules. It changes with everything that makes the same seed, setup and commands give another
      * match: a number of {@link Tuning}, the crops, a rule, the layout of {@link Command}.
      */
-    public static final int RULES = 1;
+    public static final int RULES = 2;
     /** The separator of the values. */
     private static final String SEPARATOR = " ";
     /** The number of values. */

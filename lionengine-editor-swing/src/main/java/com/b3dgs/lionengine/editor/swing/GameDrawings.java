@@ -33,6 +33,7 @@ import com.b3dgs.lionengine.editor.view.LevelPreview;
 import com.b3dgs.lionengine.level.Level;
 import com.b3dgs.lionengine.level.LevelObject;
 import com.b3dgs.lionengine.resources.ResourceException;
+import com.b3dgs.lionengine.resources.ResourceKey;
 import com.b3dgs.lionengine.resources.Resources;
 
 /**
@@ -68,6 +69,10 @@ final class GameDrawings implements LevelPen
     private final PenSprites sprites = new PenSprites(log);
     /** The key of the level file and its resources as edited. */
     private final LevelSource source;
+    /** {@code true} to draw the drawings of the game. */
+    private boolean shownGame;
+    /** The tool of the game selected, {@code null} for none. */
+    private GameTool tool;
     /** The level the resources were given for, {@code null} before the first paint. */
     private Level resourcesLevel;
     /** The resources of the level file as edited when {@link #resourcesLevel} was shown. */
@@ -99,17 +104,20 @@ final class GameDrawings implements LevelPen
     }
 
     /**
-     * Tells whether the game gives drawings.
+     * Reads what to draw from the controls of the tab.
      *
-     * @return {@code true} if there is at least one drawing.
+     * @param controls The controls: the toggle of the drawings of the game and its tool selected.
+     * @return {@code true} if there is something to draw.
      */
-    boolean isEmpty()
+    boolean isShown(LevelControls controls)
     {
-        return drawings.isEmpty();
+        shownGame = controls.isGame() && !drawings.isEmpty();
+        tool = controls.getTools().getGame().getSelected();
+        return shownGame || tool != null;
     }
 
     /**
-     * Paints the drawings of the game, then the message of the last one that failed.
+     * Paints the drawings {@link #isShown(LevelControls)} read, then the message of the last one that failed.
      *
      * @param g The graphics, whose state the drawings may change.
      * @param panel The view.
@@ -130,9 +138,13 @@ final class GameDrawings implements LevelPen
         final LevelShown shown = new LevelShown(source.key(), resources, level, selected);
         try
         {
-            for (int i = 0; i < drawings.size(); i++)
+            for (int i = 0; shownGame && i < drawings.size(); i++)
             {
                 draw(drawings.get(i), shown);
+            }
+            if (tool != null)
+            {
+                draw(tool::draw, shown);
             }
         }
         finally
@@ -145,6 +157,14 @@ final class GameDrawings implements LevelPen
             g.setColor(ERROR);
             g.drawString(FAILED + failure, MARGIN, MARGIN + g.getFontMetrics().getAscent());
         }
+    }
+
+    /**
+     * Reads the resources again at the next paint: a file beside the level changed.
+     */
+    void forget()
+    {
+        resourcesLevel = null;
     }
 
     /**
@@ -324,6 +344,23 @@ final class GameDrawings implements LevelPen
                            preview.getZoom(),
                            mirror);
             }
+        }
+    }
+
+    @Override
+    public void tile(ResourceKey tileset, int tile, double x, double y)
+    {
+        Checks.notNull(tileset, "Tileset key");
+        if (graphics == null)
+        {
+            throw new IllegalStateException(OUTSIDE);
+        }
+        final PenTiles tiles = sprites.getTiles(tileset, tile);
+        if (tiles != null)
+        {
+            graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                                      RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+            tiles.draw(graphics, view, tile, preview.toFrameX(x), preview.toFrameY(y), preview.getZoom());
         }
     }
 }

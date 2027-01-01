@@ -22,7 +22,7 @@ import com.b3dgs.lionengine.editor.inspector.InspectorRow;
 
 /**
  * The component of a row by its kind (desktop-editor.md, "Widgets by kind"): a number, a range, a value chosen, a
- * value typed as text, the fold of a group, the add of a list or a map, the component of an extension, a value only
+ * value typed as text, what a group holds, the add of a list or a map, the component of an extension, a value only
  * shown.
  */
 final class RowEditors
@@ -46,7 +46,7 @@ final class RowEditors
             case RANGE -> StructureEditors.createRange(panel, row);
             case BOOLEAN, CHOICE, UNION, ALTERNATIVES -> ChoiceEditors.create(panel, row);
             case TEXT, RESOURCE_KEY, REGISTRY_ID, COLOR, VALUE -> TextEditors.create(panel, row);
-            case GROUP, REGISTERED -> StructureEditors.createFold(panel, row);
+            case GROUP, REGISTERED -> StructureEditors.createSummary(row);
             case LIST, MAP -> StructureEditors.createAdd(panel, row);
             case CUSTOM -> createCustom(panel, row, tooltip);
             default -> ChoiceEditors.createLabel(row, tooltip);

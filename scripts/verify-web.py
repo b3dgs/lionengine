@@ -5,7 +5,8 @@
 
 The page is written by the task :verification:webPage of the Gradle build web/. The script serves it on the loopback,
 opens it in a browser without a window, and waits for the result the page sends. Without --build, both the WebAssembly
-and the JavaScript builds run. The browser is Chrome or Chromium, or Firefox when its name says so.
+and the JavaScript builds run. The page served refuses to extend the memory of WebAssembly, as the browser of a phone may:
+a page has it from its start. The browser is Chrome or Chromium, or Firefox when its name says so.
 Firefox needs a display for WebGL (xvfb-run) and a sound output, which may be virtual. Standard library only.
 Exit code: 0 if every check passed, 1 if one failed or if the page sent nothing, 2 without page or browser.
 """
@@ -36,6 +37,17 @@ user_pref("datareporting.policy.dataSubmissionEnabled", false);
 """
 
 
+REFUSAL = b"""<head><script>
+if (window.WebAssembly) {
+    const Memory = WebAssembly.Memory;
+    WebAssembly.Memory = function(limits) {
+        return new Memory(Object.assign({}, limits, {maximum: limits.initial}));
+    };
+    WebAssembly.Memory.prototype = Memory.prototype;
+}
+</script>"""
+
+
 class Handler(http.server.SimpleHTTPRequestHandler):
     """Gives the files of the page, takes its result, and sends back what its network checks send."""
 
@@ -48,8 +60,19 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 self.relay_messages()
             else:
                 self.echo_messages()
+        elif self.path.split("?")[0] == "/":
+            self.send_index()
         else:
             super().do_GET()
+
+    def send_index(self):
+        """Gives the page, its memory refused to extend."""
+        content = pathlib.Path(self.directory, "index.html").read_bytes().replace(b"<head>", REFUSAL, 1)
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(content)))
+        self.end_headers()
+        self.wfile.write(content)
 
     def do_POST(self):
         content = self.rfile.read(int(self.headers.get("Content-Length", 0)))

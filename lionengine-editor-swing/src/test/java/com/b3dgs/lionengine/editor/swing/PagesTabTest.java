@@ -39,11 +39,11 @@ import java.nio.file.Path;
 import java.util.List;
 
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLayer;
 import javax.swing.JList;
+import javax.swing.JToggleButton;
 import javax.swing.KeyStroke;
 
 import org.junit.jupiter.api.AfterEach;
@@ -469,7 +469,7 @@ final class PagesTabTest
         assertEquals(new Rectangle(40, 60, 160, 40), bounds);
         assertNotEquals(0, paint().getRGB(bounds.x + 9, bounds.y) & 0xFFFFFF);
 
-        find(PagesControls.NAME_OUTLINES, JCheckBox.class).doClick();
+        find(PagesControls.NAME_OUTLINES, JToggleButton.class).doClick();
 
         assertEquals(0, paint().getRGB(bounds.x + 9, bounds.y) & 0xFFFFFF);
 

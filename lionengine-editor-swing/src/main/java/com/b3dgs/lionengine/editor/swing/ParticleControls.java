@@ -40,9 +40,9 @@ final class ParticleControls
     /** The scene of the preview. */
     private final ParticlePreview preview;
     /** The restart button. */
-    private final JButton restart = ViewControls.button(NAME_RESTART, "Restart");
+    private final JButton restart = Widgets.button(NAME_RESTART, EditorIcon.RESTART, "Restart");
     /** The burst button. */
-    private final JButton burst = ViewControls.button(NAME_BURST, "Burst");
+    private final JButton burst = Widgets.button(NAME_BURST, EditorIcon.BURST, "Burst");
 
     /**
      * Creates the controls of a preview.
@@ -72,6 +72,16 @@ final class ParticleControls
         restart.addActionListener(event -> preview.restart());
         burst.addActionListener(event -> preview.burst());
         return this;
+    }
+
+    /**
+     * Returns the controls every view shares.
+     *
+     * @return The controls.
+     */
+    ViewControls getShared()
+    {
+        return controls;
     }
 
     /**

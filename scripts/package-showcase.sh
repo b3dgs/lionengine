@@ -9,7 +9,7 @@
 #   scripts/package-showcase.sh --check-image DIR
 #
 #   GAME          neon-rally, pearl-puff, fox-hop, star-moth, grim-hollow, bog-and-bone, moonlit-colonnade,
-#                 copper-coast, crimson-fell or windfall-ridge
+#                 copper-coast, crimson-fell, windfall-ridge, or showcase: the launcher and every game (ADR-0634)
 #   --source-url URL  where the source of the bundled OpenJDK build is, written in RUNTIME.txt (default: the
 #                 java.vendor.url of the JDK, or https://openjdk.org/ when it gives none)
 #   --output DIR  where the application image and its archive are written (default target/showcase-package)
@@ -103,6 +103,7 @@ case "$GAME" in
     copper-coast) NAME="CopperCoast"; MAIN="coast.app.CopperCoast" ;;
     crimson-fell) NAME="CrimsonFell"; MAIN="fell.app.CrimsonFell" ;;
     windfall-ridge) NAME="WindfallRidge"; MAIN="ridge.app.WindfallRidge" ;;
+    showcase) NAME="LionEngineShowcase"; MAIN="launcher.app.ShowcaseLauncher" ;;
     *) echo "Unknown game '$GAME' (see --help)" >&2; exit 2 ;;
 esac
 MAIN="com.b3dgs.lionengine.showcase.$MAIN"

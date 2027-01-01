@@ -23,9 +23,12 @@ The front-end that runs a game in a web page: the platform over a canvas, the We
 - Java 21 sources, compiled against the browser API of TeaVM and the engine modules of `mvn -B install`.
 - An application applies the plugin `org.teavm` and gives `webMainClass` and `webTitle`, as `web/examples/build.gradle.kts` does. A game in its own repository copies `web/` of the sample project, which includes this build. The task `webPage` writes in `build/web` a folder any static server gives: the page, `game.wasm` with its runtime, `game.js`, and `assets`, the files of `src/main/assets`.
 - Each folder of `assets` has its index `files.txt`, one path by line, written by the task `webAssets`.
-- The page takes WebAssembly where the browser has its garbage collection, else JavaScript; `?build=js` or `?build=wasm` in its address forces one, and each `?arg=<text>` is an argument of `main`.
+- The page takes WebAssembly where the browser has its garbage collection and its current exceptions (`exnref`), else JavaScript; `?build=js` or `?build=wasm` in its address forces one, and each `?arg=<text>` is an argument of `main`.
+- In WebAssembly, the direct buffers are in a memory of 64 megabytes, reserved at the start of the page (`minDirectBuffersSize`). TeaVM does not see that a browser refuses to extend it, and the game then stops with `memory access out of bounds`: a page keeps enough for its direct buffers, among them one as large as its largest texture. An application with its own build gives the same setting.
+- An error of the machine (memory, stack) that stops the game is written on the page, under the element `error`.
 - A class or a method the Java library of TeaVM lacks fails the build, with the place that uses it. `classlib-web` has the ones the engine needs. `java.nio.file`, the thread pools of `java.util.concurrent` and `MessageDigest` for another algorithm than SHA-256 are not there: `FileStorageProvider` and `ArchiveProvider` over a file do not run in a page.
 - `ArrayDeque` is wrong in TeaVM 0.17.1: after a removal in the second half (`Iterator.remove`, `removeIf`), its iterator skips elements, then gives `null`, and the game stops. `classlib-web` replaces it by a correct one, so a game uses `ArrayDeque` as on the desktop. A page built without `classlib-web`, or with an engine revision whose `ClasslibPolicy` does not list `java.util.ArrayDeque`, uses an `ArrayList` instead.
+- In WebAssembly, TeaVM frees the monitor of a thread that waits by code that must not wait itself, and that code asks a deque whether it is empty. A class of `classlib-web` that the monitors use therefore calls no method an application can override: `TArrayDeque.isEmpty` is written there, since the inherited one calls the `size()` of any collection, and one `synchronized` `size()` in a game then left every monitor held for ever.
 - The tests of the JVM run the classes of the JDK, never those of TeaVM: they pass over such a defect. Play the game in its page, or check it there as `web/verification` does, before you publish it.
 - A game that links `network` compiles: `UdpTransport` opens no socket in a page and throws its `NetworkException`, and the machine has no network interface. A game joins a server of the desktop or of Android over WebSocket ([`network.md`](network.md)), and leaves hosting and the search of the local network out of its menu. The transports of a `LoopbackNetwork` work.
 - The class path is not packaged: a game reads its files with `WebFiles`.
@@ -40,9 +43,9 @@ The front-end that runs a game in a web page: the platform over a canvas, the We
 
 ### The showcase games (`web/showcase`)
 
-- One page runs the nine games from the sources of `lionengine-showcase`, their desktop classes left out: `?arg=` takes the title in lower case with dashes (`fox-hop`), Fox Hop without it. It loads the files of the chosen game only.
+- One page runs the nine games from the sources of `lionengine-showcase`, their desktop classes left out: `?arg=` takes the title in lower case with dashes (`fox-hop`). Without it, or with an unknown name, the page opens the launcher of the games, which goes to the address of the game chosen and keeps the other parameters ([ADR-0634](../decisions/0634-one-launcher-for-the-showcase-games.md)). The page loads the files of the chosen game only.
 - The touch buttons show where the first pointer of the device is a finger. Bog and Bone joins a match hosted on a computer ([`real-time-strategy.md`](real-time-strategy.md#network-play)); Windfall Ridge has no network match, since a page cannot encrypt a session. The settings and the records are kept in the browser.
-- Quitting a game goes back to the page the player came from, or starts it again in a tab opened for it.
+- Quitting a game goes back to the page the player came from, the launcher or the website, or starts it again in a tab opened for it. Quitting the launcher goes back to the page that links it.
 - The website gives this page under `play/`, and `website.yml` builds it, after a green gate that holds a change of the website, of the examples, of `web/` or of the showcase, or by hand ([ADR-0602](../decisions/0602-a-fast-check-before-the-merge-and-a-gate-after-it.md)); a change of the engine alone reaches the games with the next of them.
 
 ### Platform object (`platform-web`)
@@ -120,13 +123,13 @@ python3 -I ../scripts/verify-web.py [--browser <executable>]               # the
 ```
 
 - JVM, in the `android` job of `build.yml`: `platform-web` over a page of the test (`PlatformContract`, `PointerCaptureContract`, `SystemCursorContract`, `WindowAppearanceContract`), `input-web` (`InputDeviceContract`, `WheelDeviceContract`, touches, gamepads), `resources-web` (`ResourceProviderContract`, `WritableProviderContract`), the pace of `audio-web`, and `classlib-web` against the classes of the JDK.
-- Browser, in the same job: `web/verification` draws a frame, with a shader, a mesh and a texture drawn into, and reads it back, checks the files, the images, a TrueType font, an Arabic and a Hindi text, an MP3 file, the saves, the replaced classes, a key and a touch, the sound, an HTTP request, a WebSocket connection, a game session over WebSocket, and a second launch.
-- Showcase games: the `android` job compiles them; the smoke test of the website (`website/tests/smoke.mjs`) starts each one in Chromium from its link.
+- Browser, in the same job: `web/verification` draws a frame, with a shader, a mesh and a texture drawn into, and reads it back, checks a large direct buffer in a page whose memory cannot be extended, the files, the images, a TrueType font, an Arabic and a Hindi text, an MP3 file, the saves, the replaced classes, a thread that waits and is woken, a key and a touch, the sound, an HTTP request, a WebSocket connection, a game session over WebSocket, and a second launch.
+- Showcase games: the `android` job compiles them; the smoke test of the website (`website/tests/smoke.mjs`) starts the launcher and each game in Chromium from its link.
 - To look at an example: serve `web/examples/build/web` (`python3 -m http.server`) and open it, with `?arg=desert`, `?arg=rectangle`, `?arg=sound` or `?arg=text` for another one.
 
 ## Not done
 
-- Nothing ran on a physical phone nor in Safari: the frame time, the latency of the sound, a real gamepad and the full screen are to be watched there.
+- In Safari on iOS, every showcase game was run by hand, with nothing found wrong. Not measured nor watched on a phone: the frame time, the latency of the sound, a real gamepad and the full screen. Safari on a Mac and the browser of an Android phone were not tried.
 - A page cannot host: two pages play together only through a server that runs elsewhere. No WebRTC.
 - The on-screen keyboard was not seen on a phone: its text and its composition are checked in Chromium on a computer.
 - The safe area of a phone with a notch.

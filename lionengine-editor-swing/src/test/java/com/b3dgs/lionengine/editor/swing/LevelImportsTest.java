@@ -120,7 +120,7 @@ final class LevelImportsTest
         assertSame(workspace, shell.getWorkspace());
         assertTrue(workspace.isChanged(other));
         assertEquals(1, workspace.getJournal().size());
-        assertTrue(shell.getTree().getText().contains(level.getName()), shell.getTree()::getText);
+        assertTrue(shell.getLayout().getProject().getTree().getText().contains("hills"), shell.getLayout().getProject().getTree()::getText);
     }
 
     /**

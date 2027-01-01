@@ -32,7 +32,6 @@ import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
-import javax.swing.JRadioButton;
 import javax.swing.JSpinner;
 import javax.swing.JTextField;
 
@@ -43,6 +42,8 @@ import org.junit.jupiter.api.io.TempDir;
 import com.b3dgs.lionengine.JsonArray;
 import com.b3dgs.lionengine.JsonObject;
 import com.b3dgs.lionengine.JsonValue;
+import com.b3dgs.lionengine.Parameter;
+import com.b3dgs.lionengine.Schema;
 import com.b3dgs.lionengine.editor.Workspace;
 
 /**
@@ -148,6 +149,25 @@ final class InspectorStructureEditTest
     }
 
     /**
+     * Test the questions of a value added: a resource key is chosen in the files, another value is typed.
+     */
+    @Test
+    void testPrompt()
+    {
+        final Schema schema = new Schema();
+        final Parameter<String> key = schema.resourceKey("key").description("Key.").required();
+        final Parameter<String> text = schema.text("text").description("Text.").required();
+        dialogs.setChosen(null);
+        dialogs.setValue(ValueText.string("typed"));
+
+        assertEquals(KindsFile.FILE, panel.getPrompt().ask("/image", key).asString());
+        assertEquals("typed", panel.getPrompt().ask("/image", text).asString());
+        dialogs.setChosen("none");
+        dialogs.setAnswers((String) null);
+        assertNull(panel.getPrompt().ask("/image", key));
+    }
+
+    /**
      * Test the form of a union changed: one group, the value of the new form built.
      */
     @Test
@@ -222,12 +242,11 @@ final class InspectorStructureEditTest
     @Test
     void testAlternatives()
     {
-        final JRadioButton box = KindsFile.get(panel, "#shape" + ChoiceEditors.INDEX + 1, JRadioButton.class);
-        box.doClick();
+        KindsFile.get(panel, "#shape", JComboBox.class).setSelectedIndex(1);
 
         assertNull(root().get("radius"));
         assertEquals(0.0, root().get("width").asDouble());
-        assertTrue(KindsFile.get(panel, "#shape" + ChoiceEditors.INDEX + 1, JRadioButton.class).isSelected());
+        assertEquals(1, KindsFile.get(panel, "#shape", JComboBox.class).getSelectedIndex());
         workspace.undo(file);
         assertEquals(2.0, root().get("radius").asDouble());
         assertNull(root().get("width"));
@@ -251,7 +270,37 @@ final class InspectorStructureEditTest
         assertNull(root().get("speed"));
         assertNull(KindsFile.find(panel.getComponent(), "/speed" + StructureEditors.RESET));
         assertTrue(KindsFile.get(panel, "/speed" + RowLayout.LABEL, JLabel.class)
-                            .getText()
-                            .endsWith(RowLayout.DEFAULT));
+                            .getAccessibleContext()
+                            .getAccessibleName()
+                            .endsWith(RowText.DEFAULT));
+    }
+
+    /**
+     * Test a value searched: only the rows that hold the text and the structures around them are shown, unfolded.
+     */
+    @Test
+    void testSearch()
+    {
+        KindsFile.get(panel, InspectorPanel.SEARCH, JTextField.class).setText("factor");
+
+        assertNotNull(KindsFile.find(panel.getComponent(), "/factor/x"));
+        assertNull(KindsFile.find(panel.getComponent(), "/mode"));
+
+        KindsFile.get(panel, InspectorPanel.SEARCH, JTextField.class).setText("");
+        assertNotNull(KindsFile.find(panel.getComponent(), "/mode"));
+    }
+
+    /**
+     * Test the names of the rows, in words.
+     */
+    @Test
+    void testWords()
+    {
+        assertEquals("Frame duration", RowText.getWords("frameDuration"));
+        assertEquals("game:body", RowText.getWords("game:body"));
+        assertEquals("", RowText.getWords(""));
+        assertEquals("Points", RowText.getLabel(KindsFile.row(panel, "points")));
+        assertTrue(RowText.getSummary(KindsFile.row(panel, "points")).contains("element"));
+        assertTrue(RowText.getSearched(KindsFile.row(panel, "high")).startsWith("high high"));
     }
 }

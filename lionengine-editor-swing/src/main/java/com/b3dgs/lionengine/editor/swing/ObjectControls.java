@@ -19,10 +19,10 @@ package com.b3dgs.lionengine.editor.swing;
 import java.awt.BorderLayout;
 
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JToggleButton;
 
 import com.b3dgs.lionengine.editor.ObjectSprite;
 import com.b3dgs.lionengine.editor.view.EngineView;
@@ -57,11 +57,20 @@ final class ObjectControls
     /** Chooses the sprite. */
     private final Runnable chooser;
     /** The toggle of the shapes. */
-    private final JCheckBox shapes = new JCheckBox("Shapes", true);
+    private final JToggleButton shapes = Widgets.toggle(NAME_SHAPES,
+                                                         EditorIcon.SIDES,
+                                                         "Show the collision shapes",
+                                                         true);
     /** The toggle of the sprite. */
-    private final JCheckBox spriteToggle = new JCheckBox("Sprite", true);
+    private final JToggleButton spriteToggle = Widgets.toggle(NAME_SPRITE,
+                                                               EditorIcon.SPRITE,
+                                                               "Show the sprite",
+                                                               true);
     /** The button choosing the sprite. */
-    private final JButton choose = ViewControls.button(NAME_CHOOSE, "Choose sprite");
+    private final JButton choose = Widgets.action(NAME_CHOOSE,
+                                                  EditorIcon.SPRITE,
+                                                  "Choose sprite",
+                                                  "Choose the sprite");
     /** The label of the sprite drawn. */
     private final JLabel shown = new JLabel(NO_SPRITE);
     /** The sprite drawn and the button choosing it. */
@@ -83,10 +92,6 @@ final class ObjectControls
         this.chooser = chooser;
         controls = new ViewControls(view, dialogs, preview::setZoom, preview::getBackground, preview::setBackground);
         controls.getComponent().setName(ParticleTab.NAME_CONTROLS);
-        shapes.setName(NAME_SHAPES);
-        shapes.setToolTipText("Show the collision shapes");
-        spriteToggle.setName(NAME_SPRITE);
-        spriteToggle.setToolTipText("Show the sprite");
         choose.setEnabled(!given);
         choose.setToolTipText(given ? "Sprite given by the game" : "Choose the sheet and the animation of the sprite");
         shown.setName(NAME_SPRITE_SHOWN);
@@ -118,6 +123,16 @@ final class ObjectControls
     void showSprite(ObjectSprite drawn)
     {
         shown.setText(drawn == null ? NO_SPRITE : SPRITE + drawn.sheet().path() + ", " + drawn.animation());
+    }
+
+    /**
+     * Returns the controls every view shares.
+     *
+     * @return The controls.
+     */
+    ViewControls getShared()
+    {
+        return controls;
     }
 
     /**

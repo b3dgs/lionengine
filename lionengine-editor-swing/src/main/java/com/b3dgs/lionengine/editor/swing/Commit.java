@@ -26,10 +26,12 @@ import java.awt.event.KeyEvent;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
 import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
 
 /**
  * The commit of a typed value (desktop-editor.md, "Widgets by kind"): when the field is confirmed (Enter in a text
- * field, Ctrl Enter in a multi-line text) or left.
+ * field, Ctrl Enter in a multi-line text) or left. A field left tells the rows which one receives the focus, so that it
+ * keeps it when they are built again.
  */
 final class Commit extends FocusAdapter implements ActionListener
 {
@@ -81,7 +83,17 @@ final class Commit extends FocusAdapter implements ActionListener
     {
         if (!event.isTemporary())
         {
-            task.run();
+            final RowsPanel rows = (RowsPanel) SwingUtilities.getAncestorOfClass(RowsPanel.class, event.getComponent());
+            if (rows == null)
+            {
+                task.run();
+            }
+            else
+            {
+                rows.setNext(event.getOppositeComponent());
+                task.run();
+                rows.setNext(null);
+            }
         }
     }
 

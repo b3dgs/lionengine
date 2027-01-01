@@ -47,12 +47,18 @@ final class PenSprites
     static final String NO_ANIMATION = "No animation of a level drawing in the sheet: ";
     /** The message of a frame outside its animation. */
     static final String NO_FRAME = "No frame of a level drawing in the animation: ";
+    /** The message of a tileset that cannot be read. */
+    static final String NO_TILES = "Tileset of a level drawing not read: ";
+    /** The message of a tile the tileset lacks. */
+    static final String NO_TILE = "No tile of a level drawing in the tileset: ";
     /** The separator of the parts of a message. */
     private static final String SEPARATOR = ": ";
 
     /** The sheets read, by key. */
     private final Map<ResourceKey, PenSheet> sheets = new HashMap<>();
-    /** The keys of the sheets that cannot be read with the resources. */
+    /** The tilesets read, by key. */
+    private final Map<ResourceKey, PenTiles> tilesets = new HashMap<>();
+    /** The keys of the sheets and tilesets that cannot be read with the resources. */
     private final Set<ResourceKey> refused = new HashSet<>();
     /** The messages already logged. */
     private final Set<String> logged = new HashSet<>();
@@ -84,6 +90,7 @@ final class PenSprites
         {
             resources = given;
             sheets.clear();
+            tilesets.clear();
             refused.clear();
         }
     }
@@ -116,15 +123,57 @@ final class PenSprites
             }
             catch (final DefinitionException | ResourceException | ImageDecodingException exception)
             {
-                refused.add(key);
-                final String message = NO_SHEET + key.path() + SEPARATOR + exception.getMessage();
-                if (logged.add(message))
-                {
-                    log.log(LogLevel.WARNING, message, exception);
-                }
+                refuse(NO_SHEET, key, exception);
             }
         }
         return sheet;
+    }
+
+    /**
+     * Returns the tiles of a tileset that hold a tile: those read, else read now.
+     *
+     * @param key The key of the tileset file.
+     * @param tile The tile wanted.
+     * @return The tiles, {@code null} if they cannot be read or lack the tile (logged once).
+     */
+    PenTiles getTiles(ResourceKey key, int tile)
+    {
+        PenTiles tiles = tilesets.get(key);
+        if (tiles == null && !refused.contains(key))
+        {
+            try
+            {
+                tiles = PenTiles.read(resources, key);
+                tilesets.put(key, tiles);
+            }
+            catch (final DefinitionException | ResourceException | ImageDecodingException exception)
+            {
+                refuse(NO_TILES, key, exception);
+            }
+        }
+        if (tiles != null && (tile < 0 || tile >= tiles.count()))
+        {
+            warn(NO_TILE + key.path() + SEPARATOR + tile);
+            tiles = null;
+        }
+        return tiles;
+    }
+
+    /**
+     * Refuses a file that cannot be read, logged once.
+     *
+     * @param message The start of the message.
+     * @param key The key of the file.
+     * @param exception What refused it.
+     */
+    private void refuse(String message, ResourceKey key, RuntimeException exception)
+    {
+        refused.add(key);
+        final String text = message + key.path() + SEPARATOR + exception.getMessage();
+        if (logged.add(text))
+        {
+            log.log(LogLevel.WARNING, text, exception);
+        }
     }
 
     /**

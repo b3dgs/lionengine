@@ -16,16 +16,12 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
-import java.awt.FlowLayout;
 import java.util.List;
 
-import javax.swing.ButtonGroup;
 import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.JRadioButton;
 
 import com.b3dgs.lionengine.JsonValue;
 import com.b3dgs.lionengine.editor.inspector.InspectorRow;
@@ -38,9 +34,6 @@ import com.b3dgs.lionengine.editor.inspector.InspectorRow;
  */
 final class ChoiceEditors
 {
-    /** The separator of the name of a radio button and its index. */
-    static final String INDEX = "#";
-
     /**
      * Creates the component of a value chosen.
      *
@@ -131,41 +124,32 @@ final class ChoiceEditors
             final int form = box.getSelectedIndex();
             if (form >= 0 && form != row.getForm())
             {
-                panel.post(row, model -> model.setForm(row, form, panel.getDialogs()));
+                panel.post(row, model -> model.setForm(row, form, panel.getPrompt()));
             }
         });
         return box;
     }
 
     /**
-     * Creates the radio buttons of a group of alternatives.
+     * Creates the combo box of a group of alternatives.
      *
      * @param panel The inspector.
      * @param row The row.
-     * @return The panel of the buttons, each named by the key of the row, {@link #INDEX} and its index.
+     * @return The combo box.
      */
     private static JComponent createAlternatives(InspectorPanel panel, InspectorRow row)
     {
-        final JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 0, 0));
-        buttons.setName(InspectorPanel.key(row));
-        final ButtonGroup group = new ButtonGroup();
-        final List<String> choices = row.getChoices();
-        for (int i = 0; i < choices.size(); i++)
+        final JComboBox<String> box = createCombo(row, row.getChoices());
+        box.setSelectedIndex(row.getForm());
+        box.addActionListener(event ->
         {
-            final int alternative = i;
-            final JRadioButton button = new JRadioButton(choices.get(i), i == row.getForm());
-            button.setName(InspectorPanel.key(row) + INDEX + i);
-            button.addActionListener(event ->
+            final int alternative = box.getSelectedIndex();
+            if (alternative >= 0 && alternative != row.getForm())
             {
-                if (alternative != row.getForm())
-                {
-                    panel.post(row, model -> model.setAlternative(row, alternative, panel.getDialogs()));
-                }
-            });
-            group.add(button);
-            buttons.add(button);
-        }
-        return buttons;
+                panel.post(row, model -> model.setAlternative(row, alternative, panel.getPrompt()));
+            }
+        });
+        return box;
     }
 
     /**

@@ -9,7 +9,7 @@
 - Example: `BombEditor` (`BombEditorTest`), `PlaytestExample` (`PlaytestExampleTest`)
 - Since: 11.0.0
 
-A desktop module of its own, never a dependency of the game code or of an Android build, depends on `lionengine-editor-swing` and on the game module. Its launcher implements `EditorExtension` and its `main` calls `SwingLauncher.run(args, new GameEditor())`: with a display, no argument or only folders open the window; otherwise a command runs and the process exits with its code (`EditorLauncher.run` for the commands alone). `register(EditorRegistry registry)` gives what the game adds: traits (`registry.getTraits().register(id, registry.getWorld().register(type), factory)`), formats (`addFormat`), the folder its data keys start from (`addRoot(Game.class)` or `addRoot("com/game")`), actions (`addActions`), scale (`setPixelsPerMeter`), sprites (`addObjectSprite`), the playtest hook (`setPlaytest`), and by `getLevels()` the level data (`setProperties`, `setObjects`, `setMarkNames`, `setStartLevels`, `addImport`), drawings over the view of a level (`addDrawing((shown, pen) -> ...)`, in meters) and the start of a play at the pointer, key `F5` (`setPlayFrom(start -> ...)`). The commands take the data folders last: `validate` (the check of CI), `serve` (the agent server, started by the `.mcp.json` of the game), `playtest`, `render`, `schema`, `apply`, `import`, each in a row below. A test calls `EditorLauncher.launch(args, out, err, extensions...)`, which returns the code
+A desktop module of its own, never a dependency of the game code or of an Android build, depends on `lionengine-editor-swing` and on the game module. Its launcher implements `EditorExtension` and its `main` calls `SwingLauncher.run(args, new GameEditor())`: with a display, no argument or only folders open the window; otherwise a command runs and the process exits with its code (`EditorLauncher.run` for the commands alone). `register(EditorRegistry registry)` gives what the game adds: traits (`registry.getTraits().register(id, registry.getWorld().register(type), factory)`), formats (`addFormat`), the folder its data keys start from (`addRoot(Game.class)` or `addRoot("com/game")`), actions (`addActions`), scale (`setPixelsPerMeter`), sprites (`addObjectSprite`), the playtest hook (`setPlaytest`), and by `getLevels()` the level data (`setProperties`, `setObjects`, `setMarkNames`, `setStartLevels`, `addImport`), drawings over the view of a level (`addDrawing((shown, pen) -> ...)`, in meters; `pen.sprite` and `pen.tile` draw a frame and a tile) and the start of a play at the pointer, key `F5` (`setPlayFrom(start -> ...)`). The commands take the data folders last: `validate` (the check of CI), `serve` (the agent server, started by the `.mcp.json` of the game), `playtest`, `render`, `schema`, `apply`, `import`, each in a row below. A test calls `EditorLauncher.launch(args, out, err, extensions...)`, which returns the code
 
 ## Check the data files of a project and export their JSON Schemas from the command line
 
@@ -54,7 +54,7 @@ For the author of an editor front end: `new SaveCheck(workspace, files)` before 
 - Example: `ParticlePreviewExample`
 - Since: 11.0.0
 
-`new InspectorModel(workspace, file)` gives the rows of the open document (`getRows`), one `InspectorRow` per parameter of its schema, with its `RowKind`, `FieldPath`, value written or default, unit, bounds, step, description, choices and its rows below. `change`, `drag` then `endGesture` (one undo step), `reset`, `add`, `remove`, `move`, `put`, `rename`, `setForm`, `setAlternative` and `setRange` post one group each through `Workspace.apply`, a refused one throwing its `DefinitionException`; `setBasicOnly(true)` keeps the basic members. `InspectorModel.ofObject(workspace, file, layer, object)` inspects the values of an object placed in a level, over those of its definition. `EditorRegistry.addInspector(schema or type, name)` registers a `CUSTOM` row. Not thread-safe, headless
+`new InspectorModel(workspace, file)` gives the rows of the open document (`getRows`), one `InspectorRow` per parameter of its schema, with its `RowKind`, `FieldPath`, value written or default, unit, bounds, step, description, choices and its rows below. `change`, `drag` then `endGesture` (one undo step), `reset`, `add`, `remove`, `move`, `put`, `rename`, `setForm`, `setAlternative` and `setRange` post one group each through `Workspace.apply`, a refused one throwing its `DefinitionException`; `setBasicOnly(true)` keeps the basic members. `getResourceKeys(pointer)` gives the files a resource key can name, of the kinds the project names there. `InspectorModel.ofObject(workspace, file, layer, object)` inspects the values of an object placed in a level, over those of its definition. `EditorRegistry.addInspector(schema or type, name)` registers a `CUSTOM` row. Not thread-safe, headless
 
 ## Run a scene of the engine in a view of the desktop editor: updated in fixed steps and rendered into render commands by the engine's renderer, with play, pause, one step and the time scales 1, 1/2 and 1/4, in the logical frame of the game
 
@@ -262,3 +262,21 @@ The launcher gives its hook with `registry.setPlaytest(game)`. `PlaytestGame.get
 - Since: 11.0.0
 
 In the extension of a launcher: `registry.getPages().setTheme((sheets, resources) -> theme)` and `setStrings(key)`; a `lionengine.pages` file then opens in a tab that shows its pages in the look of the game (`features/interface-pages.md`). For a tool, without a window: `new PagesPreview(document, registry, resources, textures, width, height)` is the `ViewScene` of an `EngineView` (`selectPage`, `getWidgets`, `getWidgetAt`, `reload` after each change), and `PageEdits.of(document, page)` gives each change as a group for `Workspace.apply` (`place`, `add`, `remove`, `reorder`, `arrange`)
+
+## Show the data files of a game in the desktop editor by their kind, with a readable name and a picture of their own, so that the project panel sorts, filters and finds them
+
+- Module: `editor` (desktop only)
+- Types: `FormatData`, `FormatKind`, `FileIcon`, `FileIconFinder`, `EditorRegistry`
+- Example: `BombEditor`
+- Since: 11.0.0
+
+In the extension of the game: `registry.getFormatData().describe(format, FormatKind.DATA, "Scores")` for each format of the game; `setIcon(format, root -> FileIcon.of(sheetKey))` gives a file the sprite its document names (`null` keeps the icon of the kind). `new FileIcon(sheet, animation, cell)`: the first frame of an animation, else a cell, `FileIcon.CHOSEN` for the one that shows best. The object files and the sheets have theirs already; a kind of object of a level takes that of `registry.getLevels().addSprite(id, sheet, animation)`. An inspector of the game may use the icons `EditorIcon` of `editor-swing`
+
+## Give the level tab of the desktop editor a tool of the game, with its toggle, its palette and its gestures on the level
+
+- Module: `editor-swing` (desktop only)
+- Types: `GameTool`, `GameToolFactory`, `GameToolContext`, `GameToolPress`, `SwingLauncher`, `LevelPen`
+- Example: `CoinTool` (`CoinToolTest`), `BombEditor`
+- Since: 11.0.0
+
+`SwingLauncher.run(args, inspectors, List.of(MyTool::new), new GameEditor())`: one tool per level opened, its toggle before those of the engine, the first one selected. `press`, `drag`, `release` and `move` get positions in meters; `getKey` is a `KeyEvent` code. Change files through the context only: `context.apply(edits -> edits.addObject(layer, object))` for the level, `context.apply(file, group)` for another file, undone, saved and closed with the level. `draw(shown, pen)` shows what the tool would do, then `context.repaint()`; `context.tell(message)` says why a gesture did nothing

@@ -104,6 +104,20 @@ final class PenSheet
     }
 
     /**
+     * Returns the picture of a cell.
+     *
+     * @param cell The cell.
+     * @return The pixels of the cell, shared with the sheet.
+     */
+    BufferedImage getPicture(int cell)
+    {
+        return image.getSubimage(sheet.getCellX(cell) - originX,
+                                 sheet.getCellY(cell) - originY,
+                                 sheet.getCellWidth(cell),
+                                 sheet.getCellHeight(cell));
+    }
+
+    /**
      * Draws a cell, its pivot at a point of the logical frame.
      *
      * @param g The graphics.

@@ -253,7 +253,8 @@ class ScopeTest(unittest.TestCase):
         self.assertEqual(["meadow"], planned(GAME + "meadow/app/Assets.java")["games"])
         data = GAME.replace("/java/", "/resources/")
         self.assertEqual(["bog", "meadow"], planned(GAME + "meadow/View.java", data + "bog/tile.png")["games"])
-        for shared in (GAME + "Display.java", data + "common/font.png", GAME + "newgame/Game.java"):
+        for shared in (GAME + "Display.java", data + "common/font.png", GAME + "newgame/Game.java",
+                       GAME + "launcher/CatalogGame.java"):
             self.assertEqual(TIER["GAMES"], set(planned(shared)["games"]))
 
     def test_cross_game_reference_and_unknown_package(self):
@@ -355,7 +356,10 @@ class WorkflowTest(unittest.TestCase):
     SYSTEMS = ["windows-x86", "windows-arm64", "linux-arm64", "linux-x86", "macos-x64"]
 
     def test_device_failures_are_printed(self):
-        self.assertEqual(2, BUILD.count("|| { python3 -I ../scripts/android-test-failures.py "))
+        commands = [line for line in BUILD.splitlines() if ":connectedDebugAndroidTest" in line]
+        self.assertEqual(3, len(commands))
+        for command in commands:
+            self.assertIn("|| { python3 -I ../scripts/android-test-failures.py ", command)
         with tempfile.TemporaryDirectory() as folder:
             results = Path(folder, "module/build/outputs/androidTest-results/connected/debug")
             results.mkdir(parents=True)
@@ -702,6 +706,11 @@ class EditorWorkflowTest(unittest.TestCase):
         self.assertIn("scripts/package-editor.sh --source-url", self.EDITOR)
         self.assertIn("name: ${{ steps.package.outputs.archive-name }}", self.EDITOR)
         self.assertIn("if-no-files-found: error", self.EDITOR)
+
+    def test_launchers_started(self):
+        package, check = self.EDITOR.index("scripts/package-editor.sh"), self.EDITOR.rindex("scripts/check-editor-package.sh")
+        self.assertLess(package, check)
+        self.assertLess(check, self.EDITOR.index("Upload the package"))
 
     def test_pinned_actions(self):
         editor = set(re.findall(r"uses: (\S+)", self.EDITOR))

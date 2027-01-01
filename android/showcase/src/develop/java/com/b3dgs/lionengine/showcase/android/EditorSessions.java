@@ -44,6 +44,8 @@ final class EditorSessions implements EditorAttach
     static final String NOT_STARTED = "The session of the desktop editor is not started: ";
     /** What Fox Hop tells of itself. */
     static final SessionConfig CONFIG = new SessionConfig(GAME_ID, GAME_VERSION, NAME);
+    /** The longest wait for the session to close, in milliseconds. */
+    private static final long CLOSE_MILLISECONDS = 1000L;
 
     /**
      * Returns the session of a development build.
@@ -108,13 +110,31 @@ final class EditorSessions implements EditorAttach
         }
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * The game is closed on the main thread when its activity is destroyed, where Android refuses the network: an
+     * editor still attached is told the end on a thread of its own, waited for, since the loop no longer runs.
+     * </p>
+     */
     @Override
     public void close()
     {
         if (session != null)
         {
-            session.close();
+            final Thread closing = new Thread(session::close, "editor-session-close");
             session = null;
+            closing.start();
+            try
+            {
+                closing.join(CLOSE_MILLISECONDS);
+            }
+            catch (final InterruptedException exception)
+            {
+                log.log(LogLevel.WARNING, "The end of the session of the desktop editor was not waited for", exception);
+                Thread.currentThread().interrupt();
+            }
         }
     }
 }

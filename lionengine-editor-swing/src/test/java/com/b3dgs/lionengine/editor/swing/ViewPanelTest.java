@@ -34,8 +34,10 @@ import org.junit.jupiter.api.Test;
 
 import com.b3dgs.lionengine.Log;
 import com.b3dgs.lionengine.editor.EditorRegistry;
+import com.b3dgs.lionengine.editor.ViewScene;
 import com.b3dgs.lionengine.editor.view.EngineView;
 import com.b3dgs.lionengine.editor.view.ViewSceneFactory;
+import com.b3dgs.lionengine.render.CommandBuffer;
 
 /**
  * Test of the {@link ViewPanel} without display (desktop-editor.md, "Views of the engine" and "Lifecycle and threads",
@@ -105,6 +107,35 @@ final class ViewPanelTest
             }
             nanos += FRAME_NANOS;
         }
+    }
+
+    /**
+     * Test a view that fills its panel: the frame takes the size of the panel at the next iteration and each time it
+     * changes, its listener told once each time; without a size, and in a view that does not fill it, the frame keeps
+     * the size of the game.
+     */
+    @Test
+    void testFill()
+    {
+        final ViewPanel view = create(new EditorRegistry(), backend -> new SquareScene(backend, RED, X, Y));
+        final List<Integer> widths = new ArrayList<>();
+        view.fill(() -> widths.add(Integer.valueOf(view.getFrame().getWidth())));
+        run(1, view);
+        assertEquals(EditorRegistry.DEFAULT_LOGICAL_WIDTH, view.getFrame().getWidth());
+
+        view.setSize(1001, 703);
+        run(2, view);
+        assertEquals(1001, view.getFrame().getWidth());
+        assertEquals(703, view.getFrame().getHeight());
+        assertEquals(RED, view.getFrame().getRGB(X + 2, Y));
+        assertEquals(BLACK, view.getFrame().getRGB(1000, 702));
+        assertEquals(1000.0, view.toFrameX(1000));
+
+        view.setSize(200, 100);
+        run(1, view);
+        assertEquals(200, view.getFrame().getWidth());
+        assertEquals(List.of(Integer.valueOf(1001), Integer.valueOf(200)), widths);
+        assertThrows(IllegalArgumentException.class, () -> view.fill(null));
     }
 
     /**
@@ -240,5 +271,53 @@ final class ViewPanelTest
         final ViewSceneFactory factory = backend -> new SquareScene(backend, RED, X, Y);
         final Log log = new Log();
         assertThrows(IllegalArgumentException.class, () -> new ViewPanel(null, factory, () -> 0L, log));
+    }
+
+    /**
+     * Test a scene that fails: told once, stopped without stopping the other view, closed without an error.
+     */
+    @Test
+    void testFailure()
+    {
+        final int[] calls = {0};
+        final ViewPanel broken = create(new EditorRegistry(), backend -> new ViewScene()
+        {
+            @Override
+            public void update(double stepSeconds)
+            {
+                calls[0]++;
+                throw new IllegalStateException("Broken scene");
+            }
+
+            @Override
+            public void render(CommandBuffer buffer, double alpha)
+            {
+                // Nothing to draw
+            }
+
+            @Override
+            public void close()
+            {
+                throw new IllegalStateException("Broken close");
+            }
+        });
+        final RefusalLine line = new RefusalLine(RefusalLine.NAME);
+        broken.setFailure(line::stop);
+        final SquareScene[] scene = new SquareScene[1];
+        final ViewPanel other = create(new EditorRegistry(), backend ->
+        {
+            scene[0] = new SquareScene(backend, RED, X, Y);
+            return scene[0];
+        });
+
+        run(5, broken, other);
+        assertEquals(1, calls[0]);
+        final String message = "The view stopped, open the file again: Broken scene";
+        assertEquals(message, line.getLabel().getText());
+        line.showPreview(null);
+        assertEquals(message, line.getLabel().getText());
+        assertTrue(scene[0].getSteps() > 1);
+
+        broken.close();
     }
 }

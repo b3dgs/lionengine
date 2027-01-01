@@ -37,6 +37,11 @@ import com.b3dgs.lionengine.editor.inspector.InspectorRow;
  * {@link com.b3dgs.lionengine.DefinitionException}, which the component shows itself and which changes nothing.
  * </p>
  *
+ * <p>
+ * The inspector of a whole document may return the component it returned last for its model, brought up to date: it
+ * stays in place, with its focus and the drag of the mouse in progress (ADR-0631).
+ * </p>
+ *
  * @since 11.0.0
  */
 @FunctionalInterface

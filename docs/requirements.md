@@ -105,7 +105,7 @@ Note: the packet placeholder `REQ-RENDER-FILTER-NNN` is numbered `REQ-FILTER-NNN
 
 ## Game loop
 
-Source: [ADR-0001](decisions/0001-technical-baseline-and-conventions.md) (principles), [ADR-0017](decisions/0017-fixed-step-game-loop.md), [ADR-0031](decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md). The text of REQ-LOOP-004 to REQ-LOOP-006 is the ADR-0001 principle, unchanged; REQ-LOOP-007 to REQ-LOOP-012 make it precise.
+Source: [ADR-0001](decisions/0001-technical-baseline-and-conventions.md) (principles), [ADR-0017](decisions/0017-fixed-step-game-loop.md), [ADR-0031](decisions/0031-runtime-defaults-loop-calibration-inbox-scenes-platform-lifecycle.md). The text of REQ-LOOP-004 to REQ-LOOP-006 is the ADR-0001 principle, unchanged; REQ-LOOP-007 to REQ-LOOP-012 make it precise, and REQ-LOOP-013 comes from [ADR-0635](decisions/0635-a-fast-forward-of-the-game-loop.md).
 
 | ID | Requirement | Priority | Status | Expected verification |
 |---|---|---|---|---|
@@ -121,6 +121,7 @@ Source: [ADR-0001](decisions/0001-technical-baseline-and-conventions.md) (princi
 | REQ-LOOP-010 | An exception in an update or a render stops the loop in a failed state without swallowing it; a stop request is honored at a frame boundary, never inside a step, and is idempotent (ADR-0017). | Must | VALIDATED | Tests: exception propagation and failed state; stop mid-iteration finishes the step; double stop. |
 | REQ-LOOP-011 | The update rate is an `int` in `[1, 1000]` Hz (default 60) and the step is `round(1e9 / rate)` nanoseconds in a `long` accumulator, the rounding remainder of scaled time being carried; the time scale is in `[0.1, 4.0]` (default 1.0, outside throws `IllegalArgumentException`); dropped lag is exposed as counters and an optional allocation-free listener (ADR-0031). | Must | VALIDATED | Controllable-clock tests: no drift over 10⁶ steps, range checks, counters and listener calls. |
 | REQ-LOOP-012 | A measured elapsed time within 0.25 ms (configurable, `0` disables) of 1 to 4 steps is snapped to that multiple; the render call receives `alpha` and the unscaled real delta in seconds, which may advance presentation-only state (menus, UI) and never simulation state (ADR-0031). | Should | VALIDATED | Tests of snapping at and beyond the tolerance; render delta during pause and at time scale 0.25. |
+| REQ-LOOP-013 | A game can ask for a fast forward, in `[1, 1000]` times real time: the loop runs the same fixed steps, none skipped, and leaves out the renders there is no time for, one render following 0.1 s of steps at most; the steps end at the update that changes the speed, pauses or stops (ADR-0635). | Should | VALIDATED | Tests with a controllable clock: number of updates and renders when the machine holds the speed and when it does not, no lag reported, the end asked by an update. |
 
 ## Runtime
 

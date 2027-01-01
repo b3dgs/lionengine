@@ -19,7 +19,7 @@ package com.b3dgs.lionengine.showcase.ridge;
 /**
  * The search of a shot by the computer: for each crop it may choose, every angle, the powers scanned then halved
  * between the two that surround a target. A shot whose blast reaches a cart of its own crew is never kept. The work is
- * done in parts, to spread it over many steps.
+ * done in parts of as many shots, whatever the crops and the targets, so that no step takes much longer than another.
  *
  * <p>
  * The crops are searched in the order they are preferred, and the search ends with the first one that has a good shot:
@@ -35,6 +35,8 @@ final class Search
     private static final int ANGLES = (int) Math.round((Tuning.ANGLE_MOST - 2.0 * Tuning.SEARCH_ANGLE)
                                                        / Tuning.SEARCH_TURN)
                                       + 1;
+    /** The units of work of a crop: one is a power of an angle. */
+    private static final int UNITS = ANGLES * Tuning.SEARCH_POWERS;
     /** The step between two powers scanned. */
     private static final double POWER_STEP = (1.0 - Tuning.POWER_LEAST) / (Tuning.SEARCH_POWERS - 1);
 
@@ -70,8 +72,12 @@ final class Search
     private Cart cart;
     /** The step of the match, in seconds. */
     private double step;
-    /** The units of work done: one is an angle of a crop. */
+    /** The units of work done, those of the crops not searched included. */
     private int done;
+    /** The shots followed since the start. */
+    private int shots;
+    /** Where the shot of the power scanned before ends, horizontal place, in meters. */
+    private double before;
 
     /**
      * Creates the search.
@@ -104,6 +110,7 @@ final class Search
         cart = newCart;
         step = stepSeconds;
         done = 0;
+        shots = 0;
         ballistics.refresh();
         for (int i = 0; i < solutions.length; i++)
         {
@@ -115,27 +122,55 @@ final class Search
     }
 
     /**
-     * Searches up to a part of the whole work.
+     * Goes on with the search until it ends or has followed some shots. The last power scanned is finished with every
+     * target it surrounds: a few shots more may be followed.
      *
-     * @param part The part, {@code 1} or more to end the search.
+     * @param most The shots to follow.
      */
-    void advance(double part)
+    void advance(int most)
     {
-        final int units = solutions.length * ANGLES;
-        final int wanted = (int) Math.ceil(Math.min(1.0, part) * units);
-        while (done < wanted)
+        final int end = shots + most;
+        while (!isOver() && shots < end)
         {
-            final int index = done / ANGLES;
-            if (done % ANGLES == 0)
+            final int index = done / UNITS;
+            final int unit = done % UNITS;
+            if (unit == 0)
             {
                 used[index] &= isWanted(index) && prepare(solutions[index].getCrop());
             }
             if (used[index])
             {
-                sweep(solutions[index], Tuning.SEARCH_ANGLE + done % ANGLES * Tuning.SEARCH_TURN);
+                final int turn = unit / Tuning.SEARCH_POWERS;
+                scan(solutions[index],
+                     Tuning.SEARCH_ANGLE + turn * Tuning.SEARCH_TURN,
+                     unit % Tuning.SEARCH_POWERS);
+                done++;
             }
-            done++;
+            else
+            {
+                done += UNITS;
+            }
         }
+    }
+
+    /**
+     * Tells whether the search is over.
+     *
+     * @return {@code true} once every crop worth it is searched.
+     */
+    boolean isOver()
+    {
+        return done >= solutions.length * UNITS;
+    }
+
+    /**
+     * Returns the number of shots followed since the start, for the tests.
+     *
+     * @return The number of shots.
+     */
+    int getShots()
+    {
+        return shots;
     }
 
     /**
@@ -281,28 +316,25 @@ final class Search
     }
 
     /**
-     * Searches the powers of an angle.
+     * Scans a power of an angle, then the powers between it and the one before for each target they surround.
      *
      * @param solution The best shot of the crop.
      * @param angle The angle, in degrees.
+     * @param rank The rank of the power, {@code 0} for the least one.
      */
-    private void sweep(Solution solution, double angle)
+    private void scan(Solution solution, double angle, int rank)
     {
-        double before = shoot(solution, angle, Tuning.POWER_LEAST);
-        for (int i = 1; i < Tuning.SEARCH_POWERS; i++)
+        final double power = Tuning.POWER_LEAST + rank * POWER_STEP;
+        final double after = shoot(solution, angle, power);
+        for (int target = 0; rank > 0 && target < targets.length; target++)
         {
-            final double power = Tuning.POWER_LEAST + i * POWER_STEP;
-            final double after = shoot(solution, angle, power);
-            for (int target = 0; target < targets.length; target++)
+            final double x = field.getCarts().getAll()[target].getX();
+            if (targets[target] && before < x != after < x)
             {
-                final double x = field.getCarts().getAll()[target].getX();
-                if (targets[target] && before < x != after < x)
-                {
-                    halve(solution, angle, power, before < x, x);
-                }
+                halve(solution, angle, power, before < x, x);
             }
-            before = after;
         }
+        before = after;
     }
 
     /**
@@ -342,6 +374,7 @@ final class Search
      */
     private double shoot(Solution solution, double angle, double power)
     {
+        shots++;
         ballistics.follow(step, cart, solution.getCrop(), angle, power);
         final double x = ballistics.getBurstX();
         final double y = ballistics.getBurstY();

@@ -21,8 +21,8 @@ import java.util.List;
 
 import javax.swing.DefaultListModel;
 import javax.swing.JComponent;
+import javax.swing.JLabel;
 import javax.swing.JList;
-import javax.swing.JScrollPane;
 import javax.swing.ListSelectionModel;
 
 import com.b3dgs.lionengine.editor.view.SheetPreview;
@@ -44,8 +44,10 @@ final class AnimationList
     private final DefaultListModel<String> names = new DefaultListModel<>();
     /** The list. */
     private final JList<String> list = new JList<>(names);
-    /** The list in its scroll pane. */
-    private final JScrollPane scroll = new JScrollPane(list);
+    /** The list under its title. */
+    private final JComponent panel = Panes.stack(Panes.line(new JLabel("Animations"), Panes.bar()),
+                                                 Panes.scroll(list),
+                                                 null);
     /** {@code true} while the list is filled, its selection not given to the preview. */
     private boolean filling;
 
@@ -126,6 +128,6 @@ final class AnimationList
      */
     JComponent getComponent()
     {
-        return scroll;
+        return panel;
     }
 }

@@ -65,16 +65,17 @@ final class JavaSoundBackendTest
     }
 
     /**
-     * The defaults match the latency target: 4 buffers between a play and the device, within 50 ms; the voices are
-     * twice the short voices of {@link Audio} (ADR-0070).
+     * The defaults match the latency target of 50 ms: the buffers of the line between a play and the device, and on
+     * Windows 30 ms more that its line does not count, half a device period (5 ms) being played on average (ADR-0632); the voices are twice the short voices of {@link
+     * Audio} (ADR-0070).
      */
     @Test
     void testDefaults()
     {
-        final double latency = (double) JavaSoundBackend.BUFFER_FRAMES
-                               * (JavaSoundBackend.LINE_BUFFERS + 1)
-                               / JavaSoundBackend.SAMPLE_RATE;
-        assertTrue(latency <= 0.05, "Latency " + latency);
+        final double buffer = (double) JavaSoundBackend.BUFFER_FRAMES / JavaSoundBackend.SAMPLE_RATE;
+        assertEquals(JavaSoundBackend.LINE_BUFFERS, JavaSoundBackend.getLineBuffers("Linux"));
+        assertTrue(buffer * JavaSoundBackend.LINE_BUFFERS <= 0.05);
+        assertTrue(buffer * JavaSoundBackend.getLineBuffers("Windows 11") + 0.03 - 0.005 <= 0.05);
         assertEquals(32, JavaSoundBackend.DEFAULT_MAX_VOICES);
         assertEquals(44_100, JavaSoundBackend.FORMAT.sampleRate());
         assertEquals(2, JavaSoundBackend.FORMAT.channels());

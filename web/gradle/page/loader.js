@@ -3,8 +3,26 @@
 (function() {
     'use strict';
 
-    // The smallest module with a structure: only a browser with the garbage collection of WebAssembly accepts it.
-    const PROBE = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 95, 1, 120, 0]);
+    // The smallest module with a structure and a reference to an exception: only a browser with the garbage collection of
+    // WebAssembly and its current exceptions, which game.wasm uses, accepts it.
+    const PROBE = new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 9, 2, 95, 1, 120, 0, 96, 1, 105, 0]);
+
+    // Shows an error on the page: a phone has no console to read it from. The first one is the cause.
+    function show(message) {
+        if (!document.getElementById('error')) {
+            const text = document.createElement('p');
+            text.id = 'error';
+            text.textContent = message;
+            document.body.appendChild(text);
+        }
+    }
+
+    // An error of the machine itself (memory, stack) stops the game and is never given to its code.
+    function watch(error) {
+        if (error instanceof RangeError || typeof WebAssembly === 'object' && error instanceof WebAssembly.RuntimeError) {
+            show('The game stopped: ' + error.message);
+        }
+    }
 
     function script(source) {
         return new Promise(function(resolve, reject) {
@@ -34,11 +52,14 @@
         }
     }
 
+    window.addEventListener('error', function(event) {
+        watch(event.error);
+    });
+    window.addEventListener('unhandledrejection', function(event) {
+        watch(event.reason);
+    });
     start().catch(function(error) {
         console.error(error);
-        const text = document.createElement('p');
-        text.id = 'error';
-        text.textContent = 'The game could not start: ' + error.message;
-        document.body.appendChild(text);
+        show('The game could not start: ' + error.message);
     });
 })();

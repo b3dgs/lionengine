@@ -147,6 +147,19 @@ public final class EngineView
     }
 
     /**
+     * Sets the size of the frame of the view, once its platform has it ({@code ViewPlatform.resize}); the
+     * scene is told by its owner.
+     *
+     * @param logicalWidth The logical frame width in pixels (positive).
+     * @param logicalHeight The logical frame height in pixels (positive).
+     * @throws IllegalArgumentException If a size is not positive; nothing changes then.
+     */
+    public void resize(int logicalWidth, int logicalHeight)
+    {
+        steps.resize(logicalWidth, logicalHeight);
+    }
+
+    /**
      * Sets the listener told after each frame presented.
      *
      * @param listener The listener, {@code null} for none.

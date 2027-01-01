@@ -59,6 +59,8 @@ Where the 31 areas stand (the table below): 31 *Available*, 0 *In progress*, 0 *
 
 Complete small games of `lionengine-showcase` show the areas working together. They run on the desktop, in the OpenGL window or, where OpenGL is not available or with the launch argument `--awt`, in the AWT window, and on Android by touch or with a gamepad where the game takes one, from the same game code (application `android/showcase`).
 
+The launcher `launcher.app.ShowcaseLauncher` shows a picture, the title in the colors of the game, the kind and a short description of each game, in six languages, draws its small pictures at the resolution of the screen, and starts the one chosen in its own window, then comes back; the web page opens on the same launcher (ADR-0634). A game joins it by one constant of `CatalogGame`.
+
 | Game | What it is | What it shows of the engine |
 |---|---|---|
 | Neon Rally (ADR-0104, ADR-0316, ADR-0621) | a two-paddle ball game, against the computer or a second player | input of two players, resolutions, a horizontal and a vertical view, particles, a music in MP3, a ribbon of light as a mesh (ADR-0599) |
@@ -69,7 +71,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 | Bog and Bone ([`features/real-time-strategy.md`](features/real-time-strategy.md)) | a real-time strategy game | A* paths, group moves, fog and minimap, command panels, network play where an attack is judged as its player saw it, a chat typed in a text field, a pause page read from a page file, an outline by a shader on what is under the pointer (ADR-0599) |
 | Copper Coast (ADR-0455, ADR-0621) | an arcade road racer | line tables for the road, positional sounds, a pitch that follows the speed, a muffled music, scores to beat read from a web server, a car that leans on its wheels as a mesh (ADR-0599) |
 | Crimson Fell (ADR-0504) | a medieval duel, sword or axe, one against one, for one player, two or none | skeleton figures with a chosen gear and limbs that come off, a camera that frames two soldiers and moves back, the hours of a day in a loop with raster palettes on the scenery, a projected ground, particles tinted by the hour that land on it, a weather of rain, storm, snow, fog and dust in the wind, a slow motion on each cut (ADR-0515), the keyboard or a gamepad chosen by each player (ADR-0521), the keys and the buttons of a gamepad chosen by each (ADR-0522), a shader on a whole skeleton and the sweep of a blade as a mesh (ADR-0599) |
-| Windfall Ridge (ADR-0575, ADR-0576, ADR-0621) | a turn-based artillery game, two crews of three carts, for one player, two, two over the local network or none | a tile map dug and built during play and re-tiled by its rules, drawn in cached chunks, with a small map of it; shots that fall in a wind, a bouncing rigid body and crates beside kinematic carts, an inventory counted as ammunition, a framing camera, particle effects carried by the wind that fall on the tiles, a computer player that plays through the commands of a person; the last match recorded and watched again, an encrypted match in lockstep between two machines; flags that stream in the wind, one mesh each (ADR-0599) |
+| Windfall Ridge (ADR-0575, ADR-0576, ADR-0621, ADR-0633) | a turn-based artillery game, two crews of three carts, for one player, two, two over the local network or none | a tile map dug and built during play and re-tiled by its rules, drawn in cached chunks, with a small map of it; shots that fall in a wind, a bouncing rigid body and crates beside kinematic carts, an inventory counted as ammunition, a framing camera, particle effects carried by the wind that fall on the tiles, a computer player that plays through the commands of a person; the last match recorded and watched again, an encrypted match in lockstep between two machines; flags that stream in the wind, one mesh each (ADR-0599) |
 
 - They speak English, French, Spanish, German, Portuguese and Italian, their texts in strings files, the language chosen in the options (ADR-0204).
 - The settings that change the play are on the main page of the menu, above `PLAY`; the options page holds the technical ones (ADR-0305).
@@ -88,6 +90,7 @@ Complete small games of `lionengine-showcase` show the areas working together. T
 
 - The simulation runs at a fixed rate, 60 updates per second by default, the same on fast and slow machines; the motion is drawn smoothly between two updates (example `GameLoopExample`).
 - Pause and resume without a jump; slow and fast motion from 0.1 to 4 times (`setTimeScale`).
+- Fast forward up to 1,000 times, or as fast as the machine runs the steps, with the frames there is no time for left out: a debug key that reaches the end of a level in seconds (`GameLoop.setFastForward`, ADR-0635).
 - Under a heavy load the game slows down briefly instead of freezing, and the lost time is reported. A load longer than a frame is left out of the time of the game.
 - The frame rate is capped, for example at the update rate, so that each update is shown once on any monitor (`LoopConfig.maxFrameRate`).
 - Menus and presentation-only effects go on during a pause and a slow motion.
@@ -505,13 +508,14 @@ Definition files, from the command line or a tool:
 
 Desktop window, on Windows, macOS and Linux:
 
-- The files of a project open in tabs with an inspector made from their schema, undo and redo, and views that run the engine; a particle file plays beside its values ([`features/desktop-editor.md`](features/desktop-editor.md), example `ParticlePreviewExample`).
+- The files of a project are shown with icons and with the pictures of their sprites, searched and filtered by kind, those of a game too. They open in tabs with an inspector made from their schema, undo and redo, and views that run the engine; a particle file plays beside its values ([`features/desktop-editor.md`](features/desktop-editor.md), example `ParticlePreviewExample`).
 - Sprite sheets with their cells and animations, and object definitions with their traits, sprite and collision shapes ([`features/object-editors.md`](features/object-editors.md), examples `SheetPreviewExample`, `ObjectPreviewExample`); a format of a game in a view of its own (example `GamePreviewExample`).
 - Levels in the format of the engine: layers painted and auto-tiled, objects, shapes, marks, entries, checkpoints and exits placed; Tiled and LDtk levels imported once ([`features/level-format.md`](features/level-format.md), examples `LevelFileExample`, `LevelPreviewExample`, `LevelImportExample`).
 - A brush that chooses the tiles, blocks of tiles, an assistant, a stage map of every level and exit, the import of a picture, and the game started at the cell under the pointer ([`features/level-editor-blocks-stage-map-and-picture-import.md`](features/level-editor-blocks-stage-map-and-picture-import.md), example `LevelToolsExample`).
+- Tools of a game in the level tab, which edit its own data on the picture of the level, with the undo and the saves of the editor ([`features/level-format.md`](features/level-format.md), example `CoinTool`).
 - Interface pages, their widgets moved, resized, added and ordered in the view ([`features/interface-pages.md`](features/interface-pages.md), example `PagesPreviewExample`).
 - Themes, with a grid of their colors, a preview over a level, a fade and a generator ([`features/themes.md`](features/themes.md)).
-- An image per system with its own Java runtime, those of Windows and macOS not checked ([`features/editor-distribution.md`](features/editor-distribution.md)).
+- An image per system with its own Java runtime, its launchers started on Windows, macOS and Linux by the build that makes it ([`features/editor-distribution.md`](features/editor-distribution.md)).
 - Not built: the tabs for the lights and layer effects, the scene flows and state machines, the input bindings and the strings files.
 
 In the running game:

@@ -29,7 +29,13 @@ import com.b3dgs.lionengine.audio.mixer.MixOutput;
 
 /**
  * Output on a Java Sound {@link SourceDataLine} (ADR-0070): 16-bit signed little-endian PCM, opened and started at its
- * creation with a line buffer of a given number of frames.
+ * creation.
+ *
+ * <p>
+ * A write returns once the line has room for the next buffer, which is then mixed as late as possible: a sound played
+ * meanwhile does not wait behind a buffer already mixed. What the line holds is decided by a {@link LineFill}
+ * (ADR-0632).
+ * </p>
  *
  * <p>
  * A line whose device is lost accepts fewer bytes than asked, at once and without failing. The output then waits for
@@ -43,6 +49,8 @@ final class LineOutput implements MixOutput
     private static final int SAMPLE_BYTES = Short.BYTES;
     /** Nanoseconds of a second. */
     private static final long SECOND_NANOS = 1_000_000_000L;
+    /** Time between two looks at the room of the line, in nanoseconds. */
+    private static final long LOOK_NANOS = 1_000_000L;
 
     /**
      * Creates the Java Sound format of a PCM format.
@@ -70,20 +78,25 @@ final class LineOutput implements MixOutput
      * Opens and starts a line.
      *
      * @param format The PCM format of the line.
-     * @param frames The size of the line buffer, in frames.
+     * @param buffer The frames written at a time.
+     * @param held The frames the line holds at first.
+     * @param most The most frames the line holds.
      * @return The output, started.
      * @throws IllegalStateException If no line is available for the format: its message ends with the reason Java
      *             Sound gives.
      */
-    static LineOutput open(PcmFormat format, int frames)
+    static LineOutput open(PcmFormat format, int buffer, int held, int most)
     {
         final AudioFormat audio = toAudioFormat(format);
         try
         {
             final SourceDataLine line = AudioSystem.getSourceDataLine(audio);
-            line.open(audio, frames * format.channels() * SAMPLE_BYTES);
+            final int frameBytes = format.channels() * SAMPLE_BYTES;
+            line.open(audio, most * frameBytes);
             line.start();
-            return new LineOutput(line, format);
+            return new LineOutput(line,
+                                  format,
+                                  new LineFill(buffer * frameBytes, held * frameBytes, line.getBufferSize()));
         }
         catch (final LineUnavailableException | IllegalArgumentException | SecurityException exception)
         {
@@ -92,36 +105,18 @@ final class LineOutput implements MixOutput
         }
     }
 
-    /** The line, open and started. */
-    private final SourceDataLine line;
-    /** The bytes the line plays in a second. */
-    private final long secondBytes;
-
     /**
-     * Creates the output.
+     * Waits.
      *
-     * @param line The line, open and started.
-     * @param format The PCM format of the line.
-     */
-    LineOutput(SourceDataLine line, PcmFormat format)
-    {
-        this.line = line;
-        secondBytes = (long) format.sampleRate() * format.channels() * SAMPLE_BYTES;
-    }
-
-    /**
-     * Waits for the duration of the bytes the line refused.
-     *
-     * @param bytes The bytes refused (positive).
+     * @param nanos The duration, in nanoseconds (positive).
      * @return {@code true} once waited, {@code false} if the thread is interrupted, its interruption kept.
      */
-    private boolean await(int bytes)
+    private static boolean await(long nanos)
     {
         boolean waited;
         try
         {
-            // Rounded up, so that a lost device is never faster than the sound.
-            TimeUnit.NANOSECONDS.sleep(bytes * SECOND_NANOS / secondBytes + 1L);
+            TimeUnit.NANOSECONDS.sleep(nanos);
             waited = true;
         }
         catch (final InterruptedException exception)
@@ -132,9 +127,58 @@ final class LineOutput implements MixOutput
         return waited;
     }
 
+    /** The line, open and started. */
+    private final SourceDataLine line;
+    /** The bytes the line plays in a second. */
+    private final long secondBytes;
+    /** What the line holds. */
+    private final LineFill fill;
+
     /**
-     * Writes a mixed buffer to the line, blocking until the line accepted it, or for the duration of the part it
-     * refused while it is open.
+     * Creates the output.
+     *
+     * @param line The line, open and started.
+     * @param format The PCM format of the line.
+     * @param fill What the line holds.
+     */
+    LineOutput(SourceDataLine line, PcmFormat format, LineFill fill)
+    {
+        this.line = line;
+        this.fill = fill;
+        secondBytes = (long) format.sampleRate() * format.channels() * SAMPLE_BYTES;
+    }
+
+    /**
+     * Returns the bytes the line has not played yet.
+     *
+     * @return The bytes.
+     */
+    private int getQueued()
+    {
+        return line.getBufferSize() - line.available();
+    }
+
+    /**
+     * Waits until the line has room for the next buffer, at most for the duration of what it holds: a device that
+     * plays nothing is left to the next write.
+     *
+     * @return {@code true} once waited, {@code false} if the thread is interrupted, its interruption kept.
+     */
+    private boolean awaitRoom()
+    {
+        final long start = System.nanoTime();
+        final long most = fill.getHeld() * SECOND_NANOS / secondBytes;
+        boolean mixing = true;
+        while (mixing && line.isOpen() && !fill.hasRoom(getQueued()) && System.nanoTime() - start < most)
+        {
+            mixing = await(LOOK_NANOS);
+        }
+        return mixing;
+    }
+
+    /**
+     * Writes a mixed buffer to the line, blocking until the line accepted it and has room for the next one, or for the
+     * duration of the part it refused while it is open.
      *
      * @param data The samples.
      * @param length The number of bytes.
@@ -144,8 +188,19 @@ final class LineOutput implements MixOutput
     @Override
     public boolean write(byte[] data, int length)
     {
+        fill.checkDry(getQueued());
         final int missing = length - line.write(data, 0, length);
-        return missing <= 0 || !line.isOpen() || await(missing);
+        final boolean mixing;
+        if (missing <= 0)
+        {
+            mixing = awaitRoom();
+        }
+        else
+        {
+            // Rounded up, so that a lost device is never faster than the sound.
+            mixing = !line.isOpen() || await(missing * SECOND_NANOS / secondBytes + 1L);
+        }
+        return mixing;
     }
 
     @Override

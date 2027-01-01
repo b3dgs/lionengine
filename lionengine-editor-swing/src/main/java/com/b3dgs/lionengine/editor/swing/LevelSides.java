@@ -24,6 +24,7 @@ import java.util.function.Predicate;
 
 import javax.swing.JComponent;
 import javax.swing.JPanel;
+import javax.swing.JTabbedPane;
 
 import com.b3dgs.lionengine.editor.LevelDrawing;
 import com.b3dgs.lionengine.editor.Workspace;
@@ -41,15 +42,17 @@ import com.b3dgs.lionengine.level.ObjectLayer;
 import com.b3dgs.lionengine.tilemap.TileMap;
 
 /**
- * The sides of the level tab that follow the selection (level-format.md, "Level tab", ADR-0389,
- * ADR-0391): at the right, the tile palette of the selected tile layer or the palette of the definitions of the
- * selected object layer; at the left below the layers, the inspector of the level, or the inspector of the object
- * selected by the object tools ({@link ObjectTools}), which place the definition of the palette; the palette of the
- * marks while the marks tool is selected ({@link CellTools}), and the inspector of the entry, checkpoint or exit
- * selected by the place tools ({@link PlaceTools}, REQ-EDIT-015, ADR-0436). Thread: the Swing event thread.
+ * The sides of the level tab that follow the selection (level-format.md, "Level tab", ADR-0389, ADR-0391): at the
+ * right, in one tab, the tile palette of the selected tile layer or the palette of the definitions of the selected
+ * object layer; in the other, the inspector of the level, or the inspector of the object selected by the object tools
+ * ({@link ObjectTools}), which place the definition of the palette; the palette of the marks while the marks tool is
+ * selected ({@link CellTools}), and the inspector of the entry, checkpoint or exit selected by the place tools ({@link
+ * PlaceTools}, REQ-EDIT-015, ADR-0436). Thread: the Swing event thread.
  */
 final class LevelSides
 {
+    /** The name of the tabs of the palettes and the inspectors. */
+    static final String NAME_SIDEBAR = "sidebar";
     /** The card of the tile palette. */
     private static final String CARD_TILES = "tiles";
     /** The card of the palette of the definitions. */
@@ -64,6 +67,8 @@ final class LevelSides
     private static final String CARD_PLACE = "place";
     /** The card of the brush palette. */
     private static final String CARD_BRUSH = "brush";
+    /** The start of the cards of a tool of the game, followed by its name. */
+    private static final String CARD_GAME = "game-";
     /** The card of the blocks palette. */
     private static final String CARD_BLOCKS = "blocks";
 
@@ -79,6 +84,8 @@ final class LevelSides
     private final CardLayout inspectorCards = new CardLayout();
     /** The inspectors. */
     private final JPanel inspectors = new JPanel(inspectorCards);
+    /** The palettes and the inspectors, one tab each. */
+    private final JTabbedPane sidebar = new JTabbedPane();
     /** {@code true} while the palette of the definitions is shown. */
     private boolean definitionsShown;
     /** {@code true} while the inspector of an object is shown. */
@@ -95,6 +102,8 @@ final class LevelSides
     private LevelTool tool = LevelTool.PAINT;
     /** {@code true} while the inspector of a place is shown. */
     private boolean placeShown;
+    /** The tool of the game selected, {@code null} while a tool of the engine is. */
+    private GameTool game;
     /** The drawings of the game over the view. */
     private final List<LevelDrawing> drawings;
     /** The key of the level file and its resources as edited, for the drawings of the game. */
@@ -141,6 +150,9 @@ final class LevelSides
         inspectors.add(inspector, CARD_LEVEL);
         inspectors.add(object.getComponent(), CARD_OBJECT);
         inspectors.add(place.getComponent(), CARD_PLACE);
+        sidebar.setName(NAME_SIDEBAR);
+        sidebar.addTab("Palette", EditorIcon.PAINT, palettes);
+        sidebar.addTab("Properties", EditorIcon.CONTROL, inspectors);
     }
 
     /**
@@ -150,7 +162,58 @@ final class LevelSides
      */
     void setTool(LevelTool selectedTool)
     {
+        if (selectedTool != tool && selectedTool.getGroup() != LevelTool.Group.SELECTION)
+        {
+            sidebar.setSelectedComponent(palettes);
+        }
         tool = selectedTool;
+    }
+
+    /**
+     * Adds the palettes and the properties of the tools of the game.
+     *
+     * @param added The tools.
+     */
+    void addGame(List<GameTool> added)
+    {
+        for (final GameTool one : added)
+        {
+            palettes.add(one.getPalette(), CARD_GAME + one.getName());
+            final JComponent properties = one.getProperties();
+            if (properties != null)
+            {
+                inspectors.add(properties, CARD_GAME + one.getName());
+            }
+        }
+    }
+
+    /**
+     * Sets the tool of the game, whose palette and properties take the place of those of the engine.
+     *
+     * @param selectedGame The tool, {@code null} while a tool of the engine is selected.
+     */
+    void setGame(GameTool selectedGame)
+    {
+        final GameTool former = game;
+        game = selectedGame;
+        if (game != null && game != former)
+        {
+            sidebar.setSelectedComponent(palettes);
+        }
+        if (game != former)
+        {
+            showSelection();
+        }
+    }
+
+    /**
+     * Shows the properties of the tool of the game, or its palette.
+     *
+     * @param shown {@code true} for the properties.
+     */
+    void showGameProperties(boolean shown)
+    {
+        sidebar.setSelectedComponent(shown ? inspectors : palettes);
     }
 
     /**
@@ -174,7 +237,14 @@ final class LevelSides
             choices.getDefinitions().show(files, ids);
         }
         definitionsShown = objects;
-        paletteCards.show(palettes, objects ? CARD_DEFINITIONS : getCard(layer));
+        if (game == null)
+        {
+            paletteCards.show(palettes, objects ? CARD_DEFINITIONS : getCard(layer));
+        }
+        else
+        {
+            paletteCards.show(palettes, CARD_GAME + game.getName());
+        }
     }
 
     /**
@@ -188,16 +258,13 @@ final class LevelSides
         final PlaceItem selectedPlace = tools.getPlaces().getSelection();
         objectShown = object.show(item, preview.getLevel());
         placeShown = !objectShown && place.show(selectedPlace, preview.getLevel());
-        final String card;
-        if (placeShown)
-        {
-            card = CARD_PLACE;
-        }
-        else
-        {
-            card = objectShown ? CARD_OBJECT : CARD_LEVEL;
-        }
+        final String card = getInspectorCard();
         inspectorCards.show(inspectors, card);
+        final boolean selects = game == null && (tool.getGroup() == LevelTool.Group.SELECTION || placeShown);
+        if (selects && !card.equals(CARD_LEVEL))
+        {
+            sidebar.setSelectedComponent(inspectors);
+        }
         int layer = LayerList.NO_LAYER;
         if (item != null)
         {
@@ -208,6 +275,29 @@ final class LevelSides
             layer = selectedPlace.layer();
         }
         return layer;
+    }
+
+    /**
+     * Returns the card of the inspectors to show.
+     *
+     * @return The card of the tool of the game, else of the selected place or object, else of the level.
+     */
+    private String getInspectorCard()
+    {
+        final String card;
+        if (game != null && game.getProperties() != null)
+        {
+            card = CARD_GAME + game.getName();
+        }
+        else if (placeShown)
+        {
+            card = CARD_PLACE;
+        }
+        else
+        {
+            card = objectShown ? CARD_OBJECT : CARD_LEVEL;
+        }
+        return card;
     }
 
     /**
@@ -306,6 +396,17 @@ final class LevelSides
     JComponent getPalettes()
     {
         return palettes;
+    }
+
+    /**
+     * Returns the palettes and the inspectors, one tab each: a tool that has a palette shows it, a selection shows its
+     * inspector.
+     *
+     * @return The tabs, at the right of the view.
+     */
+    JComponent getSidebar()
+    {
+        return sidebar;
     }
 
     /**

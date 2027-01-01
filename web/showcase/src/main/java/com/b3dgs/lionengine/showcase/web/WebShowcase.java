@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.showcase.web;
 
 import java.io.IOException;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.teavm.jso.JSBody;
 
@@ -28,14 +29,14 @@ import com.b3dgs.lionengine.network.web.BrowserWebSockets;
 import com.b3dgs.lionengine.platform.web.WebLogSink;
 import com.b3dgs.lionengine.resources.Resources;
 import com.b3dgs.lionengine.resources.web.WebFiles;
-import com.b3dgs.lionengine.runtime.Scene;
 import com.b3dgs.lionengine.showcase.Showcase;
 import com.b3dgs.lionengine.showcase.ShowcaseSetup;
 import com.b3dgs.lionengine.showcase.bog.app.Game;
+import com.b3dgs.lionengine.showcase.launcher.CatalogGame;
 
 /**
- * Runs the games of the showcase, unchanged, in a web page: the one the address names, {@code ?arg=fox-hop}, or Fox Hop
- * (REQ-DOC-001, REQ-PLATFORM-009, ADR-0554).
+ * Runs the games of the showcase, unchanged, in a web page: the one the address names, {@code ?arg=fox-hop}, or
+ * the launcher that shows them all when it names none (REQ-DOC-001, REQ-PLATFORM-009, ADR-0554, ADR-0634).
  *
  * <p>
  * Only the wiring is of the web: {@link WebLauncher} opens the canvas, the devices and the sound, and the files of the
@@ -53,6 +54,8 @@ public final class WebShowcase
 {
     /** Folder of the files shared by every game. */
     private static final String COMMON = "common";
+    /** Folder of the files of the launcher. */
+    private static final String LAUNCHER = "launcher";
 
     /**
      * Tells whether the page is used with a finger first.
@@ -70,6 +73,24 @@ public final class WebShowcase
     private static native void leave();
 
     /**
+     * Leaves the page once the launcher is quit: back to the page that linked it, or the launcher again where none did.
+     * The length of the history does not tell: it counts the games played from the launcher too.
+     */
+    @JSBody(script = "if (document.referrer) { history.back(); } else { location.reload(); }")
+    private static native void leaveLauncher();
+
+    /**
+     * Opens the page of a game, the other parameters of the address kept. A browser may keep this page as it is, its
+     * loop ended, and show it again when the player comes back from the game: it is loaded again then.
+     *
+     * @param game The identifier of the game.
+     */
+    @JSBody(params = "game",
+            script = "window.addEventListener('pageshow', function(e) { if (e.persisted) { location.reload(); } });"
+                     + "var page = new URL(location.href); page.searchParams.set('arg', game); location.assign(page.href);")
+    private static native void open(String game);
+
+    /**
      * Tells whether the page is read over an encrypted connection.
      *
      * @return {@code true} over {@code https://}.
@@ -80,27 +101,98 @@ public final class WebShowcase
     /**
      * Starts the page.
      *
-     * @param arguments The name of the game, none for Fox Hop, then the address of a host to join in Bog and Bone.
+     * @param arguments The identifier of the game, none for the launcher, then the address of a host to join in Bog and
+     *            Bone.
      * @throws IOException If the server does not give the files.
      */
     public static void main(String[] arguments) throws IOException
     {
-        final WebGame game = WebGame.find(arguments.length > 0 ? arguments[0] : "");
-        final WebFiles files = open(game.getFolder());
-        final WebFiles common = open(COMMON);
+        final CatalogGame game = arguments.length > 0 ? WebGames.find(arguments[0]) : null;
+        if (game == null)
+        {
+            choose();
+        }
+        else
+        {
+            play(game, arguments.length > 1 ? arguments[1] : "");
+        }
+    }
+
+    /**
+     * Shows the launcher, then opens the page of the game chosen.
+     *
+     * @throws IOException If the server does not give the files.
+     */
+    private static void choose() throws IOException
+    {
+        final AtomicReference<com.b3dgs.lionengine.showcase.launcher.app.Game> launcher = new AtomicReference<>();
+        launch(com.b3dgs.lionengine.showcase.launcher.app.Game.TITLE, LAUNCHER, (context, resources) ->
+        {
+            launcher.set(com.b3dgs.lionengine.showcase.launcher.app.Game.create(context,
+                                                                                resources,
+                                                                                WebGames.getGames()));
+            return launcher.get();
+        });
+        final CatalogGame chosen = launcher.get().getChosen();
+        if (chosen == null)
+        {
+            leaveLauncher();
+        }
+        else
+        {
+            open(chosen.getIdentifier());
+        }
+    }
+
+    /**
+     * Runs a game, then leaves its page.
+     *
+     * @param game The game.
+     * @param host The address of a host to join, empty for none.
+     * @throws IOException If the server does not give the files.
+     */
+    private static void play(CatalogGame game, String host) throws IOException
+    {
+        launch(game.getTitle(), game.getFolder(), (context, resources) ->
+        {
+            final Showcase showcase = WebGames.create(game, context, resources);
+            if (showcase instanceof Game bog)
+            {
+                bog.joinFromPage(new BrowserWebSockets(), host, isSecure());
+            }
+            return showcase;
+        });
+        leave();
+    }
+
+    /**
+     * Loads the files of a game or of the launcher and runs it until it ends.
+     *
+     * @param title The title of the page.
+     * @param folder The folder of its files.
+     * @param factory Creates it.
+     * @throws IOException If the server does not give the files.
+     */
+    private static void launch(String title, String folder, Factory factory) throws IOException
+    {
+        final WebFiles files = openFiles(folder);
+        final WebFiles common = openFiles(COMMON);
         common.preload(WebLauncher::showProgress);
         files.preload(WebLauncher::showProgress);
 
-        final LaunchOptions options = LaunchOptions.of(game.getTitle(), WebGame.WIDTH, WebGame.HEIGHT)
+        final LaunchOptions options = LaunchOptions.of(title, WebGames.WIDTH, WebGames.HEIGHT)
                                                    .withStorage(ShowcaseSetup.STORAGE)
                                                    .withShaders(new Resources(common))
                                                    .withLog(new Log(new WebLogSink()));
         WebLauncher.launch(options, context ->
         {
-            final String host = arguments.length > 1 ? arguments[1] : "";
-            return create(game, context, new Resources(files, common), host);
+            final Showcase showcase = factory.create(context, new Resources(files, common));
+            if (isTouchFirst())
+            {
+                showcase.enableTouch();
+            }
+            return ShowcaseSetup.prepare(showcase, context);
         });
-        leave();
     }
 
     /**
@@ -110,32 +202,9 @@ public final class WebShowcase
      * @return The files.
      * @throws IOException If the server does not give their list.
      */
-    private static WebFiles open(String folder) throws IOException
+    private static WebFiles openFiles(String folder) throws IOException
     {
         return WebFiles.open("assets/" + folder);
-    }
-
-    /**
-     * Creates a game and gives it what the launcher opened.
-     *
-     * @param game The game.
-     * @param context What the launcher gives.
-     * @param resources The files of the game.
-     * @param host The address of a host to join, empty for none.
-     * @return Its first scene.
-     */
-    private static Scene create(WebGame game, GameContext context, Resources resources, String host)
-    {
-        final Showcase showcase = game.create(context, resources);
-        if (showcase instanceof Game bog)
-        {
-            bog.joinFromPage(new BrowserWebSockets(), host, isSecure());
-        }
-        if (isTouchFirst())
-        {
-            showcase.enableTouch();
-        }
-        return ShowcaseSetup.prepare(showcase, context);
     }
 
     /**
@@ -144,5 +213,21 @@ public final class WebShowcase
     private WebShowcase()
     {
         throw new UnsupportedOperationException();
+    }
+
+    /**
+     * Creates what the page runs.
+     */
+    @FunctionalInterface
+    private interface Factory
+    {
+        /**
+         * Creates the game or the launcher.
+         *
+         * @param context What the page gives.
+         * @param resources The files of the game or of the launcher, then the common ones.
+         * @return It.
+         */
+        Showcase create(GameContext context, Resources resources);
     }
 }

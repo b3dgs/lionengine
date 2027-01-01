@@ -20,11 +20,15 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.math.BigInteger;
+import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
+import java.util.AbstractCollection;
 import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.Deque;
+import java.util.Iterator;
 import java.util.List;
 import java.util.StringJoiner;
 import java.util.concurrent.FutureTask;
@@ -55,6 +59,12 @@ final class BrowserChecks
     static final String GAME = "verification";
     /** Digest of the text {@code abc}, given by the standard FIPS 180-4. */
     private static final String DIGEST = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad";
+    /** Size of a large direct buffer, in bytes: the pixels of a texture of 2,048 pixels by side. */
+    private static final int DIRECT_BYTES = 2_048 * 2_048 * Integer.BYTES;
+    /** Time left to a thread to fall asleep, in milliseconds. */
+    private static final long SLEEP_MILLIS = 50L;
+    /** Longest time to wake a thread, in milliseconds. */
+    private static final long WAKE_MILLIS = 2_000L;
 
     /**
      * Runs the checks.
@@ -76,7 +86,9 @@ final class BrowserChecks
         list.run("digest", BrowserChecks::digest);
         list.run("joiner", () -> new StringJoiner("-", "[", "]").add("a").add("b").toString());
         list.run("deque", BrowserChecks::removeFromDeque);
+        list.run("large direct buffer", BrowserChecks::fillDirect);
         list.run("task of another thread", BrowserChecks::await);
+        list.run("sleeping thread woken", BrowserChecks::wake);
     }
 
     /**
@@ -94,6 +106,24 @@ final class BrowserChecks
             throw new IllegalStateException(left);
         }
         return left;
+    }
+
+    /**
+     * Writes at the end of a large direct buffer, in the memory the page has from its start: a browser may refuse more,
+     * and the page of this check always does.
+     *
+     * @return The size of the buffer, in bytes.
+     */
+    private static Object fillDirect()
+    {
+        final ByteBuffer buffer = ByteBuffer.allocateDirect(DIRECT_BYTES);
+        final int last = DIRECT_BYTES - 1;
+        buffer.put(last, (byte) 1);
+        if (buffer.get(last) != 1)
+        {
+            throw new IllegalStateException("The end of the buffer is not kept");
+        }
+        return DIRECT_BYTES;
     }
 
     /**
@@ -264,6 +294,64 @@ final class BrowserChecks
     }
 
     /**
+     * Wakes a thread that waits on a monitor, in an application with a collection whose size may wait: the monitor must
+     * be free meanwhile, else nothing ever wakes the thread.
+     *
+     * @return The elements counted.
+     * @throws InterruptedException Never.
+     */
+    private static Object wake() throws InterruptedException
+    {
+        final Collection<String> items = new SharedItems();
+        require(!items.isEmpty(), "no element");
+        final boolean[] state = new boolean[2];
+        final Thread sleeper = new Thread(() ->
+        {
+            synchronized (state)
+            {
+                while (!state[0])
+                {
+                    sleep(state);
+                }
+                state[1] = true;
+            }
+        });
+        sleeper.start();
+        Thread.sleep(SLEEP_MILLIS);
+        final Thread waker = new Thread(() ->
+        {
+            synchronized (state)
+            {
+                state[0] = true;
+                state.notifyAll();
+            }
+        });
+        waker.start();
+        // Never by the monitor, which this thread would wait for too.
+        waker.join(WAKE_MILLIS);
+        sleeper.join(WAKE_MILLIS);
+        require(state[1], "never woken");
+        return items;
+    }
+
+    /**
+     * Waits on a monitor the calling thread holds.
+     *
+     * @param monitor The monitor.
+     */
+    private static void sleep(Object monitor)
+    {
+        try
+        {
+            monitor.wait();
+        }
+        catch (@SuppressWarnings("unused") final InterruptedException exception)
+        {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /**
      * Fails unless a condition holds.
      *
      * @param condition The condition.
@@ -283,5 +371,34 @@ final class BrowserChecks
     private BrowserChecks()
     {
         super();
+    }
+
+    /**
+     * Collection counted under its monitor, as one that threads share: its size may wait.
+     */
+    private static final class SharedItems extends AbstractCollection<String>
+    {
+        /** The elements. */
+        private final List<String> items = List.of("a", "b");
+
+        /**
+         * Creates the collection.
+         */
+        SharedItems()
+        {
+            super();
+        }
+
+        @Override
+        public synchronized int size()
+        {
+            return items.size();
+        }
+
+        @Override
+        public Iterator<String> iterator()
+        {
+            return items.iterator();
+        }
     }
 }

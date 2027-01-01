@@ -21,9 +21,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.awt.Component;
+import java.awt.event.HierarchyEvent;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -36,7 +38,6 @@ import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
-import javax.swing.JPanel;
 import javax.swing.JSlider;
 import javax.swing.JSpinner;
 import javax.swing.JTextArea;
@@ -149,7 +150,7 @@ final class InspectorPanelTest
             };
             case ALTERNATIVES -> new Object[]
             {
-                key, JPanel.class
+                key, JComboBox.class
             };
             default -> new Object[]
             {
@@ -288,9 +289,11 @@ final class InspectorPanelTest
         final Workspace workspace = KindsFile.open(temp, KindsFile.registry(), KindsFile.TEXT);
         final InspectorPanel panel = KindsFile.panel(workspace, temp, new FakeInspectorDialogs(), Map.of());
 
-        assertEquals("count", KindsFile.get(panel, "/count" + RowLayout.LABEL, JLabel.class).getText());
-        assertEquals("total" + RowLayout.DEFAULT, KindsFile.get(panel, "/total" + RowLayout.LABEL, JLabel.class)
-                                                          .getText());
+        assertEquals("Count", KindsFile.get(panel, "/count" + RowLayout.LABEL, JLabel.class).getText());
+        assertEquals("Total" + RowText.DEFAULT,
+                     KindsFile.get(panel, "/total" + RowLayout.LABEL, JLabel.class)
+                              .getAccessibleContext()
+                              .getAccessibleName());
         assertEquals("High. Not below low.",
                      KindsFile.get(panel, "/high" + RowLayout.LABEL, JLabel.class).getToolTipText());
         assertEquals("High. Not below low.", KindsFile.get(panel, "/high", JSpinner.class).getToolTipText());
@@ -299,7 +302,7 @@ final class InspectorPanelTest
         assertEquals("none", KindsFile.get(panel, "/title", JTextField.class).getText());
         assertEquals("4, max 8", KindsFile.get(panel, "/title" + LengthLabel.LENGTH, JLabel.class).getText());
         assertEquals("star", KindsFile.get(panel, "/icon#form", JTextField.class).getText());
-        assertTrue(KindsFile.get(panel, "#shape#0", JComponent.class).isEnabled());
+        assertTrue(KindsFile.get(panel, "#shape", JComponent.class).isEnabled());
         assertEquals("1, min 1, max 2", LengthLabel.getText(1, 1, 2));
     }
 
@@ -322,7 +325,8 @@ final class InspectorPanelTest
         final Workspace workspace = KindsFile.open(temp, registry, EMPTY);
         final InspectorRow row = new InspectorModel(workspace, KindsFile.file(temp)).getRows().get(0);
 
-        assertEquals("velocity (meters per second) (default)", RowLayout.getLabel(row));
+        assertEquals("Velocity (m/s)", RowText.getLabel(row));
+        assertEquals("Velocity (m/s)" + RowText.DEFAULT, RowText.getAccessibleName(row));
     }
 
     /**
@@ -340,7 +344,7 @@ final class InspectorPanelTest
         KindsFile.get(panel, "/factor" + StructureEditors.FOLD, JButton.class).doClick();
 
         assertNull(KindsFile.find(panel.getComponent(), "/factor/x"));
-        assertEquals("Unfold", KindsFile.get(panel, "/factor" + StructureEditors.FOLD, JButton.class).getText());
+        assertEquals("Unfold Factor", KindsFile.get(panel, "/factor" + StructureEditors.FOLD, JButton.class).getToolTipText());
         KindsFile.get(panel, "/factor" + StructureEditors.FOLD, JButton.class).doClick();
         assertNotNull(KindsFile.find(panel.getComponent(), "/factor/x"));
 
@@ -408,5 +412,44 @@ final class InspectorPanelTest
 
         assertTrue(EditorShellTest.getLabels(panel.getComponent()).contains(CUSTOM + "\n"));
         assertNull(KindsFile.find(panel.getComponent(), "/count"));
+    }
+
+    /**
+     * Test the component an inspector keeps for a document: in place over the changes, as wide as the inspector.
+     *
+     * @param temp The folder of the file.
+     * @throws IOException If the file cannot be written or read.
+     */
+    @Test
+    void testWholeDocumentKept(@TempDir Path temp) throws IOException
+    {
+        final Schema schema = new Schema();
+        schema.integer("count").description("Count.").defaultValue(Integer.valueOf(1));
+        final EditorRegistry registry = new EditorRegistry();
+        registry.addFormat(CONTRACT, schema, file ->
+        {
+            // Every file accepted.
+        });
+        registry.addInspector(schema, CUSTOM);
+        final Workspace workspace = KindsFile.open(temp, registry, EMPTY);
+        final JLabel kept = new JLabel("0");
+        final List<HierarchyEvent> moves = new ArrayList<>();
+        final CustomInspector whole = (model, row) ->
+        {
+            kept.setText(String.valueOf(Integer.parseInt(kept.getText()) + 1));
+            return kept;
+        };
+        final InspectorPanel panel = KindsFile.panel(workspace, temp, new FakeInspectorDialogs(), Map.of(CUSTOM, whole));
+        final JComponent rows = (JComponent) kept.getParent();
+        rows.setSize(500, 300);
+        rows.doLayout();
+        assertTrue(kept.getWidth() > 450, () -> "As wide as the inspector: " + kept.getWidth());
+
+        final int shown = Integer.parseInt(kept.getText());
+        kept.addHierarchyListener(moves::add);
+        panel.show();
+        assertEquals(shown + 1, Integer.parseInt(kept.getText()), "Brought up to date");
+        assertSame(rows, kept.getParent());
+        assertEquals(List.of(), moves, "Never taken out");
     }
 }

@@ -1,0 +1,33 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "es",
+  "comment": "The texts of the launcher of the showcase in Spanish (ADR-0204, ADR-0634): the kinds of games and one description for each game, in capitals, with the characters of GameText.CHARACTERS.",
+  "strings": {
+    "launcher.help": "FLECHAS: ELEGIR   INTRO: JUGAR",
+    "launcher.help.touch": "TOCA UN JUEGO PARA ELEGIRLO, OTRA VEZ PARA JUGAR",
+    "launcher.language": "L: {0}",
+    "launcher.display": "F: {0}",
+    "launcher.quit": "ESC: SALIR",
+    "kind.platform": "JUEGO DE PLATAFORMAS",
+    "kind.fighting": "JUEGO DE LUCHA",
+    "kind.artillery": "ARTILLERÍA POR TURNOS",
+    "kind.hack_and_slash": "HACK AND SLASH",
+    "kind.racing": "JUEGO DE CARRERAS",
+    "kind.shooter": "MATAMARCIANOS",
+    "kind.strategy": "ESTRATEGIA EN TIEMPO REAL",
+    "kind.maze": "PERSECUCIÓN EN UN LABERINTO",
+    "kind.arcade": "ARCADE",
+    "kind.demo": "DEMO TÉCNICA",
+    "game.fox_hop": "UN ZORRO SALTA POR UN PRADO DE CUESTAS, CASCADAS Y MONEDAS, EN UN NIVEL QUE PUEDES EDITAR.",
+    "game.neon_rally": "DOS PALAS Y UNA PELOTA SOBRE UNA REJILLA DE NEÓN, CONTRA EL ORDENADOR O UN AMIGO.",
+    "game.pearl_puff": "UN PEZ GLOBO RECOGE PERLAS EN UN LABERINTO DE CORAL MIENTRAS LAS MEDUSAS LO PERSIGUEN. UNO O DOS JUGADORES.",
+    "game.star_moth": "UNA NAVE CON FORMA DE POLILLA SE ABRE PASO ENTRE LAS ROCAS Y LOS ENEMIGOS DE UNA NEBULOSA.",
+    "game.grim_hollow": "UN HÉROE SOLO CONTRA LOS MUERTOS DE UNA ALDEA MALDITA: ESPADAS, ARCOS, BOTÍN Y UN MAPA ALEATORIO.",
+    "game.bog_and_bone": "GOBLINS CONTRA ESQUELETOS: RECOLECTA, CONSTRUYE Y FORMA UN EJÉRCITO EN UN PANTANO. SE JUEGA CON RATÓN.",
+    "game.copper_coast": "UN DESCAPOTABLE, UNA CARRETERA JUNTO AL MAR Y UN RELOJ QUE BATIR.",
+    "game.crimson_fell": "UN DUELO MEDIEVAL CON ESPADA O HACHA, PARA UNO O DOS JUGADORES, CON CUALQUIER TIEMPO.",
+    "game.windfall_ridge": "DOS EQUIPOS DE CARROS LANZAN HORTALIZAS SOBRE UNA CRESTA QUE CADA DISPARO EXCAVA. CUIDADO CON EL VIENTO.",
+    "game.moonlit_colonnade": "UN PASEO NOCTURNO SIN FIN ENTRE COLUMNAS: UNA BREVE DEMO DE PROFUNDIDAD, SIN OBJETIVO."
+  }
+}

@@ -183,6 +183,9 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
             "com/b3dgs/lionengine/showcase/coast/app/CopperCoast.java",
             "com/b3dgs/lionengine/showcase/fell/app/CrimsonFell.java",
             "com/b3dgs/lionengine/showcase/ridge/app/WindfallRidge.java",
+            // ADR-0634: the launcher of the games is a program of the desktop and of the web page.
+            "com/b3dgs/lionengine/showcase/launcher/app/DesktopGames.java",
+            "com/b3dgs/lionengine/showcase/launcher/app/ShowcaseLauncher.java",
             // ADR-0304: the depth demo has no activity; its shared sources are compiled with the others.
             "com/b3dgs/lionengine/showcase/colonnade/MoonlitColonnade.java",
         ),

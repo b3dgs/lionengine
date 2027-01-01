@@ -20,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -37,7 +38,6 @@ import java.nio.file.Path;
 import java.util.List;
 
 import javax.swing.JComponent;
-import javax.swing.JSplitPane;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -239,7 +239,7 @@ final class LevelThemeTabTest
         assertSame(tab, TabContents.getTab(content));
         assertNull(SheetTab.of(content));
         assertEquals(LevelThemeTab.NAME_THEME, content.getName());
-        assertTrue(((JSplitPane) content).getDividerLocation() > 0, "The inspector must have a width");
+        assertInstanceOf(SideSplit.class, content);
         assertNotNull(TabContents.getInspector(content));
         assertNotNull(KindsFile.find(content, PreviewPane.NAME_VIEW));
         assertNotNull(KindsFile.find(content, LevelThemeTab.NAME_CONTROLS));
@@ -413,7 +413,7 @@ final class LevelThemeTabTest
         assertEquals(0, document.getRoot().get("tints").asArray().size());
         assertEquals("raster/theme/day-hills.json", document.getRoot().get("background").asString());
         assertEquals("#224488", String.format("#%06X", tab.getGrid().getSkyColors()[0]));
-        assertEquals("*day.json", shell.getTabs().getTitle(day));
+        assertEquals("*day", shell.getTabs().getTitle(day));
         assertFalse(tab.getRefusal().isVisible());
         run(tab, 2);
         assertEquals(0xFF224488, tab.getView().getFrame().getRGB(0, 0));

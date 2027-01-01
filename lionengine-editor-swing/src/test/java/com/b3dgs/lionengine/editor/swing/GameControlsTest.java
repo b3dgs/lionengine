@@ -186,14 +186,14 @@ final class GameControlsTest
     {
         open();
         attach();
-        final int before = shell.getProblems().getTable().getRowCount();
+        final int before = shell.getLayout().getProblems().getTable().getRowCount();
         shell.getWorkspace().apply(dust, Projects.drag(SessionGame.MAX_DRAG + 1L));
         pump();
 
         assertEquals(Projects.OLD_DRAG, getWindowDrag());
         assertEquals(1, controls.getProblems().size());
-        assertEquals(before + 1, shell.getProblems().getTable().getRowCount());
-        final String message = (String) shell.getProblems().getTable().getValueAt(before, 4);
+        assertEquals(before + 1, shell.getLayout().getProblems().getTable().getRowCount());
+        final String message = (String) shell.getLayout().getProblems().getTable().getValueAt(before, 4);
         assertTrue(message.startsWith(GameControls.REFUSED), message);
         assertTrue(message.endsWith(GameControls.UNDONE), message);
     }

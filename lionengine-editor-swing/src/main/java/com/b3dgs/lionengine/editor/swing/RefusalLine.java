@@ -34,6 +34,8 @@ final class RefusalLine
 
     /** The label. */
     private final JLabel label = new JLabel();
+    /** Why the view of the tab stopped, {@code null} while it runs. */
+    private String stopped;
 
     /**
      * Creates the line, hidden.
@@ -66,7 +68,18 @@ final class RefusalLine
      */
     void showPreview(String refusal)
     {
-        show(refusal == null ? null : NOT_SHOWN + refusal);
+        show(refusal == null ? stopped : NOT_SHOWN + refusal);
+    }
+
+    /**
+     * Shows that the view of the tab stopped, from now on.
+     *
+     * @param message The message.
+     */
+    void stop(String message)
+    {
+        stopped = message;
+        show(message);
     }
 
     /**

@@ -5,7 +5,44 @@ package com.b3dgs.lionengine.editor.swing
 
 interface CustomInspector
   JComponent create(InspectorModel model, InspectorRow row)
+enum EditorIcon implements Icon
+  OPEN, SAVE, SAVE_ALL, UNDO, REDO, CLOSE, ADD, REMOVE, RENAME, RESET, UP, DOWN, FOLD, UNFOLD, EXPAND, COLLAPSE, BROWSE, SEARCH, FILTER, GROUP, THEME, HELP, PANEL_LEFT, PANEL_BOTTOM, PLAY, PAUSE, STEP, RESTART, PLAY_HERE, LINK, BACKGROUND, ZOOM_IN, ZOOM_OUT, BURST, GRID, SIDES, FLOORS, MARKS, MARKERS, NAMES, GAME, RESIZE, LAYERS, SHOWN, HIDDEN, PAINT, ERASE, FILL, PICK, SELECT, BRUSH, BLOCK, PLACE, POINT, RECTANGLE, POLYGON, POLYLINE, HEIGHTS, ENTRY, CHECKPOINT, EXIT, FOLDER, LEVEL, TILES, SPRITE, OBJECT, EFFECT, SCENERY, INTERFACE, TEXT, SOUND, CONTROL, TEST, DATA, TECHNICAL, MAP, ERROR, WARNING, VALID
+  void paintIcon(Component component, Graphics graphics, int x, int y)
+  int getIconWidth()
+  int getIconHeight()
+interface GameTool
+  String getName()
+  Icon getIcon()
+  String getUse()
+  default int getKey()
+  JComponent getPalette()
+  default JComponent getProperties()
+  void press(GameToolPress press)
+  void drag(GameToolPress press)
+  void release(GameToolPress press)
+  default void move(GameToolPress press)
+  default void cancel()
+  default void remove()
+  default void update()
+  default void draw(LevelShown shown, LevelPen pen)
+interface GameToolContext
+  Workspace getWorkspace()
+  File getFile()
+  Level getLevel()
+  int getLayer()
+  long getSeed()
+  boolean apply(LevelEdit edit)
+  EditDocument open(File file)
+  boolean apply(File file, OperationGroup group)
+  void showProperties(boolean shown)
+  void center(double x, double y)
+  void tell(String message)
+  void repaint()
+interface GameToolFactory
+  GameTool create(GameToolContext context)
+record GameToolPress(double x, double y, double tolerance, int clicks, boolean free)
 final class SwingLauncher
   static void main(String[] args)
   static void run(String[] args, EditorExtension... extensions)
   static void run(String[] args, Map<String, CustomInspector> inspectors, EditorExtension... extensions)
+  static void run(String[] args, Map<String, CustomInspector> inspectors, List<GameToolFactory> tools, EditorExtension... extensions)

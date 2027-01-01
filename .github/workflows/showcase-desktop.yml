@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       game:
-        description: Showcase game
+        description: Showcase game, or the launcher with every game (showcase)
         required: true
         type: choice
         options:
@@ -30,6 +30,7 @@ on:
           - copper-coast
           - crimson-fell
           - windfall-ridge
+          - showcase
       system:
         description: Desktop system of the package
         required: true

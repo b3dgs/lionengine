@@ -129,7 +129,8 @@ final class ParticleTab implements PreviewTab
         this.view = view;
         preview = (ParticlePreview) view.getView().getScene();
         controls = new ParticleControls(view.getView(), preview, dialogs).bind();
-        pane = new PreviewPane(NAME_PARTICLES, inspector, view).withControls(controls.getComponent());
+        pane = new PreviewPane(NAME_PARTICLES, inspector, view).withControls(controls.getComponent())
+                                                               .withZoom(controls.getShared());
         refusal = pane.getRefusal();
     }
 

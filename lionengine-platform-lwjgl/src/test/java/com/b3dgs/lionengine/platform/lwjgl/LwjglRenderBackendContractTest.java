@@ -18,16 +18,11 @@ package com.b3dgs.lionengine.platform.lwjgl;
 
 import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.locks.LockSupport;
 
 import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.TestInfo;
-import org.lwjgl.opengl.GL11C;
 
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.ManualLoopDriver;
@@ -75,13 +70,6 @@ final class LwjglRenderBackendContractTest extends RenderBackendContract
         }
         #endif
         """;
-    /** Software renderer of macOS, the only one of a hosted Mac. */
-    private static final String APPLE_SOFTWARE = "Apple Software Renderer";
-    /**
-     * Tests drawing a target into another one inside a small scissor rectangle at the left edge, a draw that renderer
-     * loses on Apple silicon, never on Intel (ADR-0572).
-     */
-    private static final Set<String> APPLE_UNRELIABLE = Set.of("testEffectViewport", "testLightingViewport");
     /** Time given to the window system to accept GLFW again, in nanoseconds. */
     private static final long OPEN_NANOS = 2_000_000_000L;
     /** Pause between two attempts to open a platform, in nanoseconds. */
@@ -153,19 +141,6 @@ final class LwjglRenderBackendContractTest extends RenderBackendContract
 
     /** Platform of the last backend, {@code null} once closed. */
     private LwjglPlatform platform;
-    /** Name of the test. */
-    private String test;
-
-    /**
-     * Keeps the name of the test.
-     *
-     * @param info The test.
-     */
-    @BeforeEach
-    void setTest(TestInfo info)
-    {
-        test = info.getTestMethod().orElseThrow().getName();
-    }
 
     /**
      * Closes the platform of the last backend.
@@ -193,10 +168,6 @@ final class LwjglRenderBackendContractTest extends RenderBackendContract
         final GlRenderBackend backend = new GlRenderBackend(platform, resources());
         platform.attach(backend);
         platform.start(new ManualLoopDriver(), new InboxSpy());
-        Assumptions.assumeFalse(APPLE_UNRELIABLE.contains(test)
-                                && "aarch64".equals(System.getProperty("os.arch"))
-                                && APPLE_SOFTWARE.equals(GL11C.glGetString(GL11C.GL_RENDERER)),
-                                "The software renderer of macOS loses draws on Apple silicon (ADR-0572)");
         return backend;
     }
 

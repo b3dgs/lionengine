@@ -1,0 +1,33 @@
+{
+  "format": "lionengine.strings",
+  "version": 1,
+  "language": "de",
+  "comment": "The texts of the launcher of the showcase in German (ADR-0204, ADR-0634): the kinds of games and one description for each game, in capitals, with the characters of GameText.CHARACTERS.",
+  "strings": {
+    "launcher.help": "PFEILE: WÄHLEN   ENTER: SPIELEN",
+    "launcher.help.touch": "SPIEL ANTIPPEN: WÄHLEN, NOCH EINMAL: SPIELEN",
+    "launcher.language": "L: {0}",
+    "launcher.display": "F: {0}",
+    "launcher.quit": "ESC: BEENDEN",
+    "kind.platform": "JUMP AND RUN",
+    "kind.fighting": "KAMPFSPIEL",
+    "kind.artillery": "RUNDENBASIERTE ARTILLERIE",
+    "kind.hack_and_slash": "HACK AND SLASH",
+    "kind.racing": "RENNSPIEL",
+    "kind.shooter": "SHOOT 'EM UP",
+    "kind.strategy": "ECHTZEITSTRATEGIE",
+    "kind.maze": "LABYRINTHJAGD",
+    "kind.arcade": "ARCADE",
+    "kind.demo": "TECHNIKDEMO",
+    "game.fox_hop": "EIN FUCHS HÜPFT ÜBER EINE WIESE MIT HÄNGEN, WASSERFÄLLEN UND MÜNZEN, IN EINEM LEVEL ZUM BEARBEITEN.",
+    "game.neon_rally": "ZWEI SCHLÄGER UND EIN BALL ÜBER EINEM NEONGITTER, GEGEN DEN COMPUTER ODER EINEN FREUND.",
+    "game.pearl_puff": "EIN KUGELFISCH SAMMELT PERLEN IN EINEM KORALLENLABYRINTH, GEJAGT VON QUALLEN. EIN ODER ZWEI SPIELER.",
+    "game.star_moth": "EIN SCHIFF IN FORM EINER MOTTE KÄMPFT SICH DURCH DIE FELSEN UND GEGNER EINES NEBELS.",
+    "game.grim_hollow": "EIN HELD ALLEIN GEGEN DIE TOTEN EINES VERFLUCHTEN DORFES: SCHWERTER, BÖGEN, BEUTE UND EINE ZUFALLSKARTE.",
+    "game.bog_and_bone": "GOBLINS GEGEN SKELETTE: SAMMLE, BAUE UND STELLE IM SUMPF EINE ARMEE AUF. MIT DER MAUS ZU SPIELEN.",
+    "game.copper_coast": "EIN CABRIO, EINE STRASSE AM MEER UND DIE UHR ALS GEGNER.",
+    "game.crimson_fell": "EIN MITTELALTERLICHES DUELL MIT SCHWERT ODER AXT, FÜR EINEN ODER ZWEI SPIELER, BEI JEDEM WETTER.",
+    "game.windfall_ridge": "ZWEI WAGENTRUPPS WERFEN GEMÜSE ÜBER EINEN GRAT, DEN JEDER SCHUSS WEITER ABTRÄGT. ACHTE AUF DEN WIND.",
+    "game.moonlit_colonnade": "EIN ENDLOSER SPAZIERGANG BEI NACHT ZWISCHEN SÄULEN: EINE KURZE DEMO DER TIEFE, OHNE ZIEL."
+  }
+}

@@ -316,4 +316,37 @@ final class LevelDrawingSpritesTest
         sprites.setResources(new Resources());
         assertEquals(0, sprites.getCount());
     }
+
+    /**
+     * Test a tile: its picture over the cell where it is drawn, as the map draws it; a tileset that does not exist and
+     * tiles it lacks draw nothing, each logged once over two paints.
+     *
+     * @param temp The copy of the project.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testTiles(@TempDir Path temp) throws IOException
+    {
+        final ResourceKey tileset = new ResourceKey("tilemap/tileset/meadow.json");
+        final ResourceKey none = new ResourceKey("tilemap/tileset/none.json");
+        final int column = 3;
+        final LevelTab tab = open(temp, (shown, pen) ->
+        {
+            pen.tile(tileset, 1, column, 0.0);
+            pen.tile(none, 0, 0.0, 0.0);
+            pen.tile(tileset, -1, 0.0, 0.0);
+            pen.tile(tileset, 100_000, 0.0, 0.0);
+        });
+        LevelFiles.paint(tab);
+        final BufferedImage image = LevelFiles.paint(tab);
+        final PenTiles tiles = tab.getCanvas().getOverlay().getGame().getSprites().getTiles(tileset, 1);
+
+        assertNull(tab.getCanvas().getOverlay().getGame().getFailure());
+        final int left = tiles.grid().margin() + tiles.grid().cellWidth() + tiles.grid().spacing();
+        final int expected = tiles.image().getRGB(left + SIDE / 4, tiles.grid().margin() + SIDE / 2);
+        assertEquals(expected, colorAt(tab, image, column, 1));
+        assertEquals(3, logged.size(), logged::toString);
+        assertTrue(logged.get(0).startsWith(PenSprites.NO_TILES + none.path()), logged::toString);
+        assertTrue(logged.get(1).startsWith(PenSprites.NO_TILE + tileset.path()), logged::toString);
+    }
 }

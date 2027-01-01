@@ -16,19 +16,23 @@
  */
 package com.b3dgs.lionengine.editor.swing;
 
-import java.awt.Color;
+import java.awt.BorderLayout;
 import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.GridBagConstraints;
 import java.awt.Insets;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.util.List;
-import java.util.Locale;
 
+import javax.swing.Box;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 
-import com.b3dgs.lionengine.Unit;
 import com.b3dgs.lionengine.editor.inspector.InspectorRow;
+import com.formdev.flatlaf.util.UIScale;
 
 /**
  * The layout of the rows of an inspector in a grid: per row, its label (indented by its depth), its component and its
@@ -40,70 +44,33 @@ final class RowLayout
     static final String LABEL = "#label";
     /** The suffix of the name of the refusal of a row. */
     static final String ERROR = "#error";
-    /** The suffix of the label of a member not written. */
-    static final String DEFAULT = " (default)";
     /** The indent of a depth, in pixels. */
-    private static final int INDENT = 16;
+    private static final int INDENT = 10;
     /** The gap between the cells, in pixels. */
     private static final int GAP = 4;
+    /** The room kept at the left of a label that has no fold button, in pixels. */
+    private static final int FOLD_WIDTH = 20;
+    /** The widest label, in pixels at scale 1: a longer one ends with an ellipsis. */
+    private static final int LABEL_WIDTH = 180;
+    /** The narrowest component of a value, in pixels at scale 1. */
+    private static final int EDITOR_WIDTH = 90;
     /** The columns of a line. */
     private static final int COLUMNS = 3;
-
-    /**
-     * Returns the text of the label of a row.
-     *
-     * @param row The row.
-     * @return Its name, its unit when not {@link Unit#NONE}, and {@link #DEFAULT} for a member not written.
-     */
-    static String getLabel(InspectorRow row)
-    {
-        final StringBuilder label = new StringBuilder(row.getName());
-        if (row.getUnit() != Unit.NONE)
-        {
-            label.append(" (").append(row.getUnit().name().toLowerCase(Locale.ROOT).replace('_', ' ')).append(')');
-        }
-        if (row.getParameter() != null && row.isDefault())
-        {
-            label.append(DEFAULT);
-        }
-        return label.toString();
-    }
-
-    /**
-     * Returns the tooltip of a row: its description and the hints of the checks across members.
-     *
-     * @param row The row.
-     * @return The tooltip, {@code null} if empty.
-     */
-    static String getTooltip(InspectorRow row)
-    {
-        final StringBuilder tooltip = new StringBuilder(row.getDescription());
-        if (row.getNotBelow() != null)
-        {
-            tooltip.append(" Not below ").append(row.getNotBelow()).append('.');
-        }
-        if (row.getSameCount() != null)
-        {
-            tooltip.append(" As many elements as ").append(row.getSameCount()).append('.');
-        }
-        final String text = tooltip.toString().trim();
-        return text.isEmpty() ? null : text;
-    }
 
     /**
      * Tells whether the rows below a row are shown.
      *
      * @param panel The inspector.
      * @param row The row.
-     * @return {@code true} for a group or a registered object unfolded, a list, a map, a union, a group of
+     * @return {@code true} for a group, a registered object, a list or a map unfolded, a union, a group of
      *         alternatives, a range written as two numbers.
      */
     static boolean showsRows(InspectorPanel panel, InspectorRow row)
     {
         return switch (row.getKind())
         {
-            case GROUP, REGISTERED -> !panel.isFolded(row);
-            case LIST, MAP, UNION, ALTERNATIVES -> true;
+            case GROUP, REGISTERED, LIST, MAP -> !panel.isFolded(row);
+            case UNION, ALTERNATIVES -> true;
             case RANGE -> StructureEditors.isSplit(row);
             default -> false;
         };
@@ -151,31 +118,34 @@ final class RowLayout
     }
 
     /**
-     * Adds the header: the title and the filter.
-     *
-     * @param title The title.
-     * @param filter The filter.
-     */
-    void addHeader(JComponent title, JComponent filter)
-    {
-        add(title, 0, 0, 2);
-        add(filter, 2, 0, 1);
-        line++;
-    }
-
-    /**
-     * Adds a component on a whole line.
+     * Adds a component on a whole line, as wide as the inspector.
      *
      * @param component The component.
      */
     void addWhole(JComponent component)
     {
-        add(component, 0, 0, COLUMNS);
+        final GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridy = line;
+        constraints.gridwidth = COLUMNS;
+        constraints.fill = GridBagConstraints.HORIZONTAL;
+        constraints.weightx = 1.0;
+        grid.add(component, constraints);
         line++;
     }
 
     /**
-     * Adds rows and the rows below them.
+     * Ends the grid: the room left stays under the rows.
+     */
+    void end()
+    {
+        final GridBagConstraints constraints = new GridBagConstraints();
+        constraints.gridy = line;
+        constraints.weighty = 1.0;
+        grid.add(Box.createVerticalGlue(), constraints);
+    }
+
+    /**
+     * Adds rows and the rows below them, those that hold the text searched.
      *
      * @param rows The rows.
      * @param depth Their depth, {@code 0} for the rows of the file.
@@ -184,7 +154,10 @@ final class RowLayout
     {
         for (final InspectorRow row : rows)
         {
-            addRow(row, depth);
+            if (panel.isFound(row))
+            {
+                addRow(row, depth);
+            }
         }
     }
 
@@ -196,13 +169,19 @@ final class RowLayout
      */
     private void addRow(InspectorRow row, int depth)
     {
-        final String tooltip = getTooltip(row);
-        final JLabel label = new JLabel(getLabel(row));
-        label.setName(InspectorPanel.key(row) + LABEL);
-        label.setToolTipText(tooltip);
+        final String tooltip = RowText.getTooltip(row);
         final JComponent editor = RowEditors.create(panel, row, tooltip);
         setTooltip(editor, tooltip);
-        add(label, 0, depth * INDENT, 1);
+        final Dimension size = editor.getPreferredSize();
+        editor.setMinimumSize(new Dimension(Math.min(size.width, UIScale.scale(EDITOR_WIDTH)), size.height));
+        if (RowFolds.canFold(row))
+        {
+            add(createHead(row, tooltip, depth), 0, depth * INDENT, 1);
+        }
+        else
+        {
+            add(createLabel(row, tooltip, depth), 0, depth * INDENT + FOLD_WIDTH, 1);
+        }
         add(editor, 1, 0, 1);
         add(StructureEditors.createActions(panel, row), 2, 0, 1);
         line++;
@@ -211,7 +190,10 @@ final class RowLayout
         {
             final JLabel refusal = new JLabel(error);
             refusal.setName(InspectorPanel.key(row) + ERROR);
-            refusal.setForeground(Color.RED);
+            refusal.setToolTipText(error);
+            refusal.setIcon(EditorIcon.ERROR);
+            refusal.setForeground(EditorIcon.ERROR.getColor(true));
+            refusal.setMinimumSize(new Dimension(0, refusal.getPreferredSize().height));
             add(refusal, 1, 0, 2);
             line++;
         }
@@ -219,6 +201,57 @@ final class RowLayout
         {
             addRows(row.getRows(), depth + 1);
         }
+    }
+
+    /**
+     * Creates the fold button of a structure and its label, which folds it too.
+     *
+     * @param row The row of the structure.
+     * @param tooltip Its tooltip, {@code null} if none.
+     * @param depth Its depth.
+     * @return The button and the label.
+     */
+    private JComponent createHead(InspectorRow row, String tooltip, int depth)
+    {
+        final JLabel label = createLabel(row, tooltip, depth);
+        label.addMouseListener(new MouseAdapter()
+        {
+            @Override
+            public void mouseClicked(MouseEvent event)
+            {
+                panel.toggle(row);
+            }
+        });
+        final JPanel head = new JPanel(new BorderLayout());
+        head.add(StructureEditors.createFold(panel, row), BorderLayout.LINE_START);
+        head.add(label, BorderLayout.CENTER);
+        return head;
+    }
+
+    /**
+     * Creates the label of a row, bold when the file holds a value in place of the default.
+     *
+     * @param row The row.
+     * @param tooltip Its tooltip, {@code null} if none.
+     * @param depth Its depth, which leaves less room to a deep label.
+     * @return The label, its size limited.
+     */
+    private static JLabel createLabel(InspectorRow row, String tooltip, int depth)
+    {
+        final JLabel label = new JLabel(RowText.getLabel(row));
+        label.setName(InspectorPanel.key(row) + LABEL);
+        label.setToolTipText(tooltip == null ? label.getText() : tooltip);
+        label.getAccessibleContext().setAccessibleName(RowText.getAccessibleName(row));
+        if (row.canReset())
+        {
+            label.setFont(label.getFont().deriveFont(Font.BOLD));
+        }
+        final Dimension size = label.getPreferredSize();
+        final Dimension limited = new Dimension(Math.min(size.width, UIScale.scale(LABEL_WIDTH) - depth * INDENT),
+                                                size.height);
+        label.setPreferredSize(limited);
+        label.setMinimumSize(limited);
+        return label;
     }
 
     /**

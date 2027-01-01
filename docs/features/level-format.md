@@ -108,14 +108,24 @@ Positions and sizes are in meters, Y up, from the bottom-left corner of the cell
 
 ### Level tab
 
-- At the left the layers, from the top one (add, remove, rename, up, down, hide in the view only, its collision outlines still drawn), and the inspector: the level, or the selected object with its position and its values, in the fields of the inspector of a document. The default of a field is the value of the definition, and only what differs is written.
-- At the right the palette of the selected tool. A new layer goes above the selected one, with the name `layer ` and a number, and is selected. In the middle the view, with a grid, on at first and hidden while a cell is under 4 pixels, scroll bars, a drag of the middle button and the zoom.
+- At the right the layers, from the top one, each with the icon of its kind and an eye (add, remove, rename, up, down, hide in the view only, its collision outlines still drawn). Below them two tabs: "Palette", the palette of the selected tool, and "Properties", the inspector: the level, or the selected object with its position and its values, in the fields of the inspector of a document. The default of a field is the value of the definition, and only what differs is written.
+- A new layer goes above the selected one, with the name `layer ` and a number, and is selected. In the middle the view, which fills the place it has, with a grid, on at first and hidden while a cell is under 4 pixels, scroll bars, a drag of the middle button and the zoom. The wheel moves the level up and down, to the sides with Shift, and changes the zoom with the shortcut key of the system.
+- The tools are a column of icons at the left of the view, with a letter each while the view has the focus: P paint, E erase, F fill, I pick, S select, B brush, K block, O place, M marks, H heights. Another kind of layer selected changes a tool that does not act on it for one that does.
 - Each gesture is one group, undone as one; a refused one shows `Not applied: ` and the reason.
 - Tiles: paint, erase, fill a rectangle, pick, with an orientation. Auto-tiling is a toggle, off at first: a painted or erased cell goes through `place` and `destroy` of the map, and the group carries every cell they change; the orientation is then ignored. A pick on an empty cell does nothing.
 - Select picks the object, else the shape, under the pointer, the top layer first, an object within half a tile at least; a drag moves it, or the point of a shape. `Delete` removes the selection, `Escape` drops the gesture.
-- Place puts the definition chosen in the palette (the object files of the project, then the kinds of the game) in the selected object layer. The shape tools draw a point, a rectangle by a drag, a polygon or a polyline by clicks ended by a double click, then ask a name; a cancel adds nothing. What is added is selected.
+- Place puts the definition chosen in the palette (the object files of the project, then the kinds of the game, a grid of their sprites with a search field) in the selected object layer. The shape tools draw a point, a rectangle by a drag, a polygon or a polyline by clicks ended by a double click, then ask a name; a cancel adds nothing. What is added is selected.
 - Positions snap to half a tile, or to the centers of cells that are not square and halfway between them, unless the modifier of the system is held. Resize asks `width x height` and keeps the bottom-left corner.
 - The brush, the blocks, the marks, the places, the stage map and the hooks of a game: [`level-editor-blocks-stage-map-and-picture-import.md`](level-editor-blocks-stage-map-and-picture-import.md).
+
+### Tools of a game
+
+- A launcher gives the tools of its game, `SwingLauncher.run(args, inspectors, tools, extensions...)`: one `GameToolFactory` per tool, called once per level opened, `null` for a level the tool is not for.
+- Their toggles come first in the strip, in their order, and the first one is selected when the level opens. A tool has a name of its own among them, an icon, a letter that wins over the same letter of a tool of the engine, a palette shown in the tab "Palette" and, if it gives them, properties shown in the tab "Properties".
+- While it is selected it takes the left button, the pointer that moves, `Delete` and `Escape`; positions are in meters (`GameToolPress`), with the distance that still touches a point and whether the modifier of the system is held. It draws over the level, whatever the toggle of the drawings of the game.
+- It changes files through its `GameToolContext`, one group each, refused as any group: the level (`apply(edit)`) and the other files of the project (`apply(file, group)`). Those files belong to the tab: undo and redo follow the order of the changes over all of them, the tab is marked while one is changed, and a save or a close takes them with the level.
+- After a change, an undo or a redo of one of these files, the tool is told (`update`).
+- An exception of a tool is shown below the view; the tab goes on.
 
 ### Game data of the editor
 
@@ -208,7 +218,7 @@ This page describes the level editor. `lionengine.level` and `lionengine.tileset
 - `tilemap`: `TilesetLoaderTest`, `TilesetWriterTest`, `TilesetDefinitionTest`, `TilesetSchemaContractTest`. `composition`: `LevelObjectsTest`, `LevelObjectsCheckTest`; `LevelSceneExampleTest` runs the same at 30, 60 and 120 steps per second.
 - `edit`: `LevelEditsTest`, `LevelObjectEditsTest`, `LevelPlaceEditsTest` (each gesture applied, undone, redone, replayed on a changed level). `edit-live`: `LevelReloaderTest`, `LevelMarkReloaderTest`, `LevelModeTest`.
 - `editor`: `LevelFormatsTest`, `LevelImporterTest`, `ImportCommandTest`, `ImportedLevelsTest` (the maps of the examples and the showcase imported, equal to those of the loaders cell by cell), `LevelPreviewTest`, `LevelToolsTest`; `LevelPreviewExampleTest` compares the commands of the view with those of a game over 60 frames.
-- `editor-swing`: `LevelTabTest`, `LevelLayersTest`, `LevelObjectsTest`, `LevelValuesTest`, `LevelImportsTest`; `LevelWindowTest` in a window, tag `platform`.
+- `editor-swing`: `GameToolTest` (gestures, files undone and saved together, a tool that fails), `LevelTabTest`, `LevelLayersTest`, `LevelObjectsTest`, `LevelValuesTest`, `LevelImportsTest`; `LevelWindowTest` in a window, tag `platform`.
 - `RoundTripTest` and `ShowcaseRoundTripTest`: every level and tileset of the repository through the editor.
 
 ## Not done
@@ -216,6 +226,7 @@ This page describes the level editor. `lionengine.level` and `lionengine.tileset
 - No light in a level: the engine has no light file to name.
 - No water file nor strings file named by a level, no render layer of its layers, no layer on another grid than the level.
 - The importers carry neither the shapes that the Tiled loader refuses (polygons, polylines, texts, rotations) nor the rules of a wang set; they keep no layer of the objects. An import goes into the resource root of its source, where the images are.
+- Past the history limit of a document, the undo over several files of a tool of a game may leave their order.
 - No export to Tiled or LDtk.
 - A tab does not rename an object. A running game is given the shapes, properties and references of a changed level, but its editor does not edit them.
 

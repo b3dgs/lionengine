@@ -17,7 +17,6 @@
 package com.b3dgs.lionengine.editor.swing;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.io.IOException;
 import java.util.List;
 
@@ -180,15 +179,14 @@ final class TextEditors
     {
         final JPanel component = new JPanel(new BorderLayout());
         component.add(createText(panel, row), BorderLayout.CENTER);
-        final JButton choose = new JButton("...");
-        choose.setName(InspectorPanel.key(row) + CHOOSE);
+        final JButton choose = Widgets.button(InspectorPanel.key(row) + CHOOSE, EditorIcon.BROWSE, "Choose a file");
         choose.addActionListener(event -> chooseKey(panel, row));
         component.add(choose, BorderLayout.EAST);
         return component;
     }
 
     /**
-     * Asks a file under the resource root of the document, then posts its key.
+     * Asks a file a resource key can name, then posts its key.
      *
      * @param panel The inspector.
      * @param row The row.
@@ -197,24 +195,42 @@ final class TextEditors
     {
         try
         {
-            final List<String> keys = panel.getModel().getResourceKeys();
-            if (keys.isEmpty())
+            final String key = askKey(panel, row.getPointer());
+            if (key != null)
             {
-                panel.refuse(row, "No file under the resource root of the document.", null);
-            }
-            else
-            {
-                final String key = panel.getDialogs().choose("Resource key of " + row.getName(), keys);
-                if (key != null)
-                {
-                    panel.postValue(row, key);
-                }
+                panel.postValue(row, key);
             }
         }
-        catch (final IOException exception)
+        catch (final IllegalArgumentException exception)
         {
             panel.refuse(row, exception, null);
         }
+    }
+
+    /**
+     * Asks a file a resource key can name.
+     *
+     * @param panel The inspector.
+     * @param pointer The pointer of the value.
+     * @return The key, {@code null} if cancelled.
+     * @throws IllegalArgumentException If there is no file to choose.
+     */
+    static String askKey(InspectorPanel panel, String pointer)
+    {
+        final List<String> keys;
+        try
+        {
+            keys = panel.getModel().getResourceKeys(pointer);
+        }
+        catch (final IOException exception)
+        {
+            throw new IllegalArgumentException(exception.getMessage(), exception);
+        }
+        if (keys.isEmpty())
+        {
+            throw new IllegalArgumentException("No file to choose under the resource root of the document.");
+        }
+        return panel.getDialogs().choose("Choose a file for " + pointer, keys);
     }
 
     /**
@@ -228,9 +244,9 @@ final class TextEditors
     {
         final int color = getColor(row);
         final boolean opaque = row.getParameter().isOpaque();
-        final JButton swatch = new JButton("  ");
+        final JButton swatch = new JButton(new ColorIcon(color));
         swatch.setName(InspectorPanel.key(row) + SWATCH);
-        swatch.setBackground(new Color(color, !opaque));
+        Widgets.describe(swatch, "Choose the color");
         swatch.addActionListener(event ->
         {
             final Integer chosen = panel.getDialogs().chooseColor(color, !opaque);

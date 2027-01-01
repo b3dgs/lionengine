@@ -383,6 +383,17 @@ public final class EditDocument
     }
 
     /**
+     * Returns the number of groups that can be undone, so that an editor of several documents knows the order of their
+     * changes: it grows with a group, not with one merged in the last group, and comes down with an undo.
+     *
+     * @return The number of groups of the undo stack, at most the history limit.
+     */
+    public int getUndoCount()
+    {
+        return history.getUndoCount();
+    }
+
+    /**
      * Tells whether a group can be redone.
      *
      * @return {@code true} if the redo stack is not empty.

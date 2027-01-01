@@ -31,6 +31,7 @@ import java.awt.Graphics2D;
 import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.event.InputEvent;
+import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.io.File;
@@ -43,8 +44,10 @@ import java.util.List;
 import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JLayer;
-import javax.swing.JSplitPane;
+import javax.swing.JSpinner;
 import javax.swing.JTextArea;
+import javax.swing.JToggleButton;
+import javax.swing.KeyStroke;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -238,11 +241,11 @@ final class LevelTabTest
         assertSame(tab, TabContents.getTab(content));
         assertNull(ObjectTab.of(content));
         assertEquals(LevelTab.NAME_LEVEL, content.getName());
-        assertTrue(((JSplitPane) content).getDividerLocation() > 0, "The inspector must have a width");
+        assertInstanceOf(SideSplit.class, content);
         assertNotNull(TabContents.getInspector(content));
         assertInstanceOf(JLayer.class, KindsFile.find(content, PreviewPane.NAME_VIEW).getParent());
         assertNotNull(KindsFile.find(content, LevelNavigation.NAME_HORIZONTAL));
-        assertNotNull(KindsFile.find(content, LevelControls.NAME_TOOL));
+        assertNotNull(KindsFile.find(content, ToolStrip.NAME_TOOL));
         assertNull(KindsFile.find(content, ViewControls.NAME_BACKGROUND));
         assertFalse(tab.getRefusal().isVisible());
         assertEquals(List.of("things (objects)", "ground (tiles)"), LevelFiles.rows(tab.getLayers().getList()));
@@ -535,5 +538,95 @@ final class LevelTabTest
 
         shell.getWorkspace().undo(tileset);
         assertEquals(TileCollision.SOLID, tab.getPreview().getMap(0).getTileset().getCollision(0));
+    }
+
+    /**
+     * Test the tools: each with its tool tip, chosen by its toggle or its key, and the one a layer needs.
+     */
+    @Test
+    void testTools()
+    {
+        final ToolStrip tools = new ToolStrip();
+        final int[] changes = new int[1];
+        tools.setChanged(() -> changes[0]++);
+        assertEquals("Paint (P): paint the selected tile", ToolStrip.getTip(LevelTool.PAINT));
+        for (final LevelTool tool : LevelTool.values())
+        {
+            ((JToggleButton) KindsFile.find(tools.getComponent(), ToolStrip.NAME_TOOL + tool.name())).doClick(0);
+            assertEquals(tool, tools.getSelected());
+            assertFalse(ToolStrip.getTip(tool).endsWith("null"), tool.name());
+        }
+
+        tools.select(LevelTool.FILL);
+        changes[0] = 0;
+        tools.select(LevelTool.FILL);
+        assertEquals(0, changes[0]);
+        tools.follow(true);
+        assertEquals(LevelTool.FILL, tools.getSelected());
+        tools.follow(false);
+        assertEquals(LevelTool.SELECT, tools.getSelected());
+        tools.follow(true);
+        assertEquals(LevelTool.FILL, tools.getSelected(), "the last tool of the tiles is taken again");
+        tools.select(LevelTool.SELECT);
+        tools.follow(true);
+        assertEquals(LevelTool.SELECT, tools.getSelected(), "a tool chosen is kept");
+        tools.select(LevelTool.PLACE);
+        tools.follow(false);
+        assertEquals(LevelTool.PLACE, tools.getSelected());
+        tools.follow(true);
+        assertEquals(LevelTool.FILL, tools.getSelected());
+    }
+
+    /**
+     * Test the wheel over the view: the level moved, or its zoom changed within its bounds.
+     *
+     * @param temp The copy of the project.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testWheel(@TempDir Path temp) throws IOException
+    {
+        final LevelTab tab = open(temp);
+        final JSpinner zoom = (JSpinner) KindsFile.find(tab.getComponent(), ViewControls.NAME_ZOOM);
+        final int first = ((Number) zoom.getValue()).intValue();
+
+        tab.getCanvas().turn(-1, false, true);
+        assertEquals(first + 1, ((Number) zoom.getValue()).intValue());
+        tab.getCanvas().turn(-100, false, true);
+        final int most = ((Number) zoom.getValue()).intValue();
+        final int across = tab.getCanvas().getNavigation().getHorizontal().getValue();
+        tab.getCanvas().turn(-1, true, false);
+        assertTrue(tab.getCanvas().getNavigation().getHorizontal().getValue() <= across);
+        final int down = tab.getCanvas().getNavigation().getVertical().getValue();
+        tab.getCanvas().turn(1, false, false);
+        assertTrue(tab.getCanvas().getNavigation().getVertical().getValue() >= down);
+        tab.getCanvas().turn(100, false, true);
+        assertTrue(((Number) zoom.getValue()).intValue() < most);
+    }
+
+    /**
+     * Test the tiles of the palette chosen by the arrow keys, and named by their tool tip.
+     *
+     * @param temp The copy of the project.
+     * @throws IOException If a file cannot be copied.
+     */
+    @Test
+    void testTileKeys(@TempDir Path temp) throws IOException
+    {
+        final LevelTab tab = open(temp);
+        tab.getLayers().select(GROUND);
+        final TileCells cells = tab.getPalette().getCells();
+        final var keys = cells.getInputMap(JComponent.WHEN_FOCUSED);
+        final Object right = keys.get(KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, 0));
+        final Object left = keys.get(KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, 0));
+
+        cells.getActionMap().get(right).actionPerformed(null);
+        assertEquals(1, tab.getPalette().getTile());
+        cells.getActionMap().get(left).actionPerformed(null);
+        cells.getActionMap().get(left).actionPerformed(null);
+        assertEquals(0, tab.getPalette().getTile(), "nothing before the first tile");
+        final Rectangle bounds = cells.getTileBounds(1);
+        final MouseEvent over = new MouseEvent(cells, 0, 0L, 0, bounds.x + 1, bounds.y + 1, 0, false);
+        assertEquals("Tile 1", cells.getToolTipText(over));
     }
 }

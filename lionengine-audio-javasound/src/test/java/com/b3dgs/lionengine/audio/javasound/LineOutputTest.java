@@ -38,6 +38,10 @@ final class LineOutputTest
     private static final int BUFFER_BYTES = JavaSoundBackend.BUFFER_FRAMES * 2 * Short.BYTES;
     /** Buffers written to the lost device. */
     private static final int BUFFERS = 10;
+    /** Buffers held by the line at first. */
+    private static final int HELD = 3;
+    /** Most buffers of the line. */
+    private static final int LINE = 5;
     /** Duration of a mixed buffer, in nanoseconds, rounded down. */
     private static final long BUFFER_NANOS = 1_000_000_000L
                                              * JavaSoundBackend.BUFFER_FRAMES
@@ -49,6 +53,12 @@ final class LineOutputTest
     private boolean open = true;
     /** The writes received. */
     private int writes;
+    /** The bytes not played yet. */
+    private int queued;
+    /** Buffers played at each look at a line that holds all it has to. */
+    private int played;
+    /** The looks at the line since the last write. */
+    private int looks;
 
     /**
      * Creates the test.
@@ -72,7 +82,8 @@ final class LineOutputTest
         return new LineOutput((SourceDataLine) Proxy.newProxyInstance(getClass().getClassLoader(),
                                                                       types,
                                                                       (proxy, method, args) -> answer(method.getName())),
-                              JavaSoundBackend.FORMAT);
+                              JavaSoundBackend.FORMAT,
+                              new LineFill(BUFFER_BYTES, HELD * BUFFER_BYTES, LINE * BUFFER_BYTES));
     }
 
     /**
@@ -87,7 +98,22 @@ final class LineOutputTest
         if ("write".equals(method))
         {
             writes++;
+            looks = 0;
+            queued += accepted;
             result = Integer.valueOf(accepted);
+        }
+        else if ("available".equals(method))
+        {
+            result = Integer.valueOf(LINE * BUFFER_BYTES - queued);
+            looks++;
+            if (queued >= HELD * BUFFER_BYTES)
+            {
+                queued = queued - played * BUFFER_BYTES;
+            }
+        }
+        else if ("getBufferSize".equals(method))
+        {
+            result = Integer.valueOf(LINE * BUFFER_BYTES);
         }
         else if ("isOpen".equals(method))
         {
@@ -151,6 +177,54 @@ final class LineOutputTest
 
         assertTrue(Thread.interrupted());
         assertFalse(mixing);
+    }
+
+    /**
+     * Fills the line of a device that plays nothing, then tells how many buffers it holds.
+     *
+     * @param output The output.
+     */
+    private void fill(LineOutput output)
+    {
+        for (int i = 0; i < HELD - 1; i++)
+        {
+            assertTrue(output.write(new byte[BUFFER_BYTES], BUFFER_BYTES));
+            assertEquals(1, looks, "No wait while the line has room");
+        }
+    }
+
+    /**
+     * A write returns once the line has room for the next buffer, so that it is mixed as late as possible.
+     */
+    @Test
+    void testWaitsForRoom()
+    {
+        accepted = BUFFER_BYTES;
+        final LineOutput output = create();
+        fill(output);
+        played = 1;
+
+        assertTrue(output.write(new byte[BUFFER_BYTES], BUFFER_BYTES));
+
+        assertEquals(2, looks);
+        assertTrue(queued <= (HELD - 1) * BUFFER_BYTES, "Queued " + queued);
+    }
+
+    /**
+     * A device that plays nothing is waited for the duration of what the line holds only.
+     */
+    @Test
+    void testStuckDevice()
+    {
+        accepted = BUFFER_BYTES;
+        final LineOutput output = create();
+        fill(output);
+
+        final long start = System.nanoTime();
+        assertTimeoutPreemptively(Duration.ofSeconds(5L),
+                                  () -> assertTrue(output.write(new byte[BUFFER_BYTES], BUFFER_BYTES)));
+
+        assertTrue(System.nanoTime() - start >= HELD * BUFFER_NANOS);
     }
 
     /**
