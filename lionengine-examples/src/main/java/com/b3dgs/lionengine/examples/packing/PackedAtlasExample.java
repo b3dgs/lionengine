@@ -40,6 +40,12 @@ import com.b3dgs.lionengine.resources.Resources;
  * their visible part, and drawn at the same place.
  * </p>
  *
+ * <p>
+ * The pixels of the page leave the Java memory once the graphics card has them, and would be read again from the page
+ * if the card lost them ({@link ImageCache#setPixelsDropped(boolean)}, REQ-SPRITE-024, ADR-0641): a page of 2048 by
+ * 2048 pixels takes 16 MB otherwise.
+ * </p>
+ *
  * @since 11.0.0
  */
 public final class PackedAtlasExample
@@ -89,6 +95,7 @@ public final class PackedAtlasExample
      */
     public static long runPacked(Resources resources, ImageCache cache, CommandBuffer commands)
     {
+        cache.setPixelsDropped(true);
         final ImageAtlas atlas = new AtlasLoader(resources).load(cache, ATLAS);
         final long bytes = run(resources, cache, commands);
         atlas.release();

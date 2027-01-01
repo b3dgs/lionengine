@@ -72,6 +72,12 @@ import com.b3dgs.lionengine.resources.Resources;
  * </p>
  *
  * <p>
+ * Pixels (ADR-0641): on a backend that draws with the graphics card, each image is in memory twice, in the card and in
+ * the Java heap. {@link #setPixelsDropped(boolean)} lets the pixels read from a file leave the heap once they are
+ * uploaded; they are read again from the file after a lost rendering context, or when the game asks for them.
+ * </p>
+ *
+ * <p>
  * Texture atlas (ADR-0228): {@link #pack(List)} decodes a list of images at once and packs them into the shared
  * textures of a few pages, returning an {@link ImageAtlas} that holds them; every later acquisition of a packed key,
  * by {@link #load(ResourceKey)} or a loader, shares the packed image while it is cached, so that the sprites, tiles,
@@ -176,6 +182,8 @@ public final class ImageCache
     private final long maxBytes;
     /** The bytes held by the cached pixels. */
     private long usedBytes;
+    /** {@code true} if the pixels of the next images read from a file are dropped once uploaded. */
+    private boolean pixelsDropped;
 
     /**
      * Creates an empty cache without limit, with {@link PngDecoder} registered for {@code png} and {@link GifDecoder}
@@ -238,6 +246,40 @@ public final class ImageCache
             throw new IllegalArgumentException(ERROR_EXTENSION + extension);
         }
         decoders.put(extension, decoder);
+    }
+
+    /**
+     * Sets whether the pixels of the images read from a file leave the memory once the graphics card has them
+     * (ADR-0641, REQ-SPRITE-024). By default they stay until the image is released.
+     *
+     * <p>
+     * It holds for the images that enter the cache after the call, by {@link #load(ResourceKey)},
+     * {@link #loadAsync(ResourceKey, WorkerPool, Inbox)}, a loader, or {@link AtlasLoader} for the pages of an atlas
+     * file: a game sets it once when it creates the cache, or around the loading of some images. The images made by
+     * code keep their pixels: {@link #add(ResourceKey, String, PixelBuffer)},
+     * {@link #bake(Image, ColorTransform)}, the pages of {@link #pack(List)}, and a page of an atlas file once
+     * {@link #reload(ResourceKey)} changed an image of it.
+     * </p>
+     *
+     * <p>
+     * Dropped pixels are decoded again from their file, on the runtime thread, when the texture is uploaded after a
+     * lost rendering context, and when the game reads them ({@link Image#getPixel(int, int)},
+     * {@link Image#copyToBuffer()}, a bake, a tile map that draws its chunks): they then stay until the next upload.
+     * So read the pixels while the game loads, before the first frame that draws the image, and do not drop those of an
+     * image read all along. A file that can no longer be read then throws the exception of
+     * {@link #load(ResourceKey)}, which leaves the frame being drawn after a lost context. A backend that draws from
+     * the pixels themselves, such as the AWT one, keeps them whatever this value. {@link #getUsedBytes()} counts
+     * the same bytes, those of the textures.
+     * </p>
+     *
+     * @param pixelsDropped {@code true} to drop the pixels once uploaded, {@code false} to keep them.
+     * @throws IllegalStateException If called on another thread than the owner of the cache; before its first use, the
+     *             cache has no owner and any thread may set it.
+     */
+    public void setPixelsDropped(boolean pixelsDropped)
+    {
+        thread.checkConfiguration();
+        this.pixelsDropped = pixelsDropped;
     }
 
     /**
@@ -766,7 +808,18 @@ public final class ImageCache
      */
     private Image store(ImageKey imageKey, int width, int height, int[] argb)
     {
-        return store(ImageEntry.create(this, imageKey, width, height, argb));
+        return store(ImageEntry.create(this, imageKey, width, height, argb, null));
+    }
+
+    /**
+     * Returns the file to read pixels from once they were dropped.
+     *
+     * @param key The key of the file that holds them.
+     * @return The key, {@code null} if the pixels are kept.
+     */
+    ResourceKey getFile(ResourceKey key)
+    {
+        return pixelsDropped ? key : null;
     }
 
     /**
@@ -825,7 +878,12 @@ public final class ImageCache
             return entry.acquire();
         }
         reserve(key, bytes(pixels.getWidth(), pixels.getHeight()), 0L);
-        return store(imageKey, pixels.getWidth(), pixels.getHeight(), pixels.array());
+        return store(ImageEntry.create(this,
+                                       imageKey,
+                                       pixels.getWidth(),
+                                       pixels.getHeight(),
+                                       pixels.array(),
+                                       getFile(key)));
     }
 
     /**

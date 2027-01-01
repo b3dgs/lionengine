@@ -264,15 +264,6 @@ final class WebGl implements Gl
     }
 
     @Override
-    public void glDeleteBuffers(int count, int[] array, int offset)
-    {
-        for (int i = 0; i < count; i++)
-        {
-            context.deleteBuffer((WebGLBuffer) names.remove(array[offset + i]));
-        }
-    }
-
-    @Override
     public void glDeleteFramebuffers(int count, int[] array, int offset)
     {
         for (int i = 0; i < count; i++)
@@ -461,6 +452,12 @@ final class WebGl implements Gl
                            format,
                            type,
                            pixels == null ? null : Uint8Array.fromJavaBuffer(pixels));
+    }
+
+    @Override
+    public void glTexSubImage2D(int target, int y, int width, int height, int format, int type, Buffer pixels)
+    {
+        context.texSubImage2D(target, 0, 0, y, width, height, format, type, Uint8Array.fromJavaBuffer(pixels));
     }
 
     @Override

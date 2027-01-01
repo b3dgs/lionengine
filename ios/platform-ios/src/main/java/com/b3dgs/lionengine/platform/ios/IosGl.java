@@ -167,12 +167,6 @@ final class IosGl implements Gl
     }
 
     @Override
-    public void glDeleteBuffers(int count, int[] names, int offset)
-    {
-        GlFunctions.glDeleteBuffers(count, slice(names, offset, count));
-    }
-
-    @Override
     public void glDeleteFramebuffers(int count, int[] names, int offset)
     {
         GlFunctions.glDeleteFramebuffers(count, slice(names, offset, count));
@@ -353,6 +347,12 @@ final class IosGl implements Gl
                              Buffer pixels)
     {
         GlFunctions.glTexImage2D(target, 0, internalFormat, width, height, 0, format, type, pixels);
+    }
+
+    @Override
+    public void glTexSubImage2D(int target, int y, int width, int height, int format, int type, Buffer pixels)
+    {
+        GlFunctions.glTexSubImage2D(target, 0, 0, y, width, height, format, type, pixels);
     }
 
     @Override

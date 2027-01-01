@@ -69,6 +69,8 @@ public final class Verification
     private static final int PANEL_Y = 40;
     /** Top side of the panel of the shadows, under this one. */
     private static final int SHADOWS_Y = 100;
+    /** Top side of the rows of the large texture, at the left. */
+    private static final int LARGE_Y = 60;
     /** Frame of the capture. */
     private static final int CAPTURE_FRAME = 10;
     /** Frame of the key and of the press. */
@@ -201,9 +203,10 @@ public final class Verification
      * Checks the frame read back.
      *
      * @param context The game.
+     * @param large The texture uploaded by bands.
      * @return The size of the surface.
      */
-    private Object checkFrame(GameContext context)
+    private Object checkFrame(GameContext context, LargeTexture large)
     {
         final int[] logical = new int[WIDTH * HEIGHT];
         context.getRenderer().capture(FrameSource.LOGICAL, logical);
@@ -214,6 +217,8 @@ public final class Verification
         list.check("shader, mesh and texture drawn into", errors.isEmpty(), errors);
         final String wrong = ShadowPanel.check(logical, WIDTH, PANEL_X, SHADOWS_Y);
         list.check("cast shadows", wrong.isEmpty(), wrong);
+        final String rows = large.check(logical, WIDTH, 0, LARGE_Y);
+        list.check("large texture by bands, its pixels dropped", rows.isEmpty(), rows);
 
         final Platform platform = context.getPlatform();
         final int width = platform.getSurfaceWidth();
@@ -276,6 +281,7 @@ public final class Verification
             texture = textures.create(SIDE, SIDE, pixels);
             panel = new MaterialPanel(context.getRenderer());
             shadows = new ShadowPanel(context.getRenderer());
+            watch.large = new LargeTexture(textures);
         }
 
         @Override
@@ -291,6 +297,7 @@ public final class Verification
             commands.add(texture, 0, 0, SIDE, SIDE).position(0.0f, 0.0f);
             panel.render(commands, PANEL_X, PANEL_Y);
             shadows.render(commands, PANEL_X, SHADOWS_Y);
+            watch.large.render(commands, 0, LARGE_Y);
         }
 
         @Override
@@ -298,6 +305,7 @@ public final class Verification
         {
             panel.close();
             shadows.close();
+            watch.large.close();
             context.getRenderer().getTextureStore().release(texture);
         }
     }
@@ -315,6 +323,8 @@ public final class Verification
                                                                              .build());
         /** Text typed. */
         private final StringBuilder typed = new StringBuilder();
+        /** Texture uploaded by bands, made by the scene. */
+        private LargeTexture large;
         /** Frames presented. */
         private int frames;
 
@@ -344,7 +354,7 @@ public final class Verification
             frames++;
             if (frames == CAPTURE_FRAME)
             {
-                list.run("frame read back", () -> checkFrame(context));
+                list.run("frame read back", () -> checkFrame(context, large));
             }
             else if (frames == INPUT_FRAME)
             {

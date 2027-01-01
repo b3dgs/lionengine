@@ -23,6 +23,7 @@ import java.nio.IntBuffer;
 import java.util.Arrays;
 
 import com.b3dgs.lionengine.Checks;
+import com.b3dgs.lionengine.render.PixelSource;
 import com.b3dgs.lionengine.render.RasterResources;
 import com.b3dgs.lionengine.render.TextureStore;
 
@@ -31,17 +32,21 @@ import com.b3dgs.lionengine.render.TextureStore;
  *
  * <p>
  * Each texture keeps the shared pixel array until it is released, as its copy for a context loss (ADR-0047, decision
- * 2). It is uploaded at its first use or at {@link #prepare(int)} when a context is current, and uploaded again at its
- * first use in a new context. The upload converts the straight-alpha {@code 0xAARRGGBB} pixels into RGBA words
- * in a reused array, copies them into the upload buffer with one bulk write, and gives them to the context as RGBA
- * bytes, sampled with nearest-neighbor and clamped to the edges (REQ-PERF-002). A texture wider or higher than the
- * maximum size of the context is not uploaded and draws nothing; {@link #prepare(int)} refuses it. Handles count from
+ * 2), or only the source that gives it again, asked at each upload (ADR-0641). It is uploaded at its first use or at
+ * {@link #prepare(int)} when a context is current, and uploaded again at its first use in a new context. The upload
+ * converts the straight-alpha {@code 0xAARRGGBB} pixels into RGBA words in a reused array, copies them into the upload
+ * buffer with one bulk write, and gives them to the context as RGBA bytes, sampled with nearest-neighbor and clamped
+ * to the edges (REQ-PERF-002). A texture of more than {@value #BAND_PIXELS} pixels is uploaded by bands of rows, so
+ * that the array and the buffer never grow beyond that size (ADR-0641). A texture wider or higher than the maximum
+ * size of the context is not uploaded and draws nothing; {@link #prepare(int)} refuses it. Handles count from
  * {@code 1} and are never reused, so a released handle never draws another texture. Thread: the runtime thread, where
  * the context is current.
  * </p>
  */
 final class GlTextures implements TextureStore
 {
+    /** Largest number of pixels given to the context at once, 1 MiB, unless a row is longer. */
+    static final int BAND_PIXELS = 262_144;
     /** Initial number of texture slots. */
     private static final int INITIAL_SLOTS = 16;
     /** Bytes of a pixel. */
@@ -56,6 +61,10 @@ final class GlTextures implements TextureStore
     private static final int CHANNEL = 0xFF;
     /** Pixels of the textures that commands are drawn into: held by the context only (ADR-0583). */
     private static final int[] DRAWN = new int[0];
+    /** Pixels of the textures that have a source: asked at each upload (ADR-0641). */
+    private static final int[] SOURCED = new int[0];
+    /** Name of a texture in the messages. */
+    private static final String TEXTURE = "Texture";
     /** Message of a texture that is not alive. */
     private static final String ERROR_NOT_ALIVE = "Texture not alive: ";
 
@@ -94,6 +103,8 @@ final class GlTextures implements TextureStore
     private final int[] names = new int[1];
     /** Pixels by handle, {@code null} for a free slot. */
     private int[][] pixels = new int[INITIAL_SLOTS][];
+    /** Sources of the pixels by handle, {@code null} for a texture that keeps them. */
+    private PixelSource[] sources = new PixelSource[INITIAL_SLOTS];
     /** Widths by handle. */
     private int[] widths = new int[INITIAL_SLOTS];
     /** Heights by handle. */
@@ -106,13 +117,13 @@ final class GlTextures implements TextureStore
     private int[] drawnIn = new int[INITIAL_SLOTS];
     /** Last handle given. */
     private int last;
-    /** Bytes of the last upload, grown when needed, {@code null} until the first upload. */
+    /** Bytes of the last band uploaded, grown when needed, {@code null} until the first upload. */
     private ByteBuffer upload;
     /** The same bytes as little-endian words, written in bulk from the start so that the bytes keep position 0. */
     private IntBuffer uploadWords;
     /** The same words through the {@link Buffer} methods only (ADR-0044: the covariant overrides need API 34). */
     private Buffer uploadView;
-    /** RGBA words of the last upload, as many as the pixels of the largest texture uploaded. */
+    /** RGBA words of the last band uploaded, as many as the pixels of the largest one. */
     private int[] converted = new int[0];
     /** Maximum texture size of {@link #maxGeneration}. */
     private int maxSize;
@@ -262,7 +273,8 @@ final class GlTextures implements TextureStore
     }
 
     /**
-     * Uploads a texture in the current context and leaves it bound.
+     * Uploads a texture in the current context and leaves it bound. Nothing is made in the context when the source of
+     * the pixels fails.
      *
      * @param gl The binding.
      * @param texture The texture handle.
@@ -270,17 +282,77 @@ final class GlTextures implements TextureStore
      */
     private void upload(Gl gl, int texture, int generation)
     {
+        final PixelSource source = sources[texture];
+        final int[] argb = source == null ? pixels[texture] : read(texture, source);
+        gl.glGenTextures(1, names, 0);
+        textures[texture] = names[0];
+        generations[texture] = generation;
+        gl.glBindTexture(GlValues.TEXTURE_2D, names[0]);
+        setParameters(gl, GlValues.NEAREST);
         final int width = widths[texture];
         final int height = heights[texture];
-        final int count = width * height;
-        if (upload == null || upload.capacity() < count * PIXEL_BYTES)
+        final int rows = Math.clamp(BAND_PIXELS / width, 1, height);
+        ensureBand(width * rows);
+        if (rows == height)
+        {
+            convert(argb, 0, width * height);
+            setImage(gl, width, height, upload);
+        }
+        else
+        {
+            setImage(gl, width, height, null);
+            uploadBands(gl, argb, width, height, rows);
+        }
+        if (source != null)
+        {
+            source.dropPixels();
+        }
+    }
+
+    /**
+     * Asks a source for the pixels of a texture.
+     *
+     * @param texture The texture handle.
+     * @param source The source of its pixels.
+     * @return The pixels.
+     * @throws IllegalStateException If the source gives fewer pixels than the texture has.
+     */
+    private int[] read(int texture, PixelSource source)
+    {
+        final int[] argb = source.getPixels();
+        final int count = widths[texture] * heights[texture];
+        if (argb.length < count)
+        {
+            throw new IllegalStateException("Source of " + argb.length + " pixels for a texture of " + count);
+        }
+        return argb;
+    }
+
+    /**
+     * Grows the reused array and the upload buffer to hold a band.
+     *
+     * @param count The number of pixels of the band.
+     */
+    private void ensureBand(int count)
+    {
+        if (converted.length < count)
         {
             upload = ByteBuffer.allocateDirect(count * PIXEL_BYTES).order(ByteOrder.LITTLE_ENDIAN);
             uploadWords = upload.asIntBuffer();
             uploadView = uploadWords;
             converted = new int[count];
         }
-        final int[] argb = pixels[texture];
+    }
+
+    /**
+     * Converts pixels into the upload buffer, from its start.
+     *
+     * @param argb The pixels of the texture, {@link #DRAWN} for transparent ones.
+     * @param from The index of the first pixel.
+     * @param count The number of pixels.
+     */
+    private void convert(int[] argb, int from, int count)
+    {
         if (argb == DRAWN)
         {
             Arrays.fill(converted, 0, count, 0);
@@ -289,23 +361,55 @@ final class GlTextures implements TextureStore
         {
             for (int i = 0; i < count; i++)
             {
-                converted[i] = toRgba(argb[i]);
+                converted[i] = toRgba(argb[from + i]);
             }
         }
         uploadView.clear();
         uploadWords.put(converted, 0, count);
-        gl.glGenTextures(1, names, 0);
-        textures[texture] = names[0];
-        generations[texture] = generation;
-        gl.glBindTexture(GlValues.TEXTURE_2D, names[0]);
-        setParameters(gl, GlValues.NEAREST);
+    }
+
+    /**
+     * Makes the image of the bound texture.
+     *
+     * @param gl The binding.
+     * @param width The width in pixels.
+     * @param height The height in pixels.
+     * @param data The RGBA bytes, {@code null} for an image filled later.
+     */
+    private static void setImage(Gl gl, int width, int height, Buffer data)
+    {
         gl.glTexImage2D(GlValues.TEXTURE_2D,
                         GlValues.RGBA,
                         width,
                         height,
                         GlValues.RGBA,
                         GlValues.UNSIGNED_BYTE,
-                        upload);
+                        data);
+    }
+
+    /**
+     * Fills the image of the bound texture by bands of rows, from the top.
+     *
+     * @param gl The binding.
+     * @param argb The pixels of the texture.
+     * @param width The width in pixels.
+     * @param height The height in pixels.
+     * @param rows The number of rows of a band, the last one having the rows left.
+     */
+    private void uploadBands(Gl gl, int[] argb, int width, int height, int rows)
+    {
+        for (int top = 0; top < height; top += rows)
+        {
+            final int count = Math.min(rows, height - top);
+            convert(argb, top * width, count * width);
+            gl.glTexSubImage2D(GlValues.TEXTURE_2D,
+                               top,
+                               width,
+                               count,
+                               GlValues.RGBA,
+                               GlValues.UNSIGNED_BYTE,
+                               upload);
+        }
     }
 
     @Override
@@ -323,9 +427,22 @@ final class GlTextures implements TextureStore
     }
 
     @Override
+    public int createFrom(int width, int height, PixelSource source)
+    {
+        Checks.positive(width, height, TEXTURE);
+        Checks.notNull(source, "Source");
+        final int texture = next();
+        pixels[texture] = SOURCED;
+        sources[texture] = source;
+        widths[texture] = width;
+        heights[texture] = height;
+        return texture;
+    }
+
+    @Override
     public int createTarget(int width, int height)
     {
-        Checks.positive(width, height, "Texture");
+        Checks.positive(width, height, TEXTURE);
         final int texture = next();
         pixels[texture] = DRAWN;
         widths[texture] = width;
@@ -345,6 +462,7 @@ final class GlTextures implements TextureStore
         {
             final int slots = pixels.length * 2;
             pixels = Arrays.copyOf(pixels, slots);
+            sources = Arrays.copyOf(sources, slots);
             widths = Arrays.copyOf(widths, slots);
             heights = Arrays.copyOf(heights, slots);
             textures = Arrays.copyOf(textures, slots);
@@ -434,6 +552,7 @@ final class GlTextures implements TextureStore
                 context.getGl().glDeleteTextures(1, names, 0);
             }
             pixels[texture] = null;
+            sources[texture] = null;
             textures[texture] = 0;
             generations[texture] = 0;
         }

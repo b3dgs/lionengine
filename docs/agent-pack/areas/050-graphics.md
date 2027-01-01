@@ -54,7 +54,7 @@ Register one `new BitmapFactoryDecoder()` (or `new BitmapFactoryDecoder(maxPixel
 - Example: `ImageCacheExample`
 - Since: 11.0.0
 
-One cache for the game, created with `Resources` and the backend's `TextureStore`. `load(key)` decodes at the first acquisition and shares the pixels and the texture afterwards; every acquisition returns a new `Image` handle that its acquirer releases, normally the scene on exit, and the image leaves with the last one: `size()` shows leaks. `add(key, discriminator, pixels)` caches a modified copy. `png` and `gif` are built in, `setDecoder` for others. `getUsedBytes()` counts 4 bytes per pixel, and `new ImageCache(resources, textures, maxBytes)` sets a limit. `reload(key)` decodes a changed image again, for development. Its thread is the one of its first operation
+One cache for the game, created with `Resources` and the backend's `TextureStore`. `load(key)` decodes at the first acquisition and shares the pixels and the texture afterwards; every acquisition returns a new `Image` handle that its acquirer releases, normally the scene on exit, and the image leaves with the last one: `size()` shows leaks. `add(key, discriminator, pixels)` caches a modified copy. `png` and `gif` are built in, `setDecoder` for others. `getUsedBytes()` counts 4 bytes per pixel, and `new ImageCache(resources, textures, maxBytes)` sets a limit. `setPixelsDropped(true)` before loading frees the pixels of the image files once uploaded (OpenGL, Android, web): read pixels while loading only, a later read decodes the file again. `reload(key)` decodes a changed image again, for development. Its thread is the one of its first operation
 
 ## Cut an image into a grid of cells and group sheets by id
 

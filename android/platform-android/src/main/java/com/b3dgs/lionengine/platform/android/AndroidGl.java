@@ -129,12 +129,6 @@ final class AndroidGl implements Gl
     }
 
     @Override
-    public void glDeleteBuffers(int count, int[] names, int offset)
-    {
-        GLES20.glDeleteBuffers(count, names, offset);
-    }
-
-    @Override
     public void glDeleteFramebuffers(int count, int[] names, int offset)
     {
         GLES20.glDeleteFramebuffers(count, names, offset);
@@ -294,6 +288,12 @@ final class AndroidGl implements Gl
                              Buffer pixels)
     {
         GLES20.glTexImage2D(target, 0, internalFormat, width, height, 0, format, type, pixels);
+    }
+
+    @Override
+    public void glTexSubImage2D(int target, int y, int width, int height, int format, int type, Buffer pixels)
+    {
+        GLES20.glTexSubImage2D(target, 0, 0, y, width, height, format, type, pixels);
     }
 
     @Override

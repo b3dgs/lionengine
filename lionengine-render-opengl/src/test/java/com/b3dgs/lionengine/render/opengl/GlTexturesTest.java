@@ -25,6 +25,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import com.b3dgs.lionengine.render.PixelSource;
+
 /**
  * Tests of {@link GlTextures}: upload at the first use, again after a context loss, release, maximum size, one bulk
  * write per upload into a reused buffer (ADR-0047, ADR-0114, REQ-PLATFORM-002, REQ-PERF-002).
@@ -121,6 +123,125 @@ final class GlTexturesTest
             0x03, 0x04, 0x01
         }, gl.getImage(3));
         assertArrayEquals(smallImage, gl.getImage(4));
+    }
+
+    /**
+     * A texture of more pixels than a band is uploaded by bands of whole rows, the last one shorter, with the bytes of
+     * its pixels; a texture of exactly a band, or a texture to draw into, takes the same path (ADR-0641).
+     */
+    @Test
+    void testUploadBands()
+    {
+        final int width = 1024;
+        final int rows = GlTextures.BAND_PIXELS / width;
+        final int height = 2 * rows + 3;
+        final int[] argb = new int[width * height];
+        for (int i = 0; i < argb.length; i++)
+        {
+            argb[i] = 0xFF000000 | i;
+        }
+        final int large = textures.create(width, height, argb);
+        final int band = textures.create(width, rows, argb);
+        final int target = textures.createTarget(width, height);
+
+        assertTrue(textures.bind(gl, large, 1));
+        assertEquals(3, gl.getUploads());
+        assertTrue(textures.bind(gl, band, 1));
+        assertEquals(4, gl.getUploads());
+        assertTrue(textures.bind(gl, target, 1));
+        assertEquals(7, gl.getUploads());
+
+        final byte[] image = gl.getImage(textures.getName(large));
+        assertEquals(argb.length * 4, image.length);
+        for (int i = 0; i < argb.length; i++)
+        {
+            final int word = (image[i * 4 + 3] & 0xFF) << 24
+                             | (image[i * 4] & 0xFF) << 16
+                             | (image[i * 4 + 1] & 0xFF) << 8
+                             | image[i * 4 + 2] & 0xFF;
+            assertEquals(argb[i], word, "Pixel " + i);
+        }
+        assertArrayEquals(new byte[argb.length * 4], gl.getImage(textures.getName(target)));
+    }
+
+    /**
+     * The pixels of a source are asked at each upload and dropped after it, never kept: once in each context, and not
+     * before the first use (ADR-0641, REQ-SPRITE-024).
+     */
+    @Test
+    void testSource()
+    {
+        final Source source = new Source();
+        final int texture = textures.createFrom(2, 1, source);
+        assertTrue(textures.isAlive(texture));
+        assertFalse(textures.isTarget(texture));
+        assertEquals("", source.calls.toString());
+
+        assertTrue(textures.bind(gl, texture, 1));
+        assertTrue(textures.bind(gl, texture, 1));
+        assertEquals("gd", source.calls.toString());
+
+        context.lose();
+        textures.prepare(texture);
+        assertEquals("gdgd", source.calls.toString());
+        assertArrayEquals(new byte[]
+        {
+            0x10, 0x20, 0x30, (byte) 0xFF, (byte) 0xFF, 0x00, 0x01, (byte) 0x80
+        }, gl.getImage(textures.getName(texture)));
+
+        textures.release(texture);
+        assertFalse(textures.isAlive(texture));
+        assertEquals(0, gl.getLiveTextures());
+    }
+
+    /**
+     * A source that fails, or that gives too few pixels, makes nothing in the context, and is asked again at the next
+     * use.
+     */
+    @Test
+    void testSourceFailure()
+    {
+        final Source source = new Source();
+        final int texture = textures.createFrom(2, 1, source);
+        source.pixels = new int[1];
+        assertThrows(IllegalStateException.class, () -> textures.bind(gl, texture, 1));
+        source.pixels = null;
+        assertThrows(IllegalArgumentException.class, () -> textures.bind(gl, texture, 1));
+        assertEquals(0, gl.getLiveTextures());
+
+        source.pixels = PIXELS;
+        assertTrue(textures.bind(gl, texture, 1));
+        assertEquals(1, gl.getLiveTextures());
+        assertEquals("gggd", source.calls.toString());
+    }
+
+    /**
+     * Source of the pixels of the tests, which notes the calls: {@code g} for the pixels asked, {@code d} for the
+     * pixels dropped.
+     */
+    private static final class Source implements PixelSource
+    {
+        /** The calls. */
+        private final StringBuilder calls = new StringBuilder();
+        /** The pixels, {@code null} to fail. */
+        private int[] pixels = PIXELS;
+
+        @Override
+        public int[] getPixels()
+        {
+            calls.append('g');
+            if (pixels == null)
+            {
+                throw new IllegalArgumentException("No pixels");
+            }
+            return pixels;
+        }
+
+        @Override
+        public void dropPixels()
+        {
+            calls.append('d');
+        }
     }
 
     /**

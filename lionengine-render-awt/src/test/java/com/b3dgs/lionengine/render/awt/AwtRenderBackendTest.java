@@ -514,4 +514,47 @@ final class AwtRenderBackendTest
         assertFalse(store.isAlive(first));
         assertEquals(BLACK, pixel(0, 0));
     }
+
+    /**
+     * A texture, a texture to draw into, an index map and a line palette take the place of a released one without
+     * anything left of it, and the released handles stay dead (ADR-0641).
+     */
+    @Test
+    void testSlotsGivenAgain()
+    {
+        final AwtTextures store = (AwtTextures) textures;
+        final int[] pixels = fill(1, 1, RED);
+        final int target = store.createTarget(2, 2);
+        store.setDrawn(target);
+        store.release(target);
+
+        final int texture = store.create(1, 1, pixels);
+        assertFalse(store.isTarget(texture));
+        assertFalse(store.isDrawn(texture));
+        assertSame(pixels, store.getPixels(texture));
+        store.prepare(texture);
+        store.release(texture);
+
+        final int indexMap = store.createIndexMap(3, 4, 1, 1, 1, new byte[1]);
+        assertTrue(store.isIndexMap(indexMap));
+        assertFalse(store.isAlive(indexMap));
+        assertEquals(3, store.getOriginX(indexMap));
+        store.release(indexMap);
+
+        final int palette = store.createLinePalette(1, 1, pixels);
+        assertTrue(store.isLinePalette(palette));
+        assertFalse(store.isIndexMap(palette));
+        store.release(palette);
+
+        final int last = store.create(1, 1, fill(1, 1, GREEN));
+        store.release(target);
+        store.release(texture);
+        store.release(indexMap);
+        store.release(palette);
+        assertTrue(store.isAlive(last));
+        assertFalse(store.isAlive(texture));
+        commands.add(texture, 0, 0, 1, 1);
+        backend.present(commands);
+        assertEquals(BLACK, pixel(0, 0));
+    }
 }

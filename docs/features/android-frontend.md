@@ -57,12 +57,12 @@ The front-end that runs a game on Android from API 26: the platform over an acti
 
 ### Renderer (`render-opengl`)
 
-- `Gl` declares the OpenGL ES 2.0 functions the renderer calls, `glTexImage2D` without its level and border, always `0`. The module names no GL library. `GlContext`, implemented by the platform that owns the context, gives the binding, the generation of the context current on the calling thread (`0` without one), the shading language version (`100` on Android) and the log sink.
+- `Gl` declares the OpenGL ES 2.0 functions the renderer calls, `glTexImage2D` without its level and border, `glTexSubImage2D` without its level and left column, always `0`. The module names no GL library. `GlContext`, implemented by the platform that owns the context, gives the binding, the generation of the context current on the calling thread (`0` without one), the shading language version (`100` on Android) and the log sink.
 - `new GlRenderBackend(platform)` serves a game without shader files; the second constructor takes the `Resources` that hold those of the custom filters.
 - A frame is drawn on a target of the logical size cleared to opaque black, then scaled into the presentation geometry on a black surface. Entries go by ascending layer then submission order, nearest-neighbor, clipped to their viewport and offset by it; the pivot is at the position, the rotation counter-clockwise on screen, the colors multiplied by the tint, the opacity by the alpha of the tint times the alpha. Only the part of a source rectangle inside its texture is drawn.
 - The shader writes premultiplied colors, and each blend mode is one `glBlendFuncSeparate`: `NORMAL` `ONE, ONE_MINUS_SRC_ALPHA`; `ADDITIVE` `ONE, ONE`; `MULTIPLY` `DST_COLOR, ONE_MINUS_SRC_ALPHA`; the alpha of the frame is kept (ADR-0196).
 - A batch holds at most 1,024 quads that share a texture, a viewport and a blend mode.
-- Textures keep their pixel array until their release. They are uploaded at their first use or at `prepare`, and again in a new context.
+- Textures keep their pixel array until their release, or the `PixelSource` that gives it again. They are uploaded at their first use or at `prepare`, and again in a new context; one of more than 262,144 pixels by bands of rows, so that the array and the buffer of the upload never pass 1 MiB each, unless a row is longer (ADR-0641).
 - A texture larger than `GL_MAX_TEXTURE_SIZE` is refused by `prepare` with an `IllegalArgumentException`, and draws nothing when it was not prepared.
 - Without a current context, `present` draws nothing and `release` only forgets.
 - A program that does not build when it is drawn, or an incomplete framebuffer, is an `IllegalStateException` with the log of the driver. A missing shader file fails the registration of its filter with a `ResourceException`. A filter the driver refuses at `prepare` is told by its result, its error written once to the log at `WARNING` (ADR-0490).
@@ -151,7 +151,7 @@ Dependencies: `platform-android` on `platform-api` and `render-opengl`; `input-a
 - Main thread: creates and starts the platform, receives the lifecycle, the focus, the back key, the input events and the changes of the audio focus, and posts them to the inbox.
 - GL thread: the runtime thread. The loop, the scenes, the caches, the renderer and every GL call run there.
 - Mixing thread: mixes the voices, pulls the streams, writes the track, and posts the ends of the voices to the inbox.
-- The GL objects die with their context; the textures keep their pixels, so the renderer makes them again.
+- The GL objects die with their context; the textures keep their pixels, or read their file again, so the renderer makes them again.
 - A frame allocates nothing in steady state.
 
 ## Platforms

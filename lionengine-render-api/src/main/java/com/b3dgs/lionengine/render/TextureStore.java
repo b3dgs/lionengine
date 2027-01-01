@@ -16,6 +16,8 @@
  */
 package com.b3dgs.lionengine.render;
 
+import com.b3dgs.lionengine.Checks;
+
 /**
  * Textures of a render backend, created from primitive pixel data (ADR-0026, ADR-0033, ADR-0047, ADR-0245,
  * REQ-SPRITE-010, REQ-RASTER-001).
@@ -60,6 +62,27 @@ public interface TextureStore
      * @throws IllegalArgumentException If a size is not positive or {@code argb} is {@code null} or too short.
      */
     int create(int width, int height, int[] argb);
+
+    /**
+     * Creates a texture whose pixels can be given again, so that a backend which holds them in the graphics card does
+     * not keep them (ADR-0641, REQ-SPRITE-024). Such a backend asks for them at each upload, the first one and the one
+     * that follows a lost context, and calls {@link PixelSource#dropPixels()} once the upload is done. This default,
+     * the one of a backend that draws from the pixels themselves, asks for them now and keeps them.
+     *
+     * @param width The width in pixels (positive).
+     * @param height The height in pixels (positive).
+     * @param source The source of the pixels, which gives at least {@code width * height} values (never
+     *            {@code null}). A failure of the source is thrown by the call that needs the pixels: this one,
+     *            {@link #prepare(int)} or the draw of a frame.
+     * @return The texture handle, as the one of {@link #create(int, int, int[])}.
+     * @throws IllegalArgumentException If a size is not positive, {@code source} is {@code null}, or the pixels are
+     *             asked for now and are too short.
+     */
+    default int createFrom(int width, int height, PixelSource source)
+    {
+        Checks.notNull(source, "Source");
+        return create(width, height, source.getPixels());
+    }
 
     /**
      * Creates a texture that commands are drawn into with {@link RenderBackend#draw(int, CommandBuffer)} and

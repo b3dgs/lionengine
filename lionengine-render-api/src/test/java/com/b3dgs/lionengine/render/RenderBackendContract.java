@@ -27,7 +27,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.Test;
@@ -76,6 +78,8 @@ public abstract class RenderBackendContract
     private static final int RGB = 0xFFFFFF;
     /** Side of a cell of the blend checks, in pixels: an entry of {@link #SQUARE} pixels in its middle. */
     private static final int CELL = 16;
+    /** Textures made one after the other. */
+    private static final int ROUNDS = 100;
     /** Side of an entry of the blend checks, in pixels. */
     private static final int SQUARE = 8;
     /** Color of the frame under the entries of the blend checks. */
@@ -404,6 +408,158 @@ public abstract class RenderBackendContract
         store.release(first);
         assertThrows(IllegalArgumentException.class, () -> store.prepare(first));
         store.prepare(second);
+    }
+
+    /**
+     * A released handle stays dead: it is not given again to the next textures, and releasing it again leaves them
+     * alive (ADR-0641).
+     */
+    @Test
+    void testReleasedHandles()
+    {
+        final TextureStore store = createBackend().getTextureStore();
+        final int[] one = numbered(1, 1);
+        final Set<Integer> given = new HashSet<>();
+        for (int i = 0; i < ROUNDS; i++)
+        {
+            final int texture = store.create(1, 1, one);
+            assertTrue(given.add(Integer.valueOf(texture)), () -> "Given twice: " + texture);
+            store.release(texture);
+        }
+        final int last = store.create(1, 1, one);
+
+        for (final Integer released : given)
+        {
+            store.release(released.intValue());
+        }
+
+        assertFalse(given.contains(Integer.valueOf(last)));
+        assertDoesNotThrow(() -> store.prepare(last));
+    }
+
+    /**
+     * A texture made from a source is a texture as any other, and invalid sizes, sources and pixels are refused
+     * (ADR-0641, REQ-SPRITE-024).
+     */
+    @Test
+    void testTextureFromSource()
+    {
+        final RenderBackend backend = createBackend();
+        final TextureStore store = backend.getTextureStore();
+        final Source source = new Source(new int[]
+        {
+            RED
+        });
+
+        final int texture = store.createFrom(1, 1, source);
+        store.prepare(texture);
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, 1);
+        commands.add(texture, 0, 0, 1, 1);
+        backend.present(commands);
+
+        assertTrue(source.reads > 0, "The pixels were never asked");
+        if (isCaptured() && isDrawn())
+        {
+            final int[] frame = new int[WIDTH * HEIGHT];
+            backend.capture(FrameSource.LOGICAL, frame);
+            assertEquals(RED, frame[0], () -> hex(frame[0]));
+        }
+        store.release(texture);
+        assertThrows(IllegalArgumentException.class, () -> store.prepare(texture));
+        assertThrows(IllegalArgumentException.class, () -> store.createFrom(0, 1, source));
+        assertThrows(IllegalArgumentException.class, () -> store.createFrom(1, 0, source));
+        assertThrows(IllegalArgumentException.class, () -> store.createFrom(1, 1, null));
+    }
+
+    /**
+     * A texture larger than what a backend gives at once to a graphics card shows each of its rows at its place
+     * (ADR-0641): one pixel of each of its columns and rows drawn is its own color.
+     */
+    @Test
+    void testLargeTexture()
+    {
+        Assumptions.assumeTrue(isCaptured() && isDrawn(), "The backend draws no pixel");
+        final RenderBackend backend = createBackend();
+        final int side = 1030;
+        final int texture = backend.getTextureStore().create(side, side, numbered(side, side));
+        final CommandBuffer commands = new CommandBuffer(WIDTH, HEIGHT, HEIGHT);
+        for (int y = 0; y < HEIGHT; y++)
+        {
+            commands.add(texture, side - WIDTH, row(y, side), WIDTH, 1).position(0.0F, (float) y);
+        }
+
+        backend.present(commands);
+
+        final int[] frame = new int[WIDTH * HEIGHT];
+        backend.capture(FrameSource.LOGICAL, frame);
+        for (int i = 0; i < frame.length; i++)
+        {
+            final int expected = BLACK | row(i / WIDTH, side) * side + side - WIDTH + i % WIDTH;
+            assertEquals(expected, frame[i], "Pixel " + i);
+        }
+    }
+
+    /**
+     * Returns opaque pixels whose color is their index.
+     *
+     * @param width The width.
+     * @param height The height.
+     * @return The pixels.
+     */
+    private static int[] numbered(int width, int height)
+    {
+        final int[] pixels = new int[width * height];
+        for (int i = 0; i < pixels.length; i++)
+        {
+            pixels[i] = BLACK | i;
+        }
+        return pixels;
+    }
+
+    /**
+     * Returns the row of the large texture drawn on a line of the frame, spread over its whole height.
+     *
+     * @param line The line.
+     * @param side The height of the texture.
+     * @return The row.
+     */
+    private static int row(int line, int side)
+    {
+        return line * (side - 1) / (HEIGHT - 1);
+    }
+
+    /**
+     * Source of a texture, which counts how often its pixels are asked.
+     */
+    private static final class Source implements PixelSource
+    {
+        /** The pixels. */
+        private final int[] pixels;
+        /** Number of times the pixels were asked. */
+        private int reads;
+
+        /**
+         * Creates the source.
+         *
+         * @param pixels The pixels.
+         */
+        private Source(int[] pixels)
+        {
+            this.pixels = pixels;
+        }
+
+        @Override
+        public int[] getPixels()
+        {
+            reads++;
+            return pixels;
+        }
+
+        @Override
+        public void dropPixels()
+        {
+            // They are constant here.
+        }
     }
 
     /**
