@@ -33,6 +33,7 @@ import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.Inbox;
 import com.b3dgs.lionengine.InboxEvent;
 import com.b3dgs.lionengine.Log;
+import com.b3dgs.lionengine.LogLevel;
 import com.b3dgs.lionengine.LoopDriver;
 
 /**
@@ -43,6 +44,22 @@ final class GameLoopInboxTest
 {
     /** Bytes tolerated for the allocation measurement itself: far below one allocation per iteration. */
     private static final long ALLOCATION_TOLERANCE = 1024L;
+
+    /**
+     * Fails as a log sink that cannot write, or that throws the {@link IllegalArgumentException} it is given.
+     *
+     * @param level The level.
+     * @param message The message.
+     * @param error The error.
+     */
+    private static void failWrite(LogLevel level, CharSequence message, Throwable error)
+    {
+        if (error instanceof final IllegalArgumentException given)
+        {
+            throw given;
+        }
+        throw new IllegalStateException("sink");
+    }
 
     /**
      * Creates a started loop with an inbox capacity.
@@ -293,6 +310,82 @@ final class GameLoopInboxTest
     }
 
     /**
+     * An inbox closed during a delivery discards in arrival order: the events left of the delivery, then those posted
+     * during it; each ends once, and a second close changes nothing.
+     */
+    @Test
+    void testCloseDuringDeliveryOrder()
+    {
+        final StringBuilder calls = new StringBuilder();
+        final BoundedInbox inbox = new BoundedInbox(4, new Log());
+        inbox.post(() ->
+        {
+            assertTrue(inbox.post(new Letter(calls, 'c')));
+            inbox.close();
+            inbox.close();
+            assertFalse(inbox.post(new Letter(calls, 'd')));
+            calls.append('a');
+        });
+        inbox.post(new Letter(calls, 'b'));
+
+        inbox.deliverAll();
+        inbox.close();
+        inbox.deliverAll();
+
+        assertEquals("aBC", calls.toString());
+    }
+
+    /**
+     * A log that throws on the report of the dropped events fails the loop; each accepted event is discarded once, the
+     * rejected one never.
+     */
+    @Test
+    void testDropReportFailure()
+    {
+        final StringBuilder calls = new StringBuilder();
+        final GameLoop loop = new GameLoop(new LoopConfig(100, 0.25, 1.0, 0.000_25, 2, LoopDriver.UNCAPPED),
+                                           new ControllableClock(),
+                                           new Log(GameLoopInboxTest::failWrite),
+                                           step -> calls.append('u'),
+                                           (alpha, delta) -> calls.append('r'));
+        final Inbox inbox = loop.getInbox();
+        assertTrue(inbox.post(new Letter(calls, 'a')));
+        assertTrue(inbox.post(new Letter(calls, 'b')));
+        assertFalse(inbox.post(new Letter(calls, 'c')));
+
+        assertEquals("sink", assertThrows(IllegalStateException.class, loop::iterate).getMessage());
+
+        assertSame(LoopState.FAILED, loop.getState());
+        assertTrue(inbox.isClosed());
+        assertEquals("AB", calls.toString());
+    }
+
+    /**
+     * A discard that throws while the log throws too keeps neither the next discards from running nor the exception of
+     * the event from reaching the caller.
+     */
+    @Test
+    void testDiscardReportFailure()
+    {
+        final StringBuilder calls = new StringBuilder();
+        final BoundedInbox inbox = new BoundedInbox(4, new Log(GameLoopInboxTest::failWrite));
+        inbox.post(() ->
+        {
+            inbox.post(new FailingDiscard(new IllegalArgumentException("discard")));
+            inbox.post(new Letter(calls, 'b'));
+            throw new IllegalStateException("event");
+        });
+        inbox.post(new FailingDiscard(new IllegalStateException("discard")));
+        inbox.post(new Letter(calls, 'a'));
+
+        assertEquals("event", assertThrows(IllegalStateException.class, inbox::deliverAll).getMessage());
+        assertEquals("A", calls.toString());
+        inbox.close();
+
+        assertEquals("AB", calls.toString());
+    }
+
+    /**
      * A delivery cannot start from inside a delivery.
      */
     @Test
@@ -399,6 +492,37 @@ final class GameLoopInboxTest
             loop.getInbox().post(event);
             clock.advance(3_000_000L + i % 7 * 5_000_000L + i % 101 / 100 * 400_000_000L);
             loop.iterate();
+        }
+    }
+
+    /**
+     * Event whose discard throws.
+     */
+    private static final class FailingDiscard implements InboxEvent
+    {
+        /** Exception of the discard. */
+        private final RuntimeException failure;
+
+        /**
+         * Creates the event.
+         *
+         * @param failure The exception of the discard.
+         */
+        FailingDiscard(RuntimeException failure)
+        {
+            this.failure = failure;
+        }
+
+        @Override
+        public void deliver()
+        {
+            throw new IllegalStateException("deliver");
+        }
+
+        @Override
+        public void discard()
+        {
+            throw failure;
         }
     }
 }

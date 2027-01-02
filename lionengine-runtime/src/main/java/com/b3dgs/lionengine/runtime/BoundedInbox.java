@@ -45,6 +45,8 @@ final class BoundedInbox implements Inbox
     static final String WARNING_DROPPED = "Inbox full, events dropped:";
     /** Error of an event whose discard failed. */
     static final String ERROR_DISCARD = "Inbox closed, the discard of an event failed";
+    /** No event. */
+    private static final InboxEvent[] NO_EVENT = {};
 
     /** Guards the queue and the counters. */
     private final Object lock = new Object();
@@ -64,7 +66,7 @@ final class BoundedInbox implements Inbox
     private long unreported;
     /** Whether the inbox is closed, written under the lock. */
     private volatile boolean closed;
-    /** Whether a delivery is running, to reject a nested one. */
+    /** Whether a delivery is running, written under the lock: a nested one is rejected, and it ends a close. */
     private boolean deliveryRunning;
 
     /**
@@ -81,7 +83,8 @@ final class BoundedInbox implements Inbox
     }
 
     /**
-     * Discards an event; its failure is logged, so that the next events are discarded too.
+     * Discards an event; its failure is logged, so that the next events are discarded too. A log that fails then is
+     * ignored: it must neither keep an event from its discard nor hide the exception that stopped a delivery.
      *
      * @param event The event.
      */
@@ -94,7 +97,75 @@ final class BoundedInbox implements Inbox
         // CHECKSTYLE IGNORE LINE: IllegalCatch
         catch (final RuntimeException exception)
         {
-            log.log(LogLevel.ERROR, ERROR_DISCARD, exception);
+            logDiscardFailure(exception);
+        }
+    }
+
+    /**
+     * Logs the failure of a discard, without any exception of the log.
+     *
+     * @param failure The exception of the discard.
+     */
+    private void logDiscardFailure(RuntimeException failure)
+    {
+        try
+        {
+            log.log(LogLevel.ERROR, ERROR_DISCARD, failure);
+        }
+        // CHECKSTYLE IGNORE LINE: IllegalCatch
+        catch (final RuntimeException exception)
+        {
+            // A sink may throw the failure it was given, which cannot suppress itself.
+            if (exception != failure)
+            {
+                failure.addSuppressed(exception);
+            }
+        }
+    }
+
+    /**
+     * Discards events in order.
+     *
+     * @param events The events.
+     */
+    private void discardAll(InboxEvent[] events)
+    {
+        for (final InboxEvent event : events)
+        {
+            discard(event);
+        }
+    }
+
+    /**
+     * Takes the events that wait, in arrival order. Called under the lock.
+     *
+     * @return The events, none left in the queue.
+     */
+    private InboxEvent[] takeWaiting()
+    {
+        final InboxEvent[] waiting = new InboxEvent[count];
+        for (int i = 0; i < waiting.length; i++)
+        {
+            final int index = (head + i) % queue.length;
+            waiting[i] = queue[index];
+            queue[index] = null;
+        }
+        count = 0;
+        return waiting;
+    }
+
+    /**
+     * Ends the running delivery.
+     *
+     * @return The events posted during the delivery when the inbox was closed meanwhile, to discard after those of the
+     *         delivery; none otherwise.
+     */
+    private InboxEvent[] endDelivery()
+    {
+        synchronized (lock)
+        {
+            deliveryRunning = false;
+            return closed ? takeWaiting() : NO_EVENT;
         }
     }
 
@@ -124,9 +195,9 @@ final class BoundedInbox implements Inbox
      * {@inheritDoc}
      *
      * <p>
-     * An exception thrown by an event stops the delivery: the remaining events of this delivery are discarded and the
-     * exception reaches the loop. Once the inbox is closed, by an event or by another thread, the remaining events are
-     * discarded too.
+     * An exception thrown by an event, or by the log of the dropped events, stops the delivery: the remaining events of
+     * this delivery are discarded and the exception reaches the loop. Once the inbox is closed, by an event or by
+     * another thread, the remaining events are discarded too, then those posted during the delivery.
      * </p>
      *
      * @throws IllegalStateException If called from an event of the running delivery.
@@ -142,6 +213,7 @@ final class BoundedInbox implements Inbox
         final long drops;
         synchronized (lock)
         {
+            deliveryRunning = true;
             total = count;
             for (int i = 0; i < total; i++)
             {
@@ -154,14 +226,13 @@ final class BoundedInbox implements Inbox
             drops = unreported;
             unreported = 0L;
         }
-        if (drops > 0L)
-        {
-            log.log(LogLevel.WARNING, WARNING_DROPPED, drops);
-        }
-        deliveryRunning = true;
         int next = 0;
         try
         {
+            if (drops > 0L)
+            {
+                log.log(LogLevel.WARNING, WARNING_DROPPED, drops);
+            }
             while (next < total && !closed)
             {
                 final InboxEvent event = delivering[next];
@@ -176,7 +247,7 @@ final class BoundedInbox implements Inbox
                 discard(delivering[i]);
             }
             Arrays.fill(delivering, 0, total, null);
-            deliveryRunning = false;
+            discardAll(endDelivery());
         }
     }
 
@@ -196,19 +267,9 @@ final class BoundedInbox implements Inbox
         synchronized (lock)
         {
             closed = true;
-            waiting = new InboxEvent[count];
-            for (int i = 0; i < waiting.length; i++)
-            {
-                final int index = (head + i) % queue.length;
-                waiting[i] = queue[index];
-                queue[index] = null;
-            }
-            count = 0;
+            waiting = deliveryRunning ? NO_EVENT : takeWaiting();
         }
-        for (final InboxEvent event : waiting)
-        {
-            discard(event);
-        }
+        discardAll(waiting);
     }
 
     @Override

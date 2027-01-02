@@ -76,9 +76,10 @@ public interface Inbox
 
     /**
      * Closes the inbox: it rejects the events posted after, and calls {@link InboxEvent#discard()} once, on the calling
-     * thread and in arrival order, on each accepted event not delivered yet. Called during a delivery, the events not
-     * delivered yet of that delivery are discarded too. A discard that throws is logged and does not keep the next ones
-     * from running. Does nothing when the inbox is already closed.
+     * thread and in arrival order, on each accepted event not delivered yet. Called during a delivery, these discards
+     * run when the delivery ends, right after the event being delivered: first the events left of that delivery, then
+     * those posted during it. A discard that throws is logged and does not keep the next ones from running, even when
+     * the log throws too. Does nothing when the inbox is already closed.
      *
      * <p>
      * Called by the owner of the inbox, the game loop at its end and the wiring of the game at its close, never by a
