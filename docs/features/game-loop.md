@@ -44,6 +44,7 @@ In this order:
 5. One render, with `alpha`, the part of a step left, in `[0, 1)`, unchanged while paused, and the real elapsed time in seconds, cut to the lag cap, whatever the pause and the time scale.
 6. A stop requested ends the loop.
 
+- On a screen whose rate is close to the update rate but not equal to it, the snapping makes the game follow the screen, one update per frame: at 59.94 Hz with updates at 60 Hz, game time runs 0.1 % slower than real time, about 1 s every 17 minutes, which is not counted as lag. A tolerance of `0` keeps game time on real time instead, with a frame that now and then runs no update or two.
 - A pause cancelled before the next iteration still discards the elapsed time, so a short trip to the background causes no catch-up.
 - `dropLag()` discards once the time elapsed since the last measure, without a pause, after a load longer than a frame.
 - The `LagListener` is told before the updates of its iteration; `getDroppedLagCount()` and `getDroppedLagSeconds()` give the totals.
