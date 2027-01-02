@@ -19,6 +19,9 @@ package com.b3dgs.lionengine.editor.swing.ground;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.b3dgs.lionengine.editor.swing.ground.GroundThing.Cell;
+import com.b3dgs.lionengine.editor.swing.ground.GroundThing.Foot;
+
 /**
  * Grounds drawn with each style, every slope between two floors, to know what stands on the grounds of the brush.
  */
@@ -31,7 +34,7 @@ final class GroundSamples
     /** The columns around the ground. */
     private static final int SIDE = 2;
     /** The columns of a floor. */
-    private static final int FLOOR = 16;
+    private static final int FLOOR = 26;
     /** The columns of a slope. */
     private static final int SLOPE = 8;
     /** The lowest height of a ground, half tiles. */
@@ -129,7 +132,46 @@ final class GroundSamples
     {
         return set.things()
                   .stream()
+                  .filter(thing -> isMet(thing, 0) && isMet(thing, 1))
                   .filter(thing -> stands.stream().anyMatch(stand -> stand.isPlaceable(thing)))
                   .toList();
+    }
+
+    /**
+     * Tell whether a clean ground goes on beside a thing: nothing does beside a piece of a larger one.
+     * 
+     * @param thing The thing.
+     * @param side 0 for its left side, 1 for its right one.
+     * @return {@code true} if the maps show a column without anything on it that fits its side.
+     */
+    private boolean isMet(GroundThing thing, int side)
+    {
+        final Foot foot = side == 0 ? thing.feet().getFirst() : thing.feet().getLast();
+        final List<Cell> cells = thing.cells()
+                                      .stream()
+                                      .filter(cell -> cell.x() == foot.x() && cell.y() <= foot.y() + 1)
+                                      .toList();
+        return set.getStyles()
+                  .stream()
+                  .flatMap(GroundStyle::stream)
+                  .filter(column -> !column.decorated())
+                  .anyMatch(column -> cells.stream().allMatch(cell -> isFitting(column, cell, foot, side)));
+    }
+
+    /**
+     * Tell whether a column of ground fits a cell beside it.
+     * 
+     * @param column The column.
+     * @param cell The cell.
+     * @param foot The surface at this cell.
+     * @param side 0 for a column at the left of the cell, 1 for one at its right.
+     * @return {@code true} if it does.
+     */
+    private boolean isFitting(GroundColumn column, Cell cell, Foot foot, int side)
+    {
+        final int shift = side == 0 ? foot.left() - column.right() : foot.right() - column.left();
+        final int value = column.cells()[GroundColumn.DOWN + cell.y() - Math.floorDiv(shift, 2)];
+        return Math.floorMod(shift, 2) == 0
+               && set.pairs().isFitting(side == 0 ? value : cell.value(), side == 0 ? cell.value() : value, false);
     }
 }

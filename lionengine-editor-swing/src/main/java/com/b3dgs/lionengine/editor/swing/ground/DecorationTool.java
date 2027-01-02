@@ -149,7 +149,7 @@ public final class DecorationTool implements GameTool
         else if (!found.isFitting())
         {
             context.tell("It fits no ground near the pointer: it stands on " + palette.getChosen().describeGround()
-                         + ", of the kind it has in the maps, with nothing in its way");
+                         + ", away from its ends, with nothing in its way");
         }
         else
         {

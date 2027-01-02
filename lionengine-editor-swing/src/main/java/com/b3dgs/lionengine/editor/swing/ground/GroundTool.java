@@ -17,6 +17,7 @@
 package com.b3dgs.lionengine.editor.swing.ground;
 
 import java.awt.event.KeyEvent;
+import java.util.List;
 
 import javax.swing.Icon;
 import javax.swing.JComponent;
@@ -226,7 +227,7 @@ public final class GroundTool implements GameTool
             start = null;
             if (done == null)
             {
-                context.tell(IMPOSSIBLE + GroundTrail.describe(palette.getStyle().style()));
+                context.tell(IMPOSSIBLE + GroundTrail.describe(palette.getStyle().styles()));
             }
             else if (done.stroke.width() == 0)
             {
@@ -388,7 +389,7 @@ public final class GroundTool implements GameTool
         }
         else
         {
-            final GroundTrail trail = brush.getTrail(palette.getStyle().style());
+            final GroundTrail trail = brush.getTrail(palette.getStyle().styles());
             stroke = trail.find(start.x, start.y, pointer.x(), pointer.y());
         }
         return stroke;
@@ -405,16 +406,16 @@ public final class GroundTool implements GameTool
      */
     private Drawn draw(GroundBrush with, GroundMap before, GroundStroke stroke, boolean erasing)
     {
-        final GroundStyle style = palette.getStyle().style();
+        final List<GroundStyle> styles = palette.getStyle().styles();
         final GroundOptions options = palette.getOptions(seed);
         final GroundMap after;
         if (erasing)
         {
-            after = with.erase(style, stroke, seed);
+            after = with.erase(with.getStyle(styles, stroke), stroke, seed);
         }
         else
         {
-            after = with.draw(style, stroke, options);
+            after = with.draw(GroundTrail.getStyle(styles, stroke), stroke, options);
         }
         return new Drawn(stroke, erasing, options, after, GroundChange.of(set.pairs(), before, after));
     }
@@ -472,18 +473,20 @@ public final class GroundTool implements GameTool
     private void drawDrag(LevelPen pen, Drawn done)
     {
         pen.setColor(ERASED);
-        double x = pointer.x();
-        double y = pointer.y();
-        if (done != null)
+        if (done == null)
         {
+            pen.circle(start.x, start.y / 2.0, RADIUS);
+            pen.line(start.x, start.y / 2.0, pointer.x(), pointer.y());
+        }
+        else
+        {
+            final GroundStroke line = done.stroke;
             board.drawChange(pen, done.change);
             pen.setColor(done.erasing ? ERASED : LINE);
-            x = done.stroke.toX();
-            y = done.stroke.toY() / 2.0;
-            pen.circle(x, y, RADIUS);
+            pen.circle(line.fromX(), line.fromY() / 2.0, RADIUS);
+            pen.circle(line.toX(), line.toY() / 2.0, RADIUS);
+            pen.line(line.fromX(), line.fromY() / 2.0, line.toX(), line.toY() / 2.0);
         }
-        pen.circle(start.x, start.y / 2.0, RADIUS);
-        pen.line(start.x, start.y / 2.0, x, y);
     }
 
     /**

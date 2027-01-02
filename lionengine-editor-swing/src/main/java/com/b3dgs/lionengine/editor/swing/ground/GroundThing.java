@@ -20,9 +20,10 @@ import java.util.List;
 
 /**
  * Something that stands on a ground without being part of it, as a tree, a plant or a spike: its cells, and the columns
- * of ground under it. Its places count from its leftmost column and from the row of the lowest surface under it.
+ * of ground under it. A cell at the surface of a foot is a tile of the ground that holds a part of the thing. Its
+ * places count from its leftmost column and from the row of the lowest surface under it.
  * 
- * @param cells The cells, never the one of a ground.
+ * @param cells The cells, those of a ground only where it holds a part of the thing ({@link GroundRoots}).
  * @param feet The columns of ground it stands on, from the left.
  */
 record GroundThing(List<Cell> cells, List<Foot> feet)
@@ -66,7 +67,7 @@ record GroundThing(List<Cell> cells, List<Foot> feet)
      */
     List<Cell> move(int x, int y)
     {
-        return cells.stream().map(cell -> new Cell(cell.x() + x, cell.y() + y, cell.value(), cell.mark())).toList();
+        return cells.stream().map(cell -> cell.move(x, y)).toList();
     }
 
     /**
@@ -125,7 +126,28 @@ record GroundThing(List<Cell> cells, List<Foot> feet)
      */
     record Cell(int x, int y, int value, int mark)
     {
-        // Data only.
+        /**
+         * Get the cell at another place.
+         * 
+         * @param right The columns to add.
+         * @param up The rows to add.
+         * @return The cell.
+         */
+        Cell move(int right, int up)
+        {
+            return new Cell(x + right, y + up, value, mark);
+        }
+
+        /**
+         * Tell whether another cell has the same place.
+         * 
+         * @param other The other one.
+         * @return {@code true} if it has.
+         */
+        boolean isAt(Cell other)
+        {
+            return x == other.x && y == other.y;
+        }
     }
 
     /**
@@ -138,6 +160,16 @@ record GroundThing(List<Cell> cells, List<Foot> feet)
      */
     record Foot(int x, int y, int left, int right)
     {
-        // Data only.
+        /**
+         * Get the foot at another place.
+         * 
+         * @param across The columns to add.
+         * @param up The rows to add.
+         * @return The foot.
+         */
+        Foot move(int across, int up)
+        {
+            return new Foot(x + across, y + up, left + 2 * up, right + 2 * up);
+        }
     }
 }

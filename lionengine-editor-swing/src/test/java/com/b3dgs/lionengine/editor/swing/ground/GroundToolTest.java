@@ -99,7 +99,7 @@ final class GroundToolTest
         final GroundSet set = library.get(GroundWorld.GROUNDS);
 
         assertEquals(1, set.examples().size());
-        assertEquals(List.of(-2, -1, 1, 2), List.copyOf(set.examples().get(0).style().getSlopes()));
+        assertEquals(List.of(-2, -1, 1, 2), List.copyOf(set.examples().get(0).styles().getFirst().getSlopes()));
         assertEquals("floors, slopes 2x y, x y", set.examples().get(0).describe());
         assertNull(set.skyline());
         assertEquals("Ground brush", tool.getName());

@@ -76,7 +76,7 @@ final class GroundParting
      * Part a thing from the smaller ones it holds.
      * 
      * @param thing The thing.
-     * @param others The smaller things.
+     * @param others The things it may hold: those as large, as the same drawing on another slope, are left out.
      * @return What is left of it, each part on its own feet: the thing alone if it holds none, nothing if it is made of
      *         others.
      */
@@ -84,7 +84,10 @@ final class GroundParting
     {
         final Map<Place, Cell> left = new HashMap<>();
         thing.cells().forEach(cell -> left.put(new Place(cell.x(), cell.y()), cell));
-        for (final GroundThing other : new ArrayList<>(others).reversed())
+        final List<GroundThing> smaller = others.stream()
+                                                .filter(other -> other.cells().size() < thing.cells().size())
+                                                .toList();
+        for (final GroundThing other : smaller.reversed())
         {
             final Cell first = other.cells().getFirst();
             for (final Cell cell : thing.cells())

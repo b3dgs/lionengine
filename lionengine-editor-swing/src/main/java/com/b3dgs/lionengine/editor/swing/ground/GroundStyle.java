@@ -25,6 +25,7 @@ import java.util.NavigableSet;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import com.b3dgs.lionengine.editor.swing.ground.GroundColumn.Bottom;
 import com.b3dgs.lionengine.editor.swing.ground.GroundFamilies.Family;
@@ -78,8 +79,10 @@ final class GroundStyle
     private final Map<Integer, int[]> ends = new HashMap<>();
     /** How many of the columns of each slope start at an even height and at an odd one. */
     private final Map<Integer, int[]> sides = new HashMap<>();
-    /** {@code true} if it has floors, {@code false} for a rope. */
+    /** {@code true} if it has floors. */
     private final boolean floors;
+    /** {@code true} for a rope. */
+    private final boolean rope;
     /** {@code true} if most of its columns are thin. */
     private final boolean thin;
     /** The slopes it draws, half tiles a column goes up from the left to the right. */
@@ -106,6 +109,7 @@ final class GroundStyle
         final List<GroundColumn> all = learner.getColumns();
         final List<Integer> own = family.own();
         floors = family.floors();
+        rope = family.rope();
         final double[] extra = measure(learner, family);
         indexes = IntStream.range(0, extra.length).filter(i -> extra[i] < NEVER).toArray();
         columns = Arrays.stream(indexes).mapToObj(all::get).toArray(GroundColumn[]::new);
@@ -262,11 +266,32 @@ final class GroundStyle
      * Tell whether the style draws a slope.
      * 
      * @param slope The half tiles a column goes up, from the left to the right.
-     * @return {@code true} for a floor, unless the style is a rope, and for the slopes the maps repeat.
+     * @return {@code true} for a floor, unless the style has none, and for the slopes the maps repeat.
      */
     boolean hasSlope(int slope)
     {
         return slope == 0 ? floors : slopes.contains(Integer.valueOf(slope));
+    }
+
+    /**
+     * Tell whether the style is a rope, which only meets itself.
+     * 
+     * @return {@code true} if it is, level or not.
+     */
+    boolean isRope()
+    {
+        return rope;
+    }
+
+    /**
+     * Tell whether another style goes a way this one goes too.
+     * 
+     * @param other The other one.
+     * @return {@code true} if they have a slope in common, or if both have floors.
+     */
+    boolean isMeeting(GroundStyle other)
+    {
+        return floors && other.floors || slopes.stream().anyMatch(other.slopes::contains);
     }
 
     /**
@@ -367,6 +392,16 @@ final class GroundStyle
     GroundColumn get(int index)
     {
         return columns[index];
+    }
+
+    /**
+     * Get the columns.
+     * 
+     * @return The columns.
+     */
+    Stream<GroundColumn> stream()
+    {
+        return Arrays.stream(columns);
     }
 
     /**

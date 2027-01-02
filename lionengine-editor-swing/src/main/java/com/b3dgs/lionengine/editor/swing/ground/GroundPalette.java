@@ -133,6 +133,16 @@ final class GroundPalette
     }
 
     /**
+     * Choose a ground.
+     * 
+     * @param index Its index.
+     */
+    void choose(int index)
+    {
+        styles.setSelectedIndex(index);
+    }
+
+    /**
      * Get how the brush draws.
      * 
      * @param seed The seed of the stroke.
@@ -169,10 +179,10 @@ final class GroundPalette
      */
     private void choose()
     {
-        final boolean ground = getStyle() != null && getStyle().style() != null;
+        final boolean ground = getStyle() != null && !getStyle().styles().isEmpty();
         if (ground)
         {
-            filling.setSelected(getStyle().style().isFilled());
+            filling.setSelected(getStyle().styles().getFirst().isFilled());
         }
         filling.setEnabled(ground && shown.pairs().getInside() >= 0);
         tell();
@@ -303,7 +313,7 @@ final class GroundPalette
         {
             return pictures.computeIfAbsent(example, key ->
             {
-                final int rows = key.style() == null ? key.map().getHeight() : ROWS;
+                final int rows = key.styles().isEmpty() ? key.map().getHeight() : ROWS;
                 return GroundPicture.getIcon(GroundPicture.draw(shown.pairs(), key.map(), rows), LARGEST);
             });
         }

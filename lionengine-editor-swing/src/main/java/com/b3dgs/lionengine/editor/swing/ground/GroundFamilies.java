@@ -37,9 +37,13 @@ final class GroundFamilies
     private static final double JOINED = 0.08;
     /** The part of the columns of a slope that touch another slope of its rope at least. */
     private static final double TIED = 0.1;
+    /** The part of the columns of a thin floor that have nothing over them, from which it is a rope. */
+    private static final double BARE = 0.9;
 
     /** The columns. */
     private final GroundLearner learner;
+    /** The value around the grounds. */
+    private final int outside;
     /** The groups of columns by style. */
     private final Map<Integer, Group> groups = new TreeMap<>();
 
@@ -48,11 +52,13 @@ final class GroundFamilies
      * 
      * @param learner The columns.
      * @param styles The style of each surface.
+     * @param outside The value around the grounds.
      */
-    GroundFamilies(GroundLearner learner, Map<Integer, Integer> styles)
+    GroundFamilies(GroundLearner learner, Map<Integer, Integer> styles, int outside)
     {
         super();
         this.learner = learner;
+        this.outside = outside;
         final List<GroundColumn> columns = learner.getColumns();
         final Group[] own = new Group[columns.size()];
         for (int i = 0; i < own.length; i++)
@@ -101,19 +107,41 @@ final class GroundFamilies
                                              .stream()
                                              .filter(group -> group.isSlope() && group.isLinked(floor, JOINED))
                                              .toList();
-            families.add(new Family(floor.columns, getColumns(joined), true));
+            families.add(new Family(floor.columns, getColumns(joined), true, isRope(floor)));
             alone.removeAll(joined);
         }
         alone.sort(Comparator.comparingInt((Group group) -> group.slopes).reversed());
         while (!alone.isEmpty())
         {
-            final Family rope = new Family(getColumns(tie(alone)), List.of(), false);
+            final Family rope = new Family(getColumns(tie(alone)), List.of(), false, true);
             if (countSlopes(rope.own()) >= ROPE)
             {
                 families.add(rope);
             }
         }
         return families;
+    }
+
+    /**
+     * Tell whether a floor is a rope that hangs level: thin, with nothing over it, as no ground is.
+     * 
+     * @param floor The floor.
+     * @return {@code true} if it is.
+     */
+    private boolean isRope(Group floor)
+    {
+        int all = 0;
+        int bare = 0;
+        int thin = 0;
+        for (final Integer index : floor.columns)
+        {
+            final GroundColumn column = learner.getColumns().get(index.intValue());
+            final int uses = learner.getUses(index.intValue());
+            all += uses;
+            bare += column.over() == outside ? uses : 0;
+            thin += column.depth(outside) <= GroundStyles.THIN ? uses : 0;
+        }
+        return bare >= BARE * all && 2 * thin > all;
     }
 
     /**
@@ -180,9 +208,10 @@ final class GroundFamilies
      * 
      * @param own The indexes of its columns.
      * @param slopes The indexes of the columns of its slopes that are not among them.
-     * @param floors {@code true} if it has floors, {@code false} for a rope, whose line is always a slope.
+     * @param floors {@code true} if it has floors, {@code false} if its line is always a slope.
+     * @param rope {@code true} for a rope, which hangs in the open and carries nothing.
      */
-    record Family(List<Integer> own, List<Integer> slopes, boolean floors)
+    record Family(List<Integer> own, List<Integer> slopes, boolean floors, boolean rope)
     {
         // Data only.
     }

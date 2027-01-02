@@ -47,7 +47,7 @@ final class DecorationPalette
     /** Space around the parts. */
     private static final int GAP = 6;
     /** The highest picture, and the widest one, pixels: a larger one is reduced. */
-    private static final int LARGEST = 160;
+    private static final int LARGEST = 192;
     /** Step of the scroll bar. */
     private static final int SCROLL = 24;
 
