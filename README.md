@@ -62,7 +62,7 @@ The pictures were not filmed from a screen: the game ran without a window, frame
 ## ✨ Why LionEngine
 
 - **Same game everywhere.** The game talks to engine contracts only; windows, renderers, input devices and audio outputs are plug-in modules. The examples run one scene unchanged on AWT, LWJGL and Android.
-- **Deterministic by design.** A fixed-step simulation (60 updates per second by default) drawn with interpolation, a seeded random generator, and the same results at 30, 60 or 120 updates per second.
+- **Deterministic by design.** A fixed-step simulation (60 updates per second by default) drawn with interpolation, a seeded random generator, and the same results for the same inputs and steps, whatever the frame rate of the screen.
 - **Testable without hardware.** A headless platform, a recording renderer, a fake audio backend and a controllable clock: a whole game runs in a unit test.
 - **Predictable cost.** No reflection, no hidden thread (the one documented thread of the shared modules decodes the streamed music while it plays), no allocation on the per-frame paths; a step of 1,000 objects with four behaviors has a budget of 1 ms, checked by a benchmark.
 - **Documented for people and for AI agents.** Every public type has Javadoc, every capability has a compiled example, and the API index tells which type solves which task.
