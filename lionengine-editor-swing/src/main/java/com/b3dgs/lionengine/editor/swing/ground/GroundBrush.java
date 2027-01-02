@@ -18,6 +18,7 @@ package com.b3dgs.lionengine.editor.swing.ground;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.IntPredicate;
 import java.util.stream.IntStream;
@@ -158,14 +159,14 @@ final class GroundBrush
     }
 
     /**
-     * Get what makes a drag a line of a style over this map.
+     * Get what makes a drag a line of a ground over this map.
      * 
-     * @param style The style.
+     * @param styles The styles of the ground, one for each way it goes.
      * @return The trail.
      */
-    GroundTrail getTrail(GroundStyle style)
+    GroundTrail getTrail(List<GroundStyle> styles)
     {
-        return new GroundTrail(style, this, before);
+        return new GroundTrail(styles, this, before);
     }
 
     /**
@@ -270,6 +271,26 @@ final class GroundBrush
     }
 
     /**
+     * Get the style of a ground that a line erases.
+     * 
+     * @param styles The styles of the ground.
+     * @param stroke The line.
+     * @return The one the map has nearest to the start of the line, the first one for none.
+     */
+    GroundStyle getStyle(List<GroundStyle> styles, GroundStroke stroke)
+    {
+        return scan.getFound()
+                   .stream()
+                   .filter(found -> styles.stream().anyMatch(style -> style.isOwn(before.get(found.x(), found.y()))))
+                   .min(Comparator.comparingInt(found -> Math.abs(found.x() - stroke.fromX())
+                                                         + Math.abs(found.left() - stroke.fromY())))
+                   .flatMap(found -> styles.stream()
+                                           .filter(style -> style.isOwn(before.get(found.x(), found.y())))
+                                           .findFirst())
+                   .orElse(styles.getFirst());
+    }
+
+    /**
      * Erase the ground near a line.
      * 
      * @param style The style of the new ends.
@@ -330,21 +351,6 @@ final class GroundBrush
                                                        seed,
                                                        tops);
         return map == null ? cut : map;
-    }
-
-    /**
-     * Draw grounds that exist again, with other tops.
-     * 
-     * @param style The style.
-     * @param heights Their heights, from the left.
-     * @param first Their first column.
-     * @param tops The tops wanted, those of {@link GroundTarget}.
-     * @return The map, {@code null} if the style has no such ground.
-     */
-    GroundMap dress(GroundStyle style, int[] heights, int first, int[] tops)
-    {
-        final GroundMap drawn = again(before, style, heights, first, 1, tops);
-        return drawn == null ? null : new GroundGraft(pairs, before, drawn).join(heights, first);
     }
 
     /**
@@ -502,7 +508,7 @@ final class GroundBrush
      */
     private boolean isLike(GroundStyle style, GroundScan.Found found)
     {
-        return style.hasSlope(0) || style.isOwn(before.get(found.x(), found.y()));
+        return !style.isRope() || style.isOwn(before.get(found.x(), found.y()));
     }
 
     /**

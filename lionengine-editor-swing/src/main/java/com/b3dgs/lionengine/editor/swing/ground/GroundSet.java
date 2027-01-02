@@ -20,21 +20,22 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * The grounds a tileset can draw, learnt from the maps that use it.
  * 
  * @param pairs The pairs seen in the maps.
  * @param walls The sides of the filled grounds.
- * @param examples The styles, the most used first, each with a line drawn with it.
+ * @param examples The grounds, the most used first and the ropes last as a single one, each with a line drawn with it.
  * @param rims The clean rims of the grounds.
  * @param things What stands on the grounds, each once.
+ * @param roots The tiles of the grounds that hold a part of them.
  * @param skyline What the maps show when they have no ground, {@code null} for nothing that comes back.
  */
 // CHECKSTYLE OFF: ClassDataAbstractionCoupling
 record GroundSet(GroundPairs pairs, GroundWalls walls, List<Example> examples, GroundRims rims,
-        List<GroundThing> things, Skyline skyline)
+        List<GroundThing> things, GroundRoots roots, Skyline skyline)
 // CHECKSTYLE ON: ClassDataAbstractionCoupling
 {
     /** The columns of an example. */
@@ -69,13 +70,24 @@ record GroundSet(GroundPairs pairs, GroundWalls walls, List<Example> examples, G
         scans.forEach(learner::learn);
         final List<Example> examples = new ArrayList<>();
         final Map<Integer, Integer> styles = new GroundStyles(learner, pairs.getOutside()).getStyles();
-        for (final GroundFamilies.Family family : new GroundFamilies(learner, styles).getFamilies())
+        final GroundFamilies families = new GroundFamilies(learner, styles, pairs.getOutside());
+        final List<GroundStyle> ropes = new ArrayList<>();
+        for (final GroundFamilies.Family family : families.getFamilies())
         {
-            final Example example = draw(new GroundStyle(pairs, learner, family), pairs, walls, rims);
-            if (example != null)
+            final GroundStyle style = new GroundStyle(pairs, learner, family);
+            final Example example = draw(style, pairs, walls, rims);
+            if (example != null && style.isRope() && ropes.stream().noneMatch(style::isMeeting))
+            {
+                ropes.add(style);
+            }
+            else if (example != null)
             {
                 examples.add(example);
             }
+        }
+        if (!ropes.isEmpty())
+        {
+            examples.add(hang(ropes, pairs, walls, rims));
         }
         final Skyline skyline = examples.isEmpty() ? Skyline.learn(pairs, maps) : null;
         if (skyline != null)
@@ -83,9 +95,16 @@ record GroundSet(GroundPairs pairs, GroundWalls walls, List<Example> examples, G
             examples.add(draw(pairs, skyline));
         }
         final GroundPrefabs prefabs = new GroundPrefabs(pairs);
-        scans.forEach(scan -> prefabs.learn(new GroundThings(pairs, rims, scan)));
-        final GroundSet all = new GroundSet(pairs, walls, examples, rims, prefabs.getThings(), skyline);
-        return new GroundSet(pairs, walls, examples, rims, new GroundSamples(all).getPlaceable(), skyline);
+        final GroundRoots roots = new GroundRoots();
+        for (final GroundScan scan : scans)
+        {
+            final GroundThings things = new GroundThings(pairs, rims, scan);
+            prefabs.learn(things);
+            roots.learn(things);
+        }
+        final List<GroundThing> all = prefabs.getThings().stream().map(roots::attach).distinct().toList();
+        final GroundSet set = new GroundSet(pairs, walls, examples, rims, all, roots, skyline);
+        return new GroundSet(pairs, walls, examples, rims, new GroundSamples(set).getPlaceable(), roots, skyline);
     }
 
     /**
@@ -109,7 +128,41 @@ record GroundSet(GroundPairs pairs, GroundWalls walls, List<Example> examples, G
         {
             own += style.isOwn(drawn.get(found.x(), found.y())) ? 1 : 0;
         }
-        return own >= OWN * stroke.width() ? new Example(style, drawn) : null;
+        return own >= OWN * stroke.width() ? new Example(List.of(style), drawn) : null;
+    }
+
+    /**
+     * Draw an example of ropes: each way they go, one after the other, from those that go down.
+     * 
+     * @param ropes The ropes, each with slopes of its own.
+     * @param pairs The pairs seen.
+     * @param walls The sides of the filled grounds.
+     * @param rims The clean rims.
+     * @return The example.
+     */
+    private static Example hang(List<GroundStyle> ropes, GroundPairs pairs, GroundWalls walls, GroundRims rims)
+    {
+        final List<Integer> slopes = Stream.concat(ropes.stream().flatMap(rope -> rope.getSlopes().stream()),
+                                                   ropes.stream()
+                                                        .filter(rope -> rope.hasSlope(0))
+                                                        .map(rope -> Integer.valueOf(0)))
+                                           .sorted()
+                                           .toList();
+        final int width = ROPE - (slopes.size() > 1 ? 2 * SIDE : 0);
+        GroundMap map = new GroundMap(slopes.size() * width + 2 * SIDE, HEIGHT, pairs.getOutside());
+        int x = SIDE;
+        int y = LINE;
+        for (final Integer slope : slopes)
+        {
+            final GroundStroke way = new GroundStroke(x, y, x + 1, y + slope.intValue());
+            final GroundStyle rope = GroundTrail.getStyle(ropes, way);
+            final int start = rope.isEnd(slope.intValue(), y) ? y : y - 1;
+            final GroundStroke stroke = new GroundStroke(x, start, x + width, start + slope.intValue() * width);
+            map = new GroundBrush(pairs, walls, rims, map).draw(rope, stroke, new GroundOptions(false, 1));
+            x = stroke.toX();
+            y = stroke.toY();
+        }
+        return new Example(ropes, map);
     }
 
     /**
@@ -119,7 +172,7 @@ record GroundSet(GroundPairs pairs, GroundWalls walls, List<Example> examples, G
      */
     List<GroundStyle> getStyles()
     {
-        return examples.stream().map(Example::style).filter(Objects::nonNull).toList();
+        return examples.stream().flatMap(example -> example.styles().stream()).toList();
     }
 
     /**
@@ -135,11 +188,11 @@ record GroundSet(GroundPairs pairs, GroundWalls walls, List<Example> examples, G
         final int[] tops = new int[EXAMPLE_WIDTH - 2 * SIDE];
         Arrays.fill(tops, high);
         final GroundMap map = new GroundMap(EXAMPLE_WIDTH, high, pairs.getOutside());
-        return new Example(null, new SkylineBrush(pairs, skyline, map).draw(SIDE, tops, 1));
+        return new Example(List.of(), new SkylineBrush(pairs, skyline, map).draw(SIDE, tops, 1));
     }
 
     /**
-     * Get the line of an example: a floor, or the first slope of a rope.
+     * Get the line of an example: a floor, or the last slope of a style without one.
      * 
      * @param style The style.
      * @return The line.
@@ -158,12 +211,12 @@ record GroundSet(GroundPairs pairs, GroundWalls walls, List<Example> examples, G
     }
 
     /**
-     * A style.
+     * A ground.
      * 
-     * @param style The style, {@code null} for a skyline.
+     * @param styles Its styles, more than one for ropes of which each goes its own way, none for a skyline.
      * @param map A map with a line of it.
      */
-    record Example(GroundStyle style, GroundMap map)
+    record Example(List<GroundStyle> styles, GroundMap map)
     {
         /**
          * Get what the brush draws with it.
@@ -172,7 +225,7 @@ record GroundSet(GroundPairs pairs, GroundWalls walls, List<Example> examples, G
          */
         String describe()
         {
-            return style == null ? "a skyline whose height follows the hand" : GroundTrail.describe(style);
+            return styles.isEmpty() ? "a skyline whose height follows the hand" : GroundTrail.describe(styles);
         }
     }
 }

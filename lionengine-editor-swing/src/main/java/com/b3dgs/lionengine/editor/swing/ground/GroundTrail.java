@@ -18,9 +18,10 @@ package com.b3dgs.lionengine.editor.swing.ground;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 /**
- * Turns a drag of the mouse into a line the style can draw: a floor, or one of its slopes from an end to the other. The
+ * Turns a drag of the mouse into a line a ground can draw: a floor, or one of its slopes from an end to the other. The
  * maps of the game hold three of them: two columns for a tile up (2x y), a column for a tile (x y) and a column for
  * two tiles, the slide (x 2y).
  */
@@ -38,12 +39,12 @@ final class GroundTrail
     private static final int EVEN = 2;
 
     /**
-     * Describe the slopes of a style.
+     * Describe the slopes of a ground.
      * 
-     * @param style The style.
+     * @param styles Its styles.
      * @return Their names with the sides they go up to, for a person.
      */
-    static String describe(GroundStyle style)
+    static String describe(List<GroundStyle> styles)
     {
         final List<String> names = new ArrayList<>();
         for (final int slope : new int[]
@@ -51,12 +52,12 @@ final class GroundTrail
             GENTLE, EVEN, GroundScan.STEEP
         })
         {
-            if (style.hasSlope(slope) || style.hasSlope(-slope))
+            if (hasSlope(styles, slope) || hasSlope(styles, -slope))
             {
-                names.add(getName(slope) + getSides(style, slope));
+                names.add(getName(slope) + getSides(styles, slope));
             }
         }
-        final String floors = style.hasSlope(0) ? "floors" : "";
+        final String floors = hasSlope(styles, 0) ? "floors" : "";
         if (names.isEmpty())
         {
             return floors + " only";
@@ -65,20 +66,32 @@ final class GroundTrail
     }
 
     /**
-     * Get the sides a slope of a style goes up to.
+     * Tell whether a ground has a slope.
      * 
-     * @param style The style.
+     * @param styles Its styles.
+     * @param slope The half tiles a column goes up.
+     * @return {@code true} if one of them has.
+     */
+    private static boolean hasSlope(List<GroundStyle> styles, int slope)
+    {
+        return styles.stream().anyMatch(style -> style.hasSlope(slope));
+    }
+
+    /**
+     * Get the sides a slope of a ground goes up to.
+     * 
+     * @param styles Its styles.
      * @param slope The half tiles a column goes up.
      * @return The side for a person, empty for both.
      */
-    private static String getSides(GroundStyle style, int slope)
+    private static String getSides(List<GroundStyle> styles, int slope)
     {
         final String sides;
-        if (!style.hasSlope(-slope))
+        if (!hasSlope(styles, -slope))
         {
             sides = " (up to the right)";
         }
-        else if (!style.hasSlope(slope))
+        else if (!hasSlope(styles, slope))
         {
             sides = " (up to the left)";
         }
@@ -105,8 +118,8 @@ final class GroundTrail
         };
     }
 
-    /** The style. */
-    private final GroundStyle style;
+    /** The styles of the ground. */
+    private final List<GroundStyle> styles;
     /** The brush, which knows the grounds of the map. */
     private final GroundBrush brush;
     /** The size of the map in columns. */
@@ -117,14 +130,14 @@ final class GroundTrail
     /**
      * Create the trail.
      * 
-     * @param style The style.
+     * @param styles The styles of the ground.
      * @param brush The brush over the map.
      * @param map The map.
      */
-    GroundTrail(GroundStyle style, GroundBrush brush, GroundMap map)
+    GroundTrail(List<GroundStyle> styles, GroundBrush brush, GroundMap map)
     {
         super();
-        this.style = style;
+        this.styles = styles;
         this.brush = brush;
         width = map.getWidth();
         height = map.getHeight() * HALVES;
@@ -138,7 +151,7 @@ final class GroundTrail
      * @param toX The pointer, columns.
      * @param toY The pointer, tiles.
      * @return The line with the slope of the style nearest to the drag, one of no width while the pointer is at the
-     *         start, {@code null} if no slope of the style goes there.
+     *         start, {@code null} if no slope of the ground goes there.
      */
     GroundStroke find(int x, int y, double toX, double toY)
     {
@@ -151,12 +164,12 @@ final class GroundTrail
         {
             best = null;
             double nearest = NEAR + SPREAD * length;
-            for (final Integer slope : getSlopes())
+            for (final int slope : getSlopes())
             {
-                final double rise = way * slope.intValue() / (double) HALVES;
+                final double rise = way * slope / (double) HALVES;
                 final double columns = (across + up * rise) / (1.0 + rise * rise);
                 final double away = Math.hypot(columns - across, columns * rise - up);
-                final GroundStroke stroke = away < nearest ? cut(x, y, way * columns, slope.intValue()) : null;
+                final GroundStroke stroke = away < nearest ? cut(x, y, way * columns, slope) : null;
                 if (stroke != null)
                 {
                     nearest = away;
@@ -180,19 +193,30 @@ final class GroundTrail
     }
 
     /**
-     * Get the slopes the style draws.
+     * Get the slopes the ground has.
      * 
      * @return The half tiles a column goes up, a floor first.
      */
-    private List<Integer> getSlopes()
+    private int[] getSlopes()
     {
-        final List<Integer> slopes = new ArrayList<>();
-        if (style.hasSlope(0))
-        {
-            slopes.add(Integer.valueOf(0));
-        }
-        slopes.addAll(style.getSlopes());
-        return slopes;
+        final IntStream floor = IntStream.of(0).filter(slope -> hasSlope(styles, slope));
+        return IntStream.concat(floor,
+                                styles.stream()
+                                      .flatMap(style -> style.getSlopes().stream())
+                                      .mapToInt(Integer::intValue))
+                        .toArray();
+    }
+
+    /**
+     * Get the style that draws a line.
+     * 
+     * @param styles The styles of a ground.
+     * @param stroke The line.
+     * @return The one that has its slope, the first one for none.
+     */
+    static GroundStyle getStyle(List<GroundStyle> styles, GroundStroke stroke)
+    {
+        return styles.stream().filter(style -> style.hasSlope(stroke.slope())).findFirst().orElse(styles.getFirst());
     }
 
     /**
@@ -207,6 +231,7 @@ final class GroundTrail
      */
     private GroundStroke cut(int x, int start, double columns, int slope)
     {
+        final GroundStyle style = getStyle(styles, new GroundStroke(x, start, x + 1, start + slope));
         final int y = brush.isGround(x, start) || style.isEnd(slope, start) ? start : start - 1;
         GroundStroke best = null;
         double nearest = Double.POSITIVE_INFINITY;

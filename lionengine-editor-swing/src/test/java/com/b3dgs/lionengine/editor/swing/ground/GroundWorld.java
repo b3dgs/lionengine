@@ -51,6 +51,10 @@ final class GroundWorld
     static final String SKY = "levels/sky.json";
     /** The tileset of the grounds. */
     static final ResourceKey GROUNDS = new ResourceKey("tiles/ground.json");
+    /** The level of the ropes: a floor, a slope and nothing else. */
+    static final String ROPES_LEVEL = "levels/rope-play.json";
+    /** The tileset of the ropes, the tiles of the grounds in a file of its own. */
+    static final ResourceKey ROPES = new ResourceKey("tiles/rope.json");
     /** The tileset of the clouds. */
     static final ResourceKey CLOUDS = new ResourceKey("tiles/cloud.json");
     /** The width of a map, cells. */
@@ -90,6 +94,16 @@ final class GroundWorld
     static final int FLOWER = 16;
     /** The left part of the bush; the right one follows. */
     static final int BUSH = 17;
+    /** A rope that hangs level. */
+    static final int ROPE = 19;
+    /** A rope that goes up to the right, a cell for a column. */
+    static final int ROPE_UP = 20;
+    /** The part of a stump that stands on a slope up to the right. */
+    static final int STUMP = 21;
+    /** The tile of the slope at its right, which holds the rest of it. */
+    static final int STUMP_ROOT = 22;
+    /** A spike, the same one on each slope. */
+    static final int SPIKE = 23;
     /** A cell without a tile. */
     static final int NONE = -1;
 
@@ -129,7 +143,10 @@ final class GroundWorld
         ImageIO.write(drawGrounds(), "png", folder.resolve("tiles/ground.png").toFile());
         ImageIO.write(drawClouds(), "png", folder.resolve("tiles/cloud.png").toFile());
         writeText(folder, GROUNDS, describe("ground", describeGrounds()));
+        writeText(folder, ROPES, describe("ground", describeGrounds()));
         writeText(folder, CLOUDS, describe("cloud", ""));
+        writeText(folder, new ResourceKey("levels/ropes.json"), createRopes().describe(ROPES));
+        writeText(folder, new ResourceKey(ROPES_LEVEL), createRopeLevel().describe(ROPES));
         writeText(folder, new ResourceKey("levels/one.json"), createFirst().describe(GROUNDS));
         writeText(folder, new ResourceKey("levels/two.json"), createSecond().describe(GROUNDS));
         writeText(folder, new ResourceKey("levels/hills.json"), createHills().describe(GROUNDS));
@@ -241,7 +258,8 @@ final class GroundWorld
                                           BOTTOM,
                                           BOTTOM_LEFT,
                                           BOTTOM_RIGHT,
-                                          FLOWER_FOOT)
+                                          FLOWER_FOOT,
+                                          ROPE)
                                       .mapToObj("{\"tile\": %d, \"collision\": \"solid\"}"::formatted)
                                       .collect(Collectors.joining(","));
         final double[][] slopes =
@@ -251,6 +269,12 @@ final class GroundWorld
             },
             {
                 DOWN, 1.0, 0.0
+            },
+            {
+                ROPE_UP, 0.0, 1.0
+            },
+            {
+                STUMP_ROOT, 0.0, 1.0
             },
             {
                 GENTLE_UP, 0.0, 0.5
@@ -295,6 +319,7 @@ final class GroundWorld
         drawBlock(image, GENTLE_DOWN, 1.0, 0.5, "");
         drawBlock(image, GENTLE_DOWN + 1, 0.5, 0.0, "");
         drawBlock(image, FLOWER_FOOT, 1.0, 1.0, "");
+        drawBlock(image, STUMP_ROOT, 0.0, 1.0, "");
         final Graphics2D graphics = image.createGraphics();
         graphics.setColor(Color.RED);
         fill(graphics, FLOWER_FOOT, 7, 0, 2, 6);
@@ -303,6 +328,16 @@ final class GroundWorld
         graphics.setColor(Color.MAGENTA);
         fill(graphics, BUSH, 4, 6, 12, 10);
         fill(graphics, BUSH + 1, 0, 6, 12, 10);
+        graphics.setColor(Color.ORANGE);
+        fill(graphics, STUMP, 6, 4, 10, 12);
+        fill(graphics, STUMP_ROOT, 0, 4, 6, 12);
+        fill(graphics, SPIKE, 7, 6, 3, 10);
+        graphics.setColor(Color.GREEN);
+        fill(graphics, ROPE, 0, 0, SIZE, 2);
+        for (int i = 0; i < SIZE; i++)
+        {
+            fill(graphics, ROPE_UP, i, SIZE - 1 - i, 1, Math.min(2, i + 1));
+        }
         graphics.dispose();
         return image;
     }
@@ -520,6 +555,74 @@ final class GroundWorld
                                     .hang(4, 14, 9, 3)
                                     .hang(20, 15, 12, 4)
                                     .hang(40, 16, 6, 2);
+    }
+
+    /**
+     * Put a stump on a slope up to the right.
+     *
+     * @param x Its column.
+     * @param y The row of the slope there.
+     * @return The map.
+     */
+    private GroundWorld stump(int x, int y)
+    {
+        return put(x, y + 1, STUMP).put(x + 1, y + 1, STUMP_ROOT);
+    }
+
+    /**
+     * Put a rope.
+     *
+     * @param x Its first column.
+     * @param y Its first row.
+     * @param width Its columns.
+     * @param rise The rows each column goes up, 0 or 1.
+     * @return The map.
+     */
+    private GroundWorld rope(int x, int y, int width, int rise)
+    {
+        for (int i = 0; i < width; i++)
+        {
+            put(x + i, y + i * rise, rise == 0 ? ROPE : ROPE_UP);
+        }
+        return this;
+    }
+
+    /**
+     * Create a map with ropes, and with stumps on its slopes.
+     *
+     * @return The map.
+     */
+    private static GroundWorld createRopes()
+    {
+        return new GroundWorld(NONE).fill(1, 1, "[-/////---\\\\\\\\\\---/////---\\\\\\\\\\---/////---\\\\\\\\\\--]")
+                                    .stump(4, 3)
+                                    .stump(6, 5)
+                                    .stump(20, 3)
+                                    .stump(36, 3)
+                                    .put(3, 3, SPIKE)
+                                    .put(23, 7, SPIKE)
+                                    .put(39, 7, SPIKE)
+                                    .put(35, 3, SPIKE)
+                                    .put(12, 6, SPIKE)
+                                    .put(14, 4, SPIKE)
+                                    .put(28, 6, SPIKE)
+                                    .put(30, 4, SPIKE)
+                                    .hang(52, 3, 11, 3)
+                                    .flower(57, 3)
+                                    .rope(2, 10, 40, 0)
+                                    .rope(44, 8, 11, 1)
+                                    .rope(4, 12, 7, 1)
+                                    .rope(20, 12, 7, 1);
+    }
+
+    /**
+     * Create the level of the tests of the ropes.
+     *
+     * @return The map.
+     */
+    private static GroundWorld createRopeLevel()
+    {
+        return new GroundWorld(NONE).fill(1, 1, "[-----/////------]").flower(3, 1).stump(8, 3).rope(30, 6, 12, 0);
     }
 
     /**

@@ -99,6 +99,27 @@ final class GroundThings
     }
 
     /**
+     * Get the map.
+     * 
+     * @return The map.
+     */
+    GroundMap getMap()
+    {
+        return map;
+    }
+
+    /**
+     * Get the surfaces of a column.
+     * 
+     * @param x The column.
+     * @return Its surfaces, none outside the map.
+     */
+    List<GroundScan.Found> getSurfaces(int x)
+    {
+        return x < 0 || x >= surfaces.size() ? List.of() : surfaces.get(x);
+    }
+
+    /**
      * Find the thing of a cell.
      * 
      * @param seen The cells already taken, updated.
