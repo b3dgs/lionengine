@@ -178,7 +178,7 @@ final class ScriptShaperTest
     @ValueSource(strings =
     {
         "noto-sans-arabic arab", "amiri arab", "noto-nastaliq-urdu arab", "noto-sans-hebrew hebr",
-        "noto-sans-devanagari deva"
+        "noto-sans-devanagari deva", "shape-rules arab", "shape-rules deva"
     })
     void testGlyphs(String font) throws IOException
     {
@@ -215,7 +215,7 @@ final class ScriptShaperTest
     @ValueSource(strings =
     {
         "noto-sans-arabic arab", "amiri arab", "noto-nastaliq-urdu arab", "noto-sans-hebrew hebr",
-        "noto-sans-devanagari deva"
+        "noto-sans-devanagari deva", "shape-rules arab", "shape-rules deva"
     })
     void testReference(String font) throws IOException
     {

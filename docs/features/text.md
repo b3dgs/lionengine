@@ -179,7 +179,7 @@ None: a `.fnt` file is written by the font tools, not by the editor, and has no 
 
 - `BitmapFontTest`, `BitmapFontMetricsTest`, `TextStyleTest`: positions, offsets, kerning, fallbacks, surrogates, refusals, no allocation.
 - `TrueTypeFontTest`, `TrueTypeLoaderTest`: a small font written by the tests: measures, outlines, parts of glyphs, both kernings, edges, shared images, each refusal, and every byte of the file damaged in turn.
-- `ScriptShaperTest`: the glyphs and the places of 843 texts, real words and mixed letters, in five fonts, equal to those HarfBuzz gives (`shaping.txt`); every glyph a text needs is among those loaded.
+- `ScriptShaperTest`: the glyphs and the places of 1,203 texts, equal to those HarfBuzz gives (`shaping.txt`): real words and mixed letters in five fonts, and random texts in `shape-rules.ttf`, a font of squares made by `scripts/make-shape-font.py` for the rules real fonts seldom use together; every glyph a text needs is among those loaded.
 - `BidiLevelsTest`, `TextClustersTest` (`core`): the order and the edges of the characters.
 - `GlyphLineTest`, `TextShapingTest`: order, carets, selection, pictures, boxes, joined letters, refusals, no allocation.
 - The page of `web/verification`: the pixels and the measures of FreeSans and the places of an Arabic and a Hindi text in a browser, equal to those of the Java machine (`TrueTypeFontExampleTest`, `ScriptTextExampleTest`).
