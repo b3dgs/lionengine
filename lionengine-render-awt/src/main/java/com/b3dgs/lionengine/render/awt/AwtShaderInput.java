@@ -31,6 +31,8 @@ final class AwtShaderInput implements ShaderInput
     private static final int WHITE = 0xFFFFFFFF;
     /** Distance kept from the right and bottom sides of the picture, in pixels. */
     private static final double INSIDE = 1.0 / 256.0;
+    /** Half a texel: the center of a texel. */
+    private static final double HALF = 0.5;
     /** Bits of the fraction of a point of the picture that moves along a row. */
     private static final int BITS = 32;
     /** One texel in such a point. */
@@ -44,6 +46,12 @@ final class AwtShaderInput implements ShaderInput
     private final AwtShapeColors colors = new AwtShapeColors();
     /** Shader of the entry, {@code null} for none. */
     private CpuShader shader;
+    /** Reading of the texture when its texels are mixed, {@code null} to read the nearest one. */
+    private AwtSmooth smooth;
+    /** How reduced the texture is on the triangle drawn. */
+    private double reduction;
+    /** Reading of the second picture when it is smooth, {@code null} to read its nearest pixel. */
+    private AwtSmooth smoothDetail;
     /** Pixels of the texture. */
     private int[] pixels;
     /** Width of the texture in pixels. */
@@ -104,6 +112,8 @@ final class AwtShaderInput implements ShaderInput
         repeated = entry.getMeshWrap() == WrapMode.REPEAT;
         final int detail = entry.getDetail();
         final boolean detailed = detail != Material.NO_DETAIL && textures.isAlive(detail);
+        smooth = colors.isActive() ? null : textures.getSmooth(texture);
+        smoothDetail = detailed ? textures.getSmooth(detail) : null;
         details = detailed ? textures.getPixels(detail) : null;
         detailWidth = detailed ? textures.getWidth(detail) : 0;
         detailHeight = detailed ? textures.getHeight(detail) : 0;
@@ -120,6 +130,23 @@ final class AwtShaderInput implements ShaderInput
     }
 
     /**
+     * Tells how the point of the picture changes across the triangle drawn next, for a smooth texture (ADR-0643). A
+     * picture that repeats is not reduced, as on the OpenGL backend.
+     *
+     * @param rightU The change of the horizontal point to the pixel at the right, in texels.
+     * @param rightV The change of the vertical point to the pixel at the right.
+     * @param downU The change of the horizontal point to the pixel below.
+     * @param downV The change of the vertical point to the pixel below.
+     */
+    void setReduction(double rightU, double rightV, double downU, double downV)
+    {
+        if (smooth != null)
+        {
+            reduction = repeated ? 0.0 : AwtSmooth.reduction(rightU, rightV, downU, downV);
+        }
+    }
+
+    /**
      * Returns the color of a point of the picture, by the shader when there is one.
      *
      * @param u The horizontal position in the picture, in pixels.
@@ -130,7 +157,7 @@ final class AwtShaderInput implements ShaderInput
     {
         final double x = inside(u, width);
         final double y = inside(v, height);
-        color = pixel((int) x, (int) y);
+        color = smooth == null ? pixel((int) x, (int) y) : mixed(x, y);
         if (shader == null)
         {
             return color;
@@ -166,6 +193,7 @@ final class AwtShaderInput implements ShaderInput
         final double endX = x + rightU * (count - 1);
         final double endY = y + rightV * (count - 1);
         if (shader == null
+            && smooth == null
             && isInside(x, endX, -left, Math.min(width, textureWidth - left))
             && isInside(y, endY, -top, Math.min(height, textureHeight - top)))
         {
@@ -267,6 +295,20 @@ final class AwtShaderInput implements ShaderInput
         return colors.get(column, row, pixels[row * textureWidth + column]);
     }
 
+    /**
+     * Mixes the texels of the picture around a point, never those beyond its sides.
+     *
+     * @param x The horizontal position in the picture, in pixels.
+     * @param y The vertical position in the picture, in pixels.
+     * @return The straight color.
+     */
+    private int mixed(double x, double y)
+    {
+        return smooth.read(left + Math.clamp(x, HALF, width - HALF),
+                           top + Math.clamp(y, HALF, height - HALF),
+                           reduction);
+    }
+
     @Override
     public float getX()
     {
@@ -303,7 +345,11 @@ final class AwtShaderInput implements ShaderInput
         final int column = (int) Math.floor(x);
         final int row = (int) Math.floor(y);
         final int result;
-        if (repeated)
+        if (smooth != null)
+        {
+            result = getMixed(x, y);
+        }
+        else if (repeated)
         {
             result = pixel(Math.floorMod(column, width), Math.floorMod(row, height));
         }
@@ -318,6 +364,21 @@ final class AwtShaderInput implements ShaderInput
         return result;
     }
 
+    /**
+     * Mixes the texels of the picture around any point, as {@link #getTexel(float, float)} reads the nearest one.
+     *
+     * @param x The horizontal position in the picture, in pixels.
+     * @param y The vertical position in the picture, in pixels.
+     * @return The straight color, transparent beyond the sides of a picture that is not repeated.
+     */
+    private int getMixed(float x, float y)
+    {
+        final double column = repeated ? x - Math.floor((double) x / width) * width : x;
+        final double row = repeated ? y - Math.floor((double) y / height) * height : y;
+        final boolean across = column >= 0.0 && column < width;
+        return across && row >= 0.0 && row < height ? mixed(column, row) : 0;
+    }
+
     @Override
     public int getDetail(float u, float v)
     {
@@ -325,9 +386,11 @@ final class AwtShaderInput implements ShaderInput
         {
             return WHITE;
         }
-        final int x = Math.min((int) ((u - Math.floor(u)) * detailWidth), detailWidth - 1);
-        final int y = Math.min((int) ((v - Math.floor(v)) * detailHeight), detailHeight - 1);
-        return details[y * detailWidth + x];
+        final double x = (u - Math.floor(u)) * detailWidth;
+        final double y = (v - Math.floor(v)) * detailHeight;
+        return smoothDetail != null
+                ? smoothDetail.read(x, y, 0.0)
+                : details[Math.min((int) y, detailHeight - 1) * detailWidth + Math.min((int) x, detailWidth - 1)];
     }
 
     @Override

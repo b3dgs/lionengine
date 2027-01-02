@@ -461,6 +461,12 @@ final class WebGl implements Gl
     }
 
     @Override
+    public void glGenerateMipmap(int target)
+    {
+        context.generateMipmap(target);
+    }
+
+    @Override
     public void glTexParameteri(int target, int parameter, int param)
     {
         context.texParameteri(target, parameter, param);

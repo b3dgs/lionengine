@@ -35,6 +35,7 @@ import com.b3dgs.lionengine.AsyncHandle;
 import com.b3dgs.lionengine.FakeWorkerPool;
 import com.b3dgs.lionengine.InboxSpy;
 import com.b3dgs.lionengine.render.PixelSource;
+import com.b3dgs.lionengine.render.TextureSampling;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.FakeResourceProvider;
 import com.b3dgs.lionengine.resources.ResourceException;
@@ -44,7 +45,8 @@ import com.b3dgs.lionengine.testsupport.RecordingBackend;
 
 /**
  * Tests of {@link ImageCache#setPixelsDropped(boolean)}: the pixels of the image files leave the memory at the upload
- * and are read again from their file, those made by code stay (ADR-0641, REQ-SPRITE-024).
+ * and are read again from their file, those made by code stay (ADR-0641, REQ-SPRITE-024); and of
+ * {@link ImageCache#setSmooth(boolean)} (ADR-0643, REQ-SPRITE-025).
  */
 final class ImagePixelsTest
 {
@@ -52,6 +54,8 @@ final class ImagePixelsTest
     private static final ResourceKey HERO = new ResourceKey("hero.png");
     /** Key of a second image. */
     private static final ResourceKey TREE = new ResourceKey("tree.png");
+    /** Key of a third image. */
+    private static final ResourceKey OTHER = new ResourceKey("other.png");
     /** Key of an atlas file. */
     private static final ResourceKey ATLAS = new ResourceKey("atlas.json");
     /** Pixels of the test image, 3 by 2. */
@@ -271,6 +275,35 @@ final class ImagePixelsTest
         assertSame(decoder.last.array(), backend.getPixels(image.getTexture()));
         assertEquals(PIXELS[3], image.getPixel(0, 1));
         assertEquals(1, decoder.count);
+    }
+
+    /**
+     * The images that enter the cache are sharp, or smooth when it asks so, and keep it once reloaded; those already
+     * cached do not change.
+     */
+    @Test
+    void testSmooth()
+    {
+        final RecordingBackend backend = new RecordingBackend();
+        final ImageCache images = new ImageCache(new Resources(provider), backend);
+        final Image hero = images.load(HERO);
+        images.setSmooth(true);
+        final Image again = images.load(HERO);
+        final Image tree = images.load(TREE);
+        images.setSmooth(false);
+        final Image variant = images.add(TREE, "variant", tree.copyToBuffer());
+
+        assertEquals(TextureSampling.SHARP, backend.getSampling(hero.getTexture()));
+        assertEquals(hero.getTexture(), again.getTexture());
+        assertEquals(TextureSampling.SMOOTH, backend.getSampling(tree.getTexture()));
+        assertEquals(TextureSampling.SHARP, backend.getSampling(variant.getTexture()));
+
+        images.reload(TREE);
+        assertEquals(TextureSampling.SMOOTH, backend.getSampling(tree.getTexture()));
+        images.setPixelsDropped(true);
+        images.setSmooth(true);
+        provider.put(OTHER, PngWriter.rgba(3, 2, OTHERS).write());
+        assertEquals(TextureSampling.SMOOTH, backend.getSampling(images.load(OTHER).getTexture()));
     }
 
     /**

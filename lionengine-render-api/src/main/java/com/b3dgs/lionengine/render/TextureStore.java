@@ -40,6 +40,16 @@ import com.b3dgs.lionengine.Checks;
  * </p>
  *
  * <p>
+ * Sampling (ADR-0643, REQ-SPRITE-025): a texture is {@link TextureSampling#SHARP} unless its creation says
+ * {@link TextureSampling#SMOOTH}. The colors of a smooth texture are mixed in proportion to their opacity, so that the
+ * color of a transparent texel never shows. An entry mixes only the texels of its source rectangle, but the reduced
+ * copies mix the neighbors of a page: leave a transparent or repeated border around the pictures of a smooth page drawn
+ * small. The sampling also holds for a texture read as a normal map or as the second texture of a material. An entry
+ * with a raster that applies, or with a line table, reads the nearest texel of any texture. On OpenGL ES 2.0 and WebGL
+ * 1, a texture whose width or height is not a power of two may have no reduced copies: it is then only mixed.
+ * </p>
+ *
+ * <p>
  * Threads: every method is called on the runtime thread (cache rule, ADR-0018); the GPU upload itself happens on the
  * render thread, at first use or at {@link #prepare(int)}, never on a loading worker.
  * </p>
@@ -64,6 +74,25 @@ public interface TextureStore
     int create(int width, int height, int[] argb);
 
     /**
+     * Creates a texture with a sampling (ADR-0643, REQ-SPRITE-025), otherwise as {@link #create(int, int, int[])}. This
+     * default, the one of a store without smooth sampling, creates a sharp texture.
+     *
+     * @param width The width in pixels (positive).
+     * @param height The height in pixels (positive).
+     * @param argb The pixels, at least {@code width * height} values, shared read-only from now on (never
+     *            {@code null}).
+     * @param sampling The sampling (never {@code null}).
+     * @return The texture handle, as the one of {@link #create(int, int, int[])}.
+     * @throws IllegalArgumentException If a size is not positive, {@code argb} is {@code null} or too short, or
+     *             {@code sampling} is {@code null}.
+     */
+    default int create(int width, int height, int[] argb, TextureSampling sampling)
+    {
+        Checks.notNull(sampling, "Sampling");
+        return create(width, height, argb);
+    }
+
+    /**
      * Creates a texture whose pixels can be given again, so that a backend which holds them in the graphics card does
      * not keep them (ADR-0641, REQ-SPRITE-024). Such a backend asks for them at each upload, the first one and the one
      * that follows a lost context, and calls {@link PixelSource#dropPixels()} once the upload is done. This default,
@@ -85,6 +114,28 @@ public interface TextureStore
     }
 
     /**
+     * Creates a texture whose pixels can be given again, with a sampling (ADR-0643, REQ-SPRITE-025), otherwise as
+     * {@link #createFrom(int, int, PixelSource)}. This default gives a sharp texture to that method, and asks for the
+     * pixels of a smooth one now, as a backend that draws from the pixels themselves.
+     *
+     * @param width The width in pixels (positive).
+     * @param height The height in pixels (positive).
+     * @param source The source of the pixels, which gives at least {@code width * height} values (never
+     *            {@code null}).
+     * @param sampling The sampling (never {@code null}).
+     * @return The texture handle, as the one of {@link #create(int, int, int[])}.
+     * @throws IllegalArgumentException If a size is not positive, {@code source} or {@code sampling} is {@code null},
+     *             or the pixels are asked for now and are too short.
+     */
+    default int createFrom(int width, int height, PixelSource source, TextureSampling sampling)
+    {
+        Checks.notNull(source, "Source of the pixels");
+        return sampling == TextureSampling.SHARP
+                ? createFrom(width, height, source)
+                : create(width, height, source.getPixels(), sampling);
+    }
+
+    /**
      * Creates a texture that commands are drawn into with {@link RenderBackend#draw(int, CommandBuffer)} and
      * {@link RenderBackend#drawOver(int, CommandBuffer)} (ADR-0583, REQ-SPRITE-022). Its handle is the one of a
      * texture: an entry draws it, whole or in part, with a material or a mesh. It is transparent until it is drawn, and
@@ -100,6 +151,24 @@ public interface TextureStore
     default int createTarget(int width, int height)
     {
         throw new UnsupportedOperationException(TargetCommands.ERROR_UNSUPPORTED + this);
+    }
+
+    /**
+     * Creates a texture that commands are drawn into, with a sampling (ADR-0643, REQ-SPRITE-025), otherwise as
+     * {@link #createTarget(int, int)}. The reduced copies of a smooth one are made again after each drawing into it.
+     * This default, the one of a store without smooth sampling, creates a sharp texture.
+     *
+     * @param width The width in pixels (positive).
+     * @param height The height in pixels (positive).
+     * @param sampling The sampling (never {@code null}).
+     * @return The texture handle, positive, valid until {@link #release(int)}.
+     * @throws IllegalArgumentException If a size is not positive or {@code sampling} is {@code null}.
+     * @throws UnsupportedOperationException If the store holds no such texture.
+     */
+    default int createTarget(int width, int height, TextureSampling sampling)
+    {
+        Checks.notNull(sampling, "Sampling of the target");
+        return createTarget(width, height);
     }
 
     /**

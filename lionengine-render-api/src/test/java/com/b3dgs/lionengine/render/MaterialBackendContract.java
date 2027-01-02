@@ -380,6 +380,46 @@ public abstract class MaterialBackendContract
     }
 
     /**
+     * A shader gets the mixed texels of a smooth picture and of a smooth second picture, as straight colors
+     * (ADR-0643, REQ-SPRITE-025).
+     */
+    @Test
+    void testShaderSmooth()
+    {
+        final RenderBackend backend = createBackend(resources());
+        backend.registerShader(MIXED);
+        backend.registerShader(MOVED);
+        final int picture = backend.getTextureStore().create(4, 1, new int[]
+        {
+            WHITE, RED, 0x80FF0000, WHITE
+        }, TextureSampling.SMOOTH);
+        final int detail = backend.getTextureStore().create(2, 1, new int[]
+        {
+            BLUE, 0x000000FF
+        }, TextureSampling.SMOOTH);
+        final Material mixed = new Material(MIXED);
+        mixed.setDetail(detail);
+        mixed.setValue(AMOUNT, 1.0F);
+        final CommandBuffer commands = commands(backend);
+        commands.add(picture, 1, 0, 2, 1).scale(16.0F, 8.0F).material(mixed);
+        commands.add(picture, 1, 0, 2, 1).position(0.0F, 10.0F).scale(16.0F, 8.0F).material(new Material(MOVED));
+
+        final int[] frame = presentAndRead(backend, commands);
+
+        for (int x = 0; x < 32; x++)
+        {
+            final double part = Math.clamp((x + 0.5) / 16.0 - 0.5, 0.0, 1.0);
+            assertPixel(mix(BLUE, MARK, part), frame, x, 4);
+        }
+        for (int x = 8; x < 16; x++)
+        {
+            assertPixel(mix(MARK, RED, 128.0 / 255.0), frame, x, 14);
+        }
+        assertPixel(mix(MARK, RED, 1.0 - 0.5 * 0.53125), frame, 0, 14);
+        assertPixel(MARK, frame, 16, 14);
+    }
+
+    /**
      * A shader reads the other texels of its source rectangle, transparent outside it even inside the texture, whatever
      * the flip of the entry.
      */

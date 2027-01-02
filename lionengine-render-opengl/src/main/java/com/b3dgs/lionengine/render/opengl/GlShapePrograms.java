@@ -49,7 +49,7 @@ final class GlShapePrograms
     private final Map<CustomShader, GlShapeProgram> programs = new IdentityHashMap<>();
     /** Programs of the same shaders for the entries with a raster. */
     private final Map<CustomShader, GlShapeProgram> rasterPrograms = new IdentityHashMap<>();
-    /** Program of a mesh without material. */
+    /** Program of a mesh or of a smooth texture, without material. */
     private final GlShapeProgram plain;
     /** Program of a mesh with a raster, without material. */
     private final GlShapeProgram plainRaster;
@@ -172,22 +172,23 @@ final class GlShapePrograms
 
     /**
      * Returns the program that draws the triangles of an entry: the one of its shader when it can draw, or the one of
-     * the engine for a mesh; the one that reads its raster when it applies.
+     * the engine for a mesh or a smooth texture (ADR-0643); the one that reads its raster when it applies.
      *
      * @param gl The binding.
      * @param command The entry.
-     * @param rasters The raster resources.
+     * @param textures The textures and the raster resources.
      * @param current The generation of the current context.
      * @return The program, made; {@code null} for an entry drawn without triangles.
      */
-    GlShapeProgram choose(Gl gl, RenderCommand command, GlRasters rasters, int current)
+    GlShapeProgram choose(Gl gl, RenderCommand command, GlTextures textures, int current)
     {
         final CustomShader shader = command.getShader();
-        final boolean meshed = command.getMesh() != null;
+        final boolean meshed = command.getMesh() != null || textures.isSmooth(command.getTexture());
         GlShapeProgram program = null;
         if (command.getLineTable() == null && (meshed || programs.containsKey(shader)))
         {
-            final boolean rastered = rasters.isUsable(gl, command.getIndexMap(), command.getLinePalette(), current);
+            final boolean rastered = textures.getRasters()
+                                             .isUsable(gl, command.getIndexMap(), command.getLinePalette(), current);
             if (prepare(gl, shader, rastered, current))
             {
                 program = rastered ? rasterPrograms.get(shader) : programs.get(shader);

@@ -184,6 +184,8 @@ public final class ImageCache
     private long usedBytes;
     /** {@code true} if the pixels of the next images read from a file are dropped once uploaded. */
     private boolean pixelsDropped;
+    /** {@code true} if the textures of the next images are smooth. */
+    private boolean smooth;
 
     /**
      * Creates an empty cache without limit, with {@link PngDecoder} registered for {@code png} and {@link GifDecoder}
@@ -280,6 +282,29 @@ public final class ImageCache
     {
         thread.checkConfiguration();
         this.pixelsDropped = pixelsDropped;
+    }
+
+    /**
+     * Makes the textures of the images that enter the cache after the call smooth or sharp
+     * ({@link com.b3dgs.lionengine.render.TextureSampling}, ADR-0643, REQ-SPRITE-025): loaded, added, baked, packed,
+     * or the pages of an atlas file. Sharp by default, which suits pixel art. A game with both kinds of art sets
+     * {@code true} to load the detailed one, then {@code false}. An image keeps the sampling it entered with: an image
+     * already cached does not change, and neither does one decoded again by {@link #reload(ResourceKey)}.
+     *
+     * <p>
+     * An image loaded by {@link #loadAsync(ResourceKey, WorkerPool, Inbox)} enters the cache at its delivery. The
+     * images of a page have a border of one pixel, enough for a smooth page drawn at its own size or larger; drawn
+     * smaller, an image may show a trace of its neighbors in the page: do not pack such images.
+     * </p>
+     *
+     * @param smooth {@code true} for smooth textures, {@code false} for sharp ones.
+     * @throws IllegalStateException If called on another thread than the owner of the cache; before its first use, the
+     *             cache has no owner and any thread may set it.
+     */
+    public void setSmooth(boolean smooth)
+    {
+        thread.checkConfiguration();
+        this.smooth = smooth;
     }
 
     /**
@@ -809,6 +834,16 @@ public final class ImageCache
     private Image store(ImageKey imageKey, int width, int height, int[] argb)
     {
         return store(ImageEntry.create(this, imageKey, width, height, argb, null));
+    }
+
+    /**
+     * Tells whether the textures of the images that enter the cache now are smooth.
+     *
+     * @return {@code true} for smooth textures.
+     */
+    boolean isSmooth()
+    {
+        return smooth;
     }
 
     /**

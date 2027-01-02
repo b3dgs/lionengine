@@ -25,6 +25,7 @@ import java.util.Arrays;
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.PixelSource;
 import com.b3dgs.lionengine.render.RasterResources;
+import com.b3dgs.lionengine.render.TextureSampling;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
@@ -42,6 +43,14 @@ import com.b3dgs.lionengine.render.TextureStore;
  * {@code 1} and are never reused, so a released handle never draws another texture. Thread: the runtime thread, where
  * the context is current.
  * </p>
+ *
+ * <p>
+ * A smooth texture (ADR-0643, REQ-SPRITE-025) holds colors premultiplied by their alpha, so that the mix of its texels
+ * ignores the color of the transparent ones: a shader that reads it divides or skips the multiplication
+ * ({@link #isSmooth(int)}). Its reduced images are made after each upload and each drawing into it, where the context
+ * makes them for its size. OpenGL ES 2.0 keeps the filter in the texture, so each bind sets the one its reader wants
+ * when it changes.
+ * </p>
  */
 final class GlTextures implements TextureStore
 {
@@ -49,10 +58,20 @@ final class GlTextures implements TextureStore
     static final int BAND_PIXELS = 262_144;
     /** Initial number of texture slots. */
     private static final int INITIAL_SLOTS = 16;
+    /** Filter of a texture read at its nearest texel. */
+    private static final byte NEAREST = 0;
+    /** Filter of a texture whose texels are mixed. */
+    private static final byte MIXED = 1;
+    /** Filter of a texture whose texels are mixed, in its reduced images when it is drawn smaller. */
+    private static final byte REDUCED = 2;
     /** Bytes of a pixel. */
     private static final int PIXEL_BYTES = 4;
     /** Shift of the red channel in an ARGB pixel, and of the blue channel in a little-endian RGBA word. */
     private static final int HIGH_SHIFT = 16;
+    /** Shift of the green channel in an ARGB pixel. */
+    private static final int GREEN_SHIFT = 8;
+    /** Shift of the alpha channel in an ARGB pixel. */
+    private static final int ALPHA_SHIFT = 24;
     /** Mask of the alpha channel. */
     private static final int ALPHA = 0xFF000000;
     /** Mask of the green channel. */
@@ -65,6 +84,8 @@ final class GlTextures implements TextureStore
     private static final int[] SOURCED = new int[0];
     /** Name of a texture in the messages. */
     private static final String TEXTURE = "Texture";
+    /** Name of the sampling in the messages. */
+    private static final String SAMPLING = "Sampling";
     /** Message of a texture that is not alive. */
     private static final String ERROR_NOT_ALIVE = "Texture not alive: ";
 
@@ -95,6 +116,43 @@ final class GlTextures implements TextureStore
         return (argb & (ALPHA | GREEN)) + red + blue;
     }
 
+    /**
+     * Multiplies the channels of a pixel by its alpha, each rounded half up.
+     *
+     * @param argb The pixel, straight alpha.
+     * @return The pixel, premultiplied.
+     */
+    static int premultiply(int argb)
+    {
+        final int alpha = argb >>> ALPHA_SHIFT;
+        final int red = multiply(argb >> HIGH_SHIFT & CHANNEL, alpha) << HIGH_SHIFT;
+        final int green = multiply(argb >> GREEN_SHIFT & CHANNEL, alpha) << GREEN_SHIFT;
+        return (argb & ALPHA) + red + green + multiply(argb & CHANNEL, alpha);
+    }
+
+    /**
+     * Multiplies a channel by an alpha.
+     *
+     * @param channel The channel, in {@code [0, 255]}.
+     * @param alpha The alpha, in {@code [0, 255]}.
+     * @return Their product over 255, rounded half up.
+     */
+    private static int multiply(int channel, int alpha)
+    {
+        return (channel * alpha + CHANNEL / 2) / CHANNEL;
+    }
+
+    /**
+     * Tells whether a size is a power of two.
+     *
+     * @param size The size (positive).
+     * @return {@code true} if it is.
+     */
+    private static boolean isPowerOfTwo(int size)
+    {
+        return Integer.bitCount(size) == 1;
+    }
+
     /** Context of the platform. */
     private final GlContext context;
     /** Index maps and line palettes, in the handle space of the textures. */
@@ -115,6 +173,10 @@ final class GlTextures implements TextureStore
     private int[] generations = new int[INITIAL_SLOTS];
     /** Generation of the context that holds the pixels drawn into each texture, by handle, {@code 0} for none. */
     private int[] drawnIn = new int[INITIAL_SLOTS];
+    /** Best filter of each texture by handle, {@link #NEAREST} for a sharp one; chosen at each upload. */
+    private byte[] bestFilters = new byte[INITIAL_SLOTS];
+    /** Filter each texture has in the context, by handle. */
+    private byte[] filters = new byte[INITIAL_SLOTS];
     /** Last handle given. */
     private int last;
     /** Bytes of the last band uploaded, grown when needed, {@code null} until the first upload. */
@@ -238,6 +300,74 @@ final class GlTextures implements TextureStore
      */
     boolean bind(Gl gl, int texture, int generation)
     {
+        return bind(gl, texture, generation, REDUCED);
+    }
+
+    /**
+     * Binds a texture as {@link #bind(Gl, int, int)} does, to be read at its nearest texel whatever its sampling.
+     *
+     * @param gl The binding.
+     * @param texture The texture handle.
+     * @param generation The generation of the current context (positive).
+     * @return {@code true} if bound.
+     */
+    boolean bindNearest(Gl gl, int texture, int generation)
+    {
+        return bind(gl, texture, generation, NEAREST);
+    }
+
+    /**
+     * Binds a texture as {@link #bind(Gl, int, int)} does, to be read without its reduced images: for a picture that
+     * repeats, whose point jumps from a side to the other between two pixels, which the device would take for a
+     * picture drawn very small.
+     *
+     * @param gl The binding.
+     * @param texture The texture handle.
+     * @param generation The generation of the current context (positive).
+     * @return {@code true} if bound.
+     */
+    boolean bindRepeated(Gl gl, int texture, int generation)
+    {
+        return bind(gl, texture, generation, MIXED);
+    }
+
+    /**
+     * Tells whether a texture is smooth: its colors are premultiplied in the context.
+     *
+     * @param texture The texture handle.
+     * @return {@code true} if it is a living smooth texture.
+     */
+    boolean isSmooth(int texture)
+    {
+        return isAlive(texture) && bestFilters[texture] != NEAREST;
+    }
+
+    /**
+     * Makes the reduced images of a texture whose pixels changed, when it has some. Leaves it bound then.
+     *
+     * @param gl The binding.
+     * @param texture The handle of a texture uploaded in the current context.
+     */
+    void reduce(Gl gl, int texture)
+    {
+        if (bestFilters[texture] == REDUCED)
+        {
+            gl.glBindTexture(GlValues.TEXTURE_2D, textures[texture]);
+            gl.glGenerateMipmap(GlValues.TEXTURE_2D);
+        }
+    }
+
+    /**
+     * Binds a texture to the active unit, uploaded first if it is not in the current context, with a filter.
+     *
+     * @param gl The binding.
+     * @param texture The texture handle.
+     * @param generation The generation of the current context.
+     * @param wanted The best filter wanted, used up to the best one of the texture.
+     * @return {@code true} if bound.
+     */
+    private boolean bind(Gl gl, int texture, int generation, byte wanted)
+    {
         final boolean drawable = isAlive(texture) && fits(gl, texture, generation);
         if (drawable)
         {
@@ -249,8 +379,28 @@ final class GlTextures implements TextureStore
             {
                 upload(gl, texture, generation);
             }
+            final byte filter = (byte) Math.min(wanted, bestFilters[texture]);
+            if (filter != filters[texture])
+            {
+                setFilter(gl, filter);
+                filters[texture] = filter;
+            }
         }
         return drawable;
+    }
+
+    /**
+     * Sets the filter of the bound texture.
+     *
+     * @param gl The binding.
+     * @param filter The filter.
+     */
+    private static void setFilter(Gl gl, byte filter)
+    {
+        final int enlarged = filter == NEAREST ? GlValues.NEAREST : GlValues.LINEAR;
+        final int reduced = filter == REDUCED ? GlValues.LINEAR_MIPMAP_LINEAR : enlarged;
+        gl.glTexParameteri(GlValues.TEXTURE_2D, GlValues.TEXTURE_MIN_FILTER, reduced);
+        gl.glTexParameteri(GlValues.TEXTURE_2D, GlValues.TEXTURE_MAG_FILTER, enlarged);
     }
 
     /**
@@ -289,19 +439,27 @@ final class GlTextures implements TextureStore
         generations[texture] = generation;
         gl.glBindTexture(GlValues.TEXTURE_2D, names[0]);
         setParameters(gl, GlValues.NEAREST);
+        filters[texture] = NEAREST;
         final int width = widths[texture];
         final int height = heights[texture];
+        final boolean smooth = bestFilters[texture] != NEAREST;
         final int rows = Math.clamp(BAND_PIXELS / width, 1, height);
         ensureBand(width * rows);
         if (rows == height)
         {
-            convert(argb, 0, width * height);
+            convert(argb, 0, width * height, smooth);
             setImage(gl, width, height, upload);
         }
         else
         {
             setImage(gl, width, height, null);
-            uploadBands(gl, argb, width, height, rows);
+            uploadBands(gl, argb, width, height, rows, smooth);
+        }
+        if (smooth)
+        {
+            final boolean reducible = context.hasMipmapsOfAnySize() || isPowerOfTwo(width) && isPowerOfTwo(height);
+            bestFilters[texture] = reducible ? REDUCED : MIXED;
+            reduce(gl, texture);
         }
         if (source != null)
         {
@@ -350,12 +508,20 @@ final class GlTextures implements TextureStore
      * @param argb The pixels of the texture, {@link #DRAWN} for transparent ones.
      * @param from The index of the first pixel.
      * @param count The number of pixels.
+     * @param smooth {@code true} to multiply the colors by their alpha.
      */
-    private void convert(int[] argb, int from, int count)
+    private void convert(int[] argb, int from, int count, boolean smooth)
     {
         if (argb == DRAWN)
         {
             Arrays.fill(converted, 0, count, 0);
+        }
+        else if (smooth)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                converted[i] = toRgba(premultiply(argb[from + i]));
+            }
         }
         else
         {
@@ -395,13 +561,14 @@ final class GlTextures implements TextureStore
      * @param width The width in pixels.
      * @param height The height in pixels.
      * @param rows The number of rows of a band, the last one having the rows left.
+     * @param smooth {@code true} to multiply the colors by their alpha.
      */
-    private void uploadBands(Gl gl, int[] argb, int width, int height, int rows)
+    private void uploadBands(Gl gl, int[] argb, int width, int height, int rows, boolean smooth)
     {
         for (int top = 0; top < height; top += rows)
         {
             final int count = Math.min(rows, height - top);
-            convert(argb, top * width, count * width);
+            convert(argb, top * width, count * width, smooth);
             gl.glTexSubImage2D(GlValues.TEXTURE_2D,
                                top,
                                width,
@@ -450,6 +617,40 @@ final class GlTextures implements TextureStore
         return texture;
     }
 
+    @Override
+    public int create(int width, int height, int[] argb, TextureSampling sampling)
+    {
+        Checks.notNull(sampling, SAMPLING);
+        return setSampling(create(width, height, argb), sampling);
+    }
+
+    @Override
+    public int createFrom(int width, int height, PixelSource source, TextureSampling sampling)
+    {
+        Checks.notNull(sampling, SAMPLING);
+        return setSampling(createFrom(width, height, source), sampling);
+    }
+
+    @Override
+    public int createTarget(int width, int height, TextureSampling sampling)
+    {
+        Checks.notNull(sampling, SAMPLING);
+        return setSampling(createTarget(width, height), sampling);
+    }
+
+    /**
+     * Gives its sampling to a texture just created.
+     *
+     * @param texture The handle.
+     * @param sampling The sampling.
+     * @return The handle.
+     */
+    private int setSampling(int texture, TextureSampling sampling)
+    {
+        bestFilters[texture] = sampling == TextureSampling.SMOOTH ? MIXED : NEAREST;
+        return texture;
+    }
+
     /**
      * Takes the next handle, growing the arrays when full.
      *
@@ -471,6 +672,8 @@ final class GlTextures implements TextureStore
             textures = Arrays.copyOf(textures, slots);
             generations = Arrays.copyOf(generations, slots);
             drawnIn = Arrays.copyOf(drawnIn, slots);
+            bestFilters = Arrays.copyOf(bestFilters, slots);
+            filters = Arrays.copyOf(filters, slots);
         }
         return last;
     }

@@ -297,6 +297,12 @@ final class AndroidGl implements Gl
     }
 
     @Override
+    public void glGenerateMipmap(int target)
+    {
+        GLES20.glGenerateMipmap(target);
+    }
+
+    @Override
     public void glTexParameteri(int target, int parameter, int param)
     {
         GLES20.glTexParameteri(target, parameter, param);

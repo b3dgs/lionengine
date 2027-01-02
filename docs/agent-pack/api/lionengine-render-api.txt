@@ -349,10 +349,15 @@ enum StageKind
 final class TargetCommands
   TargetCommands()
   void check(CommandBuffer commands, int width, int height)
+enum TextureSampling
+  SHARP, SMOOTH
 interface TextureStore
   int create(int width, int height, int[] argb)
+  default int create(int width, int height, int[] argb, TextureSampling sampling)
   default int createFrom(int width, int height, PixelSource source)
+  default int createFrom(int width, int height, PixelSource source, TextureSampling sampling)
   default int createTarget(int width, int height)
+  default int createTarget(int width, int height, TextureSampling sampling)
   default int createIndexMap(int x, int y, int width, int height, int colors, byte[] slots)
   default int createLinePalette(int colors, int lines, int[] rgb)
   default void update(int linePalette)

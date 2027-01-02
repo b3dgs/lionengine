@@ -33,6 +33,8 @@ import com.b3dgs.lionengine.render.CustomShader;
 import com.b3dgs.lionengine.render.Material;
 import com.b3dgs.lionengine.render.Mesh;
 import com.b3dgs.lionengine.render.ShaderInput;
+import com.b3dgs.lionengine.render.TextureSampling;
+import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.render.WrapMode;
 
 /**
@@ -92,6 +94,29 @@ final class RecordingMaterialTest
         assertEquals(WrapMode.REPEAT, entry.getMeshWrap());
         assertNull(backend.getLastFrame().get(1).getMaterial());
         assertNull(backend.getLastFrame().get(1).getMesh());
+    }
+
+    /**
+     * The sampling of a texture is the one of its creation, sharp unless told, until its release (ADR-0643,
+     * REQ-SPRITE-025).
+     */
+    @Test
+    void testSampling()
+    {
+        final TextureStore store = backend.getTextureStore();
+        final int usual = store.create(1, 1, new int[1]);
+        final int smooth = store.create(1, 1, new int[1], TextureSampling.SMOOTH);
+        final int sharp = store.createTarget(1, 1, TextureSampling.SHARP);
+        final int target = store.createTarget(1, 1, TextureSampling.SMOOTH);
+
+        assertEquals(TextureSampling.SHARP, backend.getSampling(usual));
+        assertEquals(TextureSampling.SMOOTH, backend.getSampling(smooth));
+        assertEquals(TextureSampling.SHARP, backend.getSampling(sharp));
+        assertEquals(TextureSampling.SMOOTH, backend.getSampling(target));
+        assertThrows(IllegalArgumentException.class, () -> store.create(1, 1, new int[1], null));
+        assertThrows(IllegalArgumentException.class, () -> store.createTarget(1, 1, null));
+        store.release(smooth);
+        assertThrows(IllegalArgumentException.class, () -> backend.getSampling(smooth));
     }
 
     /**

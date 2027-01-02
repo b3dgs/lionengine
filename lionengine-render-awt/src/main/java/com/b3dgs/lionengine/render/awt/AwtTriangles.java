@@ -240,6 +240,7 @@ final class AwtTriangles
         rightV = secondV * stepsX[1] + thirdV * stepsX[THIRD];
         downU = secondU * stepsY[1] + thirdU * stepsY[THIRD];
         downV = secondV * stepsY[1] + thirdV * stepsY[THIRD];
+        input.setReduction(rightU, rightV, downU, downV);
     }
 
     /**

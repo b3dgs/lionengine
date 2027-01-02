@@ -41,6 +41,8 @@ public final class FakeGlContext implements GlContext
     private final List<String> messages = new ArrayList<>();
     /** Whether the context is current. */
     private boolean current = true;
+    /** Whether the context reduces the textures of any size. */
+    private boolean anySize;
 
     /**
      * Creates a current context of OpenGL ES 2.0, shading language version {@code 100}.
@@ -97,6 +99,22 @@ public final class FakeGlContext implements GlContext
     public void setCurrent(boolean value)
     {
         current = value;
+    }
+
+    /**
+     * Makes the context reduce the textures of any size or not, as at first.
+     *
+     * @param value {@code true} for any size.
+     */
+    public void setMipmapsOfAnySize(boolean value)
+    {
+        anySize = value;
+    }
+
+    @Override
+    public boolean hasMipmapsOfAnySize()
+    {
+        return anySize;
     }
 
     @Override

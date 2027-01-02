@@ -196,6 +196,10 @@ public final class FakeGl implements Gl
     private final List<float[]> uniformValues = new ArrayList<>();
     /** Uniform values at each recorded draw, by location. */
     private final List<float[][]> drawUniforms = new ArrayList<>();
+    /** Minification filters by texture name. */
+    private int[] minFilters = new int[NAMES];
+    /** Number of times the reduced images of each texture were made, by texture name. */
+    private int[] mipmaps = new int[NAMES];
     /** Number of texture binding calls. */
     private int textureBinds;
     /** Number of calls setting a uniform of two values. */
@@ -698,6 +702,8 @@ public final class FakeGl implements Gl
             images = Arrays.copyOf(images, size);
             formats = Arrays.copyOf(formats, size);
             filters = Arrays.copyOf(filters, size);
+            minFilters = Arrays.copyOf(minFilters, size);
+            mipmaps = Arrays.copyOf(mipmaps, size);
             buffers = Arrays.copyOf(buffers, size);
             sources = Arrays.copyOf(sources, size);
             types = Arrays.copyOf(types, size);
@@ -1312,6 +1318,38 @@ public final class FakeGl implements Gl
         {
             filters[texture] = param;
         }
+        else if (parameter == GlValues.TEXTURE_MIN_FILTER)
+        {
+            minFilters[texture] = param;
+        }
+    }
+
+    @Override
+    public void glGenerateMipmap(int target)
+    {
+        mipmaps[texture]++;
+    }
+
+    /**
+     * Returns the minification filter of a texture.
+     *
+     * @param name The name of the texture.
+     * @return The last value set.
+     */
+    public int getMinFilter(int name)
+    {
+        return minFilters[name];
+    }
+
+    /**
+     * Returns how many times the reduced images of a texture were made.
+     *
+     * @param name The name of the texture.
+     * @return The number of {@code glGenerateMipmap} calls with it bound.
+     */
+    public int getMipmaps(int name)
+    {
+        return mipmaps[name];
     }
 
     @Override

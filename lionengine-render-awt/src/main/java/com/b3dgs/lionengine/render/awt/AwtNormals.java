@@ -108,6 +108,12 @@ final class AwtNormals
     private int normalWidth;
     /** Height of the normal map of the entry drawn. */
     private int normalHeight;
+    /** Reading of the texture of the entry drawn when it is smooth, {@code null} otherwise. */
+    private AwtSmooth smoothColors;
+    /** Reading of its normal map when it is smooth, {@code null} otherwise. */
+    private AwtSmooth smoothNormals;
+    /** How reduced the texture of the entry drawn is. */
+    private double reduction;
     /** Tint alpha times alpha of the entry drawn, in {@code [0, 1]}. */
     private double opacity;
     /** Cosine of the rotation of the entry drawn. */
@@ -213,8 +219,11 @@ final class AwtNormals
         final int texture = command.getTexture();
         colors = textures.getPixels(texture);
         colorWidth = textures.getWidth(texture);
+        smoothColors = textures.getSmooth(texture);
+        reduction = sampler.getReduction();
         final int normalMap = command.getNormalMap();
         final boolean mapped = textures.isAlive(normalMap);
+        smoothNormals = mapped ? textures.getSmooth(normalMap) : null;
         normals = mapped ? textures.getPixels(normalMap) : null;
         normalWidth = mapped ? textures.getWidth(normalMap) : 0;
         normalHeight = mapped ? textures.getHeight(normalMap) : 0;
@@ -239,12 +248,25 @@ final class AwtNormals
         {
             final int x = sampler.getTexelX();
             final int y = sampler.getTexelY();
-            final int texel = colors[y * colorWidth + x];
+            final int texel = read(smoothColors, colors, y * colorWidth + x);
             if ((texel >>> ALPHA_SHIFT) * opacity >= HALF_MAX)
             {
                 image[j * width + i] = normal(x, y);
             }
         }
+    }
+
+    /**
+     * Reads the color of the pixel located: its nearest texel, or the texels around it in a smooth texture (ADR-0643).
+     *
+     * @param smooth The reading of the texture, {@code null} for a sharp one.
+     * @param pixels The pixels of the texture.
+     * @param index The index of the nearest texel.
+     * @return The straight color.
+     */
+    private int read(AwtSmooth smooth, int[] pixels, int index)
+    {
+        return smooth == null ? pixels[index] : smooth.read(sampler.getPointX(), sampler.getPointY(), reduction);
     }
 
     /**
@@ -259,7 +281,7 @@ final class AwtNormals
         int normal = NONE;
         if (normals != null && x < normalWidth && y < normalHeight)
         {
-            final int texel = normals[y * normalWidth + x];
+            final int texel = read(smoothNormals, normals, y * normalWidth + x);
             final double nx = decode(texel, RED);
             final double ny = decode(texel, GREEN);
             final double nz = decode(texel, 0);

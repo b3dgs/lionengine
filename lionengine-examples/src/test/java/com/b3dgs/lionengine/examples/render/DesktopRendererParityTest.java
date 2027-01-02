@@ -137,6 +137,8 @@ final class DesktopRendererParityTest
     private static final int SIZE_STEP = 30;
     /** Largest difference allowed per channel. */
     private static final int TOLERANCE = 2;
+    /** Largest difference of a channel of a smooth texture, mixed with the weights of the graphics card. */
+    private static final int SMOOTH_TOLERANCE = 6;
     /** Frames presented after a request before its capture is tried. */
     private static final int PERIOD = 4;
     /** Largest number of frames of a run. */
@@ -1057,6 +1059,90 @@ final class DesktopRendererParityTest
         for (int i = 0; i < awt.length; i++)
         {
             if (difference(awt[i], gl[i]) > TOLERANCE)
+            {
+                mismatches.add(i % FLOOR_WIDTH + "," + i / FLOOR_WIDTH + ": awt " + Integer.toHexString(awt[i]) + " gl "
+                               + Integer.toHexString(gl[i]));
+            }
+        }
+        assertEquals(List.of(), mismatches);
+    }
+
+    /**
+     * Draws smooth pictures, then reads the logical frame: a drawing under a zoom of 0.75, enlarged, reduced, turned,
+     * and a part of it mirrored, with a tint.
+     *
+     * @param platform The platform.
+     * @param backend The renderer, attached to it.
+     * @return The frame, of {@value #FLOOR_WIDTH} by {@value #FLOOR_HEIGHT} pixels.
+     */
+    private static int[] runSmooth(Platform platform, RenderBackend backend)
+    {
+        final CommandBuffer commands = new CommandBuffer(FLOOR_WIDTH, FLOOR_HEIGHT, 16);
+        final int[] frame = new int[FLOOR_WIDTH * FLOOR_HEIGHT];
+        final GameLoop[] loop = new GameLoop[1];
+        final SmoothTextureExample example = new SmoothTextureExample(backend.getTextureStore());
+        final SmoothPanel panel = new SmoothPanel(backend);
+        final int size = SmoothTextureExample.SIZE;
+        final int smooth = example.getSmooth();
+        loop[0] = new GameLoop(LoopConfig.DEFAULT, new Log(), step ->
+        {
+            // Nothing to update: the frame is fixed.
+        }, (alpha, delta) ->
+        {
+            commands.clear();
+            commands.setViewport(new Viewport(0, 0, FLOOR_WIDTH, FLOOR_HEIGHT, 0.75F));
+            commands.add(smooth, 0, 0, size, size).position(SmoothTextureExample.SPACING, 0.0F);
+            commands.resetViewport();
+            commands.add(smooth, 0, 0, size, size).position(230.0F, 0.0F).scale(1.75F, 1.75F);
+            commands.add(smooth, 0, 0, size, size).position(10.0F, 110.0F).scale(0.5F, 0.5F);
+            commands.add(smooth, 0, 0, size, size).position(90.0F, 110.0F).scale(0.25F, 0.25F).alpha(0.5F);
+            commands.add(smooth, 32, 32, 64, 64).position(100.0F, 260.0F).rotation(30.0F).pivot(0.5F, 0.5F);
+            commands.add(smooth, 32, 32, 64, 64).position(600.0F, 240.0F).scale(-3.0F, 1.5F).tint(0xFFFF8040);
+            panel.render(commands, BARS, BARS);
+            backend.present(commands);
+            backend.capture(FrameSource.LOGICAL, frame);
+            loop[0].stop();
+        });
+        platform.start(loop[0], loop[0].getInbox());
+        return frame;
+    }
+
+    /**
+     * A smooth texture looks the same on both renderers, each mixing and reducing with its own precision: within
+     * {@value #SMOOTH_TOLERANCE} per channel but on the sides of a turned picture (ADR-0643, REQ-SPRITE-025).
+     */
+    @Test
+    void testSmooth()
+    {
+        PlatformRequirement.require(!GraphicsEnvironment.isHeadless(), "No display: headless graphics environment");
+        final DisplayRequest request = new DisplayRequest(ScreenMode.WINDOWED,
+                                                          null,
+                                                          new WindowSize(FLOOR_WIDTH, FLOOR_HEIGHT),
+                                                          ScalingPolicy.INTEGER,
+                                                          List.of());
+        final AwtPlatform awtPlatform = new AwtPlatform(FLOOR_WIDTH, FLOOR_HEIGHT, request, new Log().getSink());
+        final AwtRenderBackend awtBackend = new AwtRenderBackend(awtPlatform);
+        awtPlatform.attach(awtBackend);
+        final int[] awt = runSmooth(awtPlatform, awtBackend);
+        final LwjglPlatform glPlatform;
+        try
+        {
+            glPlatform = new LwjglPlatform(FLOOR_WIDTH, FLOOR_HEIGHT, request, new Log().getSink());
+        }
+        catch (final IllegalStateException exception)
+        {
+            Assumptions.abort("GLFW cannot start here: " + exception.getMessage());
+            return;
+        }
+        final GlRenderBackend glBackend = new GlRenderBackend(glPlatform, new Resources(new MemoryProvider()));
+        glPlatform.attach(glBackend);
+        final int[] gl = runSmooth(glPlatform, glBackend);
+        assertEquals("", SmoothPanel.check(awt, FLOOR_WIDTH, BARS, BARS));
+        assertEquals("", SmoothPanel.check(gl, FLOOR_WIDTH, BARS, BARS));
+        final List<String> mismatches = new ArrayList<>();
+        for (int i = 0; i < awt.length; i++)
+        {
+            if (difference(awt[i], gl[i]) > SMOOTH_TOLERANCE)
             {
                 mismatches.add(i % FLOOR_WIDTH + "," + i / FLOOR_WIDTH + ": awt " + Integer.toHexString(awt[i]) + " gl "
                                + Integer.toHexString(gl[i]));

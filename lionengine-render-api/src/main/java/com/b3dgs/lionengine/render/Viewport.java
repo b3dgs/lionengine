@@ -40,10 +40,10 @@ import com.b3dgs.lionengine.Checks;
  * zoomed. The zoomed view shows the area of {@code width / zoom} by {@code height / zoom} pixels of the plane its
  * entries are placed in, from {@code (0, 0)}: a tile map drawn for it covers that area, and a pointer at the pixel
  * {@code (fx, fy)} of the logical frame shows the point {@code ((fx - x) / zoom, (fy - y) / zoom)} of that plane. The
- * zoom {@code 1} draws every entry exactly as a viewport without zoom. Sampling stays nearest-neighbor: at a zoom that
- * is not a whole number, a texel covers on each axis the whole number of pixels just below or just above its zoomed
- * size (none for some texels below the zoom {@code 1}), and two entries placed side by side on whole positions, such
- * as the tiles of a map, still meet without a gap or an overlap.
+ * zoom {@code 1} draws every entry exactly as a viewport without zoom. A sharp texture stays so
+ * ({@link TextureSampling}): at a zoom that is not a whole number, a texel covers on each axis the whole number of
+ * pixels just below or just above its zoomed size (none for some texels below the zoom {@code 1}), and two entries
+ * placed side by side on whole positions, such as the tiles of a map, still meet without a gap or an overlap.
  * </p>
  *
  * @param x The left edge in logical-frame pixels.

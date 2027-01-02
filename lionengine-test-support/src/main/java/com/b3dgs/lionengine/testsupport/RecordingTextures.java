@@ -24,9 +24,11 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.CommandBuffer;
 import com.b3dgs.lionengine.render.RenderCommand;
 import com.b3dgs.lionengine.render.TargetCommands;
+import com.b3dgs.lionengine.render.TextureSampling;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
@@ -48,6 +50,8 @@ abstract class RecordingTextures implements TextureStore
     private final Map<Integer, List<RecordedCommand>> drawings = new HashMap<>();
     /** Textures made to be drawn into. */
     private final Set<Integer> targets = new HashSet<>();
+    /** Smooth textures. */
+    private final Set<Integer> smooth = new HashSet<>();
     /** Check of the commands drawn into a texture. */
     private final TargetCommands targetCommands = new TargetCommands();
     /** Entry read as a backend reads it. */
@@ -116,6 +120,19 @@ abstract class RecordingTextures implements TextureStore
     public int getTextureHeight(int texture)
     {
         return size(texture)[1];
+    }
+
+    /**
+     * Returns the sampling of a live texture, as given at its creation (ADR-0643, REQ-SPRITE-025).
+     *
+     * @param texture The texture handle.
+     * @return The sampling (never {@code null}).
+     * @throws IllegalArgumentException If the texture is not alive.
+     */
+    public TextureSampling getSampling(int texture)
+    {
+        size(texture);
+        return smooth.contains(Integer.valueOf(texture)) ? TextureSampling.SMOOTH : TextureSampling.SHARP;
     }
 
     /**
@@ -264,6 +281,36 @@ abstract class RecordingTextures implements TextureStore
     }
 
     @Override
+    public int create(int width, int height, int[] argb, TextureSampling sampling)
+    {
+        Checks.notNull(sampling, "Sampling");
+        return setSampling(create(width, height, argb), sampling);
+    }
+
+    @Override
+    public int createTarget(int width, int height, TextureSampling sampling)
+    {
+        Checks.notNull(sampling, "Sampling of the target");
+        return setSampling(createTarget(width, height), sampling);
+    }
+
+    /**
+     * Records the sampling of a texture just created.
+     *
+     * @param texture The texture handle.
+     * @param sampling The sampling.
+     * @return The texture handle.
+     */
+    private int setSampling(int texture, TextureSampling sampling)
+    {
+        if (sampling == TextureSampling.SMOOTH)
+        {
+            smooth.add(Integer.valueOf(texture));
+        }
+        return texture;
+    }
+
+    @Override
     public int createIndexMap(int x, int y, int width, int height, int colors, byte[] slots)
     {
         rasters.addIndexMap(lastHandle + 1, new RecordedIndexMap(x, y, width, height, colors), slots);
@@ -303,6 +350,7 @@ abstract class RecordingTextures implements TextureStore
         sizes.remove(handle);
         prepared.remove(handle);
         targets.remove(handle);
+        smooth.remove(handle);
         drawings.remove(handle);
         rasters.release(texture);
     }

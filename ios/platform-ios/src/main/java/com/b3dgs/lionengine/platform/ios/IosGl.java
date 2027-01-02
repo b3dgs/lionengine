@@ -356,6 +356,12 @@ final class IosGl implements Gl
     }
 
     @Override
+    public void glGenerateMipmap(int target)
+    {
+        GlFunctions.glGenerateMipmap(target);
+    }
+
+    @Override
     public void glTexParameteri(int target, int parameter, int param)
     {
         GlFunctions.glTexParameteri(target, parameter, param);

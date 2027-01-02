@@ -32,7 +32,7 @@ import java.nio.Buffer;
  * {@code AndroidGl} of {@code platform-android} over {@code android.opengl.GLES20}, {@code LwjglGl} of
  * {@code platform-lwjgl} over the OpenGL bindings of LWJGL, {@code IosGl} of {@code platform-ios} over the framework
  * {@code OpenGLES}, {@code WebGl} of {@code platform-web} over WebGL; a fake binding in the test JAR of
- * {@code render-opengl}.
+ * {@code render-opengl}. The functions of the textures are those of {@link GlTextureFunctions}.
  * </p>
  *
  * <p>
@@ -41,15 +41,8 @@ import java.nio.Buffer;
  *
  * @since 11.0.0
  */
-public interface Gl
+public interface Gl extends GlTextureFunctions
 {
-    /**
-     * Selects the active texture unit.
-     *
-     * @param texture The texture unit.
-     */
-    void glActiveTexture(int texture);
-
     /**
      * Attaches a shader to a program.
      *
@@ -82,14 +75,6 @@ public interface Gl
      * @param framebuffer The framebuffer object name, {@code 0} for the surface.
      */
     void glBindFramebuffer(int target, int framebuffer);
-
-    /**
-     * Binds a texture object to the active unit.
-     *
-     * @param target The target.
-     * @param texture The texture object name.
-     */
-    void glBindTexture(int target, int texture);
 
     /**
      * Sets the blending factors of the color and of the alpha.
@@ -192,15 +177,6 @@ public interface Gl
     void glDeleteShader(int shader);
 
     /**
-     * Deletes texture objects.
-     *
-     * @param count The number of names.
-     * @param names The names to delete (never {@code null}).
-     * @param offset The index of the first name in the array.
-     */
-    void glDeleteTextures(int count, int[] names, int offset);
-
-    /**
      * Disables a capability.
      *
      * @param cap The capability.
@@ -275,15 +251,6 @@ public interface Gl
      * @param offset The index of the first name in the array.
      */
     void glGenFramebuffers(int count, int[] names, int offset);
-
-    /**
-     * Creates texture object names.
-     *
-     * @param count The number of names.
-     * @param names The array receiving the names (never {@code null}).
-     * @param offset The index of the first name in the array.
-     */
-    void glGenTextures(int count, int[] names, int offset);
 
     /**
      * Reads integer state values.
@@ -387,43 +354,6 @@ public interface Gl
      * @param source The source text (never {@code null}).
      */
     void glShaderSource(int shader, String source);
-
-    /**
-     * Specifies the image of mipmap level {@code 0} of the bound texture, without border: calls
-     * {@code glTexImage2D(target, 0, internalFormat, width, height, 0, format, type, pixels)}.
-     *
-     * @param target The target.
-     * @param internalFormat The internal format.
-     * @param width The width in pixels.
-     * @param height The height in pixels.
-     * @param format The format of the pixels.
-     * @param type The type of the pixel components.
-     * @param pixels The pixels, from the position of the buffer, {@code null} to allocate without data.
-     */
-    void glTexImage2D(int target, int internalFormat, int width, int height, int format, int type, Buffer pixels);
-
-    /**
-     * Replaces rows of the image of mipmap level {@code 0} of the bound texture, from its left edge: calls
-     * {@code glTexSubImage2D(target, 0, 0, y, width, height, format, type, pixels)}.
-     *
-     * @param target The target.
-     * @param y The first row replaced.
-     * @param width The width in pixels.
-     * @param height The number of rows.
-     * @param format The format of the pixels.
-     * @param type The type of the pixel components.
-     * @param pixels The pixels, from the position of the buffer (never {@code null}).
-     */
-    void glTexSubImage2D(int target, int y, int width, int height, int format, int type, Buffer pixels);
-
-    /**
-     * Sets a parameter of the bound texture.
-     *
-     * @param target The target.
-     * @param parameter The parameter name.
-     * @param param The value.
-     */
-    void glTexParameteri(int target, int parameter, int param);
 
     /**
      * Sets a {@code float} uniform of the program in use.

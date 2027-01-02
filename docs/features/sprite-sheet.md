@@ -4,7 +4,7 @@ Decoded images shared by a cache, and images cut into numbered cells grouped und
 
 - State: Available
 - Modules: `graphics`, `graphics-imageio` (desktop), `graphics-android`, `examples`
-- Requirements: `REQ-SHEET-001` to `REQ-SHEET-003`, `REQ-SPRITE-002`, `REQ-SPRITE-009`, `REQ-SPRITE-024`, `REQ-RES-004`, `REQ-RES-005`, `REQ-DEF-001`, `REQ-DEF-002`
+- Requirements: `REQ-SHEET-001` to `REQ-SHEET-003`, `REQ-SPRITE-002`, `REQ-SPRITE-009`, `REQ-SPRITE-024`, `REQ-SPRITE-025`, `REQ-RES-004`, `REQ-RES-005`, `REQ-DEF-001`, `REQ-DEF-002`
 - Decision records (the reasons, opened by number): ADR-0003, ADR-0005, ADR-0007, ADR-0019, ADR-0026, ADR-0032, ADR-0033, ADR-0047, ADR-0054, ADR-0055, ADR-0105, ADR-0116, ADR-0119, ADR-0120, ADR-0228, ADR-0237, ADR-0461, ADR-0499, ADR-0641
 
 ## What it does
@@ -46,6 +46,7 @@ The last two are registered by the game, by extension: `cache.setDecoder("jpg", 
 - `setPixelsDropped(true)`: the pixels of the images read from a file afterwards, pages of an atlas file included, leave the memory once the graphics card has them. They are decoded again from the file after a lost rendering context, or when the game reads them (`getPixel`, `copyToBuffer`, `bake`, the chunks of a tile map), and then stay until the next upload: read them while the game loads. `false` by default.
 - The images made by code always keep their pixels: `add`, `bake`, the pages of `pack`, and a page of an atlas file once one of its images was reloaded.
 - A file that cannot be read again throws the exception of `load` out of the frame; one whose size changed, an `ImageDecodingException`. The AWT backend draws from the pixels and keeps them. `getUsedBytes()` does not depend on the choice.
+- `setSmooth(true)`: the textures of the images that enter the cache afterwards are smooth, for detailed art drawn under a zoom ([`platform-and-rendering.md`](platform-and-rendering.md), "Sharp and smooth textures"). `false` by default. A game with both kinds of art sets it around the loading of the detailed one; `loadAsync` takes it at the delivery. An image keeps the sampling it entered with, a reload included.
 
 ### Sheets
 
@@ -111,7 +112,7 @@ The schema of `lionengine.sheet` is exported and checked by the command line, a 
 ## Tests
 
 - `ImageDecoderContract`, in the test JAR, run by every decoder; `PngDecoderTest`, `PngChunksTest`, `GifDecoderTest`, `GifLzwTest`; `PngWriter` and `GifWriter` make images in memory for the tests.
-- `ImageCacheConventionTest`, `ImageCacheTest`, `ImageCachePackTest`, `ImagePixelsTest` (the pixels dropped and read again), `ImageDrawTest`, `PixelBufferTest`.
+- `ImageCacheConventionTest`, `ImageCacheTest`, `ImageCachePackTest`, `ImagePixelsTest` (the pixels dropped and read again, the smooth images), `ImageDrawTest`, `PixelBufferTest`.
 - `SheetGridTest`, `SheetFramesTest`, `SpriteSheetTest`, `SheetGroupTest`, `SheetDefinitionTest`, `SheetLoaderTest`, `SheetReloadTest`.
 - One test per example in `examples`.
 - On an Android device or emulator: `GraphicsTest` and `BitmapFactoryDecoderTest` of `android/verification`, commands in [`android-compatibility.md`](../android-compatibility.md), "Android verification job".
