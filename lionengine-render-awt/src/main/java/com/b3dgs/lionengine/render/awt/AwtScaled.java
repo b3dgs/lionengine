@@ -72,9 +72,8 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * its own size reads the texels of a row one after the other and copies each run of opaque texels at once; a rotated
  * entry computes the texel of each pixel of a row into the same array, then lays the row as a scaled one. In an entry
  * with a tint or an opacity, a run of equal texels of a row, such as those of a veil, of a flat area or of a picture
- * scaled up, is tinted and multiplied once, then laid at once with the pixels it has one by one. The products of the
- * tints are kept in a table of 64 KiB created at the first tinted or faded entry, each of its rows filled at the first
- * use of its tint channel. A frame allocates nothing. Runtime thread only.
+ * scaled up, is tinted and multiplied once, then laid at once with the pixels it has one by one; the other texels are
+ * gathered and laid together by {@link AwtTints}. A frame allocates nothing. Runtime thread only.
  * </p>
  */
 final class AwtScaled
@@ -87,8 +86,6 @@ final class AwtScaled
     private static final int CHANNEL = 0xFF;
     /** Bits of a color channel. */
     private static final int CHANNEL_BITS = 8;
-    /** Values of a color channel. */
-    private static final int CHANNEL_VALUES = 256;
     /** Half of the divisor of a product, added before it is divided, to round it. */
     private static final int ROUND = 128;
     /** Mask of the red and blue channels of a pixel, multiplied together. */
@@ -97,15 +94,13 @@ final class AwtScaled
     private static final int PAIR_ROUND = 0x800080;
     /** Shift of the green channel. */
     private static final int GREEN_SHIFT = 8;
-    /** Shift of the red channel, the highest color channel. */
-    private static final int RED_SHIFT = 16;
     /** Shift of the alpha channel. */
     private static final int ALPHA_SHIFT = 24;
     /** Mask of the color channels of a pixel. */
     private static final int RGB = 0xFFFFFF;
     /** Equal texels following each other in a row from which a tinted entry lays them together. */
     private static final int RUN = 4;
-    /** Texels a tinted entry lays one by one before it looks for equal ones again. */
+    /** Texels a tinted entry gathers before it looks for equal ones again. */
     private static final int STRETCH = 64;
 
     /**
@@ -197,42 +192,8 @@ final class AwtScaled
     }
 
     /**
-     * Lays a texel over a frame pixel, as Java2D does for a scaled image.
-     *
-     * @param target The frame pixel.
-     * @param source The colors of the texel, tinted.
-     * @param alpha The alpha of the texel, in {@code [1, 255]}.
-     * @param extra The opacity of the entry, in {@code [1, 255]}.
-     * @return The frame pixel, its highest byte not defined.
-     */
-    static int over(int target, int source, int alpha, int extra)
-    {
-        final int covered = multiply(extra, alpha);
-        if (covered == 0)
-        {
-            return target;
-        }
-        int pair = source & PAIR;
-        int green = source >> GREEN_SHIFT & CHANNEL;
-        if (alpha < CHANNEL)
-        {
-            pair = multiplyPair(pair, alpha);
-            green = multiply(green, alpha);
-        }
-        if (covered < CHANNEL)
-        {
-            final int kept = CHANNEL - covered;
-            pair = multiplyPair(pair, extra) + multiplyPair(target & PAIR, kept);
-            green = multiply(green, extra) + multiply(target >> GREEN_SHIFT & CHANNEL, kept);
-        }
-        return pair | green << GREEN_SHIFT;
-    }
-
-    /**
      * Mixes a color with a frame pixel by a coverage, each channel rounded as Java2D rounds it. Java2D lays a texel
-     * of an image copied at its own size this way, its coverage the alpha of the texel times the opacity of the
-     * entry, {@code m(e, a)}, where it multiplies the channels of a scaled image by each in turn
-     * ({@link #over(int, int, int, int)}).
+     * at full opacity this way, its coverage its alpha.
      *
      * @param target The frame pixel.
      * @param source The color, its highest byte not read.
@@ -251,9 +212,9 @@ final class AwtScaled
     /**
      * Multiplies the color channels of a texel by its alpha, as Java2D does to write it on a premultiplied image.
      *
-     * @param colors The color channels, its highest byte {@code 0}.
+     * @param colors The color channels, its highest byte the alpha.
      * @param alpha The alpha, in {@code [1, 255]}.
-     * @return The channels premultiplied, its highest byte {@code 0}.
+     * @return The channels premultiplied, its highest byte {@code 0} or that of an opaque texel.
      */
     static int premultiply(int colors, int alpha)
     {
@@ -273,16 +234,14 @@ final class AwtScaled
      * index in its texture of the texel of each pixel of the row drawn, from its first one.
      */
     private final int[] columns;
-    /** Tint channels whose row of {@link #products} is filled. */
-    private final boolean[] filled = new boolean[CHANNEL_VALUES];
+    /** Texels of an entry with a tint or an opacity, and the tint selected. */
+    private final AwtTints tints = new AwtTints();
     /** Logical frame width in pixels. */
     private final int width;
     /** Logical frame height in pixels. */
     private final int height;
     /** Pixels of the logical frame, {@code null} until the first entry drawn. */
     private int[] frame;
-    /** Channel of a texel times a tint channel, by tint channel then by channel; {@code null} until the first tint. */
-    private byte[] products;
     /** Pixels of the texture of the entry drawn. */
     private int[] texels;
     /** Opacity of the entry drawn, in {@code [0, 255]}. */
@@ -291,12 +250,6 @@ final class AwtScaled
     private int first;
     /** Number of pixel columns of the entry drawn. */
     private int count;
-    /** Index of the row of the red tint of the entry drawn in {@link #products}. */
-    private int red;
-    /** Index of the row of the green tint of the entry drawn in {@link #products}. */
-    private int green;
-    /** Index of the row of the blue tint of the entry drawn in {@link #products}. */
-    private int blue;
 
     /**
      * Creates the drawing of the scaled entries of a logical frame.
@@ -337,11 +290,12 @@ final class AwtScaled
             final boolean changed = tinted || extra < CHANNEL;
             if (changed)
             {
-                selectTint(argb);
+                tints.start(frame, argb, extra);
             }
             if (isUnit(command))
             {
                 copyRows(textureWidth, tinted);
+                tints.finishUnit();
             }
             else if (isUpright(command))
             {
@@ -351,6 +305,7 @@ final class AwtScaled
             {
                 drawRotated(textureWidth, changed);
             }
+            tints.finishScaled();
             texels = null;
         }
     }
@@ -375,7 +330,7 @@ final class AwtScaled
             final boolean tinted = (argb & RGB) != RGB;
             if (tinted)
             {
-                selectTint(argb);
+                tints.select(argb);
             }
             texels = textures.getPixels(texture);
             if (isUpright(command))
@@ -602,7 +557,7 @@ final class AwtScaled
 
     /**
      * Draws a row of an entry at its own size with a tint or an opacity: a run of equal texels is laid at once, the
-     * others one by one, by stretches, so that a row without run costs one look for them per stretch.
+     * others gathered to be laid together, by stretches, so that a row without run costs one look for them per stretch.
      *
      * @param texel The index of the first texel in the texture.
      * @param target The index of the first pixel in the frame.
@@ -621,7 +576,7 @@ final class AwtScaled
             if (last >= length || source[texel + last] != color)
             {
                 end = Math.min(length, i + STRETCH);
-                copyTexels(texel + i, target + i, end - i, tinted);
+                tints.addUnit(source, texel + i, target + i, end - i);
             }
             else
             {
@@ -650,46 +605,12 @@ final class AwtScaled
         final int covered = multiply(extra, color >>> ALPHA_SHIFT);
         if (covered != 0)
         {
-            final int colors = tinted ? tint(color) : color;
+            final int colors = tinted ? tints.tint(color) : color;
             layRun(from,
                    to,
                    multiplyPair(colors & PAIR, covered),
                    multiply(colors >> GREEN_SHIFT & CHANNEL, covered),
                    CHANNEL - covered);
-        }
-    }
-
-    /**
-     * Draws texels of a row of an entry at its own size with a tint or an opacity: each one that is not transparent is
-     * tinted when the entry is, then laid over the frame with the opacity of the entry.
-     *
-     * @param texel The index of the first texel in the texture.
-     * @param target The index of the first pixel in the frame.
-     * @param length The number of texels.
-     * @param tinted {@code true} if the entry has a tint.
-     */
-    private void copyTexels(int texel, int target, int length, boolean tinted)
-    {
-        final int[] source = texels;
-        final int[] pixels = frame;
-        final int opacity = extra;
-        for (int i = 0; i < length; i++)
-        {
-            final int color = source[texel + i];
-            final int alpha = color >>> ALPHA_SHIFT;
-            if (alpha != 0)
-            {
-                final int colors = tinted ? tint(color) : color;
-                final int covered = alpha == CHANNEL ? opacity : multiply(opacity, alpha);
-                if (covered == CHANNEL)
-                {
-                    pixels[target + i] = colors;
-                }
-                else if (covered != 0)
-                {
-                    pixels[target + i] = mix(pixels[target + i], colors, covered);
-                }
-            }
         }
     }
 
@@ -712,33 +633,6 @@ final class AwtScaled
             pixels[i] = pair + multiplyPair(color & PAIR, kept)
                         | level + multiply(color >> GREEN_SHIFT & CHANNEL, kept) << GREEN_SHIFT;
         }
-    }
-
-    /**
-     * Selects the rows of the products of the channels of a tint, filled at their first use.
-     *
-     * @param argb The tint.
-     */
-    private void selectTint(int argb)
-    {
-        red = row(argb >> RED_SHIFT & CHANNEL);
-        green = row(argb >> GREEN_SHIFT & CHANNEL);
-        blue = row(argb & CHANNEL);
-    }
-
-    /**
-     * Returns the colors of a texel multiplied by the tint selected, each channel truncated.
-     *
-     * @param color The texel.
-     * @return Its color channels tinted, its highest byte {@code 0}.
-     */
-    private int tint(int color)
-    {
-        final byte[] table = products;
-        final int tintedRed = table[red + (color >> RED_SHIFT & CHANNEL)] & CHANNEL;
-        final int tintedGreen = table[green + (color >> GREEN_SHIFT & CHANNEL)] & CHANNEL;
-        final int tintedBlue = table[blue + (color & CHANNEL)] & CHANNEL;
-        return tintedRed << RED_SHIFT | tintedGreen << GREEN_SHIFT | tintedBlue;
     }
 
     /**
@@ -766,35 +660,10 @@ final class AwtScaled
             }
             else
             {
-                final int colors = tinted ? tint(color) : color & RGB;
+                final int colors = tinted ? tints.tint(color) : color;
                 pixels[target + i] = alpha << ALPHA_SHIFT | premultiply(colors, alpha);
             }
         }
-    }
-
-    /**
-     * Returns the index of the row of a tint channel in the products, filled at its first use.
-     *
-     * @param tint The tint channel, in {@code [0, 255]}.
-     * @return The index of its row: the product of a channel is at this index plus the channel.
-     */
-    private int row(int tint)
-    {
-        if (products == null)
-        {
-            products = new byte[CHANNEL_VALUES * CHANNEL_VALUES];
-        }
-        final int index = tint * CHANNEL_VALUES;
-        if (!filled[tint])
-        {
-            final double scale = (float) (tint / CHANNEL_MAX);
-            for (int channel = 0; channel < CHANNEL_VALUES; channel++)
-            {
-                products[index + channel] = (byte) (int) (channel * scale);
-            }
-            filled[tint] = true;
-        }
-        return index;
     }
 
     /**
@@ -821,14 +690,14 @@ final class AwtScaled
             }
             else if (alpha != 0)
             {
-                pixels[target + i] = over(pixels[target + i], color, alpha, CHANNEL);
+                pixels[target + i] = mix(pixels[target + i], color, alpha);
             }
         }
     }
 
     /**
      * Draws a row of an entry with a tint or an opacity: a run of equal texels, such as those of a picture scaled up,
-     * is laid at once, the others one by one, by stretches, as {@link #copyChanged(int, int, boolean)} does.
+     * is laid at once, the others gathered, by stretches, as {@link #copyChanged(int, int, boolean)} does.
      *
      * @param base The index of the first texel of the texel row in the texture, added to each index of
      *            {@link #columns}.
@@ -848,7 +717,7 @@ final class AwtScaled
             if (last >= length || source[base + map[last]] != color)
             {
                 end = Math.min(length, i + STRETCH);
-                drawTexels(base, target, i, end);
+                tints.addScaled(source, base, map, i, target + i, end - i);
             }
             else
             {
@@ -861,7 +730,7 @@ final class AwtScaled
                 final int covered = multiply(extra, alpha);
                 if (covered != 0)
                 {
-                    final int colors = premultiply(tint(color), alpha);
+                    final int colors = premultiply(tints.tint(color), alpha);
                     layRun(target + i,
                            target + end,
                            multiplyPair(colors & PAIR, extra),
@@ -870,41 +739,6 @@ final class AwtScaled
                 }
             }
             i = end;
-        }
-    }
-
-    /**
-     * Draws pixels of a row of an entry with a tint or an opacity: each texel that is not transparent is tinted, then
-     * laid over the frame with the opacity of the entry.
-     *
-     * @param base The index of the first texel of the texel row in the texture, added to each index of
-     *            {@link #columns}.
-     * @param target The index of the first pixel of the row in the frame.
-     * @param start The first pixel drawn, from that one.
-     * @param end The pixel after the last one drawn, from that one.
-     */
-    private void drawTexels(int base, int target, int start, int end)
-    {
-        final int[] source = texels;
-        final int[] map = columns;
-        final int[] pixels = frame;
-        final boolean opaque = extra == CHANNEL;
-        for (int i = start; i < end; i++)
-        {
-            final int color = source[base + map[i]];
-            final int alpha = color >>> ALPHA_SHIFT;
-            if (alpha != 0)
-            {
-                final int tinted = tint(color);
-                if (opaque && alpha == CHANNEL)
-                {
-                    pixels[target + i] = tinted;
-                }
-                else
-                {
-                    pixels[target + i] = over(pixels[target + i], tinted, alpha, extra);
-                }
-            }
         }
     }
 }

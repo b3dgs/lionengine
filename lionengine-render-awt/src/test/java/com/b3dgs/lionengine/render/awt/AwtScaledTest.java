@@ -590,33 +590,4 @@ final class AwtScaledTest
             }
         }
     }
-
-    /**
-     * A texel is laid over a pixel channel by channel by the formula of Java2D, and not at all when its alpha times
-     * the opacity of the entry rounds to nothing.
-     */
-    @Test
-    void testOver()
-    {
-        final SplittableRandom random = new SplittableRandom(17L);
-        for (int i = 0; i < 200_000; i++)
-        {
-            final int target = random.nextInt(1 << 24);
-            final int source = random.nextInt(1 << 24);
-            final int alpha = 1 + random.nextInt(255);
-            final int extra = random.nextInt(4) == 0 ? 255 : 1 + random.nextInt(255);
-            final int covered = AwtScaled.multiply(extra, alpha);
-            int expected = 0;
-            for (int shift = 0; shift <= 16; shift += 8)
-            {
-                final int color = AwtScaled.multiply(alpha, source >> shift & 0xFF);
-                final int kept = AwtScaled.multiply(255 - covered, target >> shift & 0xFF);
-                expected |= (covered == 0 ? target >> shift & 0xFF : AwtScaled.multiply(extra, color) + kept) << shift;
-            }
-
-            assertEquals(expected, AwtScaled.over(target, source, alpha, extra) & RGB);
-        }
-        assertEquals(0x123456, AwtScaled.over(0x123456, 0xFFFFFF, 1, 1));
-        assertEquals(0xABCDEF, AwtScaled.over(0x123456, 0xABCDEF, 255, 255));
-    }
 }
