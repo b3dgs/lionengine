@@ -174,7 +174,7 @@ An implementation of one of these contracts binds the suite of the test JAR of t
 
 ### Running the editor commands (REQ-EDIT-001, REQ-EDIT-010)
 
-The editor commands `schema`, `validate` and `apply` ([`features/editor-command-line.md`](features/editor-command-line.md)) run headless, from a class path that Maven writes during `package` with `-Pci-editor`. The `linux` job of `build.yml` runs `validate` in its step "Data files of examples and showcase", and fails on exit code `1` (an invalid data file) or `2` (a usage or read error). `com.b3dgs.lionengine.examples.ecs.BombEditor` checks `examples`. The engine launcher `com.b3dgs.lionengine.editor.EditorLauncher` checks the showcase folders without a game launcher (`common`, `colonnade`); each showcase game launcher of `showcase-editor` checks its folder (`rally`, `reef`, `meadow`, `nebula`, `hollow`, `bog`, `coast`, `fell`, `ridge`: `NeonRallyEditor`, `PearlPuffEditor`, `FoxHopEditor`, `StarMothEditor`, `GrimHollowEditor`, `BogAndBoneEditor`, `CopperCoastEditor`, `CrimsonFellEditor`, `WindfallRidgeEditor`), one game per launcher run. A folder is walked for `*.json` only: the `*.autotile` rules files are named on the command line (ADR-0341). Example, from the root of the repository:
+The editor commands `schema`, `validate` and `apply` ([`features/editor-command-line.md`](features/editor-command-line.md)) run headless, from a class path that Maven writes during `package` with `-Pci-editor`. The `linux` job of `build.yml` runs `validate` in its step "Data files of examples and showcase", and fails on exit code `1` (an invalid data file) or `2` (a usage or read error). `com.b3dgs.lionengine.examples.ecs.BombEditor` checks `examples`. The engine launcher `com.b3dgs.lionengine.editor.EditorLauncher` checks the showcase folders without a game launcher (`common`); each showcase game launcher of `showcase-editor` checks its folder (`rally`, `reef`, `meadow`, `nebula`, `hollow`, `bog`, `coast`, `fell`, `ridge`, `demos`: `NeonRallyEditor`, `PearlPuffEditor`, `FoxHopEditor`, `StarMothEditor`, `GrimHollowEditor`, `BogAndBoneEditor`, `CopperCoastEditor`, `CrimsonFellEditor`, `WindfallRidgeEditor`, `TechDemosEditor`), one game per launcher run. A folder is walked for `*.json` only: the `*.autotile` rules files are named on the command line (ADR-0341). Example, from the root of the repository:
 
 ```bash
 mvn -B verify -Pci-editor
@@ -184,7 +184,7 @@ games="lionengine-showcase-editor/target/classes:$(cat lionengine-showcase-edito
 data=lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase
 java -cp "$engine" com.b3dgs.lionengine.editor.EditorLauncher schema target/schemas
 java -cp "$examples" com.b3dgs.lionengine.examples.ecs.BombEditor validate lionengine-examples/src
-java -cp "$engine" com.b3dgs.lionengine.editor.EditorLauncher validate "$data/common" "$data/colonnade"
+java -cp "$engine" com.b3dgs.lionengine.editor.EditorLauncher validate "$data/common"
 java -cp "$games" com.b3dgs.lionengine.showcase.editor.GrimHollowEditor validate "$data/hollow" "$data/hollow/levels/hollow.autotile"
 java -cp "$games" com.b3dgs.lionengine.showcase.editor.BogAndBoneEditor validate "$data/bog" "$data"/bog/levels/*.autotile
 ```

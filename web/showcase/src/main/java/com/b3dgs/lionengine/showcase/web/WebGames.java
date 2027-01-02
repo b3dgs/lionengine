@@ -57,7 +57,7 @@ final class WebGames
             case BOG_AND_BONE -> com.b3dgs.lionengine.showcase.bog.app.Game.create(context, resources);
             case PEARL_PUFF -> com.b3dgs.lionengine.showcase.reef.app.Game.create(context, resources, seed);
             case NEON_RALLY -> com.b3dgs.lionengine.showcase.rally.app.Game.create(context, resources, seed);
-            case MOONLIT_COLONNADE -> com.b3dgs.lionengine.showcase.colonnade.Game.create(context, resources);
+            case TECH_DEMOS -> com.b3dgs.lionengine.showcase.demos.app.Game.create(context, resources);
         };
     }
 

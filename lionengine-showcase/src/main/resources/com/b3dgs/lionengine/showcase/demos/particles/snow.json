@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The snow of the demo of the weather: slow flakes that follow the wind.",
+  "life": 60,
+  "gravity": [0, -9.8],
+  "drag": 7,
+  "size": {"start": [0.14, 0.34], "end": [0.14, 0.34]},
+  "frames": {"first": 1, "last": 1, "choice": "RANDOM"}
+}

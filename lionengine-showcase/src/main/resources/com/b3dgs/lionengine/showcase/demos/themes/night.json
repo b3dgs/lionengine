@@ -1,0 +1,20 @@
+{
+  "format": "lionengine.theme",
+  "version": 1,
+  "comment": "The night of the demo of the cycle of the day: the sky and the tints of the dark hours.",
+  "steps": 64,
+  "sky": {
+    "band": 4,
+    "stops": [
+      { "line": 0, "color": "#03050F" },
+      { "line": 110, "color": "#081028" },
+      { "line": 190, "color": "#101C40" },
+      { "line": 260, "color": "#1C2E5C" }
+    ]
+  },
+  "tints": [
+    { "group": "far", "color": "#1C2850", "amount": 1.0 },
+    { "group": "near", "color": "#121C38", "amount": 1.0 },
+    { "group": "town", "color": "#0A1020", "amount": 1.0 }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The splashes of the rain of the demo of the weather.",
+  "direction": {"angle": 90, "spread": 120},
+  "speed": [1, 2.2],
+  "life": [0.15, 0.35],
+  "gravity": [0, -9.8],
+  "size": {"start": 0.12, "end": 0.06},
+  "color": {"start": "#DCE8FA", "end": "#A8BCDC"},
+  "frames": {"first": 1, "last": 1, "choice": "RANDOM"}
+}

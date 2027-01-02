@@ -57,6 +57,7 @@ import com.b3dgs.lionengine.showcase.FrameTimes;
 import com.b3dgs.lionengine.showcase.Showcase;
 import com.b3dgs.lionengine.showcase.ShowcaseGame;
 import com.b3dgs.lionengine.showcase.ShowcaseMenu;
+import com.b3dgs.lionengine.showcase.demos.app.DemoEntry;
 import com.b3dgs.lionengine.showcase.meadow.app.DevelopmentBuild;
 import com.b3dgs.lionengine.showcase.meadow.app.Game;
 import com.b3dgs.lionengine.showcase.ridge.Match;
@@ -143,6 +144,12 @@ public final class ShowcaseActivityTest
     private static final int PERCENT = 100;
     /** Frames of the play scene of Fox Hop before the editor is used. */
     private static final int PLAY_FRAMES = 60;
+    /** The middle of the button of the next technical demo, in pixels of the frame. */
+    private static final double NEXT_X = 540.0;
+    /** The middle of the button of the next technical demo, in pixels of the frame. */
+    private static final double NEXT_Y = 13.0;
+    /** Frames each technical demo runs. */
+    private static final int DEMO_FRAMES = 8;
     /** The first finger of the gesture of the editor, in pixels of the frame: clear of the virtual buttons. */
     private static final double FINGER_X = 260.0;
     /** The second finger of the gesture of the editor, in pixels of the frame. */
@@ -693,14 +700,15 @@ public final class ShowcaseActivityTest
     }
 
     /**
-     * Moonlit Colonnade starts, its walk held with a finger goes on, and the back key ends it.
+     * The technical demos start on their menu, a finger opens one, then each of them by the button of the next one, and
+     * the back key goes back to the menu, then ends it. Every demo runs: one calls what the level of the device may lack.
      *
      * @throws InterruptedException If interrupted.
      */
     @Test
-    public void testMoonlitColonnade() throws InterruptedException
+    public void testTechDemos() throws InterruptedException
     {
-        try (ActivityScenario<MoonlitColonnadeAndroid> scenario = ActivityScenario.launch(MoonlitColonnadeAndroid.class))
+        try (ActivityScenario<TechDemosAndroid> scenario = ActivityScenario.launch(TechDemosAndroid.class))
         {
             final AtomicReference<Showcase> demo = new AtomicReference<>();
             final AtomicReference<ShowcaseActivity> shown = new AtomicReference<>();
@@ -713,7 +721,17 @@ public final class ShowcaseActivityTest
             waitFrames(game, SMOKE_FRAMES);
             touch(game, FINGER_X, FINGER_Y, SMOKE_FRAMES);
             waitFrames(game, SMOKE_FRAMES);
+            for (int i = 0; i < DemoEntry.values().length; i++)
+            {
+                touch(game, NEXT_X, NEXT_Y, 2);
+                waitFrames(game, DEMO_FRAMES);
+            }
 
+            assertTrue(game.getInbox().post(() -> game.getInput().press(Key.BACK)));
+            waitFrames(game, 2);
+            assertTrue(game.getInbox().post(() -> game.getInput().release(Key.BACK)));
+            waitFrames(game, SMOKE_FRAMES);
+            assertFalse("The menu is shown", shown.get().isFinishing());
             assertTrue(game.getInbox().post(() -> game.getInput().press(Key.BACK)));
             final long end = SystemClock.uptimeMillis() + TIMEOUT_MILLIS;
             while (!shown.get().isFinishing())

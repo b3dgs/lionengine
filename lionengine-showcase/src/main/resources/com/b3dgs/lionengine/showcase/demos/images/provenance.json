@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3 with Pillow 13.0.0: lionengine-showcase/src/assets/generate-demos-assets.py, deterministic (fixed sequence)",
+  "model": "none: drawn by the script, no generative image model, no third-party material; the script itself was written with an AI coding agent",
+  "date": "2027-01-02",
+  "comment": "Images of the technical demos of the showcase: the background of the menu, simple sprites, tiles and backgrounds, each named after its demo, and the icon of the window, which the script also writes at 192 by 192 pixels for Android, android/showcase/src/main/res/mipmap-xxxhdpi/showcase_demos.png. Run the script again to regenerate them."
+}

@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2027-01-02",
+  "comment": "Theme files of the demo of the cycle of the day (ADR-0642): the dawn, the day, the dusk and the night, written for the project."
+}

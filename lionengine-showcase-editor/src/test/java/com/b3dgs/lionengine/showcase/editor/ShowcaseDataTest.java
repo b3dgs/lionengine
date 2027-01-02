@@ -60,8 +60,8 @@ final class ShowcaseDataTest
     private static final File SOURCES = new File("../lionengine-showcase/src");
     /** The folder of the files of the games. */
     private static final File GAMES = new File(SOURCES, "main/resources/com/b3dgs/lionengine/showcase");
-    /** The folders without an editor: the depth demo, which has no data file, the common files and the launcher. */
-    private static final List<String> ENGINE = List.of("colonnade", "common", "launcher");
+    /** The folders without an editor: the common files, the technical demos and the launcher. */
+    private static final List<String> ENGINE = List.of("common", "launcher");
     /** The validate command. */
     private static final String VALIDATE = "validate";
     /** The part of the summary of a run without error. */
@@ -86,7 +86,8 @@ final class ShowcaseDataTest
                          Arguments.of("bog", new BogAndBoneEditor()),
                          Arguments.of("coast", new CopperCoastEditor()),
                          Arguments.of("fell", new CrimsonFellEditor()),
-                         Arguments.of("ridge", new WindfallRidgeEditor()));
+                         Arguments.of("ridge", new WindfallRidgeEditor()),
+                         Arguments.of("demos", new TechDemosEditor()));
     }
 
     /**
@@ -181,8 +182,7 @@ final class ShowcaseDataTest
         }
 
         final String result = launch(validate(new File(GAMES, ENGINE.get(0)).getPath(),
-                                              new File(GAMES, ENGINE.get(1)).getPath(),
-                                              new File(GAMES, ENGINE.get(2)).getPath()));
+                                              new File(GAMES, ENGINE.get(1)).getPath()));
 
         assertTrue(clean(result), result);
         assertEquals(folders.stream().sorted().toList(), Arrays.asList(found));

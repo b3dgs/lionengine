@@ -410,7 +410,7 @@ jobs:
           classpath="$examples" main=com.b3dgs.lionengine.examples.ecs.BombEditor
           run lionengine-examples/src
           classpath="$engine" main=com.b3dgs.lionengine.editor.EditorLauncher
-          run "$data/common" "$data/colonnade"
+          run "$data/common"
           classpath="$games"
           main=$launcher.NeonRallyEditor run "$data/rally"
           main=$launcher.PearlPuffEditor run "$data/reef"
@@ -421,6 +421,7 @@ jobs:
           main=$launcher.CopperCoastEditor run "$data/coast"
           main=$launcher.CrimsonFellEditor run "$data/fell"
           main=$launcher.WindfallRidgeEditor run "$data/ridge" "$data/ridge/tiles/ground.autotile"
+          main=$launcher.TechDemosEditor run "$data/demos"
           exit $status
 
       # Also run by docs-check.yml; here so that the merge job, which needs this job, never merges a pull request

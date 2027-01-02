@@ -40,7 +40,7 @@ import com.b3dgs.lionengine.render.ScalingPolicy;
 import com.b3dgs.lionengine.resources.ResourceException;
 import com.b3dgs.lionengine.showcase.bog.app.BogAndBone;
 import com.b3dgs.lionengine.showcase.coast.app.CopperCoast;
-import com.b3dgs.lionengine.showcase.colonnade.MoonlitColonnade;
+import com.b3dgs.lionengine.showcase.demos.app.TechDemos;
 import com.b3dgs.lionengine.showcase.fell.app.CrimsonFell;
 import com.b3dgs.lionengine.showcase.hollow.app.GrimHollow;
 import com.b3dgs.lionengine.showcase.meadow.app.FoxHop;
@@ -67,7 +67,7 @@ final class GameIconTest
                                                         StarMoth.class,
                                                         GrimHollow.class,
                                                         BogAndBone.class,
-                                                        MoonlitColonnade.class,
+                                                        TechDemos.class,
                                                         CopperCoast.class,
                                                         CrimsonFell.class,
                                                         WindfallRidge.class);

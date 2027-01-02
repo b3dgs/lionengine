@@ -1,7 +1,8 @@
 /*
  * Android showcase (ADR-0145, ADR-0148, ADR-0184, ADR-0290, ADR-0455, ADR-0504, REQ-DOC-001): an application whose
  * activities run the showcase games Neon Rally, Pearl Puff, Fox Hop, Star Moth, Grim Hollow, Bog and Bone, Copper Coast,
- * Crimson Fell and Windfall Ridge, and the depth demo Moonlit Colonnade (ADR-0637), on an Android device, played by touch, keys or gamepads, with the Android platform
+ * Crimson Fell and Windfall Ridge, and the technical demos (ADR-0642), on an Android device, played by touch, keys or
+ * gamepads, with the Android platform
  * (platform-android), the OpenGL ES 2.0 renderer (render-opengl), the asset provider (resources-android), the input
  * (input-android) and the audio backend (audio-android), launched by the activity of launcher-android (ADR-0487). The
  * game code is the same source as on the desktop: the task sharedShowcase copies the sources of lionengine-showcase,
@@ -12,8 +13,8 @@
  * :api-lint:lintDebug; the CI builds its debug APK and runs its device tests on the API 26 emulator.
  *
  * ADR-0310: the Gradle property `showcase.game` (rally, reef, meadow, nebula, hollow, bog, coast, fell, ridge or
- * colonnade) builds an application of one game instead, for the manual workflow showcase-android.yml: its own application id (the suffix of
- * the game) and label, the launcher activity of that game only (the others are disabled in the manifest) and the asset
+ * demos) builds an application of one game instead, for the manual workflow showcase-android.yml: its own application
+ * id (the suffix of the game) and label, the launcher activity of that game only (the others are disabled in the manifest) and the asset
  * folders of that game and of the common files only. Without the property the application holds the ten games, as
  * above.
  *
@@ -47,7 +48,7 @@ val showcaseGames = linkedMapOf(
     "coast" to ShowcaseGame("Copper Coast"),
     "fell" to ShowcaseGame("Crimson Fell"),
     "ridge" to ShowcaseGame("Windfall Ridge"),
-    "colonnade" to ShowcaseGame("Moonlit Colonnade"),
+    "demos" to ShowcaseGame("Tech Demos"),
 )
 
 /** The game of a one-game application, `null` for the application of the ten games. */
@@ -188,7 +189,7 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
             "com/b3dgs/lionengine/showcase/launcher/app/DesktopBrowser.java",
             "com/b3dgs/lionengine/showcase/launcher/app/DesktopGames.java",
             "com/b3dgs/lionengine/showcase/launcher/app/ShowcaseLauncher.java",
-            "com/b3dgs/lionengine/showcase/colonnade/MoonlitColonnade.java",
+            "com/b3dgs/lionengine/showcase/demos/app/TechDemos.java",
         ),
     )
     forbidden.set(
@@ -213,7 +214,7 @@ val sharedShowcase = tasks.register<SharedShowcase>("sharedShowcase") {
 
 val showcaseAssets = tasks.register<ShowcaseAssets>("showcaseAssets") {
     sourceRoot.set(repositoryRoot.resolve("lionengine-showcase/src/main/resources"))
-    // The folders of ShowcaseActivity.RALLY, REEF, MEADOW, NEBULA, HOLLOW, COAST, FELL, RIDGE, COLONNADE and COMMON and of
+    // The folders of ShowcaseActivity.RALLY, REEF, MEADOW, NEBULA, HOLLOW, COAST, FELL, RIDGE, DEMOS and COMMON and of
     // BogAndBoneAndroid.BOG, with their provenance entries.
     // ADR-0310: a one-game application keeps the folder of its game and the common folder only.
     for (game in showcaseGames.keys) {
@@ -335,6 +336,8 @@ dependencies {
         // created for a development one.
         "edit",
         "edit-live",
+        // ADR-0642: the developer view of the technical demos.
+        "debug",
     )
     for (module in gameModules) {
         implementation("com.b3dgs.lionengine:lionengine-$module:$engineVersion")

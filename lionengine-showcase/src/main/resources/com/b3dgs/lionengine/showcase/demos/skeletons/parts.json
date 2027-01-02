@@ -1,0 +1,8 @@
+{
+  "format": "lionengine.sheet",
+  "version": 1,
+  "comment": "The parts of the walker, the near side.",
+  "image": "images/skeleton-parts.png",
+  "cellWidth": 72,
+  "cellHeight": 72
+}

@@ -1,0 +1,20 @@
+{
+  "format": "lionengine.theme",
+  "version": 1,
+  "comment": "The dawn of the demo of the cycle of the day: the sky and the tints of the first light.",
+  "steps": 64,
+  "sky": {
+    "band": 4,
+    "stops": [
+      { "line": 0, "color": "#33417A" },
+      { "line": 110, "color": "#8C6FA0" },
+      { "line": 190, "color": "#E89A8C" },
+      { "line": 260, "color": "#FFD9A0" }
+    ]
+  },
+  "tints": [
+    { "group": "far", "color": "#C090A8", "amount": 1.0 },
+    { "group": "near", "color": "#7C6A80", "amount": 1.0 },
+    { "group": "town", "color": "#4C3C50", "amount": 1.0 }
+  ]
+}

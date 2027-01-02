@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "third-party",
+  "author": "The Cinzel Project Authors",
+  "license": "OFL-1.1",
+  "url": "https://github.com/NDISCOVER/Cinzel",
+  "tool": "fontTools 4: the Latin bold file of the npm package @fontsource/cinzel 6.0.0 turned into a TrueType file, cut to the characters of the showcase and to their kerning, without the hints of its glyphs",
+  "date": "2026-12-29",
+  "comment": "Font of the title of the demo of fonts (ADR-0642), the file of Grim Hollow, Copyright 2020 The Cinzel Project Authors (https://github.com/NDISCOVER/Cinzel), read at run time by TrueTypeLoader: the outlines are unchanged, and the name table of the file holds its copyright and its license."
+}

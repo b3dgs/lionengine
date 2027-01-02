@@ -1,0 +1,20 @@
+{
+  "format": "lionengine.theme",
+  "version": 1,
+  "comment": "The dusk of the demo of the cycle of the day: the sky and the tints of the last light.",
+  "steps": 64,
+  "sky": {
+    "band": 4,
+    "stops": [
+      { "line": 0, "color": "#241848" },
+      { "line": 110, "color": "#7A3470" },
+      { "line": 190, "color": "#E0603C" },
+      { "line": 260, "color": "#FFB050" }
+    ]
+  },
+  "tints": [
+    { "group": "far", "color": "#8A4878", "amount": 1.0 },
+    { "group": "near", "color": "#5C3458", "amount": 1.0 },
+    { "group": "town", "color": "#3C2438", "amount": 1.0 }
+  ]
+}

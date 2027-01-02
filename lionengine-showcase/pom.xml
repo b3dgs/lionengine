@@ -13,7 +13,7 @@
     <name>LionEngine Showcase</name>
     <description>Complete small games built on the public APIs only, compiled, tested headless and playable on the
         desktop: Neon Rally, Pearl Puff, Fox Hop, Star Moth, Grim Hollow, Bog and Bone, Copper Coast, Crimson
-        Fell and Windfall Ridge, and the depth demo Moonlit Colonnade</description>
+        Fell and Windfall Ridge, and the technical demos</description>
     <properties>
         <!-- The showcase games run on the desktop modules (ADR-0044), Java 21 class files like every module
              (ADR-0393); the desktop launchers are never part of an Android build. -->
@@ -257,6 +257,8 @@
                     <excludes>
                         <!-- ADR-0634: the one class of the launcher that names the programs of the games. -->
                         <exclude>com\.b3dgs\.lionengine\.showcase\.launcher\.app\.DesktopGames(\$.*)?</exclude>
+                        <!-- ADR-0642: the application of the technical demos: its list names every demo. -->
+                        <exclude>com\.b3dgs\.lionengine\.showcase\.demos\.app\.[^.]+</exclude>
                         <exclude>com\.b3dgs\.lionengine\.showcase\.fell\.app\.[^.]+</exclude>
                         <exclude>com\.b3dgs\.lionengine\.showcase\.ridge\.app\.[^.]+</exclude>
                     </excludes>

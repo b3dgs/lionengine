@@ -18,7 +18,7 @@ package com.b3dgs.lionengine.showcase.launcher.app;
 
 import com.b3dgs.lionengine.showcase.bog.app.BogAndBone;
 import com.b3dgs.lionengine.showcase.coast.app.CopperCoast;
-import com.b3dgs.lionengine.showcase.colonnade.MoonlitColonnade;
+import com.b3dgs.lionengine.showcase.demos.app.TechDemos;
 import com.b3dgs.lionengine.showcase.fell.app.CrimsonFell;
 import com.b3dgs.lionengine.showcase.hollow.app.GrimHollow;
 import com.b3dgs.lionengine.showcase.launcher.CatalogGame;
@@ -55,7 +55,7 @@ final class DesktopGames
             case BOG_AND_BONE -> BogAndBone::main;
             case PEARL_PUFF -> PearlPuff::main;
             case NEON_RALLY -> NeonRally::main;
-            case MOONLIT_COLONNADE -> MoonlitColonnade::main;
+            case TECH_DEMOS -> TechDemos::main;
         };
     }
 

@@ -1,0 +1,333 @@
+{
+  "format": "lionengine.skeleton",
+  "version": 1,
+  "comment": "A walker facing right, in pixels; the origin is the ground under him.",
+  "sheet": "skeletons/parts.json",
+  "bones": [
+    {"name": "hips", "x": 0, "y": 0},
+    {"name": "torso", "parent": "hips", "x": 0, "y": 2},
+    {"name": "head", "parent": "torso", "x": 1, "y": -50},
+    {"name": "crown", "parent": "head", "x": 0, "y": -34},
+    {"name": "arm-far", "parent": "torso", "x": 3, "y": -42},
+    {"name": "forearm-far", "parent": "arm-far", "x": 0, "y": 26},
+    {"name": "hand-far", "parent": "forearm-far", "x": 0, "y": 24},
+    {"name": "arm-near", "parent": "torso", "x": -3, "y": -42},
+    {"name": "forearm-near", "parent": "arm-near", "x": 0, "y": 26},
+    {"name": "hand-near", "parent": "forearm-near", "x": 0, "y": 24, "rotation": -100},
+    {"name": "thigh-far", "parent": "hips", "x": 5, "y": 0},
+    {"name": "shin-far", "parent": "thigh-far", "x": 0, "y": 28},
+    {"name": "toe-far", "parent": "shin-far", "x": 12, "y": 34},
+    {"name": "thigh-near", "parent": "hips", "x": -5, "y": 0},
+    {"name": "shin-near", "parent": "thigh-near", "x": 0, "y": 28},
+    {"name": "toe-near", "parent": "shin-near", "x": 12, "y": 34}
+  ],
+  "slots": [
+    {
+      "name": "arm-far",
+      "bone": "arm-far",
+      "attachments": {"own": {"sheet": "skeletons/parts-far.json", "frame": 2, "pivotX": 36, "pivotY": 12}}
+    },
+    {
+      "name": "forearm-far",
+      "bone": "forearm-far",
+      "attachments": {"own": {"sheet": "skeletons/parts-far.json", "frame": 3, "pivotX": 36, "pivotY": 12}}
+    },
+    {
+      "name": "thigh-far",
+      "bone": "thigh-far",
+      "attachments": {"own": {"sheet": "skeletons/parts-far.json", "frame": 4, "pivotX": 36, "pivotY": 12}}
+    },
+    {
+      "name": "shin-far",
+      "bone": "shin-far",
+      "attachments": {"own": {"sheet": "skeletons/parts-far.json", "frame": 5, "pivotX": 36, "pivotY": 12}}
+    },
+    {"name": "thigh-near", "bone": "thigh-near", "attachments": {"own": {"frame": 4, "pivotX": 36, "pivotY": 12}}},
+    {"name": "shin-near", "bone": "shin-near", "attachments": {"own": {"frame": 5, "pivotX": 36, "pivotY": 12}}},
+    {"name": "torso", "bone": "torso", "attachments": {"own": {"frame": 1, "pivotX": 36, "pivotY": 62}}},
+    {"name": "head", "bone": "head", "attachments": {"own": {"frame": 0, "pivotX": 36, "pivotY": 60}}},
+    {"name": "hat", "bone": "head", "attachments": {"own": {"frame": 6, "pivotX": 36, "pivotY": 60}}},
+    {"name": "sword", "bone": "hand-near", "attachments": {"own": {"frame": 7, "pivotX": 36, "pivotY": 60}}},
+    {"name": "arm-near", "bone": "arm-near", "attachments": {"own": {"frame": 2, "pivotX": 36, "pivotY": 12}}},
+    {
+      "name": "forearm-near",
+      "bone": "forearm-near",
+      "attachments": {"own": {"frame": 3, "pivotX": 36, "pivotY": 12}}
+    }
+  ],
+  "animations": {
+    "walk": {
+      "duration": 0.9,
+      "loop": "loop",
+      "bones": {
+        "hips": [
+          {"time": 0.0, "x": 0, "y": -60},
+          {"time": 0.225, "x": 0, "y": -63},
+          {"time": 0.45, "x": 0, "y": -60},
+          {"time": 0.675, "x": 0, "y": -63},
+          {"time": 0.9, "x": 0, "y": -60}
+        ],
+        "torso": [
+          {"time": 0.0, "rotation": -4},
+          {"time": 0.225, "rotation": -2},
+          {"time": 0.45, "rotation": -4},
+          {"time": 0.675, "rotation": -2},
+          {"time": 0.9, "rotation": -4}
+        ],
+        "head": [
+          {"time": 0.0, "rotation": 2},
+          {"time": 0.225, "rotation": 1},
+          {"time": 0.45, "rotation": 2},
+          {"time": 0.675, "rotation": 1},
+          {"time": 0.9, "rotation": 2}
+        ],
+        "thigh-near": [
+          {"time": 0.0, "rotation": 28},
+          {"time": 0.225, "rotation": 4},
+          {"time": 0.45, "rotation": -24},
+          {"time": 0.675, "rotation": 10},
+          {"time": 0.9, "rotation": 28}
+        ],
+        "thigh-far": [
+          {"time": 0.0, "rotation": -24},
+          {"time": 0.225, "rotation": 10},
+          {"time": 0.45, "rotation": 28},
+          {"time": 0.675, "rotation": 4},
+          {"time": 0.9, "rotation": -24}
+        ],
+        "shin-near": [
+          {"time": 0.0, "rotation": -4},
+          {"time": 0.225, "rotation": -6},
+          {"time": 0.45, "rotation": -14},
+          {"time": 0.675, "rotation": -56},
+          {"time": 0.9, "rotation": -4}
+        ],
+        "shin-far": [
+          {"time": 0.0, "rotation": -14},
+          {"time": 0.225, "rotation": -56},
+          {"time": 0.45, "rotation": -4},
+          {"time": 0.675, "rotation": -6},
+          {"time": 0.9, "rotation": -14}
+        ],
+        "arm-near": [
+          {"time": 0.0, "rotation": -26},
+          {"time": 0.225, "rotation": 0},
+          {"time": 0.45, "rotation": 28},
+          {"time": 0.675, "rotation": 0},
+          {"time": 0.9, "rotation": -26}
+        ],
+        "arm-far": [
+          {"time": 0.0, "rotation": 28},
+          {"time": 0.225, "rotation": 0},
+          {"time": 0.45, "rotation": -26},
+          {"time": 0.675, "rotation": 0},
+          {"time": 0.9, "rotation": 28}
+        ],
+        "forearm-near": [
+          {"time": 0.0, "rotation": 12},
+          {"time": 0.225, "rotation": 18},
+          {"time": 0.45, "rotation": 26},
+          {"time": 0.675, "rotation": 18},
+          {"time": 0.9, "rotation": 12}
+        ],
+        "forearm-far": [
+          {"time": 0.0, "rotation": 26},
+          {"time": 0.225, "rotation": 18},
+          {"time": 0.45, "rotation": 12},
+          {"time": 0.675, "rotation": 18},
+          {"time": 0.9, "rotation": 26}
+        ]
+      }
+    },
+    "run": {
+      "duration": 0.52,
+      "loop": "loop",
+      "bones": {
+        "hips": [
+          {"time": 0.0, "x": 0, "y": -55},
+          {"time": 0.13, "x": 0, "y": -64},
+          {"time": 0.26, "x": 0, "y": -55},
+          {"time": 0.39, "x": 0, "y": -64},
+          {"time": 0.52, "x": 0, "y": -55}
+        ],
+        "torso": [
+          {"time": 0.0, "rotation": -16},
+          {"time": 0.13, "rotation": -13},
+          {"time": 0.26, "rotation": -16},
+          {"time": 0.39, "rotation": -13},
+          {"time": 0.52, "rotation": -16}
+        ],
+        "head": [
+          {"time": 0.0, "rotation": 9},
+          {"time": 0.13, "rotation": 7},
+          {"time": 0.26, "rotation": 9},
+          {"time": 0.39, "rotation": 7},
+          {"time": 0.52, "rotation": 9}
+        ],
+        "thigh-near": [
+          {"time": 0.0, "rotation": 58},
+          {"time": 0.13, "rotation": 8},
+          {"time": 0.26, "rotation": -44},
+          {"time": 0.39, "rotation": 16},
+          {"time": 0.52, "rotation": 58}
+        ],
+        "thigh-far": [
+          {"time": 0.0, "rotation": -44},
+          {"time": 0.13, "rotation": 16},
+          {"time": 0.26, "rotation": 58},
+          {"time": 0.39, "rotation": 8},
+          {"time": 0.52, "rotation": -44}
+        ],
+        "shin-near": [
+          {"time": 0.0, "rotation": -26},
+          {"time": 0.13, "rotation": -16},
+          {"time": 0.26, "rotation": -50},
+          {"time": 0.39, "rotation": -98},
+          {"time": 0.52, "rotation": -26}
+        ],
+        "shin-far": [
+          {"time": 0.0, "rotation": -50},
+          {"time": 0.13, "rotation": -98},
+          {"time": 0.26, "rotation": -26},
+          {"time": 0.39, "rotation": -16},
+          {"time": 0.52, "rotation": -50}
+        ],
+        "arm-near": [
+          {"time": 0.0, "rotation": -60},
+          {"time": 0.13, "rotation": 5},
+          {"time": 0.26, "rotation": 60},
+          {"time": 0.39, "rotation": 5},
+          {"time": 0.52, "rotation": -60}
+        ],
+        "arm-far": [
+          {"time": 0.0, "rotation": 60},
+          {"time": 0.13, "rotation": 5},
+          {"time": 0.26, "rotation": -60},
+          {"time": 0.39, "rotation": 5},
+          {"time": 0.52, "rotation": 60}
+        ],
+        "forearm-near": [
+          {"time": 0.0, "rotation": 70},
+          {"time": 0.13, "rotation": 84},
+          {"time": 0.26, "rotation": 80},
+          {"time": 0.39, "rotation": 84},
+          {"time": 0.52, "rotation": 70}
+        ],
+        "forearm-far": [
+          {"time": 0.0, "rotation": 80},
+          {"time": 0.13, "rotation": 84},
+          {"time": 0.26, "rotation": 70},
+          {"time": 0.39, "rotation": 84},
+          {"time": 0.52, "rotation": 80}
+        ]
+      }
+    },
+    "dance": {
+      "duration": 1.2,
+      "loop": "loop",
+      "bones": {
+        "hips": [
+          {"time": 0.0, "x": -8, "y": -58},
+          {"time": 0.3, "x": 0, "y": -62},
+          {"time": 0.6, "x": 8, "y": -58},
+          {"time": 0.9, "x": 0, "y": -62},
+          {"time": 1.2, "x": -8, "y": -58}
+        ],
+        "torso": [
+          {"time": 0.0, "rotation": 12},
+          {"time": 0.3, "rotation": 0},
+          {"time": 0.6, "rotation": -12},
+          {"time": 0.9, "rotation": 0},
+          {"time": 1.2, "rotation": 12}
+        ],
+        "head": [
+          {"time": 0.0, "rotation": -14},
+          {"time": 0.3, "rotation": 8},
+          {"time": 0.6, "rotation": 14},
+          {"time": 0.9, "rotation": -8},
+          {"time": 1.2, "rotation": -14}
+        ],
+        "arm-near": [
+          {"time": 0.0, "rotation": 150},
+          {"time": 0.3, "rotation": 110},
+          {"time": 0.6, "rotation": 60},
+          {"time": 0.9, "rotation": 110},
+          {"time": 1.2, "rotation": 150}
+        ],
+        "forearm-near": [
+          {"time": 0.0, "rotation": 20},
+          {"time": 0.3, "rotation": 70},
+          {"time": 0.6, "rotation": 20},
+          {"time": 0.9, "rotation": 70},
+          {"time": 1.2, "rotation": 20}
+        ],
+        "arm-far": [
+          {"time": 0.0, "rotation": -60},
+          {"time": 0.3, "rotation": -110},
+          {"time": 0.6, "rotation": -150},
+          {"time": 0.9, "rotation": -110},
+          {"time": 1.2, "rotation": -60}
+        ],
+        "forearm-far": [
+          {"time": 0.0, "rotation": -20},
+          {"time": 0.3, "rotation": -70},
+          {"time": 0.6, "rotation": -20},
+          {"time": 0.9, "rotation": -70},
+          {"time": 1.2, "rotation": -20}
+        ],
+        "thigh-near": [
+          {"time": 0.0, "rotation": 22},
+          {"time": 0.3, "rotation": 10},
+          {"time": 0.6, "rotation": 32},
+          {"time": 0.9, "rotation": 10},
+          {"time": 1.2, "rotation": 22}
+        ],
+        "shin-near": [
+          {"time": 0.0, "rotation": -36},
+          {"time": 0.3, "rotation": -14},
+          {"time": 0.6, "rotation": -20},
+          {"time": 0.9, "rotation": -14},
+          {"time": 1.2, "rotation": -36}
+        ],
+        "thigh-far": [
+          {"time": 0.0, "rotation": -12},
+          {"time": 0.3, "rotation": -8},
+          {"time": 0.6, "rotation": -22},
+          {"time": 0.9, "rotation": -8},
+          {"time": 1.2, "rotation": -12}
+        ],
+        "shin-far": [
+          {"time": 0.0, "rotation": -20},
+          {"time": 0.3, "rotation": -6},
+          {"time": 0.6, "rotation": -10},
+          {"time": 0.9, "rotation": -6},
+          {"time": 1.2, "rotation": -20}
+        ]
+      }
+    },
+    "strike": {
+      "duration": 0.55,
+      "loop": "once",
+      "bones": {
+        "arm-near": [
+          {"time": 0, "rotation": 70},
+          {"time": 0.16, "rotation": 165, "easing": "QUAD_OUT"},
+          {"time": 0.3, "rotation": 30},
+          {"time": 0.55, "rotation": 45}
+        ],
+        "forearm-near": [
+          {"time": 0, "rotation": 40},
+          {"time": 0.16, "rotation": 60},
+          {"time": 0.3, "rotation": 5},
+          {"time": 0.55, "rotation": 30}
+        ],
+        "torso": [
+          {"time": 0, "rotation": 0},
+          {"time": 0.16, "rotation": 10},
+          {"time": 0.3, "rotation": -22},
+          {"time": 0.55, "rotation": -4}
+        ]
+      }
+    }
+  }
+}

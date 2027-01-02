@@ -1,0 +1,16 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "A smoke of the demo of particles: puffs that grow, turn and fade.",
+  "rate": 60,
+  "area": {"shape": "CIRCLE", "width": 0.5, "height": 0.2},
+  "direction": {"angle": 90, "spread": 40},
+  "speed": [0.8, 1.8],
+  "life": [2, 4],
+  "gravity": [0, 0.5],
+  "drag": 0.3,
+  "size": {"start": [0.4, 0.8], "end": [2, 3.2]},
+  "color": {"start": "#D8DCE8", "end": "#606880"},
+  "opacity": {"start": 0.5, "end": 0},
+  "easing": "QUAD_OUT"
+}

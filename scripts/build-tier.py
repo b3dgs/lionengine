@@ -53,7 +53,7 @@ def first_match(path, listed):
 
 # Each rollout stage adds one kind of selection. The complete candidate plan is always printed.
 STAGES = ("observe", "games", "android", "modules", "all")
-GAMES = {"bog", "coast", "colonnade", "fell", "hollow", "meadow", "nebula", "rally", "reef", "ridge"}
+GAMES = {"bog", "coast", "demos", "fell", "hollow", "meadow", "nebula", "rally", "reef", "ridge"}
 # The folders beside those of the games: the common files, and the launcher, which names every game (ADR-0634). Their
 # tests always run, and a change in one reaches every game.
 SHARED = {"common", "launcher"}

@@ -49,4 +49,4 @@
 + REQ-SPRITE-021 | ADR | ADR-0618
 + REQ-SPRITE-021 | Tests | `MaterialBackendContract.testMeshRaster`, `MaterialBackendContract.testGroundRaster`, `MaterialExamplesTest.testGround` (a mesh with a raster)
 + REQ-SPRITE-021 | Tests | `FlagsTest`, `RoadViewTest.testLean`, `GameTest.testIris` and `GameTest.testSway` of the showcase packages (the flags, the roadster, the iris and the sea, ADR-0599)
-+ REQ-SPRITE-022 | Tests | `GameTest.testReflection` of the showcase package `colonnade` (the wet floor, ADR-0599)
++ REQ-SPRITE-022 | Tests | `ColonnadeDemoTest.testReflection` of the showcase package `demos.colonnade` (the wet floor, ADR-0599)

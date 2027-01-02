@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "generated",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "tool": "Python 3: lionengine-showcase/src/assets/generate-demos-sounds.py, deterministic",
+  "model": "none: synthesized by the script, no generative audio model, no third-party material; the script itself was written with an AI coding agent",
+  "date": "2027-01-02",
+  "comment": "Sounds of the technical demos of the showcase, a bell and the loop of a motor. Run the script again to regenerate them."
+}

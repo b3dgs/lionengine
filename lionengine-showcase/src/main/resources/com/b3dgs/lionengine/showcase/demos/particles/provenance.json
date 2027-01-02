@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2027-01-02",
+  "comment": "Particle files of the technical demos (ADR-0642): a fountain, a fire, a smoke, sparks, the rain with its splashes and the snow, written for the project."
+}

@@ -6,6 +6,6 @@
   "license": "GPL-3.0-or-later",
   "tool": "Frame captures of the showcase games: copies of docs/images/showcase-<game>.png",
   "model": "none: captured from the games, no generative image model, no third-party material",
-  "date": "2027-01-01",
-  "comment": "The pictures of the games in the launcher of the showcase (ADR-0634), one frame of each game at its logical size, 640 by 360 pixels, named after the identifier of the game."
+  "date": "2027-01-02",
+  "comment": "The pictures of the games in the launcher of the showcase (ADR-0634), one frame of each game at its logical size, 640 by 360 pixels, named after the identifier of the game; that of the technical demos (ADR-0642) is a montage of nine of their frames."
 }

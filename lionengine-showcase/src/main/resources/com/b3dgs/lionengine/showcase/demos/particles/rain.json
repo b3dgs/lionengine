@@ -1,0 +1,12 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "The rain of the demo of the weather: long drops that point where they fall.",
+  "life": 30,
+  "gravity": [0, -9.8],
+  "drag": 0.8,
+  "size": {"start": [0.35, 0.7], "end": [0.35, 0.7]},
+  "color": {"start": "#C8D8F0", "end": "#C8D8F0"},
+  "opacity": {"start": 0.7, "end": 0.7},
+  "rotation": {"start": 0, "spin": 0, "aligned": true}
+}
