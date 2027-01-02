@@ -1,0 +1,10 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "Byron 3D Games Studio",
+  "license": "GPL-3.0-or-later",
+  "tool": "scripts/make-shape-font.py (fontTools 4.69, uharfbuzz 0.57)",
+  "date": "2027-01-02",
+  "comment": "Font of ScriptShaperTest (ADR-0607): squares in place of letters, with the rules real fonts seldom use together."
+}

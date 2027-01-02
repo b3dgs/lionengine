@@ -282,8 +282,8 @@ Asserted by the `benchmark` profile. The figures of the AWT renderer are the med
 |---|---|---|---|
 | `DepthLayerBenchmarkTest` (REQ-DEPTH-002) | a depth layer of 2,000 objects, all drawn | median at most 0.5 ms | 0.08 to 0.36 ms, the most when every depth changes at each frame (container) |
 | `AwtScaledBenchmarkTest` (REQ-DEPTH-005) | 200 sprites of 48 × 96 pixels scaled in depth, frame of 640 × 360 | at most 2 ms by the loop | 1.1 ms against 2.0 ms through Java2D (runner) |
-| `AwtUnscaledBenchmarkTest` (ADR-0300) | the same sprites at their own size | no slower than Java2D, untinted | 0.8 ms against 0.9 ms; tinted or faded sprites cost more than Java2D, a cost accepted for no allocation |
-| `AwtRotatedBenchmarkTest` (ADR-0302) | the same sprites, each turned by its own angle | no slower than Java2D, untinted | 3.7 to 4.0 ms against 4.4 ms |
+| `AwtUnscaledBenchmarkTest` (ADR-0300) | the same sprites at their own size | no slower than Java2D, untinted | 0.8 ms against 0.9 ms; 1.3 ms against 2.2 ms with half of them tinted and faded (container) |
+| `AwtRotatedBenchmarkTest` (ADR-0302) | the same sprites, each turned by its own angle | no slower than Java2D, untinted | 3.7 to 4.0 ms against 4.4 ms; 4.4 ms against 5.3 ms with half of them tinted and faded (container) |
 | `AwtRasterBenchmarkTest` (REQ-RASTER-005) | a layer of 16-pixel tiles with a raster, at 320 × 256 and 640 × 360 | the cost of the layer without raster, a miss beyond 20 % | 0.15 ms and 0.4 ms, a ratio of about 1 |
 | `AwtLinesBenchmarkTest` (REQ-FLOOR-003) | a plane of 96 rows at 640 × 360 pixels | at most 0.2 ms, and the cost of the image drawn unscaled by Java2D, a miss beyond 20 % | 0.06 to 0.09 ms |
 | the same class (REQ-RASTER-005, ADR-0280) | a line scroll over the frame | one row move and one edge fill per shifted line, plus one copy of the viewport when lines show other lines, a miss beyond 20 % | 0.02 ms; 0.05 to 0.07 ms with source rows |

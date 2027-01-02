@@ -131,6 +131,7 @@ The codec of `Collidable` in `multiplayer` sends the shape, the swept flag and t
 
 - Runtime thread, in the update phase. The shapes, hits and casters belong to their caller, who uses them again.
 - A new or reset `Collidable` is a box of size `0`, neither a trigger nor swept, of role `NONE`.
+- A step costs in proportion to the pairs of boxes that share a cell: objects spread over the map cost little, objects gathered in one place make as many pairs as half the square of their number, whatever the order they are in. A group of 100 objects in one place costs about 0.4 ms, one of 250 about 2.5 ms, one of 500 about 10 ms and one of 1,000 about 45 ms, with its pairs reported (container); a mask that leaves the objects of the group out of each other's pairs halves it. A game that gathers hundreds of them gives them separate layers, or spreads them (`Flock`).
 - Nothing allocates per step or per cast once the buffers fit the busiest one. A cast costs the cells it crosses, the push-out the objects near each other.
 
 ## Platforms

@@ -27,6 +27,8 @@ import java.util.Map;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.b3dgs.lionengine.AllocationMeasure;
 import com.b3dgs.lionengine.DefinitionException;
@@ -282,5 +284,30 @@ final class SheetReloadTest
         assertThrows(IllegalArgumentException.class, () -> loader.loadAnimations(null, KEY));
         assertThrows(IllegalArgumentException.class, () -> loader.loadAnimations(sheet, null));
         assertEquals(0, provider.getUnclosed());
+    }
+
+    /**
+     * The loader refuses a file that changes only the margin, the spacing or one coordinate of the pivot, the cells
+     * keeping their size and their count, and takes the one that changes none of them.
+     *
+     * @param change The field changed.
+     */
+    @ParameterizedTest
+    @ValueSource(strings =
+    {
+        "\"margin\": 1", "\"spacing\": 1", "\"pivotX\": 1", "\"pivotY\": 1"
+    })
+    void testLoadAnimationsRefusedForOneField(String change)
+    {
+        final String cells = walk("[0]", "0.5", "loop").replace("16", "12");
+        final Resources resources = new Resources(provider);
+        define(cells);
+        final SpriteSheet small = loader.load(new SheetGroup(new ImageCache(resources, new RecordingBackend())), KEY);
+        assertEquals(10, small.getColumns() * small.getRows());
+        assertEquals(1, loader.loadAnimations(small, KEY).size());
+
+        define(cells.replace("\"cellHeight\": 12,", "\"cellHeight\": 12, " + change + ","));
+
+        assertThrows(IllegalArgumentException.class, () -> loader.loadAnimations(small, KEY));
     }
 }

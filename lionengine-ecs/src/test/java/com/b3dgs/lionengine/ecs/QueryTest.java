@@ -168,6 +168,53 @@ final class QueryTest
     }
 
     /**
+     * A world keeps every query up to date beyond the first eight, those created after the objects included: each one
+     * lists its object, no longer once its trait is removed, and no other one.
+     */
+    @Test
+    void testManyQueries()
+    {
+        final int count = 20;
+        final World world = new World();
+        final List<TraitStorage<Health>> storages = new ArrayList<>();
+        final List<Query> queries = new ArrayList<>();
+        for (int i = 0; i < count; i++)
+        {
+            storages.add(world.register(new HealthType()));
+        }
+        final long[] ids = new long[count];
+        for (int i = 0; i < count; i++)
+        {
+            if (i == count / 2)
+            {
+                world.flush();
+            }
+            queries.add(world.createQuery(storages.get(i)));
+            ids[i] = world.create();
+            storages.get(i).add(ids[i]);
+        }
+        world.flush();
+        for (int i = 0; i < count; i++)
+        {
+            assertArrayEquals(new long[]
+            {
+                ids[i]
+            }, ids(queries.get(i)));
+        }
+
+        for (int i = 0; i < count; i += 3)
+        {
+            storages.get(i).remove(ids[i]);
+        }
+        world.flush();
+
+        for (int i = 0; i < count; i++)
+        {
+            assertEquals(i % 3 == 0 ? 0 : 1, queries.get(i).getCount(), "Query " + i);
+        }
+    }
+
+    /**
      * The flush updates a query when an included trait is added or removed.
      */
     @Test
