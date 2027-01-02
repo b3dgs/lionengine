@@ -119,6 +119,15 @@ Implement `CustomShader`: `getFragmentShader()` the key of a file with one funct
 
 `commands.setViewport(new Viewport(x, y, width, height, zoom))` multiplies by `zoom` the position and size of the entries added after it, from the top-left corner of the viewport, and the lights under it; the clip stays the rectangle in frame pixels, and tiles meet without seams at any zoom. Then `commands.resetViewport()` and draw the heads-up display, a menu or a cursor at their own size. The view shows `width / zoom` by `height / zoom` pixels: draw the tile map for that area, rounded up; a pointer at `(fx, fy)` is at `((fx - x) / zoom, (fy - y) / zoom)` of it. With a `Camera`, the zoom is `getScale()` of the `CameraView` over the pixels per meter at zoom 1. Create a `Viewport` only when the zoom changes. Entries drawn through a line table and the effect stages are not zoomed
 
+## Draw detailed art smoothly under a zoom, without jagged or flickering lines
+
+- Module: `render-api`, `graphics`
+- Types: `TextureStore`, `TextureSampling`, `ImageCache`
+- Example: `SmoothTextureExample`
+- Since: 11.0.0
+
+`textures.create(width, height, argb, TextureSampling.SMOOTH)`, the same last argument for `createFrom` and `createTarget`; for image files `cache.setSmooth(true)` before loading them, then `false`. Sharp by default: keep it for pixel art. Prefer sides that are powers of two (256, 512): the web and old phones reduce only those. Give a smooth normal map to a smooth picture, and do not pack in a page the images a view zooms out on. Line tables, rasters and tile map chunks stay sharp
+
 ## Launch a game in a desktop window, AWT or OpenGL, from its options and the factory of its first scene, with its devices, its sounds and its saves
 
 - Module: `launcher-desktop`, `launcher-awt`, `launcher-lwjgl` (desktop only), `composition`

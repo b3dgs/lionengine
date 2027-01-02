@@ -100,6 +100,19 @@ final class LwjglContext implements GlContext
         return SHADING_LANGUAGE;
     }
 
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * Desktop OpenGL 2.1: any size.
+     * </p>
+     */
+    @Override
+    public boolean hasMipmapsOfAnySize()
+    {
+        return true;
+    }
+
     @Override
     public LogSink getLogSink()
     {

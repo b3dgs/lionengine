@@ -92,6 +92,11 @@ final class GlShaders
     static final String FRAME = "u_frame";
     /** Uniform of the sprite and present programs: the texture unit. */
     static final String TEXTURE = "u_texture";
+    /**
+     * Uniform of the programs that read a texture of the game: {@code 1} when its colors are premultiplied, those of a
+     * smooth texture (ADR-0643), {@code 0} otherwise.
+     */
+    static final String PREMULTIPLIED_TEXTURE = "u_premultiplied";
     /** Uniform of a filter: the source texture unit. */
     static final String SOURCE = "u_source";
     /** Uniform of a filter: the source size in pixels. */
@@ -121,7 +126,10 @@ final class GlShaders
     static final String FRAME_SIZE = "u_frameSize";
     /** Uniform of the normal program: the normal map of the entries of the batch, on texture unit {@code 1}. */
     static final String NORMAL_MAP = "u_normalMap";
-    /** Uniform of the normal program: {@code 1} when the entries of the batch have a normal map, {@code 0} if not. */
+    /**
+     * Uniform of the normal program: {@code 1} when the entries of the batch have a normal map, {@code 2} when it is a
+     * smooth one, whose colors are premultiplied (ADR-0643), {@code 0} if not.
+     */
     static final String MAPPED = "u_mapped";
     /** Uniform of the raster program: the index map of the entries of the batch, on texture unit {@code 1}. */
     static final String INDEX_MAP = "u_indexMap";
@@ -230,14 +238,17 @@ final class GlShaders
                                         + END;
     /**
      * Body of the fragment shader of the sprite program: the texture color times the tint and the opacity, its color
-     * premultiplied by its alpha, so that each blend mode is one blend function (ADR-0196).
+     * premultiplied by its alpha, so that each blend mode is one blend function (ADR-0196). The color of a smooth
+     * texture is so already, and takes the opacity of the entry only (ADR-0643).
      */
     static final String SPRITE_FRAGMENT = UNIFORM_TEXTURE
+                                          + "uniform float u_premultiplied;\n"
                                           + VARYING_TEX_COORD
                                           + VARYING_COLOR
                                           + MAIN
                                           + "    vec4 color = texture2D(u_texture, v_texCoord) * v_color;\n"
-                                          + PREMULTIPLIED
+                                          + "    float alpha = mix(color.a, v_color.a, u_premultiplied);\n"
+                                          + "    gl_FragColor = vec4(color.rgb * alpha, color.a);\n"
                                           + END;
     /**
      * Body of the vertex shader of the raster program (ADR-0245, ADR-0248): the sprite vertex, plus the coordinate of
@@ -502,7 +513,10 @@ final class GlShaders
                                           + "    if (u_mapped > 0.5 && v_normalCoord.x <= 1.0 "
                                           + "&& v_normalCoord.y <= 1.0)\n"
                                           + OPEN
-                                          + "        n = texture2D(u_normalMap, v_normalCoord).rgb * 2.0 - 1.0;\n"
+                                          + "        vec4 map = texture2D(u_normalMap, v_normalCoord);\n"
+                                          + "        float over = mix(1.0, max(map.a, 0.00390625), "
+                                          + "step(1.5, u_mapped));\n"
+                                          + "        n = map.rgb / over * 2.0 - 1.0;\n"
                                           + CLOSE
                                           + "    float size = length(n);\n"
                                           + "    vec4 normal = vec4(0.0);\n"

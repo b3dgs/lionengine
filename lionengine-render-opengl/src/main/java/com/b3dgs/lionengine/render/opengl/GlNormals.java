@@ -60,6 +60,8 @@ final class GlNormals implements GlStrips
     private static final int NORMAL_MAP = 2;
     /** Index of the location of the mapped uniform. */
     private static final int MAPPED_UNIFORM = 3;
+    /** Value of the mapped uniform for a smooth normal map. */
+    private static final float PREMULTIPLIED_MAP = 2.0F;
     /** Index of the color attribute. */
     private static final int COLOR_ATTRIBUTE = 2;
     /** Index of the normal coordinate attribute. */
@@ -328,7 +330,8 @@ final class GlNormals implements GlStrips
             mapped = map != CommandBuffer.NO_NORMAL_MAP && textures.bind(gl, map, current);
             gl.glActiveTexture(GlValues.TEXTURE0);
             drawable = textures.bind(gl, handle, current);
-            gl.glUniform1f(locations[MAPPED_UNIFORM], mapped ? 1.0F : 0.0F);
+            final float single = mapped ? 1.0F : 0.0F;
+            gl.glUniform1f(locations[MAPPED_UNIFORM], mapped && textures.isSmooth(map) ? PREMULTIPLIED_MAP : single);
         }
         if (drawable)
         {

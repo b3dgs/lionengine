@@ -234,6 +234,7 @@ final class ImageCache
   ImageCache(Resources resources, TextureStore textures, long maxBytes)
   void setDecoder(String extension, ImageDecoder decoder)
   void setPixelsDropped(boolean pixelsDropped)
+  void setSmooth(boolean smooth)
   Image load(ResourceKey key)
   AsyncHandle<Image> loadAsync(ResourceKey key, WorkerPool workers, Inbox inbox)
   Image add(ResourceKey key, String discriminator, PixelBuffer pixels)

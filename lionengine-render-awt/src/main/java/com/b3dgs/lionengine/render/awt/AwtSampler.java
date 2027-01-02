@@ -95,6 +95,10 @@ final class AwtSampler
     private int startY;
     /** Row after the last of the pixels the entry may cover. */
     private int endY;
+    /** Horizontal position in the texture of the last pixel located. */
+    private double pointX;
+    /** Vertical position in the texture of the last pixel located. */
+    private double pointY;
     /** Column of the texel of the last pixel located. */
     private int texelX;
     /** Row of the texel of the last pixel located. */
@@ -205,10 +209,43 @@ final class AwtSampler
         final boolean inside = isInside(u, v);
         if (inside)
         {
+            pointX = sourceX + Math.clamp(u, left + HALF, right - HALF);
+            pointY = sourceY + Math.clamp(v, top + HALF, bottom - HALF);
             texelX = Math.min(sourceX + (int) Math.floor(u), sourceX + (int) right - 1);
             texelY = Math.min(sourceY + (int) Math.floor(v), sourceY + (int) bottom - 1);
         }
         return inside;
+    }
+
+    /**
+     * Returns the horizontal position in the texture of the last pixel located, kept half a texel inside the source
+     * rectangle, for a smooth texture (ADR-0643).
+     *
+     * @return The position in texels.
+     */
+    double getPointX()
+    {
+        return pointX;
+    }
+
+    /**
+     * Returns the vertical position in the texture of the last pixel located, as {@link #getPointX()}.
+     *
+     * @return The position in texels.
+     */
+    double getPointY()
+    {
+        return pointY;
+    }
+
+    /**
+     * Returns how reduced the texture of the entry prepared is, for a smooth texture (ADR-0643).
+     *
+     * @return The value {@link AwtSmooth#read(double, double, double)} takes.
+     */
+    double getReduction()
+    {
+        return AwtSmooth.reduction(inverseXX, inverseYX, inverseXY, inverseYY);
     }
 
     /**

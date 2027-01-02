@@ -229,14 +229,14 @@ final class GlTriangles
     private void bind(Gl gl, RenderCommand command, GlTextures textures, int current)
     {
         gl.glActiveTexture(GlValues.TEXTURE3);
-        final boolean detailed = detail != Material.NO_DETAIL && textures.bind(gl, detail, current);
+        final boolean detailed = detail != Material.NO_DETAIL && textures.bindRepeated(gl, detail, current);
         if (!detailed)
         {
             // A sampler needs a texture, even one whose color is not used.
-            textures.bind(gl, texture, current);
+            bindPicture(gl, textures, current);
         }
         gl.glActiveTexture(GlValues.TEXTURE0);
-        drawable = textures.bind(gl, texture, current);
+        drawable = bindPicture(gl, textures, current);
         if (drawable && program.isRastered())
         {
             final GlRasters rasters = textures.getRasters();
@@ -245,12 +245,39 @@ final class GlTriangles
         }
         if (drawable)
         {
-            program.set(gl, textures.getWidth(texture), textures.getHeight(texture), repeated, detailed);
+            program.set(gl, textures.getWidth(texture), textures.getHeight(texture), repeated);
+            program.setSampling(gl, textures.isSmooth(texture), detailed, detailed && textures.isSmooth(detail));
             for (int i = 0; i < program.getParameterCount(); i++)
             {
                 program.setValue(gl, i, command.getValue(i));
             }
         }
+    }
+
+    /**
+     * Binds the texture of the batch to the active unit, read as its program does (ADR-0643).
+     *
+     * @param gl The binding.
+     * @param textures The textures.
+     * @param current The generation of the current context.
+     * @return {@code true} if it can be drawn.
+     */
+    private boolean bindPicture(Gl gl, GlTextures textures, int current)
+    {
+        final boolean bound;
+        if (program.isRastered())
+        {
+            bound = textures.bindNearest(gl, texture, current);
+        }
+        else if (repeated)
+        {
+            bound = textures.bindRepeated(gl, texture, current);
+        }
+        else
+        {
+            bound = textures.bind(gl, texture, current);
+        }
+        return bound;
     }
 
     /**

@@ -19,6 +19,7 @@ package com.b3dgs.lionengine.platform.android;
 import javax.microedition.khronos.egl.EGLConfig;
 import javax.microedition.khronos.opengles.GL10;
 
+import android.opengl.GLES20;
 import android.opengl.GLSurfaceView;
 
 import com.b3dgs.lionengine.LogSink;
@@ -40,6 +41,10 @@ final class AndroidRenderer implements GLSurfaceView.Renderer, GlContext
 {
     /** Shading language version of OpenGL ES 2.0 (GLSL ES 1.00). */
     private static final int SHADING_LANGUAGE = 100;
+    /** Start of the version of a context of OpenGL ES 2.0, a later one doing everything it does and more. */
+    private static final String VERSION_2 = "OpenGL ES 2.";
+    /** Extension of OpenGL ES 2.0 that gives reduced images to the textures of any size. */
+    private static final String ANY_SIZE = "GL_OES_texture_npot";
 
     /** Binding of the GL functions. */
     private final AndroidGl gl = new AndroidGl();
@@ -49,6 +54,8 @@ final class AndroidRenderer implements GLSurfaceView.Renderer, GlContext
     private volatile Thread thread;
     /** Generation of the current context, {@code 0} before the first one; written on the GL thread. */
     private volatile int generation;
+    /** Whether the current context makes the reduced images of a texture of any size; written on the GL thread. */
+    private volatile boolean mipmapsOfAnySize;
     /** Platform running the loop, set at its start. */
     private volatile AndroidPlatform platform;
 
@@ -78,6 +85,10 @@ final class AndroidRenderer implements GLSurfaceView.Renderer, GlContext
     {
         thread = Thread.currentThread();
         generation++;
+        final String version = GLES20.glGetString(GLES20.GL_VERSION);
+        final String extensions = GLES20.glGetString(GLES20.GL_EXTENSIONS);
+        mipmapsOfAnySize = version != null && !version.startsWith(VERSION_2)
+                           || extensions != null && extensions.contains(ANY_SIZE);
         if (generation > 1)
         {
             platform.post(PlatformEvent.Kind.CONTEXT_LOST);
@@ -130,6 +141,19 @@ final class AndroidRenderer implements GLSurfaceView.Renderer, GlContext
     public int getShadingLanguageVersion()
     {
         return SHADING_LANGUAGE;
+    }
+
+    /**
+     * {@inheritDoc}
+     *
+     * <p>
+     * A driver gives a context of OpenGL ES 3 where it has one, which makes them for any size (ADR-0643).
+     * </p>
+     */
+    @Override
+    public boolean hasMipmapsOfAnySize()
+    {
+        return mipmapsOfAnySize;
     }
 
     @Override

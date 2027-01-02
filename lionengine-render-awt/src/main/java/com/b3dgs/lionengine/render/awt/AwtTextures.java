@@ -25,6 +25,7 @@ import java.util.Arrays;
 
 import com.b3dgs.lionengine.Checks;
 import com.b3dgs.lionengine.render.RasterResources;
+import com.b3dgs.lionengine.render.TextureSampling;
 import com.b3dgs.lionengine.render.TextureStore;
 
 /**
@@ -50,6 +51,8 @@ final class AwtTextures implements TextureStore
     private static final byte EMPTY = 1;
     /** State of a texture drawn into. */
     private static final byte DRAWN = 2;
+    /** Name of the sampling in the messages. */
+    private static final String SAMPLING = "Sampling";
     /** Initial number of texture slots. */
     private static final int INITIAL_SLOTS = 16;
     /** Masks of the alpha, red, green and blue channels of a packed {@code 0xAARRGGBB} pixel. */
@@ -76,6 +79,8 @@ final class AwtTextures implements TextureStore
     private int[] colors = new int[INITIAL_SLOTS];
     /** State of the textures made to be drawn into, by slot. */
     private byte[] targets = new byte[INITIAL_SLOTS];
+    /** Reading of the smooth textures by slot, {@code null} for another resource. */
+    private AwtSmooth[] smooths = new AwtSmooth[INITIAL_SLOTS];
     /** Handles and their slots, the index of every table. */
     private final AwtHandles handles = new AwtHandles();
 
@@ -256,6 +261,7 @@ final class AwtTextures implements TextureStore
             originsY = Arrays.copyOf(originsY, capacity);
             colors = Arrays.copyOf(colors, capacity);
             targets = Arrays.copyOf(targets, capacity);
+            smooths = Arrays.copyOf(smooths, capacity);
         }
         return handle;
     }
@@ -302,7 +308,12 @@ final class AwtTextures implements TextureStore
      */
     void setDrawn(int texture)
     {
-        targets[handles.find(texture)] = DRAWN;
+        final int slot = handles.find(texture);
+        targets[slot] = DRAWN;
+        if (smooths[slot] != null)
+        {
+            smooths[slot].forget();
+        }
     }
 
     /**
@@ -314,6 +325,48 @@ final class AwtTextures implements TextureStore
     boolean isDrawn(int texture)
     {
         return isAlive(texture) && targets[handles.find(texture)] == DRAWN;
+    }
+
+    @Override
+    public int create(int width, int height, int[] argb, TextureSampling sampling)
+    {
+        Checks.notNull(sampling, SAMPLING);
+        return setSampling(create(width, height, argb), sampling);
+    }
+
+    @Override
+    public int createTarget(int width, int height, TextureSampling sampling)
+    {
+        Checks.notNull(sampling, SAMPLING);
+        return setSampling(createTarget(width, height), sampling);
+    }
+
+    /**
+     * Gives its sampling to a texture just created.
+     *
+     * @param texture The handle.
+     * @param sampling The sampling.
+     * @return The handle.
+     */
+    private int setSampling(int texture, TextureSampling sampling)
+    {
+        if (sampling == TextureSampling.SMOOTH)
+        {
+            final int slot = handles.find(texture);
+            smooths[slot] = new AwtSmooth(pixels[slot], widths[slot], heights[slot]);
+        }
+        return texture;
+    }
+
+    /**
+     * Returns the reading of a smooth texture (ADR-0643).
+     *
+     * @param texture The handle.
+     * @return The reading, {@code null} for a sharp texture or another resource.
+     */
+    AwtSmooth getSmooth(int texture)
+    {
+        return smooths[handles.find(texture)];
     }
 
     @Override
@@ -388,6 +441,7 @@ final class AwtTextures implements TextureStore
             slots[slot] = null;
             colors[slot] = 0;
             targets[slot] = 0;
+            smooths[slot] = null;
             handles.release(texture);
         }
     }

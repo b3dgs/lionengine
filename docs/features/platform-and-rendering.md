@@ -4,7 +4,7 @@ The platform object that owns the window or surface, runs the loop on the right 
 
 - State: Available
 - Modules: `platform-api`, `render-api`, `platform-awt`, `render-awt`, `test-support`, with `render-opengl`, `platform-lwjgl` and `platform-android` that implement the same contracts
-- Requirements: `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-001` to `REQ-PLATFORM-005`, `REQ-PLATFORM-007`, `REQ-RT-001`, `REQ-RT-008`, `REQ-SPRITE-010`, `REQ-SPRITE-014`, `REQ-SPRITE-015`, `REQ-SPRITE-018`, `REQ-SPRITE-019`, `REQ-TEST-001`, `REQ-CORE-006`
+- Requirements: `REQ-FE-001` to `REQ-FE-003`, `REQ-PLATFORM-001` to `REQ-PLATFORM-005`, `REQ-PLATFORM-007`, `REQ-RT-001`, `REQ-RT-008`, `REQ-SPRITE-010`, `REQ-SPRITE-014`, `REQ-SPRITE-015`, `REQ-SPRITE-018`, `REQ-SPRITE-019`, `REQ-SPRITE-025`, `REQ-TEST-001`, `REQ-CORE-006`
 - Decision records (the reasons, opened by number): ADR-0008, ADR-0018, ADR-0022, ADR-0026, ADR-0031, ADR-0033, ADR-0040, ADR-0043, ADR-0046, ADR-0047, ADR-0052, ADR-0139, ADR-0154, ADR-0156, ADR-0165, ADR-0187, ADR-0196, ADR-0197, ADR-0253, ADR-0277, ADR-0291, ADR-0293, ADR-0300, ADR-0302, ADR-0351, ADR-0396, ADR-0452, ADR-0459, ADR-0460, ADR-0479, ADR-0483, ADR-0485, ADR-0487, ADR-0538, ADR-0557
 
 ## What it does
@@ -50,7 +50,7 @@ Screen modes and scaling: [`display-modes.md`](display-modes.md); filters: [`out
 | `layer(value)` | `0` | order of drawing |
 | `blend(mode)` | `NORMAL` | blend mode |
 
-- An entry is scaled, rotated, then moved, about its pivot. Entries are presented by ascending layer, then in the order of submission. Sampling is nearest neighbor.
+- An entry is scaled, rotated, then moved, about its pivot. Entries are presented by ascending layer, then in the order of submission. Each pixel takes the nearest texel, unless the texture is smooth ("Sharp and smooth textures").
 - Normal maps, lights and effect stages are in [`lights-and-layer-effects.md`](lights-and-layer-effects.md), rasters, line scrolls and the guard band (`setGuard`) in [`raster-effects.md`](raster-effects.md), line tables in [`perspective-floor.md`](perspective-floor.md), materials, meshes and textures drawn into in [`materials-and-meshes.md`](materials-and-meshes.md).
 - `clear()` starts a frame. When it is full the buffer doubles its capacity at the next `add`, never while a backend reads it.
 - A backend reads an entry whole with `read(rank, command)` in the order of drawing, a test or a tool with `readEntry(entry, command)` in the order of submission, into a `RenderCommand` it keeps. The left edge of the viewport it gives includes the guard band.
@@ -85,6 +85,19 @@ With `d` a channel of the frame, `s` the texel times the tint and `a` the opacit
 - `TextureStore.create(width, height, argb)` gives a handle, an `int` never reused, from straight-alpha `0xAARRGGBB` pixels, row by row. The array is shared: the caller does not change it, and the backend keeps it to make the texture again after a loss of the context. `createFrom(width, height, source)` asks a `PixelSource` for them at each upload instead, and tells it when it no longer needs them; a backend that draws from the pixels keeps them (ADR-0641).
 - A texture is uploaded at its first use, or by `prepare` during a loading. One larger than the context can hold draws nothing, and `prepare` refuses it with an `IllegalArgumentException`, the texture staying alive. `release` is idempotent. An entry whose texture is released draws nothing.
 - `RenderBackend.present(commands)` clears the logical frame to opaque black, draws the entries, then scales the frame to the surface with the geometry and the filters in effect, black around it. It does not change the buffer.
+
+### Sharp and smooth textures
+
+- A texture is `TextureSampling.SHARP` unless its creation says `SMOOTH`: `create`, `createFrom` and `createTarget` take a sampling as last argument. It never changes. The images of files follow `ImageCache.setSmooth` ([`sprite-sheet.md`](sprite-sheet.md)).
+- A pixel of a smooth texture is the mean of the four texels around its point, weighted by their distance. Drawn smaller than its picture, it is read in the two reduced copies (mipmaps) whose sizes surround the size drawn, each half the previous one: a fine line fades instead of flickering. The copies take a third more memory on the graphics card.
+- At its own size, on whole positions, a smooth picture shows its texels as a sharp one. At a position with a fraction it is blurred: round the positions of a picture that must stay crisp.
+- Colors are mixed in proportion to their opacity: the color of a transparent texel never shows, and no dark line surrounds a picture.
+- Only the texels of the source rectangle are mixed, never the pictures beside it in a page. The reduced copies are those of the whole texture, so a picture of a page drawn smaller shows a trace of its neighbors: give it a texture of its own, or a wide border.
+- An entry with a raster that applies, or with a line table, takes the nearest texel of any texture: a slot cannot be mixed, and a line table places its texels itself. A picture repeated by a mesh, and the second texture of a material, are mixed without reduced copies.
+- A normal map has its own sampling, as every texture: create it `SMOOTH` beside a smooth picture, the normals then turn from a texel to the next.
+- The reduced copies of a smooth texture drawn into are made again after each drawing.
+- OpenGL 2.1 reduces a texture of any size. OpenGL ES 2.0 and WebGL 1 reduce those whose sides are powers of two only, and Android also any size on a device with OpenGL ES 3 or the extension `GL_OES_texture_npot`; elsewhere, the other smooth textures are mixed but not reduced, and may flicker under a zoom below 0.5.
+- The renderers agree within 6 units per channel: a graphics card mixes with its own precision. `render-awt` mixes on the processor: a smooth entry costs many times a sharp one, too much for a whole frame of a large view, and its copies are made at the first frame that draws it.
 
 ### AWT
 
@@ -128,6 +141,7 @@ Signatures: [`lionengine-platform-api.txt`](../agent-pack/api/lionengine-platfor
 | `CommandBuffer.setViewport` with a rotation | a turned view | `TurnedViewExample` |
 | `Shapes` | primitives | `DebugShapesExample` |
 | `RenderBackend`, `TextureStore`, `PixelSource` | a renderer, its textures and the owner of their pixels | |
+| `TextureSampling` | sharp or smooth, for each texture | `SmoothTextureExample` |
 | `HeadlessGame`, `HeadlessPlatform`, `RecordingBackend` | a game in a test | `HeadlessGameTest` |
 | `AbstractPlatform`, `PlatformListeners`, `PlatformEvents`, `PostedPlatformEvent`, `ThreadWorkerPool`, `FramePacer`, `DisplayState`; `LitEntries` | for the author of a platform or of a renderer | `PlatformSupportExample` |
 
@@ -149,13 +163,14 @@ None: no data file and no parameter. The views of the editor draw with `render-a
 ## Tests
 
 - `PlatformContract`, bound by every platform; `AbstractPlatformTest`, `PlatformEventsTest`, `FramePacerTest`, and the geometry in `platform-api`.
-- `RenderBackendContract`, bound by `render-awt`, `render-opengl` and the recording backend, `ZoomBackendContract` and `RotationBackendContract`, bound by the first two, on desktop OpenGL too; `CommandBufferTest`, `CommandBufferZoomTest`, `CommandBufferRotationTest`, `ViewportTest`, `ShapesTest`, `ShapesPolygonTest`.
+- `RenderBackendContract`, bound by `render-awt`, `render-opengl` and the recording backend, `ZoomBackendContract`, `RotationBackendContract` and `SamplingBackendContract`, bound by the first two, on desktop OpenGL too; `CommandBufferTest`, `CommandBufferZoomTest`, `CommandBufferRotationTest`, `ViewportTest`, `ShapesTest`, `ShapesPolygonTest`.
 - `WindowAppearanceContract`, `SystemCursorContract`, `HardwareKeyboardContract`, `TextEntryContract`, `ClipboardContract`, `SafeAreaContract`, with a fake of each in the test JAR of `platform-api`.
-- `AwtScaledTest`, `AwtUnscaledTest`, `AwtRotatedTest`, `AwtRunsTest` (the pixels of Java2D), `AwtTintsTest` (the texels laid together), `AwtFrameAllocationTest` (no allocation, run without escape analysis); the benchmarks of [`../testing.md`](../testing.md).
+- `AwtScaledTest`, `AwtUnscaledTest`, `AwtRotatedTest`, `AwtRunsTest` (the pixels of Java2D), `AwtTintsTest` (the texels laid together), `AwtFrameAllocationTest` (no allocation, run without escape analysis); the benchmarks of [`../testing.md`](../testing.md). `AwtSmoothTest` (the texels mixed and the reduced copies). `SmoothPanel` is drawn and checked on a device (`AndroidSmoothTest`), in the browser and in the iOS simulator.
 - With a display (`xvfb-run -a mvn -B verify -Pplatform-tests`): `AwtPlatformWindowTest`, `AwtRenderBackendWindowTest`, `DesktopRendererParityTest`, `MovingRectangleDesktopTest`; on a device, `AndroidRenderParityTest` and `AndroidZoomParityTest`.
 
 ## Not done
 
+- Smooth textures were not tried on a real phone nor on a real iPhone. The cached chunks of a tile map are sharp, whatever the sampling of its images; a map drawn without them follows its images.
 - The capabilities of the window are not checked on Windows nor on Wayland. On macOS those of LWJGL are checked with the software OpenGL renderer only (ADR-0572).
 - A hardware keyboard plugged into a device is not checked: the emulator has none. The insets of the system gestures are not checked on a device either: the emulator of the CI is at API 26.
 

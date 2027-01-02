@@ -86,14 +86,17 @@ final class AwtShapes
     }
 
     /**
-     * Tells whether an entry is drawn as triangles: with a mesh or with a shader that can draw, without line table.
+     * Tells whether an entry is drawn as triangles: with a mesh, with a shader that can draw or with a smooth texture
+     * (ADR-0643), without line table.
      *
      * @param entry The entry.
+     * @param textures The textures.
      * @return {@code true} if it is.
      */
-    boolean takes(RenderCommand entry)
+    boolean takes(RenderCommand entry, AwtTextures textures)
     {
-        return entry.getLineTable() == null && (entry.getMesh() != null || getShader(entry.getShader()) != null);
+        final boolean shaped = entry.getMesh() != null || textures.getSmooth(entry.getTexture()) != null;
+        return entry.getLineTable() == null && (shaped || getShader(entry.getShader()) != null);
     }
 
     /**

@@ -41,6 +41,7 @@ Units: pixels of the images and of the textures.
 - A game that draws a cell with `SpriteSheet.draw` or the engine drawers changes nothing. One that adds a cell to the commands itself adds `getCellOffsetX(cell)` and `getCellOffsetY(cell)`, and reads the size with an index.
 - `ImageCache.load` of the image of a trimmed sheet reads its image file; `has`, `get` and `isPacked` of the atlas know the images packed whole only.
 - The pages follow `ImageCache.setPixelsDropped` (`PackedAtlasExample`); those of `ImageCache.pack` keep their pixels, which no file holds.
+- The pages follow `ImageCache.setSmooth` too. An image of a smooth page drawn smaller than its size shows a trace of its neighbors: do not pack the images that a view zooms out on.
 - `AtlasBuilder` and `BuiltAtlas` are what the command uses, for a tool of a game.
 
 ### Drawing a packed image

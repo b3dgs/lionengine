@@ -63,6 +63,8 @@ final class GlValues
     static final int NEAREST = 0x2600;
     /** {@code GL_LINEAR}. */
     static final int LINEAR = 0x2601;
+    /** {@code GL_LINEAR_MIPMAP_LINEAR}. */
+    static final int LINEAR_MIPMAP_LINEAR = 0x2703;
     /** {@code GL_TEXTURE_MAG_FILTER}. */
     static final int TEXTURE_MAG_FILTER = 0x2800;
     /** {@code GL_TEXTURE_MIN_FILTER}. */

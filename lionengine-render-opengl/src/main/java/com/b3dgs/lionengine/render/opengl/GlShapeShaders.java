@@ -29,7 +29,9 @@ import com.b3dgs.lionengine.render.FilterParameter;
  * <p>
  * A fragment reads a texel at its center, computed from a whole number, so that no rounding of the device reaches the
  * neighbor of the picture in an atlas; the source rectangle, the same at the three vertices, is rounded back to whole
- * numbers after its interpolation.
+ * numbers after its interpolation. In a smooth texture it reads the point itself, kept half a texel inside the
+ * rectangle so that no neighbor of the picture is mixed, and the color, premultiplied in the texture, is divided by its
+ * alpha: a shader of a game gets a straight color from any texture (ADR-0643).
  * </p>
  */
 final class GlShapeShaders
@@ -38,7 +40,10 @@ final class GlShapeShaders
     static final String RECTANGLE = "a_rect";
     /** Uniform: the texture unit of the second texture of the material. */
     static final String DETAIL = "u_detail";
-    /** Uniform: {@code 1} when the material has a second texture, {@code 0} otherwise. */
+    /**
+     * Uniform: {@code 1} when the material has a second texture, {@code 2} when it has one whose colors are
+     * premultiplied, {@code 0} otherwise.
+     */
     static final String DETAILED = "u_detailed";
     /** Uniform: {@code 1} when the picture repeats beyond its rectangle, {@code 0} when its edge does. */
     static final String REPEAT = "u_repeat";
@@ -47,6 +52,8 @@ final class GlShapeShaders
      * map, in texels.
      */
     static final String MAP_SHIFT = "u_mapShift";
+    /** Uniform: {@code 1} when the texels of the picture are mixed (ADR-0643), {@code 0} to read the nearest one. */
+    static final String SMOOTH = "u_smooth";
     /** Attributes, by index. */
     static final String[] ATTRIBUTES =
     {
@@ -103,12 +110,17 @@ final class GlShapeShaders
     private static final String PICTURE = """
             uniform sampler2D u_texture;
             uniform vec2 u_texel;
+            uniform float u_premultiplied;
+            vec4 u_straight(vec4 color, float premultiplied)
+            {
+                return vec4(color.rgb / mix(1.0, max(color.a, 0.00390625), premultiplied), color.a);
+            }
             """;
     /** Function that reads the texel of the texture around a center. */
     private static final String READ = """
             vec4 u_read(vec2 center)
             {
-                return texture2D(u_texture, center * u_texel);
+                return u_straight(texture2D(u_texture, center * u_texel), u_premultiplied);
             }
             """;
     /**
@@ -123,7 +135,7 @@ final class GlShapeShaders
             uniform vec2 u_line;
             vec4 u_read(vec2 center)
             {
-                vec4 color = texture2D(u_texture, center * u_texel);
+                vec4 color = u_straight(texture2D(u_texture, center * u_texel), u_premultiplied);
                 float slot = texture2D(u_indexMap, (center + u_mapShift) * u_mapTexel).r;
                 float line = (u_line.x - gl_FragCoord.y) * u_line.y;
                 vec4 replaced = texture2D(u_palette, vec2(slot, line));
@@ -135,6 +147,7 @@ final class GlShapeShaders
             uniform sampler2D u_detail;
             uniform float u_repeat;
             uniform float u_detailed;
+            uniform float u_smooth;
             varying vec2 v_texCoord;
             varying vec4 v_color;
             varying vec4 v_rect;
@@ -157,11 +170,17 @@ final class GlShapeShaders
                     kept = floor(mod(cell + 0.5, inside.zw));
                     shown = 1.0;
                 }
+                if (u_smooth > 0.5)
+                {
+                    vec2 place = u_repeat > 0.5 ? mod(pixel, inside.zw) : pixel;
+                    kept = clamp(place - 0.5, vec2(0.0), inside.zw - 1.0);
+                }
                 return u_read(inside.xy + kept + 0.5) * shown;
             }
             vec4 detail(vec2 coord)
             {
-                return mix(vec4(1.0), texture2D(u_detail, fract(coord)), u_detailed);
+                vec4 color = u_straight(texture2D(u_detail, fract(coord)), step(1.5, u_detailed));
+                return mix(vec4(1.0), color, min(u_detailed, 1.0));
             }
             """;
     /** Function called by the {@code main}: the color of the fragment, straight alpha. */

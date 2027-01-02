@@ -288,6 +288,7 @@ final class GlSprites implements GlStrips, GlScroller
         frame.bind(gl);
         program.use(gl);
         bindBuffers(gl);
+        program.setPremultiplied(gl, false);
         GlPresenter.bind(gl, GlValues.TEXTURE0, copy, GlValues.NEAREST);
         quads.strips(width, height, true, CommandBuffer.NO_TINT, 1.0F);
         lines.scroll(stage, guard, width, height, this);
@@ -378,7 +379,7 @@ final class GlSprites implements GlStrips, GlScroller
      */
     private void add(Gl gl, GlTextures textures, int current)
     {
-        final GlShapeProgram shape = programs.choose(gl, command, textures.getRasters(), current);
+        final GlShapeProgram shape = programs.choose(gl, command, textures, current);
         change(gl, shape != null, textures, current);
         final BlendMode mode = command.getBlend();
         if (mode != blend)
@@ -459,10 +460,15 @@ final class GlSprites implements GlStrips, GlScroller
         {
             flush(gl);
             texture = handle;
-            drawable = textures.bind(gl, handle, current);
+            // Only an entry with a line table draws a smooth texture here, at its nearest texels (ADR-0643).
+            drawable = textures.bindNearest(gl, handle, current);
             if (raster.select(gl, textures, drawable, handle, map, palette, current))
             {
                 program.use(gl);
+            }
+            if (!raster.isActive())
+            {
+                program.setPremultiplied(gl, textures.isSmooth(handle));
             }
         }
         if (drawable)

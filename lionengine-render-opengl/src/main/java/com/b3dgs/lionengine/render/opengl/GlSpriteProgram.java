@@ -33,6 +33,10 @@ final class GlSpriteProgram
     private int frameLocation;
     /** Location of the texture uniform. */
     private int textureLocation;
+    /** Location of the uniform of the premultiplied textures. */
+    private int premultipliedLocation;
+    /** Whether the program holds that the texture is premultiplied. */
+    private boolean premultiplied;
 
     /**
      * Returns the program for a shading language, made at its first use.
@@ -74,6 +78,8 @@ final class GlSpriteProgram
             generation = current;
             frameLocation = gl.glGetUniformLocation(program, GlShaders.FRAME);
             textureLocation = gl.glGetUniformLocation(program, GlShaders.TEXTURE);
+            premultipliedLocation = gl.glGetUniformLocation(program, GlShaders.PREMULTIPLIED_TEXTURE);
+            premultiplied = false;
         }
         return fresh;
     }
@@ -86,6 +92,22 @@ final class GlSpriteProgram
     void use(Gl gl)
     {
         gl.glUseProgram(program);
+    }
+
+    /**
+     * Tells the program in use whether the colors of the texture of the next quads are premultiplied, as those of a
+     * smooth texture are (ADR-0643).
+     *
+     * @param gl The binding.
+     * @param value {@code true} if they are.
+     */
+    void setPremultiplied(Gl gl, boolean value)
+    {
+        if (value != premultiplied)
+        {
+            gl.glUniform1f(premultipliedLocation, value ? 1.0F : 0.0F);
+            premultiplied = value;
+        }
     }
 
     /**

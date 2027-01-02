@@ -252,6 +252,12 @@ final class LwjglGl extends LwjglProgramGl
     }
 
     @Override
+    public void glGenerateMipmap(int target)
+    {
+        GL30C.glGenerateMipmap(target);
+    }
+
+    @Override
     public void glTexParameteri(int target, int parameter, int param)
     {
         GL11C.glTexParameteri(target, parameter, param);

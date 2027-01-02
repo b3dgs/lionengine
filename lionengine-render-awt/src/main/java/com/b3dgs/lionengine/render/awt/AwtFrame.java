@@ -37,21 +37,20 @@ import com.b3dgs.lionengine.render.RenderCommand;
  * side, whose middle columns are copied after the last stage into the image of the logical frame, the one presented
  * and captured; without guard the two images are one. Each frame starts cleared to opaque black. Each entry is
  * clipped to its viewport and offset by it, its position and its scale multiplied by the zoom of the viewport
- * (ADR-0351), then drawn with nearest-neighbor sampling: its pivot at
- * its position, rotated counter-clockwise on screen, scaled, its colors multiplied by the tint, and its opacity
- * multiplied by the alpha of the tint and by its alpha. A tinted entry first
- * copies its source rectangle on the CPU into a scratch image drawn in its place, each color channel multiplied by the
- * tint channel over 255 (the scale rounded to single precision) and truncated. A {@link BlendMode#NORMAL} entry is
- * drawn over the frame with the source-over composite of its opacity; the composites of the last
- * {@value #MAX_COMPOSITES} distinct opacities are kept, so entries alternating between a few opacities reuse them. An
- * entry of another blend mode is combined with the frame on the CPU by {@link AwtBlend}. An entry with a raster that
- * applies is drawn by {@link AwtRaster} instead, by a loop over the pixels of the frame (ADR-0245), and so is an
- * entry of a finite scale and rotation, by {@link AwtScaled}, with the pixels and the colors of Java2D: in the
- * {@link BlendMode#NORMAL} mode at its own size or scaled, mirrored or flipped (ADR-0253, REQ-DEPTH-005), or rotated
- * (ADR-0302), and in another blend mode copied into the image of {@link AwtBlend} (ADR-0300, ADR-0302);
- * {@link AwtEntryLoops} chooses. The stages of the buffer
- * run between the entries of two layers through {@link AwtEffects} (ADR-0209), which draws the normals of each entry
- * after it with the same transform, in a frame with normal maps and a lighting (REQ-SPRITE-017).
+ * (ADR-0351), then drawn with nearest-neighbor sampling, unless its texture is smooth, which {@link AwtShapes} draws
+ * (ADR-0643): its pivot at its position, rotated counter-clockwise on screen, scaled, its colors multiplied by the
+ * tint, and its opacity multiplied by the alpha of the tint and by its alpha. A tinted entry first copies its source
+ * rectangle on the CPU into a scratch image drawn in its place, each color channel multiplied by the tint channel over
+ * 255 (the scale rounded to single precision) and truncated. A {@link BlendMode#NORMAL} entry is drawn over the frame
+ * with the source-over composite of its opacity; the composites of the last {@value #MAX_COMPOSITES} distinct opacities
+ * are kept, so entries alternating between a few opacities reuse them. An entry of another blend mode is combined with
+ * the frame on the CPU by {@link AwtBlend}. An entry with a raster that applies is drawn by {@link AwtRaster} instead,
+ * by a loop over the pixels of the frame (ADR-0245), and so is an entry of a finite scale and rotation, by {@link
+ * AwtScaled}, with the pixels and the colors of Java2D: in the {@link BlendMode#NORMAL} mode at its own size or scaled,
+ * mirrored or flipped (ADR-0253, REQ-DEPTH-005), or rotated (ADR-0302), and in another blend mode copied into the image
+ * of {@link AwtBlend} (ADR-0300, ADR-0302); {@link AwtEntryLoops} chooses. The stages of the buffer run between the
+ * entries of two layers through {@link AwtEffects} (ADR-0209), which draws the normals of each entry after it with the
+ * same transform, in a frame with normal maps and a lighting (REQ-SPRITE-017).
  * </p>
  *
  * <p>
@@ -249,7 +248,7 @@ final class AwtFrame
      */
     private void drawTextured(BufferedImage texture, AwtTextures textures)
     {
-        if (shapes.takes(command))
+        if (shapes.takes(command, textures))
         {
             place();
             final int[] data = ((DataBufferInt) canvas.getRaster().getDataBuffer()).getData();

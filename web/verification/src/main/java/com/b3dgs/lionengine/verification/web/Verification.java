@@ -27,6 +27,7 @@ import com.b3dgs.lionengine.composition.GameContext;
 import com.b3dgs.lionengine.composition.LaunchOptions;
 import com.b3dgs.lionengine.composition.LoopHook;
 import com.b3dgs.lionengine.examples.material.MaterialPanel;
+import com.b3dgs.lionengine.examples.render.SmoothPanel;
 import com.b3dgs.lionengine.examples.shadow.ShadowPanel;
 import com.b3dgs.lionengine.input.Action;
 import com.b3dgs.lionengine.input.ActionKind;
@@ -69,6 +70,8 @@ public final class Verification
     private static final int PANEL_Y = 40;
     /** Top side of the panel of the shadows, under this one. */
     private static final int SHADOWS_Y = 100;
+    /** Top side of the panel of the smooth textures, under this one. */
+    private static final int SMOOTH_Y = 145;
     /** Top side of the rows of the large texture, at the left. */
     private static final int LARGE_Y = 60;
     /** Frame of the capture. */
@@ -217,6 +220,8 @@ public final class Verification
         list.check("shader, mesh and texture drawn into", errors.isEmpty(), errors);
         final String wrong = ShadowPanel.check(logical, WIDTH, PANEL_X, SHADOWS_Y);
         list.check("cast shadows", wrong.isEmpty(), wrong);
+        final String sharp = SmoothPanel.check(logical, WIDTH, PANEL_X, SMOOTH_Y);
+        list.check("smooth textures", sharp.isEmpty(), sharp);
         final String rows = large.check(logical, WIDTH, 0, LARGE_Y);
         list.check("large texture by bands, its pixels dropped", rows.isEmpty(), rows);
 
@@ -258,6 +263,8 @@ public final class Verification
         private MaterialPanel panel;
         /** Cast shadows. */
         private ShadowPanel shadows;
+        /** Smooth textures. */
+        private SmoothPanel smooth;
 
         /**
          * Creates the scene.
@@ -281,6 +288,7 @@ public final class Verification
             texture = textures.create(SIDE, SIDE, pixels);
             panel = new MaterialPanel(context.getRenderer());
             shadows = new ShadowPanel(context.getRenderer());
+            smooth = new SmoothPanel(context.getRenderer());
             watch.large = new LargeTexture(textures);
         }
 
@@ -297,6 +305,7 @@ public final class Verification
             commands.add(texture, 0, 0, SIDE, SIDE).position(0.0f, 0.0f);
             panel.render(commands, PANEL_X, PANEL_Y);
             shadows.render(commands, PANEL_X, SHADOWS_Y);
+            smooth.render(commands, PANEL_X, SMOOTH_Y);
             watch.large.render(commands, 0, LARGE_Y);
         }
 
@@ -305,6 +314,7 @@ public final class Verification
         {
             panel.close();
             shadows.close();
+            smooth.close();
             watch.large.close();
             context.getRenderer().getTextureStore().release(texture);
         }

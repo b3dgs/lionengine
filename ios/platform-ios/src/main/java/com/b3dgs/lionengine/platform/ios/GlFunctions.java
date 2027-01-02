@@ -137,6 +137,9 @@ final class GlFunctions
     static native void glGenFramebuffers(int count, int[] names);
 
     @Bridge
+    static native void glGenerateMipmap(int target);
+
+    @Bridge
     static native void glGenRenderbuffers(int count, int[] names);
 
     @Bridge

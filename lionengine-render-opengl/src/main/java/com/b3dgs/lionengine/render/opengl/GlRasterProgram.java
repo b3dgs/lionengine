@@ -168,6 +168,16 @@ final class GlRasterProgram
     }
 
     /**
+     * Tells whether the program is the one in use.
+     *
+     * @return {@code true} if it draws the batch.
+     */
+    boolean isActive()
+    {
+        return active;
+    }
+
+    /**
      * Starts a batch of entries of one texture and one raster: when the raster applies and its textures fit the
      * device, binds them and makes the program the one in use, with the uniforms of the batch.
      *

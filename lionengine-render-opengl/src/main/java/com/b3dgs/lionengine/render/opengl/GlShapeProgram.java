@@ -37,7 +37,7 @@ final class GlShapeProgram
     {
         GlShaders.FRAME, GlShaders.TEXTURE, GlShaders.TEXEL, GlShapeShaders.DETAIL, GlShapeShaders.DETAILED,
         GlShapeShaders.REPEAT, GlShaders.INDEX_MAP, GlShaders.PALETTE, GlShapeShaders.MAP_SHIFT, GlShaders.MAP_TEXEL,
-        GlShaders.LINE
+        GlShaders.LINE, GlShaders.PREMULTIPLIED_TEXTURE, GlShapeShaders.SMOOTH
     };
     /** Index of the frame uniform. */
     private static final int FRAME = 0;
@@ -61,6 +61,12 @@ final class GlShapeProgram
     private static final int MAP_TEXEL = 9;
     /** Index of the uniform of the lines. */
     private static final int LINE = 10;
+    /** Index of the uniform telling whether the texture is premultiplied. */
+    private static final int PREMULTIPLIED = 11;
+    /** Index of the uniform telling whether the texels are mixed. */
+    private static final int SMOOTH = 12;
+    /** Value of {@link #DETAILED} for a premultiplied second texture. */
+    private static final float PREMULTIPLIED_DETAIL = 2.0F;
     /** Unit of the line palette, after the texture and the index map as in the raster program. */
     private static final int PALETTE_UNIT = 2;
     /** Unit of the second texture, after those of a raster. */
@@ -192,13 +198,28 @@ final class GlShapeProgram
      * @param width The width of the texture in texels.
      * @param height The height of the texture in texels.
      * @param repeated {@code true} if the picture repeats beyond its rectangle.
-     * @param detailed {@code true} if there is a second texture.
      */
-    void set(Gl gl, int width, int height, boolean repeated, boolean detailed)
+    void set(Gl gl, int width, int height, boolean repeated)
     {
         gl.glUniform2f(locations[TEXEL], (float) (1.0 / width), (float) (1.0 / height));
         gl.glUniform1f(locations[REPEAT], repeated ? 1.0F : 0.0F);
-        gl.glUniform1f(locations[DETAILED], detailed ? 1.0F : 0.0F);
+    }
+
+    /**
+     * Gives the program how the textures of the batch are read (ADR-0643). A program with a raster reads the nearest
+     * texel, that of the index map.
+     *
+     * @param gl The binding.
+     * @param smooth {@code true} if the texture is smooth.
+     * @param detailed {@code true} if there is a second texture.
+     * @param smoothDetail {@code true} if the second texture is smooth.
+     */
+    void setSampling(Gl gl, boolean smooth, boolean detailed, boolean smoothDetail)
+    {
+        final float single = detailed ? 1.0F : 0.0F;
+        gl.glUniform1f(locations[DETAILED], detailed && smoothDetail ? PREMULTIPLIED_DETAIL : single);
+        gl.glUniform1f(locations[PREMULTIPLIED], smooth ? 1.0F : 0.0F);
+        gl.glUniform1f(locations[SMOOTH], smooth && !rastered ? 1.0F : 0.0F);
     }
 
     /**

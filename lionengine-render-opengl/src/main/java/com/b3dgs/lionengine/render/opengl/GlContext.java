@@ -68,6 +68,19 @@ public interface GlContext
     int getShadingLanguageVersion();
 
     /**
+     * Tells whether the current context makes the reduced images (mipmaps) of a texture of any size (ADR-0643). OpenGL
+     * ES 2.0 and WebGL 1 make those of the textures whose sides are powers of two only, unless the driver does more;
+     * the renderer then draws the other smooth textures without them. Called on the thread where the context is
+     * current.
+     *
+     * @return {@code true} for any size, {@code false} for powers of two only (this default).
+     */
+    default boolean hasMipmapsOfAnySize()
+    {
+        return false;
+    }
+
+    /**
      * Returns the log sink of the platform, the one given at its creation, where the renderer writes what the graphics
      * driver refuses in a filter it prepares (ADR-0490). Called on the thread where the context is current.
      *

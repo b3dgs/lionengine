@@ -16,6 +16,7 @@
  */
 package com.b3dgs.lionengine.graphics;
 
+import com.b3dgs.lionengine.render.TextureSampling;
 import com.b3dgs.lionengine.render.TextureStore;
 import com.b3dgs.lionengine.resources.ResourceKey;
 
@@ -60,6 +61,8 @@ final class ImagePage
     private final ImageCache cache;
     /** The texture store. */
     private final TextureStore textures;
+    /** The sampling of the texture, kept by a development reload. */
+    private final TextureSampling sampling;
     /** {@code true} for the page of an atlas, {@code false} for the page of one image. */
     private final boolean atlas;
     /** Width in pixels. */
@@ -94,6 +97,7 @@ final class ImagePage
 
         this.cache = cache;
         textures = cache.getTextures();
+        sampling = cache.isSmooth() ? TextureSampling.SMOOTH : TextureSampling.SHARP;
         this.width = width;
         this.height = height;
         this.atlas = atlas;
@@ -115,13 +119,13 @@ final class ImagePage
         {
             file = null;
             argb = pixels;
-            created = textures.create(width, height, pixels);
+            created = textures.create(width, height, pixels, sampling);
         }
         else
         {
             file = new FilePixels(cache, key, width, height, pixels);
             argb = null;
-            created = textures.createFrom(width, height, file);
+            created = textures.createFrom(width, height, file, sampling);
         }
         return created;
     }
