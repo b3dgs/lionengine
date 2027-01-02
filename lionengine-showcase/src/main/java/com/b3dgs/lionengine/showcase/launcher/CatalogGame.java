@@ -54,8 +54,8 @@ public enum CatalogGame
     PEARL_PUFF("Pearl Puff", "reef", GameKind.MAZE, 0xFFFFD34D, 0xFFFF7AB8),
     /** Neon Rally. */
     NEON_RALLY("Neon Rally", "rally", GameKind.ARCADE, 0xFF2DE2E6, 0xFFFF3F9E),
-    /** Moonlit Colonnade, a demo without a menu, on the desktop only: the colors of its moon and of its fireflies. */
-    MOONLIT_COLONNADE("Moonlit Colonnade", "colonnade", GameKind.DEMO, 0xFFB9C8F2, 0xFFFFD98A);
+    /** The technical demos, one capability of the engine each, in a menu of their own (ADR-0642). */
+    TECH_DEMOS("Tech Demos", "demos", GameKind.DEMO, 0xFFFFFFFF, 0xFFFF9A2E);
 
     /** Folder of the pictures, in the files of the launcher. */
     private static final String COVERS = "covers/";

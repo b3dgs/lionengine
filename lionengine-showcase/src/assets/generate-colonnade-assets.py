@@ -4,7 +4,7 @@
 Usage (from the repository root, Python 3 with Pillow):
     python3 -I lionengine-showcase/src/assets/generate-colonnade-assets.py
 
-Writes into lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase/colonnade/images, at 32 pixels per
+Writes into lionengine-showcase/src/main/resources/com/b3dgs/lionengine/showcase/demos/images/colonnade, at 32 pixels per
 meter (the scale of the demo at its reference depth, a frame of 640 by 360 pixels showing 20 m):
 - backdrop.png, 640 by 360: the night sky with its stars and its moon above the horizon (the middle row of the frame),
   the ground below; what is infinitely far and never moves;
@@ -15,10 +15,7 @@ meter (the scale of the demo at its reference depth, a frame of 640 by 360 pixel
 - slab.png, 224 by 8: a joint of the paving across the walk, 7 m by 0.25 m;
 - tree.png, 96 by 160: a cypress of 3 m by 5 m;
 - glow.png, 24 by 24: a firefly;
-- icon.png, 64 by 64: the icon of the window;
-- provenance.json: the record of the folder;
-and, in android/showcase/src/main/res/mipmap-xxxhdpi, showcase_colonnade.png, 192 by 192: the same icon for the activity
-on Android.
+- provenance.json: the record of the folder.
 
 Everything is drawn from the constants below and a fixed pseudo-random sequence (a linear congruential generator, no
 clock, no random module): two runs give the same files. No generative image model, no third-party material.
@@ -34,12 +31,8 @@ import PIL
 sys.dont_write_bytecode = True
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "..", "main", "resources", "com", "b3dgs", "lionengine", "showcase", "colonnade", "images")
-ANDROID = os.path.join(HERE, "..", "..", "..", "android", "showcase", "src", "main", "res", "mipmap-xxxhdpi")
-
-# Side of the icon of the window, and the factor of the one of the activity.
-ICON = 64
-LAUNCHER_FACTOR = 3
+OUT = os.path.join(HERE, "..", "main", "resources", "com", "b3dgs", "lionengine", "showcase", "demos", "images",
+                   "colonnade")
 
 WIDTH = 640
 HEIGHT = 360
@@ -245,44 +238,21 @@ def glow():
     return image
 
 
-def icon(column, backdrop_image, factor):
-    """Draws the icon of the window, or of an activity at a whole factor of its size: two columns before the moon."""
-    size = ICON * factor
-    image = Image.new("RGBA", (size, size), (0, 0, 0, 0))
-    sky = backdrop_image.crop((436, 26, 436 + ICON, 26 + ICON)).resize((size, size), Image.LANCZOS)
-    mask = Image.new("L", (size * 4, size * 4), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, size * 4 - 1, size * 4 - 1], radius=48 * factor, fill=255)
-    mask = mask.resize((size, size), Image.LANCZOS)
-    image.paste(sky, (0, 0), mask)
-    top = size - 14 * factor
-    ground = Image.new("RGBA", (size, 14 * factor), GROUND_NEAR + (255,))
-    image.paste(ground, (0, top), mask.crop((0, top, size, size)))
-    small = column.resize((12 * factor, 48 * factor), Image.LANCZOS)
-    large = column.resize((16 * factor, 60 * factor), Image.LANCZOS)
-    image.alpha_composite(small, (36 * factor, 8 * factor))
-    image.alpha_composite(large, (8 * factor, 2 * factor))
-    return image
-
-
 def main():
     """Writes the images and their record."""
     os.makedirs(OUT, exist_ok=True)
-    sky = backdrop()
-    column = pillar()
     images = {
-        "backdrop.png": sky,
+        "backdrop.png": backdrop(),
         "ridge.png": mountains(96, RIDGE, 31, (2, 3, 5, 9, 14, 23), 0.9),
         "hills.png": mountains(72, HILLS, 57, (1, 3, 4, 7, 11), 1.1),
-        "pillar.png": column,
+        "pillar.png": pillar(),
         "arch.png": arch(),
         "slab.png": slab(),
         "tree.png": tree(),
         "glow.png": glow(),
-        "icon.png": icon(column, sky, 1),
     }
     for name, image in images.items():
         image.save(os.path.join(OUT, name), optimize=False)
-    icon(column, sky, LAUNCHER_FACTOR).save(os.path.join(ANDROID, "showcase_colonnade.png"), optimize=False)
     record = {
         "format": "lionengine.provenance",
         "version": 1,
@@ -296,9 +266,8 @@ def main():
         "date": "2026-12-09",
         "comment": "Images of the Moonlit Colonnade depth demo of the showcase (REQ-DEPTH-002 to REQ-DEPTH-004), at "
                    "32 pixels per meter: the night sky and the ground, two lines of mountains that repeat side by "
-                   "side, a stone column, a gate, a joint of the paving, a cypress, a firefly and the icon of the "
-                   "window, which the script also writes at 192 by 192 pixels for Android, "
-                   "android/showcase/src/main/res/mipmap-xxxhdpi/showcase_colonnade.png. Run the script again to regenerate them.",
+                   "side, a stone column, a gate, a joint of the paving, a cypress and a firefly. Run the script "
+                   "again to regenerate them.",
     }
     with open(os.path.join(OUT, "provenance.json"), "w", encoding="utf-8", newline="\n") as file:
         json.dump(record, file, indent=2)

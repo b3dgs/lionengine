@@ -1,0 +1,9 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "hand-made",
+  "author": "LionEngine project",
+  "license": "GPL-3.0-or-later",
+  "date": "2027-01-02",
+  "comment": "Bones, parts and movements of the walker of the demo of skeletons: placed by hand, for the images of generate-demos-assets.py."
+}

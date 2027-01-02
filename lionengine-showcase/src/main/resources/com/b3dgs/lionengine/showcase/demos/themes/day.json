@@ -1,0 +1,20 @@
+{
+  "format": "lionengine.theme",
+  "version": 1,
+  "comment": "The day of the demo of the cycle of the day: the sky and the tints of the middle of the day.",
+  "steps": 64,
+  "sky": {
+    "band": 4,
+    "stops": [
+      { "line": 0, "color": "#2A62C0" },
+      { "line": 110, "color": "#5498E0" },
+      { "line": 190, "color": "#98CCF0" },
+      { "line": 260, "color": "#DCF0F8" }
+    ]
+  },
+  "tints": [
+    { "group": "far", "color": "#8CB4DC", "amount": 1.0 },
+    { "group": "near", "color": "#6CB06C", "amount": 1.0 },
+    { "group": "town", "color": "#D8C8A8", "amount": 1.0 }
+  ]
+}

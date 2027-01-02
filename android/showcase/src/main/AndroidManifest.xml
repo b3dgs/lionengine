@@ -147,10 +147,10 @@
         </activity>
 
         <activity
-            android:name=".MoonlitColonnadeAndroid"
-            android:enabled="${colonnadeEnabled}"
-            android:icon="@mipmap/showcase_colonnade"
-            android:label="Moonlit Colonnade"
+            android:name=".TechDemosAndroid"
+            android:enabled="${demosEnabled}"
+            android:icon="@mipmap/showcase_demos"
+            android:label="Tech Demos"
             android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|uiMode|colorMode|keyboard|keyboardHidden|navigation|touchscreen|locale|layoutDirection"
             android:exported="true">
             <intent-filter>

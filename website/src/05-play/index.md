@@ -1,6 +1,6 @@
 ---
 title: Play the games
-description: Nine small games and a demo made with LionEngine, played in the browser.
+description: Nine small games and technical demos made with LionEngine, played in the browser.
 ---
 
 <script setup>
@@ -9,7 +9,7 @@ import { withBase } from 'vitepress'
 
 # Play the games
 
-These nine games and this demo come with the engine. They run right here, in your browser, from the same Java code as the desktop and Android versions. Click one to play: there is nothing to install.
+These nine games and these technical demos come with the engine. They run right here, in your browser, from the same Java code as the desktop and Android versions. Click one to play: there is nothing to install.
 
 <p><a class="launcher" :href="withBase('/play/')" target="_self">Open the launcher of the games</a> to choose with the arrows or a gamepad, on the full window.</p>
 
@@ -59,10 +59,10 @@ These nine games and this demo come with the engine. They run right here, in you
   <strong>Neon Rally</strong>
   <span>A two-paddle ball game, against the computer or a friend.</span>
 </a>
-<a :href="withBase('/play/?arg=moonlit-colonnade')" target="_self">
-  <img src="../../../docs/images/showcase-moonlit-colonnade.png" width="640" height="360" alt="Moonlit Colonnade: a walk between columns under the moon">
-  <strong>Moonlit Colonnade</strong>
-  <span>A short demo of depth: an endless walk at night. Drag to steer.</span>
+<a :href="withBase('/play/?arg=tech-demos')" target="_self">
+  <img src="../../../docs/images/showcase-tech-demos.png" width="640" height="360" alt="Tech Demos: nine of the demos side by side">
+  <strong>Tech Demos</strong>
+  <span>36 small demos, each showing one thing the engine can do.</span>
 </a>
 </div>
 

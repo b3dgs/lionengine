@@ -1,7 +1,7 @@
 ---
 title: Jouer aux jeux
-description: Neuf petits jeux et une démo faits avec LionEngine, à jouer dans le navigateur.
-source: ea9baf548738
+description: Neuf petits jeux et des démos techniques faits avec LionEngine, à jouer dans le navigateur.
+source: 2fb27f710e00
 ---
 
 <script setup>
@@ -10,7 +10,7 @@ import { withBase } from 'vitepress'
 
 # Jouer aux jeux
 
-Ces neuf jeux et cette démo sont fournis avec le moteur. Ils tournent ici, dans votre navigateur, à partir du même code Java que les versions pour le bureau et Android. Cliquez pour jouer : il n'y a rien à installer.
+Ces neuf jeux et ces démos techniques sont fournis avec le moteur. Ils tournent ici, dans votre navigateur, à partir du même code Java que les versions pour le bureau et Android. Cliquez pour jouer : il n'y a rien à installer.
 
 <p><a class="launcher" :href="withBase('/play/')" target="_self">Ouvrir le lanceur des jeux</a> pour choisir avec les flèches ou une manette, sur toute la fenêtre.</p>
 
@@ -60,10 +60,10 @@ Ces neuf jeux et cette démo sont fournis avec le moteur. Ils tournent ici, dans
   <strong>Neon Rally</strong>
   <span>Un jeu de balle à deux raquettes, contre l'ordinateur ou un ami.</span>
 </a>
-<a :href="withBase('/play/?arg=moonlit-colonnade')" target="_self">
-  <img src="../../../../docs/images/showcase-moonlit-colonnade.png" width="640" height="360" alt="Moonlit Colonnade : une marche entre des colonnes sous la lune">
-  <strong>Moonlit Colonnade</strong>
-  <span>Une courte démo de profondeur : une marche sans fin, la nuit. Faites glisser pour vous diriger.</span>
+<a :href="withBase('/play/?arg=tech-demos')" target="_self">
+  <img src="../../../../docs/images/showcase-tech-demos.png" width="640" height="360" alt="Tech Demos : neuf des démos côte à côte">
+  <strong>Tech Demos</strong>
+  <span>36 petites démos, chacune montre une seule chose que le moteur sait faire.</span>
 </a>
 </div>
 

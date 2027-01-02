@@ -693,14 +693,14 @@ public final class ShowcaseActivityTest
     }
 
     /**
-     * Moonlit Colonnade starts, its walk held with a finger goes on, and the back key ends it.
+     * The technical demos start on their menu, a finger opens one, and the back key goes back to the menu, then ends it.
      *
      * @throws InterruptedException If interrupted.
      */
     @Test
-    public void testMoonlitColonnade() throws InterruptedException
+    public void testTechDemos() throws InterruptedException
     {
-        try (ActivityScenario<MoonlitColonnadeAndroid> scenario = ActivityScenario.launch(MoonlitColonnadeAndroid.class))
+        try (ActivityScenario<TechDemosAndroid> scenario = ActivityScenario.launch(TechDemosAndroid.class))
         {
             final AtomicReference<Showcase> demo = new AtomicReference<>();
             final AtomicReference<ShowcaseActivity> shown = new AtomicReference<>();
@@ -714,6 +714,9 @@ public final class ShowcaseActivityTest
             touch(game, FINGER_X, FINGER_Y, SMOKE_FRAMES);
             waitFrames(game, SMOKE_FRAMES);
 
+            assertTrue(game.getInbox().post(() -> game.getInput().press(Key.BACK)));
+            waitFrames(game, SMOKE_FRAMES);
+            assertFalse("The menu is shown", shown.get().isFinishing());
             assertTrue(game.getInbox().post(() -> game.getInput().press(Key.BACK)));
             final long end = SystemClock.uptimeMillis() + TIMEOUT_MILLIS;
             while (!shown.get().isFinishing())

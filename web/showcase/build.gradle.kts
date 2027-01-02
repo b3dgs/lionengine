@@ -38,6 +38,7 @@ dependencies {
         "multiplayer",
         "edit",
         "edit-live",
+        "debug",
     )
     for (module in gameModules) {
         "implementation"("com.b3dgs.lionengine:lionengine-$module:$engineVersion")
@@ -65,7 +66,7 @@ val sharedShowcase = tasks.register<Sync>("sharedShowcase") {
             "com/b3dgs/lionengine/showcase/launcher/app/DesktopGames.java",
             "com/b3dgs/lionengine/showcase/launcher/app/ShowcaseLauncher.java",
             "com/b3dgs/lionengine/showcase/launcher/app/DesktopBrowser.java",
-            "com/b3dgs/lionengine/showcase/colonnade/MoonlitColonnade.java",
+            "com/b3dgs/lionengine/showcase/demos/app/TechDemos.java",
         )
     }
     into(layout.buildDirectory.dir("generated/sharedShowcase"))

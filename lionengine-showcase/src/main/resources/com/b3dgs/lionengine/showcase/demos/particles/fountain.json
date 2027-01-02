@@ -1,0 +1,14 @@
+{
+  "format": "lionengine.particles",
+  "version": 1,
+  "comment": "A fountain of the demo of particles: drops thrown up, which bounce twice on the ground.",
+  "rate": 320,
+  "direction": {"angle": 90, "spread": 34},
+  "speed": [6, 10],
+  "life": [1.6, 2.8],
+  "gravity": [0, -9.8],
+  "ground": {"contact": "DIE", "bounces": 2, "restitution": 0.45, "friction": 0.3},
+  "size": {"start": [0.16, 0.3], "end": 0.08},
+  "color": {"start": "#C8F0FF", "end": "#2E7CF0"},
+  "opacity": {"start": 1, "end": 0.3}
+}

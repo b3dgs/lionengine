@@ -72,3 +72,10 @@ Read only for a batch on a showcase game or on a `ui` window test, with
   when it first draws (the label of `GamepadSeats`, a cached text) can be read half made from the watcher: a single
   read fails a few times in a thousand, on a loaded runner. Wait for the value with `await`, as for the active scene,
   and take from the launcher what it already gave (the number of slots) rather than from the game.
+- A new technical demo (`demos`, ADR-0642) is: a class of the package of its family that implements `Demo` and takes a
+  `DemoKit`, which owns what it creates (`kit.own` for each thing to close: a theme cycle does not close its themes); a
+  constant of `DemoEntry`; its name, its explanation (three lines), its two actions and its figures in the six files of
+  `demos/strings`; its pictures in `generate-demos-assets.py`. The list is tested as a whole: `GameTest` (textures left
+  behind), `AllocationTest` (a method reference, a `Viewport`, a text or a
+  `Math.sin` in a step fails it: `demos.Turn` has the sine), `TextsTest` (texts that
+  do not fit). Count its data files in `ShowcaseRoundTripTest`.

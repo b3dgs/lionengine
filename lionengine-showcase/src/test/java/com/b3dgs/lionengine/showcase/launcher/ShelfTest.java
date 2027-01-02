@@ -149,7 +149,7 @@ final class ShelfTest
         assertEquals(CatalogGame.NEON_RALLY, shelf.getGame());
         assertEquals((double) VIEW - WIDTH, shelf.getLeft(4));
 
-        shelf.open(CatalogGame.MOONLIT_COLONNADE);
+        shelf.open(CatalogGame.TECH_DEMOS);
         assertEquals(CatalogGame.NEON_RALLY, shelf.getGame());
     }
 

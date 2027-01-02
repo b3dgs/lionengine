@@ -1,0 +1,11 @@
+{
+  "format": "lionengine.provenance",
+  "version": 1,
+  "source": "third-party",
+  "author": "The Noto Project Authors",
+  "license": "OFL-1.1",
+  "url": "https://github.com/notofonts",
+  "tool": "fontTools 4: the Latin, Arabic, Hebrew and Devanagari bold files of the npm package @fontsource/noto-sans and its script packages merged into one TrueType file, with the rules that join and place the letters, without the hints of the glyphs",
+  "date": "2026-12-30",
+  "comment": "Font of the Arabic, Hebrew and Hindi texts of the demo of fonts (ADR-0642), the file of Star Moth, Copyright 2022 The Noto Project Authors (https://github.com/notofonts), read at run time by TrueTypeLoader: the outlines are unchanged."
+}

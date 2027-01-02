@@ -34,9 +34,9 @@ LionEngine is a library (an optional editor edits its data files): you write a g
   <a href="https://b3dgs.github.io/lionengine/play/?arg=star-moth"><img src="docs/images/showcase-star-moth.png" width="9%" alt="Star Moth, the shooter of the showcase"/></a>
   <a href="https://b3dgs.github.io/lionengine/play/?arg=pearl-puff"><img src="docs/images/showcase-pearl-puff.png" width="9%" alt="Pearl Puff, the maze chase of the showcase"/></a>
   <a href="https://b3dgs.github.io/lionengine/play/?arg=neon-rally"><img src="docs/images/showcase-neon-rally.png" width="9%" alt="Neon Rally, the ball game of the showcase"/></a>
-  <a href="https://b3dgs.github.io/lionengine/play/?arg=moonlit-colonnade"><img src="docs/images/showcase-moonlit-colonnade.png" width="9%" alt="Moonlit Colonnade, the depth demo of the showcase"/></a>
+  <a href="https://b3dgs.github.io/lionengine/play/?arg=tech-demos"><img src="docs/images/showcase-tech-demos.png" width="9%" alt="Tech Demos, one capability of the engine at a time"/></a>
 </p>
-<p align="center"><em>The nine games and the depth demo of <code>lionengine-showcase</code>, written on the public API of the engine (screenshots of the AWT platform). <strong>Click one to play it in your browser.</strong></em></p>
+<p align="center"><em>The nine games and the technical demos of <code>lionengine-showcase</code>, written on the public API of the engine (screenshots of the AWT platform). <strong>Click one to play it in your browser.</strong></em></p>
 
 ## 🎬 See it in motion
 
@@ -115,7 +115,7 @@ Each game also starts alone, with its class in place of the one above, all in pa
 | Star Moth | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=star-moth) | `nebula.app.StarMoth` | a shooter in a nebula |
 | Grim Hollow | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=grim-hollow) | `hollow.app.GrimHollow` | a hack and slash with an inventory, bows and a random map |
 | Bog and Bone | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=bog-and-bone) | `bog.app.BogAndBone` | a real-time strategy game, goblins against skeletons, against the computer (three levels) or over the network |
-| Moonlit Colonnade | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=moonlit-colonnade) | `colonnade.MoonlitColonnade` | a depth demo: an endless night walk between columns (the arrows, a gamepad, the mouse held or a finger steer, escape quits) |
+| Tech Demos | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=tech-demos) | `demos.app.TechDemos` | 36 small demos, each showing one capability of the engine alone: backgrounds, light and effects, sprites, maps, physics, systems (`N` and `P` change the demo, `SPACE` and `X` act on it, `H` hides the texts) |
 | Copper Coast | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=copper-coast) | `coast.app.CopperCoast` | a road racer on a coast road |
 | Crimson Fell | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=crimson-fell) | `fell.app.CrimsonFell` | a medieval duel, one against one, for one or two players, by day or night, in fair weather, rain, storm, snow, fog or dust |
 | Windfall Ridge | [▶ play](https://b3dgs.github.io/lionengine/play/?arg=windfall-ridge) | `ridge.app.WindfallRidge` | a turn-based artillery game on a ground that every shot digs, for one or two players, over a local network too, or the computer alone |
@@ -127,7 +127,7 @@ Each game also starts alone, with its class in place of the one above, all in pa
 - **Debug overlay**: add `--debug` to the arguments of Fox Hop, then press `F3` in play (frame times, draw calls, memory, collision boxes, log console; desktop only). The same argument gives the in-game editor: `F4` in play opens and closes it (not in a packaged game).
 - **CRT look**: both platforms offer a CRT setting in the menus, a shader with OpenGL. AWT computes it on the processor, which is slow on a large screen.
 - **In a browser**: the links above open the games compiled by `web/showcase` ([`docs/features/web-frontend.md`](docs/features/web-frontend.md)), by keyboard, mouse, touch or gamepad; Bog and Bone joins there a match hosted on a computer ([`real-time-strategy.md`](docs/features/real-time-strategy.md#network-play)). `?build=js` in the address takes the JavaScript build instead of the WebAssembly one.
-- **Android**: the application `android/showcase` runs the nine games and the depth demo from the same code, by touch or gamepad ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build; `BogAndBoneAndroid` for Bog and Bone).
+- **Android**: the application `android/showcase` runs the nine games and the technical demos from the same code, by touch or gamepad ([`docs/android-compatibility.md`](docs/android-compatibility.md) for the build; `BogAndBoneAndroid` for Bog and Bone).
 - **Without Java or an IDE** ([ADR-0310](docs/decisions/0310-manual-workflows-that-package-a-showcase-game-for-desktop-and-android.md)): in the Actions tab, run `showcase-desktop` (Linux x64 or ARM64, Windows x64, 32-bit x86 or ARM64, macOS on Apple silicon or Intel) or `showcase-android`, then download the artifact. The desktop package holds its own Java runtime and two launchers, `<Name>` (AWT) and `<Name>-OpenGL` (LWJGL); the Android one is a debug APK. They are not signed: on macOS open the application with a right click the first time, on Android allow unknown applications. `scripts/package-showcase.sh <game>` builds the desktop package locally; the choice `showcase` packages the launcher with every game.
 
 </details>

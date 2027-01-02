@@ -6,7 +6,7 @@
 #     scripts/screenshot-game.sh GAME OUTPUT.png [STEP...]
 #
 # GAME: meadow (Fox Hop), hollow (Grim Hollow), bog (Bog and Bone), nebula (Star Moth), rally (Neon Rally),
-#       reef (Pearl Puff), colonnade (Moonlit Colonnade), coast (Copper Coast), fell (Crimson Fell),
+#       reef (Pearl Puff), demos (the technical demos), coast (Copper Coast), fell (Crimson Fell),
 #       ridge (Windfall Ridge), launcher (the launcher of the games), or a fully qualified main class.
 # STEP, played in order once the window is up and focused:
 #     wait:SECONDS      wait (decimals allowed)
@@ -38,7 +38,7 @@ case "$GAME" in
     nebula) MAIN=com.b3dgs.lionengine.showcase.nebula.app.StarMoth ;;
     rally) MAIN=com.b3dgs.lionengine.showcase.rally.app.NeonRally ;;
     reef) MAIN=com.b3dgs.lionengine.showcase.reef.app.PearlPuff ;;
-    colonnade) MAIN=com.b3dgs.lionengine.showcase.colonnade.MoonlitColonnade ;;
+    demos) MAIN=com.b3dgs.lionengine.showcase.demos.app.TechDemos ;;
     coast) MAIN=com.b3dgs.lionengine.showcase.coast.app.CopperCoast ;;
     fell) MAIN=com.b3dgs.lionengine.showcase.fell.app.CrimsonFell ;;
     ridge) MAIN=com.b3dgs.lionengine.showcase.ridge.app.WindfallRidge ;;

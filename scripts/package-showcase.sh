@@ -8,7 +8,7 @@
 #   scripts/package-showcase.sh GAME [--source-url URL] [--output DIR] [--skip-build]
 #   scripts/package-showcase.sh --check-image DIR
 #
-#   GAME          neon-rally, pearl-puff, fox-hop, star-moth, grim-hollow, bog-and-bone, moonlit-colonnade,
+#   GAME          neon-rally, pearl-puff, fox-hop, star-moth, grim-hollow, bog-and-bone, tech-demos,
 #                 copper-coast, crimson-fell, windfall-ridge, or showcase: the launcher and every game (ADR-0634)
 #   --source-url URL  where the source of the bundled OpenJDK build is, written in RUNTIME.txt (default: the
 #                 java.vendor.url of the JDK, or https://openjdk.org/ when it gives none)
@@ -99,7 +99,7 @@ case "$GAME" in
     star-moth) NAME="StarMoth"; MAIN="nebula.app.StarMoth" ;;
     grim-hollow) NAME="GrimHollow"; MAIN="hollow.app.GrimHollow" ;;
     bog-and-bone) NAME="BogAndBone"; MAIN="bog.app.BogAndBone" ;;
-    moonlit-colonnade) NAME="MoonlitColonnade"; MAIN="colonnade.MoonlitColonnade" ;;
+    tech-demos) NAME="TechDemos"; MAIN="demos.app.TechDemos" ;;
     copper-coast) NAME="CopperCoast"; MAIN="coast.app.CopperCoast" ;;
     crimson-fell) NAME="CrimsonFell"; MAIN="fell.app.CrimsonFell" ;;
     windfall-ridge) NAME="WindfallRidge"; MAIN="ridge.app.WindfallRidge" ;;
@@ -108,7 +108,7 @@ case "$GAME" in
 esac
 MAIN="com.b3dgs.lionengine.showcase.$MAIN"
 # The files of a game are in the folder of its package; its launcher is in the application sub-package `app` of that
-# package (ADR-0456), but for the demo Moonlit Colonnade, one flat package.
+# package (ADR-0456).
 FOLDER="${MAIN%.*}"
 FOLDER="${FOLDER%.app}"
 FOLDER="${FOLDER//.//}"
