@@ -247,9 +247,9 @@ final class Panel
     {
         for (int row = 0; row < Report.LINE_COUNT; row++)
         {
-            final CharSequence line = report.get(row);
-            if (!line.isEmpty())
+            if (report.isTold(row))
             {
+                final CharSequence line = report.get(row);
                 final int y = DemoKit.TOP + MARGIN + row * VALUE_ROW;
                 final int width = game.getText().width(line, 1) + MARGIN;
                 Draw.bar(commands, game.getAssets().getWhite(), MARGIN / 2.0, y - 2.0, width, VALUE_ROW)

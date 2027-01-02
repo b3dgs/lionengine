@@ -146,8 +146,9 @@ final class Piece
             pen.color(color).fillPolygon(commands, corner);
             pen.color(RigidScene.EDGE).polygon(commands, corner);
         }
-        for (final double[] ball : balls)
+        for (int i = 0; i < balls.size(); i++)
         {
+            final double[] ball = balls.get(i);
             final double centerX = x + cos * ball[0] - sin * ball[1];
             final double centerY = y + sin * ball[0] + cos * ball[1];
             final float radius = (float) (ball[2] * RigidScene.SCALE);

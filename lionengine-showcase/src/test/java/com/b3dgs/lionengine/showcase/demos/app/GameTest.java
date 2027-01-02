@@ -92,6 +92,7 @@ final class GameTest
                                         DisplayOptions.initialRequest(Game.WIDTH, Game.HEIGHT),
                                         saves.getLog().getSink());
         renderer = new RecordingBackend();
+        renderer.keepLastFrames(1);
         game = Game.create(GameContexts.create(platform, renderer, () -> now[0], saves.getLog()));
         game.keepSettings(saves.getStore());
         game.attach(new SilentAudioBackend());

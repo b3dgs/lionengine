@@ -127,6 +127,17 @@ public final class Report
     }
 
     /**
+     * Returns whether a row tells something.
+     *
+     * @param row The row.
+     * @return {@code true} once it was given a number or a word.
+     */
+    public boolean isTold(int row)
+    {
+        return names[row] != null;
+    }
+
+    /**
      * Returns a line.
      *
      * @param row The row.

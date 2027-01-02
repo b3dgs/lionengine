@@ -77,6 +77,7 @@ public final class DemoFixture implements AutoCloseable
                                                                                              DemoKit.HEIGHT),
                                                                saves.getLog().getSink());
         final Resources resources = PackagedResources.create(DemoFixture.class);
+        renderer.keepLastFrames(1);
         game = new BareGame(GameContexts.create(platform, renderer, () -> 0L, saves.getLog()), resources);
         controls.setPlatform(platform, null);
         kit = new DemoKit(game, resources, audio, controls);

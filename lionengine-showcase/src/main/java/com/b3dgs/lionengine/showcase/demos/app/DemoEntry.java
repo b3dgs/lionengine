@@ -37,7 +37,7 @@ import com.b3dgs.lionengine.showcase.demos.world.Worlds;
  * its explanation and, when it has them, the names of its two actions.
  * </p>
  */
-enum DemoEntry
+public enum DemoEntry
 {
     /** Layers that follow parts of the scroll. */
     PARALLAX(DemoFamily.BACKGROUNDS, Backgrounds.PARALLAX),

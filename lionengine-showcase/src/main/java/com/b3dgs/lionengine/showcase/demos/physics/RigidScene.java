@@ -208,8 +208,9 @@ class RigidScene
      */
     void update(double seconds)
     {
-        for (final Piece piece : pieces)
+        for (int i = 0; i < pieces.size(); i++)
         {
+            final Piece piece = pieces.get(i);
             piece.capture(bodies.get(piece.getId()).getAngle());
         }
         world.update(seconds);
@@ -247,8 +248,9 @@ class RigidScene
     void render(CommandBuffer commands, Shapes pen, double alpha)
     {
         pen.layer(1).width(1.0F);
-        for (final Piece piece : pieces)
+        for (int i = 0; i < pieces.size(); i++)
         {
+            final Piece piece = pieces.get(i);
             final Transformable place = places.get(piece.getId());
             final double angle = piece.getAngle(bodies.get(piece.getId()).getAngle(), alpha);
             piece.render(commands, pen, place.getX(alpha), place.getY(alpha), Math.toRadians(angle));
