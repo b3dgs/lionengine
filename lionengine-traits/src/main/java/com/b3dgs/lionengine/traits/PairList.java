@@ -23,19 +23,34 @@ import java.util.Arrays;
  * A growable list of object ID pairs, sorted in place, for {@link CollisionSystem} (ADR-0082).
  *
  * <p>
- * Each pair is {@code (a, b)} with {@code a < b}. {@link #sort()} orders the pairs by {@code a}, then by {@code b}, by
- * heapsort on the parallel arrays: no allocation, {@code O(n log n)}, the same order on every platform. The arrays
- * double when an addition needs more, never shrink.
+ * Each pair is {@code (a, b)} with {@code a < b}, both zero or positive. {@link #sort(PairList)} orders the pairs by
+ * {@code a}, then by {@code b}: a few of them by heapsort in place, {@code O(n log n)}, {@value #CROWD} or more by a
+ * stable radix sort through the arrays of another list, {@code O(n)}, which reads only the bits that differ between the
+ * IDs. Both give the same order, on every platform. The arrays double when an addition needs more, never shrink, and a
+ * sort allocates only while the arrays of the other list are shorter.
  * </p>
  */
 final class PairList
 {
+    /** Number of pairs from which the radix sort is used. */
+    static final int CROWD = 512;
+    /** Bits of a digit of the radix sort: one pass holds the indices of 2,048 objects. */
+    private static final int DIGIT_BITS = 11;
+    /** Values of a digit. */
+    private static final int DIGITS = 1 << DIGIT_BITS;
+    /** Mask of a digit. */
+    private static final int DIGIT_MASK = DIGITS - 1;
+    /** No position. */
+    private static final int[] NO_STARTS = {};
+
     /** First IDs, per pair. */
     private long[] first;
     /** Second IDs, per pair. */
     private long[] second;
     /** Number of pairs. */
     private int count;
+    /** Position of the next pair of each digit, of the list a radix sort goes through; empty until the first one. */
+    private int[] starts = NO_STARTS;
 
     /**
      * Creates an empty list.
@@ -125,9 +140,114 @@ final class PairList
     }
 
     /**
-     * Sorts the pairs by their lower ID, then by their higher ID (heapsort, in place).
+     * Sorts the pairs by their lower ID, then by their higher ID.
+     *
+     * @param spare Another list, whose arrays may be exchanged with those of this one; its pairs are lost.
      */
-    void sort()
+    void sort(PairList spare)
+    {
+        if (count < CROWD)
+        {
+            sortHeap();
+        }
+        else
+        {
+            spare.reserve(first.length);
+            sortDigits(spare, false);
+            sortDigits(spare, true);
+        }
+    }
+
+    /**
+     * Prepares the arrays for a radix sort that goes through this list.
+     *
+     * @param capacity The pairs to hold.
+     */
+    private void reserve(int capacity)
+    {
+        count = 0;
+        if (first.length < capacity)
+        {
+            first = new long[capacity];
+            second = new long[capacity];
+        }
+        if (starts.length == 0)
+        {
+            starts = new int[DIGITS];
+        }
+    }
+
+    /**
+     * Sorts the pairs by one of their IDs, keeping the order of those where it is the same: one pass per digit that
+     * differs, from the lowest.
+     *
+     * @param spare The list to go through, reserved.
+     * @param lower {@code true} to sort by the lower ID, {@code false} by the higher one.
+     */
+    private void sortDigits(PairList spare, boolean lower)
+    {
+        final long[] keys = lower ? first : second;
+        final long reference = keys[0];
+        long different = 0L;
+        for (int i = 1; i < count; i++)
+        {
+            different |= keys[i] ^ reference;
+        }
+        while (different != 0L)
+        {
+            final int shift = Long.numberOfTrailingZeros(different);
+            sortDigit(spare, lower, shift);
+            different = different >>> shift >>> DIGIT_BITS << DIGIT_BITS << shift;
+        }
+    }
+
+    /**
+     * Sorts the pairs by one digit of one of their IDs, keeping the order of those where it is the same, into the
+     * arrays of another list, then takes these arrays in exchange.
+     *
+     * @param spare The list to go through, reserved.
+     * @param lower {@code true} for a digit of the lower ID, {@code false} of the higher one.
+     * @param shift The lowest bit of the digit.
+     */
+    private void sortDigit(PairList spare, boolean lower, int shift)
+    {
+        final long[] fromFirst = first;
+        final long[] fromSecond = second;
+        final long[] toFirst = spare.first;
+        final long[] toSecond = spare.second;
+        final long[] keys = lower ? fromFirst : fromSecond;
+        final int[] next = spare.starts;
+        final int length = count;
+        Arrays.fill(next, 0);
+        for (int i = 0; i < length; i++)
+        {
+            next[(int) (keys[i] >>> shift) & DIGIT_MASK]++;
+        }
+        int start = 0;
+        for (int digit = 0; digit < DIGITS; digit++)
+        {
+            final int size = next[digit];
+            next[digit] = start;
+            start += size;
+        }
+        for (int i = 0; i < length; i++)
+        {
+            final int digit = (int) (keys[i] >>> shift) & DIGIT_MASK;
+            final int position = next[digit];
+            next[digit] = position + 1;
+            toFirst[position] = fromFirst[i];
+            toSecond[position] = fromSecond[i];
+        }
+        first = toFirst;
+        second = toSecond;
+        spare.first = fromFirst;
+        spare.second = fromSecond;
+    }
+
+    /**
+     * Sorts the pairs by heapsort, in place.
+     */
+    private void sortHeap()
     {
         for (int root = count / 2 - 1; root >= 0; root--)
         {

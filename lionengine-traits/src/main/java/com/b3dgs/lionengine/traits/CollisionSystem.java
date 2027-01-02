@@ -124,6 +124,8 @@ public final class CollisionSystem implements SlottedSystem
     private PairList pairs;
     /** The pairs being found. */
     private PairList found;
+    /** The list the sort of a crowd goes through. */
+    private final PairList spare = new PairList(1);
     /** The push-out. */
     private final TilePushOut pushOut;
     /** The listeners, in registration order, replaced on each change. */
@@ -528,7 +530,7 @@ public final class CollisionSystem implements SlottedSystem
                 found.add(Math.min(a, b), Math.max(a, b));
             }
         }
-        found.sort();
+        found.sort(spare);
         final PairList last = pairs;
         pairs = found;
         found = last;
